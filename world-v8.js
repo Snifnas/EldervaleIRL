@@ -486,9 +486,10 @@ window.irlCelebrate=kind=>{celebrateKind=kind;celebrateUntil=performance.now()+2
 function celebrationMesh(){if(sceneTick>=celebrateUntil||audioPrefs().reduce)return;let elapsed=1-(celebrateUntil-sceneTick)/2200,rr=.35+elapsed*.8,col=celebrateKind==='quest'?'#f0c45f':celebrateKind==='unlock'?'#a7d2ab':'#e0c47e';for(let i=0;i<14;i++){let a=i*6.283/14+elapsed*2.7,x=pos.x+Math.cos(a)*rr,z=pos.z+Math.sin(a)*rr,y=h(pos.x,pos.z)+.18+elapsed*2.05+(i%3)*.10;gem(x,y,z,.035,.060,.035,col,5)}}
 function animateLife(t){let p=audioPrefs();if(walking&&p.steps){let f=Math.floor(phase/Math.PI);if(f!==lastFoot){lastFoot=f;playCue('step')}}walkBlend+=(Number(walking)-walkBlend)*.2;if(Math.abs(walkBlend-Number(walking))<.015)walkBlend=Number(walking);}
 
-function appendHuman(pos,heading,phase,walking,run,state,npc=null,projectedShadow=false){
-  seed=267;
+function appendHuman(pos,heading,phase,walking,run,state,npc=null,projectedShadow=false,parts=null){
+  seed=267;let partStart=0;
   const mesh={projectedShadow,h,tri,quad,cub,roundedTaper,beam,roundLimb,gem,roundMesh,walkBlend,sceneTick,
+    beginPart:parts?()=>{partStart=dest.length}:undefined,endPart:parts?id=>{parts[id]=dest.slice(partStart)}:undefined,
     beginHead:()=>dest.length,
     endHead:(start,p,pivot)=>{for(let i=start;i<dest.length;i+=6){
       dest[i]=p.x+(dest[i]-p.x)*.78;
@@ -728,9 +729,65 @@ try{
 let pw=0,ph=0,shadowX=Infinity,shadowZ=Infinity,lastAvatar='';
 
 const peopleMeshes=new Map(),peopleGeo=new Map();let peopleMat;
+
+const importedPlayer={state:'loading',root:null,model:null,mixer:null,actions:{},active:null,lastTick:null,gearKey:null,parts:[],materials:[],head:null,headScale:null,baseHeight:0,prefer:'rigged'};
+try{importedPlayer.prefer=localStorage.getItem('eldervale-player-appearance')==='legacy'?'legacy':'rigged'}catch(e){}
+function setImportedStatus(){let el=document.getElementById('rigged-status');if(el)el.textContent=window.irlRiggedStatus()}
+window.irlRiggedStatus=()=>importedPlayer.state==='ready'?(importedPlayer.prefer==='rigged'?'Imported adventurer ready (HD).':'Original equipment-accurate model selected.') : importedPlayer.state==='loading'?'Loading rigged adventurer; original model remains available.':'Imported asset unavailable; using original model.';
+window.irlRiggedFrameInterval=()=>importedPlayer.state==='ready'&&importedPlayer.prefer==='rigged'&&!window.irlClassicMode?.()?50:100;
+window.irlSetPlayerAppearance=mode=>{importedPlayer.prefer=mode==='legacy'?'legacy':'rigged';importedPlayer.lastTick=null;if(importedPlayer.root)importedPlayer.root.visible=false;force=true;setImportedStatus()};
+async function loadRiggedPlayer(){
+ let r=importedPlayer;
+ try{
+  const {GLTFLoader}=await import('https://cdn.jsdelivr.net/npm/three@0.160.1/examples/jsm/loaders/GLTFLoader.js');
+  const gltf=await new GLTFLoader().loadAsync('./models/adventurer-v37.glb');
+  const clips={idle:gltf.animations.find(a=>a.name.endsWith('|Idle')),walk:gltf.animations.find(a=>a.name.endsWith('|Walking')),run:gltf.animations.find(a=>a.name.endsWith('|Run'))};
+  if(!Object.values(clips).every(Boolean))throw Error('Missing locomotion clips');
+  if(!['Head','Palm.L','Palm.R','Torso','Hips'].every(n=>gltf.scene.getObjectByName(n)))throw Error('Incomplete rig');
+  let skinned=0;gltf.scene.traverse(n=>{if(n.isMesh){n.castShadow=true;n.receiveShadow=true;n.frustumCulled=false;if(n.geometry?.attributes?.position){if(!n.geometry.attributes.normal)n.geometry.computeVertexNormals();softenActor(n.geometry,true)}if(n.isSkinnedMesh)skinned++;let materials=Array.isArray(n.material)?n.material:[n.material];for(let m of materials){if(!m||r.materials.some(a=>a.material===m))continue;r.materials.push({material:m,original:m.color?.clone(),name:m.name.toLowerCase()});m.envMapIntensity=.55;if(/skin/.test(m.name.toLowerCase())){m.metalness=0;m.roughness=.72}else if(/boots/.test(m.name.toLowerCase())){m.metalness=0;m.roughness=.81}else{m.metalness=.21;m.roughness=.52}}}});if(!skinned)throw Error('Asset has no skin');
+  r.root=new T.Group();r.model=gltf.scene;r.root.add(r.model);r.mixer=new T.AnimationMixer(r.model);
+  for(let [key,clip] of Object.entries(clips))r.actions[key]=r.mixer.clipAction(clip);
+  r.actions.idle.play();r.active='idle';r.mixer.update(0);r.model.updateMatrixWorld(true);
+  let box=new T.Box3().setFromObject(r.model,true),size=box.getSize(new T.Vector3()),center=box.getCenter(new T.Vector3());
+  if(!Number.isFinite(size.y)||size.y<.01||size.y>1000)throw Error('Invalid character height');
+  r.baseHeight=size.y;let factor=1.83/size.y;r.model.scale.multiplyScalar(factor);r.model.position.set(-center.x*factor,-box.min.y*factor,-center.z*factor);
+  r.head=r.model.getObjectByName('Head');r.headScale=r.head?.scale.clone();if(r.head)r.head.scale.copy(r.headScale).multiplyScalar(.89);
+  r.root.visible=false;scene.add(r.root);r.state='ready';r.lastTick=null;force=true;setImportedStatus();
+ }catch(e){if(r.root)scene.remove(r.root);r.state='fallback';console.warn('Imported adventurer fallback',e);force=true;setImportedStatus()}
+}
+function importedGear(equip){
+ let r=importedPlayer,signature=JSON.stringify(equip);if(r.gearKey===signature)return;
+ // Rebuild only when gear changes. Attach exact existing accessory meshes in a
+ // neutral pose, so the skeleton animates them instead of floating by the avatar.
+ for(let m of r.parts){m.removeFromParent();m.geometry.dispose()}r.parts=[];
+ r.root.position.set(0,0,0);r.root.rotation.set(0,0,0);r.mixer.stopAllAction();r.actions.idle.reset().play();r.active='idle';r.mixer.update(0);if(r.head)r.head.scale.copy(r.headScale).multiplyScalar(.89);r.root.updateMatrixWorld(true);
+ let keep=dest,oldBlend=walkBlend,oldTick=sceneTick,oldSeed=seed,parts={};try{dest=[];walkBlend=0;sceneTick=0;appendHuman({x:0,z:0},0,0,false,false,{equip},null,true,parts)}finally{dest=keep;walkBlend=oldBlend;sceneTick=oldTick;seed=oldSeed}
+ let handL=r.model.getObjectByName('Palm.L'),handR=r.model.getObjectByName('Palm.R'),torso=r.model.getObjectByName('Torso'),hips=r.model.getObjectByName('Hips'),ground=h(0,0);
+ let lp=handL?.getWorldPosition(new T.Vector3()),rp=handR?.getWorldPosition(new T.Vector3()),positive=lp&&rp&&lp.x>=rp.x?handL:handR,negative=positive===handL?handR:handL;
+ for(let [id,data] of Object.entries(parts)){if(!data.length)continue;let geo=softenActor(makeGeo(data),true),mesh=new T.Mesh(geo,peopleMat);mesh.castShadow=true;mesh.receiveShadow=true;mesh.position.y=-ground;r.root.add(mesh);let bone=id==='weapon'||id==='ring'?positive:id==='shield'?negative:id==='tool'||id==='ammo'?hips:torso;
+  if((id==='weapon'||id==='shield'||id==='ring')&&bone){let p=bone.getWorldPosition(new T.Vector3()),anchor=id==='shield'?[-.40,.86,.14]:[.39,.79,.13];mesh.position.add(new T.Vector3(p.x-anchor[0],p.y-anchor[1],p.z-anchor[2]))}
+  if(bone){r.root.updateMatrixWorld(true);bone.attach(mesh)}r.parts.push(mesh)
+ }
+ for(let a of r.materials){let col=/boots/.test(a.name)?item(equip.feet)?.c:/armor/.test(a.name)?item(equip.body)?.c:null;if(a.material.color){if(col)a.material.color.set(col);else if(a.original)a.material.color.copy(a.original)}}
+ r.gearKey=signature;r.lastTick=null;
+}
+function drawImportedPlayer(p,head,equip,walk,run){
+ let r=importedPlayer;if(r.state!=='ready'||r.prefer!=='rigged'){if(r.root)r.root.visible=false;return false}
+ try{
+  importedGear(equip);let target=walk?(run?'run':'walk'):'idle';
+  if(r.active!==target){let prev=r.actions[r.active],next=r.actions[target];if(audioPrefs().reduce&&!walk){r.mixer.stopAllAction();next.reset().setEffectiveWeight(1).play();r.mixer.update(0)}else{next.reset().setEffectiveWeight(1).setEffectiveTimeScale(1).play();if(prev)prev.crossFadeTo(next,.18,false)}r.active=target}
+  let dt=r.lastTick===null?0:Math.min(.1,Math.max(0,(sceneTick-r.lastTick)/1000));r.lastTick=sceneTick;
+  if(audioPrefs().reduce&&!walk)dt=0;r.mixer.update(dt);if(r.head)r.head.scale.copy(r.headScale).multiplyScalar(.89);
+  r.root.position.set(p.x,h(p.x,p.z),p.z);r.root.rotation.y=-head;r.root.visible=true;
+  let day=climateState.daylight;for(let a of r.materials)a.material.envMapIntensity=interior?.25:.12+day*.65;
+  return true;
+ }catch(e){r.state='fallback';if(r.root)r.root.visible=false;console.warn('Rigged avatar render fallback',e);setImportedStatus();return false}
+}
+loadRiggedPlayer();
+
 function poseGeometry(equip,npc,pose,walking,run){let key=JSON.stringify(equip)+'|'+(npc?.id||'player')+'|'+pose+'|'+Number(walking)+'|'+Number(run);let g=peopleGeo.get(key);if(g)return g;let keep=dest,oldBlend=walkBlend,oldTick=sceneTick;dest=[];walkBlend=walking?1:0;sceneTick=0;appendHuman({x:0,z:0},0,pose/4,walking,run,{equip},npc,true);g=softenActor(makeGeo(dest),true);dest=keep;walkBlend=oldBlend;sceneTick=oldTick;peopleGeo.set(key,g);if(peopleGeo.size>56){let used=new Set([...peopleMeshes.values()].map(m=>m.geometry));for(let [k,v] of peopleGeo){if(!used.has(v)&&v!==g){peopleGeo.delete(k);v.dispose();if(peopleGeo.size<=42)break}}}return g}
 function updatePeople(){let seen=new Set();if(!peopleMat)peopleMat=surface('actor');function place(id,p,head,equip,npc,pose,walk,run){let m=peopleMeshes.get(id),geo=poseGeometry(equip,npc,pose,walk,run);if(!m){m=new T.Mesh(geo,peopleMat);m.castShadow=true;m.receiveShadow=true;scene.add(m);peopleMeshes.set(id,m)}else if(m.geometry!==geo)m.geometry=geo;m.position.set(p.x,h(p.x,p.z)-h(0,0)+(walk||audioPrefs().reduce?0:Math.sin(sceneTick*.002+(npc?.x||0))*.012),p.z);m.rotation.y=-head;m.visible=true;seen.add(id)}
-let pose=walking?Math.round((phase%(Math.PI*2))*4)%25:0;place('local-player',pos,heading,S.equip,null,pose,walking,run);for(let n of NPCS){if(Math.hypot(pos.x-n.x,pos.z-n.z)>15||!npcVisible(n))continue;let p=npcPosition(n);place(n.id,p,npcHeading(n,p),n.equip,n,0,false,false)}for(let p of visibleRemote()){let pose=p.walk?Math.round((p.phase%(Math.PI*2))*4)%25:0;place('remote:'+p.id,{x:p.px,z:p.pz},p.ph,remoteEquip(p),null,pose,p.walk,p.run)}for(let [id,m] of peopleMeshes)if(!seen.has(id)){scene.remove(m);peopleMeshes.delete(id)}}
+let pose=walking?Math.round((phase%(Math.PI*2))*4)%25:0;if(!drawImportedPlayer(pos,heading,S.equip,walking,run))place('local-player',pos,heading,S.equip,null,pose,walking,run);for(let n of NPCS){if(Math.hypot(pos.x-n.x,pos.z-n.z)>15||!npcVisible(n))continue;let p=npcPosition(n);place(n.id,p,npcHeading(n,p),n.equip,n,0,false,false)}for(let p of visibleRemote()){let pose=p.walk?Math.round((p.phase%(Math.PI*2))*4)%25:0;place('remote:'+p.id,{x:p.px,z:p.pz},p.ph,remoteEquip(p),null,pose,p.walk,p.run)}for(let [id,m] of peopleMeshes)if(!seen.has(id)){scene.remove(m);peopleMeshes.delete(id)}}
 
 let lastShadow=-1000,uploadedDynamic=null;
 function syncInterior(){let sig=interior?.type==='player-home'?homeViewSignature():'';if(shownRoom===interior&&shownHomeSignature===sig)return;shownHomeSignature=sig;if(shownRoom){let m=roomShells.get(shownRoom.id);if(m)m.visible=true}if(interiorMesh){scene.remove(interiorMesh);interiorMesh.geometry.dispose();litMaterials.delete(interiorMesh.material);interiorMesh.material.dispose();interiorMesh=null}shownRoom=interior;if(interior){let m=roomShells.get(interior.id);if(m)m.visible=false;interiorMesh=new T.Mesh(softenActor(makeGeo(roomMesh(interior),'props')),surface('props'));interiorMesh.receiveShadow=true;scene.add(interiorMesh)}renderer.shadowMap.needsUpdate=true}
@@ -751,9 +808,10 @@ const projectedVector=new T.Vector3();return {draw:renderFrame,active:()=>!faile
 })();
 
 const originalDraw=draw;draw=function(){force=true;geometryDirty=true;paint()};
+function importedPlayerFrameInterval(){return window.irlRiggedFrameInterval?.()||100}
 let lastLiveMap=-1000;function update(t){let dt=Math.min(.10,Math.max(0,(t-lastTime)/1000||0));lastTime=t;if(!visibility){requestAnimationFrame(update);return}let vx=(keys.has('d')||keys.has('arrowright')?1:0)-(keys.has('a')||keys.has('arrowleft')?1:0),vz=(keys.has('s')||keys.has('arrowdown')?1:0)-(keys.has('w')||keys.has('arrowup')?1:0),moving=!!(vx||vz);if(document.getElementById('modal')?.open||fullMap.open)keys.clear();if(keys.has('q'))targetYaw-=dt*1.25;if(keys.has('e'))targetYaw+=dt*1.25;if(keys.has('pageup'))targetPitch=clamp(targetPitch+dt*.75,.18,1.36);if(keys.has('pagedown'))targetPitch=clamp(targetPitch-dt*.75,.18,1.36);run=keys.has('shift')||runToggle;let prevWalk=walking;walking=false;if(document.getElementById('modal')?.open||fullMap.open){keys.clear();moving=false}if(moving){let m=Math.hypot(vx,vz);vx/=m;vz/=m;let dx=vx*Math.cos(yaw)+vz*Math.sin(yaw),dz=-vx*Math.sin(yaw)+vz*Math.cos(yaw),speed=interior?(run?2.8:1.75):(run?5.8:3.1),xx=pos.x+dx*dt*speed,zz=pos.z+dz*dt*speed;if(allowed(xx,pos.z)){if(Math.abs(xx-pos.x)>1e-5)walking=true;pos.x=xx}if(allowed(pos.x,zz)){if(Math.abs(zz-pos.z)>1e-5)walking=true;pos.z=zz}let blocked=gateFor(xx,zz);if(!regionUnlocked(blocked)&&t-gateMessageTime>2500){gateMessageTime=t;let g=REGION_DATA.find(a=>a.id===blocked);toast('Locked: '+g.name+' · '+reqText(g));}let goal=Math.atan2(-dx,dz),delta=Math.atan2(Math.sin(goal-heading),Math.cos(goal-heading));heading+=delta*Math.min(1,dt*13);if(walking)phase+=dt*(run?12.5:8.8);force=true}
 if(prevWalk!==walking||walkBlend>0&&walkBlend<1)force=true;let dy=targetYaw-yaw,dz=targetZoom-zoom,dp=targetPitch-pitch,dcx=pos.x-camera.x,dcz=pos.z-camera.z;if(Math.abs(dy)>.0005||Math.abs(dz)>.001||Math.abs(dp)>.0005||Math.hypot(dcx,dcz)>.002){let f=1-Math.exp(-dt*12);yaw+=dy*f;zoom+=dz*f;pitch+=dp*f;camera.x+=dcx*f;camera.z+=dcz*f;force=true}
-if(!interior&&!allowed(pos.x,pos.z)){pos=safeWorldPosition(pos);camera={...pos};force=true}sceneTick=t;remotePlayers=window.irlLive?.tick({x:pos.x,z:pos.z,heading,walking,run,equip:S.equip,room:interior?.type==='player-home'?'private-home':interior?.id||null},dt)||[];updateClimate(t);worldAudio.update(t);animateLife(t);let g=JSON.stringify(S.equip)+JSON.stringify(S.worldUnlocks)+JSON.stringify(S.discoveredQuests)+JSON.stringify(S.quests)+S.trackedQuest+S.followupQuest;if(g!==gearKey||S.name!==prevName){nextQuestScan=-1;gearKey=g;prevName=S.name;geometryDirty=true;force=true}if(force||visibleRemote().some(p=>p.walk||Math.hypot(p.x-p.px,p.z-p.pz)>.02)||t-lastMap>(audioPrefs().reduce?500:100)||t<celebrateUntil&&t-lastMap>45){lastMap=t;paint()}if(fullMap.open&&t-lastLiveMap>750){lastLiveMap=t;mapPaint()}if(walking&&t-lastSave>1500){lastSave=t;persistWorldPosition();}requestAnimationFrame(update)}
+if(!interior&&!allowed(pos.x,pos.z)){pos=safeWorldPosition(pos);camera={...pos};force=true}sceneTick=t;remotePlayers=window.irlLive?.tick({x:pos.x,z:pos.z,heading,walking,run,equip:S.equip,room:interior?.type==='player-home'?'private-home':interior?.id||null},dt)||[];updateClimate(t);worldAudio.update(t);animateLife(t);let g=JSON.stringify(S.equip)+JSON.stringify(S.worldUnlocks)+JSON.stringify(S.discoveredQuests)+JSON.stringify(S.quests)+S.trackedQuest+S.followupQuest;if(g!==gearKey||S.name!==prevName){nextQuestScan=-1;gearKey=g;prevName=S.name;geometryDirty=true;force=true}if(force||visibleRemote().some(p=>p.walk||Math.hypot(p.x-p.px,p.z-p.pz)>.02)||t-lastMap>(audioPrefs().reduce?500:importedPlayerFrameInterval())||t<celebrateUntil&&t-lastMap>45){lastMap=t;paint()}if(fullMap.open&&t-lastLiveMap>750){lastLiveMap=t;mapPaint()}if(walking&&t-lastSave>1500){lastSave=t;persistWorldPosition();}requestAnimationFrame(update)}
 function clear(){keys.clear();drag=null}window.irlClearMovement=clear;window.addEventListener('blur',clear);document.addEventListener('visibilitychange',()=>{visibility=!document.hidden;clear();force=true});
 const accepted=new Set(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','shift','q','e','pageup','pagedown']);window.addEventListener('keydown',e=>{let k=e.key.toLowerCase();if(fullMap.open||!accepted.has(k)||e.ctrlKey||e.metaKey||e.altKey||/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName)||document.getElementById('modal')?.open)return;e.preventDefault();keys.add(k)},{passive:false});window.addEventListener('keyup',e=>{keys.delete(e.key.toLowerCase())});
 dpad.querySelectorAll('button').forEach(b=>{let k=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);keys.add(k)});for(let ev of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,()=>keys.delete(k))});runbtn.onclick=()=>{runToggle=!runToggle;runbtn.classList.toggle('active',runToggle)};

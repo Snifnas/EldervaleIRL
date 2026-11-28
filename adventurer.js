@@ -21,7 +21,8 @@ function bodyMesh(rings,col,n=8){
  for(let i=1;i<segments-1;i++){tri(v[0][0],v[0][i],v[0][i+1],col,1,false);tri(v.at(-1)[0],v.at(-1)[i+1],v.at(-1)[i],col,1,false)}
 }
 function faceTri(a,b,c,col){tri(...[a,b,c].map(q=>rot([q[0],q[1]+bob,q[2]])),col,1,false)}
-if(S.equip.cape){let sw=walking?Math.sin(phase)*.07:0,cc=k('cape','#803f32');if(capeDesign==='satchel'){limb([-.23,1.4,.15],[.21,.94,.18],.055,.035,'#94774c');bodyMesh([[.14,.91,-.20,.18,.12],[.14,1.11,-.22,.19,.14],[.14,1.25,-.20,.13,.10]],cc,8);b(.14,1.03,-.35,.17,.06,.04,'#c7ab69')}else{for(let j=0;j<12;j++)for(let i=0;i<14;i++){let pt=(u,v)=>{let x=(u*2-1)*(.245+.075*v),y=1.42-v*.99,z=-.145-.14*v-sw*v+.035*Math.cos(u*Math.PI*4)*Math.sin(v*Math.PI*.85);return [x,y+.018*Math.cos(u*Math.PI*4)*v,z]};f(pt(i/14,j/12),pt((i+1)/14,j/12),pt((i+1)/14,(j+1)/12),pt(i/14,(j+1)/12),cc)}f([-.255,1.42,-.154],[-.21,1.42,-.155],[-.25,.44,-.30-sw],[-.30,.42,-.30-sw],'#bda56d');f([.21,1.42,-.154],[.255,1.42,-.155],[.30,.42,-.30-sw],[.25,.44,-.30-sw],'#bda56d');if(capeDesign==='leafcape')f([0,1.14,-.24],[.085,.94,-.25],[0,.73,-.28],[-.085,.94,-.25],'#b0b17b')}}
+mesh.beginPart?.('cape');if(S.equip.cape){let sw=walking?Math.sin(phase)*.07:0,cc=k('cape','#803f32');if(capeDesign==='satchel'){limb([-.23,1.4,.15],[.21,.94,.18],.055,.035,'#94774c');bodyMesh([[.14,.91,-.20,.18,.12],[.14,1.11,-.22,.19,.14],[.14,1.25,-.20,.13,.10]],cc,8);b(.14,1.03,-.35,.17,.06,.04,'#c7ab69')}else{for(let j=0;j<12;j++)for(let i=0;i<14;i++){let pt=(u,v)=>{let x=(u*2-1)*(.245+.075*v),y=1.42-v*.99,z=-.145-.14*v-sw*v+.035*Math.cos(u*Math.PI*4)*Math.sin(v*Math.PI*.85);return [x,y+.018*Math.cos(u*Math.PI*4)*v,z]};f(pt(i/14,j/12),pt((i+1)/14,j/12),pt((i+1)/14,(j+1)/12),pt(i/14,(j+1)/12),cc)}f([-.255,1.42,-.154],[-.21,1.42,-.155],[-.25,.44,-.30-sw],[-.30,.42,-.30-sw],'#bda56d');f([.21,1.42,-.154],[.255,1.42,-.155],[.30,.42,-.30-sw],[.25,.44,-.30-sw],'#bda56d');if(capeDesign==='leafcape')f([0,1.14,-.24],[.085,.94,-.25],[0,.73,-.28],[-.085,.94,-.25],'#b0b17b')}}
+mesh.endPart?.('cape');
 // Boots narrow at the instep. The calf and thigh have separate volumes around a bent knee.
 for (const side of [-1,1]) {
   const stride=Math.sin(phase)*amp*side+side*.035*(1-walkBlend), lift=walking?Math.max(0,stride)*.34:0;
@@ -166,8 +167,8 @@ if(S.equip.head && openFace){
 }
 
 if(npc&&shape%3===0&&!['greathelm','openhelm'].includes(headDesign)){bodyMesh([[0,1.535,.07,.07,.05],[0,1.59,.08,.105,.07],[0,1.64,.075,.117,.075]],'#64513d',12)}mesh.endHead(headStart,pos,ground+(1.5+bob)*stature);
-if(npc&&shape%2===0){b(0,.92,.16,.17,.07,.045,'#b59a62');for(let s of [-1,1])limb([s*.10,1.36,.16],[s*.17,1.05,.17],.026,.022,'#c7ae77')}if(S.equip.neck){limb([-.15,1.4,.19],[0,1.17,.21],.035,.025,'#c3a665');limb([.15,1.4,.19],[0,1.17,.21],.035,.025,'#c3a665');gem(...rot([0,1.15+bob,.23]),.055,.07,.036,k('neck','#a43b30'),5)}
-
+if(npc&&shape%2===0){b(0,.92,.16,.17,.07,.045,'#b59a62');for(let s of [-1,1])limb([s*.10,1.36,.16],[s*.17,1.05,.17],.026,.022,'#c7ae77')}mesh.beginPart?.('neck');if(S.equip.neck){limb([-.15,1.4,.19],[0,1.17,.21],.035,.025,'#c3a665');limb([.15,1.4,.19],[0,1.17,.21],.035,.025,'#c3a665');gem(...rot([0,1.15+bob,.23]),.055,.07,.036,k('neck','#a43b30'),5)}
+mesh.endPart?.('neck');mesh.beginPart?.('weapon');
 if(S.equip.weapon){let w=S.equip.weapon,co=k('weapon','#b2b5ae'),p=-Math.sin(phase)*amp*.45,d=weaponDesign,zz=.13+p;
 if(d==='longbow'){let pts=[[.4,.48,zz],[.65,.7,zz],[.75,1,zz],[.62,1.36,zz],[.37,1.54,zz]];for(let i=1;i<pts.length;i++)limb(pts[i-1],pts[i],.065,.065,co);limb(pts[0],pts[4],.014,.014,'#dfd0ac')}
 else if(['staff','crystalstaff','halberd','scythe'].includes(d)){limb([.4,.10,zz],[.47,2.09,zz],.072,.072,d==='staff'?co:'#856442');if(d==='crystalstaff')gem(...rot([.47,2.15+bob,zz]),.13,.19,.12,co,6);else if(d==='halberd'){faceTri([.46,2.02,zz],[.65,1.96,zz],[.67,1.69,zz],co);faceTri([.46,2.08,zz],[.46,2.30,zz],[.53,2.12,zz],co)}else if(d==='scythe'){f([.45,2.04,zz],[.85,2.12,zz],[1.00,1.95,zz],[.58,1.98,zz],co)}}
@@ -184,6 +185,7 @@ else{let top=d==='dagger'?1.29:1.94;limb([.39,.67,zz],[.43,.93,zz],.08,.08,'#795
   }
 }}
 }
+mesh.endPart?.('weapon');mesh.beginPart?.('shield');
 if(shieldDesign==='roundshield'){
   const swing=Math.sin(phase)*amp*.45, zz=.28+swing, rx=.222,ry=.246;
   const point=(x,y,depth=0)=>[-.475+x,.888+y,zz+x*.26+depth];
@@ -201,10 +203,14 @@ if(shieldDesign==='roundshield'){
   roundMesh(...rot([-.475,.888+bob,zz+.022]),.065,.067,.036,'#927e67',12,6,heading);
 }else if(S.equip.shield){let s=k('shield','#83623a'),p=Math.sin(phase)*amp*.45,zz=.28+p,pts=shieldDesign==='roundshield'?Array.from({length:10},(_,i)=>[-.50+.245*Math.cos(i*6.283/10),.88+.29*Math.sin(i*6.283/10),zz]):shieldDesign==='towershield'?[[-.73,1.36,zz],[-.27,1.36,zz],[-.26,.66,zz],[-.50,.51,zz],[-.74,.66,zz]]:[[-.71,1.22,zz],[-.31,1.22,zz],[-.26,.78,zz],[-.50,.49,zz],[-.74,.78,zz]];
 let v=pts.map(q=>rot([q[0],q[1]+bob,q[2]])),center=rot([-.5,.90+bob,.38+p]);for(let i=0;i<v.length;i++){tri(v[i],v[(i+1)%v.length],center,s,i%2?.84:1.08);beam(v[i],v[(i+1)%v.length],.035,.035,'#b29a6e')}gem(...center,.065,.07,.045,'#b39a63',5);if(shieldDesign==='towershield')limb([-.50,.65,zz+.11],[-.50,1.28,zz+.11],.06,.045,'#bca779')}
+mesh.endPart?.('shield');mesh.beginPart?.('tool');
 if(S.equip.tool){let co=k('tool','#a08d61'),a=[-.18,.66,-.19],b1=[.27,1.47,-.24];if(['axe','pick','hammer','rod'].includes(toolDesign)){limb(a,b1,.055,.055,'#89643f');if(toolDesign==='axe')f([.17,1.31,-.27],[.27,1.47,-.27],[.45,1.45,-.28],[.43,1.24,-.28],co);else if(toolDesign==='pick')limb([.08,1.52,-.25],[.47,1.35,-.25],.075,.055,co);else if(toolDesign==='hammer')b(.27,1.40,-.25,.23,.13,.12,co);else limb(b1,[.43,1.82,-.24],.035,.035,co)}else{b(.25,.78,-.13,.14,.18,.13,co);if(toolDesign==='lantern')b(.25,.81,-.21,.09,.10,.03,'#e0c578');if(toolDesign==='compass'||toolDesign==='lens')gem(...rot([.25,.88+bob,-.22]),.07,.08,.035,co,8)}}
+mesh.endPart?.('tool');mesh.beginPart?.('ammo');
 if(S.equip.ammo){let co=k('ammo','#8e6e45');limb([-.15,.86,-.29],[-.30,1.48,-.29],.17,.18,co);for(let i=0;i<3;i++)limb([-.25+i*.06,1.35,-.28],[-.31+i*.06,1.75,-.29],.022,.022,'#c7b084')}
+mesh.endPart?.('ammo');mesh.beginPart?.('ring');
 if(S.equip.ring){let p=-Math.sin(phase)*amp*.45;b(.39,.714,.19+p,.055,.025,.02,k('ring','#c2ad68'))}
 
+mesh.endPart?.('ring');
 // Contact shadow on the ground, generated each frame.
 if(mesh.projectedShadow)return;
 let y=ground+.025;for(let i=0;i<16;i++){let a=i*Math.PI/8,b=(i+1)*Math.PI/8;tri([pos.x+.12,y,pos.z-.08],[pos.x+.12+.43*Math.cos(a),y,pos.z-.08+.25*Math.sin(a)],[pos.x+.12+.43*Math.cos(b),y,pos.z-.08+.25*Math.sin(b)],'#42532b',1,false)}
