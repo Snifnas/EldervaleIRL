@@ -743,7 +743,7 @@ const peopleMeshes=new Map(),peopleGeo=new Map();let peopleMat;
 const importedPlayer={state:'loading',error:'',activeOnScreen:false,root:null,model:null,mixer:null,actions:{},active:null,lastTick:null,gearKey:null,parts:[],materials:[],components:{},head:null,headScale:null,prefer:'rigged'};
 try{importedPlayer.prefer=localStorage.getItem('eldervale-player-appearance-v38')==='legacy'?'legacy':'rigged'}catch(e){}
 function rigBone(root,name){let exact=root.getObjectByName(name)||root.getObjectByName(T.PropertyBinding.sanitizeNodeName(name));if(exact?.isBone)return exact;let found=null;root.traverse(n=>{if(!found&&n.isBone&&(n.userData?.name===name||n.name===T.PropertyBinding.sanitizeNodeName(name)))found=n});return found}
-function setImportedStatus(){let el=document.getElementById('rigged-status');if(el)el.textContent=window.irlRiggedStatus();if(badge&&!failed&&!window.irlClassicMode?.()){let r=importedPlayer,tag=r.prefer==='legacy'?'Original':r.state==='fallback'?'Model fallback':r.activeOnScreen?'Modular active':r.state==='ready'?'Modular ready':'Loading model';badge.textContent='v38 · '+(graphicsProfile==='high'?'HD High':'HD Balanced')+' · '+tag;badge.title='Cycle graphics quality. '+window.irlRiggedStatus()}}
+function setImportedStatus(){let el=document.getElementById('rigged-status');if(el)el.textContent=window.irlRiggedStatus();if(badge&&!failed&&!window.irlClassicMode?.()){let r=importedPlayer,tag=r.prefer==='legacy'?'Original':r.state==='fallback'?'Model fallback':r.activeOnScreen?'Modular active':r.state==='ready'?'Modular ready':'Loading model';badge.textContent='v40 · '+(graphicsProfile==='high'?'HD High':'HD Balanced')+' · '+tag;badge.title='Cycle graphics quality. '+window.irlRiggedStatus()}}
 window.irlRefreshGraphicsBadge=setImportedStatus;
 window.irlRiggedStatus=()=>{let r=importedPlayer;if(window.irlClassicMode?.())return 'Classic graphics selected. Choose HD High or HD Balanced to use the modular character.';if(r.prefer==='legacy')return 'Original equipment-accurate model selected.';if(r.activeOnScreen)return 'Textured modular adventurer active in the world.';if(r.state==='ready')return 'Modular adventurer ready; awaiting render.';if(r.state==='loading')return 'Loading modular adventurer; original model remains available.';return 'Modular model fallback: '+(r.error||'Unknown loading error')};
 window.irlRiggedFrameInterval=()=>importedPlayer.state==='ready'&&importedPlayer.prefer==='rigged'&&!window.irlClassicMode?.()?50:100;
@@ -786,6 +786,7 @@ async function loadRiggedPlayer(){
   let result=composeModularPlayer(T,assets);Object.assign(r,result);r.root=new T.Group();r.root.add(r.model);r.active='idle';r.root.visible=false;scene.add(r.root);r.state='ready';r.lastTick=null;force=true;setImportedStatus();
  }catch(e){if(r.root)scene.remove(r.root);r.state='fallback';r.error=String(e?.message||e).slice(0,180);r.activeOnScreen=false;console.warn('Modular adventurer fallback',e);force=true;setImportedStatus()}
 }
+
 function modularSelection(equip){
  let body=designOf(item(equip.body)),head=designOf(item(equip.head)),armored=!!equip.body&&!['apron','robe','coat'].includes(body);
  let selected=new Set(['head',armored?'rangerTorso':'peasantTorso',armored||equip.hands?'rangerArms':'peasantArms',equip.legs?'rangerLegs':'peasantLegs',equip.feet?'rangerFeet':'peasantFeet']);
@@ -793,32 +794,140 @@ function modularSelection(equip){
  if(body==='brigandine')selected.add('pauldron');
  return selected;
 }
+// All fit calculations are in the imported avatar's neutral, animated coordinate system.
+// Rigid items are converted to actual bone space; armour uses the original skinned surfaces.
+const FIT_KEY='eldervale-equipment-fit-v40';
+let equipmentFit={};try{let raw=JSON.parse(localStorage.getItem(FIT_KEY)||'{}');if(raw&&typeof raw==='object'&&!Array.isArray(raw))equipmentFit=raw}catch(e){}
+const FIT_FIELDS=['dx','dy','dz','rx','ry','rz','s'];
+const fitClamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+function fitOverride(name){let v=equipmentFit[name]||{},o={dx:0,dy:0,dz:0,rx:0,ry:0,rz:0,s:1};for(let k of FIT_FIELDS)if(Number.isFinite(v[k]))o[k]=fitClamp(v[k],k==='s'?.65:k.startsWith('r')?-1.2:-.18,k==='s'?1.35:k.startsWith('r')?1.2:.18);return o}
+window.irlEquipmentFit=()=>JSON.parse(JSON.stringify(equipmentFit));
+window.fitItem=(name,changes)=>{if(!item(name))return false;if(changes===null)delete equipmentFit[name];else{let v=fitOverride(name);for(let k of FIT_FIELDS)if(Number.isFinite(changes?.[k]))v[k]=changes[k];equipmentFit[name]=v;equipmentFit[name]=fitOverride(name)}try{localStorage.setItem(FIT_KEY,JSON.stringify(equipmentFit))}catch(e){}importedPlayer.gearKey=null;force=true;return fitOverride(name)};
+const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
+function bonePoint(b){return b.getWorldPosition(V())}
+function meshPoints(meshes,headOnly=false){
+ let points=[],v=V();for(let m of meshes||[]){let g=m.geometry,p=g.attributes.position,idx=g.index,ids=idx?new Set(idx.array):null;
+  for(let i=0;i<p.count;i++){if(ids&&!ids.has(i))continue;if(headOnly&&p.getY(i)<1.54)continue; m.getVertexPosition(i,v);v.applyMatrix4(m.matrixWorld);if([v.x,v.y,v.z].every(Number.isFinite))points.push(v.clone())}
+ }return points
+}
+function fitBounds(points,fallback){let b=new T.Box3();for(let p of points)b.expandByPoint(p);return b.isEmpty()?new T.Box3(V(...fallback[0]),V(...fallback[1])):b}
+function bodyProfile(r,selected){
+ let key=selected.has('rangerTorso')?'rangerTorso':'peasantTorso';
+ let points=meshPoints(r.components[key]),bounds=fitBounds(points,[[-.22,.91,-.20],[.22,1.56,.14]]);
+ let center=bounds.getCenter(V()),height=bounds.max.y-bounds.min.y;
+ function section(y){let near=points.filter(p=>Math.abs(p.y-y)<.065&&Math.abs(p.x-center.x)<.27);if(!near.length)near=points.filter(p=>Math.abs(p.y-y)<.14);let b=fitBounds(near,[[bounds.min.x,y,bounds.min.z],[bounds.max.x,y,bounds.max.z]]);return {front:b.max.z,back:b.min.z,width:Math.min(.25,(b.max.x-b.min.x)/2),cx:(b.max.x+b.min.x)/2}}
+ return {bounds,center,height,section}
+}
+function restoreGearSurfaces(r){for(let a of r.gearSurfaces||[]){a.mesh.material=a.material;a.mesh.geometry=a.geometry;a.replacement.dispose();if(a.fitted!==a.geometry)a.fitted.dispose()}r.gearSurfaces=[]}
+function fittedSurface(r,m,gear,kind){
+ // Keep the original skeletal weights, UVs and vertex topology. No detached breastplates.
+ let original=m.material,geometry=m.geometry,g=geometry.clone(),p=g.attributes.position,base=new T.Color(gear.c||'#9da6a9'),dark=base.clone().multiplyScalar(.56),light=base.clone().lerp(new T.Color('#eee4d0'),.19),colors=new Float32Array(p.count*3),metal=kind==='plate'||kind==='metal',body=kind==='plate';
+ for(let i=0;i<p.count;i++){let x=p.getX(i),y=p.getY(i),z=p.getZ(i),c=base.clone();
+  if(body){let edge=Math.abs(x)>.16||y<.98||y>1.49;let seam=Math.min(Math.abs(y-1.10),Math.abs(y-1.18),Math.abs(y-1.26));let front=z>-.02;if(edge)c.lerp(dark,.28);else if(front&&seam<.012)c.lerp(dark,.44);else c.lerp(light,.25+Math.max(0,1-Math.abs(x)*6)*.18)}
+  else if(kind==='apron'){let front=z>.025&&Math.abs(x)<.14&&y<1.38;c=front?base.clone():base.clone().lerp(new T.Color('#574a3b'),.57);if(front&&y<1.01)c.lerp(dark,.12)}
+  else if(kind==='robe'||kind==='coat'){let trim=Math.abs(x)<.026&&z>.045;c.lerp(trim?new T.Color('#bda67b'):dark,trim?.43:.11)}
+  else if(kind==='glove')c.lerp(dark,.14);
+  else if(metal)c.lerp(light,.13+Math.abs(Math.sin(y*18))*.10);
+  colors.set([c.r,c.g,c.b],i*3)
+ }
+ g.setAttribute('color',new T.BufferAttribute(colors,3));let replacement=new T.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:metal?.36:kind==='glove'?.78:.86,metalness:metal?.72:0.035,side:original.side??T.FrontSide,envMapIntensity:.55});
+ // Normal maps on fitted metal would imprint the original cloth pattern; omit them.
+ m.material=replacement;m.geometry=g;r.gearSurfaces.push({mesh:m,material:original,geometry,replacement,fitted:g})
+}
+function applyModularSurfaces(r,selected,equip){
+ let body=item(equip.body),bd=designOf(body),legs=item(equip.legs),feet=item(equip.feet),gloves=item(equip.hands);
+ for(let a of r.materials){if(!a.material.color||!a.original)continue;a.material.color.copy(a.original);let slot=/Torso|pauldron/.test(a.key)?'body':/Arms/.test(a.key)?'hands':/Legs/.test(a.key)?'legs':/Feet/.test(a.key)?'feet':a.key==='hood'?'head':null;let color=slot&&item(equip[slot])?.c;
+  if(/Arms/.test(a.key)&&!gloves&&body&&bd!=='brigandine')color=body.c;
+  if(color&&!/regular_male|skin/i.test(a.name))a.material.color.lerp(new T.Color(color),.75);
+ }
+ for(let [key,meshes] of Object.entries(r.components)){if(!selected.has(key))continue;for(let m of meshes){
+  let name=m.name.toLowerCase(),matname=String(m.material?.name||'').toLowerCase(),skin=/regular_male|skin/.test(matname);
+  if(body&&bd==='brigandine'&&(/Torso/.test(key)&&!/belt/.test(name)||key==='pauldron'))fittedSurface(r,m,body,'plate');
+  else if(body&&['apron','robe','coat'].includes(bd)&&/Torso/.test(key)&&!/belt/.test(name))fittedSurface(r,m,body,bd);
+  else if(legs&&/Legs/.test(key)&&/platelegs|metal|armou?r/i.test(legs.n))fittedSurface(r,m,legs,'metal');
+  else if(feet&&/Feet/.test(key)&&/^(bronze|iron|steel|black|mithril|adamant|rune|dragon) boots$/i.test(feet.n))fittedSurface(r,m,feet,'metal');
+  else if(gloves&&/Arms/.test(key)&&skin&&/glove/i.test(gloves.n))fittedSurface(r,m,gloves,'glove');
+ }}
+}
+function fitPart(r,id,data,bone,source,target,scale,rotation,name){
+ if(!bone||!data?.length)return null;let geo=softenActor(makeGeo(data),true),mesh=new T.Mesh(geo,peopleMat),o=fitOverride(name);
+ // Data are in legacy world coordinates; zero the true grip/anchor first.
+ geo.translate(-source.x,-source.y,-source.z);
+ mesh.scale.set(scale.x*o.s,scale.y*o.s,scale.z*o.s);mesh.rotation.set(rotation.x+o.rx,rotation.y+o.ry,rotation.z+o.rz);
+ mesh.position.copy(target).add(V(o.dx,o.dy,o.dz));mesh.castShadow=true;mesh.receiveShadow=true;r.root.add(mesh);r.root.updateMatrixWorld(true);bone.attach(mesh);r.parts.push(mesh);return mesh
+}
+function attachSimple(r,bone,geometry,material,target,name,rotation=V()){
+ let o=fitOverride(name),mesh=new T.Mesh(geometry,material);mesh.position.copy(target).add(V(o.dx,o.dy,o.dz));mesh.rotation.set(rotation.x+o.rx,rotation.y+o.ry,rotation.z+o.rz);mesh.scale.setScalar(o.s);mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData.ownGearMaterial=true;r.root.add(mesh);r.root.updateMatrixWorld(true);bone.attach(mesh);r.parts.push(mesh);return mesh
+}
+function palmPoint(r,side){let hand=r.bones.get('hand_'+side),middle=r.bones.get('middle_01_'+side),index=r.bones.get('index_01_'+side),ring=r.bones.get('ring_01_'+side),w=bonePoint(hand);if(!middle||!index||!ring)return w;let knuckle=bonePoint(middle).add(bonePoint(index)).add(bonePoint(ring)).multiplyScalar(1/3);return w.lerp(knuckle,.76)}
+function weaponFit(design,name){
+ // Source grip coordinates correspond to the individual procedural weapon family, not the wrist.
+ let f={longbow:[.75,1,.72,.72,.74],staff:[.425,.79,.78,.76,.78],crystalstaff:[.425,.79,.77,.73,.77],halberd:[.425,.79,.75,.73,.75],scythe:[.425,.79,.72,.70,.72],warhammer:[.407,.79,.73,.75,.73],whip:[.39,.75,.76,.76,.76],dagger:[.410,.80,.83,.80,.83],cutlass:[.41,.80,.73,.72,.73],sword:[.41,.80,.72,.70,.72]}[design]||[.41,.80,.72,.70,.72];
+ if(/wand|focus of/i.test(name)&&design==='crystalstaff')f=[.425,.79,.56,.45,.56];return f
+}
+const TWO_HAND_CARRY=new Set(['longbow','halberd','scythe','warhammer']);
 function importedGear(equip){
  let r=importedPlayer,signature=JSON.stringify(equip);if(r.gearKey===signature)return;
- for(let m of r.parts){m.removeFromParent();m.geometry.dispose()}r.parts=[];
+ for(let m of r.parts){m.removeFromParent();m.geometry.dispose();if(m.userData.ownGearMaterial)m.material.dispose()}r.parts=[];r.weaponCarry=null;restoreGearSurfaces(r);
  r.root.position.set(0,0,0);r.root.rotation.set(0,0,0);r.mixer.stopAllAction();r.actions.idle.reset().play();r.active='idle';r.mixer.update(0);r.head.scale.copy(r.headScale).multiplyScalar(.94);r.root.updateMatrixWorld(true);
  let selected=modularSelection(equip),headDesign=designOf(item(equip.head));for(let [key,meshes] of Object.entries(r.components))for(let m of meshes)m.visible=selected.has(key);
- for(let a of r.materials){if(!a.material.color||!a.original)continue;a.material.color.copy(a.original);let slot=/Torso|pauldron/.test(a.key)?'body':/Arms/.test(a.key)?'hands':/Legs/.test(a.key)?'legs':/Feet/.test(a.key)?'feet':a.key==='hood'?'head':null;let color=slot&&item(equip[slot])?.c;if(/Arms/.test(a.key)&&!equip.hands&&equip.body)color=item(equip.body)?.c;if(color&&!/regular_male|skin/i.test(a.name)){let tint=new T.Color(color);a.material.color.lerp(tint,.60)}if(designOf(item(equip.body))==='brigandine'&&/Torso|pauldron/.test(a.key)){a.material.metalness=.38;a.material.roughness=.49}else if(/Torso|pauldron/.test(a.key)){a.material.metalness=.04;a.material.roughness=.78}}
+ applyModularSurfaces(r,selected,equip);
  let keep=dest,oldBlend=walkBlend,oldTick=sceneTick,oldSeed=seed,parts={};try{dest=[];walkBlend=0;sceneTick=0;appendHuman({x:0,z:0},0,0,false,false,{equip},null,true,parts)}finally{dest=keep;walkBlend=oldBlend;sceneTick=oldTick;seed=oldSeed}
- let handL=r.bones.get('hand_l'),handR=r.bones.get('hand_r'),torso=r.bones.get('spine_03'),hips=r.bones.get('pelvis'),ground=h(0,0);
- let lp=handL.getWorldPosition(new T.Vector3()),rp=handR.getWorldPosition(new T.Vector3()),positive=lp.x>=rp.x?handL:handR,negative=positive===handL?handR:handL;
- for(let [id,data] of Object.entries(parts)){if(!data.length||id==='headgear'&&headDesign==='hood')continue;
-  let display=data;if(id==='body-detail'&&designOf(item(equip.body))==='brigandine'){display=[];for(let i=0;i<data.length;i+=18){if(Math.max(Math.abs(data[i]),Math.abs(data[i+6]),Math.abs(data[i+12]))>.208)continue;for(let j=i;j<i+18;j+=6)display.push(data[j]*1.12,data[j+1],data[j+2]*1.19,...data.slice(j+3,j+6))}if(!display.length)continue} // Keep the original chest detail; imported pauldrons replace only the shoulder plates.
-  let geo=softenActor(makeGeo(display),true),mesh=new T.Mesh(geo,peopleMat);mesh.castShadow=true;mesh.receiveShadow=true;mesh.position.y=-ground;r.root.add(mesh);let bone=id==='weapon'||id==='ring'?positive:id==='shield'?negative:id==='headgear'?r.head:id==='tool'||id==='ammo'?hips:torso;
-  if(id==='weapon'||id==='shield'||id==='ring'){let p=bone.getWorldPosition(new T.Vector3()),anchor=id==='shield'?[-.40,.86,.14]:[.39,.79,.13];mesh.position.add(new T.Vector3(p.x-anchor[0],p.y-anchor[1],p.z-anchor[2]))}
-  if(id==='headgear'){let p=bone.getWorldPosition(new T.Vector3());mesh.scale.setScalar(.87);mesh.position.set(p.x,p.y-1.56*.87-ground*.87,p.z)}
-  if(bone){r.root.updateMatrixWorld(true);bone.attach(mesh)}r.parts.push(mesh)
+ let handR=r.bones.get('hand_r'),handL=r.bones.get('hand_l'),torso=r.bones.get('spine_03'),hips=r.bones.get('pelvis'),ground=h(0,0),profile=bodyProfile(r,selected),b=profile.bounds;
+ // The old generated avatar uses build=.945 and stature=1.004; undo only its known anchor convention.
+ const src=(x,y,z)=>V(x*.945,ground+y*1.004,z),right=palmPoint(r,'r'),left=palmPoint(r,'l'),rightSign=right.x>=left.x?1:-1,leftSign=-rightSign;
+ let weaponDesign=designOf(item(equip.weapon)),twoHand=TWO_HAND_CARRY.has(weaponDesign);
+ for(let [id,data] of Object.entries(parts)){
+  if(!data.length||id==='body-detail'||id==='ring'||id==='headgear'&&headDesign==='hood'||id==='shield'&&twoHand)continue;
+  if(id==='weapon'){
+   let f=weaponFit(weaponDesign,equip.weapon||''),rot=V(0,0,rightSign*.10);
+   // Longbow is carried upright at its central grip. Long polearms are angled inward when idle.
+   if(twoHand&&weaponDesign!=='longbow')rot.z=rightSign*.48;
+   let grip=right.clone();grip.z+=.008;let m=fitPart(r,id,data,handR,src(f[0],f[1],.13),grip,V(f[2]*rightSign,f[3],f[4]),rot,equip.weapon);
+   if(m&&twoHand&&weaponDesign!=='longbow')r.weaponCarry={mesh:m,grip:V(0,.27,0)};
+  }else if(id==='shield'){
+   let arm=r.bones.get('lowerarm_l')||handL,center=left.clone().lerp(bonePoint(arm),.27);center.z+=.072;center.x+=leftSign*.035;
+   let d=designOf(item(equip.shield)),f=d==='towershield'?.70:d==='roundshield'?.84:.77;
+   fitPart(r,id,data,arm,src(d==='roundshield'?-.475:-.50,d==='roundshield'?.888:.90,.28),center,V(-leftSign*f,f,f),V(0,leftSign*.16,0),equip.shield);
+  }else if(id==='headgear'){
+   let hb=fitBounds(meshPoints(r.components.head,true),[[-.10,1.53,-.11],[.10,1.81,.10]]),hc=hb.getCenter(V()),hs=hb.getSize(V());
+   // Fit the crown and facial opening to the actual imported head, with a small clearance.
+   let x=fitClamp(hs.x/.215,.75,1.20),y=fitClamp(hs.y/.30,.76,1.13),z=fitClamp(hs.z/.226,.75,1.22);
+   fitPart(r,id,data,r.head,V(0,ground+1.685,0),hc,V(x,y,z),V(),equip.head);
+  }else if(id==='cape'){
+   let shoulder=b.max.y-.15,back=profile.section(shoulder),satchel=designOf(item(equip.cape))==='satchel';
+   if(satchel){let at=V(profile.center.x,b.min.y+.20,profile.section(b.min.y+.22).back-.028);fitPart(r,id,data,torso,src(.14,1.10,-.22),at,V(.78,.76,.75),V(),equip.cape)}
+   else {let at=V(back.cx,shoulder,back.back-.035);fitPart(r,id,data,torso,src(0,1.42,-.145),at,V(fitClamp(back.width/.23,.70,.96),.87,.88),V(),equip.cape)}
+  }else if(id==='neck'){
+   // Project the chain and pendant onto the actual garment's front surface.
+   let top=b.max.y-.13,lo=top-.205,display=[];for(let i=0;i<data.length;i+=6){let oy=(data[i+1]-ground)/1.004,ny=top+(oy-1.40)*.82,section=profile.section(ny),depth=(data[i+2]-.19)*.40;display.push(section.cx+data[i]*.80,ny,section.front+.012+depth,...data.slice(i+3,i+6))}
+   fitPart(r,id,display,torso,V(),V(),V(1,1,1),V(),equip.neck);
+  }else if(id==='tool'){
+   let d=designOf(item(equip.tool)),long=['axe','pick','hammer','rod'].includes(d),sec=profile.section(b.min.y+.15);
+   if(long){let at=V(profile.center.x,b.min.y+.23,sec.back-.07);fitPart(r,id,data,torso,src(0,1.05,-.21),at,V(.76,.76,.75),V(0,0,-.05),equip.tool)}
+   else {let at=V(profile.center.x+rightSign*(sec.width+.015),b.min.y+.10,sec.back*.42);fitPart(r,id,data,hips,src(.25,.87,-.13),at,V(.68,.68,.70),V(),equip.tool)}
+  }else if(id==='ammo'){
+   let at=V(profile.center.x-leftSign*.11,b.max.y-.24,profile.section(b.max.y-.24).back-.075);fitPart(r,id,data,torso,src(-.25,1.36,-.29),at,V(.76,.76,.76),V(),equip.ammo);
+  }
  }
+ if(equip.ring){let finger=r.bones.get('ring_01_r')||handR,at=bonePoint(finger),next=r.bones.get('ring_02_r'),axis=next?bonePoint(next).sub(at).normalize():V(0,1,0);at.addScaledVector(axis,.009);let geo=new T.TorusGeometry(.012,.003,6,16);geo.applyQuaternion(new T.Quaternion().setFromUnitVectors(V(0,0,1),axis));attachSimple(r,finger,geo,new T.MeshStandardMaterial({color:item(equip.ring)?.c||'#c2ad68',metalness:.65,roughness:.36}),at,equip.ring)}
  r.gearKey=signature;r.lastTick=null;
+}
+// Gentle two-handed idle carry: the offhand follows a second grip on long weapons.
+// Limit corrections so the original walk and run animations are untouched.
+function updateTwoHandCarry(r,walk){
+ if(walk||!r.weaponCarry)return;let a=r.bones.get('upperarm_l'),b=r.bones.get('lowerarm_l'),c=r.bones.get('hand_l');if(!a||!b||!c)return;
+ r.root.updateMatrixWorld(true);let target=r.weaponCarry.mesh.localToWorld(r.weaponCarry.grip.clone()),p=bonePoint(c);if(p.distanceTo(target)>.72)return;
+ for(let pass=0;pass<3;pass++)for(let joint of [b,a]){let origin=bonePoint(joint),from=bonePoint(c).sub(origin),to=target.clone().sub(origin);if(from.lengthSq()<1e-6||to.lengthSq()<1e-6)continue;from.normalize();to.normalize();let delta=new T.Quaternion().setFromUnitVectors(from,to),angle=2*Math.acos(fitClamp(delta.w,-1,1));let weight=Math.min(.40,.16/Math.max(.001,angle));delta=new T.Quaternion().slerp(delta,weight);let parentQ=joint.parent.getWorldQuaternion(new T.Quaternion());joint.quaternion.premultiply(parentQ.clone().invert().multiply(delta).multiply(parentQ));joint.updateMatrixWorld(true)}
 }
 function drawImportedPlayer(p,head,equip,walk,run){
  let r=importedPlayer;if(r.state!=='ready'||r.prefer!=='rigged'){if(r.root)r.root.visible=false;return false}
  try{
   importedGear(equip);let target=walk?(run?'run':'walk'):'idle';
   if(r.active!==target){let prev=r.actions[r.active],next=r.actions[target];if(audioPrefs().reduce&&!walk){r.mixer.stopAllAction();next.reset().setEffectiveWeight(1).play();r.mixer.update(0)}else{next.reset().setEffectiveWeight(1).setEffectiveTimeScale(1).play();if(prev)prev.crossFadeTo(next,.18,false)}r.active=target}
-  let dt=r.lastTick===null?0:Math.min(.1,Math.max(0,(sceneTick-r.lastTick)/1000));r.lastTick=sceneTick;if(audioPrefs().reduce&&!walk)dt=0;r.mixer.update(dt);r.head.scale.copy(r.headScale).multiplyScalar(.94);
+  let dt=r.lastTick===null?0:Math.min(.1,Math.max(0,(sceneTick-r.lastTick)/1000));r.lastTick=sceneTick;if(audioPrefs().reduce&&!walk)dt=0;r.mixer.update(dt);r.head.scale.copy(r.headScale).multiplyScalar(.94);updateTwoHandCarry(r,walk);
   r.root.position.set(p.x,h(p.x,p.z),p.z);r.root.rotation.y=-head;r.root.visible=true;if(!r.activeOnScreen){r.activeOnScreen=true;setImportedStatus()}
-  let day=climateState.daylight;for(let a of r.materials)a.material.envMapIntensity=interior?.25:.12+day*.65;return true;
+  let day=climateState.daylight;for(let a of r.materials)a.material.envMapIntensity=interior?.25:.12+day*.65;for(let a of r.gearSurfaces||[])a.replacement.envMapIntensity=interior?.25:.12+day*.65;return true;
  }catch(e){r.state='fallback';r.error=String(e?.message||e).slice(0,180);r.activeOnScreen=false;if(r.root)r.root.visible=false;console.warn('Modular avatar render fallback',e);setImportedStatus();return false}
 }
 loadRiggedPlayer();
