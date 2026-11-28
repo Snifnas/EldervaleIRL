@@ -1,1 +1,1 @@
-{"framework":null,"buildCommand":"node scripts/import-architecture.mjs && node scripts/import-nature.mjs","outputDirectory":"."}
+{"framework":null,"buildCommand":"node scripts/import-architecture.mjs && node scripts/import-nature.mjs && node scripts/import-nature-models.mjs","outputDirectory":"."}
