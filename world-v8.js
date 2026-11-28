@@ -185,8 +185,8 @@ function well(x,z){let y=terrain(x,z),n=10;for(let i=0;i<n;i++){let a=i*Math.PI*
 // Cultivated beds: terrain-following furrows and recognizable botanical silhouettes.
 function cropLeaf(x,y,z,angle,length,width,rise,col,vein,curve=.12){
  let ca=Math.cos(angle),sa=Math.sin(angle),rows=[];
- for(let i=0;i<=6;i++){let t=i/6,r=length*t,w=width*Math.pow(Math.sin(Math.PI*t),.78)*(.88+.12*Math.sin(i*2.7+angle)),yy=y+rise*t+curve*Math.sin(Math.PI*t),cx=x+ca*r,cz=z+sa*r;rows.push([[cx-sa*w,yy-.026*Math.sin(Math.PI*t),cz+ca*w],[cx,yy,cz],[cx+sa*w,yy-.026*Math.sin(Math.PI*t),cz-ca*w]])}
- for(let i=0;i<6;i++){let A=rows[i],B=rows[i+1];archQuad(ARCH.leaf,A[0],B[0],B[1],A[1],col,1,false);archQuad(ARCH.leaf,A[1],B[1],B[2],A[2],col,.91,false);if(i>0&&i<6)archBeam(ARCH.leaf,A[1],B[1],.005,.004,vein)}
+ const segments=4;for(let i=0;i<=segments;i++){let t=i/segments,r=length*t,w=width*Math.pow(Math.sin(Math.PI*t),.78)*(.88+.12*Math.sin(i*2.7+angle)),yy=y+rise*t+curve*Math.sin(Math.PI*t),cx=x+ca*r,cz=z+sa*r;rows.push([[cx-sa*w,yy-.026*Math.sin(Math.PI*t),cz+ca*w],[cx,yy,cz],[cx+sa*w,yy-.026*Math.sin(Math.PI*t),cz-ca*w]])}
+ for(let i=0;i<segments;i++){let A=rows[i],B=rows[i+1];if(i===0){archTri(ARCH.leaf,A[1],B[0],B[1],col,1,false);archTri(ARCH.leaf,A[1],B[1],B[2],col,.91,false)}else if(i===segments-1){archTri(ARCH.leaf,A[0],B[1],A[1],col,1,false);archTri(ARCH.leaf,A[1],B[1],A[2],col,.91,false)}else{archQuad(ARCH.leaf,A[0],B[0],B[1],A[1],col,1,false);archQuad(ARCH.leaf,A[1],B[1],B[2],A[2],col,.91,false);if(width>.025){let a=A[1],b=B[1],w=.0018;archQuad(ARCH.leaf,[a[0]-sa*w,a[1]+.002,a[2]+ca*w],[b[0]-sa*w,b[1]+.002,b[2]+ca*w],[b[0]+sa*w,b[1]+.002,b[2]-ca*w],[a[0]+sa*w,a[1]+.002,a[2]-ca*w],vein,.94,false)}}}
 }
 function farm(){
  let local=9173;const R=()=>((local=(Math.imul(local,1664525)+1013904223)>>>0)/4294967296);
@@ -199,12 +199,12 @@ function farm(){
   for(let z=4.95;z<10.97;z+=.19){let zz=Math.min(11.02,z+.19);for(let j=0;j<profile.length-1;j++){
    let [u,h]=profile[j],[v,k]=profile[j+1],A=[cx+u,terrain(cx+u,z)+h,z],B=[cx+v,terrain(cx+v,z)+k,z],C=[cx+v,terrain(cx+v,zz)+k,zz],D=[cx+u,terrain(cx+u,zz)+h,zz],col=j===0||j===5?'#75604a':['#8b6a49','#92704e','#816047'][(Math.floor(R()*3))];archQuad(ARCH.soil,A,D,C,B,col,1,false)
   }}
-  let spacing=kind==='wheat'?.18:kind==='carrot'?.28:.36;
+  let spacing=kind==='wheat'?.22:kind==='carrot'?.34:.38;
   for(let z=5.16;z<10.84;z+=spacing){
    let x=cx+(R()-.5)*.11,zz=z+(R()-.5)*.075,y=terrain(x,zz)+.095,scale=.84+R()*.28,rotation=R()*Math.PI*2;
-   if(kind==='cabbage'){for(let i=0;i<12;i++){let outer=i<7,L=(outer?.17:.105)*scale,W=(outer?.075:.05)*scale;cropLeaf(x,y+.012,zz,rotation+i*2.399,L,W,(outer?.045:.125)*scale,['#64804c','#80995b','#a1b677'][i%3],'#b3c18d',.045*scale)}}
-   else if(kind==='wheat'){for(let i=0;i<4;i++){let a=rotation+i*2.399,xx=x+Math.cos(a)*.045,bb=zz+Math.sin(a)*.045,hh=(.37+R()*.16)*scale,tip=[xx+Math.cos(a)*.035,y+hh,bb+Math.sin(a)*.035];archBeam(ARCH.leaf,[xx,y,bb],tip,.011,.011,'#9b9551');for(let j=0;j<2;j++)cropLeaf(xx,y+.11+j*.09,bb,a+j*2.1,.13*scale,.014,.09,'#87974d','#aab46d',.04);arch(ARCH.leaf,()=>roundMesh(tip[0],tip[1]+.045,tip[2],.020,.070,.020,'#c6a363',6,4));for(let j=0;j<5;j++){let dy=.018*j;archBeam(ARCH.leaf,[tip[0],tip[1]+dy,tip[2]],[tip[0]+Math.cos(a+j*2)*.027,tip[1]+dy+.055,tip[2]+Math.sin(a+j*2)*.027],.004,.004,'#d7bd77')}}}
-   else if(kind==='carrot'){for(let i=0;i<6;i++){let a=rotation+i*2.399;cropLeaf(x,y,zz,a,.13*scale,.014,.16*scale,'#668b4c','#a0aa66',.035);for(let j=1;j<=3;j++)for(let side of [-1,1]){let t=j/4;cropLeaf(x+Math.cos(a)*.13*t*scale,y+.16*t*scale,zz+Math.sin(a)*.13*t*scale,a+side*.85,.045*scale,.012,.02,'#7c9a50','#98ab68',.014)}}}
+   if(kind==='cabbage'){for(let i=0;i<10;i++){let outer=i<6,L=(outer?.17:.105)*scale,W=(outer?.075:.05)*scale;cropLeaf(x,y+.012,zz,rotation+i*2.399,L,W,(outer?.045:.125)*scale,['#64804c','#80995b','#a1b677'][i%3],'#b3c18d',.045*scale)}}
+   else if(kind==='wheat'){for(let i=0;i<3;i++){let a=rotation+i*2.399,xx=x+Math.cos(a)*.045,bb=zz+Math.sin(a)*.045,hh=(.37+R()*.16)*scale,tip=[xx+Math.cos(a)*.035,y+hh,bb+Math.sin(a)*.035];archBeam(ARCH.leaf,[xx,y,bb],tip,.011,.011,'#9b9551');for(let j=0;j<2;j++)cropLeaf(xx,y+.11+j*.09,bb,a+j*2.1,.13*scale,.014,.09,'#87974d','#aab46d',.04);arch(ARCH.leaf,()=>roundMesh(tip[0],tip[1]+.045,tip[2],.020,.070,.020,'#c6a363',6,4));for(let j=0;j<3;j++){let dy=.025*j,tx=tip[0]+Math.cos(a+j*2)*.027,tz=tip[2]+Math.sin(a+j*2)*.027;archTri(ARCH.leaf,[tip[0]-.003,tip[1]+dy,tip[2]],[tip[0]+.003,tip[1]+dy,tip[2]],[tx,tip[1]+dy+.055,tz],'#d7bd77',1,false)}}}
+   else if(kind==='carrot'){for(let i=0;i<4;i++){let a=rotation+i*2.399;cropLeaf(x,y,zz,a,.13*scale,.014,.16*scale,'#668b4c','#a0aa66',.035);for(let j=1;j<=2;j++)for(let side of [-1,1]){let t=j/3;cropLeaf(x+Math.cos(a)*.13*t*scale,y+.16*t*scale,zz+Math.sin(a)*.13*t*scale,a+side*.85,.045*scale,.012,.02,'#7c9a50','#98ab68',.014)}}}
    else if(kind==='beet'){for(let i=0;i<7;i++){let a=rotation+i*2.399;archBeam(ARCH.leaf,[x,y,zz],[x+Math.cos(a)*.035,y+.07,zz+Math.sin(a)*.035],.012,.012,'#8e4f54');cropLeaf(x+Math.cos(a)*.035,y+.07,zz+Math.sin(a)*.035,a,.13*scale,.045,.10*scale,['#4b764f','#6e9257'][i%2],'#a56b6b',.05)}}
    else{for(let i=0;i<7;i++){let a=rotation+i*2.399;cropLeaf(x,y,zz,a,.13*scale,.028,.12*scale,'#768f63','#b4c194',.05);if(i%3===0)arch(ARCH.leaf,()=>roundMesh(x+Math.cos(a)*.09,y+.20*scale,zz+Math.sin(a)*.09,.025,.02,.025,'#b5a2c3',6,4))}}
   }
