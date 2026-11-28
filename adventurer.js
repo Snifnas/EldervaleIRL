@@ -97,7 +97,7 @@ for (const side of [-1,1]) {
   bodyMesh([[wrist,.80,.103+swing,.048,.054],[side*.359,S.equip.hands?.89:.834,.092+swing,.054,.060]],
     S.equip.hands?hand:'#a58857',10);
 }
-if(bodyDesign==='apron'){f([-.12,1.31,.154],[.12,1.31,.154],[.19,.73,.19],[-.19,.73,.19],torso);f([-.135,.98,.171],[.135,.98,.171],[.135,.83,.183],[-.135,.83,.183],'#93734b');limb([-.10,1.31,.16],[-.10,1.46,.06],.025,.024,'#b3986c');limb([.10,1.31,.16],[.10,1.46,.06],.025,.024,'#b3986c')}
+mesh.beginPart?.('body-detail');if(bodyDesign==='apron'){f([-.12,1.31,.154],[.12,1.31,.154],[.19,.73,.19],[-.19,.73,.19],torso);f([-.135,.98,.171],[.135,.98,.171],[.135,.83,.183],[-.135,.83,.183],'#93734b');limb([-.10,1.31,.16],[-.10,1.46,.06],.025,.024,'#b3986c');limb([.10,1.31,.16],[.10,1.46,.06],.025,.024,'#b3986c')}
 if(bodyDesign==='coat'||bodyDesign==='robe'){let length=bodyDesign==='robe'?.33:.56;for(let side of [-1,1])for(let j=0;j<10;j++)for(let i=0;i<9;i++){let pt=(u,v)=>{let x=side*(.028+u*(.19+.075*v)),y=.94-(.94-length)*v,z=.145+.052*v+.025*Math.cos(u*Math.PI*3)*Math.sin(v*Math.PI*.85);return [x,y,z]};f(pt(i/9,j/10),pt((i+1)/9,j/10),pt((i+1)/9,(j+1)/10),pt(i/9,(j+1)/10),torso)}for(let j=0;j<10;j++)for(let i=0;i<14;i++){let pt=(u,v)=>[(u*2-1)*(.22+.07*v),.94-(.94-length)*v,-.13-.05*v-.027*Math.cos(u*Math.PI*5)*Math.sin(v*Math.PI*.85)];f(pt(i/14,j/10),pt((i+1)/14,j/10),pt((i+1)/14,(j+1)/10),pt(i/14,(j+1)/10),torso)}for(let side of [-1,1]){limb([side*.04,.93,.173],[side*.04,1.31,.18],.025,.022,'#b6a275');limb([side*.032,.94,.18],[side*.032,length,.20],.021,.020,'#b6a275');for(let j=0;j<4;j++)roundMesh(...rot([side*.075,1.02+j*.084+bob,.177]),.013,.014,.008,'#b99f6e',10,5,heading)}}
 if(bodyDesign==='brigandine'){
  for(let s of [-1,1]){
@@ -110,7 +110,7 @@ if(bodyDesign==='brigandine'){
  bodyMesh([[0,.91,-.007,.226,.155],[0,.94,-.007,.23,.157],[0,.98,0,.213,.146]],torso,20);
  for(let s of [-1,1])limb([s*.028,.99,.157],[s*.043,1.36,.172],.024,.018,'#b39a69')
 }
-bodyMesh([[0,1.42,-.012,.084,.075],[0,1.47,-.011,.078,.071],[0,1.51,-.007,.059,.061],[0,1.553,0,.055,.057]],skin);
+mesh.endPart?.('body-detail');bodyMesh([[0,1.42,-.012,.084,.075],[0,1.47,-.011,.078,.071],[0,1.51,-.007,.059,.061],[0,1.553,0,.055,.057]],skin);
 const headStart=mesh.beginHead();
 bodyMesh([[0,1.535,.041,.058,.07],[0,1.565,.028,.089,.091],[0,1.613,.006,.119,.108],
   [0,1.674,-.003,.139,.122],[0,1.713,-.014,.142,.128],[0,1.758,-.012,.14,.137],
@@ -147,7 +147,7 @@ if(!npc && !S.equip.head){
     f([side*.007,1.628,.125],[side*.037,1.623,.121],[side*.062,1.609,.11],[side*.009,1.616,.125],'#654635');
   }
 }
-if(S.equip.head && openFace){
+const headGearStart=mesh.beginHead();if(S.equip.head && openFace){
  if(headDesign==='hood'){bodyMesh([[0,1.54,-.055,.155,.13],[0,1.70,-.06,.184,.16],[0,1.86,-.04,.18,.15],[0,1.99,-.025,.11,.10],[0,2.02,-.025,.04,.05]],helmet,8);for(let s of [-1,1])f([s*.12,1.83,.08],[s*.17,1.77,.08],[s*.15,1.58,.08],[s*.105,1.56,.10],helmet)}
  else if(headDesign==='strawhat'){bodyMesh([[0,1.80,0,.27,.24],[0,1.83,0,.28,.25],[0,1.86,0,.17,.14],[0,1.98,0,.135,.13],[0,2.01,0,.11,.10]],helmet,10);bodyMesh([[0,1.85,0,.17,.14],[0,1.88,0,.17,.14]],'#76563a',10)}
  else if(headDesign==='toque'){bodyMesh([[0,1.82,0,.155,.135],[0,1.95,0,.16,.14],[0,2.03,0,.205,.18],[0,2.17,0,.17,.16],[0,2.20,0,.09,.08]],helmet,10);for(let s of [-1,1])roundMesh(...rot([s*.12,2.06+bob,.015]),.075,.115,.10,helmet,8,4,heading)}
@@ -166,7 +166,7 @@ if(S.equip.head && openFace){
   }
 }
 
-if(npc&&shape%3===0&&!['greathelm','openhelm'].includes(headDesign)){bodyMesh([[0,1.535,.07,.07,.05],[0,1.59,.08,.105,.07],[0,1.64,.075,.117,.075]],'#64513d',12)}mesh.endHead(headStart,pos,ground+(1.5+bob)*stature);
+const headGearEnd=mesh.beginHead();if(npc&&shape%3===0&&!['greathelm','openhelm'].includes(headDesign)){bodyMesh([[0,1.535,.07,.07,.05],[0,1.59,.08,.105,.07],[0,1.64,.075,.117,.075]],'#64513d',12)}mesh.endHead(headStart,pos,ground+(1.5+bob)*stature);mesh.capturePart?.('headgear',headGearStart,headGearEnd);
 if(npc&&shape%2===0){b(0,.92,.16,.17,.07,.045,'#b59a62');for(let s of [-1,1])limb([s*.10,1.36,.16],[s*.17,1.05,.17],.026,.022,'#c7ae77')}mesh.beginPart?.('neck');if(S.equip.neck){limb([-.15,1.4,.19],[0,1.17,.21],.035,.025,'#c3a665');limb([.15,1.4,.19],[0,1.17,.21],.035,.025,'#c3a665');gem(...rot([0,1.15+bob,.23]),.055,.07,.036,k('neck','#a43b30'),5)}
 mesh.endPart?.('neck');mesh.beginPart?.('weapon');
 if(S.equip.weapon){let w=S.equip.weapon,co=k('weapon','#b2b5ae'),p=-Math.sin(phase)*amp*.45,d=weaponDesign,zz=.13+p;

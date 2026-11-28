@@ -489,7 +489,7 @@ function animateLife(t){let p=audioPrefs();if(walking&&p.steps){let f=Math.floor
 function appendHuman(pos,heading,phase,walking,run,state,npc=null,projectedShadow=false,parts=null){
   seed=267;let partStart=0;
   const mesh={projectedShadow,h,tri,quad,cub,roundedTaper,beam,roundLimb,gem,roundMesh,walkBlend,sceneTick,
-    beginPart:parts?()=>{partStart=dest.length}:undefined,endPart:parts?id=>{parts[id]=dest.slice(partStart)}:undefined,
+    beginPart:parts?()=>{partStart=dest.length}:undefined,endPart:parts?id=>{parts[id]=dest.slice(partStart)}:undefined,capturePart:parts?(id,a,b)=>{parts[id]=dest.slice(a,b)}:undefined,
     beginHead:()=>dest.length,
     endHead:(start,p,pivot)=>{for(let i=start;i<dest.length;i+=6){
       dest[i]=p.x+(dest[i]-p.x)*.78;
@@ -722,55 +722,83 @@ try{
  light.shadow.mapSize.set(ms,ms);let range=19;Object.assign(light.shadow.camera,{left:-range,right:range,top:range,bottom:-range,near:.5,far:65});light.shadow.camera.updateProjectionMatrix();light.shadow.bias=-.00045;light.shadow.normalBias=.016;light.shadow.radius=3;scene.add(light,light.target);
  staticGeo();
  world.append(layer);badge=document.createElement('button');badge.type='button';badge.className='hd-indicator';badge.title='Cycle High HD, Balanced HD and Classic';world.append(badge);
- function setGraphicsProfile(mode,remember=true){graphicsProfile=mode;let classic=mode==='classic',high=mode==='high';layer.style.display=classic?'none':'block';badge.textContent=classic?'v37.1 · Classic · Click for HD':high?'HD High · Textured':'HD Balanced · Textured';badge.classList.toggle('off',classic);window.irlRefreshGraphicsBadge?.();let sz=high?Math.min(4096,renderer.capabilities.maxTextureSize):1024;if(light.shadow.mapSize.x!==sz){light.shadow.map?.dispose();light.shadow.map=null;light.shadow.mapSize.set(sz,sz);renderer.shadowMap.needsUpdate=true}if(remember)try{localStorage.setItem('eldervale-graphics-v32',mode)}catch(e){}force=true}
+ function setGraphicsProfile(mode,remember=true){graphicsProfile=mode;let classic=mode==='classic',high=mode==='high';layer.style.display=classic?'none':'block';badge.textContent=classic?'v38 · Classic · Click for HD':high?'HD High · Textured':'HD Balanced · Textured';badge.classList.toggle('off',classic);window.irlRefreshGraphicsBadge?.();let sz=high?Math.min(4096,renderer.capabilities.maxTextureSize):1024;if(light.shadow.mapSize.x!==sz){light.shadow.map?.dispose();light.shadow.map=null;light.shadow.mapSize.set(sz,sz);renderer.shadowMap.needsUpdate=true}if(remember)try{localStorage.setItem('eldervale-graphics-v32',mode)}catch(e){}force=true}
  badge.onclick=()=>{if(failed)return;setGraphicsProfile(graphicsProfile==='high'?'balanced':graphicsProfile==='balanced'?'classic':'high')};window.irlClassicMode=()=>graphicsProfile==='classic';setGraphicsProfile(graphicsProfile,false);
- layer.addEventListener('webglcontextlost',e=>{e.preventDefault();failed=true;layer.remove();if(badge){badge.textContent='v37.1 · Classic renderer';badge.classList.add('off')}force=true});
+ layer.addEventListener('webglcontextlost',e=>{e.preventDefault();failed=true;layer.remove();if(badge){badge.textContent='v38 · Classic renderer';badge.classList.add('off')}force=true});
 }catch(e){console.warn('HD initialization failed, using classic renderer',e);layer?.remove();renderer?.dispose();return {draw:()=>false}}
 let pw=0,ph=0,shadowX=Infinity,shadowZ=Infinity,lastAvatar='';
 
 const peopleMeshes=new Map(),peopleGeo=new Map();let peopleMat;
 
-const importedPlayer={state:'loading',error:'',activeOnScreen:false,root:null,model:null,mixer:null,actions:{},active:null,lastTick:null,gearKey:null,parts:[],materials:[],head:null,headScale:null,baseHeight:0,prefer:'rigged'};
-try{importedPlayer.prefer=localStorage.getItem('eldervale-player-appearance')==='legacy'?'legacy':'rigged'}catch(e){}
+const importedPlayer={state:'loading',error:'',activeOnScreen:false,root:null,model:null,mixer:null,actions:{},active:null,lastTick:null,gearKey:null,parts:[],materials:[],components:{},head:null,headScale:null,prefer:'rigged'};
+try{importedPlayer.prefer=localStorage.getItem('eldervale-player-appearance-v38')==='legacy'?'legacy':'rigged'}catch(e){}
 function rigBone(root,name){let exact=root.getObjectByName(name)||root.getObjectByName(T.PropertyBinding.sanitizeNodeName(name));if(exact?.isBone)return exact;let found=null;root.traverse(n=>{if(!found&&n.isBone&&(n.userData?.name===name||n.name===T.PropertyBinding.sanitizeNodeName(name)))found=n});return found}
-function setImportedStatus(){let el=document.getElementById('rigged-status');if(el)el.textContent=window.irlRiggedStatus();if(badge&&!failed&&!window.irlClassicMode?.()){let r=importedPlayer,tag=r.prefer==='legacy'?'Original':r.state==='fallback'?'Model fallback':r.activeOnScreen?'Rigged active':r.state==='ready'?'Rigged ready':'Loading model';badge.textContent='v37.1 · '+(graphicsProfile==='high'?'HD High':'HD Balanced')+' · '+tag;badge.title='Cycle graphics quality. '+window.irlRiggedStatus()}}
+function setImportedStatus(){let el=document.getElementById('rigged-status');if(el)el.textContent=window.irlRiggedStatus();if(badge&&!failed&&!window.irlClassicMode?.()){let r=importedPlayer,tag=r.prefer==='legacy'?'Original':r.state==='fallback'?'Model fallback':r.activeOnScreen?'Modular active':r.state==='ready'?'Modular ready':'Loading model';badge.textContent='v38 · '+(graphicsProfile==='high'?'HD High':'HD Balanced')+' · '+tag;badge.title='Cycle graphics quality. '+window.irlRiggedStatus()}}
 window.irlRefreshGraphicsBadge=setImportedStatus;
-window.irlRiggedStatus=()=>{let r=importedPlayer;if(window.irlClassicMode?.())return 'Classic graphics selected. Choose HD High or HD Balanced to use the imported model.';if(r.prefer==='legacy')return 'Original equipment-accurate model selected.';if(r.activeOnScreen)return 'Imported adventurer active in the world.';if(r.state==='ready')return 'Imported adventurer ready; awaiting render.';if(r.state==='loading')return 'Loading imported adventurer; original model remains available.';return 'Imported model fallback: '+(r.error||'Unknown loading error')};
+window.irlRiggedStatus=()=>{let r=importedPlayer;if(window.irlClassicMode?.())return 'Classic graphics selected. Choose HD High or HD Balanced to use the modular character.';if(r.prefer==='legacy')return 'Original equipment-accurate model selected.';if(r.activeOnScreen)return 'Textured modular adventurer active in the world.';if(r.state==='ready')return 'Modular adventurer ready; awaiting render.';if(r.state==='loading')return 'Loading modular adventurer; original model remains available.';return 'Modular model fallback: '+(r.error||'Unknown loading error')};
 window.irlRiggedFrameInterval=()=>importedPlayer.state==='ready'&&importedPlayer.prefer==='rigged'&&!window.irlClassicMode?.()?50:100;
 window.irlSetPlayerAppearance=mode=>{importedPlayer.prefer=mode==='legacy'?'legacy':'rigged';importedPlayer.lastTick=null;importedPlayer.activeOnScreen=false;if(importedPlayer.root)importedPlayer.root.visible=false;force=true;setImportedStatus()};
+const modularFiles={head:'head',hair:'hair',peasantTorso:'male-peasant-torso',peasantArms:'male-peasant-arms',peasantLegs:'male-peasant-legs',peasantFeet:'male-peasant-feet',rangerTorso:'male-ranger-torso',rangerArms:'male-ranger-arms',rangerLegs:'male-ranger-legs',rangerFeet:'male-ranger-boots',hood:'male-ranger-hood',pauldron:'male-ranger-pauldron',idle:'idle',walk:'walk',run:'jog'};
+function prepareModularHead(mesh){
+ let g=mesh.geometry,kind=mesh.name.toLowerCase(),p=g.attributes.position;
+ if(kind.includes('superhero')){
+  // The source is a complete humanoid. Keep only the head and neck;
+  // the imported clothes include the hands, arms, torso, legs and feet.
+  let index=g.index,ids=[],count=index?index.count:p.count;
+  for(let i=0;i<count;i+=3){let a=index?index.getX(i):i,b=index?index.getX(i+1):i+1,c=index?index.getX(i+2):i+2;if(Math.min(p.getY(a),p.getY(b),p.getY(c))>=1.515)ids.push(a,b,c)}
+  if(ids.length<100)throw Error('Missing head geometry');g.setIndex(ids);
+  mesh.material=new T.MeshStandardMaterial({color:0xffffff,roughness:.72,metalness:0,vertexColors:true});
+  let colors=new Float32Array(p.count*3),skin=new T.Color('#c89c78'),warm=new T.Color('#aa735d'),shade=new T.Color('#89634e');for(let i=0;i<p.count;i++){let x=p.getX(i),y=p.getY(i),z=p.getZ(i),col=skin.clone();let blush=Math.exp(-((y-1.666)**2/.00058+(Math.abs(x)-.051)**2/.00055+(z-.071)**2/.0018));col.lerp(warm,blush*.38);let under=Math.max(0,Math.min(1,(1.59-y)*12));col.lerp(shade,under*.15);colors.set([col.r,col.g,col.b],i*3)}g.setAttribute('color',new T.BufferAttribute(colors,3));
+ }else if(kind.includes('eyebrow'))mesh.material=new T.MeshStandardMaterial({color:0x49352c,roughness:.88});
+ else if(kind.includes('eyes')){
+  let colors=new Float32Array(p.count*3);for(let i=0;i<p.count;i++){let x=Math.abs(p.getX(i)),y=p.getY(i),z=p.getZ(i),r=Math.hypot((x-.028)*1.0,(y-1.699)*1.12),col=new T.Color(z>.071&&r<.006?0x211c19:z>.068&&r<.011?0x665038:0xe9ddd0);colors.set([col.r,col.g,col.b],i*3)}g.setAttribute('color',new T.BufferAttribute(colors,3));mesh.material=new T.MeshStandardMaterial({vertexColors:true,roughness:.39,metalness:0});
+ }
+}
+function modularMeshes(gltf){let out=[];gltf.scene.traverse(n=>{if(n.isSkinnedMesh)out.push(n)});return out}
+function composeModularPlayer(T,assets){
+ let canonical=assets.peasantTorso.scene;canonical.updateMatrixWorld(true);
+ let model=new T.Group();model.add(canonical);model.updateMatrixWorld(true);let bones=new Map();canonical.traverse(n=>{if(n.isBone)bones.set(n.name,n)});if(!['Head','hand_l','hand_r','spine_03','pelvis'].every(n=>bones.has(n)))throw Error('Incomplete modular skeleton');
+ let components={},materials=[];
+ for(let [key,gltf] of Object.entries(assets)){if(['idle','walk','run'].includes(key))continue;let meshes=modularMeshes(gltf);if(!meshes.length)throw Error('Missing skinned mesh: '+key);gltf.scene.updateMatrixWorld(true);components[key]=[];
+  for(let m of meshes){if(key==='head')prepareModularHead(m);if(key!=='peasantTorso'){let original=m.skeleton,mapped=original.bones.map(b=>bones.get(b.name));if(mapped.some(b=>!b))throw Error('Incompatible clothing skeleton: '+key);let bind=m.bindMatrix.clone(),inverses=original.boneInverses.map(x=>x.clone());model.attach(m);m.bind(new T.Skeleton(mapped,inverses),bind)}
+   m.castShadow=true;m.receiveShadow=true;m.frustumCulled=false;m.visible=false;components[key].push(m);for(let mat of Array.isArray(m.material)?m.material:[m.material]){if(!mat)continue;mat.envMapIntensity=.55;materials.push({key,material:mat,original:mat.color?.clone(),name:mat.name.toLowerCase()})}
+  }
+ }
+ const clips={idle:assets.idle.animations[0],walk:assets.walk.animations[0],run:assets.run.animations[0]};if(!Object.values(clips).every(Boolean))throw Error('Missing locomotion');const mixer=new T.AnimationMixer(model),actions={};for(let [key,clip] of Object.entries(clips))actions[key]=mixer.clipAction(clip);actions.idle.play();mixer.update(0);model.updateMatrixWorld(true);
+ return {model,bones,components,materials,mixer,actions,head:bones.get('Head'),headScale:bones.get('Head').scale.clone()};
+}
 async function loadRiggedPlayer(){
  let r=importedPlayer;
  try{
-  const {GLTFLoader}=await import('./vendor/GLTFLoader-r160.js');
-  const gltf=await new GLTFLoader().loadAsync('./models/adventurer-v37.glb');
-  const clips={idle:gltf.animations.find(a=>a.name.endsWith('|Idle')),walk:gltf.animations.find(a=>a.name.endsWith('|Walking')),run:gltf.animations.find(a=>a.name.endsWith('|Run'))};
-  if(!Object.values(clips).every(Boolean))throw Error('Missing locomotion clips');
-  const missing=['Head','Palm.L','Palm.R','Torso','Hips'].filter(n=>!rigBone(gltf.scene,n));if(missing.length)throw Error('Missing rig bones: '+missing.join(', '));
-  let skinned=0;gltf.scene.traverse(n=>{if(n.isMesh){n.castShadow=true;n.receiveShadow=true;n.frustumCulled=false;if(n.geometry?.attributes?.position&&!n.geometry.attributes.normal)n.geometry.computeVertexNormals();if(n.isSkinnedMesh)skinned++;let materials=Array.isArray(n.material)?n.material:[n.material];for(let m of materials){if(!m||r.materials.some(a=>a.material===m))continue;r.materials.push({material:m,original:m.color?.clone(),name:m.name.toLowerCase()});m.envMapIntensity=.55;if(/skin/.test(m.name.toLowerCase())){m.metalness=0;m.roughness=.72}else if(/boots/.test(m.name.toLowerCase())){m.metalness=0;m.roughness=.81}else{m.metalness=.21;m.roughness=.52}}}});if(!skinned)throw Error('Asset has no skin');
-  r.root=new T.Group();r.model=gltf.scene;r.root.add(r.model);r.mixer=new T.AnimationMixer(r.model);
-  for(let [key,clip] of Object.entries(clips))r.actions[key]=r.mixer.clipAction(clip);
-  r.actions.idle.play();r.active='idle';r.mixer.update(0);r.model.updateMatrixWorld(true);
-  let box=new T.Box3().setFromObject(r.model,true),size=box.getSize(new T.Vector3()),center=box.getCenter(new T.Vector3());
-  if(!Number.isFinite(size.y)||size.y<.01||size.y>1000)throw Error('Invalid character height');
-  r.baseHeight=size.y;let factor=1.83/size.y;r.model.scale.multiplyScalar(factor);r.model.position.set(-center.x*factor,-box.min.y*factor,-center.z*factor);
-  r.head=rigBone(r.model,'Head');r.headScale=r.head?.scale.clone();if(r.head)r.head.scale.copy(r.headScale).multiplyScalar(.89);
-  r.root.visible=false;scene.add(r.root);r.state='ready';r.lastTick=null;force=true;setImportedStatus();
- }catch(e){if(r.root)scene.remove(r.root);r.state='fallback';r.error=String(e?.message||e).slice(0,180);r.activeOnScreen=false;console.warn('Imported adventurer fallback',e);force=true;setImportedStatus()}
+  const {GLTFLoader}=await import('./vendor/GLTFLoader-r160.js');const {MeshoptDecoder}=await import('./vendor/meshopt-decoder-r160.js');await MeshoptDecoder.ready;let loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  // Bound concurrency limits decoded texture memory and avoids saturating mobile connections.
+  let assets={},entries=Object.entries(modularFiles);for(let i=0;i<entries.length;i+=4)await Promise.all(entries.slice(i,i+4).map(async([key,file])=>{assets[key]=await loader.loadAsync('./models/v38/'+file+'.glb')}));
+  let result=composeModularPlayer(T,assets);Object.assign(r,result);r.root=new T.Group();r.root.add(r.model);r.active='idle';r.root.visible=false;scene.add(r.root);r.state='ready';r.lastTick=null;force=true;setImportedStatus();
+ }catch(e){if(r.root)scene.remove(r.root);r.state='fallback';r.error=String(e?.message||e).slice(0,180);r.activeOnScreen=false;console.warn('Modular adventurer fallback',e);force=true;setImportedStatus()}
+}
+function modularSelection(equip){
+ let body=designOf(item(equip.body)),head=designOf(item(equip.head)),armored=!!equip.body&&!['apron','robe','coat'].includes(body);
+ let selected=new Set(['head',armored?'rangerTorso':'peasantTorso',armored||equip.hands?'rangerArms':'peasantArms',equip.legs?'rangerLegs':'peasantLegs',equip.feet?'rangerFeet':'peasantFeet']);
+ if(head==='hood')selected.add('hood');else if(!equip.head||['circlet','goggles','headphones'].includes(head))selected.add('hair');
+ if(body==='brigandine')selected.add('pauldron');
+ return selected;
 }
 function importedGear(equip){
  let r=importedPlayer,signature=JSON.stringify(equip);if(r.gearKey===signature)return;
- // Rebuild only when gear changes. Attach exact existing accessory meshes in a
- // neutral pose, so the skeleton animates them instead of floating by the avatar.
  for(let m of r.parts){m.removeFromParent();m.geometry.dispose()}r.parts=[];
- r.root.position.set(0,0,0);r.root.rotation.set(0,0,0);r.mixer.stopAllAction();r.actions.idle.reset().play();r.active='idle';r.mixer.update(0);if(r.head)r.head.scale.copy(r.headScale).multiplyScalar(.89);r.root.updateMatrixWorld(true);
+ r.root.position.set(0,0,0);r.root.rotation.set(0,0,0);r.mixer.stopAllAction();r.actions.idle.reset().play();r.active='idle';r.mixer.update(0);r.head.scale.copy(r.headScale).multiplyScalar(.94);r.root.updateMatrixWorld(true);
+ let selected=modularSelection(equip),headDesign=designOf(item(equip.head));for(let [key,meshes] of Object.entries(r.components))for(let m of meshes)m.visible=selected.has(key);
+ for(let a of r.materials){if(!a.material.color||!a.original)continue;a.material.color.copy(a.original);let slot=/Torso|pauldron/.test(a.key)?'body':/Arms/.test(a.key)?'hands':/Legs/.test(a.key)?'legs':/Feet/.test(a.key)?'feet':a.key==='hood'?'head':null;let color=slot&&item(equip[slot])?.c;if(/Arms/.test(a.key)&&!equip.hands&&equip.body)color=item(equip.body)?.c;if(color&&!/regular_male|skin/i.test(a.name)){let tint=new T.Color(color);a.material.color.lerp(tint,.60)}if(designOf(item(equip.body))==='brigandine'&&/Torso|pauldron/.test(a.key)){a.material.metalness=.38;a.material.roughness=.49}else if(/Torso|pauldron/.test(a.key)){a.material.metalness=.04;a.material.roughness=.78}}
  let keep=dest,oldBlend=walkBlend,oldTick=sceneTick,oldSeed=seed,parts={};try{dest=[];walkBlend=0;sceneTick=0;appendHuman({x:0,z:0},0,0,false,false,{equip},null,true,parts)}finally{dest=keep;walkBlend=oldBlend;sceneTick=oldTick;seed=oldSeed}
- let handL=rigBone(r.model,'Palm.L'),handR=rigBone(r.model,'Palm.R'),torso=rigBone(r.model,'Torso'),hips=rigBone(r.model,'Hips'),ground=h(0,0);
- let lp=handL?.getWorldPosition(new T.Vector3()),rp=handR?.getWorldPosition(new T.Vector3()),positive=lp&&rp&&lp.x>=rp.x?handL:handR,negative=positive===handL?handR:handL;
- for(let [id,data] of Object.entries(parts)){if(!data.length)continue;let geo=softenActor(makeGeo(data),true),mesh=new T.Mesh(geo,peopleMat);mesh.castShadow=true;mesh.receiveShadow=true;mesh.position.y=-ground;r.root.add(mesh);let bone=id==='weapon'||id==='ring'?positive:id==='shield'?negative:id==='tool'||id==='ammo'?hips:torso;
-  if((id==='weapon'||id==='shield'||id==='ring')&&bone){let p=bone.getWorldPosition(new T.Vector3()),anchor=id==='shield'?[-.40,.86,.14]:[.39,.79,.13];mesh.position.add(new T.Vector3(p.x-anchor[0],p.y-anchor[1],p.z-anchor[2]))}
+ let handL=r.bones.get('hand_l'),handR=r.bones.get('hand_r'),torso=r.bones.get('spine_03'),hips=r.bones.get('pelvis'),ground=h(0,0);
+ let lp=handL.getWorldPosition(new T.Vector3()),rp=handR.getWorldPosition(new T.Vector3()),positive=lp.x>=rp.x?handL:handR,negative=positive===handL?handR:handL;
+ for(let [id,data] of Object.entries(parts)){if(!data.length||id==='headgear'&&headDesign==='hood')continue;
+  let display=data;if(id==='body-detail'&&designOf(item(equip.body))==='brigandine'){display=[];for(let i=0;i<data.length;i+=18){if(Math.max(Math.abs(data[i]),Math.abs(data[i+6]),Math.abs(data[i+12]))>.208)continue;for(let j=i;j<i+18;j+=6)display.push(data[j]*1.12,data[j+1],data[j+2]*1.19,...data.slice(j+3,j+6))}if(!display.length)continue} // Keep the original chest detail; imported pauldrons replace only the shoulder plates.
+  let geo=softenActor(makeGeo(display),true),mesh=new T.Mesh(geo,peopleMat);mesh.castShadow=true;mesh.receiveShadow=true;mesh.position.y=-ground;r.root.add(mesh);let bone=id==='weapon'||id==='ring'?positive:id==='shield'?negative:id==='headgear'?r.head:id==='tool'||id==='ammo'?hips:torso;
+  if(id==='weapon'||id==='shield'||id==='ring'){let p=bone.getWorldPosition(new T.Vector3()),anchor=id==='shield'?[-.40,.86,.14]:[.39,.79,.13];mesh.position.add(new T.Vector3(p.x-anchor[0],p.y-anchor[1],p.z-anchor[2]))}
+  if(id==='headgear'){let p=bone.getWorldPosition(new T.Vector3());mesh.scale.setScalar(.87);mesh.position.set(p.x,p.y-1.56*.87-ground*.87,p.z)}
   if(bone){r.root.updateMatrixWorld(true);bone.attach(mesh)}r.parts.push(mesh)
  }
- for(let a of r.materials){let col=/boots/.test(a.name)?item(equip.feet)?.c:/armor/.test(a.name)?item(equip.body)?.c:null;if(a.material.color){if(col)a.material.color.set(col);else if(a.original)a.material.color.copy(a.original)}}
  r.gearKey=signature;r.lastTick=null;
 }
 function drawImportedPlayer(p,head,equip,walk,run){
@@ -778,12 +806,10 @@ function drawImportedPlayer(p,head,equip,walk,run){
  try{
   importedGear(equip);let target=walk?(run?'run':'walk'):'idle';
   if(r.active!==target){let prev=r.actions[r.active],next=r.actions[target];if(audioPrefs().reduce&&!walk){r.mixer.stopAllAction();next.reset().setEffectiveWeight(1).play();r.mixer.update(0)}else{next.reset().setEffectiveWeight(1).setEffectiveTimeScale(1).play();if(prev)prev.crossFadeTo(next,.18,false)}r.active=target}
-  let dt=r.lastTick===null?0:Math.min(.1,Math.max(0,(sceneTick-r.lastTick)/1000));r.lastTick=sceneTick;
-  if(audioPrefs().reduce&&!walk)dt=0;r.mixer.update(dt);if(r.head)r.head.scale.copy(r.headScale).multiplyScalar(.89);
+  let dt=r.lastTick===null?0:Math.min(.1,Math.max(0,(sceneTick-r.lastTick)/1000));r.lastTick=sceneTick;if(audioPrefs().reduce&&!walk)dt=0;r.mixer.update(dt);r.head.scale.copy(r.headScale).multiplyScalar(.94);
   r.root.position.set(p.x,h(p.x,p.z),p.z);r.root.rotation.y=-head;r.root.visible=true;if(!r.activeOnScreen){r.activeOnScreen=true;setImportedStatus()}
-  let day=climateState.daylight;for(let a of r.materials)a.material.envMapIntensity=interior?.25:.12+day*.65;
-  return true;
- }catch(e){r.state='fallback';r.error=String(e?.message||e).slice(0,180);r.activeOnScreen=false;if(r.root)r.root.visible=false;console.warn('Rigged avatar render fallback',e);setImportedStatus();return false}
+  let day=climateState.daylight;for(let a of r.materials)a.material.envMapIntensity=interior?.25:.12+day*.65;return true;
+ }catch(e){r.state='fallback';r.error=String(e?.message||e).slice(0,180);r.activeOnScreen=false;if(r.root)r.root.visible=false;console.warn('Modular avatar render fallback',e);setImportedStatus();return false}
 }
 loadRiggedPlayer();
 
