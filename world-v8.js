@@ -743,7 +743,7 @@ const peopleMeshes=new Map(),peopleGeo=new Map();let peopleMat;
 const importedPlayer={state:'loading',error:'',activeOnScreen:false,root:null,model:null,mixer:null,actions:{},active:null,lastTick:null,gearKey:null,parts:[],materials:[],components:{},head:null,headScale:null,prefer:'rigged'};
 try{importedPlayer.prefer=localStorage.getItem('eldervale-player-appearance-v38')==='legacy'?'legacy':'rigged'}catch(e){}
 function rigBone(root,name){let exact=root.getObjectByName(name)||root.getObjectByName(T.PropertyBinding.sanitizeNodeName(name));if(exact?.isBone)return exact;let found=null;root.traverse(n=>{if(!found&&n.isBone&&(n.userData?.name===name||n.name===T.PropertyBinding.sanitizeNodeName(name)))found=n});return found}
-function setImportedStatus(){let el=document.getElementById('rigged-status');if(el)el.textContent=window.irlRiggedStatus();if(badge&&!failed&&!window.irlClassicMode?.()){let r=importedPlayer,tag=r.prefer==='legacy'?'Original':r.state==='fallback'?'Model fallback':r.activeOnScreen?'Modular active':r.state==='ready'?'Modular ready':'Loading model';badge.textContent='v40 · '+(graphicsProfile==='high'?'HD High':'HD Balanced')+' · '+tag;badge.title='Cycle graphics quality. '+window.irlRiggedStatus()}}
+function setImportedStatus(){let el=document.getElementById('rigged-status');if(el)el.textContent=window.irlRiggedStatus();if(badge&&!failed&&!window.irlClassicMode?.()){let r=importedPlayer,tag=r.prefer==='legacy'?'Original':r.state==='fallback'?'Model fallback':r.activeOnScreen?'Modular active':r.state==='ready'?'Modular ready':'Loading model';badge.textContent='v41 · '+(graphicsProfile==='high'?'HD High':'HD Balanced')+' · '+tag;badge.title='Cycle graphics quality. '+window.irlRiggedStatus()}}
 window.irlRefreshGraphicsBadge=setImportedStatus;
 window.irlRiggedStatus=()=>{let r=importedPlayer;if(window.irlClassicMode?.())return 'Classic graphics selected. Choose HD High or HD Balanced to use the modular character.';if(r.prefer==='legacy')return 'Original equipment-accurate model selected.';if(r.activeOnScreen)return 'Textured modular adventurer active in the world.';if(r.state==='ready')return 'Modular adventurer ready; awaiting render.';if(r.state==='loading')return 'Loading modular adventurer; original model remains available.';return 'Modular model fallback: '+(r.error||'Unknown loading error')};
 window.irlRiggedFrameInterval=()=>importedPlayer.state==='ready'&&importedPlayer.prefer==='rigged'&&!window.irlClassicMode?.()?50:100;
@@ -859,7 +859,17 @@ function fitPart(r,id,data,bone,source,target,scale,rotation,name){
 function attachSimple(r,bone,geometry,material,target,name,rotation=V()){
  let o=fitOverride(name),mesh=new T.Mesh(geometry,material);mesh.position.copy(target).add(V(o.dx,o.dy,o.dz));mesh.rotation.set(rotation.x+o.rx,rotation.y+o.ry,rotation.z+o.rz);mesh.scale.setScalar(o.s);mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData.ownGearMaterial=true;r.root.add(mesh);r.root.updateMatrixWorld(true);bone.attach(mesh);r.parts.push(mesh);return mesh
 }
-function palmPoint(r,side){let hand=r.bones.get('hand_'+side),middle=r.bones.get('middle_01_'+side),index=r.bones.get('index_01_'+side),ring=r.bones.get('ring_01_'+side),w=bonePoint(hand);if(!middle||!index||!ring)return w;let knuckle=bonePoint(middle).add(bonePoint(index)).add(bonePoint(ring)).multiplyScalar(1/3);return w.lerp(knuckle,.76)}
+function palmNormal(r,side){let hand=r.bones.get('hand_'+side);return V(side==='l'?1:-1,0,0).applyQuaternion(hand.getWorldQuaternion(new T.Quaternion())).normalize()}
+function palmPoint(r,side,grip=false){let hand=r.bones.get('hand_'+side),middle=r.bones.get('middle_01_'+side),index=r.bones.get('index_01_'+side),ring=r.bones.get('ring_01_'+side),w=bonePoint(hand);if(!middle||!index||!ring)return w;let knuckle=bonePoint(middle).add(bonePoint(index)).add(bonePoint(ring)).multiplyScalar(1/3);w.lerp(knuckle,.79);if(grip)w.addScaledVector(palmNormal(r,side),.019);return w}
+// Restore the unmodified animation pose before every mixer update. This also prevents
+// idle IK and finger curl from accumulating when reduced motion freezes the mixer.
+function restoreCarryPose(r){for(let [bone,q] of r.carryPose||[])bone.quaternion.copy(q);r.carryPose=new Map()}
+function rememberCarryPose(r,bone){if(!r.carryPose)r.carryPose=new Map();if(!r.carryPose.has(bone))r.carryPose.set(bone,bone.quaternion.clone())}
+function curlHeldFingers(r){if(!r.carryHands)return;r.root.updateMatrixWorld(true);
+ for(let side of ['r','l']){if(!r.carryHands[side])continue;let normal=palmNormal(r,side);
+  for(let name of ['index','middle','ring','pinky'])for(let j=1;j<=3;j++){let bone=r.bones.get(name+'_0'+j+'_'+side),next=r.bones.get(name+'_0'+(j+1)+'_'+side)||r.bones.get(name+'_04_leaf_'+side);if(!bone||!next)continue;let direction=bonePoint(next).sub(bonePoint(bone)).normalize(),toward=direction.clone().addScaledVector(normal,j===1?.43:.62).normalize();if(direction.lengthSq()<.5||toward.lengthSq()<.5)continue;let delta=new T.Quaternion().setFromUnitVectors(direction,toward),parentQ=bone.parent.getWorldQuaternion(new T.Quaternion());rememberCarryPose(r,bone);bone.quaternion.premultiply(parentQ.clone().invert().multiply(delta).multiply(parentQ));bone.updateMatrixWorld(true)}
+ }
+}
 function weaponFit(design,name){
  // Source grip coordinates correspond to the individual procedural weapon family, not the wrist.
  let f={longbow:[.75,1,.72,.72,.74],staff:[.425,.79,.78,.76,.78],crystalstaff:[.425,.79,.77,.73,.77],halberd:[.425,.79,.75,.73,.75],scythe:[.425,.79,.72,.70,.72],warhammer:[.407,.79,.73,.75,.73],whip:[.39,.75,.76,.76,.76],dagger:[.410,.80,.83,.80,.83],cutlass:[.41,.80,.73,.72,.73],sword:[.41,.80,.72,.70,.72]}[design]||[.41,.80,.72,.70,.72];
@@ -868,7 +878,7 @@ function weaponFit(design,name){
 const TWO_HAND_CARRY=new Set(['longbow','halberd','scythe','warhammer']);
 function importedGear(equip){
  let r=importedPlayer,signature=JSON.stringify(equip);if(r.gearKey===signature)return;
- for(let m of r.parts){m.removeFromParent();m.geometry.dispose();if(m.userData.ownGearMaterial)m.material.dispose()}r.parts=[];r.weaponCarry=null;restoreGearSurfaces(r);
+ restoreCarryPose(r);for(let m of r.parts){m.removeFromParent();m.geometry.dispose();if(m.userData.ownGearMaterial)m.material.dispose()}r.parts=[];r.weaponCarry=null;restoreGearSurfaces(r);
  r.root.position.set(0,0,0);r.root.rotation.set(0,0,0);r.mixer.stopAllAction();r.actions.idle.reset().play();r.active='idle';r.mixer.update(0);r.head.scale.copy(r.headScale).multiplyScalar(.94);r.root.updateMatrixWorld(true);
  let selected=modularSelection(equip),headDesign=designOf(item(equip.head));for(let [key,meshes] of Object.entries(r.components))for(let m of meshes)m.visible=selected.has(key);
  applyModularSurfaces(r,selected,equip);
@@ -876,19 +886,21 @@ function importedGear(equip){
  let handR=r.bones.get('hand_r'),handL=r.bones.get('hand_l'),torso=r.bones.get('spine_03'),hips=r.bones.get('pelvis'),ground=h(0,0),profile=bodyProfile(r,selected),b=profile.bounds;
  // The old generated avatar uses build=.945 and stature=1.004; undo only its known anchor convention.
  const src=(x,y,z)=>V(x*.945,ground+y*1.004,z),right=palmPoint(r,'r'),left=palmPoint(r,'l'),rightSign=right.x>=left.x?1:-1,leftSign=-rightSign;
- let weaponDesign=designOf(item(equip.weapon)),twoHand=TWO_HAND_CARRY.has(weaponDesign);
+ let weaponDesign=designOf(item(equip.weapon)),twoHand=TWO_HAND_CARRY.has(weaponDesign);r.carryHands={r:!!equip.weapon&&weaponDesign!=='longbow',l:weaponDesign==='longbow'||!!equip.shield&&!twoHand};
  for(let [id,data] of Object.entries(parts)){
-  if(!data.length||id==='body-detail'||id==='ring'||id==='headgear'&&headDesign==='hood'||id==='shield'&&twoHand)continue;
+  if(!data.length||id==='body-detail'||id==='ring'||id==='headgear'&&headDesign==='hood')continue;
   if(id==='weapon'){
-   let f=weaponFit(weaponDesign,equip.weapon||''),rot=V(0,0,rightSign*.10);
+   let f=weaponFit(weaponDesign,equip.weapon||''),bow=weaponDesign==='longbow',sign=bow?leftSign:rightSign,hand=bow?handL:handR,rot=V(0,0,sign*.10);
    // Longbow is carried upright at its central grip. Long polearms are angled inward when idle.
    if(twoHand&&weaponDesign!=='longbow')rot.z=rightSign*.48;
-   let grip=right.clone();grip.z+=.008;let m=fitPart(r,id,data,handR,src(f[0],f[1],.13),grip,V(f[2]*rightSign,f[3],f[4]),rot,equip.weapon);
+   let grip=palmPoint(r,bow?'l':'r',true);let m=fitPart(r,id,data,hand,src(f[0],f[1],.13),grip,V(f[2]*sign,f[3],f[4]),rot,equip.weapon);
    if(m&&twoHand&&weaponDesign!=='longbow')r.weaponCarry={mesh:m,grip:V(0,.27,0)};
   }else if(id==='shield'){
    let arm=r.bones.get('lowerarm_l')||handL,center=left.clone().lerp(bonePoint(arm),.27);center.z+=.072;center.x+=leftSign*.035;
    let d=designOf(item(equip.shield)),f=d==='towershield'?.70:d==='roundshield'?.84:.77;
-   fitPart(r,id,data,arm,src(d==='roundshield'?-.475:-.50,d==='roundshield'?.888:.90,.28),center,V(-leftSign*f,f,f),V(0,leftSign*.16,0),equip.shield);
+   let origin=src(d==='roundshield'?-.475:-.50,d==='roundshield'?.888:.90,.28);
+   if(twoHand){let y=b.max.y-.32,back=profile.section(y),clearance=(equip.cape?.18:.09)+(equip.ammo?.055:0);fitPart(r,id,data,torso,origin,V(back.cx+leftSign*.035,y,back.back-clearance),V(f*.91,f*.91,f),V(0,Math.PI,0),equip.shield)}
+   else fitPart(r,id,data,arm,origin,center,V(-leftSign*f,f,f),V(0,leftSign*.16,0),equip.shield);
   }else if(id==='headgear'){
    let hb=fitBounds(meshPoints(r.components.head,true),[[-.10,1.53,-.11],[.10,1.81,.10]]),hc=hb.getCenter(V()),hs=hb.getSize(V());
    // Fit the crown and facial opening to the actual imported head, with a small clearance.
@@ -918,14 +930,14 @@ function importedGear(equip){
 function updateTwoHandCarry(r,walk){
  if(walk||!r.weaponCarry)return;let a=r.bones.get('upperarm_l'),b=r.bones.get('lowerarm_l'),c=r.bones.get('hand_l');if(!a||!b||!c)return;
  r.root.updateMatrixWorld(true);let target=r.weaponCarry.mesh.localToWorld(r.weaponCarry.grip.clone()),p=bonePoint(c);if(p.distanceTo(target)>.72)return;
- for(let pass=0;pass<3;pass++)for(let joint of [b,a]){let origin=bonePoint(joint),from=bonePoint(c).sub(origin),to=target.clone().sub(origin);if(from.lengthSq()<1e-6||to.lengthSq()<1e-6)continue;from.normalize();to.normalize();let delta=new T.Quaternion().setFromUnitVectors(from,to),angle=2*Math.acos(fitClamp(delta.w,-1,1));let weight=Math.min(.40,.16/Math.max(.001,angle));delta=new T.Quaternion().slerp(delta,weight);let parentQ=joint.parent.getWorldQuaternion(new T.Quaternion());joint.quaternion.premultiply(parentQ.clone().invert().multiply(delta).multiply(parentQ));joint.updateMatrixWorld(true)}
+ for(let pass=0;pass<3;pass++)for(let joint of [b,a]){let origin=bonePoint(joint),from=bonePoint(c).sub(origin),to=target.clone().sub(origin);if(from.lengthSq()<1e-6||to.lengthSq()<1e-6)continue;from.normalize();to.normalize();let delta=new T.Quaternion().setFromUnitVectors(from,to),angle=2*Math.acos(fitClamp(delta.w,-1,1));let weight=Math.min(.40,.16/Math.max(.001,angle));delta=new T.Quaternion().slerp(delta,weight);let parentQ=joint.parent.getWorldQuaternion(new T.Quaternion());rememberCarryPose(r,joint);joint.quaternion.premultiply(parentQ.clone().invert().multiply(delta).multiply(parentQ));joint.updateMatrixWorld(true)}
 }
 function drawImportedPlayer(p,head,equip,walk,run){
  let r=importedPlayer;if(r.state!=='ready'||r.prefer!=='rigged'){if(r.root)r.root.visible=false;return false}
  try{
-  importedGear(equip);let target=walk?(run?'run':'walk'):'idle';
+  importedGear(equip);restoreCarryPose(r);let target=walk?(run?'run':'walk'):'idle';
   if(r.active!==target){let prev=r.actions[r.active],next=r.actions[target];if(audioPrefs().reduce&&!walk){r.mixer.stopAllAction();next.reset().setEffectiveWeight(1).play();r.mixer.update(0)}else{next.reset().setEffectiveWeight(1).setEffectiveTimeScale(1).play();if(prev)prev.crossFadeTo(next,.18,false)}r.active=target}
-  let dt=r.lastTick===null?0:Math.min(.1,Math.max(0,(sceneTick-r.lastTick)/1000));r.lastTick=sceneTick;if(audioPrefs().reduce&&!walk)dt=0;r.mixer.update(dt);r.head.scale.copy(r.headScale).multiplyScalar(.94);updateTwoHandCarry(r,walk);
+  let dt=r.lastTick===null?0:Math.min(.1,Math.max(0,(sceneTick-r.lastTick)/1000));r.lastTick=sceneTick;if(audioPrefs().reduce&&!walk)dt=0;r.mixer.update(dt);r.head.scale.copy(r.headScale).multiplyScalar(.94);updateTwoHandCarry(r,walk);if(!walk&&r.weaponCarry&&r.carryHands)r.carryHands.l=true;else if(r.weaponCarry&&r.carryHands)r.carryHands.l=false;curlHeldFingers(r);
   r.root.position.set(p.x,h(p.x,p.z),p.z);r.root.rotation.y=-head;r.root.visible=true;if(!r.activeOnScreen){r.activeOnScreen=true;setImportedStatus()}
   let day=climateState.daylight;for(let a of r.materials)a.material.envMapIntensity=interior?.25:.12+day*.65;for(let a of r.gearSurfaces||[])a.replacement.envMapIntensity=interior?.25:.12+day*.65;return true;
  }catch(e){r.state='fallback';r.error=String(e?.message||e).slice(0,180);r.activeOnScreen=false;if(r.root)r.root.visible=false;console.warn('Modular avatar render fallback',e);setImportedStatus();return false}
