@@ -3,7 +3,10 @@ const writingQuests = new Set([
   'The Hundred-Word Tale', 'The Unreliable Narrator', 'A Story Worth Keeping',
   'The Play That Ate Its Author', 'The Unsent Letter', 'Return to Sender',
   'The Address That Vanished', 'Mail for the Future', 'The Guestbook of Ordinary Days',
-  'The Clockwork Diorama', 'The Invisible City', 'A Puzzle for the Ages', 'The Scrolls of Tomorrow'
+  'The Clockwork Diorama', 'The Invisible City', 'A Puzzle for the Ages', 'The Scrolls of Tomorrow',
+  'The Alderwick Dossier', 'The Trial of the Missing Ring', 'The Festival of False Endings',
+  'The Locked Room Without a Lock', 'A Message Across the Void', 'The Museum of Failed Inventions',
+  'The Letter to a Fictional Stranger', 'The Great Migration', 'The Pocket Field Guide', 'The Moon’s Missing Face', "The Moon's Missing Face", 'The Shield of Common Sense'
 ]);
 
 function manuscriptButton(title, label) {
