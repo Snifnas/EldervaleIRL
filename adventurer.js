@@ -1,6 +1,6 @@
 function drawEldervaleAdventurer(mesh, pos, heading, phase, walking, run, S, npc=null) {
 const {h,tri,quad,cub,roundedTaper,beam,roundLimb,gem,roundMesh,walkBlend,sceneTick}=mesh;
-const ground=h(pos.x,pos.z),shape=npc?Math.abs(Math.round(npc.x*13+npc.z*7))%7:3,stature=.92+shape*.025,build=.84+shape*.035,rot=p=>{
+const ground=h(pos.x,pos.z),shape=npc?Math.abs(Math.round(npc.x*13+npc.z*7))%7:3,stature=.95+shape*.018,build=.87+shape*.025,rot=p=>{
   const x=p[0]*build, z=p[2];
   return [pos.x+x*Math.cos(heading)-z*Math.sin(heading),ground+p[1]*stature,pos.z+x*Math.sin(heading)+z*Math.cos(heading)];
 },k=(s,f)=>item(S.equip[s])?.c||f;
@@ -12,9 +12,16 @@ function b(px,y,pz,w,hh,d,col){cub(...rot([px,y+bob,pz]),w,hh,d,col,heading)}
 function t(px,y,pz,w1,d1,w2,d2,hh,col){roundedTaper(...rot([px,y+bob,pz]),w1,d1,w2,d2,hh,col,heading)}
 function limb(a,b,w,d,col){let aa=rot([a[0],a[1]+bob,a[2]]),bb=rot([b[0],b[1]+bob,b[2]]);if(w>.1)roundLimb(aa,bb,w,d,col);else beam(aa,bb,w,d,col)}
 function f(a,b,c,d,col){quad(...[a,b,c,d].map(p=>rot([p[0],p[1]+bob,p[2]])),col)}
-function bodyMesh(rings,col,n=8){n=Math.max(10,n);let v=rings.map(([x,y,z,rx,rz])=>Array.from({length:n},(_,i)=>{let a=(i+.5)*Math.PI*2/n;return rot([x+Math.cos(a)*rx,y+bob,z+Math.sin(a)*rz])}));for(let j=0;j<v.length-1;j++)for(let i=0;i<n;i++){let q=(i+1)%n;quad(v[j][i],v[j+1][i],v[j+1][q],v[j][q],col,1)}for(let i=1;i<n-1;i++){tri(v[0][0],v[0][i],v[0][i+1],col,.85);tri(v[v.length-1][0],v[v.length-1][i+1],v[v.length-1][i],col)}}
-function faceTri(a,b,c,col){tri(...[a,b,c].map(q=>rot([q[0],q[1]+bob,q[2]])),col)}
-if(S.equip.cape){let sw=walking?Math.sin(phase)*.07:0,cc=k('cape','#803f32');if(capeDesign==='satchel'){limb([-.23,1.4,.15],[.21,.94,.18],.055,.035,'#94774c');bodyMesh([[.14,.91,-.20,.18,.12],[.14,1.11,-.22,.19,.14],[.14,1.25,-.20,.13,.10]],cc,8);b(.14,1.03,-.35,.17,.06,.04,'#c7ab69')}else{f([-.255,1.42,-.15],[.255,1.42,-.15],[.30,.42,-.29-sw],[-.30,.42,-.29-sw],cc);f([-.255,1.42,-.154],[-.21,1.42,-.155],[-.25,.44,-.30-sw],[-.30,.42,-.30-sw],'#bda56d');f([.21,1.42,-.154],[.255,1.42,-.155],[.30,.42,-.30-sw],[.25,.44,-.30-sw],'#bda56d');if(capeDesign==='leafcape')f([0,1.14,-.24],[.085,.94,-.25],[0,.73,-.28],[-.085,.94,-.25],'#b0b17b')}}
+function bodyMesh(rings,col,n=8){
+ const radius=Math.max(...rings.map(r=>Math.max(r[3],r[4]))),height=rings.at(-1)[1]-rings[0][1],segments=radius<.035?10:radius<.075?14:Math.max(24,n),rows=[];
+ const sample=(p0,p1,p2,p3,t)=>{let v=.5*((2*p1)+(-p0+p2)*t+(2*p0-5*p1+4*p2-p3)*t*t+(-p0+3*p1-3*p2+p3)*t*t*t);return Math.max(Math.min(p1,p2),Math.min(Math.max(p1,p2),v))};
+ for(let j=0;j<rings.length-1;j++){let p=rings[Math.max(0,j-1)],q=rings[j],r=rings[j+1],s=rings[Math.min(rings.length-1,j+2)],sub=radius<.035?1:Math.max(1,Math.min(4,Math.ceil(Math.abs(r[1]-q[1])/.045)));for(let k=0;k<sub;k++){let t=k/sub;rows.push(q.map((v,i)=>i===1?v+(r[i]-v)*t:sample(p[i],v,r[i],s[i],t)))}}rows.push(rings.at(-1));
+ let v=rows.map(([x,y,z,rx,rz])=>Array.from({length:segments},(_,i)=>{let a=(i+.5)*Math.PI*2/segments;return rot([x+Math.cos(a)*rx,y+bob,z+Math.sin(a)*rz])}));
+ for(let j=0;j<v.length-1;j++)for(let i=0;i<segments;i++){let q=(i+1)%segments;quad(v[j][i],v[j+1][i],v[j+1][q],v[j][q],col,1,false)}
+ for(let i=1;i<segments-1;i++){tri(v[0][0],v[0][i],v[0][i+1],col,1,false);tri(v.at(-1)[0],v.at(-1)[i+1],v.at(-1)[i],col,1,false)}
+}
+function faceTri(a,b,c,col){tri(...[a,b,c].map(q=>rot([q[0],q[1]+bob,q[2]])),col,1,false)}
+if(S.equip.cape){let sw=walking?Math.sin(phase)*.07:0,cc=k('cape','#803f32');if(capeDesign==='satchel'){limb([-.23,1.4,.15],[.21,.94,.18],.055,.035,'#94774c');bodyMesh([[.14,.91,-.20,.18,.12],[.14,1.11,-.22,.19,.14],[.14,1.25,-.20,.13,.10]],cc,8);b(.14,1.03,-.35,.17,.06,.04,'#c7ab69')}else{for(let j=0;j<12;j++)for(let i=0;i<14;i++){let pt=(u,v)=>{let x=(u*2-1)*(.245+.075*v),y=1.42-v*.99,z=-.145-.14*v-sw*v+.035*Math.cos(u*Math.PI*4)*Math.sin(v*Math.PI*.85);return [x,y+.018*Math.cos(u*Math.PI*4)*v,z]};f(pt(i/14,j/12),pt((i+1)/14,j/12),pt((i+1)/14,(j+1)/12),pt(i/14,(j+1)/12),cc)}f([-.255,1.42,-.154],[-.21,1.42,-.155],[-.25,.44,-.30-sw],[-.30,.42,-.30-sw],'#bda56d');f([.21,1.42,-.154],[.255,1.42,-.155],[.30,.42,-.30-sw],[.25,.44,-.30-sw],'#bda56d');if(capeDesign==='leafcape')f([0,1.14,-.24],[.085,.94,-.25],[0,.73,-.28],[-.085,.94,-.25],'#b0b17b')}}
 // Boots narrow at the instep. The calf and thigh have separate volumes around a bent knee.
 for (const side of [-1,1]) {
   const stride=Math.sin(phase)*amp*side+side*.035*(1-walkBlend), lift=walking?Math.max(0,stride)*.34:0;
@@ -65,7 +72,7 @@ for (const side of [-1,1]) {
   const swing=-Math.sin(phase)*amp*side*.45;
   const shoulder=side*.239, elbow=side*.324, wrist=side*.363;
   bodyMesh([[side*.294,1.20,swing*.41,.079,.09],[side*.281,1.26,swing*.24,.093,.107],
-    [shoulder,1.349,0,.099,.110],[side*.195,1.405,-.002,.079,.089]],torso,12);
+    [shoulder,1.349,0,.099,.110],[side*.217,1.385,-.002,.093,.095],[side*.195,1.405,-.002,.068,.071],[side*.19,1.421,-.002,.035,.038]],torso,16);
   if(!S.equip.body){
     const cuffX=side*.294, cuffZ=swing*.41;
     bodyMesh([[cuffX,1.195,cuffZ,.079,.091],[cuffX,1.209,cuffZ,.082,.093]],'#ac9b63',12);
@@ -76,7 +83,7 @@ for (const side of [-1,1]) {
   }
   bodyMesh([[wrist,.805,.10+swing,.045,.052],[side*.358,.89,.073+swing,.057,.066],
     [side*.344,.984,.037+swing*.9,.072,.081],[elbow,1.059,-.004+swing*.75,.055,.064],
-    [side*.316,1.138,.003+swing*.62,.076,.086],[side*.295,1.225,swing*.39,.077,.087]],skin,12);
+    [side*.316,1.138,.003+swing*.62,.076,.086],[side*.295,1.225,swing*.39,.077,.087],[side*.287,1.245,swing*.34,.078,.087]],skin,16);
   bodyMesh([[side*.38,.706,.129+swing,.043,.047],[side*.376,.753,.129+swing,.055,.054],
     [wrist,.81,.10+swing,.044,.052]],hand);
   for(let j=0;j<4;j++){
@@ -92,7 +99,7 @@ for (const side of [-1,1]) {
 if(bodyDesign==='apron'){f([-.12,1.31,.154],[.12,1.31,.154],[.19,.73,.19],[-.19,.73,.19],torso);f([-.135,.98,.171],[.135,.98,.171],[.135,.83,.183],[-.135,.83,.183],'#93734b');limb([-.10,1.31,.16],[-.10,1.46,.06],.025,.024,'#b3986c');limb([.10,1.31,.16],[.10,1.46,.06],.025,.024,'#b3986c')}
 if(bodyDesign==='coat'||bodyDesign==='robe'){let length=bodyDesign==='robe'?.33:.56;f([-.22,.94,.15],[-.03,.94,.16],[-.04,length,.17],[-.27,length,.16],torso);f([.03,.94,.16],[.22,.94,.15],[.27,length,.16],[.04,length,.17],torso);f([-.22,.94,-.13],[.22,.94,-.13],[.29,length,-.18],[-.29,length,-.18],torso);limb([-.04,.93,.173],[-.04,1.31,.18],.025,.022,'#b6a275');limb([.04,.93,.173],[.04,1.31,.18],.025,.022,'#b6a275')}
 if(bodyDesign==='brigandine'){for(let s of [-1,1]){t(s*.27,1.29,0,.26,.27,.15,.19,.18,torso);for(let j=0;j<3;j++)b(s*.11,1.02+j*.105,.157,.16,.065,.037,torso)}}
-bodyMesh([[0,1.42,-.012,.084,.075],[0,1.51,-.007,.066,.068],[0,1.568,0,.068,.069]],skin);
+bodyMesh([[0,1.42,-.012,.084,.075],[0,1.47,-.011,.078,.071],[0,1.51,-.007,.066,.068],[0,1.568,0,.068,.069]],skin);
 const headStart=mesh.beginHead();
 bodyMesh([[0,1.535,.041,.058,.07],[0,1.565,.028,.089,.091],[0,1.613,.006,.119,.108],
   [0,1.674,-.003,.139,.122],[0,1.713,-.014,.142,.128],[0,1.758,-.012,.14,.137],
@@ -104,24 +111,19 @@ if(openFace){
     bodyMesh([[side*.132,1.638,-.005,.017,.02],[side*.143,1.69,-.002,.026,.027],
       [side*.134,1.72,-.008,.016,.019]],skin);
     f([side*.029,1.717,.122],[side*.105,1.719,.087],[side*.086,1.702,.103],[side*.046,1.702,.12],'#dfc9a3');
-    f([side*.052,1.716,.121],[side*.078,1.717,.113],[side*.075,1.699,.112],[side*.054,1.701,.119],'#342924');
+    roundMesh(...rot([side*.065,1.709+bob,.121]),.013,.011,.007,'#45392c',14,7,heading);roundMesh(...rot([side*.065,1.709+bob,.128]),.006,.007,.003,'#241f1b',12,6,heading);
     f([side*.023,1.731,.13],[side*.081,1.75,.117],[side*.111,1.736,.092],[side*.047,1.725,.13],hair);
   }
-  faceTri([-.022,1.733,.126],[.022,1.733,.126],[0,1.657,.171],skin);
-  faceTri([0,1.657,.171],[.028,1.653,.125],[.022,1.733,.126],skin);
-  faceTri([-.022,1.733,.126],[-.028,1.653,.125],[0,1.657,.171],skin);
-  f([-.049,1.605,.112],[.004,1.609,.122],[.043,1.604,.113],[-.005,1.597,.122],'#855d4b');
+  bodyMesh([[0,1.650,.128,.018,.012],[0,1.662,.143,.024,.025],[0,1.676,.143,.020,.023],[0,1.700,.135,.014,.017],[0,1.733,.122,.013,.012]],skin,16);for(let side of [-1,1])roundMesh(...rot([side*.020,1.657+bob,.137]),.013,.011,.014,skin,14,7,heading);
+  bodyMesh([[0,1.599,.113,.035,.008],[0,1.605,.119,.040,.009],[0,1.610,.114,.034,.007]],'#a16e58',16);
   bodyMesh([[0,1.754,-.032,.145,.123],[0,1.83,-.019,.148,.134],
     [-.014,1.895,-.014,.119,.112],[-.03,1.922,-.012,.059,.061]],hair,14);
   if(!S.equip.head || ['circlet','headphones','goggles'].includes(headDesign)){
     // Overlapping ridged locks follow the skull. The hairline rises over the eyes and drops at the nape.
     for(let j=0;j<13;j++){
-      const a=j*Math.PI*2/13, front=Math.sin(a), end=1.666+.11*front+.021*Math.sin(j*2.7);
-      const point=(angle,r,y)=>[Math.cos(angle)*r-.007,y,Math.sin(angle)*r*.91-.018];
-      const root=point(a-.63,.083,1.914), left=point(a-.48,.151,1.829),
-        ridge=point(a-.19,.162,1.813), right=point(a+.19,.148,1.81), tip=point(a+.22,.146,end);
-      faceTri(root,left,ridge,highlight);faceTri(root,ridge,right,hair);
-      faceTri(left,tip,ridge,highlight);faceTri(ridge,tip,right,hair);
+      const angle=j*Math.PI*2/13,front=Math.sin(angle),end=1.701+.085*front+.012*Math.sin(j*2.7),cx=Math.cos(angle)*.099-.007,cz=Math.sin(angle)*.084-.018;
+      // Rounded overlapping hair locks, tapering into the skull rather than spiky triangles.
+      bodyMesh([[cx*1.35,end,cz*1.4,.015,.017],[cx*1.31,end+.035,cz*1.32,.031,.034],[cx,1.835,cz,.039,.037],[cx*.52,1.898,cz*.56,.027,.028],[cx*.28,1.917,cz*.25,.008,.009]],j%3===0?highlight:hair,12);
     }
   }
 }
