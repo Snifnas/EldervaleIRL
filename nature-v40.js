@@ -123,14 +123,20 @@ window.irlNatureFactory=function(o){
  const detail=plan(o),all=[...o.records.map(p=>({...p,region:biome(o.gateFor(p.x,p.z)),angle:p.kind==='rock'?(p.variant||0):random()*6.283,tint:random(),variant:Math.abs(Math.round(p.x*17+p.z*31))%3})),...detail.points];
  const groups=new Map(),size=22;
  for(let p of all){if(!['oak','pine','rock','bush','sapling'].includes(p.kind))p.variant=0;let cx=Math.floor(p.x/size),cz=Math.floor(p.z/size),key=[cx,cz,p.kind,p.variant].join(':');if(!groups.has(key))groups.set(key,{cx,cz,kind:p.kind,variant:p.variant,points:[]});groups.get(key).points.push(p)}
- function buildGroup(g,level){let defs=parts.get((g.kind==='sapling'?'oak':g.kind)+':'+g.variant+':'+level)||[],meshes=[];
-  for(let def of defs){let m=new T.InstancedMesh(def.g,def.m,g.points.length);for(let i=0;i<g.points.length;i++){let p=g.points[i],pal=PALETTES[p.region]||PALETTES.default,kind=p.kind;temp.position.set(p.x,p.y,p.z);temp.rotation.set(kind==='rock'?(p.tint-.5)*.25:0,p.angle||0,kind==='rock'?(p.tint-.5)*.15:0);temp.scale.set(p.sx,p.sy,p.sz);temp.updateMatrix();m.setMatrixAt(i,temp.matrix);
-   if(def.m===plant||def.m===leaf||def.m===needle){color.set(pal[Math.floor(p.tint*pal.length)%pal.length]);if(kind==='pine')color.lerp(new T.Color('#456b52'),.55);if(kind==='reed')color.lerp(new T.Color('#a7a25b'),.35);color.multiplyScalar(.94+p.tint*.18);let month=new Date().getMonth();if((month===9||month===10)&&['oak','sapling','bush'].includes(kind))color.lerp(new T.Color('#b08d54'),.23);if(month===11||month<2)color.lerp(new T.Color('#819178'),.13)}
-   else if(def.m===petal)color.set(['#e4d7a4','#b5a2cf','#dfb5b6','#e0cc7f'][Math.floor(p.tint*4)%4]);else if(def.m===rock)color.set(['#a4a59a','#929b8b','#b0aa99'][p.variant%3]);else color.setRGB(.82+p.tint*.18,.82+p.tint*.18,.82+p.tint*.18);m.setColorAt(i,color)}
-   m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true;m.computeBoundingSphere();m.castShadow=['oak','pine','rock'].includes(g.kind);m.receiveShadow=true;m.visible=false;scene.add(m);meshes.push(m)}
-  return meshes
+ // Pool one instanced draw per reusable geometry/material instead of one per chunk.
+ // Chunk lists are culled on CPU; only visible matrices are copied into GPU buffers.
+ const pools=new Map(),capacities=new Map();
+ for(let g of groups.values()){g.big=['oak','pine','rock','bush','sapling'].includes(g.kind);let key=g.kind+':'+g.variant;capacities.set(key,(capacities.get(key)||0)+g.points.length);batches.push(g)}
+ function getPool(g,level){let key=g.kind+':'+g.variant+':'+level;if(pools.has(key))return pools.get(key);let defs=parts.get((g.kind==='sapling'?'oak':g.kind)+':'+g.variant+':'+level)||[],capacity=capacities.get(g.kind+':'+g.variant),pool={meshes:[],count:0};
+  for(let def of defs){let m=new T.InstancedMesh(def.g,def.m,capacity);m.instanceMatrix.setUsage(T.DynamicDrawUsage);m.count=0;m.frustumCulled=false;m.castShadow=['oak','pine','rock'].includes(g.kind);m.receiveShadow=true;m.visible=false;scene.add(m);pool.meshes.push({m,def})}pools.set(key,pool);return pool
  }
- for(let g of groups.values()){let big=['oak','pine','rock','bush','sapling'].includes(g.kind);batches.push({...g,big,near:buildGroup(g,'near'),far:big?buildGroup(g,'far'):[]})}
+ const month=new Date().getMonth();
+ function tintFor(p,def){let pal=PALETTES[p.region]||PALETTES.default,kind=p.kind;
+  if(def.m===plant||def.m===leaf||def.m===needle){color.set(pal[Math.floor(p.tint*pal.length)%pal.length]);if(kind==='pine')color.lerp(new T.Color('#456b52'),.55);if(kind==='reed')color.lerp(new T.Color('#a7a25b'),.35);color.multiplyScalar(.94+p.tint*.18);if((month===9||month===10)&&['oak','sapling','bush'].includes(kind))color.lerp(new T.Color('#b08d54'),.23);if(month===11||month<2)color.lerp(new T.Color('#819178'),.13)}
+  else if(def.m===petal)color.set(['#e4d7a4','#b5a2cf','#dfb5b6','#e0cc7f'][Math.floor(p.tint*4)%4]);else if(def.m===rock)color.set(['#a4a59a','#929b8b','#b0aa99'][p.variant%3]);else color.setRGB(.82+p.tint*.18,.82+p.tint*.18,.82+p.tint*.18);return color
+ }
+ for(let p of all){temp.position.set(p.x,p.y,p.z);temp.rotation.set(p.kind==='rock'?(p.tint-.5)*.25:0,p.angle||0,p.kind==='rock'?(p.tint-.5)*.15:0);temp.scale.set(p.sx,p.sy,p.sz);temp.updateMatrix();p.matrix=temp.matrix.clone()}
+ for(let g of batches){getPool(g,'near');if(g.big)getPool(g,'far')}
  // Photograph-based terrain textures; update materials only once after local asset load.
  const blank=new T.DataTexture(new Uint8Array([128,128,128,255]),1,1);blank.needsUpdate=true;owned.push(blank);
  const ground={grass:{value:blank},forest:{value:blank},litter:{value:blank},ready:{value:new T.Vector3()}},loaded=new Set();
@@ -140,10 +146,14 @@ window.irlNatureFactory=function(o){
   await Promise.allSettled(list.map(async a=>{let t=await tex(a.diff,a.tile===2||a.tile===3);if(a.tile===0){ground.grass.value=t;ground.ready.value.x=1}else if(a.tile===1){ground.forest.value=t;ground.ready.value.y=1}else if(a.tile===4){ground.litter.value=t;ground.ready.value.z=1}else if(a.tile===2||a.tile===3){let m=a.tile===2?bark:rock;m.map=t;m.color.set(0xffffff);m.needsUpdate=true;if(valid(a.disp)){try{m.bumpMap=await tex(a.disp,false);m.bumpScale=a.tile===2?.055:.035;m.needsUpdate=true}catch{}}}loaded.add(a.asset);o.invalidate()}))
  }catch(e){console.warn('Nature photo fallback',e)}}
  let lastX=Infinity,lastZ=Infinity,lastMode='',lastInside=null,lastUpdate=-1000,visible=0,instances=0;
- function update(x,z,inside,mode,time,reduce,weather){wind.value=reduce?0:time;gust.value=.62+clamp(Number(weather)||0,0,1)*.52;bark.roughness=.91-clamp(Number(weather)||0,0,1)*.16;rock.roughness=.94-clamp(Number(weather)||0,0,1)*.20;if(lastInside===inside&&lastMode===mode&&Math.hypot(x-lastX,z-lastZ)<1.0)return;
-  lastX=x;lastZ=z;lastMode=mode;lastInside=inside;visible=0;instances=0;let high=mode==='high';for(let b of batches){let dx=Math.max(0,Math.abs(x-(b.cx+.5)*size)-size*.5),dz=Math.max(0,Math.abs(z-(b.cz+.5)*size)-size*.5),distance=Math.hypot(dx,dz),show=!inside&&distance<(b.big?high?57:43:high?24:16),near=show&&(!b.big||distance<(high?22:14)||!b.far.length);for(let m of b.near)m.visible=near;for(let m of b.far)m.visible=show&&!near;if(show){visible+=(near?b.near:b.far).length;instances+=b.points.length}}
+ function update(x,z,inside,mode,time,reduce,weather){wind.value=reduce?0:time;gust.value=.62+clamp(Number(weather)||0,0,1)*.52;bark.roughness=.91-clamp(Number(weather)||0,0,1)*.16;rock.roughness=.94-clamp(Number(weather)||0,0,1)*.20;if(lastInside===inside&&lastMode===mode&&Math.hypot(x-lastX,z-lastZ)<1.6)return;
+  lastX=x;lastZ=z;lastMode=mode;lastInside=inside;visible=0;instances=0;let high=mode==='high';for(let pool of pools.values())pool.count=0;
+  if(!inside)for(let b of batches){let dx=Math.max(0,Math.abs(x-(b.cx+.5)*size)-size*.5),dz=Math.max(0,Math.abs(z-(b.cz+.5)*size)-size*.5),distance=Math.hypot(dx,dz);if(distance>(b.big?high?57:43:high?24:16))continue;
+   for(let p of b.points){let d=Math.hypot(p.x-x,p.z-z),limit=b.big?(high?55:42):(high?25:17);if(d>limit)continue;let level=b.big&&d>(high?23:15)?'far':'near',pool=getPool(b,level),i=pool.count++;instances++;for(let {m,def} of pool.meshes){m.setMatrixAt(i,p.matrix);m.setColorAt(i,tintFor(p,def))}}
+  }
+  for(let pool of pools.values())for(let {m} of pool.meshes){m.count=pool.count;m.visible=pool.count>0;if(m.visible){visible++;m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true}}
  }
- function status(){return {replaced:o.records.length,decorations:detail.points.length,byType:detail.counts,biomes:detail.regions,templates:parts.size,batches:batches.length,visibleBatches:visible,visibleInstances:instances,photoTextures:[...loaded],lod:true}}
+ function status(){return {replaced:o.records.length,decorations:detail.points.length,byType:detail.counts,biomes:detail.regions,templates:parts.size,batches:pools.size,spatialChunks:batches.length,visibleBatches:visible,visibleInstances:instances,photoTextures:[...loaded],lod:true}}
  return {update,loadPhotos,ground,status,skip:new Map(o.records.map(p=>[p.start,p.end]))}
 };
 })();
