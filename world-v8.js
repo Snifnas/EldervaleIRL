@@ -743,11 +743,22 @@ const peopleMeshes=new Map(),peopleGeo=new Map();let peopleMat;
 const importedPlayer={state:'loading',error:'',activeOnScreen:false,root:null,model:null,mixer:null,actions:{},active:null,lastTick:null,gearKey:null,parts:[],materials:[],components:{},head:null,headScale:null,prefer:'rigged'};
 try{importedPlayer.prefer=localStorage.getItem('eldervale-player-appearance-v38')==='legacy'?'legacy':'rigged'}catch(e){}
 function rigBone(root,name){let exact=root.getObjectByName(name)||root.getObjectByName(T.PropertyBinding.sanitizeNodeName(name));if(exact?.isBone)return exact;let found=null;root.traverse(n=>{if(!found&&n.isBone&&(n.userData?.name===name||n.name===T.PropertyBinding.sanitizeNodeName(name)))found=n});return found}
-function setImportedStatus(){let el=document.getElementById('rigged-status');if(el)el.textContent=window.irlRiggedStatus();if(badge&&!failed&&!window.irlClassicMode?.()){let r=importedPlayer,tag=r.prefer==='legacy'?'Original':r.state==='fallback'?'Model fallback':r.activeOnScreen?'Modular active':r.state==='ready'?'Modular ready':'Loading model';badge.textContent='v41 · '+(graphicsProfile==='high'?'HD High':'HD Balanced')+' · '+tag;badge.title='Cycle graphics quality. '+window.irlRiggedStatus()}}
+function setImportedStatus(){let el=document.getElementById('rigged-status');if(el)el.textContent=window.irlRiggedStatus();if(badge&&!failed&&!window.irlClassicMode?.()){let r=importedPlayer,tag=r.prefer==='legacy'?'Original':r.state==='fallback'?'Model fallback':r.activeOnScreen?'Modular active':r.state==='ready'?'Modular ready':'Loading model';badge.textContent='v42 · '+(graphicsProfile==='high'?'HD High':'HD Balanced')+' · '+tag;badge.title='Cycle graphics quality. '+window.irlRiggedStatus()}}
 window.irlRefreshGraphicsBadge=setImportedStatus;
 window.irlRiggedStatus=()=>{let r=importedPlayer;if(window.irlClassicMode?.())return 'Classic graphics selected. Choose HD High or HD Balanced to use the modular character.';if(r.prefer==='legacy')return 'Original equipment-accurate model selected.';if(r.activeOnScreen)return 'Textured modular adventurer active in the world.';if(r.state==='ready')return 'Modular adventurer ready; awaiting render.';if(r.state==='loading')return 'Loading modular adventurer; original model remains available.';return 'Modular model fallback: '+(r.error||'Unknown loading error')};
 window.irlRiggedFrameInterval=()=>importedPlayer.state==='ready'&&importedPlayer.prefer==='rigged'&&!window.irlClassicMode?.()?50:100;
 window.irlSetPlayerAppearance=mode=>{importedPlayer.prefer=mode==='legacy'?'legacy':'rigged';importedPlayer.lastTick=null;importedPlayer.activeOnScreen=false;if(importedPlayer.root)importedPlayer.root.visible=false;force=true;setImportedStatus()};
+let npcRigTemplate=null;
+const npcRigs=new Map(),npcRigFailures=new Set();
+function cloneModularRig(source){
+ let model=source.model.clone(true),originals=[],copies=[],mapping=new Map(),bones=new Map(),components={},materials=[];
+ source.model.traverse(o=>originals.push(o));model.traverse(o=>copies.push(o));if(originals.length!==copies.length)throw Error('NPC skeleton clone mismatch');
+ originals.forEach((o,i)=>mapping.set(o,copies[i]));model.traverse(o=>{if(o.isBone)bones.set(o.name,o)});
+ for(let [key,meshes] of Object.entries(source.components)){components[key]=[];for(let original of meshes){let m=mapping.get(original);if(!m?.isSkinnedMesh)throw Error('Missing NPC component '+key);let joints=original.skeleton.bones.map(b=>mapping.get(b));if(joints.some(b=>!b?.isBone))throw Error('NPC bone remapping failed');
+  m.bind(new T.Skeleton(joints,original.skeleton.boneInverses.map(b=>b.clone())),original.bindMatrix.clone());m.material=Array.isArray(original.material)?original.material.map(a=>a.clone()):original.material.clone();m.visible=false;m.frustumCulled=false;components[key].push(m);for(let mat of Array.isArray(m.material)?m.material:[m.material])materials.push({key,material:mat,original:mat.color?.clone(),name:String(mat.name||'').toLowerCase()});
+ }}
+ let mixer=new T.AnimationMixer(model),actions={};for(let k of ['idle','walk','run'])actions[k]=mixer.clipAction(source.actions[k].getClip());actions.idle.play();mixer.update(0);model.updateMatrixWorld(true);let head=bones.get('Head');return {model,bones,components,materials,mixer,actions,head,headScale:head.scale.clone(),parts:[],gearSurfaces:[],ownedGeometry:[],active:'idle',lastTick:null,gearKey:null};
+}
 const modularFiles={head:'head',hair:'hair',peasantTorso:'male-peasant-torso',peasantArms:'male-peasant-arms',peasantLegs:'male-peasant-legs',peasantFeet:'male-peasant-feet',rangerTorso:'male-ranger-torso',rangerArms:'male-ranger-arms',rangerLegs:'male-ranger-legs',rangerFeet:'male-ranger-boots',hood:'male-ranger-hood',pauldron:'male-ranger-pauldron',idle:'idle',walk:'walk',run:'jog'};
 function prepareModularHead(mesh){
  let g=mesh.geometry,kind=mesh.name.toLowerCase(),p=g.attributes.position;
@@ -783,7 +794,7 @@ async function loadRiggedPlayer(){
   const {GLTFLoader}=await import('./vendor/GLTFLoader-r160.js');const {MeshoptDecoder}=await import('./vendor/meshopt-decoder-r160.js');await MeshoptDecoder.ready;let loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   // Bound concurrency limits decoded texture memory and avoids saturating mobile connections.
   let assets={},entries=Object.entries(modularFiles);for(let i=0;i<entries.length;i+=4)await Promise.all(entries.slice(i,i+4).map(async([key,file])=>{assets[key]=await loader.loadAsync('./models/v38/'+file+'.glb')}));
-  let result=composeModularPlayer(T,assets);Object.assign(r,result);r.root=new T.Group();r.root.add(r.model);r.active='idle';r.root.visible=false;scene.add(r.root);r.state='ready';r.lastTick=null;force=true;setImportedStatus();
+  let result=composeModularPlayer(T,assets);Object.assign(r,result);npcRigTemplate=cloneModularRig(result);r.root=new T.Group();r.root.add(r.model);r.active='idle';r.root.visible=false;scene.add(r.root);r.state='ready';r.lastTick=null;force=true;setImportedStatus();
  }catch(e){if(r.root)scene.remove(r.root);r.state='fallback';r.error=String(e?.message||e).slice(0,180);r.activeOnScreen=false;console.warn('Modular adventurer fallback',e);force=true;setImportedStatus()}
 }
 
@@ -876,12 +887,12 @@ function weaponFit(design,name){
  if(/wand|focus of/i.test(name)&&design==='crystalstaff')f=[.425,.79,.56,.45,.56];return f
 }
 const TWO_HAND_CARRY=new Set(['longbow','halberd','scythe','warhammer']);
-function importedGear(equip){
- let r=importedPlayer,signature=JSON.stringify(equip);if(r.gearKey===signature)return;
+function importedGear(equip,r=importedPlayer){
+ let signature=JSON.stringify(equip);if(r.gearKey===signature)return;
  restoreCarryPose(r);for(let m of r.parts){m.removeFromParent();m.geometry.dispose();if(m.userData.ownGearMaterial)m.material.dispose()}r.parts=[];r.weaponCarry=null;restoreGearSurfaces(r);
- r.root.position.set(0,0,0);r.root.rotation.set(0,0,0);r.mixer.stopAllAction();r.actions.idle.reset().play();r.active='idle';r.mixer.update(0);r.head.scale.copy(r.headScale).multiplyScalar(.94);r.root.updateMatrixWorld(true);
+ r.root.position.set(0,0,0);r.root.rotation.set(0,0,0);r.mixer.stopAllAction();r.actions.idle.reset().play();r.active='idle';r.mixer.update(0);r.head.scale.copy(r.headScale).multiplyScalar(.94);r.root.scale.setScalar(1);r.root.updateMatrixWorld(true);
  let selected=modularSelection(equip),headDesign=designOf(item(equip.head));for(let [key,meshes] of Object.entries(r.components))for(let m of meshes)m.visible=selected.has(key);
- applyModularSurfaces(r,selected,equip);
+ applyModularSurfaces(r,selected,equip);if(r.appearance)applyNpcPalette(r,selected,equip);
  let keep=dest,oldBlend=walkBlend,oldTick=sceneTick,oldSeed=seed,parts={};try{dest=[];walkBlend=0;sceneTick=0;appendHuman({x:0,z:0},0,0,false,false,{equip},null,true,parts)}finally{dest=keep;walkBlend=oldBlend;sceneTick=oldTick;seed=oldSeed}
  let handR=r.bones.get('hand_r'),handL=r.bones.get('hand_l'),torso=r.bones.get('spine_03'),hips=r.bones.get('pelvis'),ground=h(0,0),profile=bodyProfile(r,selected),b=profile.bounds;
  // The old generated avatar uses build=.945 and stature=1.004; undo only its known anchor convention.
@@ -945,8 +956,100 @@ function drawImportedPlayer(p,head,equip,walk,run){
 loadRiggedPlayer();
 
 function poseGeometry(equip,npc,pose,walking,run){let key=JSON.stringify(equip)+'|'+(npc?.id||'player')+'|'+pose+'|'+Number(walking)+'|'+Number(run);let g=peopleGeo.get(key);if(g)return g;let keep=dest,oldBlend=walkBlend,oldTick=sceneTick;dest=[];walkBlend=walking?1:0;sceneTick=0;appendHuman({x:0,z:0},0,pose/4,walking,run,{equip},npc,true);g=softenActor(makeGeo(dest),true);dest=keep;walkBlend=oldBlend;sceneTick=oldTick;peopleGeo.set(key,g);if(peopleGeo.size>56){let used=new Set([...peopleMeshes.values()].map(m=>m.geometry));for(let [k,v] of peopleGeo){if(!used.has(v)&&v!==g){peopleGeo.delete(k);v.dispose();if(peopleGeo.size<=42)break}}}return g}
-function updatePeople(){let seen=new Set();if(!peopleMat)peopleMat=surface('actor');function place(id,p,head,equip,npc,pose,walk,run){let m=peopleMeshes.get(id),geo=poseGeometry(equip,npc,pose,walk,run);if(!m){m=new T.Mesh(geo,peopleMat);m.castShadow=true;m.receiveShadow=true;scene.add(m);peopleMeshes.set(id,m)}else if(m.geometry!==geo)m.geometry=geo;m.position.set(p.x,h(p.x,p.z)-h(0,0)+(walk||audioPrefs().reduce?0:Math.sin(sceneTick*.002+(npc?.x||0))*.012),p.z);m.rotation.y=-head;m.visible=true;seen.add(id)}
-let pose=walking?Math.round((phase%(Math.PI*2))*4)%25:0;if(!drawImportedPlayer(pos,heading,S.equip,walking,run))place('local-player',pos,heading,S.equip,null,pose,walking,run);for(let n of NPCS){if(Math.hypot(pos.x-n.x,pos.z-n.z)>15||!npcVisible(n))continue;let p=npcPosition(n);place(n.id,p,npcHeading(n,p),n.equip,n,0,false,false)}for(let p of visibleRemote()){let pose=p.walk?Math.round((p.phase%(Math.PI*2))*4)%25:0;place('remote:'+p.id,{x:p.px,z:p.pz},p.ph,remoteEquip(p),null,pose,p.walk,p.run)}for(let [id,m] of peopleMeshes)if(!seen.has(id)){scene.remove(m);peopleMeshes.delete(id)}}
+
+function npcIdentity(n){return n.kind==='quest'?'hub:'+n.s.hub:n.kind==='tavern-guest'?'hub:'+n.hub:n.id}
+function npcHash(s){let h=2166136261;for(let c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0}
+// Authored wardrobe accents, tools and silhouette overrides. Existing questkeeper
+// gear is retained where not explicitly changed. NPC identity never depends on coordinates.
+const NPC_STYLE={
+ 'original-0':{primary:'#a34b38',accent:'#ead2a2',tool:'Copperleaf mixing spoon',head:"Chef's hat"},
+ 'original-1':{primary:'#946980',accent:'#d6ba99',head:null,tool:'Clothworker\'s shears'},
+ 'original-2':{primary:'#807c6d',accent:'#9e8d70',tool:"Oswin's lantern",height:.96,hair:'#a5a29b'},
+ 'original-3':{primary:'#526c9c',accent:'#d5b66e',head:'Bronze filigree circlet',tool:"Ilyra's rune quill"},
+ 'original-4':{primary:'#77503b',accent:'#a6aeb2',head:null,tool:"Doric's rivet hammer",width:1.10},
+ 'original-5':{primary:'#9b9f9e',accent:'#80634c',weapon:"Knight's practice blade",shield:'Wooden shield',hair:'#a29a8c',height:1.02},
+ 'original-6':{primary:'#487b6d',accent:'#b99e72',cape:"Nessa's wayfarer cape",tool:"Trailfinder's compass"},
+ 'original-7':{primary:'#718d4a',accent:'#d9c48e',tool:"Herbalist's mortar",cape:"Botanist's satchel"},
+ 'original-8':{primary:'#776657',accent:'#b99d71',head:null,hands:'Braided leather wristguards',width:1.12},
+ 'original-9':{primary:'#536477',accent:'#c9ae76',weapon:'Greywatch oathblade',shield:'Greywatch kiteshield',height:1.07},
+ 'original-10':{primary:'#476b81',accent:'#d3c09a',tool:'Silverbrook compass'},
+ 'original-11':{primary:'#816b47',accent:'#a0aa78',tool:'Explorer\'s sextant'},
+ 'original-12':{primary:'#874c54',accent:'#ead3a5',tool:"Pantry keeper's ladle"},
+ 'original-13':{primary:'#b08b50',accent:'#5f8792',tool:'Brickwright precision mallet'},
+ mind:{primary:'#52647c',accent:'#c3ae87',head:'Gilded artisan spectacles',tool:'Alderwick novice journal',hair:'#b2aaa0',height:1.03},
+ craft:{primary:'#957451',accent:'#6c9295',tool:'Brickwright layout compass'},
+ arena:{primary:'#725c52',accent:'#bea16c',weapon:'Greywatch warhammer',head:null,width:1.12},
+ forest:{primary:'#3f694f',accent:'#c19e66',weapon:'Briarwood longbow'},
+ grow:{primary:'#8e9a5d',accent:'#c5a475',tool:'Barleyfield pruning shears'},
+ sea:{primary:'#426b78',accent:'#bfa36b',tool:'Silverbrook compass'},
+ marsh:{primary:'#706e4e',accent:'#91a99c',tool:'Mossfen observation lens'},
+ frost:{primary:'#7987ae',accent:'#c0d0dc',tool:'Frostpine illuminated codex',hair:'#c6c1b6'},
+ market:{primary:'#9b764a',accent:'#874d52',cape:"Merchant's velvet cape"},
+ archive:{primary:'#795b82',accent:'#c9b481',tool:'Copperleaf drafting quill'},
+ healer:{primary:'#668e85',accent:'#d8cfb0',tool:"Herbalist's mortar"},
+ resonance:{primary:'#7c5388',accent:'#bd9c66',head:'Dustgroove headphones'},
+ mill:{primary:'#bd9256',accent:'#e4ceaa',tool:'Copperleaf mixing spoon'},
+ woodcarve:{primary:'#875f3e',accent:'#c3b28b',tool:'Copperleaf carving knife'},
+ pottery:{primary:'#b77859',accent:'#789a99',head:null},
+ fish:{primary:'#4a7983',accent:'#c0a475',tool:'Silverbrook fishing rod'},
+ herb:{primary:'#68906b',accent:'#c2ad8b',tool:"Herbalist's mortar"},
+ clock:{primary:'#85734d',accent:'#c8ae77',head:'Gilded artisan spectacles',tool:'Apprentice hammer'},
+ observatory2:{primary:'#56628b',accent:'#b4c6d0',tool:'Glasslight lens'},
+ 'lens-court':{primary:'#566d7a',accent:'#c59a61',head:'Gilded artisan spectacles',tool:"Sable's last-light lens"},
+ 'puzzle-den':{primary:'#6f497f',accent:'#d2b564',head:"Riddlewright's cap",tool:"Master riddlewright's codex"},
+ 'paper-theatre':{primary:'#8b4857',accent:'#dfc2a0',head:null,tool:"Fenn's playwright quill",cape:'Red cape'},
+ clockwork:{primary:'#ae824b',accent:'#617d84',head:"Master modelmaker's lenses",tool:"Tavi's precision hammer"},
+ 'tea-garden':{primary:'#80966d',accent:'#d8c6a0',tool:"Jun's porcelain tasting spoon"},
+ oddments:{primary:'#6d647e',accent:'#b9ad84',head:'Gilded artisan spectacles',tool:"Moth's curatorial lens"},
+ deadletters:{primary:'#a44742',accent:'#d2c19a',cape:"Postmaster's red dispatch bag",tool:"Nim's future-post quill"},
+ 'brass-ear':{primary:'#55446b',accent:'#d3b36b',head:'Dustgroove headphones'},
+ 'map-folly':{primary:'#477d7f',accent:'#bda779',cape:"Pell's teal mapcase",tool:"Pell's surveyor compass"},
+ 'fox-fig':{primary:'#a16b40',accent:'#e0cba3',head:null,tool:"Pantry keeper's ladle"},
+ detective:{primary:'#3f5366',accent:'#a98c65',head:null,tool:"Voss's magnifying lens",height:1.04},
+ aviary:{primary:'#789653',accent:'#ddc690',cape:'Featherwatch field satchel',tool:"Wren's field lens"},
+ 'kite-yard':{primary:'#c28d45',accent:'#648e9d',head:"Brickwright cap",hands:'Windwhistle engineer gloves',tool:"Puck's folding gauge"},
+ 'pantry-lab':{primary:'#b66b3e',accent:'#ddbf86',tool:"Saffron's tasting spoon"},
+ 'star-watch':{primary:'#5b568d',accent:'#d3c590',head:'Moonphase circlet',tool:"Lyra's starfinder lens"},
+ salvage:{primary:'#8e6d55',accent:'#8b9b9e',head:null,tool:'Rag & Rivet valuation lens'},
+ steward:{primary:'#776445',accent:'#d2b56c',tool:'Alderwick novice journal'}
+};
+const MERCHANT_STYLE=[
+ ['#907246',"Merchant's velvet cape",null],['#86596f',null,'Bronze filigree circlet'],['#7c9855',"Botanist's satchel",'Barleyfield straw hat'],
+ ['#4c734c',null,'Briarwood ranger hood'],['#4d7889',null,'Eastmere tricorne'],['#8d8058',null,'Mossfen trail hat'],
+ ['#6b699c',null,'Frostpine scholar hood'],['#727778',null,'Greywatch open helm'],['#b28a53',null,'Brickwright cap'],
+ ['#96714d',null,'Amberfall Explorer\'s hood'],['#6f83a8',null,'Crownspire Explorer\'s hood'],['#51878c',null,'Eastmere tricorne'],['#7c935d',null,'Barleyfield straw hat']
+];
+function npcAppearance(n){
+ let id=npcIdentity(n),hash=npcHash(id+'|'+n.info[0]),hub=id.startsWith('hub:')?id.slice(4):id,style=NPC_STYLE[hub]||{},merchant=n.kind==='merchant'?MERCHANT_STYLE[Number(n.id.slice(1))]:null;
+ let skin=['#c89c78','#b98764','#e1b395','#916448','#d2a27d','#a67455','#e0ba98'][(hash>>>3)%7],hair=['#352a22','#674832','#8f623b','#42322b','#a18b68','#584033','#292823','#b3aba0'][(hash>>>9)%8];
+ let primary=style.primary||merchant?.[0]||n.info[3]||'#7c8462',accent=style.accent||['#c4ae80','#9e7052','#758d87','#a5a4a1'][(hash>>>15)%4];
+ let equip={...n.equip};if(merchant){equip.head=merchant[2];if(merchant[1])equip.cape=merchant[1];if(/Grower|provisioner/i.test(n.info[1]))equip.body="Grower's linen apron";else if(/Chandler|quartermaster/i.test(n.info[1]))equip.body="Harbour master's coat";else if(/Arcane|curator/i.test(n.info[1]))equip.body="Frostpine study robe";else if(/Armourer/i.test(n.info[1]))equip.body='Greywatch brigandine'}
+ for(let slot of ['head','body','cape','tool','weapon','shield','hands','feet','neck','legs'])if(Object.prototype.hasOwnProperty.call(style,slot))equip[slot]=style[slot];
+ for(let [slot,name] of Object.entries(equip))if(!name||item(name)?.s!==slot)delete equip[slot];
+ return {id,equip,primary,accent,skin,hair:style.hair||hair,height:style.height||.94+(hash%13)*.009,width:style.width||.92+((hash>>>6)%13)*.013,faceWidth:.91+((hash>>>12)%13)*.015,faceDepth:.94+((hash>>>17)%9)*.014,jaw:.92+((hash>>>21)%9)*.025,nose:.92+((hash>>>25)%7)*.027,phase:(hash%997)/997};
+}
+function personaliseNpcFace(r,a){
+ let skin=new T.Color(a.skin),base=new T.Color('#c89c78'),ratio=V(skin.r/Math.max(.01,base.r),skin.g/Math.max(.01,base.g),skin.b/Math.max(.01,base.b));
+ for(let key of ['head','hair'])for(let m of r.components[key]||[]){let g=m.geometry.clone(),p=g.attributes.position; r.ownedGeometry.push(g);m.geometry=g;
+  for(let i=0;i<p.count;i++){let x=p.getX(i),y=p.getY(i),z=p.getZ(i);if(y<1.53)continue;let jawWeight=Math.max(0,1-Math.abs(y-1.59)/.12),noseWeight=Math.exp(-((x/.043)**2+((y-1.68)/.045)**2))*Math.max(0,Math.min(1,(z-.05)*20));p.setXYZ(i,x*a.faceWidth*(1+(a.jaw-1)*jawWeight),y,z*a.faceDepth+(a.nose-1)*.07*noseWeight)}
+  p.needsUpdate=true;g.computeVertexNormals();let mat=m.material,n=String(m.name).toLowerCase();
+  if(key==='hair'){if(mat.color)mat.color.set(a.hair);continue}
+  if(/eye|brow/.test(n)){if(/brow/.test(n)&&mat.color)mat.color.set(a.hair);continue}
+  let col=g.attributes.color;if(col){for(let i=0;i<col.count;i++)col.setXYZ(i,Math.min(1,col.getX(i)*ratio.x),Math.min(1,col.getY(i)*ratio.y),Math.min(1,col.getZ(i)*ratio.z));col.needsUpdate=true}else if(mat.color)mat.color.set(a.skin);
+ }
+}
+function applyNpcPalette(r,selected,equip){let a=r.appearance;for(let v of r.materials){let {key,material:m,name}=v;if(!selected.has(key)||!m.color)continue;if(key==='head')continue;if(key==='hair'){m.color.set(a.hair);continue}if(/regular_male|skin/.test(name)){m.color.lerp(new T.Color(a.skin),.55);continue}if(/Torso|Arms|hood/.test(key))m.color.lerp(new T.Color(a.primary),.78);else if(/Legs|Feet|pauldron/.test(key))m.color.lerp(new T.Color(a.accent).multiplyScalar(.68),.58)}
+ for(let v of r.gearSurfaces||[]){let aKey=Object.entries(r.components).find(([,meshes])=>meshes.includes(v.mesh))?.[0]||'';v.replacement.color.lerp(new T.Color(/Torso|pauldron/.test(aKey)?a.primary:a.accent),.55)}
+}
+function disposeNpcRig(r){r.root.removeFromParent();restoreCarryPose(r);r.mixer.stopAllAction();r.mixer.uncacheRoot(r.model);restoreGearSurfaces(r);for(let m of r.parts){m.geometry.dispose();if(m.userData.ownGearMaterial)m.material.dispose()}for(let g of r.ownedGeometry)g.dispose();for(let a of r.materials)a.material.dispose();let skeletons=new Set();r.model.traverse(m=>{if(m.isSkinnedMesh)skeletons.add(m.skeleton)});for(let skeleton of skeletons)skeleton.dispose()}
+function getNpcRig(n){let a=npcAppearance(n),id=a.id;if(!npcRigTemplate||npcRigFailures.has(id))return null;let r=npcRigs.get(id);if(r)return r;
+ try{r=cloneModularRig(npcRigTemplate);r.appearance=a;r.root=new T.Group();r.root.add(r.model);personaliseNpcFace(r,a);scene.add(r.root);r.root.visible=false;importedGear(a.equip,r);r.actions.idle.time=a.phase*r.actions.idle.getClip().duration;r.mixer.update(0);r.lastUsed=sceneTick;npcRigs.set(id,r);return r}catch(e){if(r?.root)disposeNpcRig(r);npcRigFailures.add(id);console.warn('NPC modular fallback',id,e);return null}}
+function drawModularNpc(n,p,heading){let r=getNpcRig(n);if(!r)return false;try{let a=r.appearance,dt=r.lastTick===null?0:Math.min(.1,Math.max(0,(sceneTick-r.lastTick)/1000));r.lastTick=sceneTick;r.lastUsed=sceneTick;restoreCarryPose(r);r.mixer.update(audioPrefs().reduce?0:dt*(.85+a.phase*.30));r.head.scale.copy(r.headScale).multiplyScalar(.94);r.root.position.set(p.x,h(p.x,p.z),p.z);r.root.rotation.y=-heading;r.root.scale.set(a.width,a.height,a.width);r.root.updateMatrixWorld(true);curlHeldFingers(r);r.root.visible=true;let intensity=interior?.25:.12+climateState.daylight*.65;for(let a of r.materials)a.material.envMapIntensity=intensity;for(let a of r.gearSurfaces||[])a.replacement.envMapIntensity=intensity;return true}catch(e){r.root.visible=false;npcRigFailures.add(r.appearance.id);console.warn('NPC pose fallback',e);return false}}
+function pruneNpcRigs(seen){for(let [id,r] of npcRigs){if(seen.has(id))continue;r.root.visible=false;r.lastTick=null}let inactive=[...npcRigs.entries()].filter(([id])=>!seen.has(id)).sort((a,b)=>a[1].lastUsed-b[1].lastUsed);while(npcRigs.size>24&&inactive.length){let [id,r]=inactive.shift();disposeNpcRig(r);npcRigs.delete(id)}}
+window.irlNpcRigStatus=()=>({ready:!!npcRigTemplate,cached:npcRigs.size,active:[...npcRigs.values()].filter(r=>r.root.visible).length,fallbacks:[...npcRigFailures]});
+
+function updatePeople(){let seen=new Set(),npcSeen=new Set();if(!peopleMat)peopleMat=surface('actor');function place(id,p,head,equip,npc,pose,walk,run){let m=peopleMeshes.get(id),geo=poseGeometry(equip,npc,pose,walk,run);if(!m){m=new T.Mesh(geo,peopleMat);m.castShadow=true;m.receiveShadow=true;scene.add(m);peopleMeshes.set(id,m)}else if(m.geometry!==geo)m.geometry=geo;m.position.set(p.x,h(p.x,p.z)-h(0,0)+(walk||audioPrefs().reduce?0:Math.sin(sceneTick*.002+(npc?.x||0))*.012),p.z);m.rotation.y=-head;m.visible=true;seen.add(id)}
+let pose=walking?Math.round((phase%(Math.PI*2))*4)%25:0;if(!drawImportedPlayer(pos,heading,S.equip,walking,run))place('local-player',pos,heading,S.equip,null,pose,walking,run);for(let n of NPCS){if(!npcVisible(n))continue;let p=npcPosition(n);if(Math.hypot(pos.x-p.x,pos.z-p.z)>15)continue;let heading=npcHeading(n,p);if(drawModularNpc(n,p,heading))npcSeen.add(npcIdentity(n));else place(n.id,p,heading,npcAppearance(n).equip,n,0,false,false)}pruneNpcRigs(npcSeen);for(let p of visibleRemote()){let pose=p.walk?Math.round((p.phase%(Math.PI*2))*4)%25:0;place('remote:'+p.id,{x:p.px,z:p.pz},p.ph,remoteEquip(p),null,pose,p.walk,p.run)}for(let [id,m] of peopleMeshes)if(!seen.has(id)){scene.remove(m);peopleMeshes.delete(id)}}
 
 let lastShadow=-1000,uploadedDynamic=null;
 function syncInterior(){let sig=interior?.type==='player-home'?homeViewSignature():'';if(shownRoom===interior&&shownHomeSignature===sig)return;shownHomeSignature=sig;if(shownRoom){let m=roomShells.get(shownRoom.id);if(m)m.visible=true}if(interiorMesh){scene.remove(interiorMesh);interiorMesh.geometry.dispose();litMaterials.delete(interiorMesh.material);interiorMesh.material.dispose();interiorMesh=null}shownRoom=interior;if(interior){let m=roomShells.get(interior.id);if(m)m.visible=false;interiorMesh=new T.Mesh(softenActor(makeGeo(roomMesh(interior),'props')),surface('props'));interiorMesh.receiveShadow=true;scene.add(interiorMesh)}renderer.shadowMap.needsUpdate=true}
