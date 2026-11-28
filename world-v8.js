@@ -319,6 +319,36 @@ function pane(x,y,z,w,h,col){
 }
 function dome(x,y,z,r,h,col){for(let j=0;j<5;j++)for(let i=0;i<12;i++){let a=j*Math.PI/10,b=(j+1)*Math.PI/10,u=i*6.283/12,v=(i+1)*6.283/12,p=(q,t)=>[x+r*Math.cos(q)*Math.cos(t),y+h*Math.sin(q),z+r*Math.cos(q)*Math.sin(t)];quad(p(a,u),p(a,v),p(b,v),p(b,u),col)}}
 
+// Taller, individually recognizable architecture within the existing walkable footprint.
+function upperStorey(x,y,z,w,d,height,accent,style){
+ const oldSeed=seed;
+ try{
+ let front=z+d/2+.065,back=z-d/2-.055,wood='#594433';
+ archCub(ARCH.stone,x,y,z,w+.14,.12,d+.12,'#928674');
+ archCub(style==='masonry'?ARCH.stone:ARCH.plaster,x,y+.10,z,w,height-.10,d,style==='masonry'?'#aba696':'#bcb09a');
+ for(let side of [-1,1]){
+  let xx=x+side*(w*.5-.045),sx=x+side*(w*.5+.03);
+  for(let zz of [front,back]){archBeam(ARCH.timber,[xx,y+.10,zz],[xx,y+height-.02,zz],.10,.10,wood);archBeam(ARCH.timber,[x,y+.12,zz],[xx,y+height-.05,zz],.065,.070,wood)}
+  archBeam(ARCH.timber,[sx,y+.12,z-d*.48],[sx,y+.12,z+d*.48],.10,.10,wood);
+  archBeam(ARCH.timber,[sx,y+height-.08,z-d*.48],[sx,y+height-.08,z+d*.48],.085,.095,wood);
+  for(let j=0;j<3;j++){let zz=z-d*.42+j*d*.42;archBeam(ARCH.timber,[sx,y+.12,zz],[sx,y+height-.08,zz],.075,.075,wood)}
+ }
+ archCub(ARCH.timber,x,y+height-.11,front,w+.09,.12,.12,wood);
+ archCub(ARCH.timber,x,y+.12,front,w+.09,.10,.12,wood);
+ let count=w>3.1?3:2,ww=Math.min(.52,w/(count*2.7)),hh=Math.min(.53,height-.29);
+ for(let j=0;j<count;j++){let xx=x+(j-(count-1)/2)*w/(count+0.4);pane(xx,y+.18,front,ww,hh,style==='masonry'?'#94b4bd':'#d7c49b');if(style==='inn'){for(let side of [-1,1])archCub(ARCH.timber,xx+side*(ww*.5+.10),y+.20,front+.10,.12,hh,.06,accent)}}
+ }finally{seed=oldSeed}
+}
+function archedEntrance(x,y,z,w,h,color){
+ let radius=w*.5,cy=y+h-radius,front=z+.02,stone='#a69a85';
+ archCub(ARCH.timber,x,y,z,w,h-radius,.065,color);
+ for(let i=0;i<12;i++){let a=i*Math.PI/12,b=(i+1)*Math.PI/12;archTri(ARCH.timber,[x,cy,front],[x+Math.cos(a)*radius,cy+Math.sin(a)*radius,front],[x+Math.cos(b)*radius,cy+Math.sin(b)*radius,front],color);
+ let ri=radius+.02,ro=radius+.13;archQuad(ARCH.stone,[x+Math.cos(a)*ri,cy+Math.sin(a)*ri,front+.055],[x+Math.cos(a)*ro,cy+Math.sin(a)*ro,front+.055],[x+Math.cos(b)*ro,cy+Math.sin(b)*ro,front+.055],[x+Math.cos(b)*ri,cy+Math.sin(b)*ri,front+.055],i===5||i===6?'#c2b39a':stone)}
+ for(let side of [-1,1])archCub(ARCH.stone,x+side*(radius+.075),y,front,.12,h-radius,.13,stone);
+ for(let j=0;j<5;j++){let xx=x+(j-2)*w*.17;archBeam(ARCH.timber,[xx,y+.03,front+.035],[xx,cy+Math.sqrt(Math.max(0,radius*radius-(xx-x)**2))-.03,front+.035],.015,.018,'#594333')}
+ for(let dy of [.27,.86])archCub(ARCH.iron,x,y+dy,front+.065,w*.76,.045,.02,'#3f403b');
+ archCub(ARCH.iron,x+w*.29,y+.66,front+.08,.055,.07,.035,'#c2a16b')
+}
 function architecturalTrim(x,y,z,w,d,hh,accent,type){
  // Add only shallow façade elements; footprints, door positions and collision remain untouched.
  const oldSeed=seed,f=z+d/2+.082,back=z-d/2-.055;
@@ -339,6 +369,7 @@ function architecturalTrim(x,y,z,w,d,hh,accent,type){
   for(let side of [-1,1]){archCub(ARCH.stone,x+side*(dw*.5+.075),y+.02,f+.04,.115,dh+.03,.12,'#a99d87');archCub(ARCH.stone,x+side*(dw*.5+.075),y+dh-.03,f+.053,.145,.12,.15,'#bbb098')}
   archCub(ARCH.stone,x,y+dh+.035,f+.043,dw+.27,.14,.15,'#b2a58d');
   archCub(ARCH.iron,x+dw*.34,y+.70,f+.12,.045,.085,.025,'#b8a26e');
+  if(['library','museum','detective','shrine'].includes(type))archedEntrance(x,y+.045,f+.15,Math.min(.62,w*.33),1.48,'#70513a');
   // Rear window, stone quoins and shallow rain flashing.
   if(w>1.5&&d>1.4){let bw=Math.min(.42,w*.22),bh=.48;archCub(ARCH.timber,x,y+hh*.44,back-.032,bw+.10,bh+.10,.055,'#644e36');archCub(ARCH.glass,x,y+hh*.44+.045,back-.067,bw,bh,.022,'#80969a');archBeam(ARCH.timber,[x,y+hh*.44,back-.09],[x,y+hh*.44+bh,back-.09],.035,.035,'#70563e')}
   for(let side of [-1,1])for(let j=0;j<3;j++)archCub(ARCH.stone,x+side*(w/2-.065),y+.27+j*.29,back,.14,.15,.095,'#a69b86');
@@ -407,17 +438,17 @@ function townRing(x,y,z,inner,outer,height,col){for(let j=0;j<20;j++){let a=j*Ma
 function townDisk(x,y,z,r,col){for(let j=0;j<20;j++){let a=j*Math.PI/10,b=(j+1)*Math.PI/10;tri([x,y,z],[x+r*Math.cos(b),y,z+r*Math.sin(b)],[x+r*Math.cos(a),y,z+r*Math.sin(a)],col)}}
 function townFlowers(x,z,r,col){for(let j=0;j<12;j++){let a=j*Math.PI/6,xx=x+Math.cos(a)*r,zz=z+Math.sin(a)*r;if(!townOpen(xx,zz,.08))continue;let y=terrain(xx,zz);beam([xx,y,zz],[xx,y+.28,zz],.025,.025,'#668b45');gem(xx,y+.28,zz,.10,.08,.10,col,6)}}
 function townNewBuilding(s){let p=(s.hub==='fox-fig'?townPlot(s.x,s.z,5.6,4.8)||townPlot(s.x,s.z,4.8,4.2):null)||townPlot(s.x,s.z,2.4,1.9)||townPlot(s.x,s.z,1.8,1.55);if(!p)return false;let {x,z,w,d}=p,y=terrain(x,z),front=z+d/2+.05,start=verts.length,col=s.keeper[3],type=s.type;shadow(x,z,w*.7,d*.65);archCub(['detective','museum','observatory'].includes(type)?ARCH.stone:ARCH.plaster,x,y,z,w,2.15,d,'#b6ad98');for(let side of [-1,1]){cub(x+side*(w/2-.055),y+.18,front,.12,1.94,.13,'#755638');cub(x+side*(w/2-.055),y+.18,z-d/2-.025,.12,1.94,.13,'#755638');cub(x+side*(w/2+.015),y+.21,z,.065,.13,d,'#8b7050');cub(x+side*(w/2+.015),y+1.94,z,.065,.15,d,'#8b7050')}cub(x,y+1.84,front,w,.14,.12,'#72563c');cub(x,y+.18,front,w,.11,.13,'#8b7050');cub(x,y+1.42,front+.075,.82,.10,.13,'#9d8764');for(let side of [-1,1])cub(x+side*.37,y+.05,front+.075,.08,1.39,.12,'#8c6b47');cub(x,y,z,w+.14,.19,d+.14,'#93968a');cub(x,y,front,.66,1.42,.09,'#504334');for(let side of [-1,1]){pane(x+side*w*.32,y+.94,front,.37,.57,type==='observatory'?'#a1c8cc':'#d7bd85');cub(x+side*w*.46,y+.2,front,.13,1.9,.13,col)}
-if(type==='observatory'){tapered(x,y+2.10,z,w,d,w*.84,d*.84,.32,'#9bafb4');dome(x,y+2.42,z,Math.min(w,d)*.58,.95,'#577e8e');beam([x,y+3.1,z],[x+.54,y+3.58,z+.45],.15,.15,'#b8a575');gem(x+.58,y+3.63,z+.48,.19,.15,.19,'#9dbbb9',8);cub(x,y+1.85,front,.86,.21,.08,col)}
-else if(type==='tower'){gable(x,y+2.15,z,w,d,.94,'#8f774b');let zz=front+.15;for(let j=0;j<12;j++){let a=j*Math.PI/6,b=(j+1)*Math.PI/6;beam([x+.23*Math.cos(a),y+1.83+.23*Math.sin(a),zz],[x+.23*Math.cos(b),y+1.83+.23*Math.sin(b),zz],.046,.046,'#e1c378')}beam([x,y+1.61,zz],[x,y+1.31,zz],.09,.07,'#e1c378')}
-else if(type==='library'){gable(x,y+2.15,z,w,d,1.02,'#7b5679');for(let side of [-1,1]){cub(x+side*w*.31,y+.3,front+.08,.31,1.28,.08,col);for(let j=0;j<3;j++)cub(x+side*w*.31,y+.4+j*.34,front+.14,.27,.055,.05,'#c8af7b')}cub(x,y+1.75,front+.1,.9,.22,.07,'#bba46e');}
+if(type==='observatory'){tapered(x,y+2.10,z,w,d,w*.84,d*.84,.32,'#9bafb4');arch(ARCH.slate,()=>dome(x,y+2.42,z,Math.min(w,d)*.58,.95,'#577e8e'));for(let i=0;i<8;i++){let a=i*Math.PI/4,r=Math.min(w,d)*.58;for(let j=0;j<5;j++){let p=j*Math.PI/10,q=(j+1)*Math.PI/10;archBeam(ARCH.iron,[x+r*Math.cos(p)*Math.cos(a),y+2.42+.95*Math.sin(p),z+r*Math.cos(p)*Math.sin(a)],[x+r*Math.cos(q)*Math.cos(a),y+2.42+.95*Math.sin(q),z+r*Math.cos(q)*Math.sin(a)],.035,.035,'#b5a377')}}beam([x,y+3.1,z],[x+.54,y+3.58,z+.45],.15,.15,'#b8a575');gem(x+.58,y+3.63,z+.48,.19,.15,.19,'#9dbbb9',8);cub(x,y+1.85,front,.86,.21,.08,col)}
+else if(type==='tower'){upperStorey(x,y+2.12,z,w*.88,d*.88,1.05,'#8f774b','masonry');gable(x,y+3.17,z,w*.88,d*.88,.94,'#8f774b');let zz=front+.15;for(let j=0;j<12;j++){let a=j*Math.PI/6,b=(j+1)*Math.PI/6;beam([x+.23*Math.cos(a),y+1.83+.23*Math.sin(a),zz],[x+.23*Math.cos(b),y+1.83+.23*Math.sin(b),zz],.046,.046,'#e1c378')}beam([x,y+1.61,zz],[x,y+1.31,zz],.09,.07,'#e1c378')}
+else if(type==='library'){upperStorey(x,y+2.12,z,w,d,.78,'#7b5679','masonry');gable(x,y+2.90,z,w,d,1.05,'#7b5679');for(let side of [-1,1]){cub(x+side*w*.31,y+.3,front+.08,.31,1.28,.08,col);for(let j=0;j<3;j++)cub(x+side*w*.31,y+.4+j*.34,front+.14,.27,.055,.05,'#c8af7b')}cub(x,y+1.75,front+.1,.9,.22,.07,'#bba46e');}
 else if(type==='forge'){gable(x,y+2.15,z,w,d,.69,'#514f4c');cub(x+w*.28,y+2.25,z-d*.22,.44,1.32,.42,'#8b8578');cub(x+w*.28,y+3.57,z-d*.22,.56,.14,.53,'#564e45');chimneys.push({x:x+w*.28,y:y+3.71,z:z-d*.22});for(let side of [-1,1]){let xx=x+side*w*.32;gem(xx,y+1.70,front+.1,.19,.19,.07,'#bba675',10);gem(xx,y+1.70,front+.16,.07,.07,.04,'#5c5b51',6)}}
 
 else if(type==='museum'){tapered(x,y+2.10,z,w,d,w*.92,d*.9,.27,'#867b92');gable(x,y+2.37,z,w*.94,d*.92,.66,'#66596f');for(let j of [-1,1]){cub(x+j*w*.36,y+.15,front+.16,.17,1.92,.17,'#d0c3ab');cub(x+j*w*.36,y+2.02,front+.16,.28,.10,.27,'#c6b99f');gem(x+j*w*.36,y+.72,front+.31,.13,.23,.11,'#b9a2c2',8)}cub(x,y+1.86,front+.12,w*.62,.22,.09,'#846d95');gem(x,y+2.24,front+.10,.16,.16,.07,'#d1b774',10)}
 else if(type==='post'){gable(x,y+2.15,z,w,d,.73,'#984d3e');cub(x,y+1.72,front+.13,.82,.39,.09,'#d6c39d');beam([x-.40,y+1.94,front+.19],[x,y+1.73,front+.19],.04,.04,'#9b6551');beam([x+.40,y+1.94,front+.19],[x,y+1.73,front+.19],.04,.04,'#9b6551');cub(x-w*.37,y+.10,front+.25,.32,.70,.31,'#a94e40');cub(x-w*.37,y+.57,front+.43,.23,.07,.03,'#342b28')}
 else if(type==='musicroom'){gable(x,y+2.15,z,w,d,.86,'#605039');for(let j of [-1,1]){beam([x+j*w*.35,y+.65,front+.13],[x+j*w*.27,y+1.30,front+.13],.09,.09,'#c3a15c');gem(x+j*w*.27,y+1.32,front+.16,.16,.17,.10,'#d8b972',9)}for(let i=0;i<5;i++)beam([x-.22+i*.11,y+1.65,front+.14],[x-.22+i*.11,y+2.03-i*.04,front+.14],.035,.035,'#e4be6d');cub(x,y+2.12,front+.1,.82,.11,.08,'#b69b63')}
 else if(type==='maproom'){tapered(x,y+2.10,z,w,d,w*.75,d*.77,.35,'#9ca8a3');gable(x,y+2.45,z,w*.82,d*.85,.48,'#467d85');let zz=front+.14;gem(x,y+1.92,zz,.25,.25,.06,'#d7c59a',12);for(let j=0;j<4;j++){let t=j*Math.PI/2;beam([x,y+1.92,zz+.05],[x+.25*Math.cos(t),y+1.92+.25*Math.sin(t),zz+.05],.035,.035,'#527d82')}beam([x,y+2.91,z],[x,y+3.46,z],.05,.05,'#b39d6c');beam([x-.29,y+3.32,z],[x+.29,y+3.32,z],.05,.05,'#b39d6c')}
-else if(type==='inn'){gable(x,y+2.15,z,w,d,.82,'#a96743');cub(x,y+1.78,front+.25,w*.86,.13,.48,'#7f573c');for(let j of [-1,1]){beam([x+j*w*.40,y+.12,front+.43],[x+j*w*.40,y+1.80,front+.43],.10,.10,'#775239');gem(x+j*w*.30,y+1.50,front+.44,.10,.16,.10,'#e2b65d',8)}cub(x+w*.34,y+1.94,front+.26,.43,.42,.10,'#78533f');gem(x+w*.34,y+2.14,front+.33,.15,.12,.06,'#cf945f',7);for(let j of [-1,1])gem(x+w*.34+j*.09,y+2.25,front+.33,.055,.08,.05,'#cf945f',5)}
-else if(type==='detective'){gable(x,y+2.15,z,w,d,.83,'#485c6b');cub(x,y+1.93,front+.10,.80,.35,.08,'#9b7955');townRing(x+w*.28,y+1.35,z+d/2+.24,.12,.19,.035,'#c7ab73');beam([x+w*.28,y+1.35,front+.24],[x+w*.4,y+1.07,front+.24],.06,.06,'#ba9b69');for(let j of [-1,1])gem(x+j*w*.42,y+1.62,front+.17,.075,.14,.08,'#d7c58c',8)}
+else if(type==='inn'){upperStorey(x,y+2.12,z,w+.14,d+.08,.92,'#7f573c','inn');gable(x,y+3.04,z,w+.14,d+.08,1.05,'#a96743');cub(x,y+1.78,front+.25,w*.86,.13,.48,'#7f573c');for(let j of [-1,1]){beam([x+j*w*.40,y+.12,front+.43],[x+j*w*.40,y+1.80,front+.43],.10,.10,'#775239');gem(x+j*w*.30,y+1.50,front+.44,.10,.16,.10,'#e2b65d',8)}cub(x+w*.34,y+1.94,front+.26,.43,.42,.10,'#78533f');gem(x+w*.34,y+2.14,front+.33,.15,.12,.06,'#cf945f',7);for(let j of [-1,1])gem(x+w*.34+j*.09,y+2.25,front+.33,.055,.08,.05,'#cf945f',5)}
+else if(type==='detective'){upperStorey(x,y+2.12,z,w*.95,d*.95,.68,'#485c6b','masonry');gable(x,y+2.80,z,w*.95,d*.95,.83,'#485c6b');cub(x,y+1.93,front+.10,.80,.35,.08,'#9b7955');townRing(x+w*.28,y+1.35,z+d/2+.24,.12,.19,.035,'#c7ab73');beam([x+w*.28,y+1.35,front+.24],[x+w*.4,y+1.07,front+.24],.06,.06,'#ba9b69');for(let j of [-1,1])gem(x+j*w*.42,y+1.62,front+.17,.075,.14,.08,'#d7c58c',8)}
 else if(type==='aviary'){gable(x,y+2.15,z,w,d,.65,'#64845d');for(let j of [-1,1]){let xx=x+j*w*.32;cub(xx,y+.25,front+.18,.42,.09,.25,'#9e7c48');for(let k=0;k<4;k++)beam([xx-.16+k*.10,y+.34,front+.19],[xx-.16+k*.10,y+1.50,front+.19],.028,.028,'#c0ab78');beam([xx-.18,y+.8,front+.19],[xx+.18,y+.8,front+.19],.06,.06,'#b58e5a')}gem(x,y+2.33,front,.18,.13,.14,'#dbc79b',7);gem(x+.13,y+2.43,front,.085,.09,.08,'#dbc79b',7)}
 else if(type==='kite'){gable(x,y+2.15,z,w,d,.54,'#ac864f');let zz=front+.15;quad([x,y+2.28,zz],[x+.34,y+1.82,zz],[x,y+1.38,zz],[x-.34,y+1.82,zz],'#cc9058');beam([x,y+2.28,zz+.02],[x,y+1.38,zz+.02],.035,.035,'#ead2a4');beam([x-.34,y+1.82,zz+.02],[x+.34,y+1.82,zz+.02],.035,.035,'#ead2a4');beam([x,y+1.38,zz],[x+.14,y+.93,zz],.025,.025,'#d2bd8c')}
 else if(type==='laboratory'){gable(x,y+2.15,z,w,d,.70,'#a56943');cub(x+w*.32,y+2.16,z-d*.22,.38,.96,.38,'#9f8470');chimneys.push({x:x+w*.32,y:y+3.12,z:z-d*.22});for(let j of [-1,1]){let xx=x+j*w*.35;cub(xx,y+.22,front+.20,.40,.45,.28,'#856345');for(let k=0;k<3;k++)roundMesh(xx-.12+k*.12,y+.81,front+.20,.07,.15,.07,['#c49d68','#a66c42','#859963'][k],8,5)}}
