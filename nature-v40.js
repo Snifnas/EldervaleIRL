@@ -76,6 +76,7 @@ window.irlNatureFactory=function(o){
   let t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;owned.push(t);return t
  }
  leaf.map=leafTexture();
+ let endCanvas=document.createElement('canvas');endCanvas.width=endCanvas.height=128;let ec=endCanvas.getContext('2d');ec.fillStyle='#be9a65';ec.fillRect(0,0,128,128);for(let i=3;i<92;i+=7){ec.strokeStyle=i%2?'#9d784d':'#d0ad7b';ec.lineWidth=1.6;ec.beginPath();ec.ellipse(59,67,i,i*.91,.15,0,Math.PI*2);ec.stroke()}let endMap=new T.CanvasTexture(endCanvas);endMap.colorSpace=T.SRGBColorSpace;cutwood.map=endMap;cutwood.color.set(0xffffff);owned.push(endMap);
  function needleTexture(){let c=document.createElement('canvas');c.width=c.height=256;let ctx=c.getContext('2d'),r=rng(1945);ctx.lineCap='round';for(let j=0;j<16;j++){let x=128+(r()-.5)*39,y=248-r()*28,ex=25+r()*206,ey=20+r()*105;ctx.strokeStyle='#8c8a75';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(ex,ey);ctx.stroke();for(let i=1;i<25;i++){let f=i/25,px=x+(ex-x)*f,py=y+(ey-y)*f;for(let side of [-1,1]){let len=(12+r()*24)*(1-f*.63),angle=Math.atan2(ey-y,ex-x)+side*(.70+r()*.9),t=100+Math.floor(r()*112);ctx.strokeStyle='rgb('+t+','+Math.min(255,t+12)+','+(t-13)+')';ctx.lineWidth=1.5+r()*1.5;ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(px+Math.cos(angle)*len,py+Math.sin(angle)*len);ctx.stroke()}}}let t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;owned.push(t);return t}
  needle.map=needleTexture();
  // Merge primitive meshes into reusable templates, keeping UVs for scanned textures.
@@ -125,7 +126,7 @@ window.irlNatureFactory=function(o){
   define('log',v,'near',[cyl([-.48,.16,0],[.48,.13,.06],.15,.12,10),cyl([.48,.13,.06],[.49,.13,.06],.11,.11,10)],bark);
   define('log',v,'near',[cyl([.487,.13,.06],[.50,.13,.06],.108,.108,10)],cutwood);
   define('stump',v,'near',[cyl([0,-.03,0],[.03,.30,0],.21,.16,9),...Array.from({length:5},(_,i)=>{let a=i*1.257;return cyl([Math.cos(a)*.30,-.015,Math.sin(a)*.30],[0,.13,0],.036,.10,5)})],bark);define('stump',v,'near',[cyl([.03,.295,0],[.03,.312,0],.155,.155,9)],cutwood);
-  let pile=[];for(let j=0;j<5;j++)pile.push(cyl([-.27,.10+Math.floor(j/3)*.16,(j%3-.9)*.13],[.27,.10+Math.floor(j/3)*.16,(j%3-.9)*.13],.075,.07,6));define('woodpile',v,'near',pile,bark);
+  let pile=[],ends=[];for(let j=0;j<5;j++){let y=.10+Math.floor(j/3)*.16,z=(j%3-.9)*.13,x=.26+(j%2)*.025;pile.push(cyl([-x,y,z],[x,y,z],.075,.07,9));for(let side of [-1,1])ends.push(cyl([side*x,y,z],[side*(x+.004),y,z],.064,.064,10))}define('woodpile',v,'near',pile,bark);define('woodpile',v,'near',ends,cutwood);
   define('barrel',v,'near',[cyl([0,.01,0],[0,.40,0],.19,.20,10)],wood);define('barrel',v,'near',[cyl([0,.08,0],[0,.11,0],.204,.204,10),cyl([0,.30,0],[0,.33,0],.207,.207,10)],mat('#555b57'));
   define('planter',v,'near',[box(0,.12,0,.53,.24,.31),box(0,.245,0,.56,.05,.34)],wood);define('planter',v,'near',[card(0,.39,0,.55,.44,0,0,0),card(0,.39,0,.55,.44,0,Math.PI*.5,0)],leaf);
   define('hay',v,'near',[box(0,.20,0,.51,.40,.37)],hay);define('hay',v,'near',[box(-.12,.20,0,.025,.41,.38),box(.12,.20,0,.025,.41,.38)],wood);
@@ -152,11 +153,11 @@ window.irlNatureFactory=function(o){
  for(let g of batches){getPool(g,'near');if(g.big)getPool(g,'far')}
  // Photograph-based terrain textures; update materials only once after local asset load.
  const blank=new T.DataTexture(new Uint8Array([128,128,128,255]),1,1);blank.needsUpdate=true;owned.push(blank);
- const ground={grass:{value:blank},forest:{value:blank},litter:{value:blank},ready:{value:new T.Vector3()}},loaded=new Set();
+ const ground={grass:{value:blank},forest:{value:blank},litter:{value:blank},rock:{value:blank},rockReady:{value:0},ready:{value:new T.Vector3()}},loaded=new Set();
  async function loadPhotos(){try{let r=await fetch('./assets/nature/manifest.json');if(!r.ok)return;let list=(await r.json()).textures||[],loader=new T.TextureLoader();
   const valid=s=>typeof s==='string'&&/^[a-z0-9_]+\.(jpg|png)$/.test(s);
   function tex(file,srgb){return new Promise((resolve,reject)=>{if(!valid(file))return reject(Error('Invalid texture path'));loader.load('./assets/nature/'+file,t=>{t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;t.colorSpace=srgb?T.SRGBColorSpace:T.NoColorSpace;owned.push(t);resolve(t)},undefined,reject)})}
-  await Promise.allSettled(list.map(async a=>{let t=await tex(a.diff,a.tile===2||a.tile===3);if(a.tile===0){ground.grass.value=t;ground.ready.value.x=1}else if(a.tile===1){ground.forest.value=t;ground.ready.value.y=1}else if(a.tile===4){ground.litter.value=t;ground.ready.value.z=1}else if(a.tile===2||a.tile===3){let m=a.tile===2?bark:rock;m.map=t;m.color.set(0xffffff);m.needsUpdate=true;if(valid(a.disp)){try{m.bumpMap=await tex(a.disp,false);m.bumpScale=a.tile===2?.055:.035;m.needsUpdate=true}catch{}}}loaded.add(a.asset);o.invalidate()}))
+  await Promise.allSettled(list.map(async a=>{let t=await tex(a.diff,a.tile===2||a.tile===3);if(a.tile===0){ground.grass.value=t;ground.ready.value.x=1}else if(a.tile===1){ground.forest.value=t;ground.ready.value.y=1}else if(a.tile===4){ground.litter.value=t;ground.ready.value.z=1}else if(a.tile===2||a.tile===3){let m=a.tile===2?bark:rock;if(a.tile===3){ground.rock.value=t;ground.rockReady.value=1}m.map=t;m.color.set(0xffffff);m.needsUpdate=true;if(valid(a.disp)){try{m.bumpMap=await tex(a.disp,false);m.bumpScale=a.tile===2?.055:.035;m.needsUpdate=true}catch{}}}loaded.add(a.asset);o.invalidate()}))
  }catch(e){console.warn('Nature photo fallback',e)}}
  // Optional scanned hero props: a bounded number only, so dense scenery stays inexpensive.
  const scanMeshes=new Map(),scanLoaded=[];
