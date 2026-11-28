@@ -16,3 +16,5 @@ Current follow-up: extend the modular adventurer model to every NPC, preserve in
 - v40 and v41: Still planned.
 
 Development preference: proactively implement fixes and upgrades directly, selecting appropriate external resources and services when useful, licensed, accessible and within the project's existing cost/security constraints. No need to ask the player to write or apply code.
+
+- v39 follow-up: Poly Haven CC0 photographs and displacement maps imported at build time (six atlas slots), differentiated upper storeys and entrances. Local procedural fallback retained. Replaced intermittent full-scene reflection pass with continuous sky reflection and separated static world shadows from dynamic actor contact shadows. Device-side frame-time and visual testing remain outstanding.
