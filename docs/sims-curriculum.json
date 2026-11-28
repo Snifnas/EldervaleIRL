@@ -1,0 +1,296 @@
+[
+  {
+    "name": "Lantern of Attention",
+    "ch": 4,
+    "printedPages": [
+      43,
+      56
+    ],
+    "readingMinutes": 50,
+    "practiceMinutes": 20,
+    "rank": "Intermediate",
+    "topics": "Attention, concentration and orientation; altered attention in psychosis, hemi-inattention, insomnia, hypersomnia, parasomnias, dreams and hypnosis.",
+    "exercise": "Make a bedside attention/orientation assessment and contrast insomnia, hypersomnia and parasomnias in fictional cases.",
+    "priority": 2
+  },
+  {
+    "name": "Waking Threshold",
+    "ch": 3,
+    "printedPages": [
+      31,
+      42
+    ],
+    "readingMinutes": 40,
+    "practiceMinutes": 25,
+    "rank": "Experienced",
+    "topics": "Vigilance, lucidity, clouding, delirium, stupor, coma, twilight states and automatism; dimensional versus qualitative change.",
+    "exercise": "Compare three fictional acute presentations; identify impaired consciousness, delirium and alternative explanations, and note urgent assessment priorities.",
+    "priority": 2
+  },
+  {
+    "name": "Memory Vault",
+    "ch": 5,
+    "printedPages": [
+      57,
+      70
+    ],
+    "readingMinutes": 45,
+    "practiceMinutes": 25,
+    "rank": "Intermediate",
+    "topics": "Sensory, working and long-term memory; encoding, retention, recall and recognition; organic and affective disturbance, confabulation and Ganser state.",
+    "exercise": "Build a four-stage memory assessment; contrast encoding and retrieval failure, confabulation and approximate answers in fictional cases.",
+    "priority": 2
+  },
+  {
+    "name": "Language of Symptoms",
+    "ch": 1,
+    "printedPages": [
+      3,
+      18
+    ],
+    "readingMinutes": 55,
+    "practiceMinutes": 30,
+    "rank": "Experienced",
+    "topics": "Descriptive versus explanatory psychopathology; empathy, norms, form/content, primary/secondary phenomena, understanding versus explanation.",
+    "exercise": "Write three neutral phenomenological descriptions, separating form from content and observation from interpretation; explain the relevant distinctions.",
+    "priority": 2
+  },
+  {
+    "name": "Art of Listening",
+    "ch": 2,
+    "printedPages": [
+      19,
+      28
+    ],
+    "readingMinutes": 35,
+    "practiceMinutes": 35,
+    "rank": "Experienced",
+    "topics": "Psychiatric history, premorbid personality, mental state examination, systematic enquiry and formulation; conversational rather than checklist assessment.",
+    "exercise": "Role-play an interview with a fictional patient; write a mental state examination and short formulation, clearly marking what was reported and observed.",
+    "priority": 2
+  },
+  {
+    "name": "Broken Clock",
+    "ch": 6,
+    "printedPages": [
+      73,
+      84
+    ],
+    "readingMinutes": 38,
+    "practiceMinutes": 15,
+    "rank": "Intermediate",
+    "topics": "Objective and subjective time; temporal orientation, duration, chronology, flow, direction, uniqueness and quality; circadian rhythms.",
+    "exercise": "Classify four examples of abnormal temporal experience; distinguish disorientation from altered subjective time.",
+    "priority": 1
+  },
+  {
+    "name": "Hall of Mirrors",
+    "ch": 7,
+    "printedPages": [
+      85,
+      110
+    ],
+    "readingMinutes": 95,
+    "practiceMinutes": 40,
+    "rank": "Master",
+    "topics": "Sensory distortions versus false perceptions; illusions, hallucinations by modality, pseudohallucinations, autoscopy, sleep-related, functional and reflex hallucinations.",
+    "exercise": "Create a clinical comparison grid and six original vignettes; elicit modality, external stimulus, location and state of consciousness without assuming diagnosis.",
+    "priority": 3
+  },
+  {
+    "name": "Unshaken Belief",
+    "ch": 8,
+    "printedPages": [
+      111,
+      136
+    ],
+    "readingMinutes": 100,
+    "practiceMinutes": 45,
+    "rank": "Master",
+    "topics": "Primary and secondary delusions; intuition, percept, atmosphere and memory; content versus form, misidentification, control, morbid jealousy and overvalued ideas.",
+    "exercise": "Classify eight invented beliefs by form and content; contrast delusional perception with an illusion, overvalued ideas and obsessions; write non-leading questions.",
+    "priority": 3
+  },
+  {
+    "name": "Tangled Thread",
+    "ch": 9,
+    "printedPages": [
+      137,
+      156
+    ],
+    "readingMinutes": 65,
+    "practiceMinutes": 35,
+    "rank": "Experienced",
+    "topics": "Types of thinking; acceleration, retardation, circumstantiality, interruption, associative changes, concrete thinking and control of thought.",
+    "exercise": "Write short fictional speech samples distinguishing flight of ideas, circumstantiality, thought blocking and loosening; separate thought form from control experiences.",
+    "priority": 2
+  },
+  {
+    "name": "Tongue of Babel",
+    "ch": 10,
+    "printedPages": [
+      157,
+      168
+    ],
+    "readingMinutes": 42,
+    "practiceMinutes": 25,
+    "rank": "Experienced",
+    "topics": "Voice and articulation, echolalia, logoclonia, mutism, organic aphasias and schizophrenic language disorder.",
+    "exercise": "Construct a differential grid for speech, language and thought-form abnormalities, including sensory dysphasia and motor aphasia.",
+    "priority": 2
+  },
+  {
+    "name": "Looking Glass",
+    "ch": 11,
+    "printedPages": [
+      169,
+      178
+    ],
+    "readingMinutes": 38,
+    "practiceMinutes": 25,
+    "rank": "Experienced",
+    "topics": "Insight as a multidimensional construct; measurement, schizophrenia, bipolar disorders, cognition, outcomes and limitations.",
+    "exercise": "Assess recognition of illness, relabelling experiences and treatment views separately in two fictional cases; avoid treating disagreement as absent insight.",
+    "priority": 2
+  },
+  {
+    "name": "Fractured Self",
+    "ch": 12,
+    "printedPages": [
+      181,
+      196
+    ],
+    "readingMinutes": 55,
+    "practiceMinutes": 30,
+    "rank": "Experienced",
+    "topics": "Embodiment, self-concept and five domains of ego disturbance: vitality, activity, coherence, identity and demarcation.",
+    "exercise": "Classify five original descriptions of altered self-experience and distinguish passivity from depersonalization.",
+    "priority": 2
+  },
+  {
+    "name": "Distant Self",
+    "ch": 13,
+    "printedPages": [
+      197,
+      206
+    ],
+    "readingMinutes": 35,
+    "practiceMinutes": 20,
+    "rank": "Intermediate",
+    "topics": "Depersonalization, subjective experience, derealization and organic/psychological accounts.",
+    "exercise": "Contrast depersonalization, derealization and psychotic self-disturbance in fictional cases; explore reality testing and associated symptoms.",
+    "priority": 1
+  },
+  {
+    "name": "Body's Map",
+    "ch": 14,
+    "printedPages": [
+      207,
+      230
+    ],
+    "readingMinutes": 90,
+    "practiceMinutes": 35,
+    "rank": "Master",
+    "topics": "Bodily beliefs, conversion/dissociation, shape experience, dysmorphophobia, body integrity identity disorder, eating/size and organic body-image disturbances.",
+    "exercise": "Create a classification table for bodily belief, function, appearance and sensory awareness; compare six fictional cases without dismissing possible organic causes.",
+    "priority": 3
+  },
+  {
+    "name": "Weight of Pain",
+    "ch": 15,
+    "printedPages": [
+      231,
+      240
+    ],
+    "readingMinutes": 35,
+    "practiceMinutes": 20,
+    "rank": "Intermediate",
+    "topics": "Pain, heightened and diminished sensation, loss, pain without identified organic cause and suffering.",
+    "exercise": "Draft a respectful pain history and contrast pain intensity, sensory experience, functional impact and distress; do not infer psychogenic causation from a negative test.",
+    "priority": 1
+  },
+  {
+    "name": "Tempest Within",
+    "ch": 16,
+    "printedPages": [
+      243,
+      264
+    ],
+    "readingMinutes": 85,
+    "practiceMinutes": 40,
+    "rank": "Master",
+    "topics": "Emotion theories; expression, intensity, duration, appropriateness, evaluation; depression, shame, guilt, suicidal thoughts, loss and mania.",
+    "exercise": "Write two fictional mood assessments; distinguish mood from affect, guilt from shame and mania from nonspecific activation; include a structured safety enquiry.",
+    "priority": 3
+  },
+  {
+    "name": "Labyrinth of Fear",
+    "ch": 17,
+    "printedPages": [
+      265,
+      278
+    ],
+    "readingMinutes": 45,
+    "practiceMinutes": 30,
+    "rank": "Experienced",
+    "topics": "Free-floating anxiety, panic, phobic states, irritability, obsessions and compulsions.",
+    "exercise": "Contrast panic, phobic avoidance, obsessions, compulsions and delusional beliefs in five fictional scenarios; ask about subjective experience and impact.",
+    "priority": 2
+  },
+  {
+    "name": "Will to Act",
+    "ch": 18,
+    "printedPages": [
+      279,
+      300
+    ],
+    "readingMinutes": 75,
+    "practiceMinutes": 35,
+    "rank": "Master",
+    "topics": "Urge, need, instinct, drive and will; motivation in organic disorders, schizophrenia and mood disorders; impulsivity, aggression, movement and behaviour.",
+    "exercise": "Differentiate avolition, psychomotor retardation, impulsivity and catatonic/motor phenomena in six fictional cases; identify what needs medical evaluation.",
+    "priority": 3
+  },
+  {
+    "name": "Aesthetic Cipher",
+    "ch": 19,
+    "printedPages": [
+      301,
+      312
+    ],
+    "readingMinutes": 35,
+    "practiceMinutes": 15,
+    "rank": "Intermediate",
+    "topics": "Aesthetic perception, symmetry, form, face perception, mood-related landscape perception and changes in artistic production.",
+    "exercise": "Summarize two research observations and distinguish aesthetic experience from artistic production; note limits of the emerging evidence.",
+    "priority": 1
+  },
+  {
+    "name": "Pattern of Character",
+    "ch": 20,
+    "printedPages": [
+      315,
+      326
+    ],
+    "readingMinutes": 42,
+    "practiceMinutes": 30,
+    "rank": "Experienced",
+    "topics": "Enduring patterns across cognition, affect, relationships and impulse control; personality categories and limitations of reliability, validity and stability.",
+    "exercise": "Compare four longitudinal fictional histories, separating enduring dysfunction from episodic symptoms; explain why isolated traits do not establish diagnosis.",
+    "priority": 2
+  },
+  {
+    "name": "Grand Formulation",
+    "ch": 21,
+    "printedPages": [
+      329,
+      338
+    ],
+    "readingMinutes": 30,
+    "practiceMinutes": 55,
+    "rank": "Master",
+    "topics": "Phenomena as foundations of syndromes and diagnosis; health, diagnostic categories, Present State Examination and limits of classification.",
+    "exercise": "Write a complete fictional descriptive mental state examination and formulation using cognition, perception, belief, thought, affect and volition; justify differential and uncertainties.",
+    "priority": 3
+  }
+]
