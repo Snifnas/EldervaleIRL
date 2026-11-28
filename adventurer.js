@@ -11,7 +11,7 @@ const headDesign=designOf(item(S.equip.head)),bodyDesign=designOf(item(S.equip.b
 function b(px,y,pz,w,hh,d,col){cub(...rot([px,y+bob,pz]),w,hh,d,col,heading)}
 function t(px,y,pz,w1,d1,w2,d2,hh,col){roundedTaper(...rot([px,y+bob,pz]),w1,d1,w2,d2,hh,col,heading)}
 function limb(a,b,w,d,col){let aa=rot([a[0],a[1]+bob,a[2]]),bb=rot([b[0],b[1]+bob,b[2]]);if(w>.1)roundLimb(aa,bb,w,d,col);else beam(aa,bb,w,d,col)}
-function f(a,b,c,d,col){quad(...[a,b,c,d].map(p=>rot([p[0],p[1]+bob,p[2]])),col)}
+function f(a,b,c,d,col){quad(...[a,b,c,d].map(p=>rot([p[0],p[1]+bob,p[2]])),col,1,false)}
 function bodyMesh(rings,col,n=8){
  const radius=Math.max(...rings.map(r=>Math.max(r[3],r[4]))),height=rings.at(-1)[1]-rings[0][1],segments=radius<.035?10:radius<.075?14:Math.max(24,n),rows=[];
  const sample=(p0,p1,p2,p3,t)=>{let v=.5*((2*p1)+(-p0+p2)*t+(2*p0-5*p1+4*p2-p3)*t*t+(-p0+3*p1-3*p2+p3)*t*t*t);return Math.max(Math.min(p1,p2),Math.min(Math.max(p1,p2),v))};
@@ -28,19 +28,19 @@ for (const side of [-1,1]) {
   const hip=side*.116, knee=side*.131, ankle=side*.144;
   bodyMesh([[ankle,.017+lift,stride+.063,.075,.136],[ankle,.055+lift,stride+.073,.084,.148],
     [ankle,.106+lift,stride+.034,.077,.113],[ankle,.17+lift,stride-.014,.060,.074],
-    [ankle,.225+lift,stride-.014,.065,.078]],boots);
+    [ankle,.225+lift,stride-.014,.065,.078]],boots);if(S.equip.feet){bodyMesh([[ankle,.176+lift,stride-.014,.065,.080],[ankle,.207+lift,stride-.014,.074,.086],[ankle,.236+lift,stride-.014,.071,.085]],boots,16);bodyMesh([[ankle,.043+lift,stride+.073,.085,.149],[ankle,.065+lift,stride+.066,.086,.143]],'#514439',16);}
   bodyMesh([[ankle,.193+lift,stride-.012,.057,.067],[ankle,.296+lift*.66,stride*.81-.028,.073,.085],
     [knee,.375+lift*.50,stride*.66-.035,.086,.093],[knee,.487+lift*.32,stride*.54+.02,.068,.076],
     [knee,.54+lift*.25,stride*.49+.032,.081,.089],[hip,.67,stride*.23,.103,.114],
     [hip,.81,stride*.09,.119,.126],[hip,.94,0,.113,.117]],legs,12);
   if(S.equip.legs) bodyMesh([[ankle,.21+lift,stride,.068,.078],[knee,.40+lift*.4,stride*.62,.094,.105],
-    [knee,.49+lift*.32,stride*.54+.022,.084,.09]],legs);
+    [knee,.49+lift*.32,stride*.54+.022,.084,.09]],legs);if(S.equip.legs){bodyMesh([[knee,.413+lift*.40,stride*.60+.015,.088,.104],[knee,.47+lift*.34,stride*.55+.04,.095,.113],[knee,.514+lift*.28,stride*.52+.035,.085,.098]],legs,18);}
 }
 const jacket = [[0,.865,-.005,.218,.143],[0,.917,-.009,.224,.145],[0,1.00,-.006,.18,.124],
   [0,1.095,-.004,.174,.127],[0,1.185,.002,.192,.145],[0,1.285,.012,.233,.157],
   [0,1.355,.011,.254,.147],[0,1.405,-.003,.233,.124],[0,1.445,-.008,.168,.095],
   [0,1.47,0,.084,.075]];
-bodyMesh(jacket,torso,16);
+bodyMesh(jacket,torso,20);
 if(!S.equip.body){
   // Flared tunic skirts, overlapping collar and a leather baldric read from the rear camera.
   bodyMesh([[0,.79,-.005,.237,.15],[0,.814,-.004,.239,.151],[0,.9,-.005,.224,.147],[0,.99,0,.183,.128]],torso,14);
@@ -98,8 +98,18 @@ for (const side of [-1,1]) {
 }
 if(bodyDesign==='apron'){f([-.12,1.31,.154],[.12,1.31,.154],[.19,.73,.19],[-.19,.73,.19],torso);f([-.135,.98,.171],[.135,.98,.171],[.135,.83,.183],[-.135,.83,.183],'#93734b');limb([-.10,1.31,.16],[-.10,1.46,.06],.025,.024,'#b3986c');limb([.10,1.31,.16],[.10,1.46,.06],.025,.024,'#b3986c')}
 if(bodyDesign==='coat'||bodyDesign==='robe'){let length=bodyDesign==='robe'?.33:.56;f([-.22,.94,.15],[-.03,.94,.16],[-.04,length,.17],[-.27,length,.16],torso);f([.03,.94,.16],[.22,.94,.15],[.27,length,.16],[.04,length,.17],torso);f([-.22,.94,-.13],[.22,.94,-.13],[.29,length,-.18],[-.29,length,-.18],torso);limb([-.04,.93,.173],[-.04,1.31,.18],.025,.022,'#b6a275');limb([.04,.93,.173],[.04,1.31,.18],.025,.022,'#b6a275')}
-if(bodyDesign==='brigandine'){for(let s of [-1,1]){t(s*.27,1.29,0,.26,.27,.15,.19,.18,torso);for(let j=0;j<3;j++)b(s*.11,1.02+j*.105,.157,.16,.065,.037,torso)}}
-bodyMesh([[0,1.42,-.012,.084,.075],[0,1.47,-.011,.078,.071],[0,1.51,-.007,.066,.068],[0,1.568,0,.068,.069]],skin);
+if(bodyDesign==='brigandine'){
+ for(let s of [-1,1]){
+  bodyMesh([[s*.274,1.28,0,.092,.111],[s*.269,1.322,0,.132,.139],[s*.252,1.39,-.005,.124,.130],[s*.217,1.435,-.005,.081,.090],[s*.191,1.451,-.005,.045,.054]],torso,20);
+  bodyMesh([[s*.274,1.277,0,.095,.115],[s*.272,1.300,0,.111,.126]],'#b39a69',20);
+  for(let j=0;j<3;j++){let y=1.03+j*.096;for(let i=0;i<8;i++){let p=(u,v)=>[s*(.035+u*.16),y+v*.071,.148+.034*Math.sin(u*Math.PI)+.014*v];f(p(i/8,0),p((i+1)/8,0),p((i+1)/8,1),p(i/8,1),torso)}}
+  roundMesh(...rot([s*.102,1.30+bob,.163]),.075,.097,.022,torso,18,8,heading);
+  roundMesh(...rot([s*.104,1.295+bob,.183]),.018,.018,.009,'#bba16c',10,5,heading)
+ }
+ bodyMesh([[0,.91,-.007,.226,.155],[0,.94,-.007,.23,.157],[0,.98,0,.213,.146]],torso,20);
+ for(let s of [-1,1])limb([s*.028,.99,.157],[s*.043,1.36,.172],.024,.018,'#b39a69')
+}
+bodyMesh([[0,1.42,-.012,.084,.075],[0,1.47,-.011,.078,.071],[0,1.51,-.007,.059,.061],[0,1.553,0,.055,.057]],skin);
 const headStart=mesh.beginHead();
 bodyMesh([[0,1.535,.041,.058,.07],[0,1.565,.028,.089,.091],[0,1.613,.006,.119,.108],
   [0,1.674,-.003,.139,.122],[0,1.713,-.014,.142,.128],[0,1.758,-.012,.14,.137],
