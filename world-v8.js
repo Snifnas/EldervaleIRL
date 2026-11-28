@@ -270,6 +270,8 @@ function bench(x,z,rot=0){if(overlaps(x,z,.5))return;let y=terrain(x,z),style=Ma
  archBeam(ARCH.timber,P(-.54,0,.15),P(.54,0,.15),.085,.09,'#826044');
  for(let j=0;j<4;j++){plank(0,-.165+j*.11,.43,1.43-(j%2)*.025,.062,.105,wood[(j+style)%3]);for(let side of [-1,1]){let p=P(side*.52,-.165+j*.11,.493);archCub(ARCH.iron,p[0],p[1],p[2],.021,.009,.021,'#57504a')}}
  if(style!==0){for(let j=0;j<2;j++)plank(0,-.242-j*.024,.67+j*.14,1.38,.095,.052,wood[(style+j)%3])}
+ // Small iron fasteners and discreet worn dirt at the legs.
+ for(let side of [-1,1]){let p=P(side*.54,.18,.025);arch(ARCH.soil,()=>roundMesh(p[0],p[1],p[2],.14,.026,.13,'#87745c',9,3))}
  boxCollider(x,z,1.4,.48)
 }
 bench(-3.7,3.8);bench(4.1,-3.9);bench(22.7,3.4);
@@ -482,10 +484,18 @@ function alderCave(){let x=0,z=12.5,y=terrain(x,z);shadow(x,z,2.4,1.9);
  caveRock(x-.67,y+2.62,z-.12,1.08,.59,1.29,13,'#85877c');
  caveRock(x+.62,y+2.77,z-.32,1.22,.62,1.16,22,'#7c8075');
  caveRock(x+.08,y+2.20,z+.54,1.33,.36,.78,35,'#74786f');
+ // Lichen and moss on the upper exposed shelves; irregular patches instead of spherical ornaments.
+ for(let side of [-1,1])for(let j=0;j<7;j++){let xx=x+side*(1.12+.09*j),zz=z+.20+.34*Math.sin(j*2.39),yy=y+2.22+.15*Math.sin(j*.91);let c=['#626d46','#748051','#8c9161'][j%3];for(let k=0;k<4;k++){let a=k*1.57+j,rr=.08+.025*Math.sin(k+j);archTri(ARCH.leaf,[xx,yy+.018,zz],[xx+Math.cos(a)*rr,yy,zz+Math.sin(a)*rr],[xx+Math.cos(a+1.57)*rr,yy+.03,zz+Math.sin(a+1.57)*rr],c,1,false)}}
  // Recessed irregular rock wall, not a featureless black rectangle.
  caveRock(x,y+.92,z-1.21,1.10,1.38,.29,44,'#41453e');
  boxCollider(x,z-1.12,2.05,.31);
  for(let i=0;i<16;i++){let zz=z-1.04+i*.16,next=zz+.16,hw=.83+.12*Math.sin(i*.61),c=i<5?'#42463e':i<10?'#626454':'#82755e';archQuad(ARCH.naturalStone,[x-hw,terrain(x-hw,zz)+.018,zz],[x-hw,terrain(x-hw,next)+.018,next],[x+hw,terrain(x+hw,next)+.018,next],[x+hw,terrain(x+hw,zz)+.018,zz],c,1,false)}
+ // A little prospector's equipment rests against the rock, clear of the doorway.
+ let px=x-1.83,pz=z+.77,py=terrain(px,pz);
+ archCub(ARCH.timber,px,py+.02,pz,.26,.18,.30,'#826445');archCub(ARCH.timber,px,py+.20,pz,.29,.035,.33,'#a08253');
+ for(let i=0;i<3;i++)archBeam(ARCH.timber,[px-.10+i*.10,py+.24,pz-.12],[px-.10+i*.10,py+.24,pz+.12],.027,.023,'#74563a');
+ archBeam(ARCH.timber,[px+.12,py+.05,pz+.24],[px+.28,py+.71,pz+.14],.032,.032,'#8e6d44');
+ archBeam(ARCH.iron,[px+.16,py+.69,pz+.14],[px+.38,py+.75,pz+.14],.045,.04,'#777c74');
  mapObjects.push({x,z,w:3.7,d:2.4,c:'#666e65'});hubStructures.push({hub:'alderstone-cave',x,z,type:'cave'})
 }
 alderCave();
