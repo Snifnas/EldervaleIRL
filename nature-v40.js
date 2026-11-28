@@ -1,0 +1,143 @@
+/* Eldervale v40: deterministic, chunked natural environment. CC0 textures: Poly Haven. */
+(function(){
+'use strict';
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+function rng(seed){let s=seed>>>0;return ()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296}}
+const PALETTES={
+ alderwick:['#91a45c','#819953','#a8b16b','#718b4f'],briarwood:['#557445','#698644','#82964e','#416640'],
+ mossfen:['#70824b','#86945b','#537b50','#a1a46b'],frostpine:['#607d68','#789181','#829678','#536d5b'],
+ greywatch:['#8c8d66','#9b9b79','#767b62','#6e8059'],barleyfield:['#b5b36b','#a5b266','#c4bc7d','#829b4f'],
+ eastmere:['#7c9a71','#91ad79','#71906c','#b2b58a'],default:['#849b5c','#6e884d','#a0aa6d','#718e58']
+};
+function biome(gate){if(/briar|wood|wild/i.test(gate))return'briarwood';if(/moss|fen|marsh|verdant/i.test(gate))return'mossfen';if(/frost|crown|snow/i.test(gate))return'frostpine';if(/grey|stone|mount|amber/i.test(gate))return'greywatch';if(/barley|farm|harvest/i.test(gate))return'barleyfield';if(/east|tide|silver|coast/i.test(gate))return'eastmere';return gate==='alderwick'?'alderwick':'default'}
+function plan(o){
+ const rand=rng(404023),out=[],protectedPoints=o.points,counts={},regions={};
+ const isSafe=(x,z,r=.22,bank=false)=>Number.isFinite(x+z)&&Math.max(Math.abs(x),Math.abs(z))<o.edge-1.0&&!o.path(x,z)&&!o.overlaps(x,z,r)&&(!bank?Math.abs(x-o.riverCenter(z))>o.riverWidth+.32:Math.abs(x-o.bridgeZ)>4.1)&&!protectedPoints.some(p=>Math.hypot(p.x-x,p.z-z)<(p.radius||1.05)+r);
+ function add(kind,x,z,s,region,extra={}){if(!Number.isFinite(x+z+s))return;let p={kind,x,z,y:o.terrain(x,z),sx:s,sy:s,sz:s,variant:Math.floor(rand()*3),angle:rand()*Math.PI*2,region,tint:rand(),...extra};out.push(p);counts[kind]=(counts[kind]||0)+1;regions[region]=(regions[region]||0)+1}
+ // Stratified sampling with a density field: meadows, clearings and forest-edge patches.
+ for(let gx=-o.edge+1;gx<o.edge-1;gx+=2.2)for(let gz=-o.edge+1;gz<o.edge-1;gz+=2.2){
+  let x=gx+rand()*2.2,z=gz+rand()*2.2,b=biome(o.gateFor(x,z)),density=.52+.27*Math.sin(x*.31)*Math.cos(z*.27)+.14*Math.sin(x*.71+z*.43);
+  if(b==='briarwood'||b==='mossfen')density+=.12;if(b==='greywatch'||b==='frostpine')density-=.15;
+  if(!isSafe(x,z,.24)||rand()>density)continue;
+  let roll=rand(),type=roll<.65?'grass':roll<.77?'flowers':roll<.86?'fern':roll<.92?'pebbles':roll<.96?'mushrooms':'bush';
+  if(b==='barleyfield')type=roll<.86?'grass':roll<.95?'flowers':'pebbles';
+  if(b==='greywatch'||b==='frostpine')type=roll<.58?'grass':roll<.79?'pebbles':roll<.91?'bush':'fern';
+  if(b==='mossfen'&&roll>.72)type=roll<.91?'reed':'fern';
+  if(b==='alderwick'&&roll>.89)type=roll<.96?'flowers':'bush';
+  if(type==='bush'&&!isSafe(x,z,.56))type='grass';
+  add(type,x,z,(type==='grass'?.58:.62)+rand()*.65,b);
+  // Clumps instead of uniform scatter.
+  if(type==='grass'&&rand()<.52){let xx=x+(rand()-.5)*.8,zz=z+(rand()-.5)*.8;if(isSafe(xx,zz,.12))add('grass',xx,zz,.55+rand()*.48,b)}
+ }
+ // River edges are dressed outside the navigable channel and the bridge approaches.
+ for(let z=-o.edge+2;z<o.edge-2;z+=1.3)for(let side of [-1,1]){
+  let x=o.riverCenter(z)+side*(o.riverWidth+.20+rand()*.55),zz=z+(rand()-.5)*.65;
+  if(!isSafe(x,zz,.18,true))continue;
+  let b=biome(o.gateFor(x,zz));add('reed',x,zz,.76+rand()*.61,b);
+  if(rand()<.38){let xx=x+side*.37;if(isSafe(xx,zz,.17,true))add('pebbles',xx,zz,.56+rand()*.42,b)}
+ }
+ // Understory in existing woodland: deadwood and fungi, no new large blocking objects.
+ for(let t of o.records.filter(p=>p.kind==='oak'||p.kind==='pine')){
+  let b=biome(o.gateFor(t.x,t.z));if(!['briarwood','frostpine','mossfen','default'].includes(b))continue;
+  let a=rand()*6.283,r=1.1+rand()*1.1,x=t.x+Math.cos(a)*r,z=t.z+Math.sin(a)*r;
+  if(isSafe(x,z,.58)){let k=rand()<.5?'fern':rand()<.55?'stump':'log';add(k,x,z,.64+rand()*.43,b)}
+ }
+ // Hand-placed village compositions along the side walls of existing buildings.
+ for(let room of o.rooms.filter(r=>r.gate==='alderwick'&&r.type!=='player-home')){
+  for(let side of [-1,1]){
+   let x=room.x+side*(room.w*.5+.65),z=room.z+room.d*.25;
+   if(isSafe(x,z,.42))add(['forge','workshop','laboratory','salvage'].includes(room.type)?'woodpile':room.type==='inn'?'barrel':'planter',x,z,.80+rand()*.25,'alderwick');
+   let zz=room.z-room.d*.28;if(isSafe(x,zz,.30))add('flowers',x,zz,1.05,'alderwick');
+  }
+ }
+ // Small farm details and meadow-border objects, avoiding paths and quest spaces.
+ for(let j=0;j<90;j++){let x=(rand()-.5)*o.edge*2,z=(rand()-.5)*o.edge*2,b=biome(o.gateFor(x,z));if(b!=='barleyfield'||!isSafe(x,z,.55))continue;add(rand()<.58?'hay':'fence',x,z,.60+rand()*.35,b)}
+ return {points:out,counts,regions};
+}
+window.irlNaturePlan=plan;
+window.irlNatureFactory=function(o){
+ const T=o.T,scene=o.scene,random=rng(41021),parts=new Map(),batches=[],owned=[],wind={value:0},gust={value:.5};
+ const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),Y=V(0,1,0),temp=new T.Object3D(),color=new T.Color();
+ const mat=(c,opts={})=>{let m=new T.MeshStandardMaterial({color:c,roughness:.88,...opts});owned.push(m);return m};
+ const bark=mat('#a18b70'),rock=mat('#9ca398'),wood=mat('#a28a66'),cutwood=mat('#c4aa7e'),pot=mat('#9e704d'),hay=mat('#b0a15e');
+ const plant=mat('#ffffff',{side:T.DoubleSide,roughness:.92}),leaf=mat('#ffffff',{side:T.DoubleSide,alphaTest:.42,roughness:.90}),petal=mat('#ffffff',{side:T.DoubleSide,roughness:.80});
+ function windy(m,amount){m.onBeforeCompile=shader=>{shader.uniforms.eldWind=wind;shader.uniforms.eldGust=gust;shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nuniform float eldWind;uniform float eldGust;').replace('#include <begin_vertex>','#include <begin_vertex>\n#ifdef USE_INSTANCING\nvec2 ep=instanceMatrix[3].xz;float sw=sin(eldWind*1.65+ep.x*.43+ep.y*.29)+.32*sin(eldWind*2.9+ep.y*.7);float bend=clamp(position.y,0.0,4.0);transformed.x+=sw*bend*bend*'+amount.toFixed(5)+'*eldGust;transformed.z+=cos(eldWind*1.23+ep.y*.6)*bend*bend*'+(amount*.48).toFixed(5)+'*eldGust;\n#endif');};m.customProgramCacheKey=()=> 'eld-nature-wind-'+amount}
+ windy(plant,.11);windy(leaf,.007);windy(petal,.07);
+ // A cutout atlas of individually drawn leaves with veins, colour variation and shadowed overlaps.
+ function leafTexture(){let c=document.createElement('canvas');c.width=c.height=256;let ctx=c.getContext('2d'),r=rng(1407);
+  for(let i=0;i<290;i++){let a=r()*Math.PI*2,rr=Math.sqrt(r())*112,x=128+Math.cos(a)*rr,y=128+Math.sin(a)*rr*.87,angle=r()*6.283,w=4+r()*8,h=8+r()*12,t=110+Math.floor(r()*105);ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.beginPath();ctx.moveTo(0,-h);ctx.bezierCurveTo(w,-h*.5,w,h*.48,0,h);ctx.bezierCurveTo(-w,h*.45,-w,-h*.55,0,-h);ctx.fillStyle='rgb('+t+','+Math.min(255,t+9)+','+Math.max(0,t-17)+')';ctx.fill();ctx.strokeStyle='rgba(30,40,25,.18)';ctx.lineWidth=.6;ctx.stroke();ctx.beginPath();ctx.moveTo(0,-h*.73);ctx.lineTo(0,h*.72);ctx.stroke();ctx.restore()}
+  let t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;owned.push(t);return t
+ }
+ leaf.map=leafTexture();
+ // Merge primitive meshes into reusable templates, keeping UVs for scanned textures.
+ function merge(geos){let p=[],n=[],u=[];for(let g0 of geos){let g=g0.index?g0.toNonIndexed():g0;let a=g.attributes.position,b=g.attributes.normal,c=g.attributes.uv;for(let i=0;i<a.count;i++){p.push(a.getX(i),a.getY(i),a.getZ(i));n.push(b.getX(i),b.getY(i),b.getZ(i));u.push(c?.getX(i)||0,c?.getY(i)||0)}if(g!==g0)g.dispose();g0.dispose()}let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('normal',new T.Float32BufferAttribute(n,3));g.setAttribute('uv',new T.Float32BufferAttribute(u,2));g.computeBoundingSphere();owned.push(g);return g}
+ function cyl(a,b,r1,r2,sides=7){let A=V(...a),B=V(...b),dir=B.clone().sub(A),g=new T.CylinderGeometry(r2,r1,dir.length(),sides,1,false);g.applyQuaternion(new T.Quaternion().setFromUnitVectors(Y,dir.clone().normalize()));g.translate(...A.clone().add(B).multiplyScalar(.5).toArray());return g}
+ function box(x,y,z,w,h,d,rot=0){let g=new T.BoxGeometry(w,h,d);g.rotateY(rot);g.translate(x,y,z);return g}
+ function ball(x,y,z,rx,ry,rz,detail=1,seed=1){let g=new T.IcosahedronGeometry(1,detail),p=g.attributes.position;for(let i=0;i<p.count;i++){let a=p.getX(i),b=p.getY(i),c=p.getZ(i),k=1+.13*Math.sin(a*12+b*7+c*11+seed)+.08*Math.sin(a*19-c*13);p.setXYZ(i,a*k*rx,b*k*ry,c*k*rz)}g.computeVertexNormals();g.translate(x,y,z);return g}
+ function card(x,y,z,w,h,rx,ry,rz){let g=new T.PlaneGeometry(w,h,1,1);g.rotateX(rx);g.rotateY(ry);g.rotateZ(rz);g.translate(x,y,z);return g}
+ function ribbon(a,b,c,width){let A=V(...a),B=V(...b),C=V(...c),dir=C.clone().sub(A),side=V(-dir.z,0,dir.x);if(side.lengthSq()<.001)side.set(1,0,0);side.normalize().multiplyScalar(width*.5);let points=[A.clone().sub(side),A.clone().add(side),B.clone().addScaledVector(side,.48),A.clone().sub(side),B.clone().addScaledVector(side,.48),B.clone().addScaledVector(side,-.48),B.clone().addScaledVector(side,-.48),B.clone().addScaledVector(side,.48),C];let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(points.flatMap(p=>p.toArray()),3));g.setAttribute('uv',new T.Float32BufferAttribute([0,0,1,0,1,.6,0,0,1,.6,0,.6,0,.6,1,.6,.5,1],2));g.computeVertexNormals();return g}
+ function define(kind,variant,level,geos,material){if(!geos.length)return;let k=kind+':'+variant+':'+level;if(!parts.has(k))parts.set(k,[]);parts.get(k).push({g:merge(geos),m:material})}
+ for(let variant=0;variant<3;variant++){
+  let r=rng(817+variant*319);
+  for(let level of ['near','far']){
+   let near=level==='near',trunk=[],crowns=[],height=2.65+variant*.19;
+   trunk.push(cyl([0,-.08,0],[.04,.94,0],.22,.16,near?10:6),cyl([.04,.94,0],[-.10,height,0],.16,.065,near?10:6));
+   let count=near?8:4;for(let i=0;i<count;i++){let a=i*2.399+variant*.7,len=.56+r()*.48,y=1.25+r()*.75,x=Math.cos(a)*len,z=Math.sin(a)*len,end=[x,y+.68,z];trunk.push(cyl([0,y,0],end,.085,.023,near?7:4));if(near)for(let j=0;j<2;j++){let a2=a+(j?-.75:.75);trunk.push(cyl(end,[x+Math.cos(a2)*.38,end[1]+.31,z+Math.sin(a2)*.38],.035,.010,5))}
+    let nc=near?7:3;for(let j=0;j<nc;j++){let t=j*2.399,a2=a+t,rr=.15+r()*.43;crowns.push(card(x+Math.cos(a2)*rr,end[1]+.16+r()*.54,z+Math.sin(a2)*rr,.95+r()*.61,.80+r()*.61,(r()-.5)*2.4,r()*6.283,(r()-.5)*1.1))}}
+   for(let j=0;j<(near?16:6);j++){let a=j*2.399,rr=r()*.75;crowns.push(card(Math.cos(a)*rr,height+.23+r()*.55,Math.sin(a)*rr,1.12+r()*.52,.95+r()*.55,(r()-.5)*2.6,a,r()*.6))}
+   if(near)for(let j=0;j<6;j++){let a=j*1.047;trunk.push(cyl([Math.cos(a)*.38,-.04,Math.sin(a)*.38],[0,.28,0],.035,.11,6))}
+   define('oak',variant,level,trunk,bark);define('oak',variant,level,crowns,leaf);
+   let pt=[cyl([0,-.07,0],[0,3.55,0],.16,.045,near?8:5)],pc=[];
+   for(let j=0;j<(near?7:5);j++){let y=.85+j*.41,rad=(1.03-j*.112)*(1+variant*.04);for(let i=0;i<(near?8:5);i++){let a=i*Math.PI*2/(near?8:5)+j*.66,x=Math.cos(a)*rad,z=Math.sin(a)*rad; if(near)pt.push(cyl([0,y+.23,0],[x,y-.08,z],.043,.009,5));for(let l=0;l<(near?3:2);l++){let f=.45+l*.25;pc.push(card(x*f,y+.12+(l%2)*.14,z*f,.68*(1-j*.07),.74*(1-j*.055),Math.PI*.22,a+Math.PI*.5,(l-.8)*.35))}}}
+   for(let j=0;j<4;j++)pc.push(card(0,3.38+j*.12,0,.52-j*.09,.69,0,j*Math.PI/2,0));
+   define('pine',variant,level,pt,bark);define('pine',variant,level,pc,leaf);
+   let bs=[];for(let j=0;j<(near?15:6);j++){let a=j*2.399,rr=r()*.37;bs.push(card(Math.cos(a)*rr,.25+r()*.27,Math.sin(a)*rr,.55+r()*.33,.48+r()*.25,(r()-.5)*2.8,a,r()*.8))}define('bush',variant,level,bs,leaf);
+   define('rock',variant,level,[ball(0,0,0,1,1,1,near?2:1,variant*9)],rock)
+  }
+  let grass=[],fern=[],reed=[],flowers=[],stems=[],pebbles=[],mush=[],mushCap=[];
+  for(let j=0;j<9;j++){let a=j*2.399+variant,r=.04+random()*.13,x=Math.cos(a)*r,z=Math.sin(a)*r,h=.22+random()*.31;grass.push(ribbon([x,0,z],[x+Math.cos(a)*.06,h*.60,z+Math.sin(a)*.06],[x+Math.cos(a)*.17,h,z+Math.sin(a)*.17],.035+random()*.025))}
+  for(let j=0;j<6;j++){let a=j*1.047+variant*.5,dx=Math.cos(a),dz=Math.sin(a);for(let k=1;k<=5;k++){let t=k/6,x=dx*t*.50,z=dz*t*.50,y=Math.sin(t*2.3)*.35;for(let side of [-1,1])fern.push(ribbon([x-dx*.09,y-.03,z-dz*.09],[x-dz*side*.08,y+.02,z+dx*side*.08],[x-dz*side*.15+dx*.06,y-.02,z+dx*side*.15+dz*.06],.043*(1-t*.55)))}}
+  for(let j=0;j<7;j++){let a=j*2.399,x=Math.cos(a)*.12,z=Math.sin(a)*.12,h=.5+random()*.37;reed.push(ribbon([x,0,z],[x+Math.cos(a)*.06,h*.55,z+Math.sin(a)*.06],[x+Math.cos(a)*.17,h,z+Math.sin(a)*.17],.035));if(j%3===0)reed.push(cyl([x,0,z],[x+.035,h,z],.014,.011,4),cyl([x+.035,h-.08,z],[x+.035,h+.03,z],.033,.029,5))}
+  for(let j=0;j<5;j++){let a=j*2.399,x=Math.cos(a)*.16,z=Math.sin(a)*.16,h=.23+random()*.19;stems.push(cyl([x,0,z],[x+.025,h,z],.012,.009,4));for(let k=0;k<5;k++){let a2=k*1.257,rx=Math.cos(a2)*.052,rz=Math.sin(a2)*.052;flowers.push(ball(x+.025+rx,h,z+rz,.044,.020,.042,0,k))}flowers.push(ball(x+.025,h+.015,z,.031,.023,.031,0,j))}
+  for(let j=0;j<5;j++){let a=j*2.399,rr=.1+random()*.13;pebbles.push(ball(Math.cos(a)*rr,.035,Math.sin(a)*rr,.05+random()*.08,.045+random()*.05,.06+random()*.05,0,j+variant))}
+  for(let j=0;j<3;j++){let a=j*2.399,x=Math.cos(a)*.13,z=Math.sin(a)*.13,h=.09+random()*.12;mush.push(cyl([x,0,z],[x,h,z],.027,.023,6));mushCap.push(ball(x,h,z,.075,.037,.075,1,j))}
+  define('grass',variant,'near',grass,plant);define('fern',variant,'near',fern,plant);define('reed',variant,'near',reed,plant);define('flowers',variant,'near',stems,plant);define('flowers',variant,'near',flowers,petal);define('pebbles',variant,'near',pebbles,rock);define('mushrooms',variant,'near',mush,cutwood);define('mushrooms',variant,'near',mushCap,pot);
+ }
+ // Environment story props. Geometry is deliberately compact and non-blocking.
+ for(let v=0;v<3;v++){
+  define('log',v,'near',[cyl([-.48,.16,0],[.48,.13,.06],.15,.12,10),cyl([.48,.13,.06],[.49,.13,.06],.11,.11,10)],bark);
+  define('log',v,'near',[cyl([.487,.13,.06],[.50,.13,.06],.108,.108,10)],cutwood);
+  define('stump',v,'near',[cyl([0,-.03,0],[.03,.30,0],.21,.16,9),...Array.from({length:5},(_,i)=>{let a=i*1.257;return cyl([Math.cos(a)*.30,-.015,Math.sin(a)*.30],[0,.13,0],.036,.10,5)})],bark);define('stump',v,'near',[cyl([.03,.295,0],[.03,.312,0],.155,.155,9)],cutwood);
+  let pile=[];for(let j=0;j<5;j++)pile.push(cyl([-.27,.10+Math.floor(j/3)*.16,(j%3-.9)*.13],[.27,.10+Math.floor(j/3)*.16,(j%3-.9)*.13],.075,.07,6));define('woodpile',v,'near',pile,bark);
+  define('barrel',v,'near',[cyl([0,.01,0],[0,.40,0],.19,.20,10)],wood);define('barrel',v,'near',[cyl([0,.08,0],[0,.11,0],.204,.204,10),cyl([0,.30,0],[0,.33,0],.207,.207,10)],mat('#555b57'));
+  define('planter',v,'near',[box(0,.12,0,.53,.24,.31),box(0,.245,0,.56,.05,.34)],wood);define('planter',v,'near',[card(0,.39,0,.55,.44,0,0,0),card(0,.39,0,.55,.44,0,Math.PI*.5,0)],leaf);
+  define('hay',v,'near',[box(0,.20,0,.51,.40,.37)],hay);define('hay',v,'near',[box(-.12,.20,0,.025,.41,.38),box(.12,.20,0,.025,.41,.38)],wood);
+  define('fence',v,'near',[box(-.37,.19,0,.07,.38,.07),box(.37,.19,0,.07,.38,.07),box(0,.17,0,.82,.055,.05),box(0,.31,0,.82,.055,.05)],wood)
+ }
+ const detail=plan(o),all=[...o.records.map(p=>({...p,region:biome(o.gateFor(p.x,p.z)),angle:p.kind==='rock'?(p.variant||0):random()*6.283,tint:random(),variant:Math.abs(Math.round(p.x*17+p.z*31))%3})),...detail.points];
+ const groups=new Map(),size=18;
+ for(let p of all){let cx=Math.floor(p.x/size),cz=Math.floor(p.z/size),key=[cx,cz,p.kind,p.variant].join(':');if(!groups.has(key))groups.set(key,{cx,cz,kind:p.kind,variant:p.variant,points:[]});groups.get(key).points.push(p)}
+ function buildGroup(g,level){let defs=parts.get(g.kind+':'+g.variant+':'+level)||[],meshes=[];
+  for(let def of defs){let m=new T.InstancedMesh(def.g,def.m,g.points.length);for(let i=0;i<g.points.length;i++){let p=g.points[i],pal=PALETTES[p.region]||PALETTES.default,kind=p.kind;temp.position.set(p.x,p.y,p.z);temp.rotation.set(kind==='rock'?(p.tint-.5)*.25:0,p.angle||0,kind==='rock'?(p.tint-.5)*.15:0);temp.scale.set(p.sx,p.sy,p.sz);temp.updateMatrix();m.setMatrixAt(i,temp.matrix);
+   if(def.m===plant||def.m===leaf){color.set(pal[Math.floor(p.tint*pal.length)%pal.length]);if(kind==='pine')color.lerp(new T.Color('#456b52'),.55);if(kind==='reed')color.lerp(new T.Color('#a7a25b'),.35);color.multiplyScalar(.94+p.tint*.18)}
+   else if(def.m===petal)color.set(['#e4d7a4','#b5a2cf','#dfb5b6','#e0cc7f'][Math.floor(p.tint*4)%4]);else if(def.m===rock)color.set(['#a4a59a','#929b8b','#b0aa99'][p.variant%3]);else color.setRGB(.82+p.tint*.18,.82+p.tint*.18,.82+p.tint*.18);m.setColorAt(i,color)}
+   m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true;m.computeBoundingSphere();m.castShadow=['oak','pine','rock'].includes(g.kind);m.receiveShadow=true;m.visible=false;scene.add(m);meshes.push(m)}
+  return meshes
+ }
+ for(let g of groups.values()){let big=['oak','pine','rock','bush'].includes(g.kind);batches.push({...g,big,near:buildGroup(g,'near'),far:big?buildGroup(g,'far'):[]})}
+ // Photograph-based terrain textures; update materials only once after local asset load.
+ const blank=new T.DataTexture(new Uint8Array([128,128,128,255]),1,1);blank.needsUpdate=true;owned.push(blank);
+ const ground={grass:{value:blank},forest:{value:blank},litter:{value:blank},ready:{value:new T.Vector3()}},loaded=new Set();
+ async function loadPhotos(){try{let r=await fetch('./assets/nature/manifest.json');if(!r.ok)return;let list=(await r.json()).textures||[],loader=new T.TextureLoader();
+  const valid=s=>typeof s==='string'&&/^[a-z0-9_]+\.(jpg|png)$/.test(s);
+  function tex(file,srgb){return new Promise((resolve,reject)=>{if(!valid(file))return reject(Error('Invalid texture path'));loader.load('./assets/nature/'+file,t=>{t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;t.colorSpace=srgb?T.SRGBColorSpace:T.NoColorSpace;owned.push(t);resolve(t)},undefined,reject)})}
+  await Promise.allSettled(list.map(async a=>{let t=await tex(a.diff,a.tile===2||a.tile===3);if(a.tile===0){ground.grass.value=t;ground.ready.value.x=1}else if(a.tile===1){ground.forest.value=t;ground.ready.value.y=1}else if(a.tile===4){ground.litter.value=t;ground.ready.value.z=1}else if(a.tile===2||a.tile===3){let m=a.tile===2?bark:rock;m.map=t;m.color.set(0xffffff);m.needsUpdate=true;if(valid(a.disp)){try{m.bumpMap=await tex(a.disp,false);m.bumpScale=a.tile===2?.055:.035;m.needsUpdate=true}catch{}}}loaded.add(a.asset);o.invalidate()}))
+ }catch(e){console.warn('Nature photo fallback',e)}}
+ let lastX=Infinity,lastZ=Infinity,lastMode='',lastInside=null,lastUpdate=-1000,visible=0,instances=0;
+ function update(x,z,inside,mode,time,reduce,weather){wind.value=reduce?0:time;gust.value=.62+clamp(Number(weather)||0,0,1)*.52;if(lastInside===inside&&lastMode===mode&&Math.hypot(x-lastX,z-lastZ)<1.0)return;
+  lastX=x;lastZ=z;lastMode=mode;lastInside=inside;visible=0;instances=0;let high=mode==='high';for(let b of batches){let dx=Math.max(0,Math.abs(x-(b.cx+.5)*size)-size*.5),dz=Math.max(0,Math.abs(z-(b.cz+.5)*size)-size*.5),distance=Math.hypot(dx,dz),show=!inside&&distance<(b.big?high?57:43:high?24:16),near=show&&(!b.big||distance<(high?22:14)||!b.far.length);for(let m of b.near)m.visible=near;for(let m of b.far)m.visible=show&&!near;if(show){visible+=(near?b.near:b.far).length;instances+=b.points.length}}
+ }
+ function status(){return {replaced:o.records.length,decorations:detail.points.length,byType:detail.counts,biomes:detail.regions,templates:parts.size,batches:batches.length,visibleBatches:visible,visibleInstances:instances,photoTextures:[...loaded],lod:true}}
+ return {update,loadPhotos,ground,status,skip:new Map(o.records.map(p=>[p.start,p.end]))}
+};
+})();
