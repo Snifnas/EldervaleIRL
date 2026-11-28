@@ -1,6 +1,7 @@
 
 (()=>{'use strict';const ROOT='gielinor-irl-v15',URL_='https://tdnyfdtmmlrcbdtbtcez.supabase.co',KEY="sb_publishable_CxfW2exErWUHkiaiVdKtvw_pAmT_xXy",ROOM='eldervale-world-15';
 let sb,user=null,username=null,loaded=false,pending=null,timer=null,saving=false,serial=0,busy=false,revision=null,conflict=false,adopting=null,adoptingId=null;
+window.irlManuscriptStore=()=>user&&loaded?{owner:user.id,bucket:sb.storage.from('quest-manuscripts')}:null;
 const originalSave=save;window.irlAccountId=()=>username;window.irlProgressReady=()=>!user||loaded&&!conflict;window.irlPositionKey=()=>ROOT+':position:'+(user?.id||'guest');
 const nav=document.createElement('div');nav.className='account-nav';(document.querySelector('header .row')||document.querySelector('header')).prepend(nav);
 function status(s){nav.innerHTML=(user&&loaded?'<span class="account-label">'+esc(username)+'</span><button class="btn" id="irl-logout">Log out</button>':'<button class="btn" id="irl-login">Log in</button><button class="btn" id="irl-register">Register</button>')+'<span class="cloud-state">'+esc(s)+'</span>'+(conflict&&loaded?'<button class="btn" id="sync-review">Review save</button>':'');if(el('sync-review'))el('sync-review').onclick=reviewConflict;if(el('irl-login'))el('irl-login').onclick=()=>dialog(false);if(el('irl-register'))el('irl-register').onclick=()=>dialog(true);if(el('irl-logout'))el('irl-logout').onclick=logout}
