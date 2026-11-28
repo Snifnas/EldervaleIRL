@@ -28,6 +28,8 @@ const onBridge=(x,z)=>Math.abs(z-bridgeZ)<1.5*worldScale&&Math.abs(x-riverCenter
 function h(x,z){if(interior&&Math.abs(x-interior.x)<interior.w/2&&Math.abs(z-interior.z)<interior.d/2)return interior.floor||terrain(x,z);return onBridge(x,z)?.34:terrain(x,z)}
 const verts=[],solid=[],mapObjects=[],shadowMeshes=[],chimneys=[],lanterns=[],rooms=[],frontierLandmarks=[];
 let dest=verts,seed=1337,collisionIndex=null;
+const natureRecords=[];
+function recordNature(kind,start,x,y,z,sx,sy=sx,sz=sx,variant=0){if(dest===verts&&verts.length>start)natureRecords.push({kind,start,end:verts.length,x,y,z,sx,sy,sz,variant,scale:worldScale})}
 // Explicit surface semantics, stored only on architecture triangles.
 const ARCH={stone:9,plaster:10,timber:11,slate:12,clay:13,glass:14,iron:15,floor:16};let archMaterial=0;
 function arch(id,fn){let previous=archMaterial;archMaterial=id;try{return fn()}finally{archMaterial=previous}}
@@ -121,10 +123,10 @@ if(!wat&&!road&&rand()>.36){for(let j=0;j<3;j++){let a=x+.1+.8*rand(),b=z+.1+.8*
 let outerSeed=seed;seed=74731;
 for(let z=-56;z<56;z++)for(let x=-56;x<56;x++){if(x>=-38&&x<38&&z>=-38&&z<38)continue;let cx=x+.5,cz=z+.5,wat=Math.abs(cx-riverCenter(cz))<riverWidth,road=path(cx,cz),r=gateFor(cx,cz),p=wat?riverColors:road?roads:biomeGround[r]||grasses,col=p[Math.floor(rand()*p.length)],Y=(a,b)=>wat?-.16:terrain(a,b);groundTile(x,z);if(!road&&!wat&&rand()<.36){let a=x+rand(),b=z+rand(),y=terrain(a,b);tri([a-.03,y,b],[a+.03,y,b],[a+.01,y+.18,b+.025],'#778e53',1,false)}}
 seed=outerSeed;const groundVertexEnd=verts.length;
-function tree(x,z,s=1,type=0){let y=terrain(x,z);shadow(x,z,1.3*s,.9*s);tapered(x,y,z,.44*s,.39*s,.27*s,.25*s,.65*s,'#795638',.2);tapered(x,y+.61*s,z,.28*s,.25*s,.14*s,.14*s,1.82*s,'#795638',.2);beam([x,y+1.6*s,z],[x+.72*s,y+2.6*s,z-.15*s],.19*s,.19*s,'#765033');beam([x,y+1.5*s,z],[x-.55*s,y+2.4*s,z+.2*s],.16*s,.16*s,'#68482b');let pal=type?['#40592a','#4d692f','#5b7833','#49632b']:['#3c6128','#4b7631','#5d873b','#4a7030'];for(let i=0;i<5;i++){let a=i*1.86,r=i?.65*s:0;let xx=x+Math.cos(a)*r,yy=y+(2.6+(i===0?.6:rand()*.28))*s,zz=z+Math.sin(a)*r,rx=(.86+rand()*.38)*s,ry=(.75+rand()*.23)*s,rz=(.86+rand()*.3)*s;if(Math.max(rx,ry,rz)<.23)for(let k=0;k<12;k++)rand();roundMesh(xx,yy,zz,rx,ry*.94,rz,pal[i%4],20,9,a)}// Smaller irregular crown lobes break the sphere-like silhouette without changing the layout seed.
+function tree(x,z,s=1,type=0){let y=terrain(x,z);shadow(x,z,1.3*s,.9*s);let natureStart=verts.length;tapered(x,y,z,.44*s,.39*s,.27*s,.25*s,.65*s,'#795638',.2);tapered(x,y+.61*s,z,.28*s,.25*s,.14*s,.14*s,1.82*s,'#795638',.2);beam([x,y+1.6*s,z],[x+.72*s,y+2.6*s,z-.15*s],.19*s,.19*s,'#765033');beam([x,y+1.5*s,z],[x-.55*s,y+2.4*s,z+.2*s],.16*s,.16*s,'#68482b');let pal=type?['#40592a','#4d692f','#5b7833','#49632b']:['#3c6128','#4b7631','#5d873b','#4a7030'];for(let i=0;i<5;i++){let a=i*1.86,r=i?.65*s:0;let xx=x+Math.cos(a)*r,yy=y+(2.6+(i===0?.6:rand()*.28))*s,zz=z+Math.sin(a)*r,rx=(.86+rand()*.38)*s,ry=(.75+rand()*.23)*s,rz=(.86+rand()*.3)*s;if(Math.max(rx,ry,rz)<.23)for(let k=0;k<12;k++)rand();roundMesh(xx,yy,zz,rx,ry*.94,rz,pal[i%4],20,9,a)}// Smaller irregular crown lobes break the sphere-like silhouette without changing the layout seed.
 for(let j=0;j<7;j++){let a=j*2.399+x,rr=(.78+.12*Math.sin(j+z))*s;roundMesh(x+Math.cos(a)*rr,y+(2.52+.25*Math.sin(a*1.7))*s,z+Math.sin(a)*rr,.43*s,.44*s,.48*s,pal[(j+1)%4],10,5)}
-circCollider(x,z,.29*s);mapObjects.push({x,z,r:.45*s,c:'#2e5120'})}
-function sculptRock(x,y,z,rx,ry,rz,col,phase=0){let rows=[],n=12;for(let j=0;j<=5;j++){let t=-Math.PI/2+j*Math.PI/5;rows.push(Array.from({length:n},(_,i)=>{let a=i*2*Math.PI/n,k=1+.14*Math.sin(a*3+phase)+.10*Math.cos(a*5+t*2+phase);return [x+rx*Math.cos(t)*Math.cos(a)*k,y+ry*Math.sin(t)*(1+.09*Math.sin(a*4+phase)),z+rz*Math.cos(t)*Math.sin(a)*k]}))}for(let j=0;j<5;j++)for(let i=0;i<n;i++){let k=(i+1)%n;if(j>0)tri(rows[j][i],rows[j+1][i],rows[j][k],col,1,false);if(j<4)tri(rows[j][k],rows[j+1][i],rows[j+1][k],col,1,false)}}
+recordNature('oak',natureStart,x,y,z,s,s,s,type);circCollider(x,z,.29*s);mapObjects.push({x,z,r:.45*s,c:'#2e5120'})}
+function sculptRock(x,y,z,rx,ry,rz,col,phase=0){let natureStart=verts.length;let rows=[],n=12;for(let j=0;j<=5;j++){let t=-Math.PI/2+j*Math.PI/5;rows.push(Array.from({length:n},(_,i)=>{let a=i*2*Math.PI/n,k=1+.14*Math.sin(a*3+phase)+.10*Math.cos(a*5+t*2+phase);return [x+rx*Math.cos(t)*Math.cos(a)*k,y+ry*Math.sin(t)*(1+.09*Math.sin(a*4+phase)),z+rz*Math.cos(t)*Math.sin(a)*k]}))}for(let j=0;j<5;j++)for(let i=0;i<n;i++){let k=(i+1)%n;if(j>0)tri(rows[j][i],rows[j+1][i],rows[j][k],col,1,false);if(j<4)tri(rows[j][k],rows[j+1][i],rows[j+1][k],col,1,false)}recordNature('rock',natureStart,x,y,z,rx,ry,rz,phase)}
 function stone(x,z,s=.65){let y=terrain(x,z);shadow(x,z,s,.5*s);if(.6*s<.23)for(let i=0;i<10;i++)rand();sculptRock(x,y+.16*s,z,.60*s,.48*s,.48*s,'#87877b',x+z);circCollider(x,z,.39*s);mapObjects.push({x,z,r:.22,c:'#85867b'})}
 function flower(x,z){let y=terrain(x,z),col=rand()>.5?'#bdb269':'#d0c3a0';beam([x,y,z],[x+.02,y+.20,z],.028,.028,'#668237');gem(x+.02,y+.20,z,.07,.044,.07,col,5)}
 
@@ -217,7 +219,7 @@ function cobble(x,z,sx,sz){
 }
 for(let z=-14;z<4;z+=.55)for(let x=-1.52;x<1.6;x+=.52){if(rand()>.36)cobble(x+(rand()-.5)*.1,z+(rand()-.5)*.12,.24,.21)}
 for(let x=-12;x<12;x+=.56)for(let z=-2.64;z<-.44;z+=.53){if(Math.abs(x)>1.8&&rand()>.42)cobble(x,z+(rand()-.5)*.12,.23,.22)}
-function shrub(x,z,s){if(overlaps(x,z,.22)||Math.abs(x-riverCenter(z))<3.6)return;let y=terrain(x,z);for(let i=0;i<5;i++){let a=i*1.72,rr=i?.26*s:0;let xx=x+Math.cos(a)*rr,yy=y+(.28+rand()*.12)*s,zz=z+Math.sin(a)*rr,rx=(.34+rand()*.14)*s;if(Math.max(rx,.3*s,.33*s)<.23)for(let k=0;k<16;k++)rand();roundMesh(xx,yy,zz,rx,.3*s,.33*s,['#4b7434','#577b38','#668642','#5a7b36'][i%4],10,5,a)}for(let i=0;i<3;i++){let a=rand()*6.28;gem(x+Math.cos(a)*.35*s,y+.43*s,z+Math.sin(a)*.35*s,.052*s,.04*s,.052*s,'#c7b78a',5)}}
+function shrub(x,z,s){if(overlaps(x,z,.22)||Math.abs(x-riverCenter(z))<3.6)return;let y=terrain(x,z),natureStart=verts.length;for(let i=0;i<5;i++){let a=i*1.72,rr=i?.26*s:0;let xx=x+Math.cos(a)*rr,yy=y+(.28+rand()*.12)*s,zz=z+Math.sin(a)*rr,rx=(.34+rand()*.14)*s;if(Math.max(rx,.3*s,.33*s)<.23)for(let k=0;k<16;k++)rand();roundMesh(xx,yy,zz,rx,.3*s,.33*s,['#4b7434','#577b38','#668642','#5a7b36'][i%4],10,5,a)}for(let i=0;i<3;i++){let a=rand()*6.28;gem(x+Math.cos(a)*.35*s,y+.43*s,z+Math.sin(a)*.35*s,.052*s,.04*s,.052*s,'#c7b78a',5)}recordNature('bush',natureStart,x,y,z,s,s,s)}
 for(let p of [[-2.8,-8.1],[-2.8,-5.7],[2.65,-7.2],[2.6,-4.1],[-6.3,1.8],[-4.7,5.6],[3.1,3.8],[11.3,5.3],[11.6,10.4],[7,13.7],[-13,-19],[-5,-18.5],[21,1.8],[24,4.7],[26,-4.8],[8,-13.7],[-3.4,8.4],[-10,9.5]])shrub(p[0],p[1],.72+rand()*.45)
 function barrel(x,z,s=.75){if(overlaps(x,z,.25*s))return;let y=terrain(x,z),pal=['#8b653d','#9c7445','#a37d4e','#86613a'];let n=12,profile=[[0,.31],[.13,.37],[.43,.39],[.7,.34],[.78,.30]];function p(j,i){let a=i*2*Math.PI/n;return [x+profile[j][1]*s*Math.cos(a),y+profile[j][0]*s,z+profile[j][1]*s*Math.sin(a)]}for(let j=0;j<profile.length-1;j++)for(let i=0;i<n;i++)quad(p(j,i),p(j,i+1),p(j+1,i+1),p(j+1,i),pal[i%4]);for(let i=0;i<n;i++)tri([x,y+.78*s,z],p(4,i),p(4,i+1),'#ad8b59',.98);for(let hh of [.13,.6])for(let i=0;i<n;i++){let a=i*2*Math.PI/n,b=(i+1)*2*Math.PI/n,r=.386*s,A=[x+r*Math.cos(a),y+hh*s,z+r*Math.sin(a)],B=[x+r*Math.cos(b),y+hh*s,z+r*Math.sin(b)];quad(A,B,[B[0],B[1]+.065*s,B[2]],[A[0],A[1]+.065*s,A[2]],'#53574d')}circCollider(x,z,.32*s)}
 for(let p of [[-3.1,-7.8],[-3.2,-8.5],[7.9,-6.2],[7.5,-5.7],[-2.9,-12.1],[5.3,-12.2],[22.2,-4.7],[23.1,-4.6],[-8.2,4.3]])barrel(...p,.77+rand()*.22)
@@ -264,7 +266,7 @@ const accessGates=[['market',0,-10,0],['greywatch',-11,-20,0],['frostpine',0,-20
 function gatePoint(g,a,b){a*=worldScale;b*=worldScale;return [g[1]+a*Math.cos(g[3])-b*Math.sin(g[3]),g[2]+a*Math.sin(g[3])+b*Math.cos(g[3])]}
 for(let g of accessGates){for(let s of [-1,1]){let [x,z]=gatePoint(g,s*1.16,0),y=terrain(x,z);cub(x,y,z,.31,.23,.31,'#9b9988');tapered(x,y+.22,z,.23,.23,.19,.19,1.22,'#74563a');tapered(x,y+1.44,z,.32,.32,.03,.03,.19,'#97744b')}}
 function renderGates(){for(let g of accessGates){if(regionUnlocked(g[0])||Math.hypot(pos.x-g[1],pos.z-g[2])>30)continue;for(let hh of [.46,1.02]){let a=gatePoint(g,-1.02,0),b=gatePoint(g,1.02,0);beam([a[0],terrain(...a)+hh,a[1]],[b[0],terrain(...b)+hh,b[1]],.13,.14,'#745633')}for(let s of [-1,1]){let a=gatePoint(g,s*.96,0),b=gatePoint(g,-s*.96,0);beam([a[0],terrain(...a)+.43,a[1]],[b[0],terrain(...b)+1.03,b[1]],.085,.095,'#947044')}let [x,z]=gatePoint(g,0,0),y=terrain(x,z);cub(x,y+.7,z,.24,.19,.24,'#514f45',g[3]);}}
-function pine(x,z,s){if(overlaps(x,z,.65))return;let y=terrain(x,z);shadow(x,z,.85*s,.65*s);tapered(x,y,z,.22*s,.23*s,.13*s,.14*s,3.8*s,'#775b40');const palette=['#35563a','#416643','#52784b','#638651'];
+function pine(x,z,s){if(overlaps(x,z,.65))return;let y=terrain(x,z);shadow(x,z,.85*s,.65*s);let natureStart=verts.length;tapered(x,y,z,.22*s,.23*s,.13*s,.14*s,3.8*s,'#775b40');const palette=['#35563a','#416643','#52784b','#638651'];
 for(let tier=0;tier<4;tier++)for(let j=0;j<9;j++){
   // Preserve the landscape seed while varying the pitch and reach of individual boughs.
   const reach=rand(),lift=rand(),tone=rand(),ang=(j/9+tier*.075)*Math.PI*2+x*.37,
@@ -274,7 +276,7 @@ for(let tier=0;tier<4;tier++)for(let j=0;j<9;j++){
     ridge=at(ang,r*.60,.40),top=at(ang,.045*s,1.28);
   tri(tip,ridge,left,palette[tier],.90+tone*.1);tri(tip,right,ridge,palette[tier]);
   tri(left,ridge,top,palette[tier],.94);tri(ridge,right,top,palette[tier]);
-}circCollider(x,z,.24*s);mapObjects.push({x,z,r:.45*s,c:'#385630'})}
+}recordNature('pine',natureStart,x,y,z,s,s,s);circCollider(x,z,.24*s);mapObjects.push({x,z,r:.45*s,c:'#385630'})}
 let visualSeed=seed;seed=88014;
 for(let i=0;i<32;i++){let x=-3+rand()*12,z=-22-rand()*12;if(!path(x,z))pine(x,z,.82+rand()*.48)}
 for(let i=0;i<38;i++){let z=-16+rand()*33,side=rand()>.5?1:-1,x=riverCenter(z)+side*(3.25+rand()*.35);if(Math.abs(z+1.5)<2.1||overlaps(x,z,.2))continue;let y=terrain(x,z);for(let j=0;j<4;j++){let a=x+(rand()-.5)*.24,b=z+(rand()-.5)*.25,hh=.19+rand()*.28;beam([a,y,b],[a+(rand()-.5)*.15,y+hh,b+(rand()-.5)*.15],.027,.023,'#84904d')}}
@@ -427,6 +429,7 @@ function expandLandscape(){
  for(let list of [solid,mapObjects,chimneys,lanterns,rooms,frontierLandmarks,hubStructures])for(let o of list){let a=layoutAnchors.get(o);if(a){o.x+=a.x*(factor-1);o.z+=a.z*(factor-1)}else{o.x*=factor;o.z*=factor;for(let key of ['w','d','r'])if(Number.isFinite(o[key]))o[key]*=factor}}
  for(let o of [...QUEST_SITES,...MERCHANTS,...FRONTIER,...ALDERWICK_DISCOVERIES,BOSS_SITE]){o.x*=factor;o.z*=factor}
  for(let g of accessGates){g[1]*=factor;g[2]*=factor}for(let a of scenicThemes){a[2]*=factor;a[3]*=factor}
+ for(let n of natureRecords){if(n.scale!==1)continue;let a=layoutRanges.find(r=>n.start>=r.begin&&n.end<=r.end);if(a){n.x+=a.x*(factor-1);n.z+=a.z*(factor-1)}else{n.x*=factor;n.z*=factor;n.sx*=factor;n.sz*=factor}n.scale=factor}
  riverWidth*=factor;bridgeZ*=factor;bx*=factor;worldScale=factor;
 }
 expandLandscape();
