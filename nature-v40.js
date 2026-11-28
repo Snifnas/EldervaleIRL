@@ -69,7 +69,7 @@ window.irlNatureFactory=function(o){
  const bark=mat('#a18b70'),rock=mat('#9ca398'),wood=mat('#a28a66'),cutwood=mat('#c4aa7e'),pot=mat('#9e704d'),hay=mat('#b0a15e');
  const plant=mat('#ffffff',{side:T.DoubleSide,roughness:.92}),leaf=mat('#ffffff',{side:T.DoubleSide,alphaTest:.42,roughness:.90}),needle=mat('#ffffff',{side:T.DoubleSide,alphaTest:.37,roughness:.90}),petal=mat('#ffffff',{side:T.DoubleSide,roughness:.80});
  function windy(m,amount){m.onBeforeCompile=shader=>{shader.uniforms.eldWind=wind;shader.uniforms.eldGust=gust;shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nuniform float eldWind;uniform float eldGust;').replace('#include <begin_vertex>','#include <begin_vertex>\n#ifdef USE_INSTANCING\nvec2 ep=instanceMatrix[3].xz;float sw=.65*sin(eldWind*1.65+ep.x*.43+ep.y*.29)+.32*sin(eldWind*2.9+ep.y*.7)+.18*sin(eldWind*.71+ep.x*.13-ep.y*.17);float bend=clamp(position.y,0.0,4.0);transformed.x+=sw*bend*bend*'+amount.toFixed(5)+'*eldGust;transformed.z+=cos(eldWind*1.23+ep.y*.6)*bend*bend*'+(amount*.48).toFixed(5)+'*eldGust;\n#endif');};m.customProgramCacheKey=()=> 'eld-nature-wind-'+amount}
- windy(plant,.66);windy(leaf,.007);windy(needle,.006);windy(petal,.36);
+ const flowerCentre=mat('#c7a542');windy(plant,.66);windy(leaf,.007);windy(needle,.006);windy(petal,.66);windy(flowerCentre,.66);
  // A cutout atlas of individually drawn leaves with veins, colour variation and shadowed overlaps.
  function leafTexture(){let c=document.createElement('canvas');c.width=c.height=256;let ctx=c.getContext('2d'),r=rng(1407);
   for(let i=0;i<290;i++){let a=r()*Math.PI*2,rr=Math.sqrt(r())*112,x=128+Math.cos(a)*rr,y=128+Math.sin(a)*rr*.87,angle=r()*6.283,w=4+r()*8,h=8+r()*12,t=110+Math.floor(r()*105);ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.beginPath();ctx.moveTo(0,-h);ctx.bezierCurveTo(w,-h*.5,w,h*.48,0,h);ctx.bezierCurveTo(-w,h*.45,-w,-h*.55,0,-h);ctx.fillStyle='rgb('+t+','+Math.min(255,t+9)+','+Math.max(0,t-17)+')';ctx.fill();ctx.strokeStyle='rgba(30,40,25,.18)';ctx.lineWidth=.6;ctx.stroke();ctx.beginPath();ctx.moveTo(0,-h*.73);ctx.lineTo(0,h*.72);ctx.stroke();ctx.restore()}
@@ -119,7 +119,7 @@ window.irlNatureFactory=function(o){
   }
   for(let j=0;j<5;j++){let a=j*2.399,rr=.1+random()*.13;pebbles.push(ball(Math.cos(a)*rr,.035,Math.sin(a)*rr,.05+random()*.08,.045+random()*.05,.06+random()*.05,0,j+variant))}
   for(let j=0;j<3;j++){let a=j*2.399,x=Math.cos(a)*.13,z=Math.sin(a)*.13,h=.09+random()*.12;mush.push(cyl([x,0,z],[x,h,z],.027,.023,6));mushCap.push(ball(x,h,z,.075,.037,.075,1,j))}
-  define('grass',variant,'near',grass,plant);define('fern',variant,'near',fern,plant);define('reed',variant,'near',reed,plant);define('flowers',variant,'near',stems,plant);define('flowers',variant,'near',flowers,petal);define('flowers',variant,'near',centres,mat('#c7a542'));define('pebbles',variant,'near',pebbles,rock);define('mushrooms',variant,'near',mush,cutwood);define('mushrooms',variant,'near',mushCap,pot);
+  define('grass',variant,'near',grass,plant);define('fern',variant,'near',fern,plant);define('reed',variant,'near',reed,plant);define('flowers',variant,'near',stems,plant);define('flowers',variant,'near',flowers,petal);define('flowers',variant,'near',centres,flowerCentre);define('pebbles',variant,'near',pebbles,rock);define('mushrooms',variant,'near',mush,cutwood);define('mushrooms',variant,'near',mushCap,pot);
  }
  // Environment story props. Geometry is deliberately compact and non-blocking.
  for(let v=0;v<3;v++){
