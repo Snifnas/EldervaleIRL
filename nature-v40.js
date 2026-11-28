@@ -145,15 +145,28 @@ window.irlNatureFactory=function(o){
   function tex(file,srgb){return new Promise((resolve,reject)=>{if(!valid(file))return reject(Error('Invalid texture path'));loader.load('./assets/nature/'+file,t=>{t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;t.colorSpace=srgb?T.SRGBColorSpace:T.NoColorSpace;owned.push(t);resolve(t)},undefined,reject)})}
   await Promise.allSettled(list.map(async a=>{let t=await tex(a.diff,a.tile===2||a.tile===3);if(a.tile===0){ground.grass.value=t;ground.ready.value.x=1}else if(a.tile===1){ground.forest.value=t;ground.ready.value.y=1}else if(a.tile===4){ground.litter.value=t;ground.ready.value.z=1}else if(a.tile===2||a.tile===3){let m=a.tile===2?bark:rock;m.map=t;m.color.set(0xffffff);m.needsUpdate=true;if(valid(a.disp)){try{m.bumpMap=await tex(a.disp,false);m.bumpScale=a.tile===2?.055:.035;m.needsUpdate=true}catch{}}}loaded.add(a.asset);o.invalidate()}))
  }catch(e){console.warn('Nature photo fallback',e)}}
+ // Optional scanned hero props: a bounded number only, so dense scenery stays inexpensive.
+ const scanMeshes=new Map(),scanLoaded=[];
+ async function loadScans(){try{
+  let r=await fetch('./assets/nature/models/manifest.json');if(!r.ok)return;let list=(await r.json()).models||[];if(!list.length)return;
+  const {GLTFLoader}=await import('./vendor/GLTFLoader-r160.js');let loader=new GLTFLoader();
+  for(let info of list){if(!['rock','stump'].includes(info.kind)||!/^[a-z0-9_]+\/model\.gltf$/.test(info.path))continue;try{
+   let gltf=await loader.loadAsync('./assets/nature/models/'+info.path);gltf.scene.updateMatrixWorld(true);let candidates=[];
+   gltf.scene.traverse(m=>{if(!m.isMesh||!m.geometry?.attributes.position||m.isSkinnedMesh)return;let triangles=(m.geometry.index?.count||m.geometry.attributes.position.count)/3;if(triangles>=40&&triangles<=36000)candidates.push({m,triangles})});candidates.sort((a,b)=>b.triangles-a.triangles);if(!candidates.length)continue;
+   let m=candidates[0].m,g=m.geometry.clone();g.applyMatrix4(m.matrixWorld);g.computeBoundingBox();let bounds=g.boundingBox,size=bounds.getSize(V()),center=bounds.getCenter(V());if(Math.min(size.x,size.y,size.z)<.001){g.dispose();continue}
+   if(info.kind==='rock'){g.translate(-center.x,-center.y,-center.z);g.scale(2/size.x,2/size.y,2/size.z)}else{g.translate(-center.x,-bounds.min.y,-center.z);g.scale(.56/size.x,.34/size.y,.56/size.z)}
+   g.computeBoundingSphere();let material=Array.isArray(m.material)?m.material.map(x=>x.clone()):m.material.clone();let inst=new T.InstancedMesh(g,material,2);inst.instanceMatrix.setUsage(T.DynamicDrawUsage);inst.count=0;inst.visible=false;inst.frustumCulled=false;inst.receiveShadow=true;inst.castShadow=false;scene.add(inst);scanMeshes.set(info.kind,inst);scanLoaded.push(info.asset);lastX=Infinity;o.invalidate()
+  }catch(e){console.warn('Scanned nature asset fallback',info.asset,e)}}
+ }catch(e){console.warn('Scanned nature asset fallback',e)}}
  let lastX=Infinity,lastZ=Infinity,lastMode='',lastInside=null,lastUpdate=-1000,visible=0,instances=0;
  function update(x,z,inside,mode,time,reduce,weather){wind.value=reduce?0:time;gust.value=.62+clamp(Number(weather)||0,0,1)*.52;bark.roughness=.91-clamp(Number(weather)||0,0,1)*.16;rock.roughness=.94-clamp(Number(weather)||0,0,1)*.20;if(lastInside===inside&&lastMode===mode&&Math.hypot(x-lastX,z-lastZ)<1.6)return;
-  lastX=x;lastZ=z;lastMode=mode;lastInside=inside;visible=0;instances=0;let high=mode==='high';for(let pool of pools.values())pool.count=0;
+  lastX=x;lastZ=z;lastMode=mode;lastInside=inside;visible=0;instances=0;let high=mode==='high';for(let pool of pools.values())pool.count=0;let hero=new Set();for(let [kind,m] of scanMeshes){let chosen=high&&!inside?all.filter(p=>p.kind===kind&&Math.hypot(p.x-x,p.z-z)<9).sort((a,b)=>Math.hypot(a.x-x,a.z-z)-Math.hypot(b.x-x,b.z-z)).slice(0,kind==='rock'?1:2):[];m.count=chosen.length;m.visible=!!chosen.length;for(let i=0;i<chosen.length;i++){let p=chosen[i];m.setMatrixAt(i,p.matrix);hero.add(p)}if(chosen.length){m.instanceMatrix.needsUpdate=true;visible++;instances+=chosen.length}}
   if(!inside)for(let b of batches){let dx=Math.max(0,Math.abs(x-(b.cx+.5)*size)-size*.5),dz=Math.max(0,Math.abs(z-(b.cz+.5)*size)-size*.5),distance=Math.hypot(dx,dz);if(distance>(b.big?high?57:43:high?24:16))continue;
-   for(let p of b.points){let d=Math.hypot(p.x-x,p.z-z),limit=b.big?(high?55:42):(high?25:17);if(d>limit)continue;let level=b.big&&d>(high?23:15)?'far':'near',pool=getPool(b,level),i=pool.count++;instances++;for(let {m,def} of pool.meshes){m.setMatrixAt(i,p.matrix);m.setColorAt(i,tintFor(p,def))}}
+   for(let p of b.points){if(hero.has(p))continue;let d=Math.hypot(p.x-x,p.z-z),limit=b.big?(high?55:42):(high?25:17);if(d>limit)continue;let level=b.big&&d>(high?23:15)?'far':'near',pool=getPool(b,level),i=pool.count++;instances++;for(let {m,def} of pool.meshes){m.setMatrixAt(i,p.matrix);m.setColorAt(i,tintFor(p,def))}}
   }
   for(let pool of pools.values())for(let {m} of pool.meshes){m.count=pool.count;m.visible=pool.count>0;if(m.visible){visible++;m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true}}
  }
- function status(){return {replaced:o.records.length,decorations:detail.points.length,byType:detail.counts,biomes:detail.regions,templates:parts.size,batches:pools.size,spatialChunks:batches.length,visibleBatches:visible,visibleInstances:instances,photoTextures:[...loaded],lod:true}}
- return {update,loadPhotos,ground,status,skip:new Map(o.records.map(p=>[p.start,p.end]))}
+ function status(){return {replaced:o.records.length,decorations:detail.points.length,byType:detail.counts,biomes:detail.regions,templates:parts.size,batches:pools.size,spatialChunks:batches.length,visibleBatches:visible,visibleInstances:instances,photoTextures:[...loaded],scannedModels:[...scanLoaded],lod:true}}
+ return {update,loadPhotos:()=>Promise.allSettled([loadPhotos(),loadScans()]),ground,status,skip:new Map(o.records.map(p=>[p.start,p.end]))}
 };
 })();
