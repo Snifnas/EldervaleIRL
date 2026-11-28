@@ -1,0 +1,34 @@
+
+:root{--ink:#131e23;--gold:#dcc38d;--paper:#c7c7ba;--line:#485e64;--panel:#202e34;--muted:#a8b5b6}
+body{background:radial-gradient(ellipse at 40% -20%,#2c4144 0,#111a1e 58%,#0d1418 100%);color:#e4e9e5;font-family:Georgia,serif}
+header{height:auto;min-height:60px;background:linear-gradient(180deg,#263a40,#18272c);border-bottom:1px solid #9a8459;box-shadow:0 4px 15px #0005}header b{color:#e6cf9e;letter-spacing:1.9px;text-shadow:0 1px 5px #000}header small{color:#9eafae}
+.shell{max-width:1680px;padding:13px;gap:12px;grid-template-columns:minmax(0,1.8fr) minmax(345px,1fr)}
+.frame,.frame.right{border:1px solid #54686b;border-radius:4px;background:linear-gradient(160deg,#26383d,#18252b);box-shadow:0 8px 26px #0005,inset 0 0 0 1px #bda56a24;overflow:hidden}
+header button,.btn,.camera button{border:1px solid #7d8f8c;background:linear-gradient(#3e555a,#273a3e);color:#e8e2cf;text-shadow:0 1px #111;border-radius:3px;padding:8px 12px;box-shadow:inset 0 1px #ffffff12;transition:background .12s,border-color .12s}
+.btn:hover,header button:hover{background:#465e62;border-color:#d4be89;filter:none}
+.tabs{grid-template-columns:repeat(7,minmax(0,1fr));border:0;border-bottom:1px solid #667b7b;background:#152329;gap:1px}
+.tabs button{background:linear-gradient(#2c4248,#213239);border:0;border-bottom:2px solid transparent;color:#aabfbd;padding:9px 1px;box-shadow:none}
+.tabs button span{font-size:20px;color:#c5d5cd;text-shadow:0 1px 3px #000}
+.tabs button.active{background:linear-gradient(#486269,#2b4349);border-bottom:2px solid #d5bd85;color:#f2deb0;box-shadow:inset 0 1px #96a9a4}
+.panel{padding:14px;scrollbar-color:#687f81 #18282d;background:linear-gradient(145deg,#23353b,#19272d)}
+.panel h2,.lower h2{color:#ead3a0;font-size:23px;letter-spacing:.3px;text-shadow:0 1px 3px #10191b}
+.sub,.tiny,.skill small{color:#b4c3c0}
+.skillgrid{gap:5px}.skill{border:1px solid #526c70;border-radius:4px;background:linear-gradient(140deg,#334b51,#26383e);box-shadow:inset 0 1px #8da49e1f;min-height:55px}
+.skill:hover,.skill.sel{background:linear-gradient(140deg,#49636a,#30474d);border-color:#d1b882}.skill b{color:#f3dfb2}.progress,.questbar{background:#102127;border:1px solid #496166;border-radius:3px;overflow:hidden}.progress span,.questbar span{background:linear-gradient(90deg,#6f9e91,#b9d0ad)}
+.detail,.quest,.adventure-overview,.chain-card,.quest-guide,.quest-empty,.npc-quest-card{border:1px solid #50666c;border-radius:4px;background:linear-gradient(155deg,#2c4147,#213239);box-shadow:inset 0 1px #aac2b419}
+.quest h3,.detail h3,.adventure-overview h3{color:#e5d2a7}.pill{border:1px solid #718783;border-radius:3px;background:#1a3035;color:#d9d4bd}.questline-label{border-left:2px solid #93b4a6;background:#233b40;color:#b8d1c6}
+.stats{border:0;border-top:1px solid #72807a;background:#192b31}.stats>div{border-right:1px solid #41565a}.stats strong{color:#e5d1a7}.stats small{color:#a7bcb8}
+.chat{border:0;border-top:1px solid #41595e;background:#142329;color:#d8e2db}.chat .system{color:#adbfba}.chat .rare{color:#d5a9ed}.chat .level{color:#a5d6b3}
+dialog,dialog.map-dialog{background:linear-gradient(145deg,#293e43,#17292f);border:1px solid #9a9b83;border-radius:5px;color:#e0e6de;box-shadow:0 16px 70px #000b}
+dialog h2{color:#ebd5a7}dialog input,dialog select,.filters select{background:#15272d;color:#e0e6de;border:1px solid #61797a;border-radius:3px}
+.tag,.world .loclabel,.world .weather-hud,.world .shared-world-btn,.world .hd-indicator{background:#172a2fe8;border:1px solid #84968e;color:#d7e5df;box-shadow:0 1px 4px #0005}
+.world .quest-world-pin,.world .merchant-pin,.world .boss-world-pin{position:absolute!important;left:0;top:0;transform-origin:0 0;transition:none!important;will-change:transform;z-index:5;pointer-events:auto;backdrop-filter:none!important}
+.world .quest-world-pin{background:#25444bd9;border:1px solid #c9b276;color:#ffe0a2;border-radius:5px;min-width:24px;padding:3px;font:bold 16px Georgia;box-shadow:0 2px 3px #0008}
+.world .quest-world-pin.known{background:#466b5e;color:#f7e3ab}
+.world .npc-label,.world .worldname,.world .remote-name{transition:none!important;backdrop-filter:none!important}
+.world .quest-world-pin[hidden],.world .merchant-pin[hidden],.world .boss-world-pin[hidden],.world .boss-nearby[hidden]{display:none!important}
+.world .boss-world-pin{background:#25474d;color:#bcf5dc;border:1px solid #dec18d;border-radius:4px;padding:3px 6px;font-size:18px}
+.boss-nearby{position:absolute;bottom:72px;left:50%;transform:translateX(-50%);z-index:7;color:#e8dcc0;background:#213a40;border:1px solid #b9b08a;padding:8px 12px;border-radius:4px}
+.map-filters{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin:8px 0}.map-filter-title{font:10px system-ui;letter-spacing:1.3px;color:#b9c9c3;margin-right:5px}.map-chip{display:inline-flex;align-items:center;gap:5px;background:#263d43;border:1px solid #607c7b;border-radius:4px;padding:5px 7px;font:11px system-ui;color:#d6e0d9;cursor:pointer}.map-chip input{accent-color:#91b5a3;margin:0}.map-view{border:1px solid #6a8884!important}.map-quest-guide{color:#c3d4c9;font:12px system-ui}
+.boss-dialog{text-align:center}.boss-kicker{font:11px system-ui;letter-spacing:2px;color:#a5c7be;margin:5px 0 10px}.boss-emblem{background:radial-gradient(ellipse,#45645e,#15282c 70%);padding:10px}.boss-health{text-align:left;margin:12px 0}.boss-bar{height:13px;border:1px solid #6c837e;background:#142327;border-radius:4px;overflow:hidden;margin:5px 0 12px}.boss-bar i{display:block;height:100%;background:linear-gradient(90deg,#a65a4e,#cc8771)}.boss-bar.player i{background:linear-gradient(90deg,#558b7c,#a1c8b3)}.boss-intent{padding:10px;background:#263f45;border:1px solid #91aaa0;margin-bottom:12px;color:#e6d3a6}.boss-intent.danger{border-color:#b47c69;color:#f4ae99}.boss-actions{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}.boss-req{max-width:330px;margin:14px auto;display:grid;gap:8px}.boss-req .met{color:#9bccb0}
+@media(max-width:850px){.shell{grid-template-columns:1fr;padding:6px;gap:7px}.tabs button span{font-size:17px}.panel{padding:9px}.map-filters{gap:4px}.map-chip{font-size:10px;padding:4px}}

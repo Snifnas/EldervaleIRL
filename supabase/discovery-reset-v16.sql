@@ -1,0 +1,3 @@
+-- Clear discovery flags only; preserve XP, completion, rewards, inventory and region unlocks.
+update public.adventurers set state=(state || jsonb_build_object('discoveryEpoch',16,'discoveredQuests','{}'::jsonb,'discoveredNPCs','{}'::jsonb,'trackedQuest',null)), updated_at=clock_timestamp() where state->>'discoveryEpoch' is distinct from '16';
+alter table public.adventurers add constraint discovery_epoch_16 check (coalesce(state->>'discoveryEpoch','')='16');
