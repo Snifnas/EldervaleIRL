@@ -1,0 +1,1 @@
+(async()=>{try{window.irlThree=await Promise.race([import('https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js'),new Promise((_,r)=>setTimeout(()=>r(Error('HD unavailable')),4000))])}catch(e){console.info('Classic renderer selected',e)}let s=document.createElement('script');s.src='./world-v8.js';document.body.append(s)})();
