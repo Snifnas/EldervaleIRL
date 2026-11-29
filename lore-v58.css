@@ -26,3 +26,5 @@
 @media(prefers-reduced-motion:reduce){.lore-shell *,.lore-memory *{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
 
 #lore-open[data-unread]:not([data-unread="0"])::after{content:attr(data-unread);display:inline-grid;place-items:center;min-width:16px;height:16px;padding:0 3px;border-radius:9px;background:#d3b479;color:#1c3031;font:700 10px system-ui;box-sizing:border-box}
+
+.lore-region-detail,.daily66-settings{padding:12px;border:1px solid #bba16c66;border-radius:8px;background:#24332d;margin:9px 0}.lore-region-detail small{color:#d7bd85;letter-spacing:.08em}.lore-region-detail p{line-height:1.55}.daily66-settings label{display:flex;align-items:center;gap:7px;margin:6px 0}.daily66-settings input{width:auto}.daily p{margin:4px 0;line-height:1.4}.daily small{color:#acbba5;display:block;font-size:11px}

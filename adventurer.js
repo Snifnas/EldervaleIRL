@@ -21,7 +21,7 @@ function bodyMesh(rings,col,n=8){
  for(let i=1;i<segments-1;i++){tri(v[0][0],v[0][i],v[0][i+1],col,1,false);tri(v.at(-1)[0],v.at(-1)[i+1],v.at(-1)[i],col,1,false)}
 }
 function faceTri(a,b,c,col){tri(...[a,b,c].map(q=>rot([q[0],q[1]+bob,q[2]])),col,1,false)}
-mesh.beginPart?.('cape');if(S.equip.cape){let sw=walking?Math.sin(phase)*.07:0,cc=k('cape','#803f32');if(capeDesign==='satchel'){limb([-.23,1.4,.15],[.21,.94,.18],.055,.035,'#94774c');bodyMesh([[.14,.91,-.20,.18,.12],[.14,1.11,-.22,.19,.14],[.14,1.25,-.20,.13,.10]],cc,8);b(.14,1.03,-.35,.17,.06,.04,'#c7ab69')}else{for(let j=0;j<12;j++)for(let i=0;i<14;i++){let pt=(u,v)=>{let x=(u*2-1)*(.245+.075*v),y=1.42-v*.99,z=-.145-.14*v-sw*v+.035*Math.cos(u*Math.PI*4)*Math.sin(v*Math.PI*.85);return [x,y+.018*Math.cos(u*Math.PI*4)*v,z]};f(pt(i/14,j/12),pt((i+1)/14,j/12),pt((i+1)/14,(j+1)/12),pt(i/14,(j+1)/12),cc)}f([-.255,1.42,-.154],[-.21,1.42,-.155],[-.25,.44,-.30-sw],[-.30,.42,-.30-sw],'#bda56d');f([.21,1.42,-.154],[.255,1.42,-.155],[.30,.42,-.30-sw],[.25,.44,-.30-sw],'#bda56d');if(capeDesign==='leafcape')f([0,1.14,-.24],[.085,.94,-.25],[0,.73,-.28],[-.085,.94,-.25],'#b0b17b')}}
+mesh.beginPart?.('cape');if(S.equip.cape){let sw=walking?Math.sin(phase)*.07:0,cc=k('cape','#803f32');if(capeDesign==='satchel'){limb([-.23,1.4,.15],[.21,.94,.18],.055,.035,'#94774c');bodyMesh([[.14,.91,-.20,.18,.12],[.14,1.11,-.22,.19,.14],[.14,1.25,-.20,.13,.10]],cc,8);b(.14,1.03,-.35,.17,.06,.04,'#c7ab69')}else{for(let j=0;j<12;j++)for(let i=0;i<14;i++){let pt=(u,v)=>{let x=(u*2-1)*(.245+.075*v),y=1.42-v*.99,z=-.145-.10*v-sw*v+.047*Math.cos(u*Math.PI*4)*Math.sin(v*Math.PI*.85)-v*v*(walking?(run?.16:.085):.025)*Math.sin(phase*.75+u*2);return [x,y+.018*Math.cos(u*Math.PI*4)*v,z]};f(pt(i/14,j/12),pt((i+1)/14,j/12),pt((i+1)/14,(j+1)/12),pt(i/14,(j+1)/12),cc)}f([-.255,1.42,-.154],[-.21,1.42,-.155],[-.25,.44,-.30-sw],[-.30,.42,-.30-sw],'#bda56d');f([.21,1.42,-.154],[.255,1.42,-.155],[.30,.42,-.30-sw],[.25,.44,-.30-sw],'#bda56d');if(capeDesign==='leafcape')f([0,1.14,-.24],[.085,.94,-.25],[0,.73,-.28],[-.085,.94,-.25],'#b0b17b')}}
 if(S.equip.cape&&item(S.equip.cape)?.relic65&&capeDesign!=='satchel'){let a=item(S.equip.cape).accent||'#d4b989';for(let s of [-1,1]){limb([s*.20,1.35,-.19],[s*.26,.48,-.31],.015,.014,a);limb([s*.04,1.09,-.24],[s*.12,.96,-.27],.012,.012,a)}f([0,1.15,-.25],[.075,1.0,-.27],[0,.85,-.29],[-.075,1,-.27],a);f([0,1.10,-.263],[.035,1,-.281],[0,.90,-.303],[-.035,1,-.281],k('cape','#536846'))}mesh.endPart?.('cape');
 // Boots narrow at the instep. The calf and thigh have separate volumes around a bent knee.
 for (const side of [-1,1]) {
@@ -116,7 +116,7 @@ bodyMesh([[0,1.535,.041,.058,.07],[0,1.565,.028,.089,.091],[0,1.613,.006,.119,.1
   [0,1.674,-.003,.139,.122],[0,1.713,-.014,.142,.128],[0,1.758,-.012,.14,.137],
   [0,1.814,-.016,.141,.135],[0,1.869,-.022,.112,.113],[0,1.893,-.025,.064,.07]],skin,16);
 const hair=npc&&shape%3===1?'#4d382b':'#44322b', highlight=npc&&shape%3===1?'#735541':'#624a38';
-const openFace=!S.equip.head||['hood','cap','strawhat','tricorne','toque','circlet','goggles','headphones','openhelm','antler'].includes(headDesign);
+const openFace=!S.equip.head||['hood','cap','strawhat','tricorne','toque','circlet','goggles','spectacles','headphones','openhelm','antler'].includes(headDesign);
 if(openFace){
   for(const side of [-1,1]){
     bodyMesh([[side*.132,1.638,-.005,.017,.02],[side*.143,1.69,-.002,.026,.027],
@@ -129,7 +129,7 @@ if(openFace){
   bodyMesh([[0,1.599,.113,.035,.008],[0,1.605,.119,.040,.009],[0,1.610,.114,.034,.007]],'#a16e58',16);
   bodyMesh([[0,1.754,-.032,.145,.123],[0,1.83,-.019,.148,.134],
     [-.014,1.895,-.014,.119,.112],[-.03,1.922,-.012,.059,.061]],hair,14);
-  if(!S.equip.head || ['circlet','headphones','goggles','antler'].includes(headDesign)){
+  if(!S.equip.head || ['circlet','headphones','goggles','spectacles','antler'].includes(headDesign)){
     // Overlapping ridged locks follow the skull. The hairline rises over the eyes and drops at the nape.
     for(let j=0;j<13;j++){
       const angle=j*Math.PI*2/13,front=Math.sin(angle),end=1.701+.085*front+.012*Math.sin(j*2.7),cx=Math.cos(angle)*.099-.007,cz=Math.sin(angle)*.084-.018;
@@ -154,14 +154,8 @@ const headGearStart=mesh.beginHead();if(S.equip.head && (openFace||headDesign===
  else if(headDesign==='tricorne'){bodyMesh([[0,1.81,0,.17,.14],[0,1.89,0,.24,.21],[0,1.95,0,.14,.12]],helmet,6);for(let s of [-1,1])f([s*.11,1.87,.08],[s*.25,1.99,.08],[s*.19,1.95,-.14],[s*.08,1.87,-.10],helmet);limb([-.22,1.98,.08],[0,1.89,.18],.026,.025,'#c7ab69');limb([.22,1.98,.08],[0,1.89,.18],.026,.025,'#c7ab69')}
  else if(headDesign==='cap'){bodyMesh([[0,1.81,0,.16,.14],[0,1.90,0,.17,.15],[0,1.97,0,.11,.09]],helmet,8);f([-.14,1.81,.08],[.14,1.81,.08],[.10,1.81,.27],[-.10,1.81,.27],helmet)}
  else if(headDesign==='antler'){let a=item(S.equip.head)?.accent||'#c9a56d';bodyMesh([[0,1.79,0,.155,.14],[0,1.84,0,.164,.145]],helmet,14);gem(...rot([0,1.828+bob,.15]),.047,.063,.029,a,6);for(let s of [-1,1]){let p=[[s*.12,1.82,-.01],[s*.21,2.00,-.025],[s*.24,2.19,-.045],[s*.20,2.31,-.055]];for(let j=1;j<p.length;j++)limb(p[j-1],p[j],.045-j*.008,.038-j*.006,a);limb(p[1],[s*.11,2.16,-.02],.025,.023,a);limb(p[2],[s*.34,2.29,-.06],.020,.018,a)}}else if(headDesign==='circlet'){bodyMesh([[0,1.79,0,.155,.14],[0,1.82,0,.156,.141]],helmet,10);gem(...rot([0,1.815+bob,.15]),.047,.06,.026,'#d6c578',5)}
- else if(headDesign==='headphones'){for(let i=0;i<12;i++){let a=i*Math.PI/12,b=(i+1)*Math.PI/12;limb([Math.cos(a)*.18,1.80+Math.sin(a)*.19,0],[Math.cos(b)*.18,1.80+Math.sin(b)*.19,0],.035,.04,'#55445c')}for(let s of [-1,1]){roundMesh(...rot([s*.175,1.72+bob,0]),.054,.105,.087,helmet,12,6,heading);roundMesh(...rot([s*.207,1.72+bob,0]),.025,.074,.066,'#bc9c68',10,5,heading)}}else if(headDesign==='goggles'){
-  for(let side of [-1,1]){
-   const at=t=>[side*.062+.046*Math.cos(t),1.746+.039*Math.sin(t),.143-.010*Math.cos(t)*side];
-   for(let i=0;i<18;i++)limb(at(i*Math.PI/9),at((i+1)*Math.PI/9),.009,.008,'#b09157');
-   limb([side*.107,1.746,.135],[side*.131,1.745,-.034],.008,.008,'#8e754a');
-  }
-  limb([-.020,1.75,.145],[.020,1.75,.145],.008,.008,'#b09157');
- }
+ else if(headDesign==='headphones'){for(let i=0;i<24;i++){let p=i*Math.PI/24,q=(i+1)*Math.PI/24;limb([Math.cos(p)*.155,1.765+Math.sin(p)*.19,-.018],[Math.cos(q)*.155,1.765+Math.sin(q)*.19,-.018],.022,.032,'#4e4248')}for(let s of [-1,1]){roundMesh(...rot([s*.155,1.715+bob,-.008]),.032,.071,.061,'#3c3438',18,10,heading);roundMesh(...rot([s*.181,1.715+bob,-.008]),.025,.064,.053,helmet,18,10,heading);roundMesh(...rot([s*.198,1.715+bob,-.008]),.012,.045,.039,'#b19b7c',18,8,heading);limb([s*.15,1.76,-.018],[s*.17,1.745,-.008],.014,.016,'#b69c76')}}else if(['goggles','spectacles'].includes(headDesign)){let spec=headDesign==='spectacles',rad=spec?.043:.052,thick=spec?.006:.012,col=spec?'#c2a472':'#a58a55';for(let side of [-1,1]){const at=t=>[side*.061+rad*Math.cos(t),1.746+(rad*.86)*Math.sin(t),.145-.009*Math.cos(t)*side];for(let i=0;i<24;i++)limb(at(i*Math.PI/12),at((i+1)*Math.PI/12),thick,thick,col);limb([side*(.061+rad),1.746,.14],[side*.14,1.745,-.045],.006,.007,'#867049');limb([side*.14,1.745,-.045],[side*.143,1.714,-.055],.006,.006,'#654e39')}limb([-.018,1.75,.15],[0,1.761,.161],.006,.007,col);limb([0,1.761,.161],[.018,1.75,.15],.006,.007,col)}
+
 
  else{bodyMesh([[0,1.74,0,.176,.15],[0,1.87,0,.18,.15],[0,1.96,0,.11,.10],[0,1.99,0,.05,.05]],helmet,8);for(let s of [-1,1])f([s*.14,1.78,.07],[s*.17,1.76,-.07],[s*.15,1.60,-.04],[s*.09,1.64,.10],helmet)}
 }else if(S.equip.head){

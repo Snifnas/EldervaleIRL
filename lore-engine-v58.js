@@ -21,6 +21,7 @@ function makeLore(C){
   add(id+":letter",g,"Letter from "+speaker+" · "+name,"Testimony",speaker,testimony,[Q(name)],[id+":record"]);
  }
  for(const [id,title,kind,key,g,source,body] of C.existing)add("old:"+id,g,title,kind==="town"&&!id.startsWith("traveller-")?"Inscription":"Testimony",source,body,[id.startsWith("traveller-")?["traveller",Number(id.slice(10))]:[kind,key]],["intro:"+g]);
+ if(root.irlChronicle66){const cross={alderwick:[],barleyfield:['alderwick:4:record'],market:['barleyfield:2:record','alderwick:2:record'],briarwood:['alderwick:3:record'],eastmere:['briarwood:2:record','alderwick:2:record'],mossfen:['market:1:record'],frostpine:['mossfen:4:record'],greywatch:['eastmere:3:record'],brickwright:['alderwick:3:record','frostpine:2:record'],amber:['frostpine:4:record'],tide:['eastmere:4:record','greywatch:4:record'],verdant:['barleyfield:4:record','brickwright:4:record'],crown:['greywatch:4:record','tide:3:record','brickwright:4:record','frostpine:3:record']};for(let r of C.regions){let x=root.irlChronicle66.chapters[r.g];if(x)add('conclusion66:'+r.g,r.g,x.title,'Record',x.keeper,x.contradiction+' '+x.revelation,r.q.map(q=>Q(q[0])),[r.g+':4:record',...(cross[r.g]||[])])}}
  const questByName=Object.fromEntries(quests.map(q=>[q.name,q])),byId=Object.fromEntries(clues.map(c=>[c.id,c]));
  const resolved=(g,ctx)=>byGate[g].q.every(q=>ctx.done(q[0]))&&ctx.boss(g);
  function chapter(ctx){for(let i=0;i<5;i++)if(!C.regions.filter(r=>r.a===i).every(r=>resolved(r.g,ctx)))return i;return 5;}
