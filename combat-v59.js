@@ -84,7 +84,7 @@ function bounty(s,d,action){let c=state(s),a=D[d.id];if(!a||d.boss)return null;l
 function claimRegion(s,g){let c=state(s),key='region:'+g;if(!secure(s,g).secured||c.bounties[key]?.claimed)return null;c.bounties[key]={claimed:true};let n='Warden seal · '+g;let gp=40+C.regions.find(r=>r.gate===g).lv;s.coins=num(s.coins)+gp;s.inventory[n]=num(s.inventory[n])+1;if(!s.collection.includes(n))s.collection.push(n);return {n,gp}}
 function craft(s,id){let c=state(s),a=D[id];if(!a||a.type==='boss'||num(s.inventory?.[a.material])<3||known(s,a.unique))return false;s.inventory[a.material]-=3;s.inventory[a.unique]=1;if(!s.collection.includes(a.unique))s.collection.push(a.unique);return true}
 function salvage(s,id){let a=D[id];if(!a||a.type==='boss')return 0;let count=num(s.inventory?.[a.material]),reserve=known(s,a.unique)?0:3;if(count<=reserve)return 0;s.inventory[a.material]--;let gp=Math.max(1,Math.floor(byId[id].lv*.08));s.coins=num(s.coins)+gp;return gp}
-function healValue(stats,item){return item?.heal||stats.heal+Math.floor((item?.l||0)*.35)}
+function healValue(stats,item){return Math.round((item?.heal||stats.heal+Math.floor((item?.l||0)*.35))*(1+(stats.fx?.heal||0)))}
 function consume(s,stats,item){let c=state(s,stats.max);if(!item||item.s!=='food'||!num(s.inventory?.[item.n])||c.hp>=stats.max)return 0;let amt=Math.min(stats.max-c.hp,healValue(stats,item));s.inventory[item.n]--;c.hp+=amt;return amt}
 w.irlCombat59={D,byId,state,migrate,register,status,secure,allocate,finish,history,bounty,claimRegion,craft,salvage,healValue,consume,legends,legendById,legendStatus,legendStage,observeLegend};
 })(window);
