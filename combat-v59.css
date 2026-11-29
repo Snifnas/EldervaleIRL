@@ -4,3 +4,5 @@
 @media(min-width:700px){#modal .combat59-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:720px){.combat-v56-hud{width:240px;bottom:66px}.combat59-row{padding:8px}.combat59-row button{max-width:88px;white-space:normal}.combat59-grid{gap:5px}.combat59-stats b{font-size:12px;padding:7px 3px}#modal:has(.combat59){padding:10px;max-height:93dvh}}
 @media(prefers-reduced-motion:reduce){.combat59 *,.combat-v56-hud *{transition:none!important;animation:none!important}}
+
+.combat-creature-pin.legend{border-color:#b7a3d8!important;color:#f1ddff!important;background:#34443ee8!important}.combat59-security .combat-meter i{background:linear-gradient(90deg,#7c9b73,#c6d6a5)}

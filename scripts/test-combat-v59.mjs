@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';import {readFile} from 'node:fs/promises';
 const w={};for(const file of ['enemy-catalog-v56.js','combat-v56.js','combat-v59.js','creature-art-v59.js','combat-world-v56.js']){let s=await readFile(file,'utf8');new Function('window',s)(w);}
 const B=w.irlCombat59,R=w.irlCombatRules,C=w.irlEnemyCatalog;
-let items=[];B.register(items);assert.equal(items.length,132);assert.equal(new Set(items.map(i=>i.n)).size,items.length);
+let items=[];B.register(items);assert.equal(items.length,135);assert.equal(new Set(items.map(i=>i.n)).size,items.length);
 let s={coins:300,collection:[],inventory:{},xp:{Attack:17}};assert(B.migrate(s,41));assert(!B.migrate(s,41));assert.equal(s.combatV56.hp,41);
 const mode=C.modes[1],merchant=B.byId['market-2'],boar=B.byId['alderwick-0'];
 function fight(s,d,now,opts={}){let site={id:d.id+(opts.rare?'-rare':''),def:d,rare:!!opts.rare,practice:!!opts.practice},e=R.newEnemy(d,mode,!!opts.rare);e.site=site;e.hp=0;let a=B.allocate(s,site,mode,now);a.guards=1;return {r:B.finish(s,e,a,now+2000,()=>.9),e,a}}
-let a=fight(s,merchant,1000);assert(a.r.first);assert(a.r.loot.some(([n])=>n==='Cursed doubloon'));assert.equal(B.finish(s,a.e,a.a,5000),null);assert.equal(s.combatV56.kills[merchant.id],1);assert.equal(B.status(s,merchant.id),'cleared');assert.equal(B.history(s).length,1);assert.equal(s.xp.Attack,17);
+let a=fight(s,merchant,1000);assert(a.r.first);assert(a.r.loot.some(([n])=>n==='Cursed doubloon'));assert.equal(B.finish(s,a.e,a.a,5000),null);assert.equal(s.combatV56.kills[merchant.id],1);assert.equal(B.status(s,merchant.id),'cleared');assert.equal(B.history(s).length,1);assert.equal(s.xp.Attack,17);assert.equal(B.status(s,'market-1-rare'),'hidden');
 let restored=JSON.parse(JSON.stringify(s));assert.equal(B.status(restored,merchant.id),'cleared');assert.equal(B.history(restored).length,1);assert(B.bounty(restored,merchant,'accept'));assert(B.bounty(restored,merchant,'claim'));assert(!B.bounty(restored,merchant,'claim'));
 let repeat=fight(restored,merchant,9000,{practice:true});assert(!repeat.r.first);assert.equal(repeat.r.coins,0);assert.equal(repeat.r.loot.length,0);assert.equal(B.history(restored).length,2);
 let legacy={coins:0,inventory:{[merchant.reward]:1},collection:[merchant.reward]};assert(B.migrate(legacy,41));assert.equal(B.status(legacy,merchant.id),'cleared');assert.equal(legacy.combatV56.seen[merchant.id],true);assert.equal(B.history(legacy)[0].t,null);
@@ -13,5 +13,6 @@ let legacyCount={coins:0,inventory:{},collection:[],combatV56:{kills:{[merchant.
 let wld=fight(s,boar,10000);assert(wld.r.first);assert.equal(B.status(s,boar.id,12000),'recovering');assert.equal(B.status(s,boar.id,1900000),'active');
 s.combatV56.hp=5;s.inventory['Trail provisions']=2;let stats=R.stats(()=>1,{});assert.equal(B.consume(s,stats,items.find(i=>i.n==='Trail provisions')),15);assert.equal(s.combatV56.hp,20);assert.equal(s.inventory['Trail provisions'],1);
 for(const d of C.regions[2].enemies)if(!s.combatV56.kills[d.id])fight(s,d,3000000);fight(s,C.regions[2].boss,3001000);assert(B.secure(s,'market').secured);assert(B.claimRegion(s,'market'));assert(!B.claimRegion(s,'market'));
+s.quests={'A Catalogue of Small Lives':1};assert.equal(B.legendStatus(s,'moonlit-stag'),'active');assert(!B.observeLegend(s,'moonlit-stag',1));for(let i=0;i<3;i++)assert(B.observeLegend(s,'moonlit-stag',i));assert.equal(B.legendStatus(s,'moonlit-stag'),'resolved');assert(!B.observeLegend(s,'moonlit-stag',2));assert.equal(s.inventory['Moonlit antler keepsake'],1);assert.equal(s.xp.Attack,17);
 for(let d of C.all){for(let state of ['idle','patrol','chase','windup','recover']){let e=R.newEnemy(d);e.x=e.z=0;e.state=state;let calls=0;let finite=v=>Array.isArray(v)?v.every(finite):typeof v!=='number'||Number.isFinite(v);let check=(...a)=>{assert(a.every(finite));calls++};w.irlCombatWorld.art(e,{height:()=>0,ell:check,limb:check,box:check,tri:check},1.7);assert(calls>20);}}
 console.log('v59: merchant ledger, legacy migration, unique transaction, persistent clearance, timed wildlife recovery, practice economy, bounties, security, consumables, 52 creature poses passed.');
