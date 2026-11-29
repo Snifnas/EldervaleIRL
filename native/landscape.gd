@@ -1,4 +1,16 @@
 extends Node3D
+signal refresh_requested
+const JOURNAL = preload("res://journal.gd")
+const MAP = preload("res://map_view.gd")
+var overlay: CanvasLayer
+var modal: Control
+var cloud_status: Label
+var proximity_label: Label
+var waypoint_label: Label
+var waypoint: Variant = null
+var marker: Label3D
+var npc_entries: Array[Dictionary] = []
+var catalog: Dictionary = {}
 # First walkable native district. No network or reward operations.
 const MODEL = preload("res://assets/adventurer.glb")
 const MODULAR = preload("res://modular_avatar.gd")
@@ -44,8 +56,10 @@ func _ready() -> void:
 	_terrain()
 	_river()
 	_buildings()
+	_village_detail()
 	_vegetation()
 	_create_player()
+	_spawn_npcs()
 	_hud()
 
 func _material(hex: String) -> StandardMaterial3D:
@@ -227,12 +241,30 @@ func _buildings() -> void:
 	for i in range(4):
 		var x: float = -5.0+i*2.7
 		var z: float = -12.0
-		ART.place(self,"MarketStand_1",Vector3(x,_height(x,z),z),2.2,0.0,Color.WHITE)
+		ART.place(self,"MarketStand_1" if i%2==0 else "MarketStand_2",Vector3(x,_height(x,z),z),2.2,0.0,Color.WHITE)
 		obstacles.append(Rect2(Vector2(x-1.1,z-0.8),Vector2(2.2,1.6)))
 	ART.place(self,"Well",Vector3(2.7,_height(2.7,2.4),2.4),1.9,0.3,Color.WHITE)
 	obstacles.append(Rect2(Vector2(1.7,1.4),Vector2(2.0,2.0)))
 	for p in [Vector2(-2.6,3.8),Vector2(3.0,4.1),Vector2(-3.2,-8.2)]:
 		ART.place(self,"Bench_1",Vector3(p.x,_height(p.x,p.y),p.y),1.55,0.0,Color.WHITE)
+
+func _village_detail() -> void:
+	for p in [Vector2(-3.2,-1.7),Vector2(-7.3,-4.5),Vector2(3.2,-13.1),Vector2(7.7,-13.8),Vector2(-9.1,8.4)]:
+		ART.place(self,"Barrel",Vector3(p.x,_height(p.x,p.y),p.y),0.64,0.5,Color.WHITE)
+	for p in [Vector2(-4.5,-11),Vector2(4.5,-12.5),Vector2(-10.2,7.8)]:
+		ART.place(self,"Crate",Vector3(p.x,_height(p.x,p.y),p.y),0.74,0.2,Color.WHITE)
+	ART.place(self,"Cart",Vector3(3.7,_height(3.7,-10.0),-10.0),1.75,0.5,Color.WHITE)
+	# Plant a real crop field near Barleyfield, keeping the road and entrance clear.
+	for row in range(7):
+		for col in range(10):
+			var x: float = 6.3+col*0.52
+			var z: float = 6.1+row*0.72
+			ART.place(self,"Wheat" if row%3!=0 else "Corn_1",Vector3(x,_height(x,z),z),0.25,randf_range(-0.15,0.15),Color.WHITE)
+	for i in range(5):
+		var x: float = 6.3+i*1.1
+		ART.place(self,"Fence",Vector3(x,_height(x,5.6),5.6),1.14,0.0,Color.WHITE)
+	ART.place(self,"Bell_Tower",Vector3(-11.0,_height(-11.0,-16.0),-16.0),3.7,0.15,Color.WHITE)
+	obstacles.append(Rect2(Vector2(-12.9,-17.9),Vector2(3.8,3.8)))
 
 func _place_building(asset: String,x: float,z: float,w: float,d: float,caption: String) -> void:
 	var root: Node3D = ART.place(self,asset,Vector3(x,_height(x,z),z),w,0.0,Color.WHITE)
@@ -333,46 +365,273 @@ func _create_player() -> void:
 	camera.fov = 52.0
 	_update_camera(1.0)
 
+func _spawn_npcs() -> void:
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/catalog.json"))
+	if not parsed is Dictionary:
+		return
+	catalog=parsed
+	var chosen: Array[String] = ["Mara","Elin","Oswin","Ilyra","Doric","Nessa","Rowan","Harlan"]
+	var raw: Variant = catalog.get("npcs",[])
+	if not raw is Array:
+		return
+	for entry in raw:
+		if not entry is Dictionary or not chosen.has(str(entry.get("name",""))):
+			continue
+		var point := Vector2(float(entry.get("x",0)),float(entry.get("z",0)))
+		var safe: Vector2 = _npc_spot(point)
+		var root := Node3D.new()
+		add_child(root)
+		root.position=Vector3(safe.x,_height(safe.x,safe.y),safe.y)
+		root.rotation.y=0.25
+		var rig: Node3D = MODULAR.new()
+		root.add_child(rig)
+		var outfit: Dictionary = {"head":str(entry.get("head","")),"body":str(entry.get("body","")),"feet":"Leather boots"}
+		var ok: bool = rig.call("build",outfit)
+		if not ok:
+			root.queue_free()
+			continue
+		var tag := Label3D.new()
+		tag.text=str(entry.get("name",""))+"  ◆"
+		tag.font_size=29
+		tag.pixel_size=0.0075
+		tag.billboard=BaseMaterial3D.BILLBOARD_ENABLED
+		tag.modulate=Color("#e4c88a")
+		tag.outline_size=5
+		root.add_child(tag)
+		tag.position=Vector3(0,2.1,0)
+		npc_entries.append({"data":entry,"node":root,"label":tag,"point":safe})
+
+func _npc_spot(p: Vector2) -> Vector2:
+	for radius in [0.0,1.3,2.4,3.5,4.4]:
+		for i in range(12):
+			var a: float = TAU*i/12.0
+			var q: Vector2 = p+Vector2(cos(a),sin(a))*float(radius)
+			if not _walkable(q):
+				continue
+			var occupied: bool = false
+			for npc in npc_entries:
+				if q.distance_to(npc["point"])<1.6:
+					occupied=true
+					break
+			if not occupied and q.length()>1.5:
+				return q
+	return Vector2(0,3.0)
+
+func _nearest_npc() -> Dictionary:
+	var here := Vector2(player.position.x,player.position.z)
+	var best: Dictionary = {}
+	var distance: float = 3.0
+	for entry in npc_entries:
+		var d: float = here.distance_to(entry["point"])
+		var tag: Label3D = entry["label"]
+		tag.visible=d<13.0
+		if d<distance:
+			distance=d
+			best=entry
+	return best
+
 func _hud() -> void:
-	var overlay := CanvasLayer.new()
+	overlay=CanvasLayer.new()
 	add_child(overlay)
-	location = Label.new()
-	location.position = Vector2(24,18)
-	location.add_theme_font_size_override("font_size",24)
-	location.add_theme_color_override("font_shadow_color",Color.BLACK)
-	location.add_theme_constant_override("shadow_offset_x",2)
-	location.add_theme_constant_override("shadow_offset_y",2)
-	overlay.add_child(location)
-	var help := Label.new()
-	help.position = Vector2(24,55)
-	help.text = "WASD / arrows • Shift run • Q/E or right-drag orbit • Scroll zoom • Esc return\nOffline exploration • No progression is written"
-	help.add_theme_color_override("font_shadow_color",Color.BLACK)
-	overlay.add_child(help)
+	var hud := Control.new()
+	hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	hud.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	overlay.add_child(hud)
+	var panel := PanelContainer.new()
+	panel.position=Vector2(18,18)
+	panel.custom_minimum_size.x=285
+	panel.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	var style := StyleBoxFlat.new()
+	style.bg_color=Color(0.035,0.068,0.055,0.90)
+	style.border_color=Color("#827047")
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(8)
+	style.content_margin_left=14
+	style.content_margin_right=14
+	style.content_margin_top=11
+	style.content_margin_bottom=11
+	panel.add_theme_stylebox_override("panel",style)
+	hud.add_child(panel)
+	var stack := VBoxContainer.new()
+	stack.add_theme_constant_override("separation",4)
+	panel.add_child(stack)
+	location=Label.new()
+	location.add_theme_font_size_override("font_size",22)
+	location.add_theme_color_override("font_color",Color("#e3c88a"))
+	stack.add_child(location)
+	equipment_label=Label.new()
+	equipment_label.add_theme_font_size_override("font_size",16)
+	stack.add_child(equipment_label)
+	motion_label=Label.new()
+	motion_label.add_theme_font_size_override("font_size",12)
+	motion_label.modulate=Color("#b2c4ac")
+	stack.add_child(motion_label)
+	cloud_status=Label.new()
+	cloud_status.text="Read-only cloud snapshot"
+	cloud_status.modulate=Color("#b2c4ac")
+	stack.add_child(cloud_status)
+	waypoint_label=Label.new()
+	waypoint_label.modulate=Color("#e1c781")
+	stack.add_child(waypoint_label)
+	var bottom := PanelContainer.new()
+	bottom.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	bottom.offset_left=-380
+	bottom.offset_right=380
+	bottom.offset_top=-72
+	bottom.offset_bottom=-14
+	bottom.add_theme_stylebox_override("panel",style.duplicate())
+	hud.add_child(bottom)
+	var actions := HBoxContainer.new()
+	actions.alignment=BoxContainer.ALIGNMENT_CENTER
+	actions.add_theme_constant_override("separation",8)
+	bottom.add_child(actions)
+	for pair in [["Journal  J","Quests"],["Skills  K","Skills"],["Inventory  I","Inventory"],["Daily  L","Daily"]]:
+		var button := Button.new()
+		button.text=str(pair[0])
+		actions.add_child(button)
+		var tab: String = str(pair[1])
+		button.pressed.connect(func(): _open_journal(tab))
+	var map_button := Button.new()
+	map_button.text="Map  M"
+	actions.add_child(map_button)
+	map_button.pressed.connect(_open_map)
+	var refresh_button := Button.new()
+	refresh_button.text="Refresh"
+	actions.add_child(refresh_button)
+	refresh_button.pressed.connect(func(): cloud_status.text="Refreshing cloud snapshot..."; refresh_requested.emit())
 	var back := Button.new()
-	back.text = "Return to character"
-	back.position = Vector2(24,105)
-	overlay.add_child(back)
+	back.text="Account"
+	actions.add_child(back)
 	back.pressed.connect(_back)
-	motion_label = Label.new()
-	motion_label.position = Vector2(24,151)
-	motion_label.add_theme_color_override("font_shadow_color",Color.BLACK)
-	overlay.add_child(motion_label)
-	equipment_label = Label.new()
-	equipment_label.position = Vector2(24,185)
-	equipment_label.add_theme_color_override("font_shadow_color",Color.BLACK)
-	equipment_label.add_theme_font_size_override("font_size",15)
-	overlay.add_child(equipment_label)
-	var gear: Dictionary = character_snapshot.get("equipment", {})
-	var lines := PackedStringArray([str(character_snapshot.get("username","Guest preview")), "EQUIPPED • cloud snapshot"])
-	for slot in ["head","body","legs","feet","hands","weapon","shield","cape","tool"]:
-		if not str(gear.get(slot,"")).is_empty():
-			lines.append(str(slot).capitalize()+": "+str(gear[slot]))
-	if gear.is_empty():
-		lines.append("No equipment snapshot")
-	equipment_label.text = "\n".join(lines)
+	proximity_label=Label.new()
+	proximity_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	proximity_label.offset_left=-400
+	proximity_label.offset_right=400
+	proximity_label.offset_top=-125
+	proximity_label.offset_bottom=-78
+	proximity_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	proximity_label.add_theme_font_size_override("font_size",20)
+	proximity_label.add_theme_color_override("font_color",Color("#ffe3a2"))
+	proximity_label.add_theme_color_override("font_shadow_color",Color.BLACK)
+	hud.add_child(proximity_label)
+	_update_snapshot_label()
+
+func _update_snapshot_label() -> void:
+	var st: Variant = character_snapshot.get("state",{})
+	if st is Dictionary and not st.is_empty():
+		equipment_label.text=str(character_snapshot.get("username","Adventurer"))+"  •  "+str(st.get("coins",0))+" GP  •  "+str(st.get("qp",0))+" QP"
+	else:
+		equipment_label.text="Guest exploration"
+
+func apply_snapshot(data: Dictionary) -> void:
+	if data.is_empty():
+		cloud_status.text="Refresh unavailable • existing preview retained"
+		return
+	var before: Variant = character_snapshot.get("equipment",{})
+	character_snapshot=data.duplicate(true)
+	_update_snapshot_label()
+	cloud_status.text="Cloud snapshot refreshed • read-only"
+	if before!=character_snapshot.get("equipment",{}):
+		if modular!=null:
+			player.remove_child(modular)
+			modular.queue_free()
+		modular=MODULAR.new()
+		player.add_child(modular)
+		var ok: bool=modular.call("build",character_snapshot.get("equipment",{}))
+		if ok:
+			avatar=modular
+	if is_instance_valid(modal) and modal.has_method("open_snapshot"):
+		modal.call("open_snapshot",character_snapshot,"Overview")
+
+func _open_journal(tab: String="Quests",quest: String="") -> void:
+	if is_instance_valid(modal): return
+	modal=JOURNAL.new()
+	overlay.add_child(modal)
+	modal.call("open_snapshot",character_snapshot,tab,quest)
+	modal.connect("closed",func(): modal=null)
+
+func _open_map() -> void:
+	if is_instance_valid(modal): return
+	modal=MAP.new()
+	overlay.add_child(modal)
+	var points: Array[Dictionary] = []
+	for entry in npc_entries:
+		points.append({"name":str(entry["data"].get("name","NPC")),"point":entry["point"]})
+	modal.call("configure",Vector2(player.position.x,player.position.z),spots,points,waypoint)
+	modal.connect("closed",func(): modal=null)
+	modal.connect("waypoint_set",_set_waypoint)
+
+func _set_waypoint(point: Variant) -> void:
+	waypoint=point
+	if is_instance_valid(marker):
+		marker.queue_free()
+		marker=null
+	if point is Vector2:
+		marker=Label3D.new()
+		marker.text="◆"
+		marker.font_size=54
+		marker.pixel_size=0.016
+		marker.billboard=BaseMaterial3D.BILLBOARD_ENABLED
+		marker.modulate=Color("#efc76d")
+		add_child(marker)
+		marker.position=Vector3(point.x,_walk_height(point)+1.2,point.y)
+
+func _talk_to_npc() -> void:
+	var npc: Dictionary = _nearest_npc()
+	if npc.is_empty() or is_instance_valid(modal): return
+	var data: Dictionary = npc["data"]
+	var dialog := PanelContainer.new()
+	dialog.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	dialog.offset_left=-320
+	dialog.offset_right=320
+	dialog.offset_top=-180
+	dialog.offset_bottom=180
+	overlay.add_child(dialog)
+	modal=dialog
+	var stack := VBoxContainer.new()
+	stack.add_theme_constant_override("separation",12)
+	dialog.add_child(stack)
+	var name := Label.new()
+	name.text=str(data.get("name","Villager"))+"  •  "+str(data.get("role",""))
+	name.add_theme_color_override("font_color",Color("#e2c283"))
+	name.add_theme_font_size_override("font_size",23)
+	stack.add_child(name)
+	var speech := Label.new()
+	speech.text=str(data.get("intro",""))
+	speech.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	stack.add_child(speech)
+	var quest: String = str(data.get("quest",""))
+	var q: Dictionary = catalog.get("quests",{}).get(quest,{})
+	var offer := Label.new()
+	offer.text=quest+"\n"+str(q.get("description",""))
+	offer.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	stack.add_child(offer)
+	var notice := Label.new()
+	notice.text="Native conversation preview. Discover and complete the real quest in the browser."
+	notice.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	stack.add_child(notice)
+	var journal_button := Button.new()
+	journal_button.text="Open quest journal"
+	stack.add_child(journal_button)
+	journal_button.pressed.connect(func(): _close_modal(); _open_journal("Quests",quest))
+	var close := Button.new()
+	close.text="Leave"
+	stack.add_child(close)
+	close.pressed.connect(_close_modal)
+
+func _close_modal() -> void:
+	if not is_instance_valid(modal):
+		return
+	var node: Control = modal
+	modal=null
+	node.queue_free()
 
 func _process(delta: float) -> void:
 	if player == null:
+		return
+	if is_instance_valid(modal):
+		velocity_flat=Vector2.ZERO
+		if modular!=null: modular.call("move_animation","idle",0.0)
 		return
 	var movement := Vector2.ZERO
 	if Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP): movement.y -= 1
@@ -424,6 +683,14 @@ func _process(delta: float) -> void:
 			distance=d
 			best=name
 	location.text = best
+	var npc: Dictionary = _nearest_npc()
+	proximity_label.text="" if npc.is_empty() else "F  •  Talk to "+str(npc["data"].get("name","Villager"))
+	if waypoint is Vector2:
+		var distance_left: float = Vector2(player.position.x,player.position.z).distance_to(waypoint)
+		waypoint_label.text="◆  Waypoint  "+str(roundi(distance_left))+" m"
+		if distance_left<0.7: _set_waypoint(null)
+	else:
+		waypoint_label.text=""
 
 func _on_bridge(p: Vector2) -> bool:
 	return absf(p.y+1.5)<1.03 and absf(p.x-_river_x(-1.5))<3.35
@@ -491,8 +758,22 @@ func _update_camera(weight: float) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
-		_back()
+		if is_instance_valid(modal):
+			_close_modal()
+		else:
+			_back()
+		get_viewport().set_input_as_handled()
 		return
+	if is_instance_valid(modal):
+		return
+	if event is InputEventKey and event.pressed and not event.echo:
+		match event.physical_keycode:
+			KEY_J: _open_journal("Quests")
+			KEY_K: _open_journal("Skills")
+			KEY_I: _open_journal("Inventory")
+			KEY_L: _open_journal("Daily")
+			KEY_M: _open_map()
+			KEY_F: _talk_to_npc()
 	if event is InputEventMouseButton:
 		if event.button_index == MOUSE_BUTTON_RIGHT:
 			orbit_drag=event.pressed

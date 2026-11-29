@@ -13,6 +13,7 @@ var sign_out: Button
 var summary: RichTextLabel
 var busy: bool = false
 var character_snapshot: Dictionary = {}
+const JOURNAL = preload("res://journal.gd")
 
 func _ready() -> void:
 	var bg := ColorRect.new()
@@ -33,7 +34,7 @@ func _ready() -> void:
 	heading.add_theme_font_size_override("font_size", 32)
 	stack.add_child(heading)
 	var note := Label.new()
-	note.text = "v0.4  •  Cloud character preview  •  Read-only progression"
+	note.text = "v0.5  •  Cloud character preview  •  Read-only progression"
 	stack.add_child(note)
 	var form := HBoxContainer.new()
 	stack.add_child(form)
@@ -72,6 +73,10 @@ func _ready() -> void:
 	summary.add_theme_font_size_override("normal_font_size", 18)
 	stack.add_child(summary)
 	summary.text = "No character loaded. This build cannot create, reset or update a character."
+	var journal_button := Button.new()
+	journal_button.text = "Open adventurer journal"
+	stack.add_child(journal_button)
+	journal_button.pressed.connect(_open_journal)
 	var terrain_button := Button.new()
 	terrain_button.text = "Explore Alderwick — offline preview"
 	stack.add_child(terrain_button)
@@ -173,7 +178,7 @@ func _load_character() -> void:
 		status.text = "Unsupported save format. No data changed."
 		summary.text = ""
 		return
-	character_snapshot = {"username": str(row.get("username", "")), "equipment": state.get("equip", {}).duplicate(true) if state.get("equip") is Dictionary else {}}
+	character_snapshot = {"username": str(row.get("username", "")), "equipment": state.get("equip", {}).duplicate(true) if state.get("equip") is Dictionary else {}, "state": state.duplicate(true), "revision": str(row.get("updated_at", ""))}
 	var xp: Dictionary = state["xp"]
 	var lines := PackedStringArray(["ADVENTURER  •  " + str(row.get("username", "")), "Coins: " + str(state.get("coins", "Unknown")), "Last cloud save: " + str(row.get("updated_at", "")), "", "SKILL EXPERIENCE"])
 	var skills: Array = xp.keys()
@@ -211,5 +216,20 @@ func _open_world() -> void:
 	var world := preload("res://landscape.tscn").instantiate()
 	world.set("character_snapshot", character_snapshot.duplicate(true))
 	add_child(world)
+	world.connect("refresh_requested", Callable(self,"_refresh_world").bind(world))
 	hide()
 	world.tree_exited.connect(func(): show())
+
+func _open_journal() -> void:
+	if busy:
+		return
+	var journal: Control = JOURNAL.new()
+	add_child(journal)
+	journal.call("open_snapshot",character_snapshot,"Overview")
+
+func _refresh_world(world: Node) -> void:
+	if busy or token.is_empty():
+		return
+	await _refresh()
+	if is_instance_valid(world):
+		world.call("apply_snapshot",character_snapshot.duplicate(true))
