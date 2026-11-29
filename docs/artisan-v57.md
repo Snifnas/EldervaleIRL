@@ -1,0 +1,3 @@
+# v57 Artisan Edition
+Rebuilt original stalls and regional merchant counters, merchandise geometry library, well and curiosity models, animated valances, mechanical curiosities, bridge fastenings and quest notices. Legacy placement/collider and random-state consumption preserved where models replaced. No XP or economy changes. All geometry generated in both renderers; actual browser visuals and FPS not yet verified.
+Art references: https://polyhaven.com/a/wicker_basket_01 and https://quaternius.com/packs/fantasypropsmegakit.html (CC0). No third-party model is used in this first commit.
