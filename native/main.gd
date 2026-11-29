@@ -33,7 +33,7 @@ func _ready() -> void:
 	heading.add_theme_font_size_override("font_size", 32)
 	stack.add_child(heading)
 	var note := Label.new()
-	note.text = "v0.3  •  Cloud character preview  •  Read-only progression"
+	note.text = "v0.4  •  Cloud character preview  •  Read-only progression"
 	stack.add_child(note)
 	var form := HBoxContainer.new()
 	stack.add_child(form)

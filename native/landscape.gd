@@ -1,6 +1,9 @@
 extends Node3D
 # First walkable native district. No network or reward operations.
 const MODEL = preload("res://assets/adventurer.glb")
+const MODULAR = preload("res://modular_avatar.gd")
+const ART = preload("res://world_art.gd")
+var modular: Node3D
 const WATER = preload("res://water.gdshader")
 const GRASS = preload("res://grass.gdshader")
 var rng := RandomNumberGenerator.new()
@@ -71,6 +74,9 @@ func _setup_environment() -> void:
 	env.fog_density = 0.006
 	env.ssao_enabled = true
 	env.ssao_radius = 1.5
+	env.ssao_intensity = 1.4
+	env.glow_enabled = true
+	env.glow_intensity = 0.18
 	world.environment = env
 	add_child(world)
 	var sun := DirectionalLight3D.new()
@@ -120,10 +126,9 @@ func _terrain() -> void:
 	s.generate_normals()
 	var terrain := MeshInstance3D.new()
 	terrain.mesh = s.commit()
-	ground_mat = _material("#ffffff")
-	ground_mat.vertex_color_use_as_albedo = true
-	ground_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	terrain.material_override = ground_mat
+	var detail := ShaderMaterial.new()
+	detail.shader = preload("res://ground.gdshader")
+	terrain.material_override = detail
 	add_child(terrain)
 
 func _mesh(parent: Node3D, shape: Mesh, pos: Vector3, mat: Material) -> MeshInstance3D:
@@ -214,49 +219,49 @@ func _house(x: float,z: float,w: float,d: float,h: float,roof_color: String,wall
 	obstacles.append(Rect2(Vector2(x-w*0.5-0.45,z-d*0.5-0.45),Vector2(w+0.9,d+0.9)))
 
 func _buildings() -> void:
-	_house(-5,-4,4.7,4.2,3.0,"#785044","#d4b68f","The Fox & Fig")
-	_house(5,-5,4.0,3.6,2.7,"#4c646a","#c9c0a8","Alderwick provisioner")
-	_house(-6,4,4.3,3.8,2.8,"#62674e","#d6bf94","The cottage")
-	_house(-11.5,10.5,5.6,4.0,3.1,"#685344","#b4a28a","Brickwright Workshop")
-	_house(6,-15,4.7,4.0,3.2,"#6b4d43","#d1c3a6","Copperleaf Market")
-	for i in range(5):
-		var x := -4.8+i*2.35
-		var z := -12.0
-		var y := _height(x,z)
-		var cloth := _material(["#9d573e","#6c8580","#ae8f55"][i%3])
-		_box(self,Vector3(x,y+0.7,z),Vector3(1.8,0.16,0.8),wood)
-		for side in [-1,1]:
-			for depth in [-1,1]:
-				_beam(self,Vector3(x+side*0.82,y,z+depth*0.52),Vector3(x+side*0.82,y+2.05,z+depth*0.52),0.09,wood)
-		var canopy := _box(self,Vector3(x,y+2.05,z),Vector3(2.0,0.09,1.45),cloth)
-		canopy.rotation.x = 0.13
-		obstacles.append(Rect2(Vector2(x-1,z-0.65),Vector2(2,1.3)))
+	_place_building("Inn",-5,-4,5.6,4.7,"The Fox & Fig")
+	_place_building("House_3",5,-5,4.5,4.2,"Alderwick provisioner")
+	_place_building("House_4",-6,4,4.6,4.2,"The cottage")
+	_place_building("Blacksmith",-11.5,10.5,6.2,5.0,"Brickwright Workshop")
+	_place_building("House_3",6,-15,5.0,4.4,"Copperleaf Market")
+	for i in range(4):
+		var x: float = -5.0+i*2.7
+		var z: float = -12.0
+		ART.place(self,"MarketStand_1",Vector3(x,_height(x,z),z),2.2,0.0,Color.WHITE)
+		obstacles.append(Rect2(Vector2(x-1.1,z-0.8),Vector2(2.2,1.6)))
+	ART.place(self,"Well",Vector3(2.7,_height(2.7,2.4),2.4),1.9,0.3,Color.WHITE)
+	obstacles.append(Rect2(Vector2(1.7,1.4),Vector2(2.0,2.0)))
+	for p in [Vector2(-2.6,3.8),Vector2(3.0,4.1),Vector2(-3.2,-8.2)]:
+		ART.place(self,"Bench_1",Vector3(p.x,_height(p.x,p.y),p.y),1.55,0.0,Color.WHITE)
+
+func _place_building(asset: String,x: float,z: float,w: float,d: float,caption: String) -> void:
+	var root: Node3D = ART.place(self,asset,Vector3(x,_height(x,z),z),w,0.0,Color.WHITE)
+	var tag := Label3D.new()
+	tag.text=caption
+	tag.font_size=28
+	tag.pixel_size=0.007
+	tag.billboard=BaseMaterial3D.BILLBOARD_ENABLED
+	root.add_child(tag)
+	tag.position=Vector3(0,2.8,d*0.5+0.3)
+	obstacles.append(Rect2(Vector2(x-w*0.5-0.2,z-d*0.5-0.2),Vector2(w+0.4,d+0.4)))
 
 func _vegetation() -> void:
-	var bark := _material("#594935")
-	var leaves := [_material("#49683d"),_material("#65814b"),_material("#879854")]
-	for i in range(100):
+	var trees: Array[String] = ["CommonTree_1","BirchTree_2","Willow_3"]
+	for i in range(145):
 		var x := rng.randf_range(-37,37)
 		var z := rng.randf_range(-37,37)
-		if Vector2(x,z).length()<11 or _path_distance(x,z)<2.6 or absf(x-_river_x(z))<4 or _blocked(Vector2(x,z)):
+		if Vector2(x,z).length()<8 or _path_distance(x,z)<2.5 or absf(x-_river_x(z))<3.6 or _blocked(Vector2(x,z)):
 			continue
-		var y := _height(x,z)
-		var scale_factor := rng.randf_range(0.75,1.4)
-		var trunk := CylinderMesh.new()
-		trunk.top_radius = 0.11*scale_factor
-		trunk.bottom_radius = 0.28*scale_factor
-		trunk.height = 3.4*scale_factor
-		trunk.radial_segments = 8
-		_mesh(self,trunk,Vector3(x,y+1.7*scale_factor,z),bark)
-		for j in range(5):
-			var angle := j*TAU/5.0
-			var crown := SphereMesh.new()
-			crown.radius = 1.25*scale_factor
-			crown.height = 2.8*scale_factor
-			crown.radial_segments = 9
-			crown.rings = 5
-			_mesh(self,crown,Vector3(x+cos(angle)*0.8*scale_factor,y+(3.2+0.28*sin(angle*2))*scale_factor,z+sin(angle)*0.8*scale_factor),leaves[j%3])
-		obstacles.append(Rect2(Vector2(x-0.32,z-0.32),Vector2(0.64,0.64)))
+		var type: String = trees[i%trees.size()]
+		ART.place(self,type,Vector3(x,_height(x,z),z),rng.randf_range(3.0,5.8),rng.randf_range(0,TAU),Color.WHITE)
+		obstacles.append(Rect2(Vector2(x-0.36,z-0.36),Vector2(0.72,0.72)))
+	var small: Array[String] = ["Flowers","BushBerries_1","Rock_Moss_4"]
+	for i in range(165):
+		var x := rng.randf_range(-32,32)
+		var z := rng.randf_range(-32,32)
+		if _path_distance(x,z)<1.9 or absf(x-_river_x(z))<2.6 or _blocked(Vector2(x,z)):
+			continue
+		ART.place(self,small[i%3],Vector3(x,_height(x,z),z),rng.randf_range(0.35,0.95),rng.randf_range(0,TAU),Color.WHITE)
 	var blade := SurfaceTool.new()
 	blade.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for p in [Vector3(-0.055,0,0),Vector3(0.055,0,0),Vector3(0.025,0.24,0.035),Vector3(-0.055,0,0),Vector3(0.025,0.24,0.035),Vector3(-0.025,0.24,0.035),Vector3(-0.025,0.24,0.035),Vector3(0.025,0.24,0.035),Vector3(0.01,0.46,0.11)]:
@@ -296,24 +301,32 @@ func _create_player() -> void:
 	player = Node3D.new()
 	add_child(player)
 	player.position = Vector3(0,_height(0,0),0)
-	avatar = MODEL.instantiate()
-	player.add_child(avatar)
-	var bounds := AABB()
-	var found := false
-	for node in avatar.find_children("*","MeshInstance3D",true,false):
-		var mesh_node := node as MeshInstance3D
-		var box: AABB = (avatar.global_transform.affine_inverse() * mesh_node.global_transform) * mesh_node.get_aabb()
-		bounds = bounds.merge(box) if found else box
-		found = true
-	if found and bounds.size.y > 0.01:
-		var factor := 1.72/bounds.size.y
-		avatar.scale = Vector3.ONE*factor
-		avatar.position = Vector3(-bounds.get_center().x*factor,-bounds.position.y*factor,-bounds.get_center().z*factor)
-	for node in avatar.find_children("*","AnimationPlayer",true,false):
-		animation = node as AnimationPlayer
-		break
-	_configure_animation()
-	_apply_equipment_tints()
+	modular = MODULAR.new()
+	player.add_child(modular)
+	var ready: bool = modular.call("build",character_snapshot.get("equipment",{}))
+	if ready:
+		avatar=modular
+	else:
+		modular.queue_free()
+		modular=null
+		avatar = MODEL.instantiate()
+		player.add_child(avatar)
+		var bounds := AABB()
+		var found := false
+		for node in avatar.find_children("*","MeshInstance3D",true,false):
+			var mesh_node := node as MeshInstance3D
+			var box: AABB = (avatar.global_transform.affine_inverse() * mesh_node.global_transform) * mesh_node.get_aabb()
+			bounds = bounds.merge(box) if found else box
+			found = true
+		if found and bounds.size.y > 0.01:
+			var factor := 1.72/bounds.size.y
+			avatar.scale = Vector3.ONE*factor
+			avatar.position = Vector3(-bounds.get_center().x*factor,-bounds.position.y*factor,-bounds.get_center().z*factor)
+		for node in avatar.find_children("*","AnimationPlayer",true,false):
+			animation = node as AnimationPlayer
+			break
+		_configure_animation()
+		_apply_equipment_tints()
 	camera = Camera3D.new()
 	add_child(camera)
 	camera.current = true
@@ -395,9 +408,12 @@ func _process(delta: float) -> void:
 		player.rotation.y=heading
 	var moving := actual_speed>0.15
 	var mode := "run" if actual_speed>3.7 else ("walk" if moving else "idle")
-	_play_animation(mode,actual_speed)
+	if modular != null:
+		modular.call("move_animation",mode,actual_speed)
+	else:
+		_play_animation(mode,actual_speed)
 	if motion_label != null:
-		motion_label.text = mode.capitalize()+"  •  "+("Rig animation ready" if animation_clips.has(mode) else "Clip unavailable")
+		motion_label.text = mode.capitalize()+"  •  "+("Modular adventurer" if modular != null else "Fallback knight")
 	zoom=lerpf(zoom,zoom_target,1.0-exp(-delta*10.0))
 	_update_camera(1.0-exp(-delta*9.0))
 	var best := "Alderwick outskirts"
