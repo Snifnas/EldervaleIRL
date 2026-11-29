@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+const [w,n,t,h]=await Promise.all(['world-v8.js','nature-v40.js','terrain-v53.js','index.html'].map(p=>readFile(p,'utf8')));
+for(const [name,code] of [['world',w],['nature',n],['terrain',t]]){new Function(code);console.log('Syntax OK:',name)}
+const slice=(a,b)=>{let i=w.indexOf(a),j=w.indexOf(b,i);assert(i>=0&&j>i);return w.slice(i,j)};
+const gate=h.slice(h.indexOf('function gateFor('),h.indexOf('\n',h.indexOf('function gateFor(')));
+const terrain=slice('const terrain=','\nfunction h('),path=slice('const groundLinks=[];','\nconst biomeGround'),palette=slice('const biomeGround=','\nconst layoutRanges'),trail=slice('function trailDistance(','\nfunction groundTile('),tile=slice('function groundTile(','\nfor(let z=-38;');
+const heightStats=new Function(`let worldScale=1,dest=[];const clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),hex=s=>typeof s==='string'?[1,3,5].map(i=>parseInt(s.slice(i,i+2),16)/255):s,mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);\n${gate}\n${terrain}\n${path}\n${palette}\n${trail}\n${tile}\nlet min=Infinity,max=-Infinity;for(let z=-56;z<56;z+=.5)for(let x=-56;x<56;x+=.5){let y=terrain(x,z);if(!Number.isFinite(y))throw Error('height');min=Math.min(min,y);max=Math.max(max,y);groundTile(x,z,.5)}for(let i=0;i<dest.length;i+=6){for(let j=0;j<6;j++)if(!Number.isFinite(dest[i+j]))throw Error('nonfinite mesh');if(Math.abs(dest[i+1]-terrain(dest[i],dest[i+2]))>.001)throw Error('height mismatch')}return {triangles:dest.length/18,min,max};`)();
+assert(heightStats.triangles>100000);console.log('Height and mesh:',JSON.stringify(heightStats));
+const lod=slice('function coarseGroundChunk(','\nfunction updateGroundLods(');
+const lodStats=new Function('const worldScale=1.75,riverCenter=()=>100,riverWidth=5;\n'+lod+`\nconst arr=[];for(let j=0;j<=14;j++)for(let i=0;i<=14;i++){let x=i*.875,z=j*.875;arr.push(x,Math.sin(x*.2)*Math.cos(z*.2),z,.4,.5,.3)}const out=coarseGroundChunk(arr,0,0);if(!out||out.length%18)throw Error('LOD');const pts=new Set();for(let i=0;i<out.length;i+=6)pts.add(out[i]+','+out[i+2]);for(let j=0;j<=14;j++)for(let i=0;i<=14;i++)if(i===0||j===0||i===14||j===14){if(!pts.has(i*.875+','+j*.875))throw Error('boundary')}return {triangles:out.length/18,boundary:56};`)();
+assert(lodStats.triangles<392);console.log('Stitched LOD:',JSON.stringify(lodStats));
+const a={};new Function('window',t)(a);for(let i=0;i<20;i++){let [color,relief]=a.irlTerrainFallbackTile(i,32);assert.equal(color.length,4096);assert.equal(relief.length,4096);assert(color.some(v=>v>0));assert(relief.some(v=>v>0))}console.log('20 fallback materials validated');
+const b={};new Function('window',n)(b);let plan=b.irlNaturePlan({edge:13,points:[],records:[],rooms:[],gateFor:(x,z)=>x<0?'briarwood':'alderwick',path:(x,z)=>Math.abs(x)<.7,roadInfo:(x,z)=>({distance:Math.abs(x)-.7,cobble:1}),terrain:()=>.1,overlaps:()=>false,riverCenter:()=>100,riverWidth:2,bridgeZ:0});
+assert(plan.points.length>500);assert(plan.points.every(p=>Number.isFinite(p.x+p.y+p.z+p.sx)&&(Math.abs(p.x)>=.7||['setts','microstone'].includes(p.kind))));console.log('Scatter safety:',plan.points.length,'points');
+console.log('Living Terrain v53 checks passed');

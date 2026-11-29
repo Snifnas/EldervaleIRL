@@ -155,6 +155,18 @@ normal=normalize(normal+tNormal*.42*distanceFade*terrainQuality*(1.-puddle*.85))
  // Bounded, cosmetic foot-contact effects; no gameplay or XP state.
  const markGeometry=new T.PlaneGeometry(.14,.29),markMat=new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.27,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,side:T.DoubleSide});
  const markCanvas=document.createElement('canvas');markCanvas.width=32;markCanvas.height=64;const mc=markCanvas.getContext('2d');mc.fillStyle='rgba(55,43,29,.92)';mc.beginPath();mc.ellipse(16,21,10,18,0,0,Math.PI*2);mc.ellipse(16,47,8,12,0,0,Math.PI*2);mc.fill();markMat.map=new T.CanvasTexture(markCanvas);
+ // Small meadow fauna, local deterministic habitat cells. Entirely cosmetic, disabled indoors or in reduced-motion mode.
+ const insects=[],wingGeometry=new T.PlaneGeometry(.062,.045),bodyGeometry=new T.SphereGeometry(.014,6,4),wingMaterials=[0xe4c36e,0xc0adce,0xe2d7b6].map(color=>new T.MeshStandardMaterial({color,side:T.DoubleSide,roughness:.83})),insectBody=new T.MeshStandardMaterial({color:0x514b35,roughness:.95});
+ for(let i=0;i<8;i++){let group=new T.Group(),body=new T.Mesh(bodyGeometry,insectBody),left=new T.Mesh(wingGeometry,wingMaterials[i%3]),right=new T.Mesh(wingGeometry,wingMaterials[i%3]);left.position.x=-.031;right.position.x=.031;left.rotation.x=right.rotation.x=-Math.PI*.5;group.add(body,left,right);group.visible=false;scene.add(group);insects.push({group,left,right,x:0,z:0,active:false})}
+ let habitatX=Infinity,habitatZ=Infinity;
+ function updateFauna(v){
+  let x=v.x,z=v.z,show=!v.reduce&&!v.inside&&v.mode!=='balanced'&&(v.rain||0)<.1&&(v.day||0)>.45&&(v.temp==null||v.temp>9);
+  if(show&&(Math.abs(x-habitatX)>6||Math.abs(z-habitatZ)>6)){
+   habitatX=Math.floor(x/6)*6;habitatZ=Math.floor(z/6)*6;
+   for(let i=0;i<insects.length;i++){let a=insects[i],xx=habitatX+(hash(i,habitatX|0,77)-.5)*12,zz=habitatZ+(hash(i,habitatZ|0,79)-.5)*12,g=o.gateFor(xx,zz);a.x=xx;a.z=zz;a.active=/alderwick|verdant|barleyfield|briarwood|mossfen/.test(g)&&o.roadInfo(xx,zz).distance>.8&&Math.abs(xx-o.riverCenter(zz))>o.riverWidth+.8&&!o.overlaps?.(xx,zz,.5)}
+  }
+  for(let i=0;i<insects.length;i++){let a=insects[i];a.group.visible=show&&a.active&&Math.hypot(x-a.x,z-a.z)<11;if(!a.group.visible)continue;let p=now*.9+i*2.399,xx=a.x+.45*Math.sin(p),zz=a.z+.40*Math.cos(p*1.14),y=o.terrain(xx,zz)+.33+.13*Math.sin(p*1.75);a.group.position.set(xx,y,zz);a.group.rotation.y=p;let flap=.85*Math.sin(now*29+i);a.left.rotation.z=flap;a.right.rotation.z=-flap}
+ }
  const marks=[],dust=[],dustGeo=new T.BufferGeometry(),dustPos=new Float32Array(96*3),dustCol=new Float32Array(96*3);
  dustGeo.setAttribute('position',new T.BufferAttribute(dustPos,3));dustGeo.setAttribute('color',new T.BufferAttribute(dustCol,3));dustGeo.setDrawRange(0,0);
  const dustMat=new T.PointsMaterial({size:.075,transparent:true,opacity:.45,depthWrite:false,vertexColors:true}),cloud=new T.Points(dustGeo,dustMat);cloud.frustumCulled=false;scene.add(cloud);
@@ -177,7 +189,7 @@ normal=normalize(normal+tNormal*.42*distanceFade*terrainQuality*(1.-puddle*.85))
   uniforms.terrainDew.value=clamp(v.gold||0)*(1-moisture)*.45;uniforms.terrainQuality.value=v.mode==='ultra'?1.2:v.mode==='high'?1:.68;
   for(let a of marks){a.mesh.visible=!v.inside&&!v.reduce&&a.end>now;if(a.mesh.visible)a.mesh.material.opacity=.29*clamp((a.end-now)/2)}
   let j=0;for(let i=dust.length-1;i>=0;i--){let p=dust[i];p.life-=dt;if(p.life<=0){dust.splice(i,1);continue}p.x+=p.vx*dt;p.z+=p.vz*dt;p.y+=p.vy*dt;p.vy-=1.1*dt;dustPos.set([p.x,p.y,p.z],j*3);let c=p.wet?[.50,.65,.71]:[.56,.43,.28];dustCol.set(c,j*3);j++}
-  cloud.visible=!v.inside&&!v.reduce&&j>0;dustGeo.setDrawRange(0,j);dustGeo.attributes.position.needsUpdate=true;dustGeo.attributes.color.needsUpdate=true;
+  updateFauna(v);cloud.visible=!v.inside&&!v.reduce&&j>0;dustGeo.setDrawRange(0,j);dustGeo.attributes.position.needsUpdate=true;dustGeo.attributes.color.needsUpdate=true;
  }
  return {material:mat,load,tick,step,status:()=>({slots,photographicSlots:loaded.length,loaded:[...loaded],fallbackSlots:slots-loaded.length,errors:[...errors],maskResolution:M,atlasTilePixels:K,moisture,footprints:marks.filter(a=>a.end>now).length})}
 };
