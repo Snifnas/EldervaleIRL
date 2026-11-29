@@ -1,7 +1,7 @@
 // CC0 Poly Haven interiors. Bounded import, fallbacks stay readable.
 import {mkdir,writeFile} from 'node:fs/promises';
 const dir='assets/interiors';await mkdir(dir,{recursive:true});
-const entries=[['floorwood','roof_planks'],['floorstone','grassy_cobblestone'],['floortile','cobblestone_floor_001'],['wood','wood_planks_grey'],['stone','rustic_stone_wall_02'],['brick','medieval_wall_01'],['plaster','plaster_wall_02'],['cloth','fabric_pattern_07']];
+const entries=[['floorwood','roof_planks'],['floorstone','grassy_cobblestone'],['floortile','cobblestone_floor_001'],['wood','wood_planks_grey'],['stone','rustic_stone_wall_02'],['brick','medieval_wall_01'],['plaster','plastered_wall'],['cloth','rough_linen']];
 const hosts=new Set(['api.polyhaven.com','dl.polyhaven.org','cdn.polyhaven.com','polyhaven.com']);
 async function get(url){let u=new URL(url);if(u.protocol!=='https:'||!hosts.has(u.hostname))throw Error('Unexpected host');let r=await fetch(u,{signal:AbortSignal.timeout(11000),headers:{'User-Agent':'EldervaleIRL/54'}});if(!r.ok)throw Error(r.status+' '+u);return r}
 function pick(d,names){for(let k of names){let a=Object.entries(d).find(([key])=>key.toLowerCase()===k)?.[1]?.['1k'];for(let f of ['jpg','png'])if(a?.[f]?.url)return a[f].url}return null}
