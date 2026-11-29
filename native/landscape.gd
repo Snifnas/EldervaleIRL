@@ -67,7 +67,7 @@ func _setup_environment() -> void:
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_energy = 0.65
+	env.ambient_light_energy = 0.43
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.fog_enabled = true
 	env.fog_light_color = Color("#becdc6")
@@ -82,7 +82,7 @@ func _setup_environment() -> void:
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-42,-33,0)
 	sun.light_color = Color("#ffe4bb")
-	sun.light_energy = 1.25
+	sun.light_energy = 0.95
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 85.0
 	add_child(sun)
@@ -116,8 +116,8 @@ func _terrain() -> void:
 			for p in [a,c,b,b,c,d]:
 				var h := _height(p.x,p.y)
 				var variation: float = 0.5+0.5*sin(p.x*0.91)*cos(p.y*0.67)
-				var col := Color("#506a39").lerp(Color("#84934e"),variation)
-				col = Color("#b2a183").lerp(col,smoothstep(0.9,1.8,_path_distance(p.x,p.y)))
+				var col := Color("#344c28").lerp(Color("#657a39"),variation)
+				col = Color("#8d7e5e").lerp(col,smoothstep(0.9,1.8,_path_distance(p.x,p.y)))
 				if absf(p.x-_river_x(p.y)) < 3.2:
 					col = Color("#8d8265").lerp(col,smoothstep(1.8,3.2,absf(p.x-_river_x(p.y))))
 				s.set_color(col)
@@ -270,16 +270,16 @@ func _vegetation() -> void:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.mesh = blade.commit()
-	mm.instance_count = 5000
+	mm.instance_count = 26000
 	var count := 0
-	for i in range(19000):
+	for i in range(65000):
 		if count >= mm.instance_count:
 			break
 		var x := rng.randf_range(-36,36)
 		var z := rng.randf_range(-36,36)
 		if _path_distance(x,z)<1.9 or absf(x-_river_x(z))<2.8 or _blocked(Vector2(x,z)):
 			continue
-		var sz := rng.randf_range(0.55,1.35)
+		var sz := rng.randf_range(0.42,1.0)
 		var basis := Basis(Vector3.UP,rng.randf_range(0,TAU)).scaled(Vector3.ONE*sz)
 		mm.set_instance_transform(count,Transform3D(basis,Vector3(x,_height(x,z),z)))
 		count += 1
@@ -413,7 +413,7 @@ func _process(delta: float) -> void:
 	else:
 		_play_animation(mode,actual_speed)
 	if motion_label != null:
-		motion_label.text = mode.capitalize()+"  •  "+("Modular adventurer" if modular != null else "Fallback knight")
+		motion_label.text = mode.capitalize()+"  •  "+(str(modular.get("model_status")) if modular != null else "Legacy knight")
 	zoom=lerpf(zoom,zoom_target,1.0-exp(-delta*10.0))
 	_update_camera(1.0-exp(-delta*9.0))
 	var best := "Alderwick outskirts"
