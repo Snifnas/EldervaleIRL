@@ -1,1 +1,1 @@
-{"framework":null,"buildCommand":"node scripts/test-interior-v54.mjs && node scripts/test-terrain-v53.mjs && node scripts/import-architecture.mjs && node scripts/import-nature.mjs && node scripts/import-nature-models.mjs && node scripts/import-terrain.mjs && node scripts/import-interiors.mjs","outputDirectory":"."}
+{"framework":null,"buildCommand":"node scripts/build-world.mjs","outputDirectory":"."}
