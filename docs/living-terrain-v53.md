@@ -1,0 +1,5 @@
+# v53 Living Terrain
+
+Shared signed road distance, collision-checked door links, finer ground subdivision, restrained height variation and riverbank grade. Twenty terrain atlas slots, with offline generated color/height/normal/roughness fallback and optional 1K CC0 Poly Haven maps imported by Vercel. Continuous biome, road, riverbank and property masks; macro/meso/micro variation, puddle shading, frost, seasonal tint, moisture accumulation. Instanced grass distance LOD and small regional ground debris; player-contact bending, surface-specific synthesized footfalls, temporary footprints and dust/splash particles. Existing quests, progression and access gates untouched.
+
+Limitations: no full terrain streaming or terrain mesh LOD yet (uniform half-tile mesh, chunk culling); no actual road-network pathfinding, only collision-tested straight links; puddles are material shading, not planar reflection probes or actual fluid simulation; photographs depend on build network and individual asset availability; browser shader, gameplay and FPS validation still required. Terrain texture slots are not a claim that all photographs successfully imported. No terrain-related XP.
