@@ -19,6 +19,8 @@ var cape: MeshInstance3D
 var cape_mat: ShaderMaterial
 var tool: Node3D
 var leg_plates: Array[Node3D] = []
+var shoulder_plates: Array[Node3D] = []
+var _catalog_colors: Dictionary = {}
 var pace: float = 0.0
 var built: bool = false
 
@@ -28,6 +30,9 @@ func _first(root: Node, kind: String) -> Node:
 
 func build(data: Dictionary) -> bool:
 	gear=data.duplicate(true)
+	var catalog: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/catalog.json"))
+	if catalog is Dictionary:
+		_catalog_colors=catalog.get("items",{})
 	var packed: PackedScene = null
 	if ResourceLoader.exists(MASTER):
 		packed=load(MASTER) as PackedScene
@@ -85,14 +90,17 @@ func _metal_item(item: String) -> bool:
 
 func _ranger_item(item: String) -> bool:
 	var n: String = item.to_lower()
-	return not n.is_empty() and not ("peasant" in n or "novice" in n or "linen" in n)
+	if n.is_empty(): return false
+	for word in ["peasant","novice","linen","apron","vest","scholar","robe","tunic","work","chef","toque"]:
+		if word in n: return false
+	return true
 
 func _select_outfit() -> void:
 	var body_name: String = str(gear.get("body",""))
 	var legs_name: String = str(gear.get("legs",""))
 	var feet_name: String = str(gear.get("feet",""))
 	var head_name: String = str(gear.get("head","")).to_lower()
-	var ranger: bool = _ranger_item(body_name)
+	var ranger: bool = _ranger_item(body_name) and not _metal_item(body_name)
 	var hood: bool = "hood" in head_name or "cowl" in head_name
 	for node in model.find_children("*","MeshInstance3D",true,false):
 		var part := node as MeshInstance3D
@@ -107,10 +115,10 @@ func _select_outfit() -> void:
 			show_part=("ranger" in n)==ranger
 		elif n.begins_with("ev_legs_"):
 			slot="legs"
-			show_part=("ranger" in n)==_ranger_item(legs_name)
+			show_part=("ranger" in n)==(_ranger_item(legs_name) and not _metal_item(legs_name))
 		elif n.begins_with("ev_feet_"):
 			slot="feet"
-			show_part=("ranger" in n)==not feet_name.is_empty()
+			show_part=("ranger" in n)==(not feet_name.is_empty())
 		elif n.begins_with("ev_hood_"):
 			slot="head"
 			show_part=hood
@@ -126,6 +134,11 @@ func _select_outfit() -> void:
 func _item_color(name: String) -> Color:
 	if PALETTE.COLORS.has(name):
 		return Color(str(PALETTE.COLORS[name]))
+	var meta: Variant = _catalog_colors.get(name,{})
+	if meta is Dictionary and not str(meta.get("color","")).is_empty():
+		return Color.from_string(str(meta["color"]),Color.WHITE)
+	if bool(gear.get("_npc",false)):
+		return Color.from_string(str(gear.get("_tint","#897657")),Color("#897657"))
 	var n: String = name.to_lower()
 	if "iron" in n: return Color("#8f9699")
 	if "steel" in n: return Color("#aeb6ba")
@@ -152,10 +165,18 @@ func _tint(mesh: MeshInstance3D,name: String,strength: float) -> void:
 		var n: String = copy.resource_name.to_lower()
 		if "skin" in n or "eye" in n or "hair" in n:
 			continue
-		copy.albedo_color=copy.albedo_color.lerp(tint,strength)
 		if _metal_item(name):
-			copy.metallic=maxf(copy.metallic,0.28)
-			copy.roughness=0.46
+			copy.albedo_texture=null
+			copy.albedo_color=tint.darkened(0.52)
+			copy.metallic=0.15
+			copy.roughness=0.83
+		elif bool(gear.get("_npc",false)):
+			copy.albedo_color=tint.lightened(0.06)
+			copy.albedo_texture=null
+			copy.metallic=0.0
+			copy.roughness=0.92
+		else:
+			copy.albedo_color=copy.albedo_color.lerp(tint,strength)
 		mesh.set_surface_override_material(i,copy)
 
 func _fit(root: Node3D,size: float,by_height: bool=false,grip: float=0.5) -> void:
@@ -200,18 +221,23 @@ func _prop(id: String,size: float,name: String,grip: float=0.5) -> Node3D:
 			var copy := mat.duplicate() as StandardMaterial3D
 			var n: String = copy.resource_name.to_lower()
 			if "blade" in n or "metal" in n or "steel" in n or "iron" in n or "armor" in id.to_lower():
-				copy.albedo_color=copy.albedo_color.lerp(_item_color(name),0.7)
-				copy.metallic=0.65
-				copy.roughness=0.39
+				copy.albedo_color=_item_color(name).darkened(0.16)
+				copy.metallic=0.40
+				copy.roughness=0.48
+				mesh.set_surface_override_material(i,copy)
+			elif "shield" in name.to_lower() and _metal_item(name) and "wood" in n:
+				copy.albedo_color=_item_color(name).darkened(0.36)
+				copy.metallic=0.48
+				copy.roughness=0.52
 				mesh.set_surface_override_material(i,copy)
 	return root
 
 func _metal_material(item: String) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	var tint: Color = _item_color(item)
-	m.albedo_color=Color("#828b91") if tint==Color.WHITE else tint
-	m.metallic=0.72
-	m.roughness=0.37
+	m.albedo_color=Color("#68757d") if tint==Color.WHITE else tint.darkened(0.19)
+	m.metallic=0.44
+	m.roughness=0.52
 	m.cull_mode=BaseMaterial3D.CULL_DISABLED
 	return m
 
@@ -231,7 +257,7 @@ func _helmet_mesh(name: String) -> Node3D:
 	var dark := StandardMaterial3D.new()
 	dark.albedo_color=Color("#111820")
 	dark.roughness=0.74
-	var rings: Array[Vector3] = [Vector3(0.135,-0.09,0.125),Vector3(0.148,-0.04,0.149),Vector3(0.152,0.045,0.153),Vector3(0.153,0.075,0.155),Vector3(0.145,0.13,0.148),Vector3(0.113,0.19,0.115),Vector3(0.045,0.225,0.047),Vector3(0.0,0.235,0.0)]
+	var rings: Array[Vector3] = [Vector3(0.120,-0.09,0.108),Vector3(0.130,-0.04,0.132),Vector3(0.132,0.040,0.140),Vector3(0.135,0.062,0.142),Vector3(0.128,0.118,0.134),Vector3(0.096,0.172,0.102),Vector3(0.038,0.209,0.041),Vector3(0.0,0.218,0.0)]
 	var s := SurfaceTool.new()
 	s.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for row in range(rings.size()-1):
@@ -252,8 +278,8 @@ func _helmet_mesh(name: String) -> Node3D:
 	s.generate_normals()
 	_mesh(root,s.commit(),metal,Vector3.ZERO)
 	var inner := SphereMesh.new()
-	inner.radius=0.129
-	inner.height=0.27
+	inner.radius=0.119
+	inner.height=0.245
 	_mesh(root,inner,dark,Vector3(0,0.043,0))
 	for k in range(12):
 		var a: float = TAU*float(k)/12.0
@@ -262,10 +288,94 @@ func _helmet_mesh(name: String) -> Node3D:
 		rivet.height=0.018
 		rivet.radial_segments=8
 		rivet.rings=4
-		_mesh(root,rivet,metal,Vector3(sin(a)*0.149,-0.04,cos(a)*0.15))
+		_mesh(root,rivet,metal,Vector3(sin(a)*0.131,-0.04,cos(a)*0.134))
 	return root
 
-func _greave(name: String) -> Node3D:
+func _breastplate(name: String) -> Node3D:
+	# Fitted layered front and back plates around the character's actual torso.
+	# Wider at ribs, narrower at waist; open shoulder holes avoid arm clipping.
+	var root := Node3D.new()
+	add_child(root)
+	var metal := _metal_material(name)
+	var trim := _metal_material(name)
+	trim.albedo_color=metal.albedo_color.lightened(0.14)
+	var rings: Array[Vector4] = [
+		Vector4(0.175,-0.27,0.139,0.151),
+		Vector4(0.186,-0.19,0.155,0.169),
+		Vector4(0.203,-0.10,0.164,0.186),
+		Vector4(0.218,0.035,0.178,0.189),
+		Vector4(0.209,0.145,0.166,0.164),
+		Vector4(0.165,0.238,0.126,0.138),
+		Vector4(0.108,0.277,0.093,0.103)]
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for row in range(rings.size()-1):
+		for k in range(40):
+			var a: float = TAU*float(k)/40.0
+			var b: float = TAU*float(k+1)/40.0
+			var middle: float = (a+b)*0.5
+			if row>=3 and absf(sin(middle))>0.88:
+				continue
+			var p0: Vector3 = _plate_point(rings[row],a)
+			var p1: Vector3 = _plate_point(rings[row],b)
+			var p2: Vector3 = _plate_point(rings[row+1],a)
+			var p3: Vector3 = _plate_point(rings[row+1],b)
+			for p in [p0,p2,p1,p1,p2,p3]: surface.add_vertex(p)
+	surface.generate_normals()
+	_mesh(root,surface.commit(),metal,Vector3.ZERO)
+	# Riveted lower lames give the armour a recognisable plate silhouette.
+	for layer in range(3):
+		var y: float = -0.29+layer*0.056
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for k in range(32):
+			var a: float = TAU*float(k)/32.0
+			var b: float = TAU*float(k+1)/32.0
+			var r0 := Vector4(0.183+layer*0.009,y,0.156+layer*0.007,0.175+layer*0.006)
+			var r1 := Vector4(r0.x-0.007,y+0.064,r0.z-0.005,r0.w-0.005)
+			var p0: Vector3 = _plate_point(r0,a)
+			var p1: Vector3 = _plate_point(r0,b)
+			var p2: Vector3 = _plate_point(r1,a)
+			var p3: Vector3 = _plate_point(r1,b)
+			for p in [p0,p2,p1,p1,p2,p3]: st.add_vertex(p)
+		st.generate_normals()
+		_mesh(root,st.commit(),trim if layer==0 else metal,Vector3.ZERO)
+	for side in [-1,1]:
+		for row in range(4):
+			var rivet := SphereMesh.new()
+			rivet.radius=0.012
+			rivet.height=0.024
+			rivet.radial_segments=8
+			rivet.rings=4
+			_mesh(root,rivet,trim,Vector3(float(side)*0.105,-0.23+row*0.095,0.168))
+	return root
+
+func _plate_point(ring: Vector4,angle: float) -> Vector3:
+	var z: float = cos(angle)
+	return Vector3(sin(angle)*ring.x,ring.y,z*(ring.z if z>=0 else ring.w))
+
+func _pauldron(name: String) -> Node3D:
+	var root := Node3D.new()
+	add_child(root)
+	var m := _metal_material(name)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for row in range(6):
+		var a: float = float(row)/6.0*PI*0.65
+		var b: float = float(row+1)/6.0*PI*0.65
+		for k in range(22):
+			var p: float = float(k)/22.0*TAU
+			var q: float = float(k+1)/22.0*TAU
+			var v0 := Vector3(sin(a)*cos(p)*0.13,cos(a)*0.095,sin(a)*sin(p)*0.145)
+			var v1 := Vector3(sin(a)*cos(q)*0.13,cos(a)*0.095,sin(a)*sin(q)*0.145)
+			var v2 := Vector3(sin(b)*cos(p)*0.13,cos(b)*0.095,sin(b)*sin(p)*0.145)
+			var v3 := Vector3(sin(b)*cos(q)*0.13,cos(b)*0.095,sin(b)*sin(q)*0.145)
+			for v in [v0,v2,v1,v1,v2,v3]: st.add_vertex(v)
+	st.generate_normals()
+	_mesh(root,st.commit(),m,Vector3.ZERO)
+	return root
+
+func _greave(name: String,upper: bool=false) -> Node3D:
 	var root := Node3D.new()
 	add_child(root)
 	var mat := _metal_material(name)
@@ -275,11 +385,11 @@ func _greave(name: String) -> Node3D:
 	for j in range(3):
 		var y0: float = -0.14+float(j)*0.093
 		var y1: float = y0+0.093
-		var r0: float = 0.058+float(j)*0.009
+		var r0: float = (0.082 if upper else 0.063)+float(j)*0.009
 		var r1: float = r0+0.009
 		for k in range(14):
-			var a: float = -1.32+2.64*float(k)/14.0
-			var b: float = -1.32+2.64*float(k+1)/14.0
+			var a: float = -1.72+3.44*float(k)/14.0
+			var b: float = -1.72+3.44*float(k+1)/14.0
 			var p0 := Vector3(sin(a)*r0,y0,cos(a)*r0+0.018)
 			var p1 := Vector3(sin(b)*r0,y0,cos(b)*r0+0.018)
 			var p2 := Vector3(sin(a)*r1,y1,cos(a)*r1+0.018)
@@ -295,11 +405,13 @@ func _build_equipment() -> void:
 		helmet=_helmet_mesh(head)
 	var body: String = str(gear.get("body",""))
 	if _metal_item(body):
-		cuirass=_prop("Armor_Metal",0.52,body)
+		cuirass=_breastplate(body)
+		for i in range(2):
+			shoulder_plates.append(_pauldron(body))
 	var legs: String = str(gear.get("legs",""))
 	if _metal_item(legs):
-		for i in range(2):
-			leg_plates.append(_greave(legs))
+		for i in range(4):
+			leg_plates.append(_greave(legs,i>=2))
 	var weapon_name: String = str(gear.get("weapon",""))
 	var n: String = weapon_name.to_lower()
 	var id: String = ""
@@ -339,24 +451,33 @@ func _update_attachments() -> void:
 	var left: Vector3 = _bone_position(["hand_l","Palm.L"],Vector3(-0.31,0.9,0))
 	var right: Vector3 = _bone_position(["hand_r","Palm.R"],Vector3(0.31,0.9,0))
 	if helmet!=null:
-		helmet.position=head+Vector3(0,0.07,0.012)
+		helmet.position=head+Vector3(0,0.063,0.012)
 	if cuirass!=null:
-		cuirass.position=neck.lerp(hip,0.44)+Vector3(0,0,0.018)
-	if leg_plates.size()==2:
+		cuirass.position=neck.lerp(hip,0.42)+Vector3(0,0.014,-0.010)
+		var torso_axis: Vector3 = (neck-hip).normalized()
+		if torso_axis.length_squared()>0.1: cuirass.quaternion=Quaternion(Vector3.UP,torso_axis)
+	if shoulder_plates.size()==2:
+		shoulder_plates[0].position=_bone_position(["upperarm_l","UpperArm.L"],Vector3(-0.2,1.42,0))+Vector3(-0.035,0.012,0)
+		shoulder_plates[1].position=_bone_position(["upperarm_r","UpperArm.R"],Vector3(0.2,1.42,0))+Vector3(0.035,0.012,0)
+	if leg_plates.size()==4:
 		var knee_l: Vector3 = _bone_position(["calf_l","LowerLeg.L"],Vector3(-0.12,0.5,0))
 		var ankle_l: Vector3 = _bone_position(["foot_l","Foot.L"],Vector3(-0.12,0.13,0))
 		var knee_r: Vector3 = _bone_position(["calf_r","LowerLeg.R"],Vector3(0.12,0.5,0))
 		var ankle_r: Vector3 = _bone_position(["foot_r","Foot.R"],Vector3(0.12,0.13,0))
 		_fit_leg(leg_plates[0],knee_l,ankle_l)
 		_fit_leg(leg_plates[1],knee_r,ankle_r)
+		var thigh_l: Vector3 = _bone_position(["thigh_l","UpperLeg.L"],Vector3(-0.12,0.94,0))
+		var thigh_r: Vector3 = _bone_position(["thigh_r","UpperLeg.R"],Vector3(0.12,0.94,0))
+		_fit_leg(leg_plates[2],thigh_l,knee_l)
+		_fit_leg(leg_plates[3],thigh_r,knee_r)
 	if weapon!=null:
 		weapon.position=right
-		weapon.rotation=Vector3(-1.06,0.15,-0.12)
+		weapon.rotation=Vector3(-2.35,0.0,-0.16)
 	if shield!=null:
 		shield.position=left+Vector3(-0.08,0.03,0.025)
 		shield.rotation=Vector3(0,-0.75,0.08)
 	if cape!=null:
-		cape.position=neck+Vector3(0,-0.015,-0.13)
+		cape.position=neck+Vector3(0,-0.015,-0.205)
 		cape_mat.set_shader_parameter("pace",pace)
 	if tool!=null:
 		tool.position=hip+Vector3(0.20,-0.05,0.03)

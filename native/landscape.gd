@@ -73,15 +73,16 @@ func _setup_environment() -> void:
 	var env := Environment.new()
 	var sky := Sky.new()
 	var sky_mat := ProceduralSkyMaterial.new()
-	sky_mat.sky_top_color = Color("#6287b2")
-	sky_mat.sky_horizon_color = Color("#e2dfc5")
+	sky_mat.sky_top_color = Color("#496e99")
+	sky_mat.sky_horizon_color = Color("#bcccbf")
 	sky_mat.ground_horizon_color = Color("#b6c4ac")
 	sky_mat.ground_bottom_color = Color("#415a44")
 	sky.sky_material = sky_mat
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_energy = 0.43
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color("#a7c1bd")
+	env.ambient_light_energy = 0.38
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.fog_enabled = true
 	env.fog_light_color = Color("#becdc6")
@@ -96,7 +97,7 @@ func _setup_environment() -> void:
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-42,-33,0)
 	sun.light_color = Color("#ffe4bb")
-	sun.light_energy = 0.95
+	sun.light_energy = 0.85
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 85.0
 	add_child(sun)
@@ -293,10 +294,10 @@ func _vegetation() -> void:
 		var z := rng.randf_range(-32,32)
 		if _path_distance(x,z)<1.9 or absf(x-_river_x(z))<2.6 or _blocked(Vector2(x,z)):
 			continue
-		ART.place(self,small[i%3],Vector3(x,_height(x,z),z),rng.randf_range(0.35,0.95),rng.randf_range(0,TAU),Color.WHITE)
+		ART.place(self,small[i%3],Vector3(x,_height(x,z),z),rng.randf_range(0.18,0.58),rng.randf_range(0,TAU),Color.WHITE)
 	var blade := SurfaceTool.new()
 	blade.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for p in [Vector3(-0.055,0,0),Vector3(0.055,0,0),Vector3(0.025,0.24,0.035),Vector3(-0.055,0,0),Vector3(0.025,0.24,0.035),Vector3(-0.025,0.24,0.035),Vector3(-0.025,0.24,0.035),Vector3(0.025,0.24,0.035),Vector3(0.01,0.46,0.11)]:
+	for p in [Vector3(-0.045,0,0),Vector3(0.045,0,0),Vector3(0.025,0.16,0.025),Vector3(-0.055,0,0),Vector3(0.025,0.16,0.025),Vector3(-0.025,0.16,0.025),Vector3(-0.025,0.16,0.025),Vector3(0.025,0.16,0.025),Vector3(0.01,0.32,0.065)]:
 		blade.add_vertex(p)
 	blade.generate_normals()
 	var mm := MultiMesh.new()
@@ -385,7 +386,7 @@ func _spawn_npcs() -> void:
 		root.rotation.y=0.25
 		var rig: Node3D = MODULAR.new()
 		root.add_child(rig)
-		var outfit: Dictionary = {"head":str(entry.get("head","")),"body":str(entry.get("body","")),"feet":"Leather boots"}
+		var outfit: Dictionary = {"head":str(entry.get("head","")),"body":str(entry.get("body","")),"feet":"Leather boots","_npc":true,"_tint":str(entry.get("color","#82734e"))}
 		var ok: bool = rig.call("build",outfit)
 		if not ok:
 			root.queue_free()
