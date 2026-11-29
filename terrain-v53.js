@@ -26,19 +26,21 @@ function fallbackTile(id,n){
 }
 window.irlTerrainFallbackTile=fallbackTile;
 window.irlTerrainFactory=function(o){
- const T=o.T,scene=o.scene,N=256,P=8,K=N-2*P,cols=5,rows=4,W=cols*N,H=rows*N,albedo=new Uint8Array(W*H*4),relief=new Uint8Array(W*H*4);
+ const T=o.T,scene=o.scene,caps=o.renderer.capabilities;
+ const desktop=caps.isWebGL2&&caps.maxTextureSize>=2560&&(typeof navigator==='undefined'||(navigator.deviceMemory??4)>=4)&&(typeof matchMedia==='undefined'||!matchMedia('(pointer:coarse)').matches);
+ const N=desktop?512:256,P=8,K=N-2*P,cols=5,rows=4,W=cols*N,H=rows*N,albedo=new Uint8Array(W*H*4),relief=new Uint8Array(W*H*4);
  const loaded=[],errors=[],slots=20;
- function pack(id,a,b){for(let y=0;y<N;y++)for(let x=0;x<N;x++){let u=(x-P+K)%K,v=(y-P+K)%K,i=(v*K+u)*4,j=(((id/cols|0)*N+y)*W+(id%cols)*N+x)*4;for(let k=0;k<4;k++){albedo[j+k]=a[i+k];relief[j+k]=b[i+k]}}}
- for(let i=0;i<slots;i++)pack(i,...fallbackTile(i,K));
- function tex(data,w,h,mipmap=false){let t=new T.DataTexture(data,w,h,T.RGBAFormat,T.UnsignedByteType);t.colorSpace=T.NoColorSpace;t.magFilter=T.LinearFilter;t.minFilter=mipmap?T.LinearMipmapLinearFilter:T.LinearFilter;t.generateMipmaps=mipmap;t.anisotropy=mipmap?Math.min(8,o.renderer.capabilities.getMaxAnisotropy()):1;t.needsUpdate=true;return t}
+ function pack(id,a,b){let source=Math.sqrt(a.length/4);for(let y=0;y<N;y++)for(let x=0;x<N;x++){let u=Math.floor((x-P+K)%K*source/K),v=Math.floor((y-P+K)%K*source/K),i=(v*source+u)*4,j=(((id/cols|0)*N+y)*W+(id%cols)*N+x)*4;for(let k=0;k<4;k++){albedo[j+k]=a[i+k];relief[j+k]=b[i+k]}}}
+ for(let i=0;i<slots;i++)pack(i,...fallbackTile(i,Math.min(K,240)));
+ function tex(data,w,h,mipmap=false){let t=new T.DataTexture(data,w,h,T.RGBAFormat,T.UnsignedByteType);t.colorSpace=T.NoColorSpace;t.magFilter=T.LinearFilter;t.minFilter=mipmap&&caps.isWebGL2?T.LinearMipmapLinearFilter:T.LinearFilter;t.generateMipmaps=mipmap&&caps.isWebGL2;t.anisotropy=mipmap?Math.min(8,o.renderer.capabilities.getMaxAnisotropy()):1;t.needsUpdate=true;return t}
  const colorTex=tex(albedo,W,H,true),reliefTex=tex(relief,W,H,true);
  // Continuous masks use exactly the same world coordinates as collision and vegetation.
- const M=384,span=o.edge*2,biomes=new Uint8Array(M*M*4),routes=new Uint8Array(M*M*4),properties=new Uint8Array(M*M*4);
+ const M=384,span=o.edge*2,biomes=new Uint8Array(M*M*4),routes=new Uint8Array(M*M*4),properties=new Uint8Array(M*M*4),localBiomes=new Uint8Array(M*M*4);
  const regionType=g=>/briar|amber|wood/.test(g)?0:/frost|crown|greywatch/.test(g)?1:/eastmere|tide/.test(g)?2:/barley|brickwright/.test(g)?3:/mossfen|verdant/.test(g)?4:-1;
  for(let j=0;j<M;j++)for(let i=0;i<M;i++){
   const x=(i+.5)/M*span-o.edge,z=(j+.5)/M*span-o.edge,k=(j*M+i)*4;
-  let wet=0,weights=[0,0,0,0];for(let dx of [-.7,.7])for(let dz of [-.7,.7]){let r=regionType(o.gateFor(x+dx,z+dz));if(r>=0&&r<4)weights[r]+=.25;else if(r===4)wet+=.25}
-  for(let m=0;m<4;m++)biomes[k+m]=Math.round(weights[m]*255);
+  let wet=0,weights=[0,0,0,0],local=[0,0,0,0];for(let dx of [-.7,.7])for(let dz of [-.7,.7]){let g=o.gateFor(x+dx,z+dz),r=regionType(g);if(r>=0&&r<4)weights[r]+=.25;else if(r===4)wet+=.25;if(g==='frostpine')local[0]+=.25;if(g==='amber')local[1]+=.25;if(g==='verdant')local[2]+=.25;if(g==='greywatch')local[3]+=.25}
+  for(let m=0;m<4;m++){biomes[k+m]=Math.round(weights[m]*255);localBiomes[k+m]=Math.round(local[m]*255)}
   const road=o.roadInfo(x,z),bank=Math.abs(x-o.riverCenter(z))-o.riverWidth;
   routes[k]=Math.round((1-smooth((road.distance+.16)/.65))*255);
   routes[k+1]=Math.round(clamp(road.cobble||0)*255);
@@ -53,62 +55,73 @@ window.irlTerrainFactory=function(o){
   let minZ=Math.max(0,Math.floor((r.z-r.d/2-2+o.edge)/span*M)),maxZ=Math.min(M-1,Math.ceil((r.z+r.d/2+2+o.edge)/span*M));
   for(let j=minZ;j<=maxZ;j++)for(let i=minX;i<=maxX;i++){let x=(i+.5)/M*span-o.edge,z=(j+.5)/M*span-o.edge,dx=Math.max(0,Math.abs(x-r.x)-r.w/2),dz=Math.max(0,Math.abs(z-r.z)-r.d/2),a=1-smooth(Math.hypot(dx,dz)/1.65),k=(j*M+i)*4+channel;properties[k]=Math.max(properties[k],Math.round(a*255))}
  }
- const biomeTex=tex(biomes,M,M),roadTex=tex(routes,M,M),propertyTex=tex(properties,M,M);
- const uniforms={terrainColor:{value:colorTex},terrainRelief:{value:reliefTex},terrainBiome:{value:biomeTex},terrainRoad:{value:roadTex},terrainProperty:{value:propertyTex},terrainEdge:{value:o.edge},terrainWet:{value:0},terrainFrost:{value:0},terrainSeason:{value:0},terrainQuality:{value:1},terrainDew:{value:0}};
+ const biomeTex=tex(biomes,M,M),roadTex=tex(routes,M,M),propertyTex=tex(properties,M,M),localBiomeTex=tex(localBiomes,M,M);
+ const uniforms={terrainColor:{value:colorTex},terrainRelief:{value:reliefTex},terrainBiome:{value:biomeTex},terrainRoad:{value:roadTex},terrainProperty:{value:propertyTex},terrainLocal:{value:localBiomeTex},terrainTile:{value:N},terrainEdge:{value:o.edge},terrainWet:{value:0},terrainFrost:{value:0},terrainSeason:{value:0},terrainQuality:{value:1},terrainDew:{value:0}};
  const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.88,metalness:0,side:T.DoubleSide});
  mat.onBeforeCompile=shader=>{
   Object.assign(shader.uniforms,uniforms);
   shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 terrainPos;').replace('#include <begin_vertex>','#include <begin_vertex>\nterrainPos=position;');
   shader.fragmentShader=shader.fragmentShader.replace('#include <common>',String.raw`#include <common>
 varying vec3 terrainPos;
-uniform sampler2D terrainColor,terrainRelief,terrainBiome,terrainRoad,terrainProperty;
-uniform float terrainEdge,terrainWet,terrainFrost,terrainSeason,terrainQuality,terrainDew;
+uniform sampler2D terrainColor,terrainRelief,terrainBiome,terrainRoad,terrainProperty,terrainLocal;
+uniform float terrainEdge,terrainWet,terrainFrost,terrainSeason,terrainQuality,terrainDew,terrainTile;
 float tHash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float tNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(tHash(i),tHash(i+vec2(1.,0.)),f.x),mix(tHash(i+vec2(0.,1.)),tHash(i+1.),f.x),f.y);}
-vec2 tUV(vec2 p,float id){vec2 tile=vec2(mod(id,5.),floor(id/5.));return (tile+(fract(p)*240.+8.)/256.)/vec2(5.,4.);}
+vec2 tUV(vec2 p,float id){vec2 tile=vec2(mod(id,5.),floor(id/5.));return (tile+(fract(p)*(terrainTile-16.)+8.)/terrainTile)/vec2(5.,4.);}
 void tLayer(inout vec3 c,inout vec4 h,vec2 p,float id,float amount){
- if(amount>.008){vec2 uv=tUV(p,id);vec3 a=pow(max(texture2D(terrainColor,uv).rgb,vec3(.001)),vec3(2.2));vec4 b=texture2D(terrainRelief,uv);c=mix(c,a,amount);h=mix(h,b,amount);}
+ vec2 du=dFdx(p)*(terrainTile-16.)/terrainTile/vec2(5.,4.),dv=dFdy(p)*(terrainTile-16.)/terrainTile/vec2(5.,4.);
+ if(amount>.008){vec2 uv=tUV(p,id);
+ #if __VERSION__ >= 300
+ vec3 a=pow(max(textureGrad(terrainColor,uv,du,dv).rgb,vec3(.001)),vec3(2.2));vec4 b=textureGrad(terrainRelief,uv,du,dv);
+ #else
+ vec3 a=pow(max(texture2D(terrainColor,uv).rgb,vec3(.001)),vec3(2.2));vec4 b=texture2D(terrainRelief,uv);
+ #endif
+ c=mix(c,a,amount);h=mix(h,b,amount);}
 }
 `).replace('#include <color_fragment>',String.raw`#include <color_fragment>
 vec2 tp=terrainPos.xz,mask=clamp((tp+terrainEdge)/(2.*terrainEdge),vec2(.001),vec2(.999));
-vec4 bio=texture2D(terrainBiome,mask),road=texture2D(terrainRoad,mask),prop=texture2D(terrainProperty,mask);
-float broad=tNoise(tp*.23),patch=tNoise(tp*.92),small=tNoise(tp*4.8);
+vec4 bio=texture2D(terrainBiome,mask),road=texture2D(terrainRoad,mask),prop=texture2D(terrainProperty,mask),local=texture2D(terrainLocal,mask);
+float broad=tNoise(tp*.23),groundPatch=tNoise(tp*.92),small=tNoise(tp*4.8);
 vec2 p=tp*.65+vec2(tNoise(tp*.13),tNoise(tp*.13+25.))* .37;
 vec3 tc=vec3(.18,.24,.085);vec4 th=vec4(.5,.5,.9,.5);
 tLayer(tc,th,p,0.,1.);
-tLayer(tc,th,p*.71+13.2,8.,smoothstep(.42,.77,patch)*.65);
+tLayer(tc,th,p*.71+13.2,8.,smoothstep(.42,.77,groundPatch)*.65);
 tLayer(tc,th,p*.84,6.,bio.a*.92);
-tLayer(tc,th,p*.8,15.,bio.a*smoothstep(.35,.68,patch)*.70);
+tLayer(tc,th,p*.8,15.,bio.a*smoothstep(.35,.68,groundPatch)*.70);
 tLayer(tc,th,p*.95,3.,bio.r*.94);
 tLayer(tc,th,p*.79,9.,bio.r*smoothstep(.46,.79,broad)*.8);
-tLayer(tc,th,p*.63,18.,bio.r*smoothstep(.52,.85,patch)*terrainSeason*.65);
+tLayer(tc,th,p*.63,18.,bio.r*smoothstep(.52,.85,groundPatch)*terrainSeason*.65);
 tLayer(tc,th,p*.72,4.,bio.g*.91);
-tLayer(tc,th,p*.93,14.,bio.g*smoothstep(.4,.77,patch)*.88);
+tLayer(tc,th,p*.93,14.,bio.g*smoothstep(.4,.77,groundPatch)*.88);
 tLayer(tc,th,p*.77,13.,bio.g*smoothstep(.65,.9,broad)*.68);
 tLayer(tc,th,p*.82,5.,bio.b*.95);
-tLayer(tc,th,p*.76,12.,bio.b*smoothstep(.35,.68,patch)*.73);
+tLayer(tc,th,p*.76,12.,bio.b*smoothstep(.35,.68,groundPatch)*.73);
 tLayer(tc,th,p*.74,7.,road.a*.65);
-tLayer(tc,th,p*.83,8.,road.a*smoothstep(.45,.75,patch)*.65);
+tLayer(tc,th,p*.83,8.,road.a*smoothstep(.45,.75,groundPatch)*.65);
+tLayer(tc,th,p*.68,18.,local.r*.68);
+tLayer(tc,th,p*.95,9.,local.g*smoothstep(.15,.55,groundPatch)*.90);
+tLayer(tc,th,p*1.10,0.,local.b*.78);
+tLayer(tc,th,p*.81,19.,local.a*smoothstep(.55,.82,broad)*.68);
 tLayer(tc,th,p*.78,12.,road.b*.97);
-tLayer(tc,th,p*1.1,10.,road.b*smoothstep(.44,.8,patch)*.88);
+tLayer(tc,th,p*1.1,10.,road.b*smoothstep(.44,.8,groundPatch)*.88);
 tLayer(tc,th,p*1.02,16.,prop.r*.90);
 tLayer(tc,th,p*1.05,17.,prop.g*.85);
 tLayer(tc,th,p*.86,11.,prop.b*.88);
 tLayer(tc,th,p*.96,19.,prop.a*.82);
-float roadAmount=clamp(road.r+(patch-.5)*.24*4.*road.r*(1.-road.r),0.,1.);
-float wheel=pow(.5+.5*cos(tp.x*7.7+sin(tp.y*.47)*.34),8.);
+float roadAmount=clamp(road.r+(groundPatch-.5)*.24*4.*road.r*(1.-road.r),0.,1.);
+float wheel=pow(.5+.5*cos(tp.y*4.9+sin(tp.x*.47)*.34),6.);
 float farmTrack=bio.a*wheel;
-tLayer(tc,th,p*1.04,1.,roadAmount*(1.-road.g)*(.86+.14*farmTrack));
-tLayer(tc,th,p*.86,10.,roadAmount*(1.-road.g)*smoothstep(.55,.82,patch)*.63);
+tLayer(tc,th,p*1.04,1.,roadAmount*(1.-road.g)*mix(.95,.50+.50*farmTrack,bio.a));
+tLayer(tc,th,p*.86,10.,roadAmount*(1.-road.g)*smoothstep(.55,.82,groundPatch)*.63);
 tLayer(tc,th,p*.69,2.,roadAmount*road.g);
 float distanceFade=1.-smoothstep(15.,60.,length(vViewPosition));
 float slope=1.-abs(normalize(cross(dFdx(terrainPos),dFdy(terrainPos))).y);
 tLayer(tc,th,p*.91,4.,smoothstep(.16,.55,slope)*(1.-roadAmount)*.82);
 float micro=1.+(small-.5)*.14*distanceFade;
 float puddle=terrainWet*smoothstep(.69,.88,tNoise(tp*.66))*smoothstep(.36,.8,roadAmount+road.b*.6)*(1.-smoothstep(.12,.34,slope));
-float frost=terrainFrost*smoothstep(.43,.75,patch)*(1.-roadAmount*.8);
+float frost=terrainFrost*smoothstep(.43,.75,groundPatch)*(1.-roadAmount*.8);
 vec3 tint=mix(vec3(.82,.85,.77),vec3(.94,.80,.62),terrainSeason*.20);
-tc*=tint*(.82+.31*broad)*micro;
+tc*=tint*(.82+.31*broad)*micro;tc*=mix(vec3(1.),vec3(.86,.95,1.08),local.r*.65);tc*=mix(vec3(1.),vec3(1.13,.91,.67),local.g*.50);
 tc=mix(tc,tc*vec3(.58,.65,.67),terrainWet*.42+puddle*.35);
 tc=mix(tc,vec3(.57,.64,.65),frost*.65);
 float ao=clamp(length(vColor.rgb)/.48,.57,1.08);
@@ -123,7 +136,7 @@ vec3 tNormal=mat3(viewMatrix)*vec3((th.r-.5)*2.,0.,(th.g-.5)*2.);
 normal=normalize(normal+tNormal*.42*distanceFade*terrainQuality*(1.-puddle*.85));
 `);
  };
- mat.customProgramCacheKey=()=> 'eld-terrain-v53-atlas';
+ mat.customProgramCacheKey=()=> 'eld-terrain-v53-atlas-r2';
  // Only local, validated filenames from the build-time manifest are accepted.
  const valid=f=>typeof f==='string'&&/^[a-z0-9_]+\.(jpg|png)$/.test(f);
  async function pixels(f){if(!valid(f))throw Error('invalid map filename');let im=await new Promise((ok,no)=>{let a=new Image();a.onload=()=>ok(a);a.onerror=no;a.src='./assets/terrain/'+f});let c=document.createElement('canvas');c.width=c.height=K;let ctx=c.getContext('2d',{willReadFrequently:true});ctx.drawImage(im,0,0,K,K);return ctx.getImageData(0,0,K,K).data}
@@ -166,6 +179,6 @@ normal=normalize(normal+tNormal*.42*distanceFade*terrainQuality*(1.-puddle*.85))
   let j=0;for(let i=dust.length-1;i>=0;i--){let p=dust[i];p.life-=dt;if(p.life<=0){dust.splice(i,1);continue}p.x+=p.vx*dt;p.z+=p.vz*dt;p.y+=p.vy*dt;p.vy-=1.1*dt;dustPos.set([p.x,p.y,p.z],j*3);let c=p.wet?[.50,.65,.71]:[.56,.43,.28];dustCol.set(c,j*3);j++}
   cloud.visible=!v.inside&&!v.reduce&&j>0;dustGeo.setDrawRange(0,j);dustGeo.attributes.position.needsUpdate=true;dustGeo.attributes.color.needsUpdate=true;
  }
- return {material:mat,load,tick,step,status:()=>({slots,photographicSlots:loaded.length,loaded:[...loaded],fallbackSlots:slots-loaded.length,errors:[...errors],maskResolution:M,moisture,footprints:marks.filter(a=>a.end>now).length})}
+ return {material:mat,load,tick,step,status:()=>({slots,photographicSlots:loaded.length,loaded:[...loaded],fallbackSlots:slots-loaded.length,errors:[...errors],maskResolution:M,atlasTilePixels:K,moisture,footprints:marks.filter(a=>a.end>now).length})}
 };
 })();
