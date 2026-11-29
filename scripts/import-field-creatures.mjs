@@ -1,3 +1,4 @@
+import {rigFieldBoar} from './rig-field-boar.mjs';
 import {rigMarketMimic} from './rig-market-mimic.mjs';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
@@ -6,6 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 const sources = [
+  ['wild-boar', 'https://media.shuriken.studio/library/low-poly-wild-boar/9d99cae45929/low-poly-wild-boar.glb', '9d99cae4592978fcac0d345f440cb8845f082fa90f0143237c0f15d4a60cdf9b', 'Shuriken Studio free model license'],
   ['bog-monster', 'https://vinish-models.pages.dev/monsters/bog-monster.glb', 'b6cee1e1fce1e37e3b58fabddd427de09a79cc93739452068bc1bdb87bcea644', 'CC BY 4.0'],
   ['stone-golem', 'https://vinish-models.pages.dev/monsters/stone-golem.glb', '72a1baebed199b3399cae83268f904f51f22b2f47107202599b160c36f286097', 'CC BY 4.0'],
   ['gargoyle', 'https://vinish-models.pages.dev/monsters/gargoyle.glb', '36013f7375cbae1fc77163e2e31bc768c22d0e48187d9d501f58c734d1c3e876', 'CC BY 4.0'],
@@ -40,6 +42,7 @@ async function sourceBytes(url, digest) {
 
 async function prepare([id, source, digest, license]) {
   let bytes = await sourceBytes(source, digest);
+  if (id === 'wild-boar') bytes = await rigFieldBoar(bytes);
   if (id === 'mimic') bytes = await rigMarketMimic(bytes);
   if (license === 'CC BY 4.0' || id === 'mimic' || id === 'merchant') {
     const input = join(scratch, id + '.glb'), output = join(scratch, id + '-field.glb');
