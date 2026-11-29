@@ -938,6 +938,50 @@ for(let [name,lx,lz] of [['The Village Common',-2.6,-4.8],['Willow Meadow',-4.0,
 // A single private cottage instance shared as a world entrance, with per-character interiors.
 let homeRoom=null;function buildPlayerHome(){let p=null;for(let [ww,dd] of [[5.4,4.8],[5.0,4.5],[4.8,4.3]]){for(let r of [0,3,6,9,12,16,20,25,30,36]){for(let i=0;i<32;i++){let a=i*Math.PI/16,x=-11*worldScale+r*Math.cos(a),z=5*worldScale+r*Math.sin(a);if(!freeFootprint(x,z,ww,dd,'alderwick')||publicGreens.some(g=>Math.hypot(g.x-x,g.z-z)<5.4)||!townOpen(x,z+dd/2+.95,.42)||themedHubs.some(h=>Math.hypot(h.x-x,h.z-(z+dd/2+.95))<2.8))continue;p={x,z,w:ww,d:dd};break}if(p)break}if(p)break}if(p){cottage(p.x,p.z,p.w,p.d,1);homeRoom=rooms.at(-1);Object.assign(homeRoom,{id:'player-home',name:'Your cottage',type:'player-home',gate:'alderwick'});let y=terrain(p.x,p.z);cub(p.x,y+1.9,p.z+p.d/2+.22,1.10,.32,.07,'#866344');gem(p.x,y+2.06,p.z+p.d/2+.27,.14,.10,.04,'#d2bb7d',8);homeRoom.end=verts.length}else{let r=rooms.find(r=>r.type==='home'&&r.gate==='alderwick'&&r.w>=4.2&&r.d>=3.8);if(r){homeRoom=r;Object.assign(r,{id:'player-home',name:'Your cottage',type:'player-home'})}}}
 buildPlayerHome();
+
+function dressLivingProperties(){
+ const old=seed;
+ try{
+ for(const r of rooms){
+  if(r.gate!=='alderwick'||r.type==='player-home')continue;
+  const {x,z,w,d,type}=r,id=buildingIdentity(x,z,type),side=id%2?1:-1;
+  let px=x+side*(w/2+.65),pz=z-d*.28;
+  if(!townOpen(px,pz,.40)||path(px,pz)||themedHubs.some(h=>Math.hypot(h.x-px,h.z-pz)<1.4))continue;
+  const y=terrain(px,pz);
+  // A compact courtyard feature, with collision registered before the spatial index is built.
+  if(['herbal','glasshouse','infirmary','home','aviary'].includes(type)){
+   archCub(ARCH.stone,px,y,pz,.58,.13,.61,'#979481');archCub(ARCH.soil,px,y+.13,pz,.48,.03,.50,'#75664c');
+   for(let j=0;j<5;j++){let a=j*2.39;wildBloom(px+.16*Math.cos(a),pz+.17*Math.sin(a),['#d0b266','#d2a7b3','#e5ddc1'][j%3],a)}
+   boxCollider(px,pz,.58,.61);
+  }else if(['forge','workshop','brick','salvage','kitchen','laboratory'].includes(type)){
+   for(let j=0;j<3;j++)for(let k=0;k<2;k++)archBeam(ARCH.timber,[px-.23,y+.09+j*.12,pz+(k-.5)*.16],[px+.23,y+.09+j*.12,pz+(k-.5)*.16],.11,.12,'#8e7456');
+   boxCollider(px,pz,.49,.40);
+  }else{
+   arch(ARCH.timber,()=>roundMesh(px,y+.23,pz,.23,.26,.23,'#93734e',10,5));
+   for(let a of [.08,.32])arch(ARCH.iron,()=>townRing(px,y+a,pz,.215,.239,.045,'#77776c'));
+   boxCollider(px,pz,.48,.48);
+  }
+  // Flat, irregular flagstones beside the courtyard, never across the entrance.
+  for(let j=0;j<3;j++){let xx=px,zz=pz+.47+j*.27;if(!townOpen(xx,zz,.13)||path(xx,zz))continue;let yy=terrain(xx,zz);archCub(ARCH.naturalStone,xx,yy+.005,zz,.28,.035,.23,['#a7a08a','#949381','#b3a68e'][j],.13*Math.sin(id+j))}
+ }
+ }finally{seed=old}
+}
+dressLivingProperties();
+function attachArchitectureCuriosities(){
+ const definitions=[['mason-mark',['home','library','museum']],['carved-fox',['inn']],['herb-emblem',['herbal','glasshouse','infirmary']]];
+ for(const [id,types] of definitions){
+  const a=ALDERWICK_DISCOVERIES.find(d=>d.id===id),r=rooms.find(r=>r.gate==='alderwick'&&types.includes(r.type)&&r.w>1.8);
+  if(!a||!r)continue;
+  const x=r.x-r.w*.33,z=r.z+r.door*(r.d/2+.13),y=terrain(r.x,r.z)+1.55,zz=z+r.door*.035;
+  a.x=x;a.z=z+r.door*.24;a.placed=true;
+  archCub(ARCH.stone,x,y,z,.27,.25,.075,'#ada28b');
+  if(id==='mason-mark'){archBeam(ARCH.iron,[x-.09,y+.04,zz],[x+.09,y+.21,zz],.025,.025,'#665b48');archBeam(ARCH.iron,[x-.09,y+.21,zz],[x+.09,y+.04,zz],.025,.025,'#665b48')}
+  else if(id==='carved-fox'){archTri(ARCH.timber,[x-.10,y+.23,zz],[x-.03,y+.05,zz],[x+.10,y+.23,zz],'#90694e');archCub(ARCH.iron,x-.038,y+.15,zz,.025,.025,.015,'#443f39');archCub(ARCH.iron,x+.038,y+.15,zz,.025,.025,.015,'#443f39')}
+  else {archBeam(ARCH.leaf,[x,y+.03,zz],[x,y+.22,zz],.025,.025,'#688454');for(let j=0;j<3;j++)archBeam(ARCH.leaf,[x,y+.07+j*.045,zz],[x+(j%2?-.08:.08),y+.12+j*.045,zz],.025,.025,'#688454')}
+ }
+}
+attachArchitectureCuriosities();
+
 // Light real destinations and street verges, without blocking doors or walking routes.
 const lightDestinations=[...themedHubs.filter(s=>!s.townNew||s.townPlaced).map(s=>({x:s.x,z:s.z,gate:s.gate})),...MERCHANTS.map(m=>({x:m.x,z:m.z,gate:m.id})),{x:-1.6*worldScale,z:2.1*worldScale,gate:'alderwick'},...rooms.map(r=>({x:r.x,z:r.z+r.door*(r.d/2+.75),gate:r.gate})),...publicGreens.map(g=>({...g,gate:'alderwick'})),...ALDERWICK_DISCOVERIES.filter(a=>a.placed).map(a=>({x:a.x,z:a.z,gate:gateFor(a.x,a.z)}))];
 function lampNear(x,z,range=3.0){return lanterns.some(p=>Math.hypot(p.x-x,p.z-z)<range)}
@@ -1100,7 +1144,32 @@ function visibleRemote(){if(interior?.type==='player-home')return [];return remo
 function remoteEquip(p){let eq={};for(let [k,n] of Object.entries(p.equip||{}))if(item(n)?.s===k)eq[k]=n;return eq}
 function updateLiveLabels(){let seen=new Set();for(let p of visibleRemote()){let xy=projectPoint(p.px,h(p.px,p.pz)+2.25,p.pz);if(!xy)continue;seen.add(p.id);let b=liveLabels.get(p.id);if(!b){b=document.createElement('span');b.className='remote-name';b.textContent=p.name;world.append(b);liveLabels.set(p.id,b)}pinAt(b,xy)}for(let [id,b] of liveLabels)if(!seen.has(id)){b.remove();liveLabels.delete(id)}}
 
-function buildAvatar(includePeople=true){dest=dynamic=[];if(includePeople){appendHuman(pos,heading,phase,walking,run,S);proceduralFootContact()}if(includePeople){for(let n of NPCS){if(Math.hypot(pos.x-n.x,pos.z-n.z)>15||!npcVisible(n))continue;let p=npcPosition(n);appendHuman(p,npcHeading(n,p),0,false,false,{equip:n.equip,audioPrefs:S.audioPrefs},n)}for(let p of visibleRemote())appendHuman({x:p.px,z:p.pz},p.ph,p.phase,p.walk,p.run,{equip:remoteEquip(p)})}renderGates();celebrationMesh();if(includePeople||!window.irlAtmosphereFactory)ambientWorld();dest=verts;
+
+function livingArchitectureProgress(){
+ if(interior)return;
+ const t=audioPrefs().reduce?0:sceneTick/1000;
+ for(const r of rooms){
+  if(Math.hypot(pos.x-r.x,pos.z-r.z)>12||!regionUnlocked(r.gate))continue;
+  const group=HUB_GROUPS.get(r.id);if(!group?.length)continue;
+  const quests=group.map(siteQuest).filter(Boolean);if(!quests.length)continue;
+  const count=quests.filter(q=>complete(q)).length;if(!count)continue;
+  const f=r.z+r.door*(r.d/2+.25),x=r.x+r.w*.34,y=terrain(r.x,r.z)+1.75;
+  // A permanent heraldic badge per completed assignment, capped at three, with a
+  // larger guild pennant only after the entire questline is complete. No XP awarded.
+  for(let i=0;i<Math.min(3,count);i++){
+   const xx=x-(i-1)*.14;archCub(ARCH.timber,xx,y,f,.12,.17,.045,'#694f36');
+   arch(ARCH.iron,()=>gem(xx,y+.085,f+r.door*.04,.045,.055,.025,'#d7b76c',6));
+  }
+  if(count===quests.length){
+   const wind=.04*Math.sin(t*2.5+x)*Math.min(2,Math.max(.4,(climate.wind||5)/8));
+   archBeam(ARCH.timber,[x,y+.35,f],[x+.28,y+.35,f],.04,.04,'#775638');
+   archQuad(ARCH.inlay,[x,y+.33,f],[x+.28,y+.33,f],[x+.28,y-.05,f+wind],[x+.14,y-.16,f+wind*.8],r.accent||'#a58b5e',1,false);
+   archTri(ARCH.inlay,[x,y+.33,f],[x+.14,y-.16,f+wind*.8],[x,y-.05,f+wind*.35],r.accent||'#a58b5e',1,false);
+  }
+ }
+}
+
+function buildAvatar(includePeople=true){dest=dynamic=[];if(includePeople){appendHuman(pos,heading,phase,walking,run,S);proceduralFootContact()}if(includePeople){for(let n of NPCS){if(Math.hypot(pos.x-n.x,pos.z-n.z)>15||!npcVisible(n))continue;let p=npcPosition(n);appendHuman(p,npcHeading(n,p),0,false,false,{equip:n.equip,audioPrefs:S.audioPrefs},n)}for(let p of visibleRemote())appendHuman({x:p.px,z:p.pz},p.ph,p.phase,p.walk,p.run,{equip:remoteEquip(p)})}renderGates();celebrationMesh();livingArchitectureProgress();if(includePeople||!window.irlAtmosphereFactory)ambientWorld();dest=verts;
 }
 const mapCanvas=world.querySelector('.minimap canvas');let mapCtx=mapCanvas?.getContext('2d');const mapBase=document.createElement('canvas');mapBase.width=512;mapBase.height=512;const mc=mapBase.getContext('2d');mc.fillStyle='#547633';mc.fillRect(0,0,512,512);const regionTileCounts=new Map();const mpos=(x,z)=>[(x+WORLD_EDGE)/(2*WORLD_EDGE)*512,(z+WORLD_EDGE)/(2*WORLD_EDGE)*512],scale=512/(2*WORLD_EDGE);for(let z=-WORLD_EDGE;z<WORLD_EDGE;z++)for(let x=-WORLD_EDGE;x<WORLD_EDGE;x++){let p=mpos(x,z),g=gateFor(x+.5,z+.5);regionTileCounts.set(g,(regionTileCounts.get(g)||0)+1);mc.fillStyle=Math.abs(x+.5-riverCenter(z+.5))<riverWidth?'#537d88':path(x+.5,z+.5)?'#b4a17a':(biomeGround[g]||grasses)[0];mc.fillRect(p[0],p[1],scale+.15,scale+.15)}mc.fillStyle='#a08154';let bp=mpos(bx-4*worldScale,bridgeZ-1.25*worldScale);mc.fillRect(bp[0],bp[1],8*scale*worldScale,2.5*scale*worldScale);for(let o of mapObjects){let [x,z]=mpos(o.x,o.z);mc.fillStyle=o.c;if(o.r){mc.beginPath();mc.arc(x,z,Math.max(1.5,o.r*scale),0,Math.PI*2);mc.fill()}else mc.fillRect(x-o.w*scale/2,z-o.d*scale/2,o.w*scale,o.d*scale)}
 
@@ -1429,7 +1498,7 @@ try{
  // Defer image decoding/upload until after the first scene has been constructed.
  setTimeout(()=>loadArchitecturePhotos(),400);
  world.append(layer);badge=document.createElement('button');badge.type='button';badge.className='hd-indicator';badge.title='Cycle Ultra, High, Balanced and Classic graphics';world.append(badge);
- function setGraphicsProfile(mode,remember=true){if(graphicsProfile!==mode){adaptiveScale=1;frameAvg=16.7;frameSamples=0;lastScaleChange=performance.now()}graphicsProfile=mode;let classic=mode==='classic',high=mode==='high'||mode==='ultra';layer.style.display=classic?'none':'block';badge.textContent=classic?'v51 · Classic · Click for HD':mode==='ultra'?'HD Ultra · Cinematic':high?'HD High · Cinematic':'HD Balanced · Atmospheric';badge.classList.toggle('off',classic);window.irlRefreshGraphicsBadge?.();let sz=high?Math.min(2048,renderer.capabilities.maxTextureSize):1024;if(light.shadow.mapSize.x!==sz){light.shadow.map?.dispose();light.shadow.map=null;light.shadow.mapSize.set(sz,sz);renderer.shadowMap.needsUpdate=true}if(remember)try{localStorage.setItem('eldervale-graphics-v32',mode)}catch(e){}force=true}
+ function setGraphicsProfile(mode,remember=true){if(graphicsProfile!==mode){adaptiveScale=1;frameAvg=16.7;frameSamples=0;lastScaleChange=performance.now()}graphicsProfile=mode;let classic=mode==='classic',high=mode==='high'||mode==='ultra';layer.style.display=classic?'none':'block';badge.textContent=classic?'v52 · Classic · Click for HD':mode==='ultra'?'HD Ultra · Cinematic':high?'HD High · Cinematic':'HD Balanced · Atmospheric';badge.classList.toggle('off',classic);window.irlRefreshGraphicsBadge?.();let sz=high?Math.min(2048,renderer.capabilities.maxTextureSize):1024;if(light.shadow.mapSize.x!==sz){light.shadow.map?.dispose();light.shadow.map=null;light.shadow.mapSize.set(sz,sz);renderer.shadowMap.needsUpdate=true}if(remember)try{localStorage.setItem('eldervale-graphics-v32',mode)}catch(e){}force=true}
  badge.onclick=()=>{if(failed)return;setGraphicsProfile(graphicsProfile==='ultra'?'high':graphicsProfile==='high'?'balanced':graphicsProfile==='balanced'?'classic':'ultra')};window.irlClassicMode=()=>graphicsProfile==='classic';setGraphicsProfile(graphicsProfile,false);
  layer.addEventListener('webglcontextlost',e=>{e.preventDefault();failed=true;layer.remove();if(badge){badge.textContent='v38 · Classic renderer';badge.classList.add('off')}force=true});
 }catch(e){console.warn('HD initialization failed, using classic renderer',e);layer?.remove();renderer?.dispose();return {draw:()=>false}}

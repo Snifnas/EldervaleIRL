@@ -173,6 +173,10 @@ for(let [hub,line,prior,location,entries] of ALDERWICK_EXPANSION){
 const OUTSKIRTS_LINKS={"The Alderwick Dossier":["The Unreliable Narrator","The Tournament of One"],"The Great Migration":["A Map of Small Wonders"],"A Message Across the Void":["The Lost Transmission"],"The Feast of Three Guilds":["The Sauce of Uncertain Origin","The Midnight Concert"],"The Trial of the Missing Ring":["The Witness Who Lied"],"The Flightless Flying Machine":["The Paper Machine"]};
 for(let [n,requires] of Object.entries(OUTSKIRTS_LINKS)){let q=QUESTS.find(a=>a[0]===n);if(q)q[4]=[...new Set([...q[4],...requires])];}
 const ALDERWICK_DISCOVERIES=[
+{id:'mason-mark',name:'The Mason’s Signature',kind:'architecture',x:0,z:0,chapter:4,text:'Two crossing chisel marks sit in a handmade stone tile. The mason left a signature where most people never bother to look.'},
+{id:'carved-fox',name:'The Innkeeper’s Fox',kind:'architecture',x:0,z:0,chapter:4,text:'A tiny fox is hidden beside the tavern window. Its expression suggests it knows exactly how much the innkeeper charges for a room.'},
+{id:'herb-emblem',name:'The Three Leaves',kind:'architecture',x:0,z:0,chapter:4,text:'A carved sprig marks the herbalist’s threshold. Each leaf represents something cultivated with patience rather than purchased in a hurry.'},
+
 {id:'fountain',name:'The Wishing Basin',kind:'fountain',x:3,z:-16,text:'A copper coin lies beneath the clear water. The inscription reads: wishes are cheap; the work is yours.'},
 {id:'cat',name:'The Cat Council',kind:'cat',x:-16,z:9,text:'Three stone cats seem to be judging your life choices. The fourth chair is suspiciously empty.'},
 {id:'clock',name:'The Unfinished Clock',kind:'clock',x:-8,z:-17,text:'Its hands point to no particular hour. A brass plate says: time spent making things is never entirely lost.'},
