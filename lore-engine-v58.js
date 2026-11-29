@@ -20,12 +20,12 @@ function makeLore(C){
   quests.push(q);add(id+":record",g,artifact,"Evidence","Recovered object",record,[Q(name)],pre.map(n=>quests.find(q=>q.name===n)?.id+":record").filter(n=>!n.startsWith("undefined")));
   add(id+":letter",g,"Letter from "+speaker+" · "+name,"Testimony",speaker,testimony,[Q(name)],[id+":record"]);
  }
- for(const [id,title,kind,key,g,source,body] of C.existing)add("old:"+id,g,title,kind==="town"&&!id.startsWith("traveller-")?"Inscription":"Testimony",source,body,[[kind,key]],["intro:"+g]);
+ for(const [id,title,kind,key,g,source,body] of C.existing)add("old:"+id,g,title,kind==="town"&&!id.startsWith("traveller-")?"Inscription":"Testimony",source,body,[id.startsWith("traveller-")?["traveller",Number(id.slice(10))]:[kind,key]],["intro:"+g]);
  const questByName=Object.fromEntries(quests.map(q=>[q.name,q])),byId=Object.fromEntries(clues.map(c=>[c.id,c]));
  const resolved=(g,ctx)=>byGate[g].q.every(q=>ctx.done(q[0]))&&ctx.boss(g);
  function chapter(ctx){for(let i=0;i<5;i++)if(!C.regions.filter(r=>r.a===i).every(r=>resolved(r.g,ctx)))return i;return 5;}
- function visibleGate(g,ctx){return ctx.region(g)&&(g!=="crown"||chapter(ctx)>=4);}
- function evidence(ctx){return clues.filter(c=>visibleGate(c.gate,ctx)&&c.req.every(([k,v])=>k==="quest"?ctx.done(v):k==="boss"?ctx.boss(v):k==="town"?ctx.town(v):ctx.region(v)));}
+ function visibleGate(g,ctx,act=null){return ctx.region(g)&&(g!=="crown"||(act??chapter(ctx))>=4);}
+ function evidence(ctx){let act=chapter(ctx);return clues.filter(c=>visibleGate(c.gate,ctx,act)&&c.req.every(([k,v])=>k==="quest"?ctx.done(v):k==="boss"?ctx.boss(v):k==="town"?ctx.town(v):k==="traveller"?(ctx.town("lore-traveller-"+v)||act>v):ctx.region(v)));}
  function unlocked(q,ctx){return visibleGate(q.g,ctx)&&q.pre.every(n=>ctx.done(n))&&(!q.town||ctx.town(q.town))&&(!q.minRep||score(ctx,q.f)>=q.minRep);}
  function score(ctx,f){return quests.filter(q=>q.f===f&&ctx.done(q.name)).length;}
  function bossState(g,ctx){return visibleGate(g,ctx)&&ctx.boss(g);}

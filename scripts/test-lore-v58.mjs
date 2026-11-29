@@ -24,6 +24,7 @@ done.add('The Eighth Sparrow');
 assert(E.unlocked(E.questByName["The Sparrow's Return"],ctx));
 for(const r of C.regions.filter(r=>r.g!=='crown'))for(const q of r.q)done.add(q[0]);
 assert.equal(E.chapter(ctx),4);
+assert(E.evidence(ctx).some(c=>c.id==="old:traveller-0"));
 assert(E.unlocked(E.questByName['The Mirror That Measures'],ctx));
 for(const q of E.quests)done.add(q.name);
 for(const [id,title,k,key] of C.existing){if(k==='quest')done.add(key);else town.add(key)}
