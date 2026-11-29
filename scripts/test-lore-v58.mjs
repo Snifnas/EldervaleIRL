@@ -7,7 +7,7 @@ for(const p of ['lore-catalog-v58.js','lore-engine-v58.js'])vm.runInContext(fs.r
 const E=w.window.irlLoreEngine,C=E.C;
 assert.equal(E.validate().length,0);
 assert.equal(E.quests.length,77);
-assert.equal(E.clues.length,213);
+assert.equal(E.clues.length,214);
 const done=new Set(),boss=new Set(),town=new Set(),regions=new Set(['alderwick']);
 const ctx={done:n=>done.has(n),boss:g=>boss.has(g),town:id=>town.has(id),region:g=>regions.has(g)};
 assert.equal(E.chapter(ctx),0);

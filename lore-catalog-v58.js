@@ -1,4 +1,4 @@
-/* Eldervale v58: original authored campaign. */
+/* Eldervale v58/v59: original authored campaign. */
 window.irlLoreCatalog={
   "acts": [
     [
@@ -1352,6 +1352,15 @@ window.irlLoreCatalog={
       "mossfen",
       "Decoded inscription",
       "The Quiet Petition encodes the right to rest in a margin the official editor overlooked."
+    ],
+    [
+      "merchant-restored",
+      "The Merchant's Restored Name",
+      "town",
+      "merchant-restored",
+      "market",
+      "Recovered trading ledger",
+      "The old trader's account now bears a name rather than a balance. The market's recovered records identify the curse as a consequence of the erased ownership register."
     ]
   ],
   "decisions": [
