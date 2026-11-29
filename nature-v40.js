@@ -57,18 +57,34 @@ function plan(o){
  // Dense short meadow grass, with a separate deterministic seed and patch-scale variation.
  const dense=rng(48013);for(let gx=-o.edge+1;gx<o.edge-1;gx+=.93)for(let gz=-o.edge+1;gz<o.edge-1;gz+=.93){
   let x=gx+dense()*.93,z=gz+dense()*.93,b=biome(o.gateFor(x,z)),patch=.53+.24*Math.sin(x*.67+z*.37)+.19*Math.cos(z*.91-x*.30);
-  if(b==='greywatch'||b==='frostpine')patch*=.63;if(dense()>patch||!isSafe(x,z,.20))continue;let scale=.47+dense()*.38;add('grass',x,z,scale,b,{variant:Math.floor(dense()*3)});
+  if(b==='greywatch'||b==='frostpine')patch*=.63;if(dense()>patch||!isSafe(x,z,.20))continue;let scale=.68+dense()*.48;add('grass',x,z,scale,b,{variant:Math.min(2,Math.max(0,Math.floor(1.15+.71*Math.sin(x*.31)+.52*Math.cos(z*.46)+dense()*.58)))});
  }
  return {points:out,counts,regions};
 }
 window.irlNaturePlan=plan;
 window.irlNatureFactory=function(o){
- const T=o.T,scene=o.scene,random=rng(41021),parts=new Map(),batches=[],owned=[],wind={value:0},gust={value:.5};
+ const T=o.T,scene=o.scene,random=rng(41021),parts=new Map(),batches=[],owned=[],wind={value:0},gust={value:.5},direction={value:new T.Vector2(.8,.6)};
  const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),Y=V(0,1,0),temp=new T.Object3D(),color=new T.Color();
  const mat=(c,opts={})=>{let m=new T.MeshStandardMaterial({color:c,roughness:.88,...opts});owned.push(m);return m};
  const bark=mat('#a18b70'),rock=mat('#9ca398'),wood=mat('#a28a66'),cutwood=mat('#c4aa7e'),pot=mat('#9e704d'),hay=mat('#b0a15e');
  const plant=mat('#ffffff',{side:T.DoubleSide,roughness:.92}),leaf=mat('#ffffff',{side:T.DoubleSide,alphaTest:.42,roughness:.90}),needle=mat('#ffffff',{side:T.DoubleSide,alphaTest:.37,roughness:.90}),petal=mat('#ffffff',{side:T.DoubleSide,roughness:.80});
- function windy(m,amount){m.onBeforeCompile=shader=>{shader.uniforms.eldWind=wind;shader.uniforms.eldGust=gust;shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nuniform float eldWind;uniform float eldGust;').replace('#include <begin_vertex>','#include <begin_vertex>\n#ifdef USE_INSTANCING\nvec2 ep=instanceMatrix[3].xz;float sw=.65*sin(eldWind*1.65+ep.x*.43+ep.y*.29)+.32*sin(eldWind*2.9+ep.y*.7)+.18*sin(eldWind*.71+ep.x*.13-ep.y*.17);float bend=clamp(position.y,0.0,4.0);transformed.x+=sw*bend*bend*'+amount.toFixed(5)+'*eldGust;transformed.z+=cos(eldWind*1.23+ep.y*.6)*bend*bend*'+(amount*.48).toFixed(5)+'*eldGust;\n#endif');};m.customProgramCacheKey=()=> 'eld-nature-wind-'+amount}
+ function windy(m,amount){
+  m.onBeforeCompile=shader=>{
+   Object.assign(shader.uniforms,{eldWind:wind,eldGust:gust,eldDirection:direction});
+   shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nuniform float eldWind,eldGust;uniform vec2 eldDirection;')
+    .replace('#include <begin_vertex>',`#include <begin_vertex>
+    #ifdef USE_INSTANCING
+     vec2 ep=instanceMatrix[3].xz;
+     float along=dot(ep,eldDirection);
+     float sweep=.56+.38*sin(along*.43-eldWind*2.1)+.24*sin(along*.96+ep.y*.17-eldWind*3.4);
+     float height=clamp(position.y,0.,4.);
+     vec2 bend=eldDirection*sweep*height*(.30+height)*${amount.toFixed(5)}*eldGust;
+     transformed.x+=dot(normalize(instanceMatrix[0].xz),bend);
+     transformed.z+=dot(normalize(instanceMatrix[2].xz),bend);
+    #endif`);
+  };
+  m.customProgramCacheKey=()=> 'eld-wind-50-'+amount;
+ }
  const flowerCentre=mat('#c7a542');windy(plant,.66);windy(leaf,.007);windy(needle,.006);windy(petal,.66);windy(flowerCentre,.66);
  // A cutout atlas of individually drawn leaves with veins, colour variation and shadowed overlaps.
  function leafTexture(){let c=document.createElement('canvas');c.width=c.height=256;let ctx=c.getContext('2d'),r=rng(1407);
@@ -106,7 +122,7 @@ window.irlNatureFactory=function(o){
   }
   let grass=[],fern=[],reed=[],flowers=[],centres=[],stems=[],pebbles=[],mush=[],mushCap=[];
   // Narrow, curved tapered blades with several segments, not triangular spikes.
-  for(let j=0;j<12;j++){let a=j*2.399+variant,r=.025+random()*.18,x=Math.cos(a)*r,z=Math.sin(a)*r,h=(.15+random()*.19)*(variant===2?1.38:variant===1?.83:1),length=.07+random()*.12,w=.008+random()*.012,ps=[],uv=[];
+  for(let j=0;j<12;j++){let a=j*2.399+variant,r=.025+random()*.18,x=Math.cos(a)*r,z=Math.sin(a)*r,h=(.15+random()*.19)*(variant===2?2.65:variant===1?1.50:.80),length=.07+random()*.12,w=.008+random()*.012,ps=[],uv=[];
    const row=t=>{let bend=length*t*t,xx=x+Math.cos(a)*bend,zz=z+Math.sin(a)*bend,yy=h*(t-.15*t*t),ww=w*(1-t)*(.7+.3*Math.sin(t*Math.PI));return [[xx-Math.sin(a)*ww,yy,zz+Math.cos(a)*ww],[xx+Math.sin(a)*ww,yy,zz-Math.cos(a)*ww]]};
    for(let k=0;k<4;k++){let A=row(k/4),B=row((k+1)/4);for(let p of [A[0],A[1],B[1],A[0],B[1],B[0]])ps.push(...p);uv.push(0,k/4,1,k/4,1,(k+1)/4,0,k/4,1,(k+1)/4,0,(k+1)/4)}
    let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(ps,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.computeVertexNormals();grass.push(g)
@@ -173,7 +189,7 @@ window.irlNatureFactory=function(o){
   }catch(e){console.warn('Scanned nature asset fallback',info.asset,e)}}
  }catch(e){console.warn('Scanned nature asset fallback',e)}}
  let lastX=Infinity,lastZ=Infinity,lastMode='',lastInside=null,lastUpdate=-1000,visible=0,instances=0;
- function update(x,z,inside,mode,time,reduce,weather){wind.value=reduce?0:time;gust.value=.62+clamp(Number(weather)||0,0,1)*.52;bark.roughness=.91-clamp(Number(weather)||0,0,1)*.16;rock.roughness=.94-clamp(Number(weather)||0,0,1)*.20;if(lastInside===inside&&lastMode===mode&&Math.hypot(x-lastX,z-lastZ)<1.6)return;
+ function update(x,z,inside,mode,time,reduce,weather,speed=9,bearing=235){wind.value=reduce?0:time;gust.value=reduce?0:.24+clamp(speed/22,0,1.6);direction.value.set(-Math.sin(bearing*Math.PI/180),Math.cos(bearing*Math.PI/180));bark.roughness=.91-clamp(Number(weather)||0,0,1)*.16;rock.roughness=.94-clamp(Number(weather)||0,0,1)*.20;if(lastInside===inside&&lastMode===mode&&Math.hypot(x-lastX,z-lastZ)<1.6)return;
   lastX=x;lastZ=z;lastMode=mode;lastInside=inside;visible=0;instances=0;let high=mode==='high';for(let pool of pools.values())pool.count=0;let hero=new Set();for(let [kind,m] of scanMeshes){let chosen=high&&!inside?all.filter(p=>p.kind===kind&&Math.hypot(p.x-x,p.z-z)<9).sort((a,b)=>Math.hypot(a.x-x,a.z-z)-Math.hypot(b.x-x,b.z-z)).slice(0,1):[];m.count=chosen.length;m.visible=!!chosen.length;for(let i=0;i<chosen.length;i++){let p=chosen[i];m.setMatrixAt(i,p.matrix);hero.add(p)}if(chosen.length){m.instanceMatrix.needsUpdate=true;visible++;instances+=chosen.length}}
   if(!inside)for(let b of batches){let dx=Math.max(0,Math.abs(x-(b.cx+.5)*size)-size*.5),dz=Math.max(0,Math.abs(z-(b.cz+.5)*size)-size*.5),distance=Math.hypot(dx,dz);if(distance>(b.big?high?57:43:high?24:16))continue;
    for(let p of b.points){if(hero.has(p))continue;let d=Math.hypot(p.x-x,p.z-z),limit=b.big?(high?55:42):p.kind==='grass'?(high?17:11):(high?25:17);if(d>limit)continue;let level=b.big&&d>(high?23:15)?'far':'near',pool=getPool(b,level),i=pool.count++;instances++;for(let {m,def} of pool.meshes){m.setMatrixAt(i,p.matrix);m.setColorAt(i,tintFor(p,def))}}

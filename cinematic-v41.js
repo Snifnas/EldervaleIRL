@@ -3,14 +3,26 @@
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 window.irlCinematicFactory=function(o){
  const T=o.T,R=o.renderer,scene=o.scene,cam=o.cam;let target=null,post=null,disabled=false,reason='',width=0,height=0,frames=0;
- const U={image:{value:null},depth:{value:null},px:{value:new T.Vector2()},near:{value:cam.near},far:{value:cam.far},day:{value:1},gold:{value:0},cloud:{value:0},sun:{value:new T.Vector2(-2,-2)},sunStrength:{value:0},ultra:{value:0}};
+ const U={projection:{value:cam.projectionMatrix},inverseProjection:{value:cam.projectionMatrixInverse},lightView:{value:new T.Vector3()},image:{value:null},depth:{value:null},px:{value:new T.Vector2()},near:{value:cam.near},far:{value:cam.far},day:{value:1},gold:{value:0},cloud:{value:0},sun:{value:new T.Vector2(-2,-2)},sunStrength:{value:0},ultra:{value:0}};
  const vs='varying vec2 vUV;void main(){vUV=uv;gl_Position=vec4(position.xy,0.,1.);}';
- const fs=`varying vec2 vUV;uniform sampler2D image;uniform sampler2D depth;uniform vec2 px;uniform float near;uniform float far;uniform float day;uniform float gold;uniform float cloud;uniform vec2 sun;uniform float sunStrength;uniform float ultra;
+ const fs=`varying vec2 vUV;uniform sampler2D image;uniform sampler2D depth;uniform vec2 px;uniform float near;uniform float far;uniform float day;uniform float gold;uniform float cloud;uniform vec2 sun;uniform float sunStrength;uniform float ultra;uniform mat4 projection,inverseProjection;uniform vec3 lightView;
  float linearDepth(vec2 p){float z=texture2D(depth,clamp(p,vec2(0.),vec2(1.))).r;return near*far/max(.0001,far-z*(far-near));}
  float occlusion(vec2 p,float d,vec2 off){float z=linearDepth(p+off);float delta=d-z;return smoothstep(.035,.22,delta)*(1.-smoothstep(.38,1.30,delta));}
  vec3 highlight(vec3 c){float l=max(c.r,max(c.g,c.b));return c*smoothstep(.78,2.2,l);}
  void main(){vec2 p=vUV;vec3 c=texture2D(image,p).rgb;float d=linearDepth(p);float ao=0.;vec2 a=px*clamp(22./max(d,1.),2.,8.);
  if(d<far*.96){ao+=occlusion(p,d,vec2(a.x,0.));ao+=occlusion(p,d,vec2(-a.x,0.));ao+=occlusion(p,d,vec2(0.,a.y));ao+=occlusion(p,d,vec2(0.,-a.y));if(ultra>.5){ao+=occlusion(p,d,a*vec2(.72,.72));ao+=occlusion(p,d,a*vec2(-.72,.72));ao+=occlusion(p,d,a*vec2(.72,-.72));ao+=occlusion(p,d,-a);ao*=.5;}c*=1.-min(.22,ao*.055);}
+ // Trace a short view-space ray toward the sun against the existing depth buffer.
+ if(ultra>.5&&d<30.&&day>.05){
+  vec4 view=inverseProjection*vec4(p*2.-1.,texture2D(depth,p).r*2.-1.,1.);
+  vec3 origin=view.xyz/view.w;float hit=0.;
+  for(int i=1;i<=10;i++){
+   float travel=.08+float(i*i)*.011;vec3 q=origin+lightView*travel;
+   vec4 clip=projection*vec4(q,1.);if(clip.w<=0.)break;
+   vec2 uv=clip.xy/clip.w*.5+.5;if(any(lessThan(uv,vec2(0.)))||any(greaterThan(uv,vec2(1.))))break;
+   float gap=-q.z-linearDepth(uv);if(gap>.036&&gap<.16){hit=1.-travel*.48;break;}
+  }
+  c*=1.-hit*.20*day*(1.-cloud*.65)*(1.-smoothstep(18.,30.,d));
+ }
  vec3 aaN=texture2D(image,p+vec2(0.,px.y)).rgb,aaS=texture2D(image,p-vec2(0.,px.y)).rgb,aaE=texture2D(image,p+vec2(px.x,0.)).rgb,aaW=texture2D(image,p-vec2(px.x,0.)).rgb;vec3 lum=vec3(.2126,.7152,.0722);float centerLum=dot(c,lum),low=min(centerLum,min(min(dot(aaN,lum),dot(aaS,lum)),min(dot(aaE,lum),dot(aaW,lum)))),hi=max(centerLum,max(max(dot(aaN,lum),dot(aaS,lum)),max(dot(aaE,lum),dot(aaW,lum))));float contrast=smoothstep(.08,.30,hi-low);c=mix(c,(aaN+aaS+aaE+aaW)*.25,contrast*.12);vec3 b=vec3(0.);vec2 r=px*5.;b+=highlight(texture2D(image,p+vec2(r.x,0.)).rgb);b+=highlight(texture2D(image,p-vec2(r.x,0.)).rgb);b+=highlight(texture2D(image,p+vec2(0.,r.y)).rgb);b+=highlight(texture2D(image,p-vec2(0.,r.y)).rgb);c+=b*.035;
  if(ultra>.5&&sunStrength>.001){vec2 stepUV=(sun-p)*.14;float rays=0.;for(int i=1;i<=5;i++){vec2 q=p+stepUV*float(i);float sky=step(far*.96,linearDepth(q));rays+=sky*(1.-float(i)*.12);}float glow=exp(-length((p-sun)*vec2(1.2,1.))*3.8);c+=vec3(.27,.19,.09)*rays*.20*glow*sunStrength;}
  float l=dot(c,vec3(.2126,.7152,.0722));c=mix(vec3(l),c,1.045);c*=mix(vec3(.94,1.01,1.10),vec3(1.06,1.01,.95),day);c=mix(c,c*vec3(1.10,1.015,.92),gold*.38);float v=dot(p-.5,p-.5);c*=1.-smoothstep(.12,.52,v)*.065;gl_FragColor=vec4(max(c,vec3(0.)),1.);
@@ -22,7 +34,7 @@ window.irlCinematicFactory=function(o){
   if(!post){let s=new T.Scene(),c=new T.OrthographicCamera(-1,1,1,-1,0,1),m=new T.ShaderMaterial({uniforms:U,vertexShader:vs,fragmentShader:fs,depthTest:false,depthWrite:false,toneMapped:true});let mesh=new T.Mesh(new T.PlaneGeometry(2,2),m);mesh.frustumCulled=false;s.add(mesh);post={s,c,m}}
  }
  function render(mode,w,h,a){if(disabled||mode==='balanced'||!R.capabilities.isWebGL2||!R.extensions.has('EXT_color_buffer_float')){R.render(scene,cam);return false}
-  try{init(w,h);U.near.value=cam.near;U.far.value=cam.far;U.day.value=a.day;U.gold.value=a.gold;U.cloud.value=a.cloud;U.ultra.value=mode==='ultra'?1:0;let world=cam.position.clone().addScaledVector(a.sun,60),local=world.clone().applyMatrix4(cam.matrixWorldInverse),p=world.project(cam);U.sun.value.set(p.x*.5+.5,p.y*.5+.5);U.sunStrength.value=local.z<0&&Math.abs(p.x)<1.5&&Math.abs(p.y)<1.5&&!a.inside?a.day*(1-a.cloud)*.8:0;
+  try{init(w,h);U.near.value=cam.near;U.far.value=cam.far;U.lightView.value.copy(a.sun).transformDirection(cam.matrixWorldInverse);U.day.value=a.day;U.gold.value=a.gold;U.cloud.value=a.cloud;U.ultra.value=mode==='ultra'?1:0;let world=cam.position.clone().addScaledVector(a.sun,60),local=world.clone().applyMatrix4(cam.matrixWorldInverse),p=world.project(cam);U.sun.value.set(p.x*.5+.5,p.y*.5+.5);U.sunStrength.value=local.z<0&&Math.abs(p.x)<1.5&&Math.abs(p.y)<1.5&&!a.inside?a.day*(1-a.cloud)*.8:0;
    R.setRenderTarget(target);R.render(scene,cam);R.setRenderTarget(null);R.render(post.s,post.c);frames++;return true
   }catch(e){disabled=true;reason=String(e);console.warn('Cinematic composition fallback',e);R.setRenderTarget(null);R.render(scene,cam);return false}
  }
