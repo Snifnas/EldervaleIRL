@@ -1,0 +1,18 @@
+/* Original multi-section arrangements. Rendered once during the static build. */
+(function(w){'use strict';
+const hz=n=>440*2**((n-69)/12);
+function compose(t){let beat=60/t.bpm,scale=['boss','combat'].includes(t.kind)||['pad','bell'].includes(t.voice)||t.tags.includes('rain')?[0,2,3,5,7,8,10]:[0,2,4,5,7,9,11],root=48+t.key,events=[],seed=[...t.id].reduce((a,c)=>Math.imul(a,31)+c.charCodeAt(0),64)>>>0;
+const rnd=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296),note=(d,o=0)=>root+scale[d%7]+12*(Math.floor(d/7)+o),put=(at,dur,pitch,amp,voice)=>events.push({at,dur,pitch,amp,voice});
+for(let b=0;b<t.bars;b++){let at=b*4*beat,phase=b/t.bars,section=Math.floor(b/8)%4,deg=b===t.bars-1?0:t.progression[(b+(section===2?2:0))%8],soft=phase<.12||phase>.86,g=soft?.65:1,voice=t.voice==='drum'?'piano':t.voice;
+put(at,beat*3.7,note(deg,-1),.115*g,'bass');if(!soft&&b%2===0)put(at+2*beat,beat*1.7,note(deg+4,-1),.058,'bass');
+for(let j=0;j<3;j++)put(at+(.06+j*.055)*beat,beat*(3.65-j*.1),note(deg+j*2),(.040+j*.005)*g,'pad');
+if(b%4!==3||!soft){let n=soft?2:section===1?4:3;for(let j=0;j<n;j++){let d=t.motif[(b*2+j+(section===2?3:0))%8]+(section===1&&j===n-1?7:0);if(j===0&&b%4===0)d=deg;if(b===t.bars-1)d=j===0?2:0;put(at+(j*(soft?1.65:1.04)+rnd()*.045)*beat,beat*(1.125+Math.floor(rnd()*5)*.125),note(d,1),(.12+rnd()*.025)*g,voice)}}
+if(!soft&&section!==3&&b%2===1)put(at+beat*2.7,beat*1.7,note(deg+4,1),.039,'bell');
+if(['boss','combat'].includes(t.kind)){let force=t.kind==='boss'?1:.45;for(let j=0;j<4;j++)put(at+j*beat,beat*.72,j%2?45:36,(j%2?.052:.093)*g*force,'drum');if(section>0)for(let j=0;j<4;j++)put(at+j*beat+.3*beat,beat*.7,note(deg+(j%2?4:0)),.065*force,'pulse')}
+}return {duration:t.bars*4*beat+5,events}}
+function render(t,rate=16000,limit=Infinity){let s=compose(t),duration=Math.min(s.duration,limit),n=Math.ceil(duration*rate),out=new Float32Array(n),cache=new Map(),tau=Math.PI*2;
+function wave(e){let length=Math.ceil((e.dur+.35)*rate),key=[e.voice,e.pitch,length].join(':');if(cache.has(key))return cache.get(key);let a=new Float32Array(length),p=tau*hz(e.pitch),v=e.voice;for(let i=0;i<length;i++){let x=i/rate,env=Math.min(1,x/(v==='pad'?.38:v==='bass'?.12:.009))*Math.max(0,1-Math.max(0,x-e.dur)/.35),z;switch(v){case'piano':z=.72*Math.sin(p*x)*Math.exp(-x*1.45)+.23*Math.sin(p*2.003*x)*Math.exp(-x*3.4)+.09*Math.sin(p*3.006*x)*Math.exp(-x*6.8);break;case'harp':z=.73*Math.sin(p*x)*Math.exp(-x*2.1)+.27*Math.sin(p*2*x)*Math.exp(-x*5)+.1*Math.sin(p*3.01*x)*Math.exp(-x*9);break;case'bell':z=.67*Math.sin(p*x)*Math.exp(-x*1.6)+.17*Math.sin(p*2.01*x)*Math.exp(-x*4)+.12*Math.sin(p*3.51*x)*Math.exp(-x*6);break;case'mallet':z=.8*Math.sin(p*x)*Math.exp(-x*3)+.2*Math.sin(p*4.002*x)*Math.exp(-x*8);break;case'pad':z=.48*Math.sin(p*x)+.22*Math.sin(p*.997*x)+.18*Math.sin(p*1.003*x)+.075*Math.sin(2*p*x);break;case'drum':z=.75*Math.sin(tau*(45*x+1.6*(1-Math.exp(-x*25))))*Math.exp(-x*14);break;default:z=.8*Math.sin(p*x)+.15*Math.sin(2*p*x)}a[i]=z*env}if(cache.size>200)cache.delete(cache.keys().next().value);cache.set(key,a);return a}
+for(let e of s.events){let at=Math.round(e.at*rate);if(at>=n)continue;let a=wave(e);for(let i=0;i<a.length&&at+i<n;i++)out[at+i]+=a[i]*e.amp}
+for(let [d,g] of [[.113,.13],[.211,.1],[.347,.065],[.529,.035]]){let offset=Math.round(d*rate);for(let i=n-1;i>=offset;i--)out[i]+=out[i-offset]*g}let peak=0;for(let i=0;i<n;i++){out[i]*=Math.min(1,i/(rate*2),(n-1-i)/(rate*4));peak=Math.max(peak,Math.abs(out[i]))}let gain=Math.min(2,.68/(peak||1));for(let i=0;i<n;i++)out[i]*=gain;return {samples:out,rate,duration}}
+w.irlMusicScore64={compose,render};
+})(typeof window==='undefined'?globalThis:window);
