@@ -408,7 +408,7 @@ function craftedRoof(x,y,z,w,d,rh,col,style){
    let a=p(side,u,v,.018),b=p(side,u,V,.018),c=p(side,U,V,.035),e=p(side,U,v,.035);
    archQuad(mat,a,b,c,e,col,shade,false);archQuad(mat,e,c,p(side,U,V,-.025),p(side,U,v,-.025),col,.76,false);
   }
-  for(let v of [-1,1])for(let i=0;i<8;i++){let u=i/8,U=(i+1)/8,a=p(side,u,v),b=p(side,U,v);archQuad(ARCH.plaster,[a[0],y,a[2]],a,b,[b[0],y,b[2]],'#b4a58c',1,false);archBeam(ARCH.timber,a,b,.073,.08,'#674d37')}
+  for(let v of [-1,1])for(let i=0;i<8;i++){let u=i/8,U=(i+1)/8,a=p(side,u,v),b=p(side,U,v);if(Math.max(a[1],b[1])>y+.001)archQuad(ARCH.plaster,[a[0],y,a[2]],a,b,[b[0],y,b[2]],'#b4a58c',1,false);archBeam(ARCH.timber,a,b,.073,.08,'#674d37')}
   const a=p(side,1,-1),b=p(side,1,1);archBeam(ARCH.timber,a,b,.11,.14,'#5e4936');
   // Fascia, gutters and evenly spaced rafter tails.
   archBeam(ARCH.iron,[a[0],y-.09,a[2]],[b[0],y-.09,b[2]],.047,.048,'#77746b');
@@ -426,11 +426,11 @@ function livingFacade(x,y,z,w,d,hh,accent,type){
   for(let j=0;j<Math.ceil(d/.34);j++){let zz=z-d/2+.16+j*.34;if(zz>z+d/2-.07)break;archCub(ARCH.stone,xx,y+.025,zz,.09,.13+.06*Math.sin(j+id%7)**2,.29,['#8d8a79','#a69a82','#777b6d'][j%3])}
   for(let j=0;j<(d>3?2:1);j++){
    let zz=z+(j-(d>3?.5:0))*d*.38,ww=Math.min(.57,d*.28),h=formal?.85:.54,base=y+hh*.39;
-   archCub(ARCH.stone,xx,base-.06,zz,.13,.09,ww+.20);
-   archCub(ARCH.timber,xx,base,zz,.105,h+.10,ww+.10);
+   archCub(ARCH.stone,xx,base-.06,zz,.13,.09,ww+.20,'#a69b83');
+   archCub(ARCH.timber,xx,base,zz,.105,h+.10,ww+.10,'#614a36');
    archCub(ARCH.glass,xx+side*.065,base+.05,zz,.027,h,ww,'#9bafa9');
-   archCub(ARCH.timber,xx+side*.085,base+.04,zz,.027,h,.045);
-   archCub(ARCH.timber,xx+side*.085,base+h*.55,zz,.027,.045,ww);
+   archCub(ARCH.timber,xx+side*.085,base+.04,zz,.027,h,.045,'#725339');
+   archCub(ARCH.timber,xx+side*.085,base+h*.55,zz,.027,.045,ww,'#725339');
   }
  }
  // Trade-specific silhouette changes sit above the walkable plot, not in the doorway.
