@@ -148,17 +148,17 @@ window.irlInteriorFactory=function(o){
    let q=spec[a.kind],A=q[0],D=q[1],rot=a.turn?Math.PI/2:0,co=Math.cos(rot),si=Math.sin(rot),tone=p.home[a.kind==='books'?'shelf':a.kind]?mat('wood',p.home[a.kind==='books'?'shelf':a.kind]):[wood,dark,pale,wood][a.variant],C=(u,v)=>[a.x+u*co+v*si,a.z-u*si+v*co];
    const B=(u,y,v,x,h,z,m=tone)=>{let [X,Z]=C(u,v);box(X,y,Z,x,h,z,m,'furniture',rot)},Y=(u,y,v,r1,r2,h,m=tone)=>{let [X,Z]=C(u,v);cyl(X,y,Z,r1,r2,h,m)},S=(u,y,v,x,h,z,m=tone)=>{let [X,Z]=C(u,v);ball(X,y,Z,x,h,z,m)};
    const legs=(y=.66)=>{for(let u of [-1,1])for(let v of [-1,1]){Y(u*(A*.5-.11),.02,v*(D*.5-.11),.052,.065,y-.02);B(u*(A*.5-.11),.15,0,.08,.07,D-.18,dark)}B(0,y-.12,0,A-.10,.10,D-.10,dark);B(0,y,0,A,.075,D,tone);B(0,y+.075,0,A+.025,.025,D+.025,pale)};
-   const book=(u,y,v,j)=>{B(u,y,v,.095,.21+(j%3)*.035,.19,books[j%books.length]);B(u,y+.02,v+.099,.068,.018,.018,brass)};
+   const book=(u,y,v,j)=>{let H=.21+(j%3)*.035,m=books[j%books.length];B(u,y,v,.095,H,.19,m);B(u+.012,y+.012,v-.006,.07,H-.024,.172,paper);B(u,y+.02,v+.099,.068,.018,.018,brass);B(u,y+H-.035,v+.099,.068,.008,.012,brass);B(u,y+H*.55,v+.10,.044,.024,.009,brass)};
    const bottle=(u,y,v,j)=>{Y(u,y,v,.055,.045,.15,ceramic[j%ceramic.length]);Y(u,y+.15,v,.026,.026,.075,ceramic[j%ceramic.length]);Y(u,y+.225,v,.03,.03,.03,pale)};
    const kind=a.kind;
    if(['table','desk','map','workbench','lab','bar','anvil','stage'].includes(kind)){
     if(kind==='stage'){B(0,0,0,A,.25,D,dark);for(let i=0;i<6;i++)B(-A/2+.2+i*.4,.26,0,.013,.012,D,pale);return}
     if(kind==='anvil'){B(0,0,0,A*.66,.32,D*.75,dark);B(0,.32,0,A*.66,.16,D*.63,iron);B(0,.48,0,A,.16,D*.57,iron);S(-A*.45,.54,0,.14,.08,.09,iron);return}
     if(kind==='bar'){B(0,0,0,A,.93,D,dark);for(let j=0;j<5;j++)B((j-2)*A*.17,.10,D*.50,.06,.70,.03,pale);B(0,.93,0,A+.10,.09,D+.10,pale);for(let i=0;i<5;i++)bottle((i-2)*.29,1.03,-.08,i);return}
-    legs();if(kind==='desk'||kind==='map'){B(0,.76,0,A*.68,.025,D*.70,paper);for(let j=0;j<6;j++)B((j-2.5)*.11,.79,.05,.016,.006,D*.49,cloth('#738b81'));Y(A*.36,.76,D*.15,.06,.06,.12,brass)}
+    legs();if(kind==='desk'||kind==='map'){B(0,.76,0,A*.68,.025,D*.70,paper);B(-A*.31,.795,-D*.18,.21,.019,.24,books[a.variant%books.length]);B(-A*.31,.815,-D*.18,.19,.012,.22,paper);B(A*.24,.80,D*.18,.025,.025,.21,brass);Y(A*.31,.79,-D*.20,.042,.046,.09,iron);for(let j=0;j<6;j++)B((j-2.5)*.11,.79,.05,.016,.006,D*.49,cloth('#738b81'));Y(A*.36,.76,D*.15,.06,.06,.12,brass)}
     else if(kind==='lab'){for(let j=0;j<6;j++)bottle((j-2.5)*.20,.76,(j%2)*.17-.09,j);S(-.45,.82,.18,.12,.07,.12,stone);Y(-.45,.85,.18,.025,.025,.18,dark)}
-    else if(kind==='workbench'){for(let j=0;j<4;j++)B((j-1.5)*.24,.76,.08,.18,.035,.32,j%2?iron:pale)}
-    else{for(let j of [-1,1]){S(j*.33,.78,0,.13,.025,.13,paper);bottle(j*.37,.78,.26,2)}B(0,.76,0,.34,.018,D*.8,cloth('#9a6351'))}
+    else if(kind==='workbench'){for(let j=0;j<4;j++)B((j-1.5)*.24,.76,.08,.18,.035,.32,j%2?iron:pale);B(A*.34,.76,-D*.20,.18,.10,.12,iron);B(A*.34,.86,-D*.20,.045,.055,.20,wood);B(-A*.32,.79,-D*.18,.12,.038,.27,wood);B(-A*.32,.83,-D*.18,.16,.08,.07,iron);for(let j=0;j<4;j++)B((j-1.5)*.07,.79,D*.23,.045,.025,.045,pale)}
+    else{for(let j of [-1,1]){S(j*.33,.78,0,.13,.025,.13,paper);bottle(j*.37,.78,.26,2)}B(0,.76,0,.34,.018,D*.8,cloth('#9a6351'));Y(0,.78,-D*.18,.042,.035,.105,brass);S(0,.91,-D*.18,.024,.055,.024,fire);S(.15,.80,D*.22,.08,.045,.07,pale)}
    }else if(['books','shelf','tools','post','evidence','trophy','herbs','kite','display'].includes(kind)){
     let height=kind==='display'?1.0:1.83;B(0,0,0,A,.10,D,dark);for(let u of [-1,1])B(u*(A/2-.05),.09,0,.10,height-.08,D,tone);B(0,.08,-D/2+.045,A,.1+height-.18,.065,dark);B(0,height,0,A+.07,.09,D+.05,pale);
     for(let j=0;j<(kind==='display'?1:4);j++){let yy=.15+j*.41;B(0,yy,0,A-.06,.045,D,pale);

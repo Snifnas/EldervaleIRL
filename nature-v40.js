@@ -9,7 +9,7 @@ const PALETTES={
  greywatch:['#8c8d66','#9b9b79','#767b62','#6e8059'],barleyfield:['#b5b36b','#a5b266','#c4bc7d','#829b4f'],
  eastmere:['#7c9a71','#91ad79','#71906c','#b2b58a'],default:['#849b5c','#6e884d','#a0aa6d','#718e58']
 };
-function biome(gate){if(/briar|wood|wild/i.test(gate))return'briarwood';if(/moss|fen|marsh|verdant/i.test(gate))return'mossfen';if(/frost|crown|snow/i.test(gate))return'frostpine';if(/grey|stone|mount|amber/i.test(gate))return'greywatch';if(/barley|farm|harvest/i.test(gate))return'barleyfield';if(/east|tide|silver|coast/i.test(gate))return'eastmere';return gate==='alderwick'?'alderwick':'default'}
+function biome(gate){if(window.irlArt67?.profiles[gate])return gate;if(/briar|wood|wild/i.test(gate))return'briarwood';if(/moss|fen|marsh|verdant/i.test(gate))return'mossfen';if(/frost|crown|snow/i.test(gate))return'frostpine';if(/grey|stone|mount|amber/i.test(gate))return'greywatch';if(/barley|farm|harvest/i.test(gate))return'barleyfield';if(/east|tide|silver|coast/i.test(gate))return'eastmere';return gate==='alderwick'?'alderwick':'default'}
 function plan(o){
  const rand=rng(404023),out=[],protectedPoints=o.points,counts={},regions={};
  const isSafe=(x,z,r=.22,bank=false)=>!o.noPlants?.(x,z,r)&&Number.isFinite(x+z)&&Math.max(Math.abs(x),Math.abs(z))<o.edge-1.0&&!o.path(x,z)&&!o.overlaps(x,z,r)&&(!bank?Math.abs(x-o.riverCenter(z))>o.riverWidth+.32:Math.abs(z-o.bridgeZ)>4.1)&&!protectedPoints.some(p=>Math.hypot(p.x-x,p.z-z)<(p.radius||1.05)+r);
@@ -17,13 +17,13 @@ function plan(o){
  // Stratified sampling with a density field: meadows, clearings and forest-edge patches.
  for(let gx=-o.edge+1;gx<o.edge-1;gx+=2.2)for(let gz=-o.edge+1;gz<o.edge-1;gz+=2.2){
   let x=gx+rand()*2.2,z=gz+rand()*2.2,b=biome(o.gateFor(x,z)),density=.52+.27*Math.sin(x*.31)*Math.cos(z*.27)+.14*Math.sin(x*.71+z*.43);
-  if(b==='briarwood'||b==='mossfen')density+=.12;if(b==='greywatch'||b==='frostpine')density-=.15;
+  if(window.irlArt67)density*=window.irlArt67.profile(b).density;if(b==='briarwood'||b==='mossfen')density+=.12;if(b==='greywatch'||b==='frostpine')density-=.15;
   if(!isSafe(x,z,.24)||rand()>density)continue;
   let roll=rand(),type=roll<.65?'grass':roll<.77?'flowers':roll<.86?'fern':roll<.92?'pebbles':roll<.96?'mushrooms':'bush';
   if(b==='barleyfield')type=roll<.86?'grass':roll<.95?'flowers':'pebbles';
   if(b==='greywatch'||b==='frostpine')type=roll<.58?'grass':roll<.79?'pebbles':roll<.91?'bush':'fern';
   if(b==='mossfen'&&roll>.72)type=roll<.91?'reed':'fern';
-  if(b==='alderwick'&&roll>.89)type=roll<.96?'flowers':'bush';
+  if(b==='alderwick'&&roll>.89)type=roll<.96?'flowers':'bush';if(b==='amber')type=roll<.48?'grass':roll<.70?'flowers':roll<.86?'fern':'bush';if(b==='tide'||b==='crown')type=roll<.55?'grass':roll<.82?'pebbles':roll<.94?'fern':'flowers';if(b==='verdant')type=roll<.49?'grass':roll<.73?'flowers':roll<.94?'fern':'bush';
   if(type==='bush'&&!isSafe(x,z,.56))type='grass';
   add(type,x,z,(type==='grass'?.58:.62)+rand()*.65,b);
   // Clumps instead of uniform scatter.
@@ -69,10 +69,10 @@ function plan(o){
   if(roll<.68)add('grass',x,z,.34+detail()*.42,b,{variant:0});
   else if(roll<.76)add('clover',x,z,.52+detail()*.48,b);
   else if(roll<.84)add('microstone',x,z,.48+detail()*.58,b);
-  else if(b==='briarwood'||b==='frostpine')add(roll<.90?'litter':roll<.94?'twig':roll<.97?'cone':'root',x,z,.55+detail()*.45,b);
+  else if(b==='briarwood'||b==='frostpine'||b==='amber')add(roll<.90?'litter':roll<.94?'twig':roll<.97?'cone':'root',x,z,.55+detail()*.45,b);
   else if(b==='barleyfield')add('straw',x,z,.65+detail()*.4,b);
-  else if(b==='eastmere')add('shell',x,z,.55+detail()*.4,b);
-  else if(b==='mossfen')add('moss',x,z,.55+detail()*.4,b);
+  else if(b==='eastmere'||b==='tide')add('shell',x,z,.55+detail()*.4,b);
+  else if(b==='mossfen'||b==='verdant')add('moss',x,z,.55+detail()*.4,b);
   else add(roll<.94?'litter':roll<.98?'clover':'feather',x,z,.5+detail()*.5,b)
  }
  // Small protruding stone setts and verge gravel are only cosmetic; doors remain passable.
@@ -206,7 +206,7 @@ window.irlNatureFactory=function(o){
   for(let def of defs){let m=new T.InstancedMesh(def.g,def.m,capacity);m.instanceMatrix.setUsage(T.DynamicDrawUsage);m.count=0;m.frustumCulled=false;m.castShadow=['oak','pine','rock'].includes(g.kind);m.receiveShadow=true;m.visible=false;scene.add(m);pool.meshes.push({m,def})}pools.set(key,pool);return pool
  }
  const month=new Date().getMonth();
- function tintFor(p,def){let pal=PALETTES[p.region]||PALETTES.default,kind=p.kind;
+ function tintFor(p,def){let pal=window.irlArt67?.profiles[p.region]?.plants||PALETTES[p.region]||PALETTES.default,kind=p.kind;
   if(def.m===plant||def.m===leaf||def.m===needle){color.set(pal[Math.floor(p.tint*pal.length)%pal.length]);if(kind==='pine')color.lerp(new T.Color('#456b52'),.55);if(kind==='reed')color.lerp(new T.Color('#a7a25b'),.35);color.multiplyScalar(.94+p.tint*.18);if((month===9||month===10)&&['oak','sapling','bush'].includes(kind))color.lerp(new T.Color('#b08d54'),.23);if(month===11||month<2)color.lerp(new T.Color('#819178'),.13)}
   else if(def.m===petal)color.set(['#e4d7a4','#b5a2cf','#dfb5b6','#e0cc7f'][Math.floor(p.tint*4)%4]);else if(def.m===rock)color.set(['#a4a59a','#929b8b','#b0aa99'][p.variant%3]);else color.setRGB(.82+p.tint*.18,.82+p.tint*.18,.82+p.tint*.18);return color
  }
@@ -234,10 +234,10 @@ window.irlNatureFactory=function(o){
   }catch(e){console.warn('Scanned nature asset fallback',info.asset,e)}}
  }catch(e){console.warn('Scanned nature asset fallback',e)}}
  let lastX=Infinity,lastZ=Infinity,lastMode='',lastInside=null,lastUpdate=-1000,visible=0,instances=0;
- function update(x,z,inside,mode,time,reduce,weather,speed=9,bearing=235){playerWind.value.set(inside||reduce?1000:x,inside||reduce?1000:z);wind.value=reduce?0:time;gust.value=reduce?0:.24+clamp(speed/22,0,1.6);direction.value.set(-Math.sin(bearing*Math.PI/180),Math.cos(bearing*Math.PI/180));bark.roughness=.91-clamp(Number(weather)||0,0,1)*.16;rock.roughness=.94-clamp(Number(weather)||0,0,1)*.20;if(lastInside===inside&&lastMode===mode&&Math.hypot(x-lastX,z-lastZ)<1.6)return;
+ let lastDensity67=-1;function update(x,z,inside,mode,time,reduce,weather,speed=9,bearing=235,density=1){playerWind.value.set(inside||reduce?1000:x,inside||reduce?1000:z);wind.value=reduce?0:time;gust.value=reduce?0:.24+clamp(speed/22,0,1.6);direction.value.set(-Math.sin(bearing*Math.PI/180),Math.cos(bearing*Math.PI/180));bark.roughness=.91-clamp(Number(weather)||0,0,1)*.16;rock.roughness=.94-clamp(Number(weather)||0,0,1)*.20;if(lastInside===inside&&lastMode===mode&&lastDensity67===density&&Math.hypot(x-lastX,z-lastZ)<1.6)return;lastDensity67=density;
   lastX=x;lastZ=z;lastMode=mode;lastInside=inside;visible=0;instances=0;let high=mode==='high';for(let pool of pools.values())pool.count=0;let hero=new Set();for(let [kind,m] of scanMeshes){let chosen=high&&!inside?all.filter(p=>p.kind===kind&&Math.hypot(p.x-x,p.z-z)<9).sort((a,b)=>Math.hypot(a.x-x,a.z-z)-Math.hypot(b.x-x,b.z-z)).slice(0,1):[];m.count=chosen.length;m.visible=!!chosen.length;for(let i=0;i<chosen.length;i++){let p=chosen[i];m.setMatrixAt(i,p.matrix);hero.add(p)}if(chosen.length){m.instanceMatrix.needsUpdate=true;visible++;instances+=chosen.length}}
   if(!inside)for(let b of batches){let dx=Math.max(0,Math.abs(x-(b.cx+.5)*size)-size*.5),dz=Math.max(0,Math.abs(z-(b.cz+.5)*size)-size*.5),distance=Math.hypot(dx,dz);if(distance>(b.big?high?57:43:high?32:22))continue;
-   for(let p of b.points){if(hero.has(p))continue;let d=Math.hypot(p.x-x,p.z-z),limit=b.big?(high?55:42):p.kind==='grass'?(high?31:21):['clover','litter','twig','straw','shell','microstone','moss','slag','shavings','setts','cone','root','pottery','feather'].includes(p.kind)?(high?11:7):(high?25:17);if(d>limit)continue;let level=(b.big&&d>(high?23:15)||b.kind==='grass'&&d>(high?12:8))?'far':'near',pool=getPool(b,level),i=pool.count++;instances++;for(let {m,def} of pool.meshes){m.setMatrixAt(i,p.matrix);m.setColorAt(i,tintFor(p,def))}}
+   for(let p of b.points){if(hero.has(p)||!b.big&&p.tint>density)continue;let d=Math.hypot(p.x-x,p.z-z),limit=b.big?(high?55:42):p.kind==='grass'?(high?31:21):['clover','litter','twig','straw','shell','microstone','moss','slag','shavings','setts','cone','root','pottery','feather'].includes(p.kind)?(high?11:7):(high?25:17);if(d>limit)continue;let level=(b.big&&d>(high?23:15)||b.kind==='grass'&&d>(high?12:8))?'far':'near',pool=getPool(b,level),i=pool.count++;instances++;for(let {m,def} of pool.meshes){m.setMatrixAt(i,p.matrix);m.setColorAt(i,tintFor(p,def))}}
   }
   for(let pool of pools.values())for(let {m} of pool.meshes){m.count=pool.count;m.visible=pool.count>0;if(m.visible){visible++;m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true}}
  }

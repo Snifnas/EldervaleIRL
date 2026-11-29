@@ -117,14 +117,14 @@ tLayer(tc,th,p*.69,2.,roadAmount*road.g);
 float distanceFade=1.-smoothstep(15.,60.,length(vViewPosition));
 float slope=1.-abs(normalize(cross(dFdx(terrainPos),dFdy(terrainPos))).y);
 tLayer(tc,th,p*.91,4.,smoothstep(.16,.55,slope)*(1.-roadAmount)*.82);
-float micro=1.+(small-.5)*.14*distanceFade;
+float grain=tNoise(tp*19.);float erosion=tNoise(tp*1.7+17.);float micro=1.+((small-.5)*.20+(grain-.5)*.11)*distanceFade;float verge=4.*roadAmount*(1.-roadAmount);float mossJoints=smoothstep(.57,.81,erosion)*road.g*roadAmount; tLayer(tc,th,p*1.6,8.,mossJoints*.24+verge*small*.14);
 float puddle=terrainWet*smoothstep(.69,.88,tNoise(tp*.66))*smoothstep(.36,.8,roadAmount+road.b*.6)*(1.-smoothstep(.12,.34,slope));
 float frost=terrainFrost*smoothstep(.43,.75,groundPatch)*(1.-roadAmount*.8);
 vec3 tint=mix(vec3(.82,.85,.77),vec3(.94,.80,.62),terrainSeason*.20);
 tc*=tint*(.82+.31*broad)*micro;tc*=mix(vec3(1.),vec3(.86,.95,1.08),local.r*.65);tc*=mix(vec3(1.),vec3(1.13,.91,.67),local.g*.50);
 tc=mix(tc,tc*vec3(.58,.65,.67),terrainWet*.42+puddle*.35);
 tc=mix(tc,vec3(.57,.64,.65),frost*.65);
-float ao=clamp(length(vColor.rgb)/.48,.57,1.08);
+float cavities=(1.-smoothstep(.18,.43,th.a));float ao=clamp(length(vColor.rgb)/.48,.57,1.08)*(1.-cavities*.16*distanceFade);
 diffuseColor.rgb=tc*ao;
 float tHeight=mix(th.a,.5,1.-distanceFade);
 `).replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=clamp(mix(th.b,.16,puddle)+frost*.12-terrainWet*.20-terrainDew*.06,.15,1.);')
@@ -136,7 +136,7 @@ vec3 tNormal=mat3(viewMatrix)*vec3((th.r-.5)*2.,0.,(th.g-.5)*2.);
 normal=normalize(normal+tNormal*.42*distanceFade*terrainQuality*(1.-puddle*.85));
 `);
  };
- mat.customProgramCacheKey=()=> 'eld-terrain-v53-atlas-r2';
+ mat.customProgramCacheKey=()=> 'eld-terrain-v67-atlas-r3';
  // Only local, validated filenames from the build-time manifest are accepted.
  const valid=f=>typeof f==='string'&&/^[a-z0-9_]+\.(jpg|png)$/.test(f);
  async function pixels(f){if(!valid(f))throw Error('invalid map filename');let im=await new Promise((ok,no)=>{let a=new Image();a.onload=()=>ok(a);a.onerror=no;a.src='./assets/terrain/'+f});let c=document.createElement('canvas');c.width=c.height=K;let ctx=c.getContext('2d',{willReadFrequently:true});ctx.drawImage(im,0,0,K,K);return ctx.getImageData(0,0,K,K).data}
