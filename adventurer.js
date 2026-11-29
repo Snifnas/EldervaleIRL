@@ -154,7 +154,15 @@ const headGearStart=mesh.beginHead();if(S.equip.head && openFace){
  else if(headDesign==='tricorne'){bodyMesh([[0,1.81,0,.17,.14],[0,1.89,0,.24,.21],[0,1.95,0,.14,.12]],helmet,6);for(let s of [-1,1])f([s*.11,1.87,.08],[s*.25,1.99,.08],[s*.19,1.95,-.14],[s*.08,1.87,-.10],helmet);limb([-.22,1.98,.08],[0,1.89,.18],.026,.025,'#c7ab69');limb([.22,1.98,.08],[0,1.89,.18],.026,.025,'#c7ab69')}
  else if(headDesign==='cap'){bodyMesh([[0,1.81,0,.16,.14],[0,1.90,0,.17,.15],[0,1.97,0,.11,.09]],helmet,8);f([-.14,1.81,.08],[.14,1.81,.08],[.10,1.81,.27],[-.10,1.81,.27],helmet)}
  else if(headDesign==='circlet'){bodyMesh([[0,1.79,0,.155,.14],[0,1.82,0,.156,.141]],helmet,10);gem(...rot([0,1.815+bob,.15]),.047,.06,.026,'#d6c578',5)}
- else if(headDesign==='headphones'){for(let i=0;i<12;i++){let a=i*Math.PI/12,b=(i+1)*Math.PI/12;limb([Math.cos(a)*.18,1.80+Math.sin(a)*.19,0],[Math.cos(b)*.18,1.80+Math.sin(b)*.19,0],.035,.04,'#55445c')}for(let s of [-1,1]){roundMesh(...rot([s*.175,1.72+bob,0]),.054,.105,.087,helmet,12,6,heading);roundMesh(...rot([s*.207,1.72+bob,0]),.025,.074,.066,'#bc9c68',10,5,heading)}}else if(headDesign==='goggles'){bodyMesh([[0,1.72,0,.153,.131],[0,1.755,0,.154,.132]],'#725c3e',8);for(let s of [-1,1]){b(s*.074,1.704,.135,.125,.09,.04,helmet);b(s*.074,1.716,.162,.09,.064,.019,'#7ca4ac')}}
+ else if(headDesign==='headphones'){for(let i=0;i<12;i++){let a=i*Math.PI/12,b=(i+1)*Math.PI/12;limb([Math.cos(a)*.18,1.80+Math.sin(a)*.19,0],[Math.cos(b)*.18,1.80+Math.sin(b)*.19,0],.035,.04,'#55445c')}for(let s of [-1,1]){roundMesh(...rot([s*.175,1.72+bob,0]),.054,.105,.087,helmet,12,6,heading);roundMesh(...rot([s*.207,1.72+bob,0]),.025,.074,.066,'#bc9c68',10,5,heading)}}else if(headDesign==='goggles'){
+  for(let side of [-1,1]){
+   const at=t=>[side*.062+.046*Math.cos(t),1.746+.039*Math.sin(t),.143-.010*Math.cos(t)*side];
+   for(let i=0;i<18;i++)limb(at(i*Math.PI/9),at((i+1)*Math.PI/9),.009,.008,'#b09157');
+   limb([side*.107,1.746,.135],[side*.131,1.745,-.034],.008,.008,'#8e754a');
+  }
+  limb([-.020,1.75,.145],[.020,1.75,.145],.008,.008,'#b09157');
+ }
+
  else{bodyMesh([[0,1.74,0,.176,.15],[0,1.87,0,.18,.15],[0,1.96,0,.11,.10],[0,1.99,0,.05,.05]],helmet,8);for(let s of [-1,1])f([s*.14,1.78,.07],[s*.17,1.76,-.07],[s*.15,1.60,-.04],[s*.09,1.64,.10],helmet)}
 }else if(S.equip.head){
   bodyMesh([[0,1.56,0,.114,.102],[0,1.65,-.01,.157,.139],[0,1.80,-.01,.169,.142],

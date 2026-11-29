@@ -52,3 +52,12 @@ dialog{max-height:calc(100dvh - 16px)!important;overflow:auto!important;overscro
 
 /* v31: quest dialogue and tavern */
 .quest-dialogue-script{display:grid;gap:8px;margin:9px 0}.dialogue-npc,.dialogue-player{padding:9px 11px;background:#243c40;border:1px solid #6d8078;border-radius:4px;margin:6px 0}.dialogue-player{background:#38433a;border-color:#93845e;margin-left:12px}.dialogue-npc b{color:#e4cc94}.dialogue-player b{color:#b9d1c3}.dialogue-npc p,.dialogue-player p{margin:4px 0 0;line-height:1.5}.npc-actions .dialogue-choice{width:100%;text-align:left}.tavern-section{display:grid;gap:7px}.tavern-section h3{margin:8px 0 0;color:#e3c991}.tavern-rumour{padding:10px;border-left:3px solid #bba06a;background:#34443e;font-style:italic}.tavern-section .npc-quest-card button{margin-top:5px}
+
+.keeper-portrait{display:block;flex:none;width:5.25rem;aspect-ratio:15/16;background-color:#293d40;background-size:400% 400%;background-repeat:no-repeat;border-radius:3px;box-shadow:0 0 0 1px #9c9177,0 3px 8px #10191855}
+.npc-conversation .keeper-portrait{margin:2px}
+.keeper-heading{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:.65rem;align-items:center}
+.keeper-heading .keeper-portrait{width:2.9rem}
+.keeper-heading small{display:block;color:#bdc9bd;font:600 .75rem/1.35 system-ui}
+.keeper-heading h3{margin:.12rem 0 0;overflow-wrap:anywhere}
+.keeper-heading .pill{justify-self:end}
+@media(max-width:360px){.keeper-heading{gap:.45rem}.keeper-heading .keeper-portrait{width:2.4rem}.npc-conversation .keeper-portrait{width:4.6rem}}

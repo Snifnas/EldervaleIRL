@@ -7,3 +7,5 @@
 - Runtime adjustments: normalized height, head scale, material roughness, outfit/boot tint and legacy accessory meshes attached to bones. Idle, Walking and Run are original skeletal clips.
 - This is a fixed-outfit player preview, not a fully modular equipment model. The equipment-accurate legacy model remains available in settings. NPCs and remote players retain their existing visuals.
 - No paid APIs, assets or runtime generation.
+
+The sky uses cloud coverage and luminance extracted from [Kloofendal 48d Partly Cloudy (Pure Sky)](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky), distributed by Poly Haven under CC0. The game supplies its own sky colour, sun, moon, stars and weather lighting. Quest portraits are rendered from the project's Quaternius character models and fitted equipment.
