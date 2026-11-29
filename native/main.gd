@@ -32,7 +32,7 @@ func _ready() -> void:
 	heading.add_theme_font_size_override("font_size", 32)
 	stack.add_child(heading)
 	var note := Label.new()
-	note.text = "v0.1  •  Cloud character preview  •  Read-only progression"
+	note.text = "v0.2  •  Cloud character preview  •  Read-only progression"
 	stack.add_child(note)
 	var form := HBoxContainer.new()
 	stack.add_child(form)
@@ -72,9 +72,9 @@ func _ready() -> void:
 	stack.add_child(summary)
 	summary.text = "No character loaded. This build cannot create, reset or update a character."
 	var terrain_button := Button.new()
-	terrain_button.text = "Open offline landscape preview"
+	terrain_button.text = "Explore Alderwick — offline preview"
 	stack.add_child(terrain_button)
-	terrain_button.pressed.connect(func(): get_tree().change_scene_to_file("res://landscape.tscn"))
+	terrain_button.pressed.connect(_open_world)
 	_controls()
 
 func _controls() -> void:
@@ -200,3 +200,11 @@ func _disconnect() -> void:
 	summary.text = "No character loaded."
 	status.text = "Disconnected locally. Your browser session and character are unchanged."
 	_controls()
+
+func _open_world() -> void:
+	if busy:
+		return
+	var world := preload("res://landscape.tscn").instantiate()
+	add_child(world)
+	hide()
+	world.tree_exited.connect(func(): show())
