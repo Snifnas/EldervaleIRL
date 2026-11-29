@@ -13,6 +13,15 @@ var zoom := 10.0
 var obstacles: Array[Rect2] = []
 var location: Label
 var heading := 0.0
+var character_snapshot: Dictionary = {}
+var velocity_flat := Vector2.ZERO
+var zoom_target := 10.0
+var pitch := 0.63
+var orbit_drag := false
+var animation_clips: Dictionary = {}
+var motion_label: Label
+var equipment_label: Label
+const PALETTE = preload("res://equipment_palette.gd")
 var ground_mat: StandardMaterial3D
 var wood: StandardMaterial3D
 var stone: StandardMaterial3D
@@ -303,6 +312,8 @@ func _create_player() -> void:
 	for node in avatar.find_children("*","AnimationPlayer",true,false):
 		animation = node as AnimationPlayer
 		break
+	_configure_animation()
+	_apply_equipment_tints()
 	camera = Camera3D.new()
 	add_child(camera)
 	camera.current = true
@@ -321,7 +332,7 @@ func _hud() -> void:
 	overlay.add_child(location)
 	var help := Label.new()
 	help.position = Vector2(24,55)
-	help.text = "WASD / arrows • Shift run • Q/E orbit • Scroll zoom • Esc return\nOffline exploration • No progression is written"
+	help.text = "WASD / arrows • Shift run • Q/E or right-drag orbit • Scroll zoom • Esc return\nOffline exploration • No progression is written"
 	help.add_theme_color_override("font_shadow_color",Color.BLACK)
 	overlay.add_child(help)
 	var back := Button.new()
@@ -329,6 +340,23 @@ func _hud() -> void:
 	back.position = Vector2(24,105)
 	overlay.add_child(back)
 	back.pressed.connect(_back)
+	motion_label = Label.new()
+	motion_label.position = Vector2(24,151)
+	motion_label.add_theme_color_override("font_shadow_color",Color.BLACK)
+	overlay.add_child(motion_label)
+	equipment_label = Label.new()
+	equipment_label.position = Vector2(24,185)
+	equipment_label.add_theme_color_override("font_shadow_color",Color.BLACK)
+	equipment_label.add_theme_font_size_override("font_size",15)
+	overlay.add_child(equipment_label)
+	var gear: Dictionary = character_snapshot.get("equipment", {})
+	var lines := PackedStringArray([str(character_snapshot.get("username","Guest preview")), "EQUIPPED • cloud snapshot"])
+	for slot in ["head","body","legs","feet","hands","weapon","shield","cape","tool"]:
+		if not str(gear.get(slot,"")).is_empty():
+			lines.append(str(slot).capitalize()+": "+str(gear[slot]))
+	if gear.is_empty():
+		lines.append("No equipment snapshot")
+	equipment_label.text = "\n".join(lines)
 
 func _process(delta: float) -> void:
 	if player == null:
@@ -341,19 +369,37 @@ func _process(delta: float) -> void:
 	if Input.is_physical_key_pressed(KEY_Q): yaw -= delta*1.6
 	if Input.is_physical_key_pressed(KEY_E): yaw += delta*1.6
 	var running := Input.is_physical_key_pressed(KEY_SHIFT)
-	var moving := movement.length_squared()>0.0
-	if moving:
+	var input_active := movement.length_squared()>0.0
+	var desired := Vector2.ZERO
+	if input_active:
 		var direction := Vector3(movement.normalized().x,0,movement.normalized().y).rotated(Vector3.UP,yaw)
-		var next := player.position+direction*(5.6 if running else 3.0)*delta
-		var p := Vector2(next.x,next.z)
-		var bridge := absf(next.z+1.5)<1.03 and absf(next.x-_river_x(-1.5))<3.35
-		if p.length()<36 and not _blocked(p) and (bridge or absf(next.x-_river_x(next.z))>2.05):
-			next.y = 0.35 if bridge else _height(next.x,next.z)
-			player.position = next
-		heading = lerp_angle(heading,atan2(direction.x,direction.z),minf(delta*12,1))
-		player.rotation.y = heading
-	_play_animation("run" if running and moving else ("walk" if moving else "idle"))
-	_update_camera(minf(delta*7,1))
+		desired = Vector2(direction.x,direction.z)*(5.6 if running else 3.0)
+	velocity_flat = velocity_flat.move_toward(desired, (20.0 if input_active else 28.0)*delta)
+	var before := Vector2(player.position.x,player.position.z)
+	var step := velocity_flat*minf(delta,0.05)
+	var destination := before+step
+	if not _walkable(destination):
+		var x_only := before+Vector2(step.x,0)
+		var z_only := before+Vector2(0,step.y)
+		if _walkable(x_only):
+			destination=x_only
+		elif _walkable(z_only):
+			destination=z_only
+		else:
+			destination=before
+	var travelled := destination-before
+	var actual_speed := travelled.length()/maxf(delta,0.001)
+	player.position = Vector3(destination.x,_walk_height(destination),destination.y)
+	if travelled.length_squared()>0.000001:
+		heading=lerp_angle(heading,atan2(travelled.x,travelled.y),1.0-exp(-delta*14.0))
+		player.rotation.y=heading
+	var moving := actual_speed>0.15
+	var mode := "run" if actual_speed>3.7 else ("walk" if moving else "idle")
+	_play_animation(mode,actual_speed)
+	if motion_label != null:
+		motion_label.text = mode.capitalize()+"  •  "+("Rig animation ready" if animation_clips.has(mode) else "Clip unavailable")
+	zoom=lerpf(zoom,zoom_target,1.0-exp(-delta*10.0))
+	_update_camera(1.0-exp(-delta*9.0))
 	var best := "Alderwick outskirts"
 	var distance := 10.0
 	for name in spots:
@@ -363,17 +409,66 @@ func _process(delta: float) -> void:
 			best=name
 	location.text = best
 
-func _play_animation(wanted: String) -> void:
+func _on_bridge(p: Vector2) -> bool:
+	return absf(p.y+1.5)<1.03 and absf(p.x-_river_x(-1.5))<3.35
+
+func _walkable(p: Vector2) -> bool:
+	return p.length()<36.0 and not _blocked(p) and (_on_bridge(p) or absf(p.x-_river_x(p.y))>2.05)
+
+func _walk_height(p: Vector2) -> float:
+	return 0.35 if _on_bridge(p) else _height(p.x,p.y)
+
+func _configure_animation() -> void:
 	if animation == null:
 		return
+	# Original GLB contains Idle, Walking and Run plus combat variants.
+	# Select the exact ordinary locomotion suffix, never an attack clip.
 	for clip in animation.get_animation_list():
-		if wanted in clip.to_lower() or (wanted=="run" and "jog" in clip.to_lower()):
-			if animation.current_animation != clip:
-				animation.play(clip,0.2)
-			return
+		var lower: String = str(clip).to_lower().replace("|","_").replace("/","_")
+		for mode in ["idle","walk","run"]:
+			var suffix: String = "walking" if mode=="walk" else str(mode)
+			if lower==suffix or lower.ends_with("_"+suffix):
+				animation_clips[mode] = clip
+				var anim: Animation = animation.get_animation(clip)
+				if anim != null:
+					anim.loop_mode=Animation.LOOP_LINEAR
+	_play_animation("idle",0.0)
+
+func _play_animation(wanted: String, speed: float) -> void:
+	if animation == null:
+		return
+	var clip: StringName = animation_clips.get(wanted, &"")
+	if clip == &"":
+		clip=animation_clips.get("idle",&"")
+	if clip == &"":
+		return
+	if animation.current_animation != clip or not animation.is_playing():
+		animation.play(clip,0.18)
+	animation.speed_scale=clampf(speed/(5.6 if wanted=="run" else 3.0),0.55,1.35) if wanted!="idle" and animation_clips.has(wanted) else 1.0
+
+func _apply_equipment_tints() -> void:
+	var gear: Dictionary = character_snapshot.get("equipment",{})
+	for node in avatar.find_children("*","MeshInstance3D",true,false):
+		var mesh_node := node as MeshInstance3D
+		if mesh_node.mesh == null:
+			continue
+		for surface in range(mesh_node.mesh.get_surface_count()):
+			var mat: Material = mesh_node.get_active_material(surface)
+			if not mat is StandardMaterial3D:
+				continue
+			var key: String = mat.resource_name.to_lower()
+			var slot: String = "body" if "armor" in key else ("feet" if "boots" in key else "")
+			if slot.is_empty():
+				continue
+			var item_name: String = str(gear.get(slot,""))
+			if not PALETTE.COLORS.has(item_name):
+				continue
+			var copy := mat.duplicate() as StandardMaterial3D
+			copy.albedo_color=Color(str(PALETTE.COLORS[item_name]))
+			mesh_node.set_surface_override_material(surface,copy)
 
 func _update_camera(weight: float) -> void:
-	var offset := Vector3(0,zoom*0.63,zoom).rotated(Vector3.UP,yaw)
+	var offset := Vector3(0,zoom*pitch,zoom).rotated(Vector3.UP,yaw)
 	var target := player.position+Vector3.UP*0.9
 	camera.position = camera.position.lerp(target+offset,weight)
 	camera.look_at(target)
@@ -381,9 +476,17 @@ func _update_camera(weight: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		_back()
-	if event is InputEventMouseButton and event.pressed:
-		if event.button_index == MOUSE_BUTTON_WHEEL_UP: zoom = maxf(4.5,zoom-1.0)
-		if event.button_index == MOUSE_BUTTON_WHEEL_DOWN: zoom = minf(18.0,zoom+1.0)
+		return
+	if event is InputEventMouseButton:
+		if event.button_index == MOUSE_BUTTON_RIGHT:
+			orbit_drag=event.pressed
+		if event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_UP:
+			zoom_target=maxf(4.5,zoom_target-1.0)
+		if event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			zoom_target=minf(18.0,zoom_target+1.0)
+	if event is InputEventMouseMotion and orbit_drag:
+		yaw-=event.relative.x*0.007
+		pitch=clampf(pitch+event.relative.y*0.003,0.26,1.15)
 
 func _back() -> void:
 	queue_free()

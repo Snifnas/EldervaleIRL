@@ -12,6 +12,7 @@ var refresh: Button
 var sign_out: Button
 var summary: RichTextLabel
 var busy: bool = false
+var character_snapshot: Dictionary = {}
 
 func _ready() -> void:
 	var bg := ColorRect.new()
@@ -32,7 +33,7 @@ func _ready() -> void:
 	heading.add_theme_font_size_override("font_size", 32)
 	stack.add_child(heading)
 	var note := Label.new()
-	note.text = "v0.2  •  Cloud character preview  •  Read-only progression"
+	note.text = "v0.3  •  Cloud character preview  •  Read-only progression"
 	stack.add_child(note)
 	var form := HBoxContainer.new()
 	stack.add_child(form)
@@ -149,6 +150,7 @@ func _refresh() -> void:
 	_controls()
 
 func _load_character() -> void:
+	character_snapshot.clear()
 	status.text = "Fetching existing character..."
 	var path := "/rest/v1/adventurers?select=username,season,state,updated_at&user_id=eq." + user_id.uri_encode() + "&limit=1"
 	var result: Dictionary = await _request(path, HTTPClient.METHOD_GET, "", true)
@@ -171,6 +173,7 @@ func _load_character() -> void:
 		status.text = "Unsupported save format. No data changed."
 		summary.text = ""
 		return
+	character_snapshot = {"username": str(row.get("username", "")), "equipment": state.get("equip", {}).duplicate(true) if state.get("equip") is Dictionary else {}}
 	var xp: Dictionary = state["xp"]
 	var lines := PackedStringArray(["ADVENTURER  •  " + str(row.get("username", "")), "Coins: " + str(state.get("coins", "Unknown")), "Last cloud save: " + str(row.get("updated_at", "")), "", "SKILL EXPERIENCE"])
 	var skills: Array = xp.keys()
@@ -196,6 +199,7 @@ func _load_character() -> void:
 func _disconnect() -> void:
 	token = ""
 	user_id = ""
+	character_snapshot.clear()
 	password.clear()
 	summary.text = "No character loaded."
 	status.text = "Disconnected locally. Your browser session and character are unchanged."
@@ -205,6 +209,7 @@ func _open_world() -> void:
 	if busy:
 		return
 	var world := preload("res://landscape.tscn").instantiate()
+	world.set("character_snapshot", character_snapshot.duplicate(true))
 	add_child(world)
 	hide()
 	world.tree_exited.connect(func(): show())
