@@ -34,12 +34,24 @@ jobs:
           if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed to load script' /tmp/godot-import.log; then exit 1; fi
           "$G" --headless --path native --script res://tests/smoke.gd 2>&1 | tee /tmp/godot-smoke.log
           if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed to load script' /tmp/godot-smoke.log; then exit 1; fi
+      - name: Render offline review frames (software OpenGL)
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p native/previews
+          G=/tmp/godot/Godot_v4.5.1-stable_linux.x86_64
+          xvfb-run -a -s '-screen 0 1280x720x24' "$G" --rendering-method gl_compatibility --path native --script res://tests/render_preview.gd 2>&1 | tee /tmp/godot-preview.log
+          test -s native/previews/character-front.png
+          test -s native/previews/character-back.png
+          test -s native/previews/alderwick.png
       - name: Publish validated generated avatar to native branch
         run: |
           git add native/assets/generated/avatar.glb
+          if test -s native/previews/character-front.png; then git add native/previews/*.png; fi
           if ! git diff --cached --quiet; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git commit -m "Build verified Godot-compatible modular avatar"
+            git commit -m "Publish verified native avatar and visual review frames"
             git push origin HEAD:native-godot
           fi
