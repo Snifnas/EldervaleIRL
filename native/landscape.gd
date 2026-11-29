@@ -100,7 +100,7 @@ func _terrain() -> void:
 			var d := a+Vector2.ONE
 			for p in [a,c,b,b,c,d]:
 				var h := _height(p.x,p.y)
-				var variation := 0.5+0.5*sin(p.x*0.91)*cos(p.y*0.67)
+				var variation: float = 0.5+0.5*sin(p.x*0.91)*cos(p.y*0.67)
 				var col := Color("#506a39").lerp(Color("#84934e"),variation)
 				col = Color("#b2a183").lerp(col,smoothstep(0.9,1.8,_path_distance(p.x,p.y)))
 				if absf(p.x-_river_x(p.y)) < 3.2:
@@ -168,11 +168,11 @@ func _house(x: float,z: float,w: float,d: float,h: float,roof_color: String,wall
 		panel.rotation.z = -side*atan2(pitch,w*0.5+0.35)
 		for k in range(1,6):
 			var t := float(k)/6.0
-			var px := side*t*(w*0.5+0.35)
+			var px: float = float(side)*t*(w*0.5+0.35)
 			_box(root,Vector3(px,h+0.35+pitch*(1.0-t)+0.13,0),Vector3(0.055,0.08,d+0.7),roof)
 	_box(root,Vector3(0,h+0.35+pitch,0),Vector3(0.18,0.17,d+0.75),wood)
 	for side in [-1,1]:
-		var zz := side*(d*0.5+0.035)
+		var zz: float = float(side)*(d*0.5+0.035)
 		var gable := SurfaceTool.new()
 		gable.begin(Mesh.PRIMITIVE_TRIANGLES)
 		for p in [Vector3(-w*0.5,h+0.35,zz),Vector3(w*0.5,h+0.35,zz),Vector3(0,h+0.35+pitch,zz)]:
@@ -188,7 +188,7 @@ func _house(x: float,z: float,w: float,d: float,h: float,roof_color: String,wall
 		_beam(root,Vector3(-w*0.5,h+0.35,zz),Vector3(0,h+0.35+pitch,zz),0.13,wood)
 		_beam(root,Vector3(w*0.5,h+0.35,zz),Vector3(0,h+0.35+pitch,zz),0.13,wood)
 		for u in [-0.32,0.32]:
-			var wx: float = w*u
+			var wx: float = w*float(u)
 			_box(root,Vector3(wx,1.65,zz),Vector3(0.74,0.85,0.13),wood)
 			_box(root,Vector3(wx,1.65,zz+side*0.08),Vector3(0.57,0.66,0.07),glass)
 			_box(root,Vector3(wx,1.65,zz+side*0.13),Vector3(0.07,0.71,0.05),wood)
@@ -293,7 +293,7 @@ func _create_player() -> void:
 	var found := false
 	for node in avatar.find_children("*","MeshInstance3D",true,false):
 		var mesh_node := node as MeshInstance3D
-		var box := avatar.global_transform.affine_inverse() * mesh_node.global_transform * mesh_node.get_aabb()
+		var box: AABB = (avatar.global_transform.affine_inverse() * mesh_node.global_transform) * mesh_node.get_aabb()
 		bounds = bounds.merge(box) if found else box
 		found = true
 	if found and bounds.size.y > 0.01:
@@ -357,7 +357,7 @@ func _process(delta: float) -> void:
 	var best := "Alderwick outskirts"
 	var distance := 10.0
 	for name in spots:
-		var d := Vector2(player.position.x,player.position.z).distance_to(spots[name])
+		var d: float = Vector2(player.position.x,player.position.z).distance_to(spots[name])
 		if d<distance:
 			distance=d
 			best=name
