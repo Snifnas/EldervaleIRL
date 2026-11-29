@@ -1,0 +1,9 @@
+{
+  "name": "eldervale-irl",
+  "private": true,
+  "devDependencies": {
+    "@gltf-transform/core": "4.3.0",
+    "gltfpack": "1.3.0",
+    "sharp": "0.34.5"
+  }
+}

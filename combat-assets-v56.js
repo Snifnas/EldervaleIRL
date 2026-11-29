@@ -4,15 +4,46 @@ const L=w.irlCreature61;
 let manifestPromise=null,loaderPromise=null,cache=new Map();
 async function manifest(){return manifestPromise||(manifestPromise=fetch('./assets/combat/manifest.json',{cache:'force-cache'}).then(r=>{if(!r.ok)throw Error('Creature manifest unavailable');return r.json()}).then(j=>new Map((j.models||[]).filter(m=>/^[-a-z0-9]+\.glb$/.test(m.file)&&m.bytes>0).map(m=>[m.id,m]))).catch(()=>new Map()))}
 async function loader(){return loaderPromise||(loaderPromise=(async()=>{let {GLTFLoader}=await import('./vendor/GLTFLoader-r160.js'),{MeshoptDecoder}=await import('./vendor/meshopt-decoder-r160.js');await MeshoptDecoder.ready;return new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)})())}
-async function load(id){if(cache.has(id))return cache.get(id);let promise=(async()=>{let m=(await manifest()).get(id);if(!m)throw Error('Missing model '+id);let gltf=await (await loader()).loadAsync('./assets/combat/'+m.file);let clips=gltf.animations;if(m.ranges&&clips.length===1){let T=w.irlThree;clips=m.ranges.map(a=>T.AnimationUtils.subclip(clips[0],a.name,a.from,a.to+1,m.fps||24))}if(!clips.length)throw Error('Missing animations '+id);return {id,gltf,clips,m}})();cache.set(id,promise);return promise}
+async function prepareTitheMerchant(gltf, gltfLoader) {
+ const T = w.irlThree, scene = gltf.scene;
+ const purse = (await gltfLoader.loadAsync('./assets/combat/field-purse.glb')).scene;
+ // Source skeleton units are centimetres. Hang the purse at the outer belt.
+ purse.scale.setScalar(69);
+ purse.position.set(21, -15, 12);
+ scene.getObjectByName('Hips').add(purse);
+ const walk = gltf.animations.find(c => /^walk$/i.test(c.name));
+ function gesture(name, times, motion) {
+   const tracks = walk.tracks.map(track => {
+     const base = Array.from(track.createInterpolant().evaluate(walk.duration * .12));
+     const bone = track.name.split('.')[0], values = [];
+     for (const t of times) {
+       if (track.name.endsWith('.quaternion') && motion[bone]) {
+         const q = new T.Quaternion(...base), delta = motion[bone](t);
+         values.push(...q.multiply(new T.Quaternion().setFromEuler(new T.Euler(...delta))).toArray());
+       } else values.push(...base);
+     }
+     return new track.constructor(track.name, times, values);
+   });
+   return new T.AnimationClip(name, times.at(-1), tracks);
+ }
+ const breathing = t => Math.sin(t * Math.PI / 1.6);
+ const cast = t => t < .4 ? t/.4 : t < .55 ? 1 : Math.max(0,(1-t)/.45);
+ const recoil = t => Math.sin(t*Math.PI/.34);
+ gltf.animations.push(
+   gesture('Idle', [0,.8,1.6,2.4,3.2], {Spine:t=>[.028*breathing(t),0,0],Head:t=>[0,.04*breathing(t),0]}),
+   gesture('Tithe cast',[0,.22,.4,.53,.65,1],{RightArm:t=>[0,.58*cast(t),-.7*cast(t)],RightForeArm:t=>[-.46*cast(t),.24*cast(t),0],Spine:t=>[.04*cast(t),.24*cast(t),0]}),
+   gesture('Hit',[0,.12,.21,.34],{Spine:t=>[-.18*recoil(t),.10*recoil(t),0],Head:t=>[-.08*recoil(t),0,0]})
+ );
+}
+async function load(id){if(cache.has(id))return cache.get(id);let promise=(async()=>{let m=(await manifest()).get(id);if(!m)throw Error('Missing model '+id);let gltfLoader=await loader(),gltf=await gltfLoader.loadAsync('./assets/combat/'+m.file);if(id==='field-merchant')await prepareTitheMerchant(gltf,gltfLoader);let clips=gltf.animations;if(m.ranges&&clips.length===1){let T=w.irlThree;clips=m.ranges.map(a=>T.AnimationUtils.subclip(clips[0],a.name,a.from,a.to+1,m.fps||24))}if(!clips.length)throw Error('Missing animations '+id);return {id,gltf,clips,m}})();cache.set(id,promise);return promise}
 async function resolve(def){let a=await manifest(),errors=[];for(let id of L.candidates(def)){if(!a.has(id))continue;try{return await load(id)}catch(e){errors.push(id+': '+String(e).slice(0,100))}}throw Error('No imported mesh for '+def.name+(errors.length?' ('+errors.join('; ')+')':''))}
 function clone(T,entry,def,rare=false){let src=entry.gltf.scene,model=src.clone(true),a=[],b=[],map=new Map(),materials=[];src.traverse(n=>a.push(n));model.traverse(n=>b.push(n));a.forEach((v,i)=>map.set(v,b[i]));let skinned=0,tris=0;
- for(let s of a){if(!s.isMesh)continue;let n=map.get(s);if(s.isSkinnedMesh){let bones=s.skeleton.bones.map(b=>map.get(b));if(bones.some(b=>!b?.isBone))throw Error('Bad skeleton');n.bind(new T.Skeleton(bones,s.skeleton.boneInverses.map(i=>i.clone())),s.bindMatrix.clone());skinned++}tris+=(n.geometry.index?.count||n.geometry.attributes.position.count)/3;n.material=Array.isArray(s.material)?s.material.map(m=>m.clone()):s.material.clone();n.castShadow=true;n.receiveShadow=true;n.frustumCulled=false;for(let m of Array.isArray(n.material)?n.material:[n.material]){if(m.color){let tint=new T.Color(def.color||'#a8a99d');m.color.lerp(tint,rare?.26:def.boss?.19:.09);if(m.roughness!==undefined)m.roughness=Math.max(.56,m.roughness);if(m.envMapIntensity!==undefined)m.envMapIntensity=.50;materials.push({m,c:m.color.clone()})}}}
- if(!skinned||!tris||tris>65000)throw Error('Invalid creature rig');
- let root=new T.Group(),fit=new T.Group(),mixer=new T.AnimationMixer(model),roles=L.clipRoles(entry.clips),actions={};for(let [key,clip] of Object.entries(roles))if(clip){let a=mixer.clipAction(clip);if(['attack','hit','death','guard'].includes(key)){a.setLoop(T.LoopOnce,1);a.clampWhenFinished=true}actions[key]=a}
+ for(let s of a){if(!s.isMesh)continue;let n=map.get(s);if(s.isSkinnedMesh){let bones=s.skeleton.bones.map(b=>map.get(b));if(bones.some(b=>!b?.isBone))throw Error('Bad skeleton');n.bind(new T.Skeleton(bones,s.skeleton.boneInverses.map(i=>i.clone())),s.bindMatrix.clone());skinned++}tris+=(n.geometry.index?.count||n.geometry.attributes.position.count)/3;n.material=Array.isArray(s.material)?s.material.map(m=>m.clone()):s.material.clone();n.castShadow=true;n.receiveShadow=true;n.frustumCulled=false;for(let m of Array.isArray(n.material)?n.material:[n.material]){if(m.color){let tint=new T.Color(def.color||'#a8a99d');m.color.lerp(tint,rare?.26:def.boss?.19:entry.id.startsWith('field-')?.025:.09);if(entry.id==='field-mimic'&&def.boss){m.color.multiply(new T.Color('#ffd892'));m.metalness=Math.max(.32,m.metalness||0)}if(m.roughness!==undefined&&!entry.id.startsWith('field-'))m.roughness=Math.max(.56,m.roughness);if(m.envMapIntensity!==undefined)m.envMapIntensity=.50;materials.push({m,c:m.color.clone()})}}}
+ if((!skinned&&!['field-mimic','field-crab'].includes(entry.id))||!tris||tris>65000)throw Error('Invalid creature rig');
+ let root=new T.Group(),fit=new T.Group(),mixer=new T.AnimationMixer(model),roles=L.clipRoles(entry.clips),actions={};if(entry.id==='field-merchant')roles.attack=entry.clips.find(c=>c.name==='Tithe cast')||roles.attack;for(let [key,clip] of Object.entries(roles))if(clip){let a=mixer.clipAction(clip);if(['attack','hit','death','guard'].includes(key)){a.setLoop(T.LoopOnce,1);a.clampWhenFinished=true}actions[key]=a}
  actions.idle?.play();mixer.update(0);model.updateMatrixWorld(true);let bb=new T.Box3().setFromObject(model,true),size=bb.getSize(new T.Vector3()),center=bb.getCenter(new T.Vector3());if(![size.x,size.y,size.z].every(Number.isFinite)||size.y<.001||Math.max(size.x,size.y,size.z)>1000)throw Error('Invalid creature bounds');
  // Animals use horizontal body size; winged and long-bodied creatures fit by their span, not just height.
- let long=['wolf','fox','rat','boar','spider','crab','fish','leech','serpent','dragon','hornet'].includes(def.shape),height=def.size*(long?1.18:1.75),factor=(long?Math.min(height/size.y,def.size*3.1/Math.max(size.x,size.z)):height/size.y)*(rare?1.12:1);model.position.x-=center.x;model.position.y-=bb.min.y;model.position.z-=center.z;fit.scale.setScalar(factor);fit.add(model);root.add(fit);let current='idle',last=-1,lastTurn=-1,disposed=false,initialized=false,px=0,pz=0,py=0,head=0,hit=false;
+ let long=['wolf','fox','rat','boar','spider','crab','fish','leech','serpent','dragon','hornet'].includes(def.shape),height=def.size*(entry.id==='field-mimic'?(def.boss?1.26:.96):def.id==='alderwick-2'?1.19:long?1.18:1.75),factor=(long?Math.min(height/size.y,def.size*3.1/Math.max(size.x,size.z)):height/size.y)*(rare?1.12:1);model.position.x-=center.x;model.position.y-=bb.min.y;model.position.z-=center.z;fit.scale.setScalar(factor);fit.add(model);root.add(fit);let current='idle',last=-1,lastTurn=-1,disposed=false,initialized=false,px=0,pz=0,py=0,head=0,hit=false;
  function play(key,rate=1,force=false){let next=actions[key];if(!next){key=key==='walk'&&actions.run?'run':'idle';next=actions[key]}if(!next)return;if(current!==key||force){let prev=actions[current];next.reset().setEffectiveWeight(1).setEffectiveTimeScale(rate).play();if(prev&&prev!==next)prev.crossFadeTo(next,.10,false);current=key}else next.setEffectiveTimeScale(rate)}
  function update(e,t,reduced=false,ground=0){let dt=last<0?0:Math.min(.075,Math.max(0,(t-last)/1000));last=t;let dx=e.x-px,dz=e.z-pz,delta=Math.hypot(dx,dz);if(!initialized||delta>4){px=e.x;pz=e.z;py=ground;head=e.heading||0;initialized=true}else{let a=1-Math.exp(-dt*21);px+=dx*a;pz+=dz*a;py+=(ground-py)*a;head=L.angle(head,e.heading||0,dt)}root.position.set(px,py,pz);root.rotation.y=head;
  let key=L.rendererPose(e),rate=1,turn=e.attackSerial??e.turn??0;if(!e.dead&&e.attackRenderUntil>t/1000&&actions.attack)key='attack';if(key==='attack'&&actions.attack){let wind=e.intent?.wind||.75,impact=actions.attack.getClip().duration*.48;rate=L.clamp(impact/Math.max(.15,wind),.40,2.4)}if(key==='walk'){let speed=e.speed61||0;rate=L.clamp(speed/(entry.id==='wolf'?1.5:1.2),.30,1.9);if(actions.run&&speed>2.4)key='run'}let retrigger=key==='attack'&&lastTurn!==turn;if(key==='attack')lastTurn=turn;

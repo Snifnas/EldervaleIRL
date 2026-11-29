@@ -1,1 +1,1 @@
-{"framework":null,"buildCommand":"node scripts/build-world.mjs","outputDirectory":"."}
+{"framework":null,"buildCommand":"node scripts/build-world.mjs","outputDirectory":"dist"}
