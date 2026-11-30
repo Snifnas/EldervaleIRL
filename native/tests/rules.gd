@@ -124,5 +124,10 @@ func _test() -> void:
 		_fail("P3/P4 browser home and lore parity: "+lore_failure)
 		return
 	print("P3/P4 cottage and chronicle oracle fixtures passed")
+	var combat_failure: String=preload("res://tests/combat_rule_cases.gd").run(c,f)
+	if not combat_failure.is_empty():
+		_fail("P5 browser combat parity: "+combat_failure)
+		return
+	print("P5 combat oracle: ",f["combat"].size()," enemy/difficulty/rarity profiles")
 	print("Browser oracle parity: ",count," checks, ",c["quests"].size()," quests, ",c["items"].size()," items, 720 daily commissions")
 	quit(0)
