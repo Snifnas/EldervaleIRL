@@ -1031,6 +1031,7 @@ func _process(delta: float) -> void:
 		if is_instance_valid(graphics_label): graphics_label.text=str(atmosphere.get("label"))+" · %d FPS · F8 Graphics" % Engine.get_frames_per_second()
 		if is_instance_valid(source_map): source_map.call("presentation",outdoors,float(atmosphere.get("wetness")),bool(atmosphere.get("reduced_motion")),str(atmosphere.get("profile")))
 		if is_instance_valid(precipitation): precipitation.call("update_weather",delta,float(atmosphere.get("wetness")),bool(atmosphere.get("reduced_motion")),is_instance_valid(room),str(atmosphere.get("profile")))
+		if is_instance_valid(modular): modular.call("cloth_quality",str(atmosphere.get("profile")),bool(atmosphere.get("reduced_motion")))
 	if is_instance_valid(modal):
 		if battle_live: _stop_live("Encounter interrupted.")
 		velocity_flat=Vector2.ZERO

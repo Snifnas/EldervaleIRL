@@ -19,6 +19,16 @@ func _test() -> void:
 	if not _require(original_parts.has("weapon") and original_parts.has("shield") and original_parts.has("head"),"Original equipped sword/shield/helmet geometry missing"): return
 	for key in ["weapon","shield","cape","helmet","cuirass"]:
 		if not _require(model.get(key)!=null,"Missing visual: "+key): return
+	var cloth: RefCounted=model.get("cloth_solver")
+	if not _require(cloth!=null,"Constrained player cape unavailable"): return
+	var original: PackedVector3Array=cloth.get("rest").duplicate()
+	for i in range(90): cloth.call("advance",1.0/60.0,5.6,float(i)*0.02,false,30.0)
+	var positions: PackedVector3Array=cloth.get("p")
+	if not _require(positions[0]==original[0] and positions[10]==original[10] and positions[-1].distance_to(original[-1])>0.005,"Cape anchors or motion failed"): return
+	for i in range(positions.size()):
+		if not _require(positions[i].is_finite(),"Invalid cape particle"): return
+	cloth.call("advance",0.016,0.0,0.0,true,30.0)
+	if not _require(cloth.get("p")==original,"Reduced-motion cloth reset failed"): return
 	for mode in ["idle","walk","run"]:
 		model.call("move_animation",mode,3.0)
 		await process_frame

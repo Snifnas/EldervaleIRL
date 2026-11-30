@@ -23,6 +23,9 @@ var helmet: Node3D
 var cuirass: Node3D
 var cape: MeshInstance3D
 var cape_mat: ShaderMaterial
+var cloth_solver: RefCounted
+var cloth_reduce: bool=false
+var cloth_budget: float=30.0
 var tool: Node3D
 var leg_plates: Array[Node3D] = []
 var shoulder_plates: Array[Node3D] = []
@@ -591,9 +594,16 @@ func move_animation(mode: String,speed: float) -> void:
 		controller.play(clip,0.18)
 	controller.speed_scale=1.0 if mode=="idle" else clampf(speed/(5.6 if mode=="run" else 3.0),0.55,1.4)
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if built:
 		_update_attachments()
+		if cloth_solver!=null and is_instance_valid(cape):
+			var h: float=global_rotation.y
+			if cloth_solver.call("advance",delta,pace,h,cloth_reduce,cloth_budget): cape.mesh=cloth_solver.call("mesh")
+
+func cloth_quality(quality: String,reduce: bool) -> void:
+	cloth_reduce=reduce or quality=="classic"
+	cloth_budget=24.0 if quality=="balanced" else 40.0 if quality=="ultra" else 30.0
 
 func _make_cape(name: String) -> void:
 	cape=MeshInstance3D.new()
@@ -617,3 +627,8 @@ func _make_cape(name: String) -> void:
 	var color: Color = _item_color(name)
 	cape_mat.set_shader_parameter("cloth",Color("#526946") if color==Color.WHITE else color)
 	cape.material_override=cape_mat
+	if not bool(gear.get("_npc",false)):
+		var lower: String=name.to_lower()
+		cloth_solver=preload("res://cape_cloth.gd").new("wool" in lower or "velvet" in lower or "mantle" in lower or "sentinel" in lower)
+		cape.mesh=cloth_solver.call("mesh")
+		cape_mat.set_shader_parameter("physical_cloth",true)
