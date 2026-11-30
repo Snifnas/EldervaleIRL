@@ -281,3 +281,10 @@ func _route_clear(a: Vector2,b: Vector2) -> bool:
 	for i in range(steps+1):
 		if not walkable(a.lerp(b,float(i)/steps)): return false
 	return true
+
+func presentation(p: Vector3,wet: float,reduce: bool,quality: String) -> void:
+	if material!=null: material.set_shader_parameter("wetness",wet)
+	if water!=null:
+		water.set_shader_parameter("motion_scale",0.0 if reduce else 1.0)
+		water.set_shader_parameter("rain",wet)
+	if is_instance_valid(nature): nature.call("presentation",p,reduce,quality)

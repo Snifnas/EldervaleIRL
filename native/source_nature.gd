@@ -122,3 +122,13 @@ func _load_cell(cell: Vector2i) -> void:
 			node.multimesh=mm
 			if not (key.begins_with("oak") or key.begins_with("pine") or key.begins_with("rock")): node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			holder.add_child(node)
+
+func presentation(p: Vector3,reduce: bool,quality: String) -> void:
+	for key in meshes:
+		for mesh in meshes[key]:
+			var mat: ShaderMaterial=mesh.surface_get_material(0)
+			mat.set_shader_parameter("player_position",p)
+			mat.set_shader_parameter("motion_scale",0.0 if reduce else 1.0)
+	var radius: int=1 if quality=="classic" else 2
+	for cell in live:
+		live[cell].visible=maxi(absi(cell.x-focus.x),absi(cell.y-focus.y))<=radius

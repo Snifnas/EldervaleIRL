@@ -5,17 +5,32 @@ uniform sampler2D tex : source_color, filter_linear_mipmap;
 uniform bool textured=false;
 uniform float alpha_cut=0.0;
 uniform float wind=0.0;
+uniform vec3 player_position=vec3(999.0);
+uniform float motion_scale=1.0;
 varying vec4 instance_tint;
+varying float height_tint;
 void vertex(){
-	instance_tint=COLOR;
-	float wave=sin(TIME*2.4+MODEL_MATRIX[3].x*0.7+MODEL_MATRIX[3].z*0.5);
-	VERTEX.x+=wave*VERTEX.y*VERTEX.y*wind;
-	VERTEX.z+=cos(TIME*1.6+MODEL_MATRIX[3].z)*VERTEX.y*wind*0.5;
+ instance_tint=COLOR;
+ vec3 origin=MODEL_MATRIX[3].xyz;
+ float t=TIME*motion_scale;
+ float gust=sin(t*0.57+origin.x*0.18+origin.z*0.13);
+ float wave=sin(t*2.0+origin.x*0.7+origin.z*0.5)*0.65+gust*0.35;
+ float stem=max(VERTEX.y,0.0);
+ VERTEX.x+=wave*stem*stem*wind*motion_scale;
+ VERTEX.z+=cos(t*1.6+origin.z)*stem*wind*0.5*motion_scale;
+ if(wind>0.1){
+  vec2 away=origin.xz-player_position.xz;
+  float dist=length(away);
+  vec3 bend=vec3(away.x,0.0,away.y)/max(dist,0.15);
+  vec3 local_bend=transpose(mat3(MODEL_MATRIX))*bend;
+  VERTEX+=local_bend*stem*0.24*(1.0-smoothstep(0.1,1.5,dist))*motion_scale;
+ }
+ height_tint=clamp(stem,0.0,1.0);
 }
 void fragment(){
-	vec4 sample_color=vec4(1.0);
-	if(textured){sample_color=texture(tex,UV);}
-	if(sample_color.a<alpha_cut){discard;}
-	ALBEDO=tint.rgb*instance_tint.rgb*sample_color.rgb;
-	ROUGHNESS=0.87;
+ vec4 sample_color=vec4(1.0);
+ if(textured){sample_color=texture(tex,UV);}
+ if(sample_color.a<alpha_cut){discard;}
+ ALBEDO=tint.rgb*instance_tint.rgb*sample_color.rgb*mix(0.82,1.08,height_tint);
+ ROUGHNESS=0.87;
 }

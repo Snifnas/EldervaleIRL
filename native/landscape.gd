@@ -153,7 +153,14 @@ func _material(hex: String) -> StandardMaterial3D:
 	m.roughness = 0.86
 	return m
 
+var atmosphere: Node3D
+var graphics_label: Label
+
 func _setup_environment() -> void:
+	atmosphere=preload("res://atmosphere.gd").new()
+	add_child(atmosphere)
+
+func _old_environment() -> void:
 	var world := WorldEnvironment.new()
 	var env := Environment.new()
 	var sky := Sky.new()
@@ -592,6 +599,9 @@ func _hud() -> void:
 	motion_label.add_theme_font_size_override("font_size",12)
 	motion_label.modulate=Color("#b2c4ac")
 	stack.add_child(motion_label)
+	graphics_label=Label.new()
+	graphics_label.modulate=Color("#b2c4ac")
+	stack.add_child(graphics_label)
 	cloud_status=Label.new()
 	cloud_status.text="PRACTICE • discarded on exit" if practice_mode else "Read-only cloud snapshot"
 	cloud_status.modulate=Color("#b2c4ac")
@@ -859,6 +869,48 @@ func _talk_to_npc() -> void:
 	stack.add_child(close)
 	close.pressed.connect(_close_modal)
 
+func _open_graphics() -> void:
+	if is_instance_valid(modal) or battle_live or not is_instance_valid(atmosphere): return
+	var dialog:=PanelContainer.new()
+	dialog.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	dialog.custom_minimum_size=Vector2(420,340)
+	overlay.add_child(dialog)
+	modal=dialog
+	var stack:=VBoxContainer.new()
+	dialog.add_child(stack)
+	var label:=Label.new()
+	label.text="GRAPHICS & ATMOSPHERE"
+	label.add_theme_font_size_override("font_size",24)
+	stack.add_child(label)
+	for row in [["Quality","profile",["classic","balanced","high","ultra"]],["Time preview","time",["day","dawn","dusk","night","live"]],["Weather preview","weather",["clear","cloudy","rain","fog"]]]:
+		var caption:=Label.new()
+		caption.text=row[0]
+		stack.add_child(caption)
+		var chooser:=OptionButton.new()
+		var key: String=row[1]
+		var current: String=str(atmosphere.get("time_mode" if key=="time" else key))
+		for item in row[2]:
+			chooser.add_item(item.capitalize())
+			chooser.set_item_metadata(chooser.item_count-1,item)
+			if item==current: chooser.select(chooser.item_count-1)
+		stack.add_child(chooser)
+		chooser.item_selected.connect(func(i: int): atmosphere.call("set_option",key,chooser.get_item_metadata(i)))
+	for pair in [["Reduce motion","reduce","reduced_motion"],["Adaptive resolution","adaptive","adaptive"]]:
+		var check:=CheckButton.new()
+		check.text=pair[0]
+		check.button_pressed=bool(atmosphere.get(pair[2]))
+		stack.add_child(check)
+		check.toggled.connect(func(value: bool): atmosphere.call("set_option",pair[1],value))
+	var note:=Label.new()
+	note.text="Local visual preferences only. Weather is a preview, not a live forecast."
+	note.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	note.custom_minimum_size.x=420
+	stack.add_child(note)
+	var close:=Button.new()
+	close.text="Return"
+	stack.add_child(close)
+	close.pressed.connect(_close_modal)
+
 func _open_audio() -> void:
 	if is_instance_valid(modal) or soundscape==null: return
 	var dialog := PanelContainer.new()
@@ -920,6 +972,12 @@ func _close_modal() -> void:
 func _process(delta: float) -> void:
 	if player == null:
 		return
+	var outdoors: Vector3=return_position if is_instance_valid(room) else player.position
+	var gate: String=source_map.call("gate",Vector2(outdoors.x,outdoors.z)) if is_instance_valid(source_map) else "alderwick"
+	if is_instance_valid(atmosphere):
+		atmosphere.call("update_frame",delta,gate,is_instance_valid(room))
+		if is_instance_valid(graphics_label): graphics_label.text=str(atmosphere.get("label"))+" · %d FPS · F8 Graphics" % Engine.get_frames_per_second()
+		if is_instance_valid(source_map): source_map.call("presentation",outdoors,float(atmosphere.get("wetness")),bool(atmosphere.get("reduced_motion")),str(atmosphere.get("profile")))
 	if is_instance_valid(modal):
 		if battle_live: _stop_live("Encounter interrupted.")
 		velocity_flat=Vector2.ZERO
@@ -1580,6 +1638,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_H: _toggle_interior()
 			KEY_B: _open_encounter()
 			KEY_U: _open_recovery()
+			KEY_F8: _open_graphics()
 	if event is InputEventMouseButton:
 		if event.button_index == MOUSE_BUTTON_RIGHT:
 			orbit_drag=event.pressed

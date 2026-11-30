@@ -36,6 +36,14 @@ func _test() -> void:
 	root.add_child(world)
 	await process_frame
 	if not _require(world.get("player")!=null,"World did not initialise"): return
+	var climate: Node3D=world.get("atmosphere")
+	if not _require(climate.get("profiles").size()==13,"Original art profiles missing"): return
+	climate.set("time_mode","night")
+	climate.set("weather","rain")
+	for i in range(50): climate.call("update_frame",0.1,"mossfen",false)
+	if not _require(climate.get("daylight")<0.2 and climate.get("wetness")>0.9,"Night/rain preview not applied"): return
+	climate.set("time_mode","day")
+	climate.set("weather","clear")
 	var source: Node3D=world.get("source_map")
 	if not _require(is_instance_valid(source),"Full source map missing"): return
 	var map_data: Dictionary=source.get("data")
