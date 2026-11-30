@@ -433,7 +433,7 @@ const capture=String.raw`
      let bytes=new Uint8Array(data.length/6*9),view=new DataView(bytes.buffer);
      for(let j=0;j<data.length;j+=6){let o=j/6*9;for(let k=0;k<3;k++){let v=Math.round((data[j+k]-anchor[k])*fit[k]*8192);if(Math.abs(v)>32767)throw Error('Gear quantization overflow '+i.n);view.setInt16(o+k*2,v,true);bytes[o+6+k]=Math.round(Math.max(0,Math.min(1,data[j+3+k]))*255)}}
      let encoded='';for(let j=0;j<bytes.length;j+=16384)encoded+=String.fromCharCode(...bytes.subarray(j,j+16384));
-     (packets[i.slot]??=[]).push({name:i.n,encoded,count:data.length/6,design:i.design});
+     (packets[i.slot]??=[]).push({name:i.n,encoded:btoa(encoded),count:data.length/6,design:i.design});
      coverage[i.n]=i.slot;
     }
    }finally{dest=saved.dest;seed=saved.seed}
@@ -600,7 +600,7 @@ try{
  await page.exposeFunction('__nativeGearPack',async(slot,records)=>{
   if(!['weapon','shield','head','neck','ring','tool','ammo'].includes(slot))throw Error('Invalid gear slot');
   const chunks=[],index={};let offset=0;
-  for(const r of records){const raw=Buffer.from(r.encoded,'base64');if(raw.length!==r.count*9)throw Error('Gear data length');const bytes=gzipSync(raw,{level:6});index[r.name]={slot,offset,length:bytes.length,count:r.count,design:r.design};chunks.push(bytes);offset+=bytes.length}
+  for(const r of records){const raw=Buffer.from(r.encoded,'base64');if(raw.length!==r.count*9)throw Error('Gear data length '+r.name+': '+raw.length+' vs '+r.count*9);const bytes=gzipSync(raw,{level:6});index[r.name]={slot,offset,length:bytes.length,count:r.count,design:r.design};chunks.push(bytes);offset+=bytes.length}
   await fs.mkdir('native/data',{recursive:true});await fs.writeFile('native/data/gear-'+slot+'.bin',Buffer.concat(chunks));
   console.log('SOURCE GEAR',slot,records.length,offset);
   return index;
