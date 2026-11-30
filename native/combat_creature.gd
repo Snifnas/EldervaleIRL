@@ -51,11 +51,15 @@ func build(def: Dictionary,rare: bool=false) -> bool:
 	fit.add_child(model)
 	controller=_first(model,"AnimationPlayer") as AnimationPlayer
 	if controller==null: return false
+	if identity=="field-merchant": _merchant_gestures()
 	# Original ranged single-clip packs: create the same source frame segments.
 	if info.get("ranges") is Array and controller.get_animation_list().size()==1:
 		_slice_ranges(info)
 	for role in ["idle","walk","run","attack","hit","death","guard"]:
 		var key: StringName=_clip(str(info.get("roles",{}).get(role,""))) if info.get("roles",{}).has(role) else &""
+		if identity=="field-merchant" and role in ["idle","attack","hit"]:
+			key=StringName("merchant/"+role)
+		if key!=&"" and not controller.has_animation(key): key=&""
 		if key==&"": key=_find_role(role)
 		if key==&"" and role=="idle": key=controller.get_animation_list()[0]
 		if key!=&"":
@@ -82,6 +86,51 @@ func build(def: Dictionary,rare: bool=false) -> bool:
 	fit.scale=Vector3.ONE*factor
 	loaded=true
 	return true
+
+# Port prepareTitheMerchant from the original browser renderer. The source
+# mesh contains only locomotion; gestures are composed from its walk pose.
+func _merchant_gestures() -> void:
+	var source_key: StringName=_find_role("walk")
+	if source_key==&"": return
+	var original: Animation=controller.get_animation(source_key)
+	var lib:=AnimationLibrary.new()
+	for role in ["idle","attack","hit"]:
+		var times: Array=[0.0,0.8,1.6,2.4,3.2] if role=="idle" else [0.0,0.22,0.4,0.53,0.65,1.0] if role=="attack" else [0.0,0.12,0.21,0.34]
+		var clip:=Animation.new()
+		clip.length=times[-1]
+		for track in range(original.get_track_count()):
+			var type: int=original.track_get_type(track)
+			if type not in [Animation.TYPE_POSITION_3D,Animation.TYPE_ROTATION_3D,Animation.TYPE_SCALE_3D]: continue
+			var path: NodePath=original.track_get_path(track)
+			var bone: String=str(path.get_concatenated_subnames()).to_lower()
+			var idx: int=clip.add_track(type)
+			clip.track_set_path(idx,path)
+			for t in times:
+				var at: float=original.length*0.12
+				var value: Variant
+				match type:
+					Animation.TYPE_POSITION_3D: value=original.position_track_interpolate(track,at)
+					Animation.TYPE_SCALE_3D: value=original.scale_track_interpolate(track,at)
+					_:
+						var base: Quaternion=original.rotation_track_interpolate(track,at)
+						var delta:=Vector3.ZERO
+						if role=="idle":
+							var f: float=sin(t*PI/1.6)
+							if bone=="spine": delta=Vector3(0.028*f,0,0)
+							if bone=="head": delta=Vector3(0,0.04*f,0)
+						elif role=="attack":
+							var f: float=t/0.4 if t<0.4 else 1.0 if t<0.55 else maxf(0,(1-t)/0.45)
+							if bone=="rightarm": delta=Vector3(0,0.58*f,-0.7*f)
+							elif bone=="rightforearm": delta=Vector3(-0.46*f,0.24*f,0)
+							elif bone=="spine": delta=Vector3(0.04*f,0.24*f,0)
+						else:
+							var f: float=sin(t*PI/0.34)
+							if bone=="spine": delta=Vector3(-0.18*f,0.10*f,0)
+							elif bone=="head": delta=Vector3(-0.08*f,0,0)
+						value=base*Quaternion.from_euler(delta)
+				clip.track_insert_key(idx,t,value)
+		lib.add_animation(role,clip)
+	controller.add_animation_library("merchant",lib)
 
 func _slice_ranges(info: Dictionary) -> void:
 	var original: Animation=controller.get_animation(controller.get_animation_list()[0])

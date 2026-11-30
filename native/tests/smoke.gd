@@ -166,8 +166,23 @@ func _test() -> void:
 		var def: Dictionary=preload("res://combat_rules.gd").definition(c,id)
 		if not _require(creature_model.call("build",def),"Imported creature could not fit: "+id): return
 		if not _require(creature_model.get("clips").has("idle"),"Creature idle clip missing: "+id): return
+		if id=="market-2" and not _require(creature_model.get("clips").has("attack") and creature_model.get("clips").has("hit"),"Merchant source gestures missing"): return
 		creature_model.free()
 	print("All 52 original creature models imported, fitted and idle clip resolved")
+	var test_site: Dictionary={}
+	for site in c["combat"]["sites"]:
+		if site["id"]=="alderwick-0": test_site=site; break
+	if not _require(not test_site.is_empty(),"Missing first habitat"): return
+	var point:=Vector2(test_site["x"],test_site["z"])
+	world.get("player").position=Vector3(point.x,world.call("_walk_height",point),point.y)
+	world.call("_open_encounter")
+	await process_frame
+	if not _require(is_instance_valid(world.get("modal")),"Native encounter panel failed"): return
+	world.call("_start_battle",test_site["id"],"story",true)
+	await process_frame
+	if not _require(world.get("battle_live") and is_instance_valid(world.get("battle_actor")),"Live encounter UI failed"): return
+	world.call("_stop_live","Fixture retreat")
+	if not _require(not world.get("battle_live") and world.get("battle")==null,"Live retreat failed to release actor"): return
 	world.queue_free()
 	await process_frame
 	print("Avatar, equipment, journal, village, NPC, map, foot contacts, all room entry and isolated practice UI tests passed")

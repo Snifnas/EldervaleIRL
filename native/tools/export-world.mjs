@@ -357,7 +357,7 @@ const capture=String.raw`
    if(ids.size!==52||sites.some(s=>!open(s.x,s.z,s.gate)||safeDistance(s)<1.6))throw Error('Encounter placement coverage mismatch '+ids.size);
    catalogue.combat.sites=sites.map(s=>({...s,def:s.def.id}));
    catalogue.combat.safePoints=safePoints;
-   const B=window.irlCombat59,legendPoints=new Map(),o={open,safeDistance};
+   const B=window.irlCombat59,legendPoints=new Map(),o={open,safeDistance},TAU=Math.PI*2;
    ${legendPlacement}
    const legends=[];
    for(const l of B.legends)for(let stage=0;stage<(l.type==='observe'?3:1);stage++){

@@ -1069,7 +1069,7 @@ func _update_encounter_markers(p: Vector2,delta: float=0.0) -> void:
 		if show_creature and is_instance_valid(entry["creature"]):
 			_patrol_creature(entry,delta)
 	var nearest: Dictionary=_nearest_encounter()
-	combat_hint.text="" if nearest.is_empty() else "B  •  "+str(nearest["name"])
+	combat_hint.text="U  •  Vitality & recovery" if nearest.is_empty() else "B  •  "+str(nearest["name"])+"  ·  U Recovery"
 
 func _patrol_creature(entry: Dictionary,dt: float) -> void:
 	if dt<=0 or not is_instance_valid(entry["creature"]): return
@@ -1171,6 +1171,16 @@ func _start_battle(id: String,mode: String,live: bool=false) -> void:
 		battle_actor=creature
 		battle=session
 		battle.call("begin_live")
+		# Begin at the streamed actor’s actual patrol position, not a snap to the habitat centre.
+		for entry in encounter_markers:
+			if entry["site"]["id"]==id and is_instance_valid(entry["creature"]):
+				var existing: Node3D=entry["creature"]
+				battle.get("e")["x"]=existing.position.x
+				battle.get("e")["z"]=existing.position.z
+				creature.rotation.y=existing.rotation.y
+				existing.queue_free()
+				entry["creature"]=null
+				break
 		battle_live=true
 		battle_accumulator=0
 		battle_commit_clock=0
@@ -1217,6 +1227,92 @@ func _battle_turn(action: String) -> void:
 		var d: Dictionary=battle.get("e")["def"]
 		soundscape.call("play_reward","boss" if d["boss"] else "species" if battle.get("result").get("first",false) else "kill")
 	modal.call("show_battle",battle)
+
+func _open_recovery() -> void:
+	if battle!=null or is_instance_valid(modal): return
+	var dialog:=PanelContainer.new()
+	dialog.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	dialog.custom_minimum_size=Vector2(420,220)
+	overlay.add_child(dialog)
+	modal=dialog
+	var stack:=VBoxContainer.new()
+	dialog.add_child(stack)
+	var s: Dictionary=character_snapshot.get("state",{})
+	if s.is_empty():
+		var unavailable:=Label.new()
+		unavailable.text="No adventurer loaded."
+		stack.add_child(unavailable)
+	else:
+		var stats: Dictionary=COMBAT_RULES.stats(catalog,s)
+		var hp: float=float(s.get("combatV56",{}).get("hp",stats["max"]))
+		var safe: bool=is_instance_valid(room) or _combat_safe(Vector2(player.position.x,player.position.z))
+		var label:=Label.new()
+		label.text="VITALITY & RECOVERY\nHP %d / %d\n%s" % [hp,stats["max"],"Protected settlement · full rest is free" if safe else "Reach a protected settlement to rest"]
+		stack.add_child(label)
+		for pair in [["Rest fully","rest","",safe and hp<stats["max"]],["Trail provisions · 12 gp","buy","Trail provisions",safe and s["coins"]>=12],["Restorative draught · 28 gp","buy","Restorative draught",safe and s["coins"]>=28]]:
+			var b:=Button.new()
+			b.text=pair[0]
+			b.disabled=not practice_mode or not pair[3]
+			stack.add_child(b)
+			b.pressed.connect(func(): _recovery_action(pair[1],pair[2]))
+		for name in s.get("inventory",{}):
+			if s["inventory"][name]<=0 or catalog.get("items",{}).get(name,{}).get("slot")!="food": continue
+			var b:=Button.new()
+			b.text="Consume "+name+" × "+str(int(s["inventory"][name]))
+			b.disabled=not practice_mode or hp>=stats["max"]
+			stack.add_child(b)
+			b.pressed.connect(func(): _recovery_action("food",name))
+		var locate:=Button.new()
+		locate.text="Find protected settlement"
+		stack.add_child(locate)
+		locate.pressed.connect(func():
+			var p:=Vector2(player.position.x,player.position.z)
+			var best: Vector2=Vector2.ZERO
+			var distance: float=INF
+			for a in catalog.get("combat",{}).get("safePoints",[]):
+				var point:=Vector2(a["x"],a["z"])
+				if not source_map.call("unlocked",source_map.call("gate",point)): continue
+				var d: float=p.distance_to(point)
+				if d<distance:
+					distance=d
+					best=point
+			_set_waypoint(best)
+			_close_modal())
+	var close:=Button.new()
+	close.text="Return"
+	stack.add_child(close)
+	close.pressed.connect(_close_modal)
+
+func _recovery_action(action: String,item: String) -> void:
+	if not practice_mode or battle!=null or not is_instance_valid(modal): return
+	var safe: bool=is_instance_valid(room) or _combat_safe(Vector2(player.position.x,player.position.z))
+	var before: Dictionary=character_snapshot["state"]
+	var s: Dictionary=before.duplicate(true)
+	var stats: Dictionary=COMBAT_RULES.stats(catalog,s)
+	var x: Dictionary=COMBAT_LEDGER.state(s,int(stats["max"]))
+	match action:
+		"rest":
+			if not safe or x["hp"]>=stats["max"]: return
+			x["hp"]=stats["max"]
+		"buy":
+			if not safe or item not in ["Trail provisions","Restorative draught"]: return
+			var price: int=12 if item=="Trail provisions" else 28
+			if s["coins"]<price: return
+			s["coins"]-=price
+			s["inventory"][item]=int(s["inventory"].get(item,0))+1
+			if item not in s["collection"]: s["collection"].append(item)
+		"food":
+			if COMBAT_LEDGER.consume(catalog,s,item,stats)<=0: return
+		_: return
+	if not SAVE_CONTRACT.same_json(before["xp"],s["xp"]) or SAVE_CONTRACT.prepare("practice-owner","practice-revision",before,s,catalog["skills"]).is_empty(): return
+	practice_serial+=1
+	var next: Dictionary=character_snapshot.duplicate(true)
+	next["state"]=s
+	next["revision"]="practice:"+str(practice_serial)
+	_close_modal()
+	apply_snapshot(next)
+	if is_instance_valid(soundscape): soundscape.call("play_combat","heal" if action!="buy" else "coin",player.position,0.8)
+	_open_recovery()
 
 func _combat_safe(p: Vector2) -> bool:
 	for a in catalog.get("combat",{}).get("safePoints",[]):
@@ -1483,6 +1579,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_G: _inspect_or_exit()
 			KEY_H: _toggle_interior()
 			KEY_B: _open_encounter()
+			KEY_U: _open_recovery()
 	if event is InputEventMouseButton:
 		if event.button_index == MOUSE_BUTTON_RIGHT:
 			orbit_drag=event.pressed
