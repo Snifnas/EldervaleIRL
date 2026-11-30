@@ -46,6 +46,16 @@ static func apply(c: Dictionary,before: Dictionary,command: Dictionary,stamp: St
 	if kind=="discover":
 		s=QUEST.discover(c,before,str(command.get("quest","")),stamp)
 		return _result(c,before,s) if not s.is_empty() else reject("quest_unavailable")
+	if kind=="curiosity":
+		var id: String=str(command.get("id",""))
+		for item in c.get("curiosities",[]):
+			if item.get("id")!=id:
+				continue
+			if not REWARD.milestone(c,s,"town:"+id,"discovery",item["name"],item["text"],stamp):
+				return reject("already_discovered")
+			QUEST.message(s,"ALDERWICK DISCOVERY: "+str(item["name"]),"rare",stamp)
+			return _result(c,before,s)
+		return reject("unknown_curiosity")
 	if kind=="track":
 		s=QUEST.track(c,before,str(command.get("quest","")),bool(command.get("toggle",false)))
 		return _result(c,before,s) if not s.is_empty() else reject("quest_unavailable")

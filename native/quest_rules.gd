@@ -140,3 +140,32 @@ static func track(c: Dictionary,previous: Dictionary,name: String,toggle: bool=f
 	s["trackedQuest"]=null if name.is_empty() or (toggle and s.get("trackedQuest")==name) else name
 	s["followupQuest"]=null
 	return s
+
+# Resolve the currently relevant quest from the original hub's authored order.
+static func hub_target(c: Dictionary,s: Dictionary,hub: String,fallback: String="") -> String:
+	var entries: Array=[]
+	for entry in c.get("questSites",[]):
+		if entry.get("hub")==hub and visible(c,s,entry):
+			entries.append(entry)
+	if entries.is_empty():
+		return fallback if visible(c,s,site(c,fallback)) else ""
+	var eligible: Array=[]
+	for entry in entries:
+		if not locked(c,s,entry["q"]) and not RULES.done(c,s,entry["q"]):
+			eligible.append(entry)
+	for tier in range(6):
+		for entry in eligible:
+			if not RULES.region(c,s,entry.get("gate","alderwick")):
+				continue
+			var name: String=entry["q"]
+			if (tier==0 and s.get("trackedQuest")==name) or (tier==1 and s.get("followupQuest")==name) or (tier==2 and known(s,name)) or (tier==3 and not entry.get("chain",false)) or (tier==4 and entry.get("everyday",false)) or tier==5:
+				return name
+	if not eligible.is_empty():
+		return eligible[0]["q"]
+	var last_complete: String=""
+	for entry in entries:
+		if RULES.done(c,s,entry["q"]):
+			last_complete=entry["q"]
+			if not known(s,entry["q"]) and not locked(c,s,entry["q"]):
+				return entry["q"]
+	return last_complete if not last_complete.is_empty() else entries[0]["q"]

@@ -100,6 +100,10 @@ func _ready() -> void:
 	terrain_button.text = "Explore Eldervale — native world"
 	stack.add_child(terrain_button)
 	terrain_button.pressed.connect(_open_world)
+	var practice := Button.new()
+	practice.text = "Practice progression (local copy, discarded on exit)"
+	practice.pressed.connect(_open_practice)
+	stack.add_child(practice)
 	_controls()
 	if VAULT.supported() and VAULT.exists():
 		remember.set_pressed_no_signal(true)
@@ -364,6 +368,29 @@ func _disconnect(expired: bool = false) -> void:
 	summary.text = "No character loaded."
 	status.text = "Disconnected locally. Your browser session and character are unchanged."
 	_controls()
+
+func _open_practice() -> void:
+	if busy:
+		return
+	var parsed: Variant=JSON.parse_string(FileAccess.get_file_as_string("res://data/catalog.json"))
+	if not parsed is Dictionary or not parsed.get("base") is Dictionary:
+		status.text="Practice catalogue unavailable."
+		return
+	var copy: Dictionary=character_snapshot.duplicate(true) if cloud_loaded else {}
+	if copy.is_empty():
+		var fixture: Dictionary=parsed["base"].duplicate(true)
+		fixture["name"]="practice_adventurer"
+		fixture["discoveredQuests"]={}
+		fixture["worldUnlocks"]={}
+		copy={"username":fixture["name"],"state":fixture,"equipment":fixture["equip"].duplicate(true)}
+	copy["revision"]="practice:0"
+	copy["practice"]=true
+	var world := preload("res://landscape.tscn").instantiate()
+	world.set("practice_mode",true)
+	world.set("character_snapshot",copy)
+	add_child(world)
+	hide()
+	world.tree_exited.connect(func(): show())
 
 func _open_world() -> void:
 	if busy:

@@ -1,9 +1,15 @@
 extends Control
-# A read-only native representation of the browser's real character state.
-# No mutations, reward grants, quest discovery or save requests originate here.
+# Shared journal UI. Progress controls are enabled only in explicitly isolated practice mode.
 signal closed
+signal command_requested(command: Dictionary)
 const CATALOG_PATH = "res://data/catalog.json"
 const RULES=preload("res://game_rules.gd")
+const QUEST=preload("res://quest_rules.gd")
+const GEAR=preload("res://reward_gear.gd")
+var practice_mode: bool=false
+var subtitle: Label
+var result_label: Label
+var quest_actions: VBoxContainer
 var snapshot: Dictionary = {}
 var state: Dictionary = {}
 var catalog: Dictionary = {}
@@ -42,10 +48,15 @@ func _ready() -> void:
 	close.text="Close  [Esc]"
 	close.pressed.connect(close_journal)
 	header.add_child(close)
-	var sub := Label.new()
-	sub.text="Cloud snapshot • read-only • complete activities in the browser, then refresh"
-	sub.modulate=Color("#b7c8b7")
-	stack.add_child(sub)
+	subtitle=Label.new()
+	subtitle.text="Cloud snapshot • read-only"
+	subtitle.modulate=Color("#b7c8b7")
+	stack.add_child(subtitle)
+	result_label=Label.new()
+	result_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	result_label.modulate=Color("#e2c283")
+	result_label.hide()
+	stack.add_child(result_label)
 	tabs=TabContainer.new()
 	tabs.size_flags_vertical=Control.SIZE_EXPAND_FILL
 	tabs.use_hidden_tabs_for_min_size=false
@@ -56,6 +67,9 @@ func _ready() -> void:
 
 func open_snapshot(data: Dictionary,tab: String="Overview",quest: String="") -> void:
 	snapshot=data.duplicate(true)
+	practice_mode=snapshot.get("practice",false)==true and str(snapshot.get("revision","")).begins_with("practice:")
+	subtitle.text="PRACTICE ONLY • no cloud writes • discarded when you leave" if practice_mode else "Cloud snapshot • read-only • complete activities in the browser, then refresh"
+	result_label.hide()
 	state=_dict(snapshot.get("state",{}))
 	requested_quest=quest
 	title_label.text="ADVENTURER JOURNAL  /  "+str(snapshot.get("username","Guest"))
@@ -197,12 +211,18 @@ func _quests() -> void:
 	quest_list.custom_minimum_size.x=330
 	quest_list.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	split.add_child(quest_list)
+	var right := VBoxContainer.new()
+	right.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	split.add_child(right)
 	quest_detail=RichTextLabel.new()
+	quest_detail.size_flags_vertical=Control.SIZE_EXPAND_FILL
 	quest_detail.bbcode_enabled=false
 	quest_detail.selection_enabled=true
 	quest_detail.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	quest_detail.add_theme_font_size_override("normal_font_size",18)
-	split.add_child(quest_detail)
+	right.add_child(quest_detail)
+	quest_actions=VBoxContainer.new()
+	right.add_child(quest_actions)
 	quest_search.text_changed.connect(_filter_quests)
 	quest_list.item_selected.connect(_quest_selected)
 	_filter_quests("")
@@ -231,7 +251,8 @@ func _filter_quests(query: String) -> void:
 		quest_keys.append(name)
 		quest_list.add_item(("✓  " if _quest_complete(name) else "◆  ")+name)
 	if quest_keys.is_empty():
-		quest_detail.text="No discovered quests match. Meet NPCs in the browser to discover quests."
+		quest_detail.text="No discovered quests match. Speak to NPCs in the world." if practice_mode else "No discovered quests match. Meet NPCs in the browser to discover quests."
+		_clear_quest_actions()
 	else:
 		quest_list.select(0)
 		_quest_selected(0)
@@ -264,8 +285,20 @@ func _quest_selected(index: int) -> void:
 		if not req.is_empty():
 			rows.append("Prerequisites: "+", ".join(PackedStringArray(req)))
 	rows.append("")
-	rows.append("Read-only preview. Complete and claim the real objective in the browser.")
+	if not practice_mode:
+		rows.append("Read-only preview. Complete and claim the real objective in the browser.")
 	quest_detail.text="\n".join(rows)
+	_clear_quest_actions()
+	if practice_mode and not q.is_empty() and not _quest_complete(name) and QUEST.trackable(catalog,state,name):
+		var tracking := Button.new()
+		tracking.text="Clear tracking" if state.get("trackedQuest")==name else "Track quest"
+		quest_actions.add_child(tracking)
+		tracking.pressed.connect(func(): _submit({"kind":"track","quest":name,"toggle":true},"Quests",name,tracking))
+		var steps: Array=q.get("steps",[])
+		if progress>=0 and progress<steps.size():
+			var step: Array=steps[progress]
+			var credited: float=float(state.get("questMinutes",{}).get(name,{}).get(str(progress),0))
+			_action_form(quest_actions,{"kind":"quest","quest":name,"step":progress},step[1],int(step[2]),credited,"Quests",name)
 
 func _inventory() -> void:
 	var body := _scroll_tab("Inventory")
@@ -311,7 +344,19 @@ func _daily() -> void:
 		_heading(body,("✓  " if done else "◆  ")+str(q.get("title",q.get("name","Commission"))))
 		_label(body,str(q.get("name",""))+"\n"+str(q.get("k",""))+"  •  "+str(int(q.get("min",0)))+" min  •  +15% XP"+("  •  Rare commission" if q.get("rare",false) else ""))
 		_label(body,str(q.get("alternative","")),true)
-		_label(body,"Completed" if done else "Read-only until save transaction migration passes.",true)
+		if done:
+			_label(body,"Completed",true)
+		elif practice_mode:
+			_action_form(body,{"kind":"daily","id":int(q["id"]),"key":q.get("key",""),"day":stamp},q["k"],int(q["min"]),0,"Daily")
+		else:
+			_label(body,"Read-only until save transaction migration passes.",true)
+	if practice_mode:
+		for key in ["indoor","lowDemand"]:
+			var choice := CheckBox.new()
+			choice.text="Indoor-friendly only (tomorrow)" if key=="indoor" else "Avoid physical activities (tomorrow)"
+			choice.button_pressed=state.get("daily66",{}).get("prefs",{}).get(key,false)
+			body.add_child(choice)
+			choice.toggled.connect(func(enabled: bool): _submit({"kind":"daily_preferences","day":stamp,"key":key,"enabled":enabled},"Daily","",choice))
 
 func _habits() -> void:
 	var body := _scroll_tab("Habits")
@@ -319,7 +364,14 @@ func _habits() -> void:
 	var records: Dictionary = _dict(state.get("habitCompletions"))
 	if str(snapshot.get("username","")).to_lower()=="nuninhooo":
 		_label(body,"Iron Discipline — Strength training • minimum 30 minutes")
-		_label(body,"Complete this recurring activity in the browser.",true)
+		if practice_mode:
+			var stamp: String=RULES.lisbon_day(int(Time.get_unix_time_from_system()))
+			if not records.get("gym-strength",{}).has(stamp):
+				_action_form(body,{"kind":"habit","id":"gym-strength","day":stamp},"Strength",30,0,"Habits")
+			else:
+				_label(body,"Already recorded today.",true)
+		else:
+			_label(body,"Complete this recurring activity in the browser.",true)
 	for key in records:
 		_heading(body,"Iron Discipline" if str(key)=="gym-strength" else str(key))
 		var days: Dictionary = _dict(records[key])
@@ -383,6 +435,81 @@ func _world() -> void:
 	_heading(body,"Cottage")
 	_label(body,"Deed: "+("Owned" if bool(_dict(state.get("home")).get("claimed",false)) else "Not recorded as owned"))
 	_label(body,"Collection entries: "+str(_arr(state.get("collection")).size()))
+
+func _clear_quest_actions() -> void:
+	if not is_instance_valid(quest_actions):
+		return
+	for child in quest_actions.get_children():
+		quest_actions.remove_child(child)
+		child.queue_free()
+
+func show_command_result(message: String) -> void:
+	result_label.text=message
+	result_label.show()
+
+func _submit(command: Dictionary,tab: String,quest: String,button: BaseButton) -> void:
+	if not practice_mode or button.disabled:
+		return
+	button.disabled=true
+	var data: Dictionary=command.duplicate(true)
+	data["_revision"]=snapshot.get("revision")
+	data["_tab"]=tab
+	data["_quest"]=quest
+	command_requested.emit(data)
+
+func _action_form(parent: Control,command: Dictionary,skill: String,minimum: int,prior: float,tab: String,quest: String="") -> void:
+	var kind: String=command["kind"]
+	var card := VBoxContainer.new()
+	card.add_theme_constant_override("separation",5)
+	parent.add_child(card)
+	var input := HBoxContainer.new()
+	card.add_child(input)
+	_label(input,"Minutes:")
+	var minutes := SpinBox.new()
+	minutes.min_value=1 if kind=="quest" else minimum
+	minutes.max_value=720
+	minutes.step=1
+	minutes.value=maxi(1,minimum-int(prior)) if kind=="quest" else minimum
+	minutes.custom_minimum_size.x=96
+	input.add_child(minutes)
+	var effort := OptionButton.new()
+	for title in ["Easy / routine","Normal / focused","Hard / demanding"]:
+		effort.add_item(title)
+	effort.select(1)
+	effort.visible=kind!="habit"
+	input.add_child(effort)
+	var finish := CheckBox.new()
+	finish.text="Entire objective completed"
+	finish.button_pressed=true
+	finish.visible=kind=="quest"
+	card.add_child(finish)
+	var estimate := Label.new()
+	estimate.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	card.add_child(estimate)
+	var submit := Button.new()
+	submit.text="Record practice"
+	card.add_child(submit)
+	var cap: float=maxf(0,ceilf(minimum*1.5)-prior) if kind=="quest" else ceilf(minimum*1.5)
+	var update := func():
+		if kind=="habit":
+			estimate.text="+150 Strength XP · +30 gp · once per day"
+		else:
+			var r: Dictionary=RULES.reward_estimate(minutes.value,effort.selected+1,1.15 if kind=="daily" else 1.0,cap,GEAR.bonus(catalog,state,skill))
+			estimate.text="+%d %s XP · +%d gp · %d credited min" % [r["xp"],skill,r["gp"],r["credited"]]
+			if kind=="quest":
+				estimate.text+=" · %d min previously credited" % int(prior)
+			submit.disabled=kind=="quest" and not finish.button_pressed and cap<=0
+		submit.text="Record completed objective" if kind=="quest" and finish.button_pressed else "Record partial session" if kind=="quest" else "Record practice completion"
+	minutes.value_changed.connect(func(_value: float): update.call())
+	effort.item_selected.connect(func(_value: int): update.call())
+	finish.toggled.connect(func(_value: bool): update.call())
+	submit.pressed.connect(func():
+		var data: Dictionary=command.duplicate(true)
+		data["minutes"]=int(minutes.value)
+		data["effort"]=effort.selected+1
+		data["finish"]=finish.button_pressed
+		_submit(data,tab,quest,submit))
+	update.call()
 
 func close_journal() -> void:
 	closed.emit()

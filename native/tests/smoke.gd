@@ -101,7 +101,32 @@ func _test() -> void:
 	await process_frame
 	if not _require(is_instance_valid(world.get("marker")),"Waypoint was not created"): return
 	world.call("_close_modal")
+	# Actual practice UI path: a fresh synthetic adventurer, a daily form and
+	# the command emitted through the journal. Nothing touches cloud transport.
+	var c: Variant=JSON.parse_string(FileAccess.get_file_as_string("res://data/catalog.json"))
+	var fixture: Dictionary=c["base"].duplicate(true)
+	fixture["name"]="practice_adventurer"
+	fixture["discoveredQuests"]={}
+	fixture["worldUnlocks"]={}
+	world.set("practice_mode",true)
+	world.call("apply_snapshot",{"username":fixture["name"],"state":fixture,"equipment":fixture["equip"],"practice":true,"revision":"practice:0"})
+	world.call("_open_journal","Daily")
+	await process_frame
+	var practice_journal: Control=world.get("modal")
+	if not _require(practice_journal.get("practice_mode"),"Practice controls not enabled"): return
+	var today: String=preload("res://game_rules.gd").lisbon_day(int(Time.get_unix_time_from_system()))
+	var board: Array=preload("res://game_rules.gd").daily_board(c,fixture,today)
+	var d: Dictionary=board[0]
+	practice_journal.emit_signal("command_requested",{"kind":"daily","id":d["id"],"key":d["key"],"day":today,"minutes":d["min"],"effort":2,"_revision":"practice:0","_tab":"Daily"})
+	await process_frame
+	await process_frame
+	var next: Dictionary=world.get("character_snapshot")
+	if not _require(next["revision"]=="practice:1" and next["state"]["daily"].has(today+":"+str(int(d["id"]))) and fixture["daily"].is_empty(),"Practice daily did not update isolated state"): return
+	practice_journal.emit_signal("command_requested",{"kind":"daily","id":d["id"],"key":d["key"],"day":today,"minutes":d["min"],"effort":2,"_revision":"practice:0","_tab":"Daily"})
+	await process_frame
+	if not _require(world.get("character_snapshot")["revision"]=="practice:1","Stale practice command was accepted"): return
+	world.call("_close_modal")
 	world.queue_free()
 	await process_frame
-	print("Avatar, equipment, journal, village, NPC, map, animation foot contacts and source world, foot contacts and all room entry tests passed")
+	print("Avatar, equipment, journal, village, NPC, map, foot contacts, all room entry and isolated practice UI tests passed")
 	quit(0)

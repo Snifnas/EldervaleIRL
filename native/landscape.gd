@@ -1,6 +1,11 @@
 extends Node3D
 signal refresh_requested
 const JOURNAL = preload("res://journal.gd")
+const QUEST_RULES=preload("res://quest_rules.gd")
+const PROGRESSION=preload("res://progress_commands.gd")
+var practice_mode: bool=false
+var practice_serial: int=0
+var practice_rng:=RandomNumberGenerator.new()
 const MAP = preload("res://map_view.gd")
 const SOUND = preload("res://world_audio.gd")
 const GAIT = preload("res://foot_contacts.gd")
@@ -67,6 +72,7 @@ var paths: Array[Vector2] = [Vector2(0, -19), Vector2(0, 0), Vector2(0, 17), Vec
 var spots := {"Alderwick square": Vector2.ZERO, "Copperleaf Market": Vector2(0,-13), "Barleyfield": Vector2(7,8), "Silverbrook Crossing": Vector2(15,-1.5), "Brickwright Workshop": Vector2(-11.5,10.5)}
 func _ready() -> void:
 	rng.seed = 51239
+	practice_rng.randomize()
 	_setup_environment()
 	wood = _material("#59402b")
 	stone = _material("#858578")
@@ -560,7 +566,7 @@ func _hud() -> void:
 	motion_label.modulate=Color("#b2c4ac")
 	stack.add_child(motion_label)
 	cloud_status=Label.new()
-	cloud_status.text="Read-only cloud snapshot"
+	cloud_status.text="PRACTICE • discarded on exit" if practice_mode else "Read-only cloud snapshot"
 	cloud_status.modulate=Color("#b2c4ac")
 	stack.add_child(cloud_status)
 	waypoint_label=Label.new()
@@ -590,6 +596,7 @@ func _hud() -> void:
 	map_button.pressed.connect(_open_map)
 	var refresh_button := Button.new()
 	refresh_button.text="Refresh"
+	refresh_button.visible=not practice_mode
 	actions.add_child(refresh_button)
 	refresh_button.pressed.connect(func(): cloud_status.text="Refreshing cloud snapshot..."; refresh_requested.emit())
 	audio_button=Button.new()
@@ -597,7 +604,7 @@ func _hud() -> void:
 	actions.add_child(audio_button)
 	audio_button.pressed.connect(_open_audio)
 	var back := Button.new()
-	back.text="Account"
+	back.text="End practice" if practice_mode else "Account"
 	actions.add_child(back)
 	back.pressed.connect(_back)
 	proximity_label=Label.new()
@@ -640,9 +647,8 @@ func _update_snapshot_label() -> void:
 	else:
 		equipment_label.text="Guest exploration"
 
-func apply_snapshot(data: Dictionary) -> void:
-	if data.is_empty():
-		cloud_status.text="Refresh unavailable • existing preview retained"
+func apply_snapshot(data: Dictionary,tab: String="Overview",quest: String="") -> void:
+	if practice_mode and not data.get("practice",false):
 		return
 	var before: Variant = character_snapshot.get("equipment",{})
 	character_snapshot=data.duplicate(true)
@@ -650,7 +656,7 @@ func apply_snapshot(data: Dictionary) -> void:
 		source_map.call("update_state",character_snapshot)
 		if not is_instance_valid(room): _update_people(Vector2(player.position.x,player.position.z),true)
 	_update_snapshot_label()
-	cloud_status.text="Cloud snapshot refreshed • read-only"
+	cloud_status.text="PRACTICE • discarded on exit" if practice_mode else ("Cloud snapshot refreshed • read-only" if not data.is_empty() else "Refresh unavailable • character cleared")
 	if before!=character_snapshot.get("equipment",{}):
 		if modular!=null:
 			player.remove_child(modular)
@@ -662,7 +668,7 @@ func apply_snapshot(data: Dictionary) -> void:
 			avatar=modular
 			_bind_gait()
 	if is_instance_valid(modal) and modal.has_method("open_snapshot"):
-		modal.call("open_snapshot",character_snapshot,"Overview")
+		modal.call("open_snapshot",character_snapshot,tab,quest)
 
 func _open_journal(tab: String="Quests",quest: String="") -> void:
 	if is_instance_valid(modal): return
@@ -670,6 +676,30 @@ func _open_journal(tab: String="Quests",quest: String="") -> void:
 	overlay.add_child(modal)
 	modal.call("open_snapshot",character_snapshot,tab,quest)
 	modal.connect("closed",func(): modal=null)
+	modal.connect("command_requested",func(command: Dictionary): call_deferred("_practice_command",command))
+
+func _practice_command(command: Dictionary) -> void:
+	if not practice_mode or command.get("_revision")!=character_snapshot.get("revision"):
+		return
+	var unix: int=int(Time.get_unix_time_from_system())
+	var stamp: String=Time.get_datetime_string_from_unix_time(unix)+".000Z"
+	var result: Dictionary=PROGRESSION.apply(catalog,character_snapshot.get("state",{}),command,stamp,unix,practice_rng.randf(),practice_rng.randf())
+	var tab: String=str(command.get("_tab","Overview"))
+	var quest: String=str(command.get("_quest",""))
+	if not result.get("ok",false):
+		if is_instance_valid(modal) and modal.has_method("open_snapshot"):
+			modal.call("open_snapshot",character_snapshot,tab,quest)
+			modal.call("show_command_result","Practice command not recorded: "+str(result.get("reason","unavailable")).replace("_"," "))
+		return
+	practice_serial+=1
+	var next: Dictionary=character_snapshot.duplicate(true)
+	next["state"]=result["state"]
+	next["equipment"]=result["state"]["equip"].duplicate(true)
+	next["revision"]="practice:"+str(practice_serial)
+	apply_snapshot(next,tab,quest)
+	if is_instance_valid(modal) and modal.has_method("show_command_result"):
+		var earned: Dictionary=result.get("reward",{})
+		modal.call("show_command_result","Practice progress recorded (not synced)."+("  +%d XP · +%d gp" % [earned.get("xp",0),earned.get("gp",0)] if not earned.is_empty() else ""))
 
 func _open_map() -> void:
 	if is_instance_valid(modal): return
@@ -730,20 +760,37 @@ func _talk_to_npc() -> void:
 	speech.text=str(data.get("intro",""))
 	speech.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	stack.add_child(speech)
-	var quest: String = str(data.get("quest",""))
-	var q: Dictionary = catalog.get("quests",{}).get(quest,{})
+	var state: Dictionary=character_snapshot.get("state",{})
+	var hub: String=str(data.get("id",data.get("hub","")))
+	var quest: String=QUEST_RULES.hub_target(catalog,state,hub,str(data.get("quest","")))
+	var q: Dictionary=preload("res://game_rules.gd").quest(catalog,quest,str(state.get("name","")))
 	var offer := Label.new()
-	offer.text=quest+"\n"+str(q.get("description",""))
+	var unlocked: bool=not quest.is_empty() and not QUEST_RULES.locked(catalog,state,quest)
+	var known: bool=QUEST_RULES.known(state,quest)
+	offer.text="No current quest offer." if quest.is_empty() else (quest+"\n"+str(q.get("description","")) if known and unlocked else ("Available assignment: "+quest if unlocked else "Complete the required quests first."))
 	offer.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	stack.add_child(offer)
 	var notice := Label.new()
-	notice.text="Native conversation preview. Discover and complete the real quest in the browser."
+	notice.text="Practice only. No changes will reach the cloud." if practice_mode else "Native conversation preview. Discover and complete the real quest in the browser."
 	notice.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	stack.add_child(notice)
 	var journal_button := Button.new()
 	journal_button.text="Open quest journal"
 	stack.add_child(journal_button)
 	journal_button.pressed.connect(func(): _close_modal(); _open_journal("Quests",quest))
+	if practice_mode and unlocked and not known and QUEST_RULES.active(catalog,state,QUEST_RULES.site(catalog,quest)):
+		var discover := Button.new()
+		discover.text="Discover quest"
+		stack.add_child(discover)
+		discover.pressed.connect(func():
+			_close_modal()
+			_practice_command({"kind":"discover","quest":quest,"_revision":character_snapshot.get("revision"),"_tab":"Quests","_quest":quest})
+			_open_journal("Quests",quest))
+	if hub=="steward":
+		var daily := Button.new()
+		daily.text="View daily commissions"
+		stack.add_child(daily)
+		daily.pressed.connect(func(): _close_modal(); _open_journal("Daily"))
 	var close := Button.new()
 	close.text="Leave"
 	stack.add_child(close)
@@ -1077,6 +1124,8 @@ func _inspect_or_exit() -> void:
 		return
 	var id: String=str(item["id"])
 	inspected[id]=true
+	if practice_mode:
+		_practice_command({"kind":"curiosity","id":id,"_revision":character_snapshot.get("revision")})
 	var dialog:=PanelContainer.new()
 	dialog.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	dialog.offset_left=-300
@@ -1099,7 +1148,7 @@ func _inspect_or_exit() -> void:
 	stack.add_child(description)
 	var note:=Label.new()
 	var state: Dictionary=character_snapshot.get("state",{})
-	note.text="Already discovered in cloud history" if state.get("milestones",{}).has("town:"+id) else "Inspected locally. Cloud discovery rewards are not yet enabled."
+	note.text=("Recorded in this practice session" if practice_mode else "Already discovered in cloud history") if state.get("milestones",{}).has("town:"+id) else "Inspected locally. Cloud discovery rewards are not yet enabled."
 	note.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	stack.add_child(note)
 	var close:=Button.new()
