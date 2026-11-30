@@ -129,5 +129,10 @@ func _test() -> void:
 		_fail("P5 browser combat parity: "+combat_failure)
 		return
 	print("P5 combat oracle: ",f["combat"].size()," enemy/difficulty/rarity profiles")
+	var ledger_failure: String=preload("res://tests/combat_ledger_cases.gd").run(c,f)
+	if not ledger_failure.is_empty():
+		_fail("P5 combat ledger parity: "+ledger_failure)
+		return
+	print("P5 combat ledger: ",f["combatLedger"].size()," original species victory snapshots")
 	print("Browser oracle parity: ",count," checks, ",c["quests"].size()," quests, ",c["items"].size()," items, 720 daily commissions")
 	quit(0)

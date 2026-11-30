@@ -39,7 +39,7 @@ const capture=String.raw`
   const items={};for(const i of ITEMS){if(!Object.hasOwn(items,i.n))items[i.n]={...i,slot:i.s,skill:i.k||'',level:i.l||1,rarity:i.r||0,color:i.c,design:designOf(i),gate:itemGate(i)}}
   const E=window.irlLoreEngine,C=window.irlRelicCatalog65,H=window.irlChronicle66,D=window.irlDaily66,B=window.irlCombat59,M=window.irlMusicCatalog64;
   const dailyCatalogue=D.catalogue(SKILLS,DAILY_LIBRARY),lore=E.C;
-  const catalogue={version:'browser-authoritative-v10',skills:SKILLS.map(k=>k[0]),skillRows:SKILLS,quests,items,rawItems:ITEMS,regions:REGION_DATA.map(r=>({...r,intro:E.byGate[r.id]?.intro||''})),npcs:themedHubs.map(s=>{const [name,role,intro,color,head,body]=questKeeper(s);return {name,role,intro,color,head,body,quest:s.q,x:s.x,z:s.z,gate:s.gate,personal:!!s.personal,hub:s.hub}}),questSites:QUEST_SITES,curiosities:ALDERWICK_DISCOVERIES,merchants:MERCHANTS,questVariants:{nuninhooo:{[mapleBrickQuest[0]]:normalizeQuest(mapleBrickQuest)}},personalQuestRequired:personalUser(),brickwrightQuest:personalQuest[0],dailyCatalogue,dailyLegacy:DAILY_LIBRARY,habits:PERSONAL_HABITS,home:{furniture:HOME_FURNITURE,mounts:HOME_MOUNTS},forge:FORGE_RECIPES,materials:MATERIAL_TRACKS,diaries:DIARIES.map(([id,name,description,_,target])=>({id,name,description,target})),thresholds:X,xpRate:XP_RATE,base:base(),evidence:E.quests.map(q=>({quest:q.name,region:E.byGate[q.g].n,title:q.artifact,record:q.record,speaker:q.speaker,testimony:q.testimony})),lore:{catalog:lore,quests:E.quests,clues:E.clues,chapters:H.chapters},relics:{items:C.items,sets:C.sets,recipes:C.recipes,runes:C.runes,bossMeta:C.bossMeta,profiles:C.profiles,slots:C.slots,materials:C.materials,labels:C.labels,quests:C.quests,dyes:C.dyes},combat:{catalog:window.irlEnemyCatalog,progression:B.D,legends:B.legends},music:M.tracks};
+  const catalogue={version:'browser-authoritative-v11',skills:SKILLS.map(k=>k[0]),skillRows:SKILLS,quests,items,rawItems:ITEMS,regions:REGION_DATA.map(r=>({...r,intro:E.byGate[r.id]?.intro||''})),npcs:themedHubs.map(s=>{const [name,role,intro,color,head,body]=questKeeper(s);return {name,role,intro,color,head,body,quest:s.q,x:s.x,z:s.z,gate:s.gate,personal:!!s.personal,hub:s.hub}}),questSites:QUEST_SITES,curiosities:ALDERWICK_DISCOVERIES,merchants:MERCHANTS,questVariants:{nuninhooo:{[mapleBrickQuest[0]]:normalizeQuest(mapleBrickQuest)}},personalQuestRequired:personalUser(),brickwrightQuest:personalQuest[0],dailyCatalogue,dailyLegacy:DAILY_LIBRARY,habits:PERSONAL_HABITS,home:{furniture:HOME_FURNITURE,mounts:HOME_MOUNTS},forge:FORGE_RECIPES,materials:MATERIAL_TRACKS,diaries:DIARIES.map(([id,name,description,_,target])=>({id,name,description,target})),thresholds:X,xpRate:XP_RATE,base:base(),evidence:E.quests.map(q=>({quest:q.name,region:E.byGate[q.g].n,title:q.artifact,record:q.record,speaker:q.speaker,testimony:q.testimony})),lore:{catalog:lore,quests:E.quests,clues:E.clues,chapters:H.chapters},relics:{items:C.items,sets:C.sets,recipes:C.recipes,runes:C.runes,bossMeta:C.bossMeta,profiles:C.profiles,slots:C.slots,materials:C.materials,labels:C.labels,quests:C.quests,dyes:C.dyes},combat:{catalog:window.irlEnemyCatalog,progression:B.D,legends:B.legends},music:M.tracks};
   if(Object.keys(quests).length!==QUESTS.length||QUEST_SITES.some(s=>!quests[s.q])||dailyCatalogue.length!==720||E.validate().length)throw Error('Authoritative catalogue coverage failed');
   const dailyFixtures=[];for(let i=0;i<366;i+=3){let date=new Date(Date.UTC(2026,0,i+1)).toISOString().slice(0,10);for(const prefs of [{},{indoor:true},{lowDemand:true},{indoor:true,lowDemand:true}]){let state={daily:{},log:[],daily66:{prefs,days:{}}};dailyFixtures.push({date,state,expected:D.select(state,date,SKILLS,DAILY_LIBRARY).map(q=>q.key)})}}
   const sampleDate='2026-11-30',earlier='2026-11-29',pinned=D.select({daily:{},log:[]},earlier,SKILLS,DAILY_LIBRARY);
@@ -355,7 +355,32 @@ const capture=String.raw`
    catalogue.combat.sites=sites.map(s=>({...s,def:s.def.id}));
    catalogue.combat.safePoints=safePoints;
   }
-  await window.__nativeCatalog(catalogue,{daily:dailyFixtures,time:timeFixtures,gear:gearFixtures,regions:regionFixtures,reward:rewardFixtures,questGates:questGateFixtures,discovery:discoveryFixtures,bonuses:bonusFixtures,progress:progressFixtures,economy:economyFixtures,home:homeFixtures,lore:loreFixtures,combat:combatFixtures,combatStats});
+  // Real v59 persistence engine, using synthetic encounters only.
+  const combatLedger=[];
+  {
+   const B=window.irlCombat59,R=window.irlCombatRules,CC=window.irlEnemyCatalog,old=S;
+   const now=Date.parse('2026-11-30T12:00:00.000Z'),clone=x=>JSON.parse(JSON.stringify(x));
+   try{
+    for(const d of CC.all){
+     S=base();S.name='fixture';S.qp=999;
+     for(const k of Object.keys(S.xp))S.xp[k]=200000000;
+     S.worldUnlocks=Object.fromEntries(REGION_DATA.map(r=>[r.id,true]));
+     for(const q of QUESTS)S.quests[q[0]]=q[3].length;
+     S.bossVictories=Object.fromEntries(CC.all.filter(a=>a.boss&&a.id!==d.id).map(a=>[a.id,true]));
+     S.chronicle66={reviewed:Object.fromEntries(REGION_DATA.map(r=>[r.id,true]))};
+     B.state(S);
+     const site={id:d.id,gate:d.gate,def:d.id,rare:false},mode=CC.modes[1],before=clone(S);
+     const run=B.allocate(S,{...site,def:d},mode,now);
+     if(!run)throw Error('Missing combat run '+d.id);
+     const allocated=clone(S),runBefore=clone(run);
+     const e=R.newEnemy(d,mode,false);e.hp=0;e.site=site;
+     const result=B.finish(S,e,run,now+12000,()=>.1);
+     if(!result)throw Error('Browser combat victory failed '+d.id);
+     combatLedger.push({before,allocated,site,mode,now,run:runBefore,enemy:e,result,expected:clone(S)});
+    }
+   }finally{S=old}
+  }
+  await window.__nativeCatalog(catalogue,{daily:dailyFixtures,time:timeFixtures,gear:gearFixtures,regions:regionFixtures,reward:rewardFixtures,questGates:questGateFixtures,discovery:discoveryFixtures,bonuses:bonusFixtures,progress:progressFixtures,economy:economyFixtures,home:homeFixtures,lore:loreFixtures,combat:combatFixtures,combatStats,combatLedger});
   if(window.__nativeCatalogOnly){window.__nativeDone=true;return}
   const T=await import('/__native_three/build/three.module.js');
   const {GLTFExporter}=await import('/__native_three/examples/jsm/exporters/GLTFExporter.js');
