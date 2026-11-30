@@ -1,20 +1,47 @@
 {
   "tracks": [
     {
-      "id": "morning",
-      "title": "Morning in Alderwick",
-      "file": "morning.mp3",
-      "duration": 207.10526315789474,
-      "credit": "Eldervale · original score",
-      "license": "Original"
-    },
-    {
       "id": "home",
       "title": "A Place to Return",
       "file": "home.mp3",
       "duration": 230.88235294117646,
       "credit": "Eldervale · original score",
-      "license": "Original"
+      "license": "Original",
+      "tags": [
+        "home",
+        "day",
+        "focus"
+      ],
+      "kind": "world",
+      "gate": null
+    },
+    {
+      "id": "morning",
+      "title": "Morning in Alderwick",
+      "file": "morning.mp3",
+      "duration": 207.10526315789474,
+      "credit": "Eldervale · original score",
+      "license": "Original",
+      "tags": [
+        "home",
+        "morning"
+      ],
+      "kind": "world",
+      "gate": null
+    },
+    {
+      "id": "asleep",
+      "title": "A World Still Asleep",
+      "file": "asleep.mp3",
+      "duration": 269.82758620689657,
+      "credit": "Eldervale · original score",
+      "license": "Original",
+      "tags": [
+        "night",
+        "focus"
+      ],
+      "kind": "world",
+      "gate": null
     },
     {
       "id": "willow",
@@ -22,7 +49,43 @@
       "file": "willow.mp3",
       "duration": 241.30769230769232,
       "credit": "Eldervale · original score",
-      "license": "Original"
+      "license": "Original",
+      "tags": [
+        "forest",
+        "focus",
+        "day"
+      ],
+      "kind": "world",
+      "gate": null
+    },
+    {
+      "id": "things",
+      "title": "The Things We Leave Behind",
+      "file": "things.mp3",
+      "duration": 256.8032786885246,
+      "credit": "Eldervale · original score",
+      "license": "Original",
+      "tags": [
+        "night",
+        "focus"
+      ],
+      "kind": "world",
+      "gate": null
+    },
+    {
+      "id": "victories",
+      "title": "Small Victories",
+      "file": "victories.mp3",
+      "duration": 197,
+      "credit": "Eldervale · original score",
+      "license": "Original",
+      "tags": [
+        "day",
+        "home",
+        "focus"
+      ],
+      "kind": "world",
+      "gate": null
     },
     {
       "id": "amber-fields",
@@ -30,23 +93,13 @@
       "file": "amber-fields.mp3",
       "duration": 215.41095890410958,
       "credit": "Eldervale · original score",
-      "license": "Original"
-    },
-    {
-      "id": "hearth",
-      "title": "The Last Hearth",
-      "file": "hearth.mp3",
-      "duration": 201.92307692307693,
-      "credit": "Eldervale · original score",
-      "license": "Original"
-    },
-    {
-      "id": "river",
-      "title": "Where the River Ends",
-      "file": "river.mp3",
-      "duration": 218.33333333333334,
-      "credit": "Eldervale · original score",
-      "license": "Original"
+      "license": "Original",
+      "tags": [
+        "fields",
+        "day"
+      ],
+      "kind": "world",
+      "gate": null
     },
     {
       "id": "forgotten-road",
@@ -54,7 +107,235 @@
       "file": "forgotten-road.mp3",
       "duration": 237.72727272727272,
       "credit": "Eldervale · original score",
-      "license": "Original"
+      "license": "Original",
+      "tags": [
+        "forest",
+        "ruins",
+        "day"
+      ],
+      "kind": "world",
+      "gate": null
+    },
+    {
+      "id": "lanterns",
+      "title": "Lanterns in the Rain",
+      "file": "lanterns.mp3",
+      "duration": 245,
+      "credit": "Eldervale · original score",
+      "license": "Original",
+      "tags": [
+        "rain",
+        "home",
+        "focus"
+      ],
+      "kind": "world",
+      "gate": null
+    },
+    {
+      "id": "hills",
+      "title": "Somewhere Beyond the Hills",
+      "file": "hills.mp3",
+      "duration": 218.33333333333334,
+      "credit": "Eldervale · original score",
+      "license": "Original",
+      "tags": [
+        "fields",
+        "day"
+      ],
+      "kind": "world",
+      "gate": null
+    },
+    {
+      "id": "observatory",
+      "title": "The Old Observatory",
+      "file": "observatory.mp3",
+      "duration": 252.74193548387098,
+      "credit": "Eldervale · original score",
+      "license": "Original",
+      "tags": [
+        "night",
+        "ruins",
+        "focus"
+      ],
+      "kind": "world",
+      "gate": null
+    },
+    {
+      "id": "no-hurry",
+      "title": "No Hurry",
+      "file": "no-hurry.mp3",
+      "duration": 261,
+      "credit": "Eldervale · original score",
+      "license": "Original",
+      "tags": [
+        "focus",
+        "home",
+        "day"
+      ],
+      "kind": "world",
+      "gate": null
+    },
+    {
+      "id": "beneath",
+      "title": "Beneath the Kingdom",
+      "file": "beneath.mp3",
+      "duration": 279.2857142857143,
+      "credit": "Eldervale · original score",
+      "license": "Original",
+      "tags": [
+        "cave",
+        "ruins"
+      ],
+      "kind": "world",
+      "gate": null
+    },
+    {
+      "id": "hearth",
+      "title": "The Last Hearth",
+      "file": "hearth.mp3",
+      "duration": 201.92307692307693,
+      "credit": "Eldervale · original score",
+      "license": "Original",
+      "tags": [
+        "tavern",
+        "home",
+        "day"
+      ],
+      "kind": "world",
+      "gate": null
+    },
+    {
+      "id": "unwritten",
+      "title": "An Unwritten Story",
+      "file": "unwritten.mp3",
+      "duration": 224.42857142857142,
+      "credit": "Eldervale · original score",
+      "license": "Original",
+      "tags": [
+        "day",
+        "focus",
+        "story"
+      ],
+      "kind": "world",
+      "gate": null
+    },
+    {
+      "id": "stars",
+      "title": "Stars Over Eldervale",
+      "file": "stars.mp3",
+      "duration": 261,
+      "credit": "Eldervale · original score",
+      "license": "Original",
+      "tags": [
+        "night",
+        "focus"
+      ],
+      "kind": "world",
+      "gate": null
+    },
+    {
+      "id": "memories",
+      "title": "Distant Memories",
+      "file": "memories.mp3",
+      "duration": 248.8095238095238,
+      "credit": "Eldervale · original score",
+      "license": "Original",
+      "tags": [
+        "night",
+        "rain",
+        "focus"
+      ],
+      "kind": "world",
+      "gate": null
+    },
+    {
+      "id": "day-spent",
+      "title": "A Day Well Spent",
+      "file": "day-spent.mp3",
+      "duration": 230.88235294117646,
+      "credit": "Eldervale · original score",
+      "license": "Original",
+      "tags": [
+        "evening",
+        "home"
+      ],
+      "kind": "world",
+      "gate": null
+    },
+    {
+      "id": "hollow",
+      "title": "The Hollow Woods",
+      "file": "hollow.mp3",
+      "duration": 252.74193548387098,
+      "credit": "Eldervale · original score",
+      "license": "Original",
+      "tags": [
+        "forest",
+        "night",
+        "ruins"
+      ],
+      "kind": "world",
+      "gate": null
+    },
+    {
+      "id": "river",
+      "title": "Where the River Ends",
+      "file": "river.mp3",
+      "duration": 218.33333333333334,
+      "credit": "Eldervale · original score",
+      "license": "Original",
+      "tags": [
+        "water",
+        "day",
+        "focus"
+      ],
+      "kind": "world",
+      "gate": null
+    },
+    {
+      "id": "little-things",
+      "title": "A Kingdom of Little Things",
+      "file": "little-things.mp3",
+      "duration": 192.3170731707317,
+      "credit": "Eldervale · original score",
+      "license": "Original",
+      "tags": [
+        "home",
+        "morning",
+        "day"
+      ],
+      "kind": "world",
+      "gate": null
+    },
+    {
+      "id": "giant",
+      "title": "The Sleeping Giant",
+      "file": "giant.mp3",
+      "duration": 269.82758620689657,
+      "credit": "Eldervale · original score",
+      "license": "Original",
+      "tags": [
+        "cave",
+        "ruins",
+        "night"
+      ],
+      "kind": "world",
+      "gate": null
+    },
+    {
+      "id": "tomorrow",
+      "title": "Tomorrow's Adventure",
+      "file": "tomorrow.mp3",
+      "duration": 207.10526315789474,
+      "credit": "Eldervale · original score",
+      "license": "Original",
+      "tags": [
+        "morning",
+        "day",
+        "fields"
+      ],
+      "kind": "world",
+      "gate": null
     },
     {
       "id": "homeward",
@@ -62,7 +343,209 @@
       "file": "homeward.mp3",
       "duration": 245,
       "credit": "Eldervale · original score",
-      "license": "Original"
+      "license": "Original",
+      "tags": [
+        "evening",
+        "home",
+        "focus"
+      ],
+      "kind": "world",
+      "gate": null
+    },
+    {
+      "id": "battle-road",
+      "title": "The Road in Peril",
+      "file": "battle-road.mp3",
+      "duration": 145.4878048780488,
+      "credit": "Eldervale · original score",
+      "license": "Original",
+      "tags": [
+        "combat"
+      ],
+      "kind": "combat",
+      "gate": null
+    },
+    {
+      "id": "battle-shadow",
+      "title": "Shadows at the Gate",
+      "file": "battle-shadow.mp3",
+      "duration": 135.9090909090909,
+      "credit": "Eldervale · original score",
+      "license": "Original",
+      "tags": [
+        "combat"
+      ],
+      "kind": "combat",
+      "gate": null
+    },
+    {
+      "id": "boss-alderwick",
+      "title": "Heart of Alderstone",
+      "file": "boss-alderwick.mp3",
+      "duration": 168.90243902439025,
+      "credit": "Eldervale · original score",
+      "license": "Original",
+      "tags": [
+        "combat"
+      ],
+      "kind": "boss",
+      "gate": "alderwick"
+    },
+    {
+      "id": "boss-barleyfield",
+      "title": "Harvest of Shadows",
+      "file": "boss-barleyfield.mp3",
+      "duration": 163.11764705882354,
+      "credit": "Eldervale · original score",
+      "license": "Original",
+      "tags": [
+        "combat"
+      ],
+      "kind": "boss",
+      "gate": "barleyfield"
+    },
+    {
+      "id": "boss-market",
+      "title": "The Gilded Hunger",
+      "file": "boss-market.mp3",
+      "duration": 157.72727272727272,
+      "credit": "Eldervale · original score",
+      "license": "Original",
+      "tags": [
+        "combat"
+      ],
+      "kind": "boss",
+      "gate": "market"
+    },
+    {
+      "id": "boss-briarwood",
+      "title": "Roots of the Ancient",
+      "file": "boss-briarwood.mp3",
+      "duration": 152.69230769230768,
+      "credit": "Eldervale · original score",
+      "license": "Original",
+      "tags": [
+        "combat"
+      ],
+      "kind": "boss",
+      "gate": "briarwood"
+    },
+    {
+      "id": "boss-eastmere",
+      "title": "Leviathan's Wake",
+      "file": "boss-eastmere.mp3",
+      "duration": 147.97872340425533,
+      "credit": "Eldervale · original score",
+      "license": "Original",
+      "tags": [
+        "combat"
+      ],
+      "kind": "boss",
+      "gate": "eastmere"
+    },
+    {
+      "id": "boss-mossfen",
+      "title": "Mother of the Mire",
+      "file": "boss-mossfen.mp3",
+      "duration": 143.55670103092785,
+      "credit": "Eldervale · original score",
+      "license": "Original",
+      "tags": [
+        "combat"
+      ],
+      "kind": "boss",
+      "gate": "mossfen"
+    },
+    {
+      "id": "boss-frostpine",
+      "title": "The Winter King",
+      "file": "boss-frostpine.mp3",
+      "duration": 139.4,
+      "credit": "Eldervale · original score",
+      "license": "Original",
+      "tags": [
+        "combat"
+      ],
+      "kind": "boss",
+      "gate": "frostpine"
+    },
+    {
+      "id": "boss-greywatch",
+      "title": "The Silent Castellan",
+      "file": "boss-greywatch.mp3",
+      "duration": 135.48543689320388,
+      "credit": "Eldervale · original score",
+      "license": "Original",
+      "tags": [
+        "combat"
+      ],
+      "kind": "boss",
+      "gate": "greywatch"
+    },
+    {
+      "id": "boss-brickwright",
+      "title": "The Foundry Core",
+      "file": "boss-brickwright.mp3",
+      "duration": 131.79245283018867,
+      "credit": "Eldervale · original score",
+      "license": "Original",
+      "tags": [
+        "combat"
+      ],
+      "kind": "boss",
+      "gate": "brickwright"
+    },
+    {
+      "id": "boss-amber",
+      "title": "Crown of Autumn",
+      "file": "boss-amber.mp3",
+      "duration": 128.30275229357798,
+      "credit": "Eldervale · original score",
+      "license": "Original",
+      "tags": [
+        "combat"
+      ],
+      "kind": "boss",
+      "gate": "amber"
+    },
+    {
+      "id": "boss-crown",
+      "title": "Astral Devourer",
+      "file": "boss-crown.mp3",
+      "duration": 125,
+      "credit": "Eldervale · original score",
+      "license": "Original",
+      "tags": [
+        "combat"
+      ],
+      "kind": "boss",
+      "gate": "crown"
+    },
+    {
+      "id": "boss-tide",
+      "title": "The Drowned Admiral",
+      "file": "boss-tide.mp3",
+      "duration": 121.8695652173913,
+      "credit": "Eldervale · original score",
+      "license": "Original",
+      "tags": [
+        "combat"
+      ],
+      "kind": "boss",
+      "gate": "tide"
+    },
+    {
+      "id": "boss-verdant",
+      "title": "Emerald Colossus",
+      "file": "boss-verdant.mp3",
+      "duration": 118.89830508474576,
+      "credit": "Eldervale · original score",
+      "license": "Original",
+      "tags": [
+        "combat"
+      ],
+      "kind": "boss",
+      "gate": "verdant"
     }
   ],
   "combat": {
