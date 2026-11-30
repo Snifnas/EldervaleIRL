@@ -10,6 +10,9 @@ const ECONOMY_PANEL=preload("res://economy_panel.gd")
 const HOME=preload("res://home_rules.gd")
 const LORE=preload("res://lore_rules.gd")
 const EVIDENCE_BOARD=preload("res://evidence_board.gd")
+const CHRONICLE=preload("res://chronicle_pages.gd")
+var lore_page: String="Campaign"
+var lore_filter: String=""
 var economy_panel: Control
 var economy_view: Dictionary={}
 var requested_merchant: String=""
@@ -417,9 +420,32 @@ func _lore() -> void:
 	if state.is_empty():
 		_empty(body,"Sign in to recover your own chronicle.")
 		return
+	var pages:=HFlowContainer.new()
+	body.add_child(pages)
+	var views:=VBoxContainer.new()
+	for name in ["Campaign","Archive","Board","Letters","Factions","Museum","Timeline","Gazette","Legacy"]:
+		var button:=Button.new()
+		button.text=name
+		button.toggle_mode=true
+		button.button_pressed=name==lore_page
+		pages.add_child(button)
+		button.pressed.connect(func():
+			lore_page=name
+			for other in pages.get_children(): other.set_pressed_no_signal(other.text==name)
+			_render_lore_page(views))
+	body.add_child(views)
+	_render_lore_page(views)
+
+func _render_lore_page(body: VBoxContainer) -> void:
+	for child in body.get_children():
+		body.remove_child(child)
+		child.queue_free()
 	var act: int=QUEST.chapter(catalog,state)
 	var lc: Dictionary=catalog.get("lore",{}).get("catalog",{})
 	var acts: Array=lc.get("acts",[])
+	if lore_page!="Campaign":
+		_render_chronicle_view(body,lore_page)
+		return
 	if act<acts.size():
 		_heading(body,"Act "+str(act+1)+" · "+str(acts[act][0]))
 		_label(body,str(acts[act][1]))
@@ -444,12 +470,142 @@ func _lore() -> void:
 			if not x["reviewed"]: _command_button(panel,"Conclude investigation",{"kind":"lore_review","id":gate},"Lore")
 			else: _label(panel,"Investigation reviewed · boss lair unlocked",true)
 		if x["won"]:
+			var memory:=Button.new()
+			memory.text="Replay guardian memory"
+			panel.add_child(memory)
+			memory.pressed.connect(func(): _show_memory(gate))
 			_label(panel,str(r["echo"]))
 			if LORE.resolved(catalog,state,gate): _label(panel,str(x["aftermath"]))
-	_evidence_network(body,evidence)
-	_heading(body,"Recovered archive")
+	var travellers: Array=lc.get("travellers",[])
+	if act<travellers.size() and LORE.visible(catalog,state,travellers[act][0]):
+		var t: Array=travellers[act]
+		if LORE.town(state,"lore-traveller-"+str(act)): _label(body,t[3])
+		else: _command_button(body,"Recover current traveller's account",{"kind":"lore_traveller","id":str(act)},"Lore")
+	if act==5:
+		_heading(body,"The kingdom's decision")
+		var ending: String=LORE.ending(state)
+		for d in lc.get("decisions",[]):
+			if not ending.is_empty() and ending!=d[0]: continue
+			_heading(body,d[1])
+			_label(body,d[3] if ending==d[0] else d[2])
+			if ending.is_empty() and practice_mode:
+				var choose:=Button.new()
+				choose.text="Choose "+str(d[1])
+				body.add_child(choose)
+				choose.pressed.connect(func():
+					var confirmation:=ConfirmationDialog.new()
+					confirmation.dialog_text="Record this permanent choice in the isolated practice character?"
+					add_child(confirmation)
+					confirmation.confirmed.connect(func(): _submit({"kind":"lore_ending","id":d[0],"confirmed":true},"Lore","",choose))
+					confirmation.popup_centered())
+
+func _show_memory(gate: String) -> void:
+	var parts: Array=CHRONICLE.memory(catalog,state,gate)
+	if parts.is_empty(): return
+	var dialog:=AcceptDialog.new()
+	dialog.title=str(LORE.region(catalog,gate)["n"])+" · Recovered memory"
+	dialog.ok_button_text="Close"
+	add_child(dialog)
+	var stack:=VBoxContainer.new()
+	stack.custom_minimum_size=Vector2(470,190)
+	dialog.add_child(stack)
+	var label:=Label.new()
+	label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	stack.add_child(label)
+	var controls:=HBoxContainer.new()
+	stack.add_child(controls)
+	var back:=Button.new()
+	back.text="Previous"
+	controls.add_child(back)
+	var forward:=Button.new()
+	forward.text="Continue"
+	controls.add_child(forward)
+	var index: Array=[0]
+	var update:=func():
+		var entry: Dictionary=parts[index[0]]
+		label.text=str(index[0]+1)+" / 3 · "+entry["title"]+"\n\n"+entry["body"]
+		back.disabled=index[0]==0
+		forward.text="Chronicles" if index[0]==2 else "Continue"
+	back.pressed.connect(func(): index[0]=maxi(0,index[0]-1);update.call())
+	forward.pressed.connect(func():
+		if index[0]==2:
+			dialog.queue_free()
+			lore_page="Archive"
+			open_snapshot(snapshot,"Lore")
+		else:
+			index[0]+=1
+			update.call())
+	dialog.confirmed.connect(dialog.queue_free)
+	dialog.canceled.connect(dialog.queue_free)
+	update.call()
+	dialog.popup_centered()
+
+func _render_chronicle_view(body: VBoxContainer,page: String) -> void:
+	var evidence: Array=LORE.evidence(catalog,state)
+	var lc: Dictionary=catalog.get("lore",{}).get("catalog",{})
+	match page:
+		"Board":
+			_evidence_network(body,evidence)
+		"Archive":
+			_heading(body,"Recovered evidence")
+			_label(body,"Records show what an object says. Testimony shows what someone claims. Neither establishes the whole truth.")
+			var search:=LineEdit.new()
+			search.placeholder_text="Search recovered titles, sources and text"
+			search.text=lore_filter
+			body.add_child(search)
+			var results:=VBoxContainer.new()
+			body.add_child(results)
+			var refresh:=func(query: String):
+				lore_filter=query
+				for child in results.get_children():
+					results.remove_child(child);child.queue_free()
+				var matched: Array=evidence.filter(func(c: Dictionary): return query.is_empty() or (str(c["title"])+" "+str(c["kind"])+" "+str(c["source"])+" "+str(c["body"])).to_lower().contains(query.to_lower()))
+				_archive_cards(results,matched,evidence)
+			search.text_changed.connect(refresh)
+			refresh.call(lore_filter)
+		"Letters":
+			_heading(body,"Correspondence")
+			_label(body,"Letters arrive as quests are completed. Earlier correspondence is recovered for returning characters.")
+			_archive_cards(body,CHRONICLE.letters(catalog,state),evidence)
+		"Museum":
+			_heading(body,"The Museum of Unwritten Things")
+			_label(body,"Recovered artefacts and inscriptions become permanent catalogue entries. Cottage trophy slots can display their replicas.")
+			_archive_cards(body,CHRONICLE.museum(catalog,state),evidence)
+		"Timeline":
+			_heading(body,"Historical reconstruction")
+			_label(body,"The order follows campaign acts, not a claim that every disputed historical date is known.")
+			for entry in CHRONICLE.timeline(catalog,state):
+				_heading(body,"Act "+str(int(entry["act"])+1)+" · "+str(entry["title"]))
+				if entry["visible"]: _archive_cards(body,entry["records"],evidence)
+		"Gazette":
+			var edition: Dictionary=CHRONICLE.gazette(catalog,state)
+			_label(body,"THE FOX & FIG PRESS · SPECIAL EDITION",true)
+			_heading(body,"The Alderwick Gazette")
+			_heading(body,edition["headline"])
+			_label(body,edition["body"])
+			_heading(body,"From our correspondents")
+			for entry in edition["correspondents"]: _label(body,entry["name"]+". "+entry["after"])
+			_heading(body,"The adventurer’s notices")
+			for entry in edition["notices"]: _label(body,entry["name"]+" · completed "+entry["date"])
+			_label(body,"This edition reflects your own save, not other players’ private activities.",true)
+		"Legacy":
+			_heading(body,"Your personal legacy")
+			_label(body,"Your real accomplishments are the story. Records stay private to your character save.")
+			for entry in CHRONICLE.legacy(catalog,state):
+				_heading(body,entry["name"])
+				_label(body,entry["date"],true)
+				var button:=Button.new()
+				button.text="Read quest"
+				body.add_child(button)
+				button.pressed.connect(func(): open_snapshot(snapshot,"Quests",entry["name"]))
+			if CHRONICLE.legacy(catalog,state).is_empty(): _empty(body,"Your chronicle is waiting to be written.")
+		"Factions":
+			_faction_cards(body,lc)
+
+func _archive_cards(body: Control,evidence: Array,all_evidence: Array) -> void:
+	var lc: Dictionary=catalog.get("lore",{}).get("catalog",{})
 	var known: Dictionary={}
-	for clue in evidence: known[clue["id"]]=clue
+	for clue in all_evidence: known[clue["id"]]=clue
 	for clue in evidence:
 		var box:=VBoxContainer.new()
 		body.add_child(box)
@@ -475,7 +631,10 @@ func _lore() -> void:
 				b.text="Decipher"
 				box.add_child(b)
 				b.pressed.connect(func(): _submit({"kind":"lore_cipher","id":cipher[0],"answer":answer.text},"Lore","",b))
-	if evidence.is_empty(): _empty(body,"No records recovered yet.")
+	if evidence.is_empty(): _empty(body,"No matching recovered records.")
+
+func _faction_cards(body: Control,lc: Dictionary) -> void:
+	_label(body,"Five traditions, no compulsory allegiance. Four completed faction quests earn a cosmetic mantle.")
 	_heading(body,"Factions")
 	for i in range(lc.get("factions",[]).size()):
 		var f: Array=lc["factions"][i]
@@ -483,28 +642,6 @@ func _lore() -> void:
 		_label(body,f[2])
 		_label(body,f[5],true)
 		_command_button(body,"Current affinity" if state.get("loreV58",{}).get("affiliation")==f[0] else "Declare affinity",{"kind":"lore_affiliation","id":f[0]},"Lore")
-	var travellers: Array=lc.get("travellers",[])
-	if act<travellers.size() and LORE.visible(catalog,state,travellers[act][0]):
-		var t: Array=travellers[act]
-		if LORE.town(state,"lore-traveller-"+str(act)): _label(body,t[3])
-		else: _command_button(body,"Recover current traveller's account",{"kind":"lore_traveller","id":str(act)},"Lore")
-	if act==5:
-		_heading(body,"The kingdom's decision")
-		var ending: String=LORE.ending(state)
-		for d in lc.get("decisions",[]):
-			if not ending.is_empty() and ending!=d[0]: continue
-			_heading(body,d[1])
-			_label(body,d[3] if ending==d[0] else d[2])
-			if ending.is_empty() and practice_mode:
-				var choose:=Button.new()
-				choose.text="Choose "+str(d[1])
-				body.add_child(choose)
-				choose.pressed.connect(func():
-					var confirmation:=ConfirmationDialog.new()
-					confirmation.dialog_text="Record this permanent choice in the isolated practice character?"
-					add_child(confirmation)
-					confirmation.confirmed.connect(func(): _submit({"kind":"lore_ending","id":d[0],"confirmed":true},"Lore","",choose))
-					confirmation.popup_centered())
 
 func _evidence_network(body: Control,evidence: Array) -> void:
 	_heading(body,"Evidence board")

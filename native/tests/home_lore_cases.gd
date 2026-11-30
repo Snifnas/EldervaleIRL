@@ -21,7 +21,18 @@ static func run(c: Dictionary,f: Dictionary) -> String:
 			if not SAVE.same_json(LORE.investigation(c,s,gate),case["investigations"][gate]): return "Investigation differs "+gate
 		for i in range(case["reputation"].size()):
 			if LORE.score(c,s,i)!=int(case["reputation"][i]): return "Faction score mismatch"
+	var pages=preload("res://chronicle_pages.gd")
+	for case in f["lore"]:
+		var s: Dictionary=case["state"]
+		var recovered: Array=case["evidence"]
+		for row in pages.museum(c,s)+pages.letters(c,s):
+			if row["id"] not in recovered: return "Chronicle view leaked unrecovered evidence"
+		for act in pages.timeline(c,s):
+			if not act["visible"] and (act["title"]!="Unrevealed" or not act["records"].is_empty()): return "Timeline leaked future act"
+			for row in act["records"]:
+				if row["id"] not in recovered: return "Timeline leaked unrecovered evidence"
 	var fresh: Dictionary=f["lore"][0]["state"]
+	if not pages.memory(c,fresh,"crown").is_empty(): return "Locked guardian memory leaked"
 	var historical: Dictionary=fresh.duplicate(true)
 	historical["milestones"]={"town:fixture":{"kind":"discovery"},"combat:alderstone":{"kind":"boss"}}
 	if not LORE.town(historical,"fixture") or not preload("res://quest_rules.gd").boss(historical,"alderwick"): return "Legacy object-valued milestones rejected"

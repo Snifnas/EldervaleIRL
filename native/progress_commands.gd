@@ -210,6 +210,7 @@ static func apply(c: Dictionary,before: Dictionary,command: Dictionary,stamp: St
 			s["quests"][quest_name]=step_index+1
 			if RULES.done(c,s,quest_name):
 				REWARD.finish_quest(c,s,quest_name,q,stamp)
+				LORE.grant_mantles(c,s,stamp)
 	if kind=="daily" or finish:
 		var id: String="quest:"+quest_name+":"+str(step_index) if kind=="quest" else "daily:"+day+":"+str(int(daily["id"]))
 		var credited: float=prior+result["credited"] if kind=="quest" else result["credited"]
