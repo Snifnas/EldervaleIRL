@@ -9,6 +9,16 @@ func _require(condition: bool,message: String) -> bool:
 	return condition
 
 func _test() -> void:
+	var hd12_budget=preload("res://frame_budget.gd")
+	if not _require(hd12_budget.next_lane([true,true,true],0)==1 and hd12_budget.next_lane([true,true,true],1)==2 and hd12_budget.next_lane([true,true,true],2)==0 and hd12_budget.next_lane([true,true,true],2,true)==0 and hd12_budget.next_lane([false,false,false],1)==-1,"HD12 streaming scheduler invalid"): return
+	if not _require(is_equal_approx(hd12_budget.resolution_step(1.0,1.0,0.024,60,2,0),0.95) and hd12_budget.resolution_step(0.7,1.0,0.024,60,3,0)==0.7 and hd12_budget.resolution_step(1.0,1.0,0.008,60,0,3)==1.0,"HD12 scale hysteresis invalid"): return
+	var hd12_spikes: Dictionary=hd12_budget.summarize([10.0,10.0,10.0,40.0,60.0])
+	if not _require(hd12_spikes["p50_ms"]==10.0 and hd12_spikes["p95_ms"]==60.0 and hd12_spikes["over_33ms"]==2 and hd12_spikes["over_50ms"]==1,"HD12 spike/percentile math invalid"): return
+	var hd12_probe=preload("res://performance_probe.gd").new()
+	hd12_probe.start({"profile":"fixture"},1000000)
+	for i in range(1,101): hd12_probe.sample(1000000+i*10000,{"draw_calls":4})
+	var hd12_report: Dictionary=hd12_probe.finish(2000000,"fixture",false)
+	if not _require(hd12_report["summary"]["frames"]==100 and is_equal_approx(hd12_report["summary"]["fps"],100.0) and hd12_report["summary"]["p99_ms"]==10.0 and not hd12_probe.active,"HD12 capture statistics invalid"): return
 	var hd11_detail=preload("res://feature_detail.gd")
 	var hd11_smoke: ImageTexture=hd11_detail.smoke()
 	if not _require(hd11_smoke.get_width()==64 and hd11_smoke.get_image().get_pixel(0,0).a==0.0 and hd11_smoke.get_image().get_pixel(32,32).a>0.3,"HD11 soft smoke texture invalid"): return
@@ -268,6 +278,26 @@ func _test() -> void:
 	if not _require(int(counts["curiosities"])==int(counts["placedCuriosities"]),"An original curiosity is missing"): return
 	if not _require(source.get("features").get("gates").size()==map_data["accessGates"].size(),"Gate visuals missing"): return
 	if not _require(source.get("nature").get("templates").size()==int(counts["natureTemplates"]),"Vegetation template count mismatch"): return
+	if not _require(source.get("nature").get("managed_streaming") and source.get("regional_environment").get("managed_streaming"),"HD12 duplicate streaming owners"): return
+	for hd12_index in range(3):
+		var hd12_path: String="res://assets/world/nature_texture_"+str(hd12_index)+".png"
+		var hd12_texture: Texture2D=load(hd12_path) as Texture2D
+		var hd12_config:=ConfigFile.new()
+		if not _require(hd12_texture!=null and hd12_texture.get_width()>0 and hd12_config.load(hd12_path+".import")==OK and bool(hd12_config.get_value("params","mipmaps/generate",false)),"HD12 imported foliage mipmaps missing"): return
+	var hd12_before_jobs: int=source.get("stream_jobs")
+	source.call("_process",0.016)
+	if not _require(source.get("stream_jobs")-hd12_before_jobs<=1,"HD12 more than one stream job in a frame"): return
+	source.call("set_outdoor_active",false)
+	hd12_before_jobs=source.get("stream_jobs")
+	source.call("_process",0.016)
+	if not _require(not source.visible and source.get("stream_jobs")==hd12_before_jobs,"HD12 indoor stream pause failed"): return
+	source.call("set_outdoor_active",true)
+	if not _require(source.visible,"HD12 outdoor visibility not restored"): return
+	source.set("defer_stream_frame",Engine.get_process_frames())
+	hd12_before_jobs=source.get("stream_jobs")
+	source.call("_process",0.016)
+	if not _require(source.get("stream_jobs")==hd12_before_jobs,"HD12 NPC/geometry same-frame contention"): return
+	source.set("defer_stream_frame",-1)
 	var target:=Vector2(1.0,0.0)
 	if source.call("walkable",Vector2.ZERO) and source.call("walkable",target):
 		var route: PackedVector2Array=source.call("route",Vector2.ZERO,target)

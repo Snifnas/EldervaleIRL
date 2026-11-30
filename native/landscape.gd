@@ -179,6 +179,11 @@ var photo_active: bool=false
 var photo_panel: Control
 var hud_root: Control
 var diagnostic_label: Label
+const PERFORMANCE_PROBE=preload("res://performance_probe.gd")
+var perf_probe=PERFORMANCE_PROBE.new()
+var diagnostic_clock: float=1.0
+var graphics_clock: float=1.0
+var npc_pending: bool=false
 var photo_previous: Dictionary={}
 var photo_capturing: bool=false
 
@@ -488,8 +493,10 @@ func _spawn_npcs() -> void:
 
 func _update_people(here: Vector2,force: bool=false) -> void:
 	var cell:=Vector2i(floori(here.x/4),floori(here.y/4))
-	if cell==last_npc_cell and not force: return
+	if cell==last_npc_cell and not force and not npc_pending: return
 	last_npc_cell=cell
+	npc_pending=false
+	var spawned: int=0
 	for i in range(npc_entries.size()):
 		var entry: Dictionary=npc_entries[i]
 		var point: Vector2=entry["point"]
@@ -507,6 +514,13 @@ func _update_people(here: Vector2,force: bool=false) -> void:
 				entry["label"]=null
 			continue
 		if d>19.0 or not allowed: continue
+		# Initial/explicit refresh keeps its old synchronous contract.
+		# Ordinary walking constructs at most one new avatar per frame.
+		if not force and spawned>=1:
+			npc_pending=true
+			continue
+		spawned+=1
+		if not force and is_instance_valid(source_map): source_map.set("defer_stream_frame",Engine.get_process_frames())
 		var safe: Vector2=_npc_spot(point)
 		var root:=Node3D.new()
 		add_child(root)
@@ -582,10 +596,12 @@ func _hud() -> void:
 	hud.add_child(panel)
 	diagnostic_label=Label.new()
 	diagnostic_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	diagnostic_label.offset_left=-290
+	diagnostic_label.offset_left=-360
 	diagnostic_label.offset_top=18
 	diagnostic_label.offset_right=-18
 	diagnostic_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
+	diagnostic_label.add_theme_font_size_override("font_size",13)
+	diagnostic_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	diagnostic_label.add_theme_color_override("font_shadow_color",Color.BLACK)
 	diagnostic_label.add_theme_constant_override("shadow_offset_x",2)
 	diagnostic_label.add_theme_constant_override("shadow_offset_y",2)
@@ -1074,6 +1090,17 @@ func _open_graphics() -> void:
 			if item==current: chooser.select(chooser.item_count-1)
 		stack.add_child(chooser)
 		chooser.item_selected.connect(func(i: int): atmosphere.call("set_option",key,chooser.get_item_metadata(i)))
+	var target_caption:=Label.new()
+	target_caption.text="Adaptive FPS target (Forward+ only)"
+	stack.add_child(target_caption)
+	var target_chooser:=OptionButton.new()
+	for target in [60,90,120]:
+		target_chooser.add_item(str(target)+" FPS")
+		target_chooser.set_item_metadata(target_chooser.item_count-1,target)
+		if int(atmosphere.get("target_fps"))==target: target_chooser.select(target_chooser.item_count-1)
+	stack.add_child(target_chooser)
+	target_chooser.disabled=not bool(atmosphere.get("forward_plus"))
+	target_chooser.item_selected.connect(func(i: int): atmosphere.call("set_option","target_fps",target_chooser.get_item_metadata(i)))
 	for pair in [["Reduce motion","reduce","reduced_motion"],["Adaptive resolution","adaptive","adaptive"]]:
 		var check:=CheckButton.new()
 		check.text=pair[0]
@@ -1226,15 +1253,44 @@ func _close_modal() -> void:
 	modal=null
 	node.queue_free()
 
+func _performance_settings() -> Dictionary:
+	return {"renderer":RenderingServer.get_current_rendering_method(),"viewport_width":int(get_viewport().get_visible_rect().size.x),"viewport_height":int(get_viewport().get_visible_rect().size.y),"profile":str(atmosphere.get("profile")),"target_fps":int(atmosphere.get("target_fps")),"adaptive":bool(atmosphere.get("adaptive")),"weather":str(atmosphere.call("effective_weather")),"time":str(atmosphere.get("time_mode")),"reduced_motion":bool(atmosphere.get("reduced_motion"))}
+
+func _performance_metrics() -> Dictionary:
+	var active_count: int=0
+	for entry in encounter_markers:
+		if is_instance_valid(entry["creature"]): active_count+=1
+	return {"draw_calls":int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)),"primitives":int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)),"video_mib":Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED)/1048576.0,"texture_mib":Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED)/1048576.0,"static_mib":Performance.get_monitor(Performance.MEMORY_STATIC)/1048576.0,"chunks":source_map.get("loaded").size() if is_instance_valid(source_map) else 0,"stream_pending":int(source_map.call("pending_jobs")) if is_instance_valid(source_map) else 0,"stream_peak_ms":float(source_map.get("peak_stream_ms")) if is_instance_valid(source_map) else 0.0,"stream_jobs":source_map.get("stream_completed").duplicate() if is_instance_valid(source_map) else [0,0,0],"uniform_updates":int(source_map.get("uniform_updates")) if is_instance_valid(source_map) else 0,"creatures":active_count,"render_scale":float(atmosphere.get("render_scale"))}
+
+func _toggle_performance_capture() -> void:
+	if not is_instance_valid(atmosphere): return
+	if perf_probe.active:
+		perf_probe.finish(Time.get_ticks_usec(),"manual_stop")
+		return
+	if is_instance_valid(modal) or photo_active or not DisplayServer.window_is_focused(): return
+	if is_instance_valid(source_map): source_map.set("peak_stream_ms",0.0)
+	perf_probe.start(_performance_settings(),Time.get_ticks_usec())
+	diagnostic_label.show()
+	diagnostic_clock=1.0
+
 func _process(delta: float) -> void:
 	if player == null:
 		return
-	if is_instance_valid(diagnostic_label) and diagnostic_label.visible:
-		var active_count: int=0
-		for entry in encounter_markers:
-			if is_instance_valid(entry["creature"]): active_count+=1
-		var chunk_count: int=source_map.get("loaded").size() if is_instance_valid(source_map) else 0
-		diagnostic_label.text="%d FPS · %.1f ms\n%d draw calls · %d chunks\n%d active creatures · %.0f MiB RAM" % [Engine.get_frames_per_second(),delta*1000.0,int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)),chunk_count,active_count,Performance.get_monitor(Performance.MEMORY_STATIC)/1048576.0]
+	var now: int=Time.get_ticks_usec()
+	if perf_probe.active and (is_instance_valid(modal) or photo_active or not DisplayServer.window_is_focused()):
+		perf_probe.finish(now,"interrupted")
+	var metrics: Dictionary={}
+	# Sample the renderer only once per second during a capture; diagnostics
+	# use their own quarter-second refresh, avoiding per-frame HUD string churn.
+	var need_metrics: bool=perf_probe.active and float(now-perf_probe.started)/1000000.0-perf_probe.last_metric_time>=1.0
+	diagnostic_clock+=delta
+	if need_metrics or (is_instance_valid(diagnostic_label) and diagnostic_label.visible and diagnostic_clock>=0.25):
+		metrics=_performance_metrics()
+	if perf_probe.sample(now,metrics): perf_probe.finish(now)
+	if is_instance_valid(diagnostic_label) and diagnostic_label.visible and diagnostic_clock>=0.25:
+		diagnostic_clock=0.0
+		var stats: Dictionary=perf_probe.rolling_summary()
+		diagnostic_label.text="%.1f FPS · p95 %.1f / p99 %.1f ms\n%d draws · %d chunks · %d queued\n%d creatures · %.0f MiB video · %.0f%% scale\n%s" % [stats["fps"],stats["p95_ms"],stats["p99_ms"],metrics.get("draw_calls",0),metrics.get("chunks",0),metrics.get("stream_pending",0),metrics.get("creatures",0),metrics.get("video_mib",0.0),float(metrics.get("render_scale",1.0))*100.0,perf_probe.notice]
 	position_clock+=delta
 	if position_clock>=5.0:
 		position_clock=0.0
@@ -1242,8 +1298,12 @@ func _process(delta: float) -> void:
 	var outdoors: Vector3=return_position if is_instance_valid(room) else player.position
 	var gate: String=source_map.call("gate",Vector2(outdoors.x,outdoors.z)) if is_instance_valid(source_map) else "alderwick"
 	if is_instance_valid(atmosphere):
+		atmosphere.set("adaptive_paused",is_instance_valid(modal) or photo_active or not DisplayServer.window_is_focused())
 		atmosphere.call("update_frame",delta,gate,is_instance_valid(room))
-		if is_instance_valid(graphics_label): graphics_label.text=str(atmosphere.get("label"))+" · %d FPS · F8 Graphics" % Engine.get_frames_per_second()
+		graphics_clock+=delta
+		if is_instance_valid(graphics_label) and graphics_clock>=0.25:
+			graphics_clock=0.0
+			graphics_label.text=str(atmosphere.get("label"))+" · %d FPS · F8 Graphics" % Engine.get_frames_per_second()
 		if is_instance_valid(source_map): source_map.call("presentation",outdoors,float(atmosphere.get("wetness")),bool(atmosphere.get("reduced_motion")),str(atmosphere.get("profile")),atmosphere.get("wind_vector"),float(atmosphere.get("daylight")),float(atmosphere.get("precipitation_amount")) if str(atmosphere.call("effective_weather"))=="rain" else 0.0,atmosphere.call("sky_state"))
 		var world_precip: bool=bool(atmosphere.call("update_world_weather",outdoors))
 		var weather_kind: String=str(atmosphere.call("effective_weather"))
@@ -2024,6 +2084,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_U: _open_recovery()
 			KEY_F3:
 				if is_instance_valid(diagnostic_label): diagnostic_label.visible=not diagnostic_label.visible
+			KEY_F7: _toggle_performance_capture()
 			KEY_F8: _open_graphics()
 			KEY_F9: _toggle_photo()
 			KEY_F11:
@@ -2041,11 +2102,14 @@ func _unhandled_input(event: InputEvent) -> void:
 		pitch=clampf(pitch+event.relative.y*0.003,0.26,1.15)
 
 func _back() -> void:
+	if perf_probe.active: perf_probe.finish(Time.get_ticks_usec(),"left_world")
 	_save_position()
 	queue_free()
 
 func _notification(what: int) -> void:
-	if what==NOTIFICATION_WM_CLOSE_REQUEST: _save_position()
+	if what==NOTIFICATION_WM_CLOSE_REQUEST:
+		if perf_probe.active: perf_probe.finish(Time.get_ticks_usec(),"window_closed")
+		_save_position()
 
 func _restore_position() -> void:
 	if not is_instance_valid(source_map): return
@@ -2100,6 +2164,11 @@ func _toggle_interior() -> void:
 
 func _enter_interior(entry: Dictionary) -> void:
 	if is_instance_valid(room): return
+	if is_instance_valid(source_map): source_map.call("set_outdoor_active",false)
+	for npc in npc_entries:
+		if is_instance_valid(npc["node"]):
+			npc["node"].hide()
+			npc["node"].process_mode=Node.PROCESS_MODE_DISABLED
 	return_position=player.position
 	for encounter in encounter_markers:
 		encounter["node"].hide()
@@ -2140,7 +2209,14 @@ func _leave_interior() -> void:
 	var old: Node3D=room
 	room=null
 	old.queue_free()
+	if is_instance_valid(source_map): source_map.call("set_outdoor_active",true)
+	for npc in npc_entries:
+		if is_instance_valid(npc["node"]):
+			npc["node"].show()
+			npc["node"].process_mode=Node.PROCESS_MODE_INHERIT
 	player.position=return_position
+	# Reevaluate eligibility after any indoor progression changes.
+	_update_people(Vector2(player.position.x,player.position.z),true)
 	encounter_refresh=1.0
 	velocity_flat=Vector2.ZERO
 	if is_instance_valid(gait): gait.call("reset")

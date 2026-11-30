@@ -18,6 +18,11 @@ const PORTO_URL="https://api.open-meteo.com/v1/forecast?latitude=41.1579&longitu
 const WEATHER_MODES=["porto","clear","cloudy","rain","fog","snow"]
 var reduced_motion: bool=false
 var adaptive: bool=true
+const FRAME_BUDGET=preload("res://frame_budget.gd")
+var target_fps: int=60
+var slow_windows: int=0
+var fast_windows: int=0
+var adaptive_paused: bool=false
 var exposure: float=1.0
 var env: Environment
 var sun: DirectionalLight3D
@@ -87,6 +92,8 @@ func _ready() -> void:
 		if int(cfg.get_value("graphics","visual_version",0))<1 and weather=="clear": weather="porto"
 		reduced_motion=bool(cfg.get_value("graphics","reduce",false))
 		adaptive=bool(cfg.get_value("graphics","adaptive",true))
+		target_fps=int(cfg.get_value("graphics","target_fps",60))
+		if target_fps not in [60,90,120]: target_fps=60
 		if not BUDGET.has(profile): profile="high"
 		if time_mode not in ["day","dawn","dusk","night","live"]: time_mode="day"
 		if weather not in WEATHER_MODES: weather="porto"
@@ -173,6 +180,12 @@ func set_option(key: String,value: Variant) -> void:
 		"adaptive":
 			adaptive=bool(value)
 			apply_quality()
+		"target_fps":
+			if int(value) not in [60,90,120]: return
+			target_fps=int(value)
+			slow_windows=0
+			fast_windows=0
+			scale_clock=0.0
 		_: return
 	var cfg:=ConfigFile.new()
 	cfg.set_value("graphics","visual_version",1)
@@ -181,6 +194,7 @@ func set_option(key: String,value: Variant) -> void:
 	cfg.set_value("graphics","weather",weather)
 	cfg.set_value("graphics","reduce",reduced_motion)
 	cfg.set_value("graphics","adaptive",adaptive)
+	cfg.set_value("graphics","target_fps",target_fps)
 	cfg.save(SETTINGS)
 
 func apply_quality() -> void:
@@ -248,6 +262,9 @@ func apply_quality() -> void:
 	render_scale=float(b[2]) if forward_plus or profile!="cinematic" else 1.0
 	viewport.scaling_3d_scale=render_scale
 	scale_clock=0
+	slow_windows=0
+	fast_windows=0
+	frame_avg=1.0/float(target_fps)
 
 func update_world_weather(position: Vector3) -> bool:
 	if not is_instance_valid(world_weather): return false
@@ -434,13 +451,23 @@ func update_frame(dt: float,gate: String,inside: bool) -> void:
 		if live_weather.is_empty(): label+=" (offline preview)" if weather_error else " (loading)"
 		elif weather_error or Time.get_unix_time_from_system()-float(live_weather.get("received",0))>3600: label+=" (cached)"
 		if not live_weather.is_empty() and live_weather.has("temperature_2m"): label+=" · %d°C" % roundi(float(live_weather["temperature_2m"]))
-	if dt>0 and dt<0.25:
-		frame_avg=lerpf(frame_avg,dt,0.035)
+	if adaptive_paused:
+		scale_clock=0.0
+		slow_windows=0
+		fast_windows=0
+		frame_avg=1.0/float(target_fps)
+	if dt>0 and dt<0.25 and not adaptive_paused and adaptive and forward_plus and profile!="cinematic":
+		frame_avg=lerpf(frame_avg,dt,1.0-exp(-dt*1.4))
 		scale_clock+=dt
-		if adaptive and profile!="cinematic" and scale_clock>4.0:
-			scale_clock=0
+		if adaptive and forward_plus and profile!="cinematic" and scale_clock>=3.0:
+			scale_clock=0.0
+			var goal: float=1.0/float(target_fps)
+			slow_windows=slow_windows+1 if frame_avg>goal*1.12 else 0
+			fast_windows=fast_windows+1 if frame_avg<=goal*1.03 else 0
 			var ceiling: float=BUDGET[profile][2]
-			var next_scale: float=clampf(render_scale+(-0.04 if frame_avg>0.0215 else 0.025 if frame_avg<0.0145 else 0.0),0.70,ceiling)
+			var next_scale: float=FRAME_BUDGET.resolution_step(render_scale,ceiling,frame_avg,target_fps,slow_windows,fast_windows)
 			if absf(next_scale-render_scale)>0.001:
 				render_scale=next_scale
 				viewport.scaling_3d_scale=render_scale
+				slow_windows=0
+				fast_windows=0

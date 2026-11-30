@@ -7,6 +7,16 @@ var heights: PackedFloat32Array
 var collision_grid: Dictionary={}
 var loaded: Dictionary={}
 var queue: Array[Dictionary]=[]
+const FRAME_BUDGET=preload("res://frame_budget.gd")
+var stream_lane: int=-1
+var defer_stream_frame: int=-1
+var stream_jobs: int=0
+var last_stream_ms: float=0.0
+var peak_stream_ms: float=0.0
+var outdoor_active: bool=true
+var previous_uniforms: Array=[]
+var uniform_updates: int=0
+var stream_completed: Array[int]=[0,0,0]
 var chunks_by_cell: Dictionary={}
 var material: ShaderMaterial
 var material_atlas_ready: bool=false
@@ -95,6 +105,7 @@ func open(snapshot: Dictionary) -> bool:
 		nature=preload("res://source_nature.gd").new()
 		add_child(nature)
 		nature.call("open",data["natureCells"])
+		nature.set("managed_streaming",true)
 	features=preload("res://source_features.gd").new()
 	add_child(features)
 	features.call("build",self,data)
@@ -104,6 +115,7 @@ func open(snapshot: Dictionary) -> bool:
 	regional_environment=preload("res://region_environment.gd").new()
 	add_child(regional_environment)
 	regional_environment.call("open",self,data)
+	regional_environment.set("managed_streaming",true)
 	if bool(regional_environment.get("ready_for_detail")):
 		material.set_shader_parameter("biome_field",regional_environment.get("field"))
 		material.set_shader_parameter("biome_edge",edge)
@@ -247,10 +259,37 @@ func stream_at(p: Vector2,immediate: bool=false) -> void:
 						if immediate and radius<=1: _load_chunk(chunk)
 						else: queue.append(chunk)
 
+func set_outdoor_active(active: bool) -> void:
+	if outdoor_active==active: return
+	outdoor_active=active
+	visible=active
+	if active: previous_uniforms.clear()
+	if is_instance_valid(features): features.set_process(active)
+	if is_instance_valid(nature): nature.set_process(active)
+	if is_instance_valid(regional_environment): regional_environment.set_process(active)
+
+func pending_jobs() -> int:
+	return queue.size()+(nature.get("pending").size() if is_instance_valid(nature) else 0)+(regional_environment.get("pending").size() if is_instance_valid(regional_environment) else 0)
+
 func _process(_delta: float) -> void:
+	if not outdoor_active or defer_stream_frame==Engine.get_process_frames(): return
+	var urgent: bool=false
 	if not queue.is_empty():
-		var chunk: Dictionary=queue.pop_front()
-		_load_chunk(chunk)
+		var cell:=Vector2i(int(queue[0]["x"]),int(queue[0]["z"]))
+		urgent=maxi(absi(cell.x-last_cell.x),absi(cell.y-last_cell.y))<=1
+	var available: Array=[not queue.is_empty(),is_instance_valid(nature) and not nature.get("pending").is_empty(),is_instance_valid(regional_environment) and not regional_environment.get("pending").is_empty()]
+	var lane: int=FRAME_BUDGET.next_lane(available,stream_lane,urgent)
+	if lane<0: return
+	var began: int=Time.get_ticks_usec()
+	match lane:
+		0: _load_chunk(queue.pop_front())
+		1: nature.call("stream_one")
+		2: regional_environment.call("stream_one")
+	stream_lane=lane
+	stream_jobs+=1
+	stream_completed[lane]+=1
+	last_stream_ms=float(Time.get_ticks_usec()-began)/1000.0
+	peak_stream_ms=maxf(peak_stream_ms,last_stream_ms)
 
 func _load_chunk(chunk: Dictionary) -> void:
 	var key: String=str(chunk["key"])
@@ -397,9 +436,15 @@ func _route_clear(a: Vector2,b: Vector2) -> bool:
 	return true
 
 func presentation(p: Vector3,wet: float,reduce: bool,quality: String,wind: Vector2=Vector2(0.35,0.12),daylight: float=1.0,rain_amount: float=-1.0,sky: Dictionary={}) -> void:
+	if not outdoor_active: return
 	if is_instance_valid(trade_signs): trade_signs.call("update_focus",Vector2(p.x,p.z))
 	if is_instance_valid(regional_environment): regional_environment.call("presentation",p,quality,wind,reduce,wet,float(sky.get("snow",0.0)))
-	if material!=null:
+	var signature: Array=[quality,reduce,roundi(wet*100.0),roundi(daylight*100.0),roundi(rain_amount*100.0),roundi(float(sky.get("snow",0.0))*100.0),wind.snapped(Vector2.ONE*0.02),sky.get("sun_dir",Vector3.UP),roundi(float(sky.get("cloud",0.1))*100.0),Color(sky.get("zenith",Color("#397cb9"))).to_html(),Color(sky.get("horizon",Color("#b8d7e9"))).to_html()]
+	var changed: bool=signature!=previous_uniforms
+	if changed:
+		previous_uniforms=signature
+		uniform_updates+=1
+	if material!=null and changed:
 		material.set_shader_parameter("wetness",wet)
 		material.set_shader_parameter("relief_strength",0.0 if quality=="classic" else 0.38 if quality=="balanced" else 0.70)
 		material.set_shader_parameter("daylight",daylight)
@@ -408,7 +453,7 @@ func presentation(p: Vector3,wet: float,reduce: bool,quality: String,wind: Vecto
 		material.set_shader_parameter("terrain_detail",0.0 if quality=="classic" else 0.5 if quality=="balanced" else 1.0)
 		material.set_shader_parameter("river_motion",0.0 if reduce else 1.0)
 		material.set_shader_parameter("snow_cover",float(sky.get("snow",0.0)))
-	if water!=null:
+	if water!=null and changed:
 		var premium: bool=quality in ["high","ultra","cinematic"] and RenderingServer.get_current_rendering_method()=="forward_plus" and DisplayServer.get_name()!="headless"
 		if premium!=water_premium:
 			water_premium=premium

@@ -6,6 +6,8 @@ var meshes: Dictionary={}
 var cells: Dictionary={}
 var live: Dictionary={}
 var pending: Array[Vector2i]=[]
+var managed_streaming: bool=false
+var uniform_clock: float=0.0
 var focus:=Vector2i(999,999)
 var last_lod_pos:=Vector3.INF
 var last_quality: String=""
@@ -54,9 +56,12 @@ func stream_at(cell: Vector2i,immediate: bool=false) -> void:
 				if immediate and r==0: _load_cell(k)
 				else: pending.append(k)
 
-func _process(_delta: float) -> void:
-	if not pending.is_empty():
-		_load_cell(pending.pop_front())
+func _process(delta: float) -> void:
+	uniform_clock+=delta
+	if not managed_streaming: stream_one()
+
+func stream_one() -> void:
+	if not pending.is_empty(): _load_cell(pending.pop_front())
 
 func set_regional_field(texture: Texture2D,edge: float) -> void:
 	regional_field=texture
@@ -108,10 +113,10 @@ func _template(key: String) -> Array:
 		var texture: String=str(d.get("texture",""))
 		if not texture.is_empty():
 			if not texture_cache.has(texture):
-				var image:=Image.load_from_file(ROOT+texture)
-				if image!=null and not image.is_empty():
-					image.generate_mipmaps()
-					texture_cache[texture]=ImageTexture.create_from_image(image)
+				var path: String=ROOT+texture
+				if ResourceLoader.exists(path):
+					var imported: Texture2D=load(path) as Texture2D
+					if imported!=null: texture_cache[texture]=imported
 			if texture_cache.has(texture):
 				mat.set_shader_parameter("tex",texture_cache[texture])
 				mat.set_shader_parameter("textured",true)
@@ -209,8 +214,10 @@ func _build_batch(parent: Node3D,key: String,instances: Array) -> void:
 
 func presentation(p: Vector3,reduce: bool,quality: String,wind: Vector2=Vector2(0.35,0.12),wet: float=0.0,snow: float=0.0) -> void:
 	# Avoid repeating hundreds of identical uniform writes while stationary.
-	var changed: bool=uniforms_dirty or not last_uniform_pos.is_finite() or last_uniform_pos.distance_to(p)>0.035 or not last_uniform_wind.is_finite() or last_uniform_wind.distance_to(wind)>0.018 or absf(last_uniform_wet-wet)>0.015 or absf(last_uniform_snow-snow)>0.015 or last_uniform_quality!=quality or last_uniform_reduce!=reduce
-	if changed:
+	var immediate: bool=uniforms_dirty or not last_uniform_pos.is_finite() or last_uniform_quality!=quality or last_uniform_reduce!=reduce
+	var moving: bool=last_uniform_pos.distance_to(p)>0.10 or last_uniform_wind.distance_to(wind)>0.018 or absf(last_uniform_wet-wet)>0.015 or absf(last_uniform_snow-snow)>0.015
+	if immediate or (uniform_clock>=0.033 and moving):
+		uniform_clock=0.0
 		for key in meshes:
 			for mesh in meshes[key]:
 				var mat: ShaderMaterial=mesh.surface_get_material(0)

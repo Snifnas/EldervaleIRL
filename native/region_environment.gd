@@ -20,6 +20,8 @@ const CELL_LIMIT: int=36
 var focus:=Vector2(INF,INF)
 var focus_cell:=Vector2i(999,999)
 var pending: Array[Vector2i]=[]
+var managed_streaming: bool=false
+var uniform_signature: Array=[]
 var last_quality: String=""
 var landmarks: Dictionary={}
 var anchor_points: Dictionary={}
@@ -265,15 +267,21 @@ func stream_at(p: Vector2,immediate: bool=false) -> void:
 				else: pending.append(key)
 
 func _process(_dt: float) -> void:
+	if not managed_streaming: stream_one()
+
+func stream_one() -> void:
 	if not pending.is_empty(): _load(pending.pop_front())
 
 func presentation(p: Vector3,quality: String,wind: Vector2,reduce: bool,wet: float,snow: float) -> void:
 	if not ready_for_detail: return
-	plant_material.set_shader_parameter("wind",wind)
-	plant_material.set_shader_parameter("motion",0.0 if reduce else 1.0)
-	for mat in [plant_material,rigid_material]:
-		mat.set_shader_parameter("wet",wet)
-		mat.set_shader_parameter("snow",snow)
+	var signature: Array=[wind.snapped(Vector2.ONE*0.02),reduce,roundi(wet*100.0),roundi(snow*100.0)]
+	if signature!=uniform_signature:
+		uniform_signature=signature
+		plant_material.set_shader_parameter("wind",wind)
+		plant_material.set_shader_parameter("motion",0.0 if reduce else 1.0)
+		for mat in [plant_material,rigid_material]:
+			mat.set_shader_parameter("wet",wet)
+			mat.set_shader_parameter("snow",snow)
 	if quality!=last_quality:
 		last_quality=quality
 		focus=Vector2(INF,INF)
