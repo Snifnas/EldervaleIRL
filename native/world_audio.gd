@@ -60,8 +60,8 @@ func _ready() -> void:
 		combat_voices.append(voice)
 	reward_voice=AudioStreamPlayer.new()
 	add_child(reward_voice)
-	music.finished.connect(func(): if not is_instance_valid(music_fade) or not music_fade.is_running(): next_track())
-	fading_music.finished.connect(func(): if not is_instance_valid(music_fade) or not music_fade.is_running(): next_track())
+	music.finished.connect(_track_ended.bind(music))
+	fading_music.finished.connect(_track_ended.bind(fading_music))
 	var parsed: Variant=JSON.parse_string(FileAccess.get_file_as_string(ROOT+"manifest.json"))
 	if parsed is Dictionary:
 		combat_samples=parsed.get("combat",{})
@@ -79,7 +79,11 @@ func _apply_levels() -> void:
 	for voice in step_voices:
 		voice.volume_db=linear_to_db(maxf(step_volume*0.55,0.0001))
 
+func _track_ended(voice: AudioStreamPlayer) -> void:
+	if voice==music and (not is_instance_valid(music_fade) or not music_fade.is_running()): next_track()
+
 func start_music() -> void:
+	music_context_key="world"
 	if not playlist.is_empty(): next_track()
 
 static func candidates(list: Array,ctx: Dictionary,history: Array) -> Array:

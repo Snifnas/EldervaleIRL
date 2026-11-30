@@ -31,6 +31,9 @@ const combatPlacement=combatSource.slice(placeStart,placeEnd);
 const legendStart=combatSource.indexOf('function legendPoint('),legendEnd=combatSource.indexOf('function legendSites(',legendStart);
 if(legendStart<0||legendEnd<0)throw Error('Missing source legendary placements');
 const legendPlacement=combatSource.slice(legendStart,legendEnd);
+const fitStart=original.indexOf('function weaponFit('),fitEnd=original.indexOf('const TWO_HAND_CARRY=',fitStart);
+if(fitStart<0||fitEnd<0)throw Error('Missing source weapon fit');
+const fitSource=original.slice(fitStart,fitEnd);
 const capture=String.raw`
 (async()=>{
  try{
@@ -398,6 +401,7 @@ const capture=String.raw`
    // The world capture intentionally runs before the live render loop's
    // lexical variables are initialized. Supply an explicit frozen pose to
    // the original renderer, including its original head-size adjustment.
+   ${fitSource}
    const captureItem=(i,parts)=>{
     let partStart=0;
     const mesh={projectedShadow:true,h:terrain,tri,quad,cub,roundedTaper,beam,roundLimb,gem,roundMesh,walkBlend:0,sceneTick:0,
