@@ -126,6 +126,18 @@ func _test() -> void:
 	await process_frame
 	if not _require(world.get("character_snapshot")["revision"]=="practice:1","Stale practice command was accepted"): return
 	world.call("_close_modal")
+	await process_frame
+	world.call("_open_journal","Inventory")
+	await process_frame
+	var inv_journal: Control=world.get("modal")
+	var econ_panel: Control=inv_journal.get("economy_panel")
+	if not _require(is_instance_valid(econ_panel) and econ_panel.get("items").size()>0,"Economy panel missing inventory"): return
+	econ_panel.emit_signal("command_requested",{"kind":"unequip","item":"Bronze sword"})
+	await process_frame
+	await process_frame
+	var updated: Dictionary=world.get("character_snapshot")
+	if not _require(updated["revision"]=="practice:2" and not updated["state"]["equip"].has("weapon"),"Practice equipment command did not update avatar state"): return
+	world.call("_close_modal")
 	world.queue_free()
 	await process_frame
 	print("Avatar, equipment, journal, village, NPC, map, foot contacts, all room entry and isolated practice UI tests passed")

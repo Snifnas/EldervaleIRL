@@ -324,6 +324,7 @@ func _load_character() -> void:
 				status.text = "Cloud identity, revision or recovery could not be verified. No data changed."
 		return
 	var state: Dictionary = character_snapshot["state"]
+	character_snapshot["equipment"]=preload("res://economy_commands.gd").visual(catalog,state)
 	var xp: Dictionary = state["xp"]
 	var lines := PackedStringArray(["ADVENTURER  •  " + str(row.get("username", "")), "Coins: " + str(state.get("coins", "Unknown")), "Last cloud save: " + str(row.get("updated_at", "")), "", "SKILL EXPERIENCE"])
 	var skills: Array = xp.keys()

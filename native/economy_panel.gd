@@ -1,0 +1,424 @@
+extends VBoxContainer
+# Browser-authored item catalogue, with one active dossier rather than hundreds
+# of controls. Only practice sessions can dispatch economic commands.
+signal command_requested(command: Dictionary)
+const RULES=preload("res://game_rules.gd")
+const ECONOMY=preload("res://economy_commands.gd")
+const GEAR=preload("res://reward_gear.gd")
+const AVATAR=preload("res://modular_avatar.gd")
+const RARITY=["Common","Uncommon","Rare","Very rare","Ultra rare"]
+const MODES=["Bank","Collection","Toolbelt","Merchants","Workshop","Wardrobe"]
+var c: Dictionary={}
+var s: Dictionary={}
+var practice: bool=false
+var mode: String="Bank"
+var merchant: String="alderwick"
+var search: LineEdit
+var list: ItemList
+var detail: VBoxContainer
+var items: Array=[]
+var selected_key: String=""
+var mode_selector: OptionButton
+var merchant_selector: OptionButton
+var page_label: Label
+var page: int=0
+var filtered: Array=[]
+var preview: Node3D
+var studio: SubViewportContainer
+var controls: HBoxContainer
+var filter_slot: OptionButton
+var slot_filter: String="All"
+const PAGE_SIZE=100
+
+func configure(catalog: Dictionary,state: Dictionary,enabled: bool,view: Dictionary={}) -> void:
+	c=catalog
+	s=state
+	practice=enabled and not s.is_empty()
+	mode=str(view.get("mode","Bank"))
+	if mode not in MODES: mode="Bank"
+	merchant=str(view.get("merchant","alderwick"))
+	slot_filter=str(view.get("slot","All"))
+	page=maxi(0,int(view.get("page",0)))
+	selected_key=str(view.get("selected",""))
+	size_flags_vertical=Control.SIZE_EXPAND_FILL
+	add_theme_constant_override("separation",8)
+	controls=HBoxContainer.new()
+	add_child(controls)
+	mode_selector=OptionButton.new()
+	for m in MODES: mode_selector.add_item(m)
+	mode_selector.select(MODES.find(mode))
+	controls.add_child(mode_selector)
+	merchant_selector=OptionButton.new()
+	var idx: int=0
+	for m in c.get("merchants",[]):
+		merchant_selector.add_item(str(m["name"])+(" • locked" if not RULES.region(c,s,m["id"]) else ""))
+		merchant_selector.set_item_metadata(idx,m["id"])
+		if m["id"]==merchant: merchant_selector.select(idx)
+		idx+=1
+	controls.add_child(merchant_selector)
+	filter_slot=OptionButton.new()
+	for a in ["All"]+RULES.WEARABLE+["material","food"]:
+		filter_slot.add_item(a.capitalize())
+		filter_slot.set_item_metadata(filter_slot.item_count-1,a)
+		if a==slot_filter: filter_slot.select(filter_slot.item_count-1)
+	controls.add_child(filter_slot)
+	search=LineEdit.new()
+	search.placeholder_text="Search items / recipes"
+	search.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	search.text=str(view.get("search",""))
+	controls.add_child(search)
+	var funds:=Label.new()
+	funds.text="%d gp" % int(s.get("coins",0))
+	funds.modulate=Color("#e2c283")
+	controls.add_child(funds)
+	var split:=HSplitContainer.new()
+	split.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	add_child(split)
+	var left:=VBoxContainer.new()
+	left.custom_minimum_size.x=310
+	split.add_child(left)
+	list=ItemList.new()
+	list.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	list.custom_minimum_size.x=300
+	left.add_child(list)
+	var paging:=HBoxContainer.new()
+	left.add_child(paging)
+	var prev:=Button.new()
+	prev.text="Previous"
+	paging.add_child(prev)
+	page_label=Label.new()
+	page_label.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	page_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	paging.add_child(page_label)
+	var next:=Button.new()
+	next.text="Next"
+	paging.add_child(next)
+	var scroll:=ScrollContainer.new()
+	scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	split.add_child(scroll)
+	detail=VBoxContainer.new()
+	detail.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	detail.add_theme_constant_override("separation",8)
+	scroll.add_child(detail)
+	mode_selector.item_selected.connect(func(i: int):
+		mode=MODES[i]
+		page=0
+		selected_key=""
+		rebuild())
+	merchant_selector.item_selected.connect(func(i: int):
+		merchant=str(merchant_selector.get_item_metadata(i))
+		page=0
+		selected_key=""
+		rebuild())
+	filter_slot.item_selected.connect(func(i: int):
+		slot_filter=str(filter_slot.get_item_metadata(i))
+		page=0
+		selected_key=""
+		rebuild())
+	search.text_changed.connect(func(_value: String):
+		page=0
+		selected_key=""
+		rebuild())
+	prev.pressed.connect(func():
+		page=maxi(0,page-1)
+		selected_key=""
+		rebuild())
+	next.pressed.connect(func():
+		if (page+1)*PAGE_SIZE<filtered.size():
+			page+=1
+			selected_key=""
+			rebuild())
+	list.item_selected.connect(_selected)
+	rebuild()
+
+func view_state() -> Dictionary:
+	return {"mode":mode,"merchant":merchant,"search":search.text,"slot":slot_filter,"page":page,"selected":selected_key}
+
+func open_merchant(gate: String) -> void:
+	mode="Merchants"
+	mode_selector.select(MODES.find(mode))
+	for i in range(merchant_selector.item_count):
+		if merchant_selector.get_item_metadata(i)==gate:
+			merchant=gate
+			merchant_selector.select(i)
+			break
+	search.text=""
+	page=0
+	rebuild()
+
+func _add_entry(id: String,title: String,data: Dictionary) -> void:
+	if not search.text.is_empty() and not (title+" "+id).to_lower().contains(search.text.to_lower()): return
+	filtered.append({"id":id,"title":title,"data":data})
+
+func rebuild() -> void:
+	filtered=[]
+	merchant_selector.visible=mode=="Merchants"
+	filter_slot.visible=mode in ["Bank","Collection","Merchants"]
+	var inventory: Dictionary=s.get("inventory",{})
+	match mode:
+		"Bank","Collection","Merchants":
+			var names: Array=c.get("items",{}).keys()
+			names.sort()
+			for n in names:
+				var i: Dictionary=c["items"][n]
+				if i.get("cosmeticOnly",false) or (slot_filter!="All" and i.get("slot")!=slot_filter): continue
+				if mode=="Bank" and float(inventory.get(n,0))<=0: continue
+				if mode=="Collection" and i.get("quest") and not s.get("discoveredQuests",{}).get(i["quest"],false) and n not in s.get("collection",[]): continue
+				if mode=="Merchants" and (i.get("rewardOnly",false) or int(i.get("level",1))>=99 or ECONOMY.merchant_gate(i)!=merchant): continue
+				var mark: String=""
+				if mode=="Bank":
+					mark="  × "+str(int(inventory[n]))+("  • worn" if s.get("equip",{}).get(i.get("slot"))==n else "")
+				elif mode=="Collection":
+					mark="  • collected" if n in s.get("collection",[]) else ""
+				_add_entry(n,n+mark,i)
+		"Toolbelt":
+			for skill in c.get("skills",[]):
+				var found: bool=false
+				for raw in c.get("rawItems",[]):
+					if raw.get("s")=="tool" and raw.get("k")==skill:
+						found=true
+						break
+				if found: _add_entry(skill,skill,{"skill":skill})
+		"Workshop":
+			for kind in ["forge","craft"]:
+				var recipes: Array=c.get("forge",[]) if kind=="forge" else c.get("relics",{}).get("recipes",[])
+				for id in range(recipes.size()):
+					var r: Dictionary=recipes[id]
+					_add_entry(kind+":"+str(id),str(r["out"])+(" • Forge" if kind=="forge" else " • Relic"),{"kind":kind,"id":id,"recipe":r})
+		"Wardrobe":
+			_add_entry("studio","Equipment studio",{})
+			for slot in RULES.WEARABLE: _add_entry("slot:"+slot,slot.capitalize()+" · "+str(s.get("equip",{}).get(slot,"Empty")),{"slot":slot})
+			for preset in ECONOMY.PRESETS: _add_entry("preset:"+preset,"Loadout · "+preset,{"preset":preset})
+			for skill in c.get("skills",[]): _add_entry("outfit:"+skill,"Skill outfit · "+skill,{"skill":skill})
+	page=mini(page,maxi(0,ceili(float(filtered.size())/PAGE_SIZE)-1))
+	items=filtered.slice(page*PAGE_SIZE,(page+1)*PAGE_SIZE)
+	list.clear()
+	var chosen: int=0
+	for i in range(items.size()):
+		var entry: Dictionary=items[i]
+		list.add_item(entry["title"])
+		if entry["id"]==selected_key: chosen=i
+	page_label.text="%d / %d · %d results" % [page+1,maxi(1,ceili(float(filtered.size())/PAGE_SIZE)),filtered.size()]
+	if items.is_empty():
+		_clear()
+		_label("No matching entries.",true)
+	else:
+		list.select(chosen)
+		_selected(chosen)
+
+func _clear() -> void:
+	for child in detail.get_children():
+		detail.remove_child(child)
+		child.queue_free()
+	preview=null
+	studio=null
+
+func _label(value: String,sub: bool=false) -> void:
+	var l:=Label.new()
+	l.text=value
+	l.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	if sub: l.modulate=Color("#b7c8b7")
+	detail.add_child(l)
+
+func _heading(value: String) -> void:
+	var l:=Label.new()
+	l.text=value
+	l.add_theme_font_size_override("font_size",24)
+	l.add_theme_color_override("font_color",Color("#e2c283"))
+	l.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	detail.add_child(l)
+
+func _action(label: String,cmd: Dictionary,enabled: bool=true) -> void:
+	var b:=Button.new()
+	b.text=label
+	b.disabled=not practice or not enabled
+	detail.add_child(b)
+	b.pressed.connect(func():
+		if b.disabled or not practice: return
+		b.disabled=true
+		command_requested.emit(cmd.duplicate(true)))
+
+func _choice(label: String,values: Array,current: String,callback: Callable) -> void:
+	_label(label,true)
+	var select:=OptionButton.new()
+	select.disabled=not practice
+	detail.add_child(select)
+	for v in values:
+		select.add_item("None / reset" if str(v).is_empty() else str(v))
+		select.set_item_metadata(select.item_count-1,v)
+		if v==current: select.select(select.item_count-1)
+	select.item_selected.connect(func(i: int):
+		if practice: callback.call(str(select.get_item_metadata(i))))
+
+func _selected(idx: int) -> void:
+	if idx<0 or idx>=items.size(): return
+	var entry: Dictionary=items[idx]
+	selected_key=entry["id"]
+	_clear()
+	if s.is_empty():
+		_label("Sign in or open a practice session.")
+		return
+	match mode:
+		"Bank","Collection","Merchants": _item(entry["data"])
+		"Toolbelt": _tool(entry["data"]["skill"])
+		"Workshop": _recipe(entry["data"])
+		"Wardrobe": _wardrobe(entry)
+
+func _item(i: Dictionary) -> void:
+	var name: String=i["n"]
+	var slot: String=i["slot"]
+	var count: int=int(s.get("inventory",{}).get(name,0))
+	_heading(name)
+	_label(RARITY[clampi(int(i.get("rarity",0)),0,4)]+" · "+slot.capitalize()+" · Owned: "+str(count),true)
+	if i.get("skill"): _label(str(i["skill"])+" "+str(int(i["level"]))+" required")
+	if i.get("source"): _label(str(i["source"]),true)
+	if i.get("rewardOnly",false): _label("Bound reward · not tradeable",true)
+	var eligibility: Dictionary=RULES.equip_eligibility(c,s,name)
+	if slot in RULES.WEARABLE:
+		_label(str(eligibility["why"])+(" · %d%% power" % roundi(float(eligibility["scale"])*100) if eligibility.get("earned",false) else ""))
+		_label("Skill bonus: +"+str(i.get("b",0))+"% · "+str(i.get("set","")),true)
+		for fx in i.get("effects",{}):
+			_label(str(c.get("relics",{}).get("labels",{}).get(fx,fx))+": "+str(i["effects"][fx]),true)
+	if mode=="Merchants":
+		var price: int=ECONOMY.price(c,s,name)
+		_action("Buy · %d gp" % price,{"kind":"buy","merchant":merchant,"item":name},ECONOMY.buyable(c,s,name,merchant))
+		return
+	if slot in RULES.WEARABLE:
+		if s["equip"].get(slot)==name: _action("Unequip",{"kind":"unequip","item":name})
+		else: _action("Equip" if slot!="tool" else "Carry visibly",{"kind":"equip","item":name},eligibility["ok"])
+		var v: Dictionary=s.get("relicsV65",{}).get("instances",{}).get(name,{})
+		if i.get("relic65",false):
+			var objectives: int=int(v.get("objectives",0))
+			var rank: int=5 if objectives>=100 and int(v.get("bosses",0))+int(v.get("discoveries",0))>=3 else 4 if objectives>=50 else 3 if objectives>=25 else 2 if objectives>=10 else 1
+			_label("Attunement rank %d · %d objectives · %d bosses · %d discoveries" % [rank,objectives,int(v.get("bosses",0)),int(v.get("discoveries",0))])
+		var runes: Dictionary=c.get("relics",{}).get("runes",{})
+		var sockets: Array=v.get("sockets",[])
+		for index in range(int(i.get("sockets",0))):
+			var installed: Variant=sockets[index] if index<sockets.size() else null
+			_label("Socket "+str(index+1)+": "+str(installed if installed else "Empty"))
+			if installed:
+				_action("Remove rune · 15 gp",{"kind":"unsocket","item":name,"index":index},eligibility["ok"] and s["coins"]>=15)
+			else:
+				for rune in runes:
+					if int(s["inventory"].get(rune,0))>0 and GEAR._socket_ok(slot,runes[rune]):
+						_action("Insert "+rune+" · %d gp" % (20+int(runes[rune]["tier"])*10),{"kind":"socket","item":name,"index":index,"rune":rune},eligibility["ok"] and s["coins"]>=20+int(runes[rune]["tier"])*10)
+		_action("Salvage spare copy",{"kind":"salvage","item":name},count>maxi(1,int(s.get("boundRewards",{}).get(name,0))) and not i.get("rewardOnly",false))
+	_action("Sell one · %d gp" % floori(float(i.get("v",0))*0.45),{"kind":"sell","item":name},ECONOMY.sellable(c,s,name))
+	if slot in RULES.WEARABLE:
+		var try_on: Dictionary=ECONOMY.visual(c,s,false)
+		try_on[slot]=name
+		_studio(try_on)
+
+func _tool(skill: String) -> void:
+	_heading(skill+" toolbelt")
+	var best: Dictionary=GEAR.best_tool(c,s,skill)
+	_label("Automatically selected: "+str(best.get("n","No eligible owned tool")))
+	_label("Total skill gear bonus: +%.2f%% (reward capped at 10%%)" % GEAR.bonus(c,s,skill),true)
+	var resources: Array=ECONOMY.materials(c,s,skill)
+	if not resources.is_empty():
+		var rate: float=maxf(20,30-float(best.get("b",0))*2)
+		_label("%.1f credited minutes until the next material" % maxf(0,rate-float(s.get("materialMinutes",{}).get(skill,0))))
+		_choice("Gathering preference",resources,str(s.get("materialChoice",{}).get(skill,resources[-1])),func(n: String): command_requested.emit({"kind":"material","skill":skill,"item":n}))
+
+func _recipe(data: Dictionary) -> void:
+	var r: Dictionary=data["recipe"]
+	_heading(str(r["out"]))
+	_label(str(r["k"])+" "+str(int(r["l"]))+" · "+str(r.get("gate","Regional forge")),true)
+	var cost: int=ECONOMY.craft_cost(c,s,r) if data["kind"]=="craft" else int(r["gp"])
+	_label("Price: %d gp" % cost)
+	var ready: bool=s["coins"]>=cost
+	for n in r["materials"]:
+		var owned: int=int(s["inventory"].get(n,0))
+		var needed: int=int(r["materials"][n])
+		_label("%s · %d / %d" % [n,owned,needed])
+		ready=ready and owned>=needed
+	if r.get("requires"): _label("Upgrade from "+str(r["requires"])+(" or "+str(r["alternative"]) if r.get("alternative") else ""),true)
+	var reason: String=ECONOMY.craft_reason(c,s,r) if data["kind"]=="craft" else ""
+	if data["kind"]=="forge":
+		var out: Dictionary=c["items"].get(r["out"],{})
+		ready=ready and not out.get("rewardOnly",false) and RULES.level(float(s["xp"].get(r["k"],0)))>=int(r["l"]) and RULES.region(c,s,out.get("gate","alderwick"))
+	_label("Ready" if ready and reason.is_empty() else reason if not reason.is_empty() else "Requirements not met",true)
+	_action("Craft · %d gp" % cost,{"kind":data["kind"],"id":data["id"]},ready and reason.is_empty())
+
+func _wardrobe(entry: Dictionary) -> void:
+	var data: Dictionary=entry["data"]
+	var q: Dictionary=s.get("relicsV65",{})
+	_heading(entry["title"])
+	if entry["id"]=="studio":
+		_label("Actual equipped items and cosmetic overrides. Rotation uses the native fitted rig.",true)
+		_studio(ECONOMY.visual(c,s))
+	elif data.has("preset"):
+		var preset: String=data["preset"]
+		var saved: Variant=q.get("loadouts",{}).get(preset)
+		if saved is Dictionary:
+			for slot in saved: _label(str(slot)+": "+str(saved[slot]),true)
+		else: _label("No saved loadout",true)
+		_action("Save current equipment",{"kind":"store_preset","name":preset})
+		_action("Apply loadout",{"kind":"apply_preset","name":preset},saved is Dictionary)
+	elif data.has("skill"):
+		var skill: String=data["skill"]
+		_label("The better valid outfit is chosen automatically for this skill.",true)
+		var saved: Dictionary=q.get("outfits",{}).get(skill,{})
+		for slot in saved: _label(str(slot)+": "+str(saved[slot]),true)
+		_action("Save current outfit",{"kind":"outfit","skill":skill})
+		_action("Clear outfit",{"kind":"outfit","skill":skill,"clear":true})
+	elif data.has("slot"):
+		var slot: String=data["slot"]
+		var options: Array=[""]
+		if slot=="head": options.append("hide")
+		var worn: Dictionary=c["items"].get(s["equip"].get(slot,""),{})
+		for name in s.get("collection",[]):
+			var i: Dictionary=c["items"].get(name,{})
+			if i.get("slot")==slot and not i.get("cosmeticOnly",false) and (slot!="weapon" or (not worn.is_empty() and worn.get("design")==i.get("design"))):
+				options.append(name)
+		_choice("Appearance override",options,str(q.get("cosmetics",{}).get(slot,"")),func(n: String): command_requested.emit({"kind":"cosmetic","slot":slot,"item":n}))
+		var dyes: Array=[""]+c.get("relics",{}).get("dyes",{}).keys()
+		_choice("Dye · 30 gp and one Artisan Mark",dyes,str(q.get("dyes",{}).get(slot,"")),func(n: String): command_requested.emit({"kind":"dye","slot":slot,"item":n}))
+		_studio(ECONOMY.visual(c,s))
+
+func _studio(equipment: Dictionary) -> void:
+	var open:=Button.new()
+	open.text="Open rotatable 3D fitting preview"
+	detail.add_child(open)
+	open.pressed.connect(func():
+		if is_instance_valid(studio): return
+		open.disabled=true
+		studio=SubViewportContainer.new()
+		studio.custom_minimum_size=Vector2(280,300)
+		studio.stretch=true
+		detail.add_child(studio)
+		var viewport:=SubViewport.new()
+		viewport.size=Vector2i(420,420)
+		viewport.own_world_3d=true
+		viewport.transparent_bg=false
+		viewport.render_target_update_mode=SubViewport.UPDATE_ALWAYS
+		studio.add_child(viewport)
+		var env:=WorldEnvironment.new()
+		env.environment=Environment.new()
+		env.environment.background_mode=Environment.BG_COLOR
+		env.environment.background_color=Color("#182a25")
+		env.environment.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
+		env.environment.ambient_light_color=Color("#dce4da")
+		env.environment.ambient_light_energy=0.85
+		viewport.add_child(env)
+		var light:=DirectionalLight3D.new()
+		light.rotation_degrees=Vector3(-35,-30,0)
+		light.light_energy=1.4
+		viewport.add_child(light)
+		var camera:=Camera3D.new()
+		viewport.add_child(camera)
+		camera.position=Vector3(0,1.1,3.8)
+		camera.look_at(Vector3(0,0.93,0))
+		camera.fov=35
+		camera.current=true
+		preview=AVATAR.new()
+		viewport.add_child(preview)
+		preview.call("build",equipment)
+		var rotate:=HSlider.new()
+		rotate.min_value=-180
+		rotate.max_value=180
+		rotate.step=1
+		detail.add_child(rotate)
+		rotate.value_changed.connect(func(angle: float):
+			if is_instance_valid(preview): preview.rotation_degrees.y=angle))

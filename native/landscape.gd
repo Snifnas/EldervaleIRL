@@ -3,6 +3,7 @@ signal refresh_requested
 const JOURNAL = preload("res://journal.gd")
 const QUEST_RULES=preload("res://quest_rules.gd")
 const PROGRESSION=preload("res://progress_commands.gd")
+const ECONOMY=preload("res://economy_commands.gd")
 var practice_mode: bool=false
 var practice_serial: int=0
 var practice_rng:=RandomNumberGenerator.new()
@@ -694,7 +695,7 @@ func _practice_command(command: Dictionary) -> void:
 	practice_serial+=1
 	var next: Dictionary=character_snapshot.duplicate(true)
 	next["state"]=result["state"]
-	next["equipment"]=result["state"]["equip"].duplicate(true)
+	next["equipment"]=ECONOMY.visual(catalog,result["state"])
 	next["revision"]="practice:"+str(practice_serial)
 	apply_snapshot(next,tab,quest)
 	if is_instance_valid(modal) and modal.has_method("show_command_result"):
@@ -786,6 +787,16 @@ func _talk_to_npc() -> void:
 			_close_modal()
 			_practice_command({"kind":"discover","quest":quest,"_revision":character_snapshot.get("revision"),"_tab":"Quests","_quest":quest})
 			_open_journal("Quests",quest))
+	if not str(data.get("merchant","")).is_empty() or hub.begins_with("merchant-"):
+		var trade:=Button.new()
+		trade.text="Browse merchant stock"
+		stack.add_child(trade)
+		var gate: String=str(data.get("gate","alderwick"))
+		trade.pressed.connect(func():
+			_close_modal()
+			_open_journal("Inventory")
+			if is_instance_valid(modal):
+				modal.get("economy_panel").call("open_merchant",gate))
 	if hub=="steward":
 		var daily := Button.new()
 		daily.text="View daily commissions"

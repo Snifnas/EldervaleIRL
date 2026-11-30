@@ -21,6 +21,10 @@ var tool: Node3D
 var leg_plates: Array[Node3D] = []
 var shoulder_plates: Array[Node3D] = []
 var _catalog_colors: Dictionary = {}
+var _dyes: Dictionary={}
+var _appearance: Dictionary={}
+var _slot_colors: Dictionary={}
+var _alias_colors: Dictionary={}
 var pace: float = 0.0
 var built: bool = false
 
@@ -33,6 +37,14 @@ func build(data: Dictionary) -> bool:
 	var catalog: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/catalog.json"))
 	if catalog is Dictionary:
 		_catalog_colors=catalog.get("items",{})
+		_dyes=catalog.get("relics",{}).get("dyes",{})
+	for slot in gear.keys():
+		var n: String=str(gear[slot])
+		if n.begins_with("~65:"):
+			var pieces: PackedStringArray=n.split(":",true,2)
+			if pieces.size()==3 and _dyes.has(pieces[1]):
+				gear[slot]=pieces[2]
+				_alias_colors[pieces[2]]=_dyes[pieces[1]]
 	var packed: PackedScene = null
 	if ResourceLoader.exists(MASTER):
 		packed=load(MASTER) as PackedScene
@@ -83,6 +95,7 @@ func _configure_clips() -> void:
 
 func _metal_item(item: String) -> bool:
 	var n: String = item.to_lower()
+	if _catalog_colors.get(item,{}).get("design") in ["greathelm","openhelm","brigandine","kite","towershield"]: return true
 	for word in ["plate","helm","iron","steel","bronze","mithril","adamant","rune","black metal","dragon","sentinel","armour","armor","greathelm"]:
 		if word in n:
 			return true
@@ -101,7 +114,7 @@ func _select_outfit() -> void:
 	var feet_name: String = str(gear.get("feet",""))
 	var head_name: String = str(gear.get("head","")).to_lower()
 	var ranger: bool = _ranger_item(body_name) and not _metal_item(body_name)
-	var hood: bool = "hood" in head_name or "cowl" in head_name
+	var hood: bool = "hood" in head_name or "cowl" in head_name or _catalog_colors.get(str(gear.get("head","")),{}).get("design")=="hood"
 	for node in model.find_children("*","MeshInstance3D",true,false):
 		var part := node as MeshInstance3D
 		var n: String = str(part.name).to_lower()
@@ -132,6 +145,7 @@ func _select_outfit() -> void:
 			_tint(part,str(gear.get(slot,"")),0.55)
 
 func _item_color(name: String) -> Color:
+	if _alias_colors.has(name): return Color.from_string(str(_alias_colors[name]),Color.WHITE)
 	if PALETTE.COLORS.has(name):
 		return Color(str(PALETTE.COLORS[name]))
 	var meta: Variant = _catalog_colors.get(name,{})
@@ -414,15 +428,17 @@ func _build_equipment() -> void:
 			leg_plates.append(_greave(legs,i>=2))
 	var weapon_name: String = str(gear.get("weapon",""))
 	var n: String = weapon_name.to_lower()
+	var design: String=str(_catalog_colors.get(weapon_name,{}).get("design",""))
 	var id: String = ""
 	var length: float = 0.9
-	if "bow" in n: id="Bow_Wooden"
+	if "bow" in n or design in ["bow","longbow"]: id="Bow_Wooden"
 	elif "dagger" in n: id="Dagger"; length=0.48
 	elif "spear" in n: id="Spear"; length=1.45
 	elif "hammer" in n or "mace" in n: id="Hammer_Small"; length=0.75
 	elif "scythe" in n: id="Scythe"; length=1.25
 	elif "axe" in n: id="Axe"
-	elif "sword" in n or "sabre" in n or "cutlass" in n or "blade" in n: id="Sword"
+	elif "sword" in n or "sabre" in n or "cutlass" in n or "blade" in n or design in ["sword","scimitar","cutlass"]: id="Sword"
+	elif design in ["staff","crystalstaff"] or "staff" in n: id="Spear"; length=1.45
 	if not id.is_empty():
 		weapon=_prop(id,length,weapon_name,0.16 if id=="Sword" or id=="Dagger" else 0.35)
 	var shield_name: String = str(gear.get("shield",""))
@@ -432,8 +448,15 @@ func _build_equipment() -> void:
 	if not cape_name.is_empty():
 		_make_cape(cape_name)
 	var tool_name: String = str(gear.get("tool",""))
-	if not tool_name.is_empty() and ("quill" in tool_name.to_lower() or "book" in tool_name.to_lower() or "journal" in tool_name.to_lower()):
-		tool=_prop("Parchment" if "quill" in tool_name.to_lower() else "Book1_Closed",0.19,tool_name)
+	if not tool_name.is_empty():
+		var tool_design: String=str(_catalog_colors.get(tool_name,{}).get("design",""))
+		var tool_lower: String=tool_name.to_lower()
+		if "quill" in tool_lower or "book" in tool_lower or "journal" in tool_lower:
+			tool=_prop("Parchment" if "quill" in tool_lower else "Book1_Closed",0.19,tool_name)
+		elif tool_design=="axe" or "axe" in tool_lower:
+			tool=_prop("Axe",0.46,tool_name)
+		elif tool_design=="hammer" or "hammer" in tool_lower:
+			tool=_prop("Hammer_Small",0.38,tool_name)
 
 func _bone_position(names: Array[String],fallback: Vector3) -> Vector3:
 	if target==null:

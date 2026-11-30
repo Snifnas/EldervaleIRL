@@ -6,6 +6,10 @@ const CATALOG_PATH = "res://data/catalog.json"
 const RULES=preload("res://game_rules.gd")
 const QUEST=preload("res://quest_rules.gd")
 const GEAR=preload("res://reward_gear.gd")
+const ECONOMY_PANEL=preload("res://economy_panel.gd")
+var economy_panel: Control
+var economy_view: Dictionary={}
+var requested_merchant: String=""
 var practice_mode: bool=false
 var subtitle: Label
 var result_label: Label
@@ -66,6 +70,7 @@ func _ready() -> void:
 		catalog=parsed
 
 func open_snapshot(data: Dictionary,tab: String="Overview",quest: String="") -> void:
+	if is_instance_valid(economy_panel): economy_view=economy_panel.call("view_state")
 	snapshot=data.duplicate(true)
 	practice_mode=snapshot.get("practice",false)==true and str(snapshot.get("revision","")).begins_with("practice:")
 	subtitle.text="PRACTICE ONLY • no cloud writes • discarded when you leave" if practice_mode else "Cloud snapshot • read-only • complete activities in the browser, then refresh"
@@ -301,27 +306,19 @@ func _quest_selected(index: int) -> void:
 			_action_form(quest_actions,{"kind":"quest","quest":name,"step":progress},step[1],int(step[2]),credited,"Quests",name)
 
 func _inventory() -> void:
-	var body := _scroll_tab("Inventory")
-	_heading(body,"Equipped items")
-	var equip: Dictionary = _dict(state.get("equip"))
-	if equip.is_empty(): _empty(body,"Nothing loaded.")
-	for slot in ["head","cape","neck","weapon","body","shield","legs","hands","feet","ring","tool","ammo"]:
-		if equip.has(slot):
-			_label(body,str(slot).capitalize()+"   ·   "+str(equip[slot]))
-	_heading(body,"Inventory")
-	var inventory: Dictionary = _dict(state.get("inventory"))
-	var names: Array = inventory.keys()
-	names.sort()
-	for name in names:
-		if float(inventory[name])<=0: continue
-		var meta: Dictionary = _dict(_dict(catalog.get("items")).get(name))
-		var extra: String = "  •  "+str(meta.get("slot","")).capitalize() if not meta.is_empty() else ""
-		if RULES.WEARABLE.has(meta.get("slot","")):
-			var eligible: Dictionary=RULES.equip_eligibility(catalog,state,str(name))
-			extra+="  •  "+str(eligible.get("why",""))
-			if eligible.get("earned",false): extra+=" ("+str(roundi(float(eligible["scale"])*100))+"% power)"
-		_label(body,str(name)+"  × "+str(int(inventory[name]))+extra)
-	if inventory.is_empty(): _empty(body,"No inventory snapshot.")
+	economy_panel=ECONOMY_PANEL.new()
+	economy_panel.name="Inventory"
+	tabs.add_child(economy_panel)
+	economy_panel.call("configure",catalog,state,practice_mode,economy_view)
+	economy_panel.connect("command_requested",func(command: Dictionary):
+		if not practice_mode: return
+		var data: Dictionary=command.duplicate(true)
+		data["_revision"]=snapshot.get("revision")
+		data["_tab"]="Inventory"
+		command_requested.emit(data))
+	if not requested_merchant.is_empty():
+		economy_panel.call("open_merchant",requested_merchant)
+		requested_merchant=""
 
 func _daily() -> void:
 	var body := _scroll_tab("Daily")
