@@ -18,6 +18,8 @@ var last_uniform_quality: String=""
 var last_uniform_reduce: bool=false
 var uniforms_dirty: bool=true
 var texture_cache: Dictionary={}
+var regional_field: Texture2D
+var regional_edge: float=98.0
 const PBR=preload("res://pbr_library.gd")
 
 func _json(file: String) -> Variant:
@@ -56,6 +58,16 @@ func _process(_delta: float) -> void:
 	if not pending.is_empty():
 		_load_cell(pending.pop_front())
 
+func set_regional_field(texture: Texture2D,edge: float) -> void:
+	regional_field=texture
+	regional_edge=edge
+	for parts in meshes.values():
+		for mesh in parts:
+			var mat: ShaderMaterial=mesh.surface_get_material(0)
+			mat.set_shader_parameter("regional_field",regional_field)
+			mat.set_shader_parameter("regional_edge",regional_edge)
+			mat.set_shader_parameter("has_regional_field",regional_field!=null)
+
 func _template(key: String) -> Array:
 	if meshes.has(key): return meshes[key]
 	var result: Array=[]
@@ -86,6 +98,10 @@ func _template(key: String) -> Array:
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
 		var mat:=ShaderMaterial.new()
 		mat.shader=preload("res://source_nature.gdshader")
+		if regional_field!=null:
+			mat.set_shader_parameter("regional_field",regional_field)
+			mat.set_shader_parameter("regional_edge",regional_edge)
+			mat.set_shader_parameter("has_regional_field",true)
 		var c: Array=d["color"]
 		# Original Three.js material colours are already linear.
 		mat.set_shader_parameter("tint",Vector4(c[0],c[1],c[2],1.0))

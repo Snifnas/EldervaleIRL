@@ -1,0 +1,337 @@
+{
+  "alderwick": {
+    "anchors": [
+      "Alderwick",
+      "The Wishing Basin",
+      "The Fountain of Second Attempts"
+    ],
+    "blend": [
+      0.1,
+      0.03,
+      0.02,
+      0
+    ],
+    "motifs": [
+      "daisy",
+      "sorrel"
+    ],
+    "colors": [
+      "#e9dfbb",
+      "#749b55"
+    ],
+    "density": 0.86,
+    "canopy": [
+      1.02,
+      1.04,
+      0.96
+    ]
+  },
+  "barleyfield": {
+    "anchors": [
+      "Barleyfield"
+    ],
+    "blend": [
+      0.03,
+      0.22,
+      0.03,
+      0
+    ],
+    "motifs": [
+      "wheat",
+      "stubble"
+    ],
+    "colors": [
+      "#d3ad57",
+      "#a18d4d"
+    ],
+    "density": 0.92,
+    "canopy": [
+      1.13,
+      1.02,
+      0.76
+    ]
+  },
+  "market": {
+    "anchors": [
+      "Copperleaf Market"
+    ],
+    "blend": [
+      0.02,
+      0.58,
+      0.02,
+      0
+    ],
+    "motifs": [
+      "shards",
+      "mosaic"
+    ],
+    "colors": [
+      "#bc8763",
+      "#9fa69b"
+    ],
+    "density": 0.6,
+    "canopy": [
+      1.03,
+      1,
+      0.92
+    ]
+  },
+  "briarwood": {
+    "anchors": [
+      "Briarwood"
+    ],
+    "blend": [
+      0.83,
+      0.04,
+      0.01,
+      0
+    ],
+    "motifs": [
+      "mushroom",
+      "fern"
+    ],
+    "colors": [
+      "#b8885b",
+      "#567a40"
+    ],
+    "density": 0.92,
+    "canopy": [
+      0.8,
+      1.04,
+      0.79
+    ]
+  },
+  "eastmere": {
+    "anchors": [
+      "Eastmere"
+    ],
+    "blend": [
+      0.1,
+      0.32,
+      0.28,
+      0
+    ],
+    "motifs": [
+      "reed",
+      "shell"
+    ],
+    "colors": [
+      "#939e5a",
+      "#d6c6a9"
+    ],
+    "density": 0.82,
+    "canopy": [
+      0.95,
+      1.02,
+      1.07
+    ]
+  },
+  "mossfen": {
+    "anchors": [
+      "Mossfen"
+    ],
+    "blend": [
+      0.65,
+      0.03,
+      0.02,
+      0
+    ],
+    "motifs": [
+      "cattail",
+      "moss"
+    ],
+    "colors": [
+      "#806041",
+      "#587c49"
+    ],
+    "density": 0.92,
+    "canopy": [
+      0.82,
+      1.05,
+      0.82
+    ]
+  },
+  "frostpine": {
+    "anchors": [
+      "Frostpine Reach"
+    ],
+    "blend": [
+      0.22,
+      0.13,
+      0.04,
+      0.67
+    ],
+    "motifs": [
+      "frostfern",
+      "pinecone"
+    ],
+    "colors": [
+      "#b6c8c8",
+      "#796952"
+    ],
+    "density": 0.72,
+    "canopy": [
+      0.92,
+      1.02,
+      1.14
+    ]
+  },
+  "greywatch": {
+    "anchors": [
+      "Greywatch Keep"
+    ],
+    "blend": [
+      0.03,
+      0.78,
+      0.02,
+      0
+    ],
+    "motifs": [
+      "rubble",
+      "lichen"
+    ],
+    "colors": [
+      "#a0a29b",
+      "#a9b08a"
+    ],
+    "density": 0.65,
+    "canopy": [
+      0.96,
+      0.98,
+      1.02
+    ]
+  },
+  "brickwright": {
+    "anchors": [
+      "Brickwright Workshop"
+    ],
+    "blend": [
+      0.04,
+      0.42,
+      0.23,
+      0
+    ],
+    "motifs": [
+      "terracotta",
+      "shavings"
+    ],
+    "colors": [
+      "#b47351",
+      "#c5a172"
+    ],
+    "density": 0.72,
+    "canopy": [
+      1.08,
+      0.98,
+      0.85
+    ]
+  },
+  "amber": {
+    "anchors": [
+      "Amberfall Vale",
+      "Amberfall Terraces",
+      "Emberwood Ruins"
+    ],
+    "blend": [
+      0.72,
+      0.05,
+      0.08,
+      0
+    ],
+    "motifs": [
+      "autumn",
+      "mushroom"
+    ],
+    "colors": [
+      "#c78c42",
+      "#aa7653"
+    ],
+    "density": 0.88,
+    "canopy": [
+      1.22,
+      0.91,
+      0.65
+    ]
+  },
+  "crown": {
+    "anchors": [
+      "Crownspire Highlands",
+      "Crownspire Crystal Circle",
+      "The Skyglass Monument"
+    ],
+    "blend": [
+      0.08,
+      0.46,
+      0.02,
+      0.57
+    ],
+    "motifs": [
+      "quartz",
+      "alpine"
+    ],
+    "colors": [
+      "#a4c6d9",
+      "#b8b2df"
+    ],
+    "density": 0.72,
+    "canopy": [
+      0.91,
+      1.02,
+      1.15
+    ]
+  },
+  "tide": {
+    "anchors": [
+      "Stormglass Coast",
+      "Stormglass Beacon",
+      "The Tideward Arch"
+    ],
+    "blend": [
+      0.02,
+      0.24,
+      0.68,
+      0
+    ],
+    "motifs": [
+      "shell",
+      "driftwood"
+    ],
+    "colors": [
+      "#dacbad",
+      "#969280"
+    ],
+    "density": 0.8,
+    "canopy": [
+      0.99,
+      1.03,
+      1.1
+    ]
+  },
+  "verdant": {
+    "anchors": [
+      "Verdant Basin",
+      "Verdant Lotus Court",
+      "The Emerald Menhirs"
+    ],
+    "blend": [
+      0.58,
+      0.04,
+      0.02,
+      0
+    ],
+    "motifs": [
+      "orchid",
+      "fern"
+    ],
+    "colors": [
+      "#cba5d0",
+      "#56944e"
+    ],
+    "density": 0.96,
+    "canopy": [
+      0.87,
+      1.13,
+      0.77
+    ]
+  }
+}

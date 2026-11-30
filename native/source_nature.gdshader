@@ -12,6 +12,9 @@ uniform vec3 player_position=vec3(999.0);
 uniform float motion_scale=1.0;
 uniform float detail_strength=1.0;
 uniform float snow_cover=0.0;
+uniform sampler2D regional_field : filter_linear, repeat_disable;
+uniform bool has_regional_field=false;
+uniform float regional_edge=98.0;
 uniform int material_kind=0;
 uniform bool has_photos=false;
 uniform sampler2DArray photo_albedo : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -22,11 +25,14 @@ varying float height_tint;
 varying vec3 local_p;
 varying vec3 local_n;
 varying float variation;
+varying vec3 regional_tint;
 void vertex(){
  instance_tint=COLOR;
  local_p=VERTEX;
  local_n=NORMAL;
  vec3 origin=MODEL_MATRIX[3].xyz;
+ regional_tint=vec3(1.0);
+ if(has_regional_field)regional_tint=textureLod(regional_field,origin.xz/(2.0*regional_edge)+0.5,0.0).rgb*2.0;
  float t=TIME*motion_scale;
  variation=fract(sin(dot(origin.xz,vec2(12.9898,78.233)))*43758.5453);
  float gust=sin(t*0.57+origin.x*0.18+origin.z*0.13);
@@ -61,6 +67,7 @@ void fragment(){
  if(foliage){
   float variation_tint=mix(0.86,1.13,variation);
   ALBEDO*=mix(1.0,variation_tint,detail_strength);
+  ALBEDO*=mix(vec3(1.0),regional_tint,detail_strength*0.58);
   BACKLIGHT=ALBEDO*mix(0.24,0.48,height_tint);
   EMISSION=ALBEDO*0.022;
  }

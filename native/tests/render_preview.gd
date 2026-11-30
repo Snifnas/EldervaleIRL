@@ -249,6 +249,34 @@ func _render() -> void:
 		climate.set("weather","clear")
 		for i in range(30): climate.call("update_frame",0.1,id,false)
 		await _frame("region-"+id+".png",36)
+		var decor: Node3D=source.get("regional_environment")
+		if is_instance_valid(decor):
+			var detail_site: Dictionary={}
+			for anchor in decor.get("anchor_points").get(id,[]):
+				var center:=Vector2i(floori(anchor.x/16.0),floori(anchor.y/16.0))
+				for z in range(-1,2):
+					for x in range(-1,2):
+						for detail in decor.call("points_for",center+Vector2i(x,z)):
+							if detail["region"]!=id: continue
+							detail_site=detail
+							break
+						if not detail_site.is_empty(): break
+					if not detail_site.is_empty(): break
+				if not detail_site.is_empty(): break
+			if not detail_site.is_empty():
+				var detail_p: Vector2=detail_site["point"]
+				var camera_p: Vector2=detail_p+Vector2(0.6,0.8)
+				if not source.call("walkable",camera_p): camera_p=detail_p
+				var old_zoom: float=float(world.get("zoom_target"))
+				world.get("player").position=Vector3(camera_p.x,world.call("_walk_height",camera_p),camera_p.y)
+				source.call("stream_at",detail_p,true)
+				world.set("zoom",4.8)
+				world.set("zoom_target",4.8)
+				world.call("_update_camera",1.0)
+				await _frame("biome-"+id+".png",12)
+				world.set("zoom",old_zoom)
+				world.set("zoom_target",old_zoom)
+
 	climate.set("time_mode","night")
 	climate.set("weather","rain")
 	for i in range(40): climate.call("update_frame",0.1,"crown",false)

@@ -23,6 +23,7 @@ const RIVER=preload("res://river_hd.gd")
 var nature: Node3D
 var features: Node3D
 var trade_signs: Node3D
+var regional_environment: Node3D
 var navigation: AStarGrid2D
 var navigation_key: String=""
 const NAV_STEP: float=0.65
@@ -100,6 +101,14 @@ func open(snapshot: Dictionary) -> bool:
 	trade_signs=preload("res://alderwick_signs.gd").new()
 	add_child(trade_signs)
 	trade_signs.call("build",self,data.get("rooms",[]))
+	regional_environment=preload("res://region_environment.gd").new()
+	add_child(regional_environment)
+	regional_environment.call("open",self,data)
+	if bool(regional_environment.get("ready_for_detail")):
+		material.set_shader_parameter("biome_field",regional_environment.get("field"))
+		material.set_shader_parameter("biome_edge",edge)
+		material.set_shader_parameter("has_biome_field",true)
+		if is_instance_valid(nature): nature.call("set_regional_field",regional_environment.get("canopy_field"),edge)
 	update_state(snapshot)
 	valid=true
 	return true
@@ -216,6 +225,7 @@ func road_distance(x: float,z: float) -> float:
 
 func stream_at(p: Vector2,immediate: bool=false) -> void:
 	if is_instance_valid(features): features.call("set_focus",p)
+	if is_instance_valid(regional_environment): regional_environment.call("stream_at",p,immediate)
 	var cell:=Vector2i(floori(p.x/chunk_size),floori(p.y/chunk_size))
 	if cell==last_cell and not immediate: return
 	last_cell=cell
@@ -388,6 +398,7 @@ func _route_clear(a: Vector2,b: Vector2) -> bool:
 
 func presentation(p: Vector3,wet: float,reduce: bool,quality: String,wind: Vector2=Vector2(0.35,0.12),daylight: float=1.0,rain_amount: float=-1.0,sky: Dictionary={}) -> void:
 	if is_instance_valid(trade_signs): trade_signs.call("update_focus",Vector2(p.x,p.z))
+	if is_instance_valid(regional_environment): regional_environment.call("presentation",p,quality,wind,reduce,wet,float(sky.get("snow",0.0)))
 	if material!=null:
 		material.set_shader_parameter("wetness",wet)
 		material.set_shader_parameter("relief_strength",0.0 if quality=="classic" else 0.38 if quality=="balanced" else 0.70)

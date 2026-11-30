@@ -10,6 +10,9 @@ uniform float architecture_detail=1.0;
 uniform float terrain_detail=1.0;
 uniform float river_motion=1.0;
 uniform float snow_cover=0.0;
+uniform sampler2D biome_field : filter_linear, repeat_disable;
+uniform bool has_biome_field=false;
+uniform float biome_edge=98.0;
 uniform float photo_layers[26];
 uniform float photo_scales[26];
 uniform sampler2DArray photo_albedo : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -73,6 +76,13 @@ void fragment(){
  float broad=n(world_p.xz*0.52);
  float puddle=terrain_surface*step(0.5,id)*step(id,1.5)*smoothstep(0.53,0.74,broad)*wetness;
  float wet=clamp(wetness*(0.6+puddle*0.4),0.0,1.0);
+ vec4 bio=vec4(0.0);
+ if(has_biome_field&&terrain_surface>0.5&&id<0.5){
+  bio=texture(biome_field,world_p.xz/(2.0*biome_edge)+0.5);
+  bio*=smoothstep(0.10,0.72,broad)*terrain_detail;
+  bio*=step(vec4(0.001),bio);
+  bio/=max(dot(bio,vec4(1.0)),1.0);
+ }
  ALBEDO=base*clamp(0.42+detail.x*1.13+0.09*(micro-0.5)+0.13*(broad-0.5),0.45,1.35)*(1.0-wet*0.24);
  float metal=id==15.0?0.62:0.0;
  float glass=id==14.0?1.0:0.0;
@@ -101,13 +111,35 @@ void fragment(){
    vec4 sz=textureGrad(photo_surface,vec3(p.xy,layer),gx.xy,gy.xy);
    vec4 surface_maps=sx*weights.x+sy*weights.y+sz*weights.z;
    vec3 photo=ax*weights.x+ay*weights.y+az*weights.z;
+   float bio_total=dot(bio,vec4(1.0));
+   vec3 regional_normal=vec3(0.0);
+   if(bio_total>0.001){
+    vec3 other=vec3(0.0);
+    vec4 other_surface=vec4(0.0);
+    // Four explicitly bound catalogue layers: forest, gravel, dirt, snow.
+    // Skip unused layers; use explicit gradients even across region edges.
+    for(int biome=0;biome<4;biome++){
+     float weight=bio[biome];
+     if(weight>0.001){
+      float layer_id=biome==0?4.0:biome==1?15.0:biome==2?1.0:14.0;
+      float repeat_scale=biome==0?1.0/2.4:biome==1?1.0/2.2:biome==2?1.0/2.5:0.5;
+      vec3 uvw=vec3(world_p.xz*repeat_scale,layer_id);
+      vec2 ddx=world_dx.xz*repeat_scale,ddy=world_dy.xz*repeat_scale;
+      other+=textureGrad(photo_albedo,uvw,ddx,ddy).rgb*weight;
+      other_surface+=textureGrad(photo_surface,uvw,ddx,ddy)*weight;
+      regional_normal+=(textureGrad(photo_normal,uvw,ddx,ddy).rgb*2.0-1.0)*weight;
+     }
+    }
+    photo=photo*(1.0-bio_total)+other;
+    surface_maps=surface_maps*(1.0-bio_total)+other_surface;
+   }
    // Preserve the original regional tint without multiplying two dark albedos.
    vec3 tint=clamp(base/max(dot(base,vec3(0.2126,0.7152,0.0722)),0.08),vec3(0.55),vec3(1.55));
    float amount=photo_strength*(terrain_surface>0.5?0.68:0.82);
    if(terrain_surface>0.5&&id<1.5){
     // Break photographic tiling using an independent world-space scale.
     vec3 second=textureGrad(photo_albedo,vec3(p.xz*0.39+vec2(0.37,0.73),layer),gx.xz*0.39,gy.xz*0.39).rgb;
-    photo=mix(photo,second,0.22*terrain_detail*smoothstep(0.23,0.78,broad));
+    photo=mix(photo,second,0.22*terrain_detail*smoothstep(0.23,0.78,broad)*(1.0-bio_total));
    }
    ALBEDO=mix(ALBEDO,photo*mix(vec3(1.0),tint,0.32)*(1.0-wet*0.24),amount);
    AO=mix(1.0,surface_maps.r,amount);
@@ -118,6 +150,7 @@ void fragment(){
    vec3 nx=textureGrad(photo_normal,vec3(p.zy,layer),gx.zy,gy.zy).xyz*2.0-1.0;
    vec3 ny=textureGrad(photo_normal,vec3(p.xz,layer),gx.xz,gy.xz).xyz*2.0-1.0;
    vec3 nz=textureGrad(photo_normal,vec3(p.xy,layer),gx.xy,gy.xy).xyz*2.0-1.0;
+   ny=normalize(ny*(1.0-bio_total)+regional_normal+vec3(0.0,0.0,0.0001));
    vec2 bx=nx.xy/max(nx.z,0.35),by=ny.xy/max(ny.z,0.35),bz=nz.xy/max(nz.z,0.35);
    vec3 wn=normalize(world_n);
    vec3 perturb=vec3(0.0,-bx.y,bx.x)*weights.x+vec3(by.x,0.0,-by.y)*weights.y+vec3(bz.x,-bz.y,0.0)*weights.z;

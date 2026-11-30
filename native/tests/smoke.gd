@@ -186,10 +186,33 @@ func _test() -> void:
 	for i in range(40): climate.call("update_frame",0.1,"frostpine",false)
 	if not _require(climate.call("effective_weather")=="snow" and float(climate.get("precipitation_amount"))>0.9 and float(climate.get("snow_cover"))>0.55,"Snow preview failed"): return
 	climate.set("weather","clear")
+	var regional: Node3D=source.get("regional_environment")
+	if not _require(is_instance_valid(regional) and regional.get("profiles").size()==13 and regional.get("field")!=null and regional.get("canopy_field")!=null,"Missing HD7 region field"): return
+	var profiles_hd7: Dictionary=regional.get("profiles")
+	var botany=preload("res://region_botany.gd")
+	for id in profiles_hd7:
+		var style: Dictionary=profiles_hd7[id]
+		if not _require(not regional.get("anchor_points")[id].is_empty(),"HD7 source landmark missing: "+id): return
+		for motif in range(2):
+			var detail_mesh: ArrayMesh=botany.make(style["motifs"][motif],Color(style["colors"][motif]),motif)
+			if not _require(detail_mesh!=null and detail_mesh.get_surface_count()==1 and detail_mesh.get_aabb().size.is_finite() and detail_mesh.get_aabb().size.y<0.8 and detail_mesh.surface_get_array_len(0)<=8000,"Invalid HD7 motif: "+id): return
 	var counts: Dictionary=map_data["counts"]
 	if not _require(int(counts["regions"])==13 and int(counts["rooms"])>=20 and int(counts["curiosities"])>=20,"Incomplete world catalogue"): return
 	if not _require(world.get("entrances").size()==int(counts["rooms"]) and world.get("curiosities").size()==int(counts["placedCuriosities"]),"Native world omitted browser rooms or placed curiosities"): return
 	if not _require(source.get("loaded").size()>0,"World geometry failed to load"): return
+	var verified_regions: Dictionary={}
+	for id in profiles_hd7:
+		for anchor in regional.get("anchor_points")[id]:
+			var cell:=Vector2i(floori(anchor.x/16.0),floori(anchor.y/16.0))
+			for z in range(-1,2):
+				for x in range(-1,2):
+					var points: Array=regional.call("points_for",cell+Vector2i(x,z))
+					if not _require(points.size()<=36 and points==regional.call("plan_cell",cell+Vector2i(x,z)),"HD7 scatter exceeds budget or is not deterministic"): return
+					for detail in points:
+						if detail["region"]!=id: continue
+						if not _require(regional.call("safe",detail["point"]) and source.call("gate",detail["point"])==id,"HD7 detail violated source placement"): return
+						verified_regions[id]=true
+	if not _require(verified_regions.size()==13,"HD7 details missing in a region: "+str(verified_regions.keys())): return
 	if not _require(int(counts.get("floors",0))>=int(counts["rooms"]) and int(counts.get("natureInstances",0))>1000,"Missing original interior or vegetation layer"): return
 	if not _require(int(counts["curiosities"])==int(counts["placedCuriosities"]),"An original curiosity is missing"): return
 	if not _require(source.get("features").get("gates").size()==map_data["accessGates"].size(),"Gate visuals missing"): return
@@ -224,7 +247,7 @@ func _test() -> void:
 	var resident_count: int=0
 	var hd_dressed_floors: int=0
 	var signs: Node3D=source.get("trade_signs")
-	if not _require(is_instance_valid(signs) and signs.get("signs").size()>=10,"Alderwick trade signs missing"): return
+	if not _require(is_instance_valid(signs) and signs.get("signs").size()>=31,"HD4/HD7 regional trade signs missing"): return
 	for entry in world.get("entrances"):
 		world.call("_enter_interior",entry)
 		await process_frame

@@ -19,7 +19,21 @@ const DESIGNS={
 	"detective":["CROOKED LANTERN","shield","#6b787c"],
 	"pantry-lab":["SALT & EMBER","octagon","#b7785b"],
 	"star-watch":["STARFALL","arch","#667ea2"],
-	"salvage":["RAG & RIVET","shield","#8c7557"]
+	"salvage":["RAG & RIVET","shield","#8c7557"],
+	"original-13":["BRICKWRIGHT","hearth","#ab704e"],
+	"original-12":["FOOD MERCHANT","octagon","#aa8454"],
+	"market":["COPPERLEAF","shield","#a67c49"],
+	"mill":["GOLDEN SICKLE","hearth","#b9a057"],
+	"woodcarve":["WHISPERBARK","arch","#6f8955"],
+	"pottery":["SALT & CLAY","octagon","#b38066"],
+	"herb":["MOONREED","arch","#70876d"],
+	"clock":["CLOCKWORK","octagon","#9da3a0"],
+	"amberart":["AUTUMNLEAF","shield","#b68046"],
+	"grow":["SUNROOT","arch","#9d995e"],
+	"sea":["TIDEMARK","octagon","#64898e"],
+	"frost":["ASTRAL","arch","#8eabc0"],
+	"crownlab":["PRISM","octagon","#829cb9"],
+	"verdantgarden":["EMERALD","arch","#668c60"]
 }
 var signs: Array[Node3D]=[]
 var focus:=Vector2(INF,INF)
@@ -93,7 +107,7 @@ func _rod(parent: Node3D,a: Vector3,b: Vector3,r: float,mat: Material) -> void:
 func build(source: Node3D,rooms: Array) -> void:
 	for room in rooms:
 		var id: String=str(room.get("id",""))
-		if room.get("gate")!="alderwick" or not DESIGNS.has(id) or float(room.get("w",0))<3.0: continue
+		if not DESIGNS.has(id) or float(room.get("w",0))<2.0: continue
 		var design: Array=DESIGNS[id]
 		var x: float=float(room["x"])
 		var z: float=float(room["z"])
@@ -104,9 +118,9 @@ func build(source: Node3D,rooms: Array) -> void:
 		var sign_root:=Node3D.new()
 		sign_root.name="TradeSign_"+id.replace("-","_")
 		add_child(sign_root)
-		sign_root.position=Vector3(x+w*0.32,building_y+2.10,z+side*(d*0.5+0.38))
+		sign_root.position=Vector3(x+w*0.32,building_y+(1.75 if w<3.0 else 2.10),z+side*(d*0.5+(0.26 if w<3.0 else 0.38)))
 		sign_root.rotation.y=side*PI*0.5
-		sign_root.scale=Vector3.ONE*0.78
+		sign_root.scale=Vector3.ONE*(0.56 if w<3.0 else 0.78)
 		var iron: Material=_material("iron",Color("#6c6250"),true)
 		var wood: Material=_material("timber",Color("#695039"))
 		var inset:=StandardMaterial3D.new()
