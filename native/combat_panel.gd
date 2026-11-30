@@ -75,6 +75,7 @@ func _portrait(def: Dictionary,rare: bool=false,outcome: String="") -> void:
 		view.own_world_3d=true
 		view.size=Vector2i(640,250)
 		view.render_target_update_mode=SubViewport.UPDATE_WHEN_VISIBLE
+		view.msaa_3d=Viewport.MSAA_2X
 		portrait.add_child(view)
 		var stage:=Node3D.new()
 		view.add_child(stage)
@@ -84,7 +85,8 @@ func _portrait(def: Dictionary,rare: bool=false,outcome: String="") -> void:
 		environment.environment.background_color=Color("#192b2d")
 		environment.environment.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
 		environment.environment.ambient_light_color=Color("#d6e0e6")
-		environment.environment.ambient_light_energy=0.65
+		environment.environment.ambient_light_energy=0.42
+		environment.environment.tonemap_mode=Environment.TONE_MAPPER_FILMIC
 		stage.add_child(environment)
 		var actor: Node3D=CREATURE.new()
 		stage.add_child(actor)
@@ -101,13 +103,24 @@ func _portrait(def: Dictionary,rare: bool=false,outcome: String="") -> void:
 		var key_light:=DirectionalLight3D.new()
 		key_light.rotation_degrees=Vector3(-40,-30,0)
 		key_light.light_color=Color("#fff0d9")
-		key_light.light_energy=1.8
+		key_light.light_energy=1.7
+		key_light.shadow_enabled=true
 		stage.add_child(key_light)
 		var rim:=DirectionalLight3D.new()
 		rim.rotation_degrees=Vector3(-25,150,0)
 		rim.light_color=Color("#a7c7df")
 		rim.light_energy=0.65
 		stage.add_child(rim)
+		var floor:=MeshInstance3D.new()
+		var plane:=PlaneMesh.new()
+		plane.size=Vector2.ONE*extent*8.0
+		floor.mesh=plane
+		var ground:=StandardMaterial3D.new()
+		ground.albedo_color=Color("#263b38")
+		ground.roughness=0.9
+		floor.material_override=ground
+		stage.add_child(floor)
+		floor.position.y=-0.018
 		var camera:=Camera3D.new()
 		stage.add_child(camera)
 		camera.fov=35

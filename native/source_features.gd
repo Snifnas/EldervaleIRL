@@ -8,6 +8,11 @@ const LORE=preload("res://lore_rules.gd")
 var animated: Array=[]
 var elapsed: float=0.0
 var mats: Dictionary={}
+var lantern_positions: Array[Vector3]=[]
+var lantern_pool: Array[OmniLight3D]=[]
+var lamp_clock: float=0.5
+var last_lamp_focus:=Vector2(9999,9999)
+var lamp_selection: Array[Vector3]=[]
 
 func _mat(c: String) -> StandardMaterial3D:
 	if not mats.has(c):
@@ -144,6 +149,20 @@ func build(source: Node3D,data: Dictionary) -> void:
 			puff.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			pieces.append(puff)
 		animated.append({"kind":"smoke","node":n,"parts":pieces})
+	for lamp in data.get("lanterns",[]):
+		if not lamp is Dictionary or not lamp.has("x") or not lamp.has("y") or not lamp.has("z"): continue
+		var point:=Vector3(float(lamp["x"]),float(lamp["y"]),float(lamp["z"]))
+		if point.is_finite(): lantern_positions.append(point)
+	for i in range(8):
+		var light:=OmniLight3D.new()
+		light.light_color=Color("#ffd095")
+		light.light_energy=0.0
+		light.omni_range=6.0
+		light.omni_attenuation=1.6
+		light.shadow_enabled=false
+		light.hide()
+		add_child(light)
+		lantern_pool.append(light)
 	refresh_gates()
 	_build_restorations()
 
@@ -190,8 +209,45 @@ func set_focus(p: Vector2) -> void:
 	for item in restoration_nodes:
 		item["node"].visible=item.get("eligible",false) and focus.distance_to(item["point"])<24
 
+func _update_lanterns(delta: float,day: float,quality: String,inside: bool,reduce: bool) -> void:
+	var night: float=clampf((0.72-day)/0.55,0.0,1.0)
+	if inside or night<0.02:
+		for light in lantern_pool: light.hide()
+		return
+	lamp_clock+=delta
+	if lamp_clock>=0.5 or last_lamp_focus.distance_to(focus)>2.0:
+		lamp_clock=0.0
+		last_lamp_focus=focus
+		lamp_selection.clear()
+		for position in lantern_positions:
+			if focus.distance_to(Vector2(position.x,position.z))<22.0: lamp_selection.append(position)
+		lamp_selection.sort_custom(func(a: Vector3,b: Vector3): return focus.distance_squared_to(Vector2(a.x,a.z))<focus.distance_squared_to(Vector2(b.x,b.z)))
+	var limit: int=2 if quality=="classic" else 4 if quality=="balanced" else 8
+	for i in range(lantern_pool.size()):
+		var light: OmniLight3D=lantern_pool[i]
+		var active: bool=i<limit and i<lamp_selection.size()
+		light.visible=active
+		if not active: continue
+		light.position=lamp_selection[i]
+		light.light_energy=night*(1.15+(0.04*sin(elapsed*3.2+i*2.7) if not reduce else 0.0))
+		light.shadow_enabled=i==0 and quality in ["ultra","cinematic"]
+
 func _process(delta: float) -> void:
-	elapsed+=delta
+	var day: float=1.0
+	var quality: String="high"
+	var reduced: bool=false
+	var inside: bool=false
+	var wind:=Vector2(0.35,0.12)
+	var landscape: Node=world.get_parent() if is_instance_valid(world) else null
+	if is_instance_valid(landscape) and landscape.get("atmosphere")!=null:
+		var climate: Node=landscape.get("atmosphere")
+		day=float(climate.get("daylight"))
+		quality=str(climate.get("profile"))
+		reduced=bool(climate.get("reduced_motion"))
+		inside=is_instance_valid(landscape.get("room"))
+		wind=climate.get("wind_vector")
+	if not reduced: elapsed+=delta
+	_update_lanterns(delta,day,quality,inside,reduced)
 	for a in animated:
 		var n: Node3D=a["node"]
 		n.visible=Vector2(n.position.x,n.position.z).distance_to(focus)<24.0
@@ -205,7 +261,7 @@ func _process(delta: float) -> void:
 					var r: float=0.065+0.34*f
 					pieces[i].position=Vector3(cos(angle)*r,1.32+0.33*f-0.695*f*f,sin(angle)*r)
 			"awning","bunting":
-				for i in range(pieces.size()): pieces[i].rotation.x=0.25*sin(elapsed*2.6+i*0.6)
+				for i in range(pieces.size()): pieces[i].rotation.x=(0.08+minf(wind.length(),2.0)*0.26)*sin(elapsed*2.6+i*0.6)
 			"orrery":
 				for i in range(pieces.size()):
 					var r: float=0.27+i*0.105
@@ -222,5 +278,5 @@ func _process(delta: float) -> void:
 			"smoke":
 				for i in range(pieces.size()):
 					var f: float=fposmod(elapsed*0.36+float(i)/4,1.0)
-					pieces[i].position=Vector3(f*f*0.5,0.035+f*1.1,f*f*0.18)
+					pieces[i].position=Vector3(f*f*wind.x*1.4,0.035+f*1.1,f*f*wind.y*1.4)
 					pieces[i].scale=Vector3.ONE*(0.36+f*0.94)

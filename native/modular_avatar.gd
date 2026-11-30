@@ -726,7 +726,7 @@ func _process(delta: float) -> void:
 
 func cloth_quality(quality: String,reduce: bool) -> void:
 	cloth_reduce=reduce or quality=="classic"
-	cloth_budget=24.0 if quality=="balanced" else 40.0 if quality=="ultra" else 30.0
+	cloth_budget=24.0 if quality=="balanced" else 48.0 if quality=="cinematic" else 40.0 if quality=="ultra" else 30.0
 
 func _make_cape(name: String) -> void:
 	cape=MeshInstance3D.new()

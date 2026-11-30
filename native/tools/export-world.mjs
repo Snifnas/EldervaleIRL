@@ -11,7 +11,7 @@ const catalogOnly=process.argv.includes('--catalog-only');
 const output=path.resolve('native/assets/world');
 await fs.mkdir(output,{recursive:true});
 if(!catalogOnly)for(const f of await fs.readdir(output))if(/^(chunk_|atlas\.|world\.|interior_|nature_)/.test(f))await fs.unlink(path.join(output,f));
-const exportVersion=2;
+const exportVersion=3;
 const revision=execFileSync('git',['-C',source,'rev-parse','HEAD'],{encoding:'utf8'}).trim();
 const original=await fs.readFile(path.join(source,'world-v8.js'),'utf8');
 const anchor='\nconnectGroundLinks();';
@@ -34,6 +34,11 @@ const legendPlacement=combatSource.slice(legendStart,legendEnd);
 const fitStart=original.indexOf('function weaponFit('),fitEnd=original.indexOf('const TWO_HAND_CARRY=',fitStart);
 if(fitStart<0||fitEnd<0)throw Error('Missing source weapon fit');
 const fitSource=original.slice(fitStart,fitEnd);
+// Reuse the two original seamless authored atlases, independent of the browser renderer.
+const atlasA=original.indexOf('function materialAtlas()'),atlasB=original.indexOf('// Seamless architecture atlas:',atlasA);
+const atlasC=original.indexOf('function architectureAtlas()',atlasB),atlasD=original.indexOf('// Real photo textures',atlasC);
+if([atlasA,atlasB,atlasC,atlasD].some(x=>x<0))throw Error('Native material source anchors changed');
+const atlasSource=original.slice(atlasA,atlasB)+original.slice(atlasC,atlasD);
 const capture=String.raw`
 (async()=>{
  try{
@@ -446,6 +451,16 @@ const capture=String.raw`
   if(window.__nativeCatalogOnly){window.__nativeDone=true;return}
   const T=await import('/__native_three/build/three.module.js');
   const {GLTFExporter}=await import('/__native_three/examples/jsm/exporters/GLTFExporter.js');
+  {
+   let hdAtlas=null,archAtlas=null;
+   const renderer={capabilities:{getMaxAnisotropy:()=>8}};
+   ${atlasSource}
+   for(const [name,tex] of [['surface_materials.png',materialAtlas()],['surface_architecture.png',architectureAtlas()]]){
+    const canvas=tex.image;
+    if(canvas.width!==1024||canvas.height!==512)throw Error('Unexpected original atlas dimensions '+name);
+    await window.__nativeImage(name,canvas.toDataURL('image/png').split(',')[1]);tex.dispose();
+   }
+  }
   const records=natureRecords.filter(n=>!rooms.some(r=>n.start>=r.start&&n.start<r.end));
   const points=[...themedHubs,...MERCHANTS,...ALDERWICK_DISCOVERIES,...frontierLandmarks,{x:-1.6*worldScale,z:2.1*worldScale}].map(p=>({x:p.x,z:p.z,radius:1.10}));
   const nature=window.irlNatureFactory({T,scene:new T.Scene(),records,points,rooms,terrain,path,roadInfo,overlaps,gateFor,riverWidth,riverCenter,bridgeZ,noPlants:(x,z,r)=>{let u=x/worldScale,v=z/worldScale;return u>3.5-r&&u<10.8+r&&v>4.65-r&&v<11.15+r||Math.abs(u)<1.02+r&&v>11.1-r&&v<14.15+r},edge:WORLD_PLAY_EDGE,invalidate:()=>{}});
@@ -594,7 +609,7 @@ try{
  await page.exposeFunction('__nativeHeight',async b64=>fs.writeFile(path.join(output,'world.heights.gz'),gzipSync(Buffer.from(b64,'base64'))));
  await page.exposeFunction('__nativeAtlas',async b64=>fs.writeFile(path.join(output,'atlas.png'),Buffer.from(b64,'base64')));
  await page.exposeFunction('__nativeJson',async(name,data)=>{if(!/^nature_[a-z0-9_-]+\.json\.gz$/.test(name))throw Error(name);await fs.writeFile(path.join(output,name),gzipSync(JSON.stringify(data),{level:6}))});
- await page.exposeFunction('__nativeImage',async(name,b64)=>{if(!/^nature_texture_\d+\.png$/.test(name))throw Error(name);await fs.writeFile(path.join(output,name),Buffer.from(b64,'base64'))});
+ await page.exposeFunction('__nativeImage',async(name,b64)=>{if(!/^(nature_texture_\d+|surface_materials|surface_architecture)\.png$/.test(name))throw Error(name);await fs.writeFile(path.join(output,name),Buffer.from(b64,'base64'))});
  await page.exposeFunction('__nativeBinary',async(name,b64)=>{if(!/^interior_\d+_\d+\.glb\.gz$/.test(name))throw Error(name);await fs.writeFile(path.join(output,name),gzipSync(Buffer.from(b64,'base64'),{level:6}))});
  await page.exposeFunction('__nativeHomeBinary',async(name,b64)=>{if(!/^cottage_\d+_[0-3]\.glb\.gz$/.test(name))throw Error(name);await fs.mkdir('native/data',{recursive:true});await fs.writeFile(path.join('native/data',name),gzipSync(Buffer.from(b64,'base64'),{level:6}))});
  await page.exposeFunction('__nativeGearPack',async(slot,records)=>{

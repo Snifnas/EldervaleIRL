@@ -3,6 +3,11 @@ extends Node3D
 const SETTINGS="user://graphics.cfg"
 var profiles: Dictionary={}
 var profile: String="high"
+var forward_plus: bool=false
+var wind_vector:=Vector2(0.35,0.12)
+var precipitation_amount: float=0.0
+var photo_exposure: float=1.0
+var last_inside: bool=false
 var time_mode: String="day"
 var weather: String="porto"
 var live_weather: Dictionary={}
@@ -10,7 +15,7 @@ var weather_request: HTTPRequest
 var weather_poll: float=0.0
 var weather_error: bool=false
 const PORTO_URL="https://api.open-meteo.com/v1/forecast?latitude=41.1579&longitude=-8.6291&current=temperature_2m,weather_code,cloud_cover,precipitation,wind_speed_10m,wind_direction_10m&daily=sunrise,sunset&timezone=Europe%2FLisbon&forecast_days=1"
-const WEATHER_MODES=["porto","clear","cloudy","rain","fog"]
+const WEATHER_MODES=["porto","clear","cloudy","rain","fog","snow"]
 var reduced_motion: bool=false
 var adaptive: bool=true
 var exposure: float=1.0
@@ -30,7 +35,7 @@ var scale_clock: float=0.0
 var render_scale: float=1.0
 var viewport: Viewport
 var label: String="Day · Clear"
-const BUDGET={"classic":[false,false,0.65,0.0],"balanced":[true,false,0.8,0.0],"high":[true,true,1.0,0.18],"ultra":[true,true,1.0,0.24]}
+const BUDGET={"classic":[false,false,0.75,0.0],"balanced":[true,false,0.85,0.0],"high":[true,true,1.0,0.18],"ultra":[true,true,1.0,0.24],"cinematic":[true,true,1.0,0.28]}
 func _ready() -> void:
 	var parsed: Variant=JSON.parse_string(FileAccess.get_file_as_string("res://data/art_profiles.json"))
 	if parsed is Dictionary: profiles=parsed
@@ -46,19 +51,21 @@ func _ready() -> void:
 		if time_mode not in ["day","dawn","dusk","night","live"]: time_mode="day"
 		if weather not in WEATHER_MODES: weather="porto"
 	viewport=get_viewport()
+	forward_plus=RenderingServer.get_current_rendering_method()=="forward_plus" and DisplayServer.get_name()!="headless"
 	var world:=WorldEnvironment.new()
 	env=Environment.new()
 	var sky:=Sky.new()
 	sky_mat=ShaderMaterial.new()
 	sky_mat.shader=preload("res://native_sky.gdshader")
 	sky.sky_material=sky_mat
-	sky.process_mode=Sky.PROCESS_MODE_REALTIME
+	sky.process_mode=Sky.PROCESS_MODE_INCREMENTAL
 	sky.radiance_size=Sky.RADIANCE_SIZE_128
 	env.background_mode=Environment.BG_SKY
 	env.sky=sky
 	env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_sky_contribution=0.12
-	env.tonemap_mode=Environment.TONE_MAPPER_FILMIC
+	env.ambient_light_sky_contribution=0.30
+	env.tonemap_mode=Environment.TONE_MAPPER_AGX if forward_plus else Environment.TONE_MAPPER_FILMIC
+	env.reflected_light_source=Environment.REFLECTION_SOURCE_SKY
 	env.fog_enabled=false
 	env.ssao_radius=0.85
 	env.ssao_intensity=1.65
@@ -123,10 +130,21 @@ func set_option(key: String,value: Variant) -> void:
 func apply_quality() -> void:
 	var b: Array=BUDGET[profile]
 	sun.shadow_enabled=b[0]
-	env.ssao_enabled=b[1]
-	env.glow_enabled=float(b[3])>0
+	env.ssao_enabled=forward_plus and b[1]
+	var premium: bool=profile in ["ultra","cinematic"]
+	env.ssil_enabled=forward_plus and b[1]
+	env.ssil_radius=1.6
+	env.ssil_intensity=0.85
+	env.ssr_enabled=forward_plus and b[1]
+	env.ssr_max_steps=96 if premium else 48
+	env.sdfgi_enabled=forward_plus and premium and not last_inside
+	env.sdfgi_use_occlusion=true
+	env.sdfgi_min_cell_size=0.35
+	env.glow_enabled=forward_plus and float(b[3])>0
 	env.glow_intensity=float(b[3])*0.35
-	viewport.msaa_3d=Viewport.MSAA_2X if profile in ["high","ultra"] else Viewport.MSAA_DISABLED
+	viewport.scaling_3d_mode=Viewport.SCALING_3D_MODE_FSR2 if forward_plus and profile in ["balanced","high","ultra"] else Viewport.SCALING_3D_MODE_BILINEAR
+	viewport.msaa_3d=Viewport.MSAA_4X if forward_plus and profile=="cinematic" else Viewport.MSAA_2X if not forward_plus and profile in ["high","ultra","cinematic"] else Viewport.MSAA_DISABLED
+	sun.directional_shadow_max_distance=58.0 if premium else 42.0
 	render_scale=float(b[2])
 	viewport.scaling_3d_scale=render_scale
 	scale_clock=0
@@ -195,6 +213,16 @@ func update_frame(dt: float,gate: String,inside: bool) -> void:
 		weather_poll+=dt
 		if weather_poll>=900.0: _poll_weather()
 	var actual: String=effective_weather()
+	if inside!=last_inside:
+		last_inside=inside
+		env.sdfgi_enabled=forward_plus and profile in ["ultra","cinematic"] and not inside
+	var wind_speed: float=9.0
+	var bearing: float=235.0
+	if weather=="porto" and not live_weather.is_empty():
+		wind_speed=clampf(float(live_weather.get("wind_speed_10m",9.0)),0.0,75.0)
+		bearing=float(live_weather.get("wind_direction_10m",235.0))
+	var angle: float=deg_to_rad(bearing+180.0)
+	wind_vector=wind_vector.lerp(Vector2(sin(angle),cos(angle))*clampf(wind_speed/25.0,0.05,2.0),1.0-exp(-minf(dt,0.2)))
 	var p: Dictionary=profiles.get(gate,profiles.get("alderwick",{}))
 	var t: float=1-exp(-minf(dt,0.2)*2.1)
 	current_fog=current_fog.lerp(Color(p.get("fog","#b9c9ad")),t)
@@ -202,7 +230,8 @@ func update_frame(dt: float,gate: String,inside: bool) -> void:
 	current_ground=current_ground.lerp(Color(p.get("ground","#9d9875")),t)
 	var c: Dictionary=clock()
 	daylight=lerpf(daylight,float(c["day"]),t)
-	wetness=lerpf(wetness,1.0 if actual=="rain" and not inside else 0.0,t)
+	precipitation_amount=lerpf(precipitation_amount,1.0 if actual in ["rain","snow"] and not inside else 0.0,t)
+	wetness=lerpf(wetness,1.0 if actual=="rain" else 0.0,t if actual=="rain" else 1.0-exp(-minf(dt,0.2)*0.035))
 	var cloud: float=0.10 if actual=="clear" else 0.78 if actual=="cloudy" else 0.96 if actual in ["rain","snow"] else 0.82
 	if weather=="porto" and not live_weather.is_empty(): cloud=clampf(float(live_weather.get("cloud_cover",35))/100.0,0.0,1.0)
 	var night: Color=Color("#273950")
@@ -217,9 +246,17 @@ func update_frame(dt: float,gate: String,inside: bool) -> void:
 	sky_mat.set_shader_parameter("daylight",daylight)
 	sky_mat.set_shader_parameter("coverage",cloud)
 	sky_mat.set_shader_parameter("motion",0.0 if reduced_motion else elapsed)
+	sky_mat.set_shader_parameter("wind",wind_vector)
+	sky_mat.set_shader_parameter("gold",float(c["gold"]))
 	sky_mat.set_shader_parameter("sun_dir",sun.global_transform.basis.z)
 	env.ambient_light_color=Color("#a1badc").lerp(Color("#d5e0ec").lerp(current_ground,0.10),daylight)
-	env.ambient_light_energy=0.48 if inside else 0.32+daylight*(0.10+cloud*0.18)
+	env.ambient_light_energy=0.46 if inside else 0.30+daylight*(0.13+cloud*0.16)
+	env.tonemap_exposure=clampf(float(p.get("exposure",1.0))*photo_exposure,0.55,1.65)
+	var volume: bool=forward_plus and profile in ["ultra","cinematic"] and not inside and actual=="fog"
+	if env.volumetric_fog_enabled!=volume: env.volumetric_fog_enabled=volume
+	if volume:
+		env.volumetric_fog_density=0.012
+		env.volumetric_fog_albedo=Color("#b7c8c0")
 	env.fog_light_color=hor
 	var target: float=0.0 if actual=="clear" else 0.0025 if actual=="cloudy" else 0.007 if actual in ["rain","snow"] else 0.028
 	density=lerpf(density,target,t)
@@ -239,8 +276,8 @@ func update_frame(dt: float,gate: String,inside: bool) -> void:
 	if dt>0 and dt<0.25:
 		frame_avg=lerpf(frame_avg,dt,0.035)
 		scale_clock+=dt
-		if adaptive and scale_clock>4.0:
+		if adaptive and profile!="cinematic" and scale_clock>4.0:
 			scale_clock=0
 			var ceiling: float=BUDGET[profile][2]
-			render_scale=clampf(render_scale+(-0.06 if frame_avg>0.029 else 0.035 if frame_avg<0.0168 else 0.0),0.60,ceiling)
+			render_scale=clampf(render_scale+(-0.04 if frame_avg>0.0215 else 0.025 if frame_avg<0.0145 else 0.0),0.70,ceiling)
 			viewport.scaling_3d_scale=render_scale

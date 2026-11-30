@@ -960,6 +960,7 @@ func _toggle_photo() -> void:
 		photo_panel=null
 		hud_root.show()
 		camera.fov=float(photo_previous.get("fov",camera.fov))
+		atmosphere.set("photo_exposure",float(photo_previous.get("exposure",1.0)))
 		atmosphere.set("time_mode",photo_previous.get("time","day"))
 		atmosphere.set("weather",photo_previous.get("weather","clear"))
 		pitch=float(photo_previous.get("pitch",pitch))
@@ -967,7 +968,7 @@ func _toggle_photo() -> void:
 		return
 	if not is_instance_valid(atmosphere) or not is_instance_valid(camera): return
 	photo_active=true
-	photo_previous={"fov":camera.fov,"time":atmosphere.get("time_mode"),"weather":atmosphere.get("weather"),"pitch":pitch,"zoom":zoom_target}
+	photo_previous={"fov":camera.fov,"time":atmosphere.get("time_mode"),"weather":atmosphere.get("weather"),"pitch":pitch,"zoom":zoom_target,"exposure":atmosphere.get("photo_exposure")}
 	velocity_flat=Vector2.ZERO
 	hud_root.hide()
 	var panel:=PanelContainer.new()
@@ -979,7 +980,7 @@ func _toggle_photo() -> void:
 	var caption:=Label.new()
 	caption.text="PHOTO MODE · F9 / Esc to exit"
 	stack.add_child(caption)
-	for row in [["FOV",32.0,82.0,camera.fov],["Height",0.26,1.15,pitch],["Distance",3.1,18.0,zoom_target]]:
+	for row in [["FOV",32.0,82.0,camera.fov],["Height",0.26,1.15,pitch],["Distance",3.1,18.0,zoom_target],["Exposure",0.65,1.45,float(atmosphere.get("photo_exposure"))]]:
 		var l:=Label.new()
 		l.text=row[0]
 		stack.add_child(l)
@@ -991,8 +992,9 @@ func _toggle_photo() -> void:
 			if row[0]=="FOV": camera.fov=value
 			elif row[0]=="Height": pitch=value
 			elif row[0]=="Distance": zoom_target=value
+			elif row[0]=="Exposure": atmosphere.set("photo_exposure",value)
 		)
-	for row in [["time_mode",["day","dawn","dusk","night","live"]],["weather",["clear","cloudy","rain","fog"]]]:
+	for row in [["time_mode",["day","dawn","dusk","night","live"]],["weather",["porto","clear","cloudy","rain","fog","snow"]]]:
 		var choice:=OptionButton.new()
 		for value in row[1]:
 			choice.add_item(value.capitalize())
@@ -1042,7 +1044,7 @@ func _open_graphics() -> void:
 	label.text="GRAPHICS & ATMOSPHERE"
 	label.add_theme_font_size_override("font_size",24)
 	stack.add_child(label)
-	for row in [["Quality","profile",["classic","balanced","high","ultra"]],["Time preview","time",["day","dawn","dusk","night","live"]],["Weather","weather",["porto","clear","cloudy","rain","fog"]]]:
+	for row in [["Quality","profile",["classic","balanced","high","ultra","cinematic"]],["Time preview","time",["day","dawn","dusk","night","live"]],["Weather","weather",["porto","clear","cloudy","rain","fog","snow"]]]:
 		var caption:=Label.new()
 		caption.text=row[0]
 		stack.add_child(caption)
@@ -1225,8 +1227,8 @@ func _process(delta: float) -> void:
 	if is_instance_valid(atmosphere):
 		atmosphere.call("update_frame",delta,gate,is_instance_valid(room))
 		if is_instance_valid(graphics_label): graphics_label.text=str(atmosphere.get("label"))+" · %d FPS · F8 Graphics" % Engine.get_frames_per_second()
-		if is_instance_valid(source_map): source_map.call("presentation",outdoors,float(atmosphere.get("wetness")),bool(atmosphere.get("reduced_motion")),str(atmosphere.get("profile")))
-		if is_instance_valid(precipitation): precipitation.call("update_weather",delta,float(atmosphere.get("wetness")),bool(atmosphere.get("reduced_motion")),is_instance_valid(room),str(atmosphere.get("profile")))
+		if is_instance_valid(source_map): source_map.call("presentation",outdoors,float(atmosphere.get("wetness")),bool(atmosphere.get("reduced_motion")),str(atmosphere.get("profile")),atmosphere.get("wind_vector"),float(atmosphere.get("daylight")))
+		if is_instance_valid(precipitation): precipitation.call("update_weather",delta,float(atmosphere.get("precipitation_amount")),bool(atmosphere.get("reduced_motion")),is_instance_valid(room),str(atmosphere.get("profile")),atmosphere.call("effective_weather"),atmosphere.get("wind_vector"))
 		if is_instance_valid(modular): modular.call("cloth_quality",str(atmosphere.get("profile")),bool(atmosphere.get("reduced_motion")))
 		if is_instance_valid(room): room.call("presentation",delta,player.position,str(atmosphere.get("profile")),bool(atmosphere.get("reduced_motion")))
 		if is_instance_valid(soundscape):

@@ -1,21 +1,78 @@
 shader_type spatial;
-render_mode cull_disabled;
+render_mode cull_disabled, diffuse_burley;
 uniform float wetness=0.0;
+uniform float daylight=1.0;
+uniform float relief_strength=0.7;
+uniform bool has_atlases=false;
+uniform sampler2D surface_atlas : filter_linear_mipmap_anisotropic, repeat_disable;
+uniform sampler2D architecture_atlas : filter_linear_mipmap_anisotropic, repeat_disable;
 varying vec3 world_p;
 varying vec3 world_n;
-void vertex(){world_p=(MODEL_MATRIX*vec4(VERTEX,1.0)).xyz;world_n=normalize(MODEL_NORMAL_MATRIX*NORMAL);}
+varying flat float surface_id;
+varying flat float terrain_surface;
+void vertex(){
+ world_p=(MODEL_MATRIX*vec4(VERTEX,1.0)).xyz;
+ world_n=normalize(MODEL_NORMAL_MATRIX*NORMAL);
+ surface_id=UV2.x;
+ terrain_surface=UV2.y;
+}
 float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+vec2 fallback_surface(vec2 p,float id){
+ float coarse=n(p*8.0),fine=n(p*55.0);
+ float value=0.52+(coarse-0.5)*0.28+(fine-0.5)*0.16;
+ float relief=0.5+(coarse-0.5)*0.25+(fine-0.5)*0.25;
+ if(id==9.0||id==12.0||id==13.0||id==16.0||id==2.0){
+  vec2 q=p*vec2(4.0,6.0);q.x+=mod(floor(q.y),2.0)*0.5;
+  vec2 f=fract(q);float edge=min(min(f.x,1.0-f.x),min(f.y,1.0-f.y));
+  float joint=smoothstep(0.018,0.075,edge+(coarse-0.5)*0.035);
+  value=mix(0.30,value+0.10*h(floor(q)),joint);relief=mix(0.18,0.72,joint);
+ }else if(id==3.0||id==11.0||id>=23.0){
+  float grain=n(p*vec2(64.0,3.0));value+=0.19*(grain-0.5);relief+=0.20*(grain-0.5);
+ }else if(id==14.0){value=0.68;relief=0.5;}
+ return vec2(value,relief);
+}
+vec2 tile_sample(vec2 p,float tile,bool architecture,float id){
+ if(!has_atlases)return fallback_surface(p,id);
+ vec2 tile_xy=vec2(mod(tile,4.0),floor(tile/4.0));
+ vec2 uv=(tile_xy+(fract(p)*240.0+8.0)/256.0)/vec2(4.0,2.0);
+ vec2 dx=dFdx(p)*vec2(0.234375,0.46875),dy=dFdy(p)*vec2(0.234375,0.46875);
+ if(architecture)return textureGrad(architecture_atlas,uv,dx,dy).rg;
+ return textureGrad(surface_atlas,uv,dx,dy).rg;
+}
 void fragment(){
- vec3 weights=pow(abs(world_n),vec3(4.0));weights/=max(dot(weights,vec3(1.0)),0.001);
- float coarse=dot(weights,vec3(n(world_p.yz*2.7),n(world_p.xz*2.7),n(world_p.xy*2.7)));
- float fine=dot(weights,vec3(n(world_p.yz*28.0),n(world_p.xz*28.0),n(world_p.xy*28.0)));
- float speck=n(world_p.xz*65.0+world_p.y*31.0);
- float detail=0.78+coarse*0.29+fine*0.18+speck*0.065;
- // Source bytes are sRGB, matching browser makeGeo conversion.
+ float id=floor(surface_id+0.5);
+ bool arch=id>=9.0&&id<=16.0;
+ float tile=arch?id-9.0:clamp(id,0.0,7.0);
+ if(id==17.0)tile=1.0;
+ if(id==18.0)tile=5.0;
+ if(id==19.0)tile=2.0;
+ if(id==20.0)tile=4.0;
+ if(id>=23.0){arch=true;tile=2.0;}
+ float scale=arch?(tile==0.0?0.92:tile==2.0?1.12:tile==3.0?1.0:0.80):(tile==0.0?0.75:tile==1.0?0.65:1.0);
+ vec3 weights=pow(abs(normalize(world_n)),vec3(5.0));weights/=max(dot(weights,vec3(1.0)),0.001);
+ vec2 x=tile_sample(world_p.zy*scale,tile,arch,id);
+ vec2 y=tile_sample(world_p.xz*scale,tile,arch,id);
+ vec2 z=tile_sample(world_p.xy*scale,tile,arch,id);
+ vec2 detail=x*weights.x+y*weights.y+z*weights.z;
  vec3 base=COLOR.rgb;
- if(!OUTPUT_IS_SRGB) base=mix(base/12.92,pow((base+0.055)/1.055,vec3(2.4)),step(vec3(0.04045),base));
- ALBEDO=base*detail*(1.0-wetness*0.17);
- ROUGHNESS=mix(0.91,0.50,wetness);
- SPECULAR=0.30+wetness*0.25;
+ if(!OUTPUT_IS_SRGB)base=mix(base/12.92,pow((base+0.055)/1.055,vec3(2.4)),step(vec3(0.04045),base));
+ float micro=n(world_p.xz*28.0+world_p.y*13.0);
+ float broad=n(world_p.xz*0.52);
+ float puddle=terrain_surface*step(0.5,id)*step(id,1.5)*smoothstep(0.53,0.74,broad)*wetness;
+ float wet=clamp(wetness*(0.6+puddle*0.4),0.0,1.0);
+ ALBEDO=base*clamp(0.42+detail.x*1.13+0.09*(micro-0.5)+0.13*(broad-0.5),0.45,1.35)*(1.0-wet*0.24);
+ float metal=id==15.0?0.62:0.0;
+ float glass=id==14.0?1.0:0.0;
+ METALLIC=metal;
+ ROUGHNESS=mix(glass>0.5?0.24:metal>0.0?0.48:0.76+0.18*detail.x,0.29,wet*0.65+puddle*0.25);
+ SPECULAR=glass>0.5?0.65:0.31+wet*0.20;
+ // Height gradients in view space, independent of UV tangents.
+ vec3 dxp=dFdx(VERTEX),dyp=dFdy(VERTEX),nn=normalize(NORMAL);
+ vec3 r1=cross(dyp,nn),r2=cross(nn,dxp);
+ float det=dot(dxp,r1);
+ float height_map=detail.y*0.025;
+ vec3 gradient=dFdx(height_map)*r1+dFdy(height_map)*r2;
+ NORMAL=normalize(max(abs(det),0.000001)*nn-sign(det)*gradient*relief_strength*(1.0-glass));
+ if(glass>0.5){float night=1.0-daylight;EMISSION=vec3(0.65,0.27,0.07)*night*night*0.52;}
 }

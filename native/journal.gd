@@ -57,7 +57,7 @@ func _ready() -> void:
 	title_label.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	header.add_child(title_label)
 	var close := Button.new()
-	close.text="Close  [Esc]"
+	close.text="Return to world  [Esc]"
 	close.pressed.connect(close_journal)
 	header.add_child(close)
 	subtitle=Label.new()

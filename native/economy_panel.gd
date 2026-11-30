@@ -419,7 +419,8 @@ func _studio(equipment: Dictionary) -> void:
 		viewport.size=Vector2i(420,420)
 		viewport.own_world_3d=true
 		viewport.transparent_bg=false
-		viewport.render_target_update_mode=SubViewport.UPDATE_ALWAYS
+		viewport.render_target_update_mode=SubViewport.UPDATE_WHEN_VISIBLE
+		viewport.msaa_3d=Viewport.MSAA_2X
 		studio.add_child(viewport)
 		var env:=WorldEnvironment.new()
 		env.environment=Environment.new()
@@ -427,21 +428,48 @@ func _studio(equipment: Dictionary) -> void:
 		env.environment.background_color=Color("#182a25")
 		env.environment.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
 		env.environment.ambient_light_color=Color("#dce4da")
-		env.environment.ambient_light_energy=0.85
+		env.environment.ambient_light_energy=0.48
+		env.environment.tonemap_mode=Environment.TONE_MAPPER_FILMIC
 		viewport.add_child(env)
 		var light:=DirectionalLight3D.new()
 		light.rotation_degrees=Vector3(-35,-30,0)
-		light.light_energy=1.4
+		light.light_color=Color("#fff0d4")
+		light.light_energy=1.65
+		light.shadow_enabled=true
 		viewport.add_child(light)
+		var rim:=DirectionalLight3D.new()
+		rim.rotation_degrees=Vector3(-28,150,0)
+		rim.light_color=Color("#a1cce3")
+		rim.light_energy=0.85
+		viewport.add_child(rim)
+		var fill:=DirectionalLight3D.new()
+		fill.rotation_degrees=Vector3(-14,65,0)
+		fill.light_color=Color("#f6d7b6")
+		fill.light_energy=0.22
+		viewport.add_child(fill)
+		var floor:=MeshInstance3D.new()
+		var plane:=PlaneMesh.new()
+		plane.size=Vector2(12,12)
+		floor.mesh=plane
+		var material:=StandardMaterial3D.new()
+		material.albedo_color=Color("#263b34")
+		material.roughness=0.88
+		floor.material_override=material
+		viewport.add_child(floor)
+		floor.position.y=-0.018
 		var camera:=Camera3D.new()
 		viewport.add_child(camera)
 		camera.position=Vector3(0,1.1,3.8)
 		camera.look_at(Vector3(0,0.93,0))
-		camera.fov=35
+		camera.fov=34
 		camera.current=true
 		preview=AVATAR.new()
 		viewport.add_child(preview)
 		preview.call("build",equipment)
+		var orbit_label:=Label.new()
+		orbit_label.text="Rotate character  ·  inspect equipment from all sides"
+		orbit_label.modulate=Color("#c4ccb9")
+		detail.add_child(orbit_label)
 		var rotate:=HSlider.new()
 		rotate.min_value=-180
 		rotate.max_value=180

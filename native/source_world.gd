@@ -9,6 +9,8 @@ var loaded: Dictionary={}
 var queue: Array[Dictionary]=[]
 var chunks_by_cell: Dictionary={}
 var material: ShaderMaterial
+var material_atlas_ready: bool=false
+var material_ids: Dictionary={}
 var water: ShaderMaterial
 var nature: Node3D
 var features: Node3D
@@ -63,6 +65,13 @@ func open(snapshot: Dictionary) -> bool:
 		chunks_by_cell[cell].append(chunk)
 	material=ShaderMaterial.new()
 	material.shader=preload("res://source_world.gdshader")
+	var basic: Texture2D=_surface_texture("surface_materials.png")
+	var architecture: Texture2D=_surface_texture("surface_architecture.png")
+	material_atlas_ready=basic!=null and architecture!=null
+	if material_atlas_ready:
+		material.set_shader_parameter("surface_atlas",basic)
+		material.set_shader_parameter("architecture_atlas",architecture)
+	material.set_shader_parameter("has_atlases",material_atlas_ready)
 	water=ShaderMaterial.new()
 	water.shader=preload("res://water.gdshader")
 	if data.has("natureCells"):
@@ -75,6 +84,20 @@ func open(snapshot: Dictionary) -> bool:
 	update_state(snapshot)
 	valid=true
 	return true
+
+func _surface_texture(file: String) -> Texture2D:
+	var path: String=ROOT+file
+	if ResourceLoader.exists(path): return load(path) as Texture2D
+	return null
+
+# v2 chunks already retained explicit material tags. Classify untagged surfaces.
+static func surface_id(tag: int,ground: bool,c: Color,up: float) -> int:
+	if tag>0 and tag<=25: return tag
+	if ground: return 1 if up>0.45 and c.r>c.g*1.05 and c.r>c.b*1.25 else 0
+	if c.g>c.r*1.08 and c.g>c.b*1.18: return 5
+	if c.r>c.g*1.13 and c.g>c.b*1.12: return 3
+	if maxf(c.r,maxf(c.g,c.b))-minf(c.r,minf(c.g,c.b))<0.17: return 2
+	return 4
 
 func update_state(snapshot: Dictionary) -> void:
 	state=snapshot.get("state",{})
@@ -211,28 +234,42 @@ func _load_chunk(chunk: Dictionary) -> void:
 	var colors:=PackedColorArray()
 	var normals:=PackedVector3Array()
 	var uvs:=PackedVector2Array()
+	var semantic:=PackedVector2Array()
+	semantic.resize(count)
 	positions.resize(count)
 	colors.resize(count)
 	normals.resize(count)
 	uvs.resize(count)
 	for i in range(count):
-		var off: int=i*10
+		# Three exports CCW; Godot considers clockwise front-facing.
+		var src: int=i+1 if i%3==1 else i-1 if i%3==2 else i
+		var off: int=src*10
 		var v:=Vector3(bytes.decode_s16(off),bytes.decode_s16(off+2),bytes.decode_s16(off+4))/256.0
 		positions[i]=v
 		colors[i]=Color8(bytes[off+6],bytes[off+7],bytes[off+8])
 		uvs[i]=Vector2((v.x-river_x(v.z))*0.35,v.z*0.35)
 	for i in range(0,count,3):
-		var n: Vector3=(positions[i+1]-positions[i]).cross(positions[i+2]-positions[i]).normalized()
+		var n: Vector3=(positions[i+2]-positions[i]).cross(positions[i+1]-positions[i]).normalized()
 		if n.length_squared()<0.1: n=Vector3.UP
-		normals[i]=n
-		normals[i+1]=n
-		normals[i+2]=n
+		var ground: bool=chunk["kind"]=="ground"
+		var id: int=surface_id(int(bytes[i*10+9]),ground,colors[i],absf(n.y))
+		material_ids[id]=true
+		for j in range(i,i+3):
+			var v: Vector3=positions[j]
+			var normal: Vector3=n
+			if ground and n.y>0.8 and absf(v.y-height(v.x,v.z))<0.10:
+				var dx: float=height(v.x+0.25,v.z)-height(v.x-0.25,v.z)
+				var dz: float=height(v.x,v.z+0.25)-height(v.x,v.z-0.25)
+				normal=Vector3(-dx,0.5,-dz).normalized()
+			normals[j]=normal
+			semantic[j]=Vector2(float(id),1.0 if ground else 0.0)
 	var arrays: Array=[]
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX]=positions
 	arrays[Mesh.ARRAY_NORMAL]=normals
 	arrays[Mesh.ARRAY_COLOR]=colors
 	arrays[Mesh.ARRAY_TEX_UV]=uvs
+	arrays[Mesh.ARRAY_TEX_UV2]=semantic
 	var mesh:=ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
 	var node:=MeshInstance3D.new()
@@ -293,9 +330,13 @@ func _route_clear(a: Vector2,b: Vector2) -> bool:
 		if not walkable(a.lerp(b,float(i)/steps)): return false
 	return true
 
-func presentation(p: Vector3,wet: float,reduce: bool,quality: String) -> void:
-	if material!=null: material.set_shader_parameter("wetness",wet)
+func presentation(p: Vector3,wet: float,reduce: bool,quality: String,wind: Vector2=Vector2(0.35,0.12),daylight: float=1.0) -> void:
+	if material!=null:
+		material.set_shader_parameter("wetness",wet)
+		material.set_shader_parameter("relief_strength",0.0 if quality=="classic" else 0.38 if quality=="balanced" else 0.70)
+		material.set_shader_parameter("daylight",daylight)
 	if water!=null:
 		water.set_shader_parameter("motion_scale",0.0 if reduce else 1.0)
 		water.set_shader_parameter("rain",wet)
-	if is_instance_valid(nature): nature.call("presentation",p,reduce,quality)
+		water.set_shader_parameter("wind",wind)
+	if is_instance_valid(nature): nature.call("presentation",p,reduce,quality,wind,wet)

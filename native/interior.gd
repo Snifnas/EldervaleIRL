@@ -376,7 +376,7 @@ func presentation(dt: float,position: Vector3,quality: String,reduce: bool) -> v
 	local_reduce=reduce
 	light_clock+=minf(dt,0.08)
 	light_budget_clock+=dt
-	var shadows: bool=quality in ["high","ultra"]
+	var shadows: bool=quality in ["high","ultra","cinematic"]
 	if light_budget_clock>=0.5 or not is_instance_valid(shadow_fixture):
 		light_budget_clock=0.0
 		var candidate: OmniLight3D

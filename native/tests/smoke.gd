@@ -97,6 +97,14 @@ func _test() -> void:
 	var source: Node3D=world.get("source_map")
 	if not _require(is_instance_valid(source),"Full source map missing"): return
 	var map_data: Dictionary=source.get("data")
+	var semantic_rules=preload("res://source_world.gd")
+	if not _require(semantic_rules.surface_id(11,false,Color.WHITE,1.0)==11 and semantic_rules.surface_id(0,true,Color("#8baf63"),1.0)==0 and semantic_rules.surface_id(0,true,Color("#aa8055"),1.0)==1,"Material semantics lost"): return
+	if int(map_data.get("exportVersion",0))>=3 and not _require(source.get("material_atlas_ready"),"Original surface atlases missing"): return
+	if not _require(source.get("material_ids").size()>1,"World did not preserve distinct surfaces"): return
+	climate.set("weather","snow")
+	for i in range(40): climate.call("update_frame",0.1,"frostpine",false)
+	if not _require(climate.call("effective_weather")=="snow" and float(climate.get("precipitation_amount"))>0.9,"Snow preview failed"): return
+	climate.set("weather","clear")
 	var counts: Dictionary=map_data["counts"]
 	if not _require(int(counts["regions"])==13 and int(counts["rooms"])>=20 and int(counts["curiosities"])>=20,"Incomplete world catalogue"): return
 	if not _require(world.get("entrances").size()==int(counts["rooms"]) and world.get("curiosities").size()==int(counts["placedCuriosities"]),"Native world omitted browser rooms or placed curiosities"): return

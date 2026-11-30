@@ -74,14 +74,17 @@ func _template(key: String) -> Array:
 		var mat:=ShaderMaterial.new()
 		mat.shader=preload("res://source_nature.gdshader")
 		var c: Array=d["color"]
-		mat.set_shader_parameter("tint",Color(c[0],c[1],c[2]))
+		# Original Three.js material colours are already linear.
+		mat.set_shader_parameter("tint",Vector4(c[0],c[1],c[2],1.0))
 		var texture: String=str(d.get("texture",""))
 		if not texture.is_empty():
 			var image:=Image.load_from_file(ROOT+texture)
 			if image!=null and not image.is_empty():
+				image.generate_mipmaps()
 				mat.set_shader_parameter("tex",ImageTexture.create_from_image(image))
 				mat.set_shader_parameter("textured",true)
 		mat.set_shader_parameter("alpha_cut",float(d.get("alpha",0)))
+		mat.set_shader_parameter("foliage",float(d.get("alpha",0))>0.0 or key.begins_with("grass") or key.begins_with("fern") or key.begins_with("flowers"))
 		mat.set_shader_parameter("wind",0.30 if key.begins_with("grass") or key.begins_with("fern") or key.begins_with("reed") or key.begins_with("flowers") else 0.006 if float(d.get("alpha",0))>0 else 0.0)
 		mesh.surface_set_material(0,mat)
 		result.append(mesh)
@@ -120,15 +123,24 @@ func _load_cell(cell: Vector2i) -> void:
 				mm.set_instance_color(i,Color(c[0],c[1],c[2]))
 			var node:=MultiMeshInstance3D.new()
 			node.multimesh=mm
-			if not (key.begins_with("oak") or key.begins_with("pine") or key.begins_with("rock")): node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			node.set_meta("canopy",key.begins_with("oak") or key.begins_with("pine") or key.begins_with("rock"))
+			node.set_meta("near_shadow",key.begins_with("bush") or key.begins_with("fern") or key.begins_with("grass"))
+			node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON if bool(node.get_meta("canopy")) else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			holder.add_child(node)
 
-func presentation(p: Vector3,reduce: bool,quality: String) -> void:
+func presentation(p: Vector3,reduce: bool,quality: String,wind: Vector2=Vector2(0.35,0.12),wet: float=0.0) -> void:
 	for key in meshes:
 		for mesh in meshes[key]:
 			var mat: ShaderMaterial=mesh.surface_get_material(0)
 			mat.set_shader_parameter("player_position",p)
 			mat.set_shader_parameter("motion_scale",0.0 if reduce else 1.0)
+			mat.set_shader_parameter("wind_vector",wind)
+			mat.set_shader_parameter("wetness",wet)
 	var radius: int=1 if quality=="classic" else 2
 	for cell in live:
-		live[cell].visible=maxi(absi(cell.x-focus.x),absi(cell.y-focus.y))<=radius
+		var distance: int=maxi(absi(cell.x-focus.x),absi(cell.y-focus.y))
+		live[cell].visible=distance<=radius
+		for node in live[cell].get_children():
+			var casts: bool=bool(node.get_meta("canopy",false)) or (distance==0 and quality in ["ultra","cinematic"] and bool(node.get_meta("near_shadow",false)))
+			var setting: int=GeometryInstance3D.SHADOW_CASTING_SETTING_ON if casts else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			if node.cast_shadow!=setting: node.cast_shadow=setting
