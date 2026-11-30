@@ -220,3 +220,24 @@ static func observe(c: Dictionary,s: Dictionary,id: String,stage: int) -> Dictio
 	x["legends"][id]={"stage":stage+1,"resolved":stage==2}
 	if stage==2: _give(s,l["reward"],1)
 	return {"resolved":stage==2,"body":l["stages"][stage],"reward":l["reward"] if stage==2 else null}
+
+static func sites(c: Dictionary) -> Array:
+	return c.get("combat",{}).get("sites",[])+c.get("combat",{}).get("legendSites",[])
+
+static func site_visible(c: Dictionary,s: Dictionary,site: Dictionary,now: int) -> bool:
+	if not RULES.region(c,s,site["gate"]): return false
+	if site.has("legend"):
+		if legend_status(c,s,site["legend"])!="active": return false
+		return not site.get("observe",false) or int(site.get("stage",0))==clampi(REWARD.num(s.get("combatV56",{}).get("legends",{}).get(site["legend"],{}).get("stage",0)),0,2)
+	return status(c,s,site["id"],now)!="hidden"
+
+static func record_observation(c: Dictionary,s: Dictionary,id: String,stage: int,stamp: String) -> Dictionary:
+	var l: Dictionary=legend(c,id)
+	if l.is_empty() or not RULES.region(c,s,l["gate"]): return {}
+	var r: Dictionary=observe(c,s,id,stage)
+	if r.is_empty(): return {}
+	if r["resolved"]:
+		REWARD.milestone(c,s,"legend:"+id,"discovery",l["name"],str(r["reward"])+" · Peaceful observation complete",stamp)
+	else:
+		REWARD.milestone(c,s,"legend:"+id+":"+str(stage),"discovery",l["name"],r["body"],stamp)
+	return r

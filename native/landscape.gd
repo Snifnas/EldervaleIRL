@@ -1010,7 +1010,7 @@ func _process(delta: float) -> void:
 
 func _build_encounter_markers() -> void:
 	if not is_instance_valid(source_map): return
-	for site in catalog.get("combat",{}).get("sites",[]):
+	for site in COMBAT_LEDGER.sites(catalog):
 		var tag:=Label3D.new()
 		tag.text=str(site["name"])
 		tag.billboard=BaseMaterial3D.BILLBOARD_ENABLED
@@ -1025,7 +1025,7 @@ func _build_encounter_markers() -> void:
 
 func _encounter_visible(site: Dictionary) -> bool:
 	if not is_instance_valid(source_map) or not source_map.call("unlocked",site["gate"]): return false
-	return COMBAT_LEDGER.status(catalog,character_snapshot.get("state",{}),site["id"],int(Time.get_unix_time_from_system()*1000))!="hidden"
+	return COMBAT_LEDGER.site_visible(catalog,character_snapshot.get("state",{}),site,int(Time.get_unix_time_from_system()*1000))
 
 func _nearest_encounter() -> Dictionary:
 	if is_instance_valid(room) or not is_instance_valid(player): return {}
@@ -1049,7 +1049,7 @@ func _update_encounter_markers(p: Vector2,delta: float=0.0) -> void:
 		var available: bool=_encounter_visible(site)
 		entry["node"].visible=available and distance<14
 		var status: String=COMBAT_LEDGER.status(catalog,character_snapshot.get("state",{}),site["id"],int(Time.get_unix_time_from_system()*1000))
-		var d: Dictionary=COMBAT_RULES.definition(catalog,site["def"])
+		var d: Dictionary=site.get("variant",COMBAT_RULES.definition(catalog,site["def"]))
 		var engaged: bool=battle_live and battle!=null and battle.get("e").get("site",{}).get("id")==site["id"]
 		var show_creature: bool=available and not engaged and not d.get("boss",false) and status=="active" and distance<20
 		if show_creature and not is_instance_valid(entry["creature"]) and not entry["failed"]:
@@ -1108,6 +1108,50 @@ func _open_encounter() -> void:
 	modal.connect("start_requested",func(id: String,mode: String,live: bool): _start_battle(id,mode,live))
 	modal.connect("action_requested",func(action: String): _battle_turn(action))
 	modal.connect("retreat_requested",func(): _close_modal())
+	modal.connect("observe_requested",func(id: String,stage: int): _observe_legend(id,stage))
+
+func _observe_legend(id: String,stage: int) -> void:
+	if not practice_mode or battle!=null or not is_instance_valid(modal): return
+	var site: Dictionary=_nearest_encounter()
+	if site.get("id")!=id or not site.get("observe",false) or int(site.get("stage",-1))!=stage: return
+	var before: Dictionary=character_snapshot["state"]
+	var next_state: Dictionary=before.duplicate(true)
+	var stamp: String=Time.get_datetime_string_from_unix_time(int(Time.get_unix_time_from_system()))+".000Z"
+	var result: Dictionary=COMBAT_LEDGER.record_observation(catalog,next_state,site["legend"],stage,stamp)
+	if result.is_empty() or not SAVE_CONTRACT.same_json(before["xp"],next_state["xp"]) or SAVE_CONTRACT.prepare("practice-owner","practice-revision",before,next_state,catalog["skills"]).is_empty(): return
+	practice_serial+=1
+	var next: Dictionary=character_snapshot.duplicate(true)
+	next["state"]=next_state
+	next["revision"]="practice:"+str(practice_serial)
+	_close_modal()
+	apply_snapshot(next)
+	if is_instance_valid(soundscape): soundscape.call("play_reward","legend" if result["resolved"] else "action")
+	var dialog:=PanelContainer.new()
+	dialog.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	dialog.custom_minimum_size=Vector2(420,180)
+	overlay.add_child(dialog)
+	modal=dialog
+	var stack:=VBoxContainer.new()
+	dialog.add_child(stack)
+	var label:=Label.new()
+	label.text=str(site["name"])+"\n"+str(result["body"])+("\nRecovered "+str(result["reward"]) if result["resolved"] else "")
+	label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	label.custom_minimum_size.x=420
+	stack.add_child(label)
+	if not result["resolved"]:
+		var find_next:=Button.new()
+		find_next.text="Find next sighting"
+		stack.add_child(find_next)
+		find_next.pressed.connect(func():
+			for entry in COMBAT_LEDGER.sites(catalog):
+				if entry.get("legend")==site["legend"] and _encounter_visible(entry):
+					_set_waypoint(Vector2(entry["x"],entry["z"]))
+					break
+			_close_modal())
+	var done:=Button.new()
+	done.text="Continue"
+	stack.add_child(done)
+	done.pressed.connect(_close_modal)
 
 func _start_battle(id: String,mode: String,live: bool=false) -> void:
 	if not practice_mode or battle!=null or not is_instance_valid(modal): return

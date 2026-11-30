@@ -168,8 +168,8 @@ func _draw_map() -> void:
 	if category=="Encounters" or category=="All markers":
 		if is_instance_valid(world):
 			var c: Dictionary=world.get("gameplay_catalog")
-			for site in c.get("combat",{}).get("sites",[]):
-				if not world.call("unlocked",site["gate"]) or preload("res://combat_progress.gd").status(c,snapshot.get("state",{}),site["id"],int(Time.get_unix_time_from_system()*1000))=="hidden": continue
+			for site in preload("res://combat_progress.gd").sites(c):
+				if not preload("res://combat_progress.gd").site_visible(c,snapshot.get("state",{}),site,int(Time.get_unix_time_from_system()*1000)): continue
 				_marker(Vector2(site["x"],site["z"]),site["name"],Color("#d18e73"),zoom>2.0)
 	if category=="Regional gates" or category=="All markers":
 		for g in data.get("accessGates",[]):

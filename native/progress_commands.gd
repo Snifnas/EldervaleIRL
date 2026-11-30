@@ -8,6 +8,8 @@ const SAVE=preload("res://save_contract.gd")
 const ECONOMY=preload("res://economy_commands.gd")
 const HOME=preload("res://home_rules.gd")
 const LORE=preload("res://lore_rules.gd")
+const COMBAT=preload("res://combat_progress.gd")
+const COMBAT_RULES=preload("res://combat_rules.gd")
 
 static func reject(reason: String) -> Dictionary:
 	return {"ok":false,"reason":reason}
@@ -46,6 +48,21 @@ static func apply(c: Dictionary,before: Dictionary,command: Dictionary,stamp: St
 	var kind: String=str(command.get("kind",""))
 	var s: Dictionary=before.duplicate(true)
 	var day: String=RULES.lisbon_day(unix)
+	if kind in ["bounty_accept","bounty_claim","security_claim"]:
+		var id: String=str(command.get("id",""))
+		if kind=="security_claim":
+			if not RULES.region(c,s,id) or COMBAT.claim_region(c,s,id).is_empty(): return reject("security_unavailable")
+		else:
+			var d: Dictionary=COMBAT_RULES.definition(c,id)
+			if d.is_empty() or d["boss"] or not RULES.region(c,s,d["gate"]): return reject("bounty_unavailable")
+			var result: Dictionary=COMBAT.bounty(c,s,id,"accept" if kind=="bounty_accept" else "claim")
+			if result.is_empty(): return reject("bounty_unavailable")
+			if kind=="bounty_claim":
+				REWARD.milestone(c,s,"bounty:"+id,"discovery",result["title"],"Contract turned in · "+str(result["gp"])+" gp",stamp)
+				if id=="market-2":
+					REWARD.milestone(c,s,"town:merchant-restored","discovery","The Merchant's Restored Name","The recovered ledger restores the trader’s name.",stamp)
+		REWARD.diaries(c,s,stamp)
+		return _result(c,before,s)
 	if kind in HOME.KINDS or kind in LORE.KINDS:
 		var reason: String=HOME.mutate(c,s,command,stamp) if kind in HOME.KINDS else LORE.mutate(c,s,command,stamp)
 		if not reason.is_empty(): return reject(reason)

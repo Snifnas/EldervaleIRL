@@ -144,5 +144,10 @@ func _test() -> void:
 		_fail("P5 live timing: "+timing_failure)
 		return
 	print("P5 fixed-step live timing, cancellation and single victory passed")
+	var legendary_failure: String=preload("res://tests/combat_legend_cases.gd").run(c)
+	if not legendary_failure.is_empty():
+		_fail("P5 legendary encounters: "+legendary_failure)
+		return
+	print("P5 five original legend sites, sequential observations and one-time bounties passed")
 	print("Browser oracle parity: ",count," checks, ",c["quests"].size()," quests, ",c["items"].size()," items, 720 daily commissions")
 	quit(0)

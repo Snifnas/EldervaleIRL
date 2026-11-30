@@ -3,6 +3,7 @@ signal closed
 signal start_requested(site: String,mode: String,live: bool)
 signal action_requested(action: String)
 signal retreat_requested
+signal observe_requested(site: String,stage: int)
 const RULES=preload("res://combat_rules.gd")
 const LEDGER=preload("res://combat_progress.gd")
 const LORE=preload("res://lore_rules.gd")
@@ -57,13 +58,23 @@ func _button(t: String,callback: Callable,active: bool=true) -> void:
 func offer(catalog: Dictionary,state: Dictionary,entry: Dictionary,practice: bool) -> void:
 	c=catalog;s=state;site=entry;enabled=practice
 	_clear()
-	var d: Dictionary=RULES.definition(c,site["def"])
+	var d: Dictionary=site.get("variant",RULES.definition(c,site["def"]))
 	_label("ENCOUNTER  /  "+str(site["name"]),true)
 	_label("Practice only · no cloud writes" if enabled else "Read-only cloud character · combat disabled")
 	_label(str(d["name"])+" · level "+str(int(d["lv"]))+" · weak to "+str(d["weak"]))
 	_label(str(d["desc"]))
 	var status: String=LEDGER.status(c,s,site["id"],int(Time.get_unix_time_from_system()*1000))
 	_label("Habitat: "+status.capitalize())
+	if site.has("legend"):
+		var l: Dictionary=LEDGER.legend(c,site["legend"])
+		_label(str(l["clue"]))
+		_label("One-time reward: "+str(l["reward"])+" · No skill XP.")
+		if site.get("observe",false):
+			_button("Observe peacefully",func(): observe_requested.emit(site["id"],int(site["stage"])),enabled and status=="active")
+		else:
+			_button("Begin legendary challenge",func(): start_requested.emit(site["id"],RULES.catalog(c)["modes"][2]["id"],false),enabled and status=="active")
+		_button("Leave",func(): closed.emit())
+		return
 	var eligible: bool=status in ["active","memory","recovering","cleared"]
 	if d["boss"]:
 		var gate: Dictionary=LORE.investigation(c,s,d["gate"])

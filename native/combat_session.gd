@@ -39,17 +39,18 @@ var original_xp: Dictionary={}
 func start(catalog: Dictionary,previous: Dictionary,site_id: String,mode_id: String,now: int,revision: String,seed_value: int) -> bool:
 	if not e.is_empty() or not SAVE.valid_state(previous,catalog.get("skills",[])): return false
 	var site: Dictionary={}
-	for row in catalog.get("combat",{}).get("sites",[]):
-		if row["id"]==site_id:
+	for row in LEDGER.sites(catalog):
+		if row["id"]==site_id and not row.get("observe",false):
 			site=row.duplicate(true)
 			break
 	if site.is_empty(): return false
 	c=catalog
 	s=previous.duplicate(true)
 	original_xp=s["xp"].duplicate(true)
-	var d: Dictionary=RULES.definition(c,site["def"])
+	var d: Dictionary=site.get("variant",RULES.definition(c,site["def"]))
 	var m: Dictionary=RULES.mode(c,mode_id)
-	if d.is_empty() or m.is_empty(): return false
+	if d.is_empty() or m.is_empty() or not LEDGER.site_visible(c,s,site,now): return false
+	if site.has("legend") and m["id"]!=RULES.catalog(c)["modes"][2]["id"]: return false
 	var status: String=LEDGER.status(c,s,site_id,now)
 	if status=="cleared" or status=="recovering":
 		if int(s.get("combatV56",{}).get("kills",{}).get(d["id"],0))<1: return false
@@ -115,6 +116,9 @@ func _award(now: int) -> bool:
 	var d: Dictionary=e["def"]
 	if r["first"]: REWARD.milestone(c,s,"combat:"+str(d["id"])+(":rare" if e["rare"] else ""),"boss" if d["boss"] else "combat",d["name"]," · ".join(names)+" · "+str(r["coins"])+" gp",stamp)
 	if r["challenge"]!=null: REWARD.milestone(c,s,"challenge:"+str(d["id"])+":"+str(e["mode"]["id"]),"boss",str(d["name"])+" · "+str(e["mode"]["name"]),r["challenge"],stamp)
+	if run.get("legend")!=null:
+		var legend: Dictionary=LEDGER.legend(c,run["legend"])
+		REWARD.milestone(c,s,"legend:"+str(run["legend"]),"discovery",legend["name"],legend["reward"]+" · Legendary encounter complete",stamp)
 	if d["boss"] and run["food"]==0: s["combatV56"]["challenges"][d["id"]]["noFood"]=true
 	if r["secured"]:
 		var title: String=d["gate"]

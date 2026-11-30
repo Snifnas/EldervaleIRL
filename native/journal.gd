@@ -552,12 +552,27 @@ func _bestiary() -> void:
 		if not RULES.region(catalog,state,r["gate"]): continue
 		var clearance: Dictionary=preload("res://combat_progress.gd").secure(catalog,state,r["gate"])
 		_heading(body,str(r["lair"])+" · "+str(clearance["done"])+"/4")
+		if clearance["secured"] and not combat.get("bounties",{}).get("region:"+str(r["gate"]),{}).get("claimed",false):
+			_command_button(body,"Claim Warden seal",{"kind":"security_claim","id":r["gate"]},"Bestiary")
 		for d in r["enemies"]+[r["boss"]]:
 			var kills: int=int(combat.get("kills",{}).get(d["id"],0))
 			_label(body,str(d["name"])+" · level "+str(int(d["lv"]))+" · "+str(kills)+" victories"+(" · Mastered" if combat.get("mastery",{}).get(d["id"],false) else ""))
 			if kills>0:
 				var desc: Dictionary=catalog["combat"]["progression"].get(d["id"],{})
 				_label(body,str(desc.get("lore","")),true)
+			if not d["boss"]:
+				var b: Dictionary=combat.get("bounties",{}).get(d["id"],{})
+				if not b.get("accepted",false): _command_button(body,"Accept one-time bounty",{"kind":"bounty_accept","id":d["id"]},"Bestiary")
+				elif not b.get("claimed",false): _command_button(body,"Turn in bounty · "+str(12+int(d["lv"]))+" gp",{"kind":"bounty_claim","id":d["id"]},"Bestiary",kills>0)
+	_heading(body,"Legends")
+	for l in catalog.get("combat",{}).get("legends",[]):
+		var status: String=preload("res://combat_progress.gd").legend_status(catalog,state,l["id"])
+		if status=="locked":
+			_label(body,"Undiscovered legend · Requires "+str(l["require"]),true)
+			continue
+		_heading(body,str(l["name"])+" · "+status.capitalize())
+		_label(body,str(l["clue"]))
+		if status=="active": _label(body,"Find the current encounter on the atlas (Encounters filter).",true)
 	_heading(body,"Recent encounters")
 	for entry in combat.get("ledger",[]).slice(0,50):
 		_label(body,str(entry["name"])+" · "+str(entry["mode"])+" · "+str(int(entry["coins"]))+" gp · "+str(entry["t"]),true)
