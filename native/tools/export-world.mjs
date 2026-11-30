@@ -1,0 +1,108 @@
+// Reuse the production browser's own deterministic world builder, with no live account.
+// Capture final geometry after all town placements, curiosities and roads are resolved.
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import http from 'node:http';
+import {gzipSync} from 'node:zlib';
+import {execFileSync} from 'node:child_process';
+import {chromium} from 'playwright';
+const source=path.resolve(process.argv[2]||'.');
+const output=path.resolve('native/assets/world');
+await fs.mkdir(output,{recursive:true});
+for(const f of await fs.readdir(output))if(/^(chunk_|atlas\.|world\.)/.test(f))await fs.unlink(path.join(output,f));
+const revision=execFileSync('git',['-C',source,'rev-parse','HEAD'],{encoding:'utf8'}).trim();
+const original=await fs.readFile(path.join(source,'world-v8.js'),'utf8');
+const anchor='\nconnectGroundLinks();';
+if(original.split(anchor).length!==2)throw Error('World export anchor changed');
+const capture=String.raw`
+(async()=>{
+ try{
+  const chunkSize=16, map=new Map(), skip=shadowMeshes.slice().sort((a,b)=>a.start-b.start);
+  let si=0, triangles=0;
+  // Preserve all source triangles, except the browser's fake shadow overlays:
+  // Godot supplies actual lighting and shadows.
+  for(let i=0;i<verts.length;i+=18){
+   while(si<skip.length&&skip[si].end<=i)si++;
+   if(si<skip.length&&i>=skip[si].start&&i<skip[si].end)continue;
+   const x=(verts[i]+verts[i+6]+verts[i+12])/3,z=(verts[i+2]+verts[i+8]+verts[i+14])/3;
+   const cx=Math.floor(x/chunkSize),cz=Math.floor(z/chunkSize),ground=i<groundVertexEnd;
+   const wet=ground&&Math.abs(x-riverCenter(z))<riverWidth-.015&&Math.abs(verts[i+1]+.16)<.001&&Math.abs(verts[i+7]+.16)<.001&&Math.abs(verts[i+13]+.16)<.001;
+   const key=cx+'_'+cz+'_'+(wet?'water':ground?'ground':'objects');
+   if(!map.has(key))map.set(key,[]);
+   map.get(key).push(i);triangles++;
+  }
+  const chunks=[];
+  for(const [key,indices] of map){
+   const buffer=new Uint8Array(indices.length*30),view=new DataView(buffer.buffer);let off=0;
+   for(const i of indices)for(let k=0;k<3;k++){
+    const j=i+k*6;
+    for(let n=0;n<3;n++){
+     const v=Math.round(verts[j+n]*256);if(v<-32768||v>32767||!Number.isFinite(v))throw Error('Vertex out of bounds');
+     view.setInt16(off+n*2,v,true);
+    }
+    for(let n=0;n<3;n++)buffer[off+6+n]=Math.round(Math.max(0,Math.min(1,verts[j+3+n]))*255);
+    buffer[off+9]=verts.architecture?.get(i)||0;off+=10;
+   }
+   let raw='';for(let p=0;p<buffer.length;p+=16384)raw+=String.fromCharCode(...buffer.subarray(p,p+16384));
+   await window.__nativeChunk(key,btoa(raw));
+   const [cx,cz,kind]=key.split('_');chunks.push({key,x:Number(cx),z:Number(cz),kind,triangles:indices.length});
+  }
+  const gridStep=.5, gridSize=Math.round(WORLD_EDGE*2/gridStep)+1, height=new Float32Array(gridSize*gridSize);
+  for(let z=0;z<gridSize;z++)for(let x=0;x<gridSize;x++)height[z*gridSize+x]=terrain(x*gridStep-WORLD_EDGE,z*gridStep-WORLD_EDGE);
+  const bytes=new Uint8Array(height.buffer);let heightRaw='';for(let p=0;p<bytes.length;p+=16384)heightRaw+=String.fromCharCode(...bytes.subarray(p,p+16384));
+  await window.__nativeHeight(btoa(heightRaw));
+  const names=[...ALDERWICK_DISCOVERIES.filter(a=>a.placed&&a.kind==='fountain').map(a=>[a.name,a.x,a.z]),...frontierLandmarks.map(a=>[a.name,a.x,a.z]),...FRONTIER.map(a=>[a.name,a.x,a.z]),...[
+  ['Brickwright Workshop',-11.5,10.5],['Greywatch Keep',-11,-27],['Copperleaf Market',0,-13],['Alderwick',0,-2],['Barleyfield',7,8],['Silverbrook Crossing',15,-1.5],['Eastmere',26,5],['Briarwood',-25,12],['Frostpine Reach',0,-29],['Mossfen',0,25],['Rookgate',-22,10],['Windwhistle Fields',-15,21],['Starfall Rise',7,-22]].map(([n,x,z])=>[n,x*worldScale,z*worldScale])];
+  const people=themedHubs.filter(s=>!s.townNew||s.townPlaced).map(s=>{const [name,role,intro,color,head,body]=questKeeper(s);return {id:s.hub,name,role,intro,color,head,body,x:s.x,z:s.z,gate:s.gate,quest:s.q,quests:(HUB_GROUPS.get(s.hub)||[s]).map(q=>q.q),personal:!!s.personal}});
+  for(const m of MERCHANTS){const [name,role]=merchantKeeper(m);people.push({id:'merchant-'+m.id,name,role,intro:m.desc,color:m.c,body:'Canvas work vest',x:m.x,z:m.z,gate:m.id,quest:'',merchant:m.name})}
+  people.push({id:'steward',name:'Alden',role:'Village steward',intro:'Welcome to Alderwick.',color:'#8b7954',head:"Wayfarer's hood",body:'Canvas work vest',x:-1.6*worldScale,z:2.1*worldScale,gate:'alderwick',quest:''});
+  if(window.irlLoreEngine){for(const [i,t] of window.irlLoreEngine.C.travellers.entries()){let anchor=QUEST_SITES.find(s=>s.storyGate===t[0]);if(!anchor)continue;let p=null;for(let rad of [2.4,3.2,4.4,5.6]){for(let j=0;j<16;j++){let a=j*Math.PI/8,x=anchor.x+Math.cos(a)*rad,z=anchor.z+Math.sin(a)*rad;if(gateFor(x,z)===anchor.gate&&!overlaps(x,z,.55)&&Math.abs(x-riverCenter(z))>riverWidth+.6&&!themedHubs.some(h=>Math.hypot(x-h.x,z-h.z)<1.6)){p={x,z};break}}if(p)break}if(p)people.push({id:'lore-traveller-'+i,name:t[1],role:'Mysterious traveller',intro:t[3],color:'#b49361',head:"Wayfarer's hood",body:"Harbour master's coat",...p,gate:anchor.gate,quest:'',loreAct:i})}}
+  const curiosities=ALDERWICK_DISCOVERIES.map(a=>({...a,placed:!!a.placed}));
+  const missing=curiosities.filter(a=>!a.placed);
+  const roomData=rooms.map(r=>({id:r.id,name:r.name,type:r.type,x:r.x,z:r.z,w:r.w,d:r.d,door:r.door,gate:r.gate}));
+  const atlas=document.createElement('canvas');atlas.width=atlas.height=1536;const ctx=atlas.getContext('2d'),img=ctx.createImageData(1536,1536);
+  for(let z=0;z<1536;z++)for(let x=0;x<1536;x++){
+   const u=(x+.5)/1536*WORLD_EDGE*2-WORLD_EDGE,v=(z+.5)/1536*WORLD_EDGE*2-WORLD_EDGE;
+   const wet=Math.abs(u-riverCenter(v))<riverWidth,road=roadInfo(u,v).distance<0,g=gateFor(u,v),pal=biomeGround[g]||grasses;
+   let c=hex(wet?'#56848e':road?'#b8a17c':pal[0]);const sh=.93+.08*Math.sin(u*.32+v*.19)+.05*terrain(u,v);
+   const i=(z*1536+x)*4;for(let k=0;k<3;k++)img.data[i+k]=Math.round(Math.min(1,c[k]*sh)*255);img.data[i+3]=255;
+  }
+  ctx.putImageData(img,0,0);const scale=1536/(WORLD_EDGE*2),pix=n=>(n+WORLD_EDGE)*scale;
+  for(const o of mapObjects){ctx.fillStyle=o.c||'#a7a78a';if(o.r!==undefined){ctx.beginPath();ctx.arc(pix(o.x),pix(o.z),Math.max(1,o.r*scale),0,Math.PI*2);ctx.fill()}else{ctx.fillRect(pix(o.x-o.w/2),pix(o.z-o.d/2),o.w*scale,o.d*scale)}}
+  // Region outlines are generated from the exact gate function.
+  ctx.strokeStyle='#d5c59a';ctx.globalAlpha=.6;ctx.lineWidth=1.5;ctx.beginPath();
+  for(let z=-WORLD_EDGE;z<WORLD_EDGE;z+=.5)for(let x=-WORLD_EDGE;x<WORLD_EDGE;x+=.5){
+   const g=gateFor(x,z);if(g!==gateFor(x+.5,z)){ctx.moveTo(pix(x+.25),pix(z-.25));ctx.lineTo(pix(x+.25),pix(z+.25))}
+   if(g!==gateFor(x,z+.5)){ctx.moveTo(pix(x-.25),pix(z+.25));ctx.lineTo(pix(x+.25),pix(z+.25))}
+  }ctx.stroke();ctx.globalAlpha=1;
+  await window.__nativeAtlas(atlas.toDataURL('image/png').split(',')[1]);
+  await window.__nativeMeta({edge:WORLD_EDGE,playEdge:WORLD_PLAY_EDGE,scale:worldScale,riverWidth,bridgeZ,gridStep,gridSize,chunkSize,chunks,triangles,regions:REGION_DATA,landmarks:names,curiosities,rooms:roomData,people,questSites:QUEST_SITES.map(s=>({q:s.q,hub:s.hub,x:s.x,z:s.z,gate:s.gate,placed:!s.townNew||!!s.townPlaced})),colliders:solid,mapObjects,districts,publicGreens,frontierLandmarks,frontier:FRONTIER,hubStructures,groundLinks,accessGates,lanterns,chimneys,boss:BOSS_SITE,counts:{rooms:roomData.length,people:people.length,curiosities:curiosities.length,placedCuriosities:curiosities.length-missing.length,regions:REGION_DATA.length,questSites:QUEST_SITES.length,props:mapObjects.length,triangles}});
+  window.__nativeDone=true;
+ }catch(e){window.__nativeError=String(e.stack||e);console.error(e)}
+})();
+return;
+`;
+const server=http.createServer(async(req,res)=>{try{
+ const u=new URL(req.url,'http://localhost');const file=path.resolve(source,'.'+(u.pathname==='/'?'/index.html':decodeURIComponent(u.pathname)));
+ if(!file.startsWith(source+path.sep)){res.writeHead(403);res.end();return}
+ let bytes=await fs.readFile(file);if(u.pathname==='/world-start.js')bytes=Buffer.from("let s=document.createElement('script');s.src='./world-v8.js';document.body.append(s);");
+ if(u.pathname==='/world-v8.js')bytes=Buffer.from(original.replace(anchor,anchor+'\n'+capture));
+ const mime=file.endsWith('.html')?'text/html; charset=utf-8':file.endsWith('.js')?'application/javascript':file.endsWith('.json')?'application/json':'application/octet-stream';
+ res.writeHead(200,{'Content-Type':mime,'Cache-Control':'no-store'});res.end(bytes)
+ }catch(e){res.writeHead(404);res.end()}});
+await new Promise(r=>server.listen(0,'127.0.0.1',r));
+const origin='http://127.0.0.1:'+server.address().port;
+const browser=await chromium.launch({headless:true,args:['--enable-webgl','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage']});
+try{
+ const page=await browser.newPage({viewport:{width:1440,height:900},serviceWorkers:'block'});
+ await page.route('**/*',r=>r.request().url().startsWith(origin)?r.continue():r.abort());
+ page.on('pageerror',e=>console.error('Browser error:',e.message));
+ page.on('console',m=>{if(m.type()==='error')console.error(m.text())});
+ await page.exposeFunction('__nativeChunk',async(key,b64)=>{if(!/^-?\d+_-?\d+_(ground|objects|water)$/.test(key))throw Error(key);await fs.writeFile(path.join(output,'chunk_'+key+'.bin.gz'),gzipSync(Buffer.from(b64,'base64'),{level:6}))});
+ await page.exposeFunction('__nativeHeight',async b64=>fs.writeFile(path.join(output,'world.heights.gz'),gzipSync(Buffer.from(b64,'base64'))));
+ await page.exposeFunction('__nativeAtlas',async b64=>fs.writeFile(path.join(output,'atlas.png'),Buffer.from(b64,'base64')));
+ await page.exposeFunction('__nativeMeta',async meta=>{meta.sourceRevision=revision;await fs.writeFile(path.join(output,'world.json'),JSON.stringify(meta));console.log('WORLD COVERAGE',JSON.stringify(meta.counts));if(meta.counts.placedCuriosities!==meta.counts.curiosities)console.warn('Unplaced source curiosities:',meta.curiosities.filter(x=>!x.placed).map(x=>x.id));if(meta.counts.regions<13||meta.counts.rooms<20||meta.counts.curiosities<20||meta.triangles<100000)throw Error('Incomplete source export')});
+ await page.goto(origin,{waitUntil:'domcontentloaded',timeout:120000});
+ await page.waitForFunction(()=>window.__nativeDone||window.__nativeError,{},{timeout:420000});
+ const err=await page.evaluate(()=>window.__nativeError);if(err)throw Error(err);
+}finally{await browser.close();server.close()}

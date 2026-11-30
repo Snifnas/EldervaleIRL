@@ -1,0 +1,214 @@
+extends Node3D
+# The browser's generated terrain and scenery, compiled into spatial chunks.
+const ROOT="res://assets/world/"
+const DATA=ROOT+"world.json"
+var data: Dictionary={}
+var heights: PackedFloat32Array
+var collision_grid: Dictionary={}
+var loaded: Dictionary={}
+var queue: Array[Dictionary]=[]
+var chunks_by_cell: Dictionary={}
+var material: ShaderMaterial
+var water: ShaderMaterial
+var valid: bool=false
+var last_cell:=Vector2i(999,999)
+var edge: float=98.0
+var play_edge: float=93.1
+var scale_factor: float=1.75
+var river_width: float=5.25
+var bridge_z: float=-2.625
+var grid_size: int=393
+var grid_step: float=0.5
+var chunk_size: float=16.0
+var state: Dictionary={}
+var username: String=""
+
+func open(snapshot: Dictionary) -> bool:
+	var parsed: Variant=JSON.parse_string(FileAccess.get_file_as_string(DATA))
+	if not parsed is Dictionary: return false
+	data=parsed
+	edge=float(data["edge"])
+	play_edge=float(data["playEdge"])
+	scale_factor=float(data["scale"])
+	river_width=float(data["riverWidth"])
+	bridge_z=float(data["bridgeZ"])
+	grid_size=int(data["gridSize"])
+	grid_step=float(data["gridStep"])
+	chunk_size=float(data["chunkSize"])
+	var raw:=FileAccess.get_file_as_bytes(ROOT+"world.heights.gz").decompress_dynamic(8*1024*1024,FileAccess.COMPRESSION_GZIP)
+	heights=raw.to_float32_array()
+	if heights.size()!=grid_size*grid_size: return false
+	for o in data["colliders"]:
+		var x: float=float(o["x"])
+		var z: float=float(o["z"])
+		var rx: float=float(o.get("r",o.get("w",0)))
+		var rz: float=float(o.get("r",o.get("d",0)))
+		for i in range(floori((x-rx-0.3)/4),floori((x+rx+0.3)/4)+1):
+			for j in range(floori((z-rz-0.3)/4),floori((z+rz+0.3)/4)+1):
+				var key:=Vector2i(i,j)
+				if not collision_grid.has(key): collision_grid[key]=[]
+				collision_grid[key].append(o)
+	for chunk in data["chunks"]:
+		var cell:=Vector2i(int(chunk["x"]),int(chunk["z"]))
+		if not chunks_by_cell.has(cell): chunks_by_cell[cell]=[]
+		chunks_by_cell[cell].append(chunk)
+	material=ShaderMaterial.new()
+	material.shader=preload("res://source_world.gdshader")
+	water=ShaderMaterial.new()
+	water.shader=preload("res://water.gdshader")
+	update_state(snapshot)
+	valid=true
+	return true
+
+func update_state(snapshot: Dictionary) -> void:
+	state=snapshot.get("state",{})
+	username=str(snapshot.get("username",""))
+
+func height(x: float,z: float) -> float:
+	var u: float=clampf((x+edge)/grid_step,0,grid_size-1.001)
+	var v: float=clampf((z+edge)/grid_step,0,grid_size-1.001)
+	var i: int=floori(u)
+	var j: int=floori(v)
+	return lerpf(lerpf(heights[j*grid_size+i],heights[j*grid_size+i+1],u-i),lerpf(heights[(j+1)*grid_size+i],heights[(j+1)*grid_size+i+1],u-i),v-j)
+
+func river_x(z: float) -> float:
+	return scale_factor*(15.0+1.25*sin(z/scale_factor*0.105))
+
+func bridge(p: Vector2) -> bool:
+	return absf(p.y-bridge_z)<1.5*scale_factor and absf(p.x-river_x(bridge_z))<4.2*scale_factor
+
+func gate(p: Vector2) -> String:
+	var x: float=p.x/scale_factor
+	var z: float=p.y/scale_factor
+	if (x>=-25 and x< -19 and ((z>=5.5 and z<=19) or (z>=-17 and z<=-8))) or (z>18 and z<=24 and x>=-19 and x<=-9.5) or (z< -20 and z>=-25 and x>=5 and x<=10): return "alderwick"
+	if maxf(absf(x),absf(z))>=35.2:
+		if absf(x)>absf(z): return "amber" if x<0 else "tide"
+		return "crown" if z<0 else "verdant"
+	if x< -19: return "briarwood"
+	if x> -19 and x< -4 and z< -20: return "greywatch"
+	if x>15+1.25*sin(z*0.105)-3.4: return "eastmere"
+	if z< -20: return "frostpine"
+	if z>18: return "mossfen"
+	if x>2.7 and x<11.5 and z>4 and z<12: return "barleyfield"
+	if z< -10 and z> -15.8 and x> -6.7 and x<6.7: return "market"
+	if x> -13.5 and x< -9.4 and z>8.3 and z<12.5: return "brickwright"
+	return "alderwick"
+
+func unlocked(id: String) -> bool:
+	if id=="alderwick": return true
+	if bool(state.get("worldUnlocks",{}).get(id,false)): return true
+	for r in data["regions"]:
+		if r["id"]!=id: continue
+		if id=="brickwright" and username.to_lower()=="nuninhooo":
+			return float(state.get("quests",{}).get("The Brickwright's Legacy",0))>=3
+		var parent_id: String=str(r.get("parent",""))
+		if not parent_id.is_empty() and not unlocked(parent_id): return false
+		if float(state.get("qp",0))<float(r.get("qp",0)): return false
+		for skill in r.get("levels",{}):
+			var n: float=float(r["levels"][skill])-1.0
+			var threshold: int=roundi(100*n+7*n*n+0.025*n*n*n)
+			if float(state.get("xp",{}).get(skill,0))<threshold: return false
+		return true
+	return false
+
+func region_name(id: String) -> String:
+	for r in data["regions"]:
+		if r["id"]==id: return str(r["name"])
+	return id.capitalize()
+
+func blocked(p: Vector2) -> bool:
+	var key:=Vector2i(floori(p.x/4),floori(p.y/4))
+	for o in collision_grid.get(key,[]):
+		var dx: float=absf(p.x-float(o["x"]))
+		var dz: float=absf(p.y-float(o["z"]))
+		if o.has("r"):
+			if Vector2(dx,dz).length()<float(o["r"])+0.19: return true
+		elif dx<float(o["w"])+0.19 and dz<float(o["d"])+0.19: return true
+	return false
+
+func walkable(p: Vector2) -> bool:
+	return maxf(absf(p.x),absf(p.y))<play_edge and unlocked(gate(p)) and (absf(p.x-river_x(p.y))>river_width+0.18 or bridge(p)) and not blocked(p)
+
+func road_distance(x: float,z: float) -> float:
+	var u: float=x/scale_factor
+	var v: float=z/scale_factor
+	var outer: bool=maxf(absf(u),absf(v))>35
+	var d: float=minf(absf(u)-(1.9 if outer else 1.8),absf(v+1.5)-(1.6 if outer else 1.4))
+	if outer: d=minf(d,minf(absf(absf(u)-47)-1.1,absf(absf(v)-47)-1.1))
+	else:
+		for a in [[u,v+9,-15,8,1.15],[v,u+11,-56,-8,1.2],[u,v-12,-13,12,1],[v,u+15.2,-18.7,17.5,0.60],[u,v+16.8,-15.2,10.8,0.65],[u,v-16.5,-15.2,8.5,0.65],[v,u-10.7,-16.8,3,0.52],[v,u+20.1,5.5,19,0.55],[u,v-9.2,-24.5,-15.2,0.55],[u,v+12.6,-24.5,-15.2,0.55],[v,u+16.9,16.5,23.7,0.55],[u,v-22.9,-17,-9.7,0.55],[v,u-5.8,-24.6,-16.8,0.55]]:
+			d=minf(d,maxf(absf(float(a[1]))-float(a[4]),maxf(float(a[2])-float(a[0]),float(a[0])-float(a[3]))))
+	d*=scale_factor
+	var p:=Vector2(x,z)
+	for link in data.get("groundLinks",[]):
+		if x<float(link["minX"]) or x>float(link["maxX"]) or z<float(link["minZ"]) or z>float(link["maxZ"]): continue
+		d=minf(d,p.distance_to(Geometry2D.get_closest_point_to_segment(p,Vector2(link["ax"],link["az"]),Vector2(link["bx"],link["bz"])))-float(link["width"]))
+	return d
+
+func stream_at(p: Vector2,immediate: bool=false) -> void:
+	var cell:=Vector2i(floori(p.x/chunk_size),floori(p.y/chunk_size))
+	if cell==last_cell and not immediate: return
+	last_cell=cell
+	queue.clear()
+	for key in loaded.keys():
+		var entry: Dictionary=loaded[key]
+		var at: Vector2i=entry["cell"]
+		if maxi(absi(at.x-cell.x),absi(at.y-cell.y))>3:
+			entry["node"].queue_free()
+			loaded.erase(key)
+	for radius in range(3):
+		for z in range(-radius,radius+1):
+			for x in range(-radius,radius+1):
+				if maxi(absi(x),absi(z))!=radius: continue
+				for chunk in chunks_by_cell.get(cell+Vector2i(x,z),[]):
+					if not loaded.has(chunk["key"]):
+						if immediate and radius<=1: _load_chunk(chunk)
+						else: queue.append(chunk)
+
+func _process(_delta: float) -> void:
+	if not queue.is_empty():
+		var chunk: Dictionary=queue.pop_front()
+		_load_chunk(chunk)
+
+func _load_chunk(chunk: Dictionary) -> void:
+	var key: String=str(chunk["key"])
+	if loaded.has(key): return
+	var bytes:=FileAccess.get_file_as_bytes(ROOT+"chunk_"+key+".bin.gz").decompress_dynamic(64*1024*1024,FileAccess.COMPRESSION_GZIP)
+	var count: int=int(chunk["triangles"])*3
+	if bytes.size()!=count*10:
+		push_error("Missing or corrupt world chunk "+key)
+		return
+	var positions:=PackedVector3Array()
+	var colors:=PackedColorArray()
+	var normals:=PackedVector3Array()
+	var uvs:=PackedVector2Array()
+	positions.resize(count)
+	colors.resize(count)
+	normals.resize(count)
+	uvs.resize(count)
+	for i in range(count):
+		var off: int=i*10
+		var v:=Vector3(bytes.decode_s16(off),bytes.decode_s16(off+2),bytes.decode_s16(off+4))/256.0
+		positions[i]=v
+		colors[i]=Color8(bytes[off+6],bytes[off+7],bytes[off+8])
+		uvs[i]=Vector2((v.x-river_x(v.z))*0.35,v.z*0.35)
+	for i in range(0,count,3):
+		var n: Vector3=(positions[i+1]-positions[i]).cross(positions[i+2]-positions[i]).normalized()
+		if n.length_squared()<0.1: n=Vector3.UP
+		normals[i]=n
+		normals[i+1]=n
+		normals[i+2]=n
+	var arrays: Array=[]
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX]=positions
+	arrays[Mesh.ARRAY_NORMAL]=normals
+	arrays[Mesh.ARRAY_COLOR]=colors
+	arrays[Mesh.ARRAY_TEX_UV]=uvs
+	var mesh:=ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+	var node:=MeshInstance3D.new()
+	node.mesh=mesh
+	node.material_override=water if chunk["kind"]=="water" else material
+	if chunk["kind"]!="objects": node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(node)
+	loaded[key]={"node":node,"cell":Vector2i(int(chunk["x"]),int(chunk["z"]))}

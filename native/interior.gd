@@ -27,7 +27,7 @@ func _box(parent: Node3D,p: Vector3,size: Vector3,mat: Material) -> MeshInstance
 	node.position=p
 	return node
 
-func build(title: String) -> void:
+func build(title: String,source: Dictionary={}) -> void:
 	room_title=title
 	match title:
 		"The Fox & Fig": half=Vector2(6.0,4.7)
@@ -35,6 +35,8 @@ func build(title: String) -> void:
 		"Copperleaf Market": half=Vector2(5.4,4.0)
 		"The cottage": half=Vector2(4.2,3.6)
 		_: half=Vector2(4.8,4.0)
+	if not source.is_empty():
+		half=Vector2(maxf(half.x,float(source.get("w",0))*0.85),maxf(half.y,float(source.get("d",0))*0.85))
 	spawn_point=Vector3(0,0.02,half.y-0.9)
 	wood=_material("#59402b")
 	plaster=_material("#aa9273")
@@ -51,7 +53,14 @@ func build(title: String) -> void:
 		"Brickwright Workshop": _smithy()
 		"The cottage": _cottage()
 		"Copperleaf Market": _market()
-		_: _provisioner()
+		_:
+			var type: String=str(source.get("type",""))
+			if type in ["forge","workshop","brick","salvage","laboratory"]: _smithy()
+			elif type in ["inn","kitchen"]: _inn()
+			elif type in ["home","player-home","infirmary"]: _cottage()
+			elif type in ["library","tower","observatory","maproom","detective","post","music","musicroom","museum"]:
+				_study()
+			else: _provisioner()
 	# Door mat and two lanterns mark the exit.
 	_prop("Carpet_1",Vector3(0,0.015,half.y-0.45),1.4,0,false)
 	_lamp(Vector3(-0.9,1.8,half.y-0.5),Color("#ffc984"),0.6,3.0)
@@ -167,3 +176,11 @@ func update_cutaway(world_camera: Vector3) -> void:
 	wall_groups[1].visible=p.z<=0.1
 	wall_groups[2].visible=p.x>=-0.1
 	wall_groups[3].visible=p.x<=0.1
+
+func _study() -> void:
+	_prop("Bookshelf",Vector3(-2.8,0,-2.5),1.6,0)
+	_prop("Bookshelf",Vector3(2.8,0,-2.5),1.6,0)
+	_table(Vector3(0,0,-0.5))
+	_prop("Parchment",Vector3(-0.2,0.78,-0.55),0.38,0.4,false)
+	_prop("Carpet_1",Vector3(0,0.01,1.6),2.1,0,false)
+	_hearth(Vector3(-3.3,0,1.0))

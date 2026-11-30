@@ -40,7 +40,7 @@ func _ready() -> void:
 	heading.add_theme_font_size_override("font_size", 32)
 	stack.add_child(heading)
 	var note := Label.new()
-	note.text = "v0.7  •  Cloud character preview  •  Read-only progression"
+	note.text = "v0.8  •  Cloud character preview  •  Read-only progression"
 	stack.add_child(note)
 	var form := HBoxContainer.new()
 	stack.add_child(form)
@@ -89,7 +89,7 @@ func _ready() -> void:
 	stack.add_child(journal_button)
 	journal_button.pressed.connect(_open_journal)
 	var terrain_button := Button.new()
-	terrain_button.text = "Explore Alderwick — offline preview"
+	terrain_button.text = "Explore Eldervale — native world"
 	stack.add_child(terrain_button)
 	terrain_button.pressed.connect(_open_world)
 	_controls()

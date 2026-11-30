@@ -13,11 +13,23 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 18
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           ref: native-godot
+      - name: Export production browser world
+        shell: bash
+        run: |
+          git fetch origin main --depth=1
+          git worktree add --detach /tmp/eldervale-web FETCH_HEAD
+          REV=$(git -C /tmp/eldervale-web rev-parse HEAD)
+          OLD=$(node -e "try{console.log(require('./native/assets/world/world.json').sourceRevision)}catch{}")
+          if [ "$REV" != "$OLD" ]; then
+            npm install --no-save --package-lock=false playwright@1.51.1
+            npx playwright install --with-deps chromium
+            node --max-old-space-size=4096 native/tools/export-world.mjs /tmp/eldervale-web
+          fi
       - name: Convert the browser's compressed character assets
         run: node native/tools/build-avatar.mjs
       - name: Render original browser soundtrack for native
@@ -51,7 +63,7 @@ jobs:
           test -s native/previews/alderwick.png
       - name: Publish validated generated avatar to native branch
         run: |
-          git add native/assets/generated/avatar.glb native/assets/audio
+          git add native/assets/generated/avatar.glb native/assets/audio native/assets/world
           if test -s native/previews/character-front.png; then git add native/previews/*.png; fi
           if ! git diff --cached --quiet; then
             git config user.name "github-actions[bot]"

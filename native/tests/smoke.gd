@@ -36,6 +36,14 @@ func _test() -> void:
 	root.add_child(world)
 	await process_frame
 	if not _require(world.get("player")!=null,"World did not initialise"): return
+	var source: Node3D=world.get("source_map")
+	if not _require(is_instance_valid(source),"Full source map missing"): return
+	var map_data: Dictionary=source.get("data")
+	var counts: Dictionary=map_data["counts"]
+	if not _require(int(counts["regions"])==13 and int(counts["rooms"])>=20 and int(counts["curiosities"])>=20,"Incomplete world catalogue"): return
+	if not _require(world.get("entrances").size()==int(counts["rooms"]) and world.get("curiosities").size()==int(counts["placedCuriosities"]),"Native world omitted browser rooms or placed curiosities"): return
+	if not _require(source.get("loaded").size()>0,"World geometry failed to load"): return
+	print("Map coverage ",counts)
 	var gait: Node=world.get("gait")
 	var phases: Dictionary=gait.get("phases")
 	if not _require(phases.size()==2,"Walk/run foot strikes not calibrated"): return
@@ -79,5 +87,5 @@ func _test() -> void:
 	world.call("_close_modal")
 	world.queue_free()
 	await process_frame
-	print("Avatar, equipment, journal, village, NPC, map, animation foot contacts and five interiors smoke tests passed")
+	print("Avatar, equipment, journal, village, NPC, map, animation foot contacts and source world, foot contacts and all room entry tests passed")
 	quit(0)

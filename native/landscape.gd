@@ -5,6 +5,13 @@ const MAP = preload("res://map_view.gd")
 const SOUND = preload("res://world_audio.gd")
 const GAIT = preload("res://foot_contacts.gd")
 const INTERIOR = preload("res://interior.gd")
+const SOURCE_WORLD=preload("res://source_world.gd")
+var source_map: Node3D
+var curiosities: Array=[]
+var inspected: Dictionary={}
+var curiosity_hint: Label
+var last_npc_cell:=Vector2i(999,999)
+var source_lights: Array[OmniLight3D]=[]
 var gait: Node
 var room: Node3D
 var entrances: Array[Dictionary] = []
@@ -66,11 +73,19 @@ func _ready() -> void:
 	slate = _material("#43565b")
 	plaster = _material("#d7c3a0")
 	glass = _material("#d2a35a")
-	_terrain()
-	_river()
-	_buildings()
-	_village_detail()
-	_vegetation()
+	source_map=SOURCE_WORLD.new()
+	add_child(source_map)
+	if source_map.call("open",character_snapshot):
+		_setup_source_map()
+	else:
+		source_map.queue_free()
+		source_map=null
+		push_warning("Full map assets are missing. Pull the validated generated world commit; loading old prototype.")
+		_terrain()
+		_river()
+		_buildings()
+		_village_detail()
+		_vegetation()
 	_create_player()
 	_spawn_npcs()
 	_hud()
@@ -142,9 +157,11 @@ func _setup_environment() -> void:
 	add_child(sun)
 
 func _river_x(z: float) -> float:
+	if is_instance_valid(source_map): return float(source_map.call("river_x",z))
 	return 15.0 + 1.25 * sin(z * 0.105)
 
 func _path_distance(x: float,z: float) -> float:
+	if is_instance_valid(source_map): return float(source_map.call("road_distance",x,z))
 	var p := Vector2(x,z)
 	var d := absf(x) if z > -20.0 and z < 19.0 else 20.0
 	d = minf(d, p.distance_to(Geometry2D.get_closest_point_to_segment(p, Vector2.ZERO, Vector2(15,-1.5))))
@@ -152,6 +169,7 @@ func _path_distance(x: float,z: float) -> float:
 	return d
 
 func _height(x: float,z: float) -> float:
+	if is_instance_valid(source_map): return float(source_map.call("height",x,z))
 	var h := 0.14 * sin(x*0.36)*cos(z*0.31) + 0.08*sin(x*0.74+z*0.6)
 	var rim := smoothstep(13.0,35.0,Vector2(x,z).length())
 	h += rim * (1.3+0.9*sin(x*0.16)*cos(z*0.13))
@@ -365,6 +383,7 @@ func _vegetation() -> void:
 	add_child(node)
 
 func _blocked(p: Vector2) -> bool:
+	if is_instance_valid(source_map): return bool(source_map.call("blocked",p))
 	for rect in obstacles:
 		if rect.has_point(p):
 			return true
@@ -406,33 +425,69 @@ func _create_player() -> void:
 	camera.fov = 52.0
 	_update_camera(1.0)
 
+func _setup_source_map() -> void:
+	var data: Dictionary=source_map.get("data")
+	spots.clear()
+	for item in data["landmarks"]:
+		spots[str(item[0])]=Vector2(float(item[1]),float(item[2]))
+	for item in data["districts"]+data["publicGreens"]:
+		spots[str(item["name"])]=Vector2(float(item["x"]),float(item["z"]))
+	for item in data["rooms"]:
+		var p:=Vector2(float(item["x"]),float(item["z"])+float(item["door"])*(float(item["d"])*0.5+0.6))
+		entrances.append({"name":str(item["name"]),"point":p,"room":item})
+	for item in data["curiosities"]:
+		if item.get("placed",false): curiosities.append(item)
+	source_map.call("stream_at",Vector2.ZERO,true)
+
 func _spawn_npcs() -> void:
-	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/catalog.json"))
-	if not parsed is Dictionary:
-		return
-	catalog=parsed
-	var chosen: Array[String] = ["Mara","Elin","Oswin","Ilyra","Doric","Nessa","Rowan","Harlan"]
-	var raw: Variant = catalog.get("npcs",[])
-	if not raw is Array:
-		return
+	var parsed: Variant=JSON.parse_string(FileAccess.get_file_as_string("res://data/catalog.json"))
+	if parsed is Dictionary: catalog=parsed
+	var raw: Array=[]
+	if is_instance_valid(source_map):
+		var data: Dictionary=source_map.get("data")
+		raw=data["people"]
+	else:
+		raw=catalog.get("npcs",[])
+		var chosen: Array[String]=["Mara","Elin","Oswin","Ilyra","Doric","Nessa","Rowan","Harlan"]
+		raw=raw.filter(func(entry: Dictionary):return chosen.has(str(entry.get("name",""))))
 	for entry in raw:
-		if not entry is Dictionary or not chosen.has(str(entry.get("name",""))):
+		if not entry is Dictionary: continue
+		var point:=Vector2(float(entry.get("x",0)),float(entry.get("z",0)))
+		npc_entries.append({"data":entry,"point":point,"node":null,"label":null})
+	_update_people(Vector2(player.position.x,player.position.z),true)
+
+func _update_people(here: Vector2,force: bool=false) -> void:
+	var cell:=Vector2i(floori(here.x/4),floori(here.y/4))
+	if cell==last_npc_cell and not force: return
+	last_npc_cell=cell
+	for i in range(npc_entries.size()):
+		var entry: Dictionary=npc_entries[i]
+		var point: Vector2=entry["point"]
+		var data: Dictionary=entry["data"]
+		var allowed: bool=true
+		if is_instance_valid(source_map):
+			allowed=source_map.call("unlocked",str(data.get("gate","alderwick")))
+		var d: float=here.distance_to(point)
+		if is_instance_valid(entry["node"]):
+			if d>26.0 or not allowed:
+				entry["node"].queue_free()
+				entry["node"]=null
+				entry["label"]=null
 			continue
-		var point := Vector2(float(entry.get("x",0)),float(entry.get("z",0)))
-		var safe: Vector2 = _npc_spot(point)
-		var root := Node3D.new()
+		if d>19.0 or not allowed: continue
+		var safe: Vector2=_npc_spot(point)
+		var root:=Node3D.new()
 		add_child(root)
 		root.position=Vector3(safe.x,_height(safe.x,safe.y),safe.y)
 		root.rotation.y=0.25
-		var rig: Node3D = MODULAR.new()
+		var rig: Node3D=MODULAR.new()
 		root.add_child(rig)
-		var outfit: Dictionary = {"head":str(entry.get("head","")),"body":str(entry.get("body","")),"feet":"Leather boots","_npc":true,"_tint":str(entry.get("color","#82734e"))}
-		var ok: bool = rig.call("build",outfit)
-		if not ok:
+		var outfit: Dictionary={"head":str(data.get("head","")),"body":str(data.get("body","")),"feet":"Leather boots","_npc":true,"_tint":str(data.get("color","#82734e"))}
+		if not bool(rig.call("build",outfit)):
 			root.queue_free()
 			continue
-		var tag := Label3D.new()
-		tag.text=str(entry.get("name",""))+"  ◆"
+		var tag:=Label3D.new()
+		tag.text=str(data.get("name",""))+"  ◆"
 		tag.font_size=29
 		tag.pixel_size=0.0075
 		tag.billboard=BaseMaterial3D.BILLBOARD_ENABLED
@@ -440,32 +495,28 @@ func _spawn_npcs() -> void:
 		tag.outline_size=5
 		root.add_child(tag)
 		tag.position=Vector3(0,2.1,0)
-		npc_entries.append({"data":entry,"node":root,"label":tag,"point":safe})
+		entry["point"]=safe
+		entry["node"]=root
+		entry["label"]=tag
 
 func _npc_spot(p: Vector2) -> Vector2:
-	for radius in [0.0,1.3,2.4,3.5,4.4]:
-		for i in range(12):
-			var a: float = TAU*i/12.0
-			var q: Vector2 = p+Vector2(cos(a),sin(a))*float(radius)
-			if not _walkable(q):
-				continue
-			var occupied: bool = false
-			for npc in npc_entries:
-				if q.distance_to(npc["point"])<1.6:
-					occupied=true
-					break
-			if not occupied and q.length()>1.5:
-				return q
-	return Vector2(0,3.0)
+	if _walkable(p): return p
+	for radius in [0.4,0.8,1.3,2.4,3.5,4.4]:
+		for i in range(16):
+			var a: float=TAU*i/16.0
+			var q: Vector2=p+Vector2(cos(a),sin(a))*float(radius)
+			if _walkable(q): return q
+	return p
 
 func _nearest_npc() -> Dictionary:
 	if is_instance_valid(room): return {}
-	var here := Vector2(player.position.x,player.position.z)
-	var best: Dictionary = {}
-	var distance: float = 3.0
+	var here:=Vector2(player.position.x,player.position.z)
+	var best: Dictionary={}
+	var distance: float=3.0
 	for entry in npc_entries:
-		var d: float = here.distance_to(entry["point"])
-		var tag: Label3D = entry["label"]
+		if not is_instance_valid(entry["node"]): continue
+		var d: float=here.distance_to(entry["point"])
+		var tag: Label3D=entry["label"]
 		tag.visible=d<13.0
 		if d<distance:
 			distance=d
@@ -571,6 +622,15 @@ func _hud() -> void:
 	door_hint.add_theme_color_override("font_color",Color("#ffe3a2"))
 	door_hint.add_theme_color_override("font_shadow_color",Color.BLACK)
 	hud.add_child(door_hint)
+	curiosity_hint=Label.new()
+	curiosity_hint.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	curiosity_hint.offset_left=-420
+	curiosity_hint.offset_right=420
+	curiosity_hint.offset_top=-190
+	curiosity_hint.offset_bottom=-160
+	curiosity_hint.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	curiosity_hint.add_theme_color_override("font_color",Color("#e5c992"))
+	hud.add_child(curiosity_hint)
 	_update_snapshot_label()
 
 func _update_snapshot_label() -> void:
@@ -586,6 +646,9 @@ func apply_snapshot(data: Dictionary) -> void:
 		return
 	var before: Variant = character_snapshot.get("equipment",{})
 	character_snapshot=data.duplicate(true)
+	if is_instance_valid(source_map):
+		source_map.call("update_state",character_snapshot)
+		if not is_instance_valid(room): _update_people(Vector2(player.position.x,player.position.z),true)
 	_update_snapshot_label()
 	cloud_status.text="Cloud snapshot refreshed • read-only"
 	if before!=character_snapshot.get("equipment",{}):
@@ -618,7 +681,7 @@ func _open_map() -> void:
 	var points: Array[Dictionary] = []
 	for entry in npc_entries:
 		points.append({"name":str(entry["data"].get("name","NPC")),"point":entry["point"]})
-	modal.call("configure",Vector2(player.position.x,player.position.z),spots,points,waypoint)
+	modal.call("configure",Vector2(player.position.x,player.position.z),spots,points,waypoint,source_map,character_snapshot,inspected)
 	modal.connect("closed",func(): modal=null)
 	modal.connect("waypoint_set",_set_waypoint)
 
@@ -785,15 +848,21 @@ func _process(delta: float) -> void:
 	zoom=lerpf(zoom,zoom_target,1.0-exp(-delta*10.0))
 	_update_camera(1.0-exp(-delta*9.0))
 	if is_instance_valid(room):
+		curiosity_hint.text=""
 		location.text=str(room.get("room_title"))
 		proximity_label.text="Indoor exploration • no rewards claimed"
 		door_hint.text="G  •  Return outside"
 		waypoint_label.text=""
 		room.call("update_cutaway",camera.global_position)
 		return
+	var here:=Vector2(player.position.x,player.position.z)
+	if is_instance_valid(source_map): source_map.call("stream_at",here)
+	_update_people(here)
 	var entry: Dictionary=_nearest_entrance()
-	door_hint.text="" if entry.is_empty() else "G  •  Enter "+str(entry["name"])
-	var best := "Alderwick outskirts"
+	door_hint.text="" if entry.is_empty() else "H  •  Enter "+str(entry["name"])
+	var curiosity: Dictionary=_nearest_curiosity()
+	curiosity_hint.text="" if curiosity.is_empty() else "G  •  Inspect "+str(curiosity["name"])
+	var best: String=str(source_map.call("region_name",source_map.call("gate",here))) if is_instance_valid(source_map) else "Alderwick outskirts"
 	var distance := 10.0
 	for name in spots:
 		var d: float = Vector2(player.position.x,player.position.z).distance_to(spots[name])
@@ -811,10 +880,12 @@ func _process(delta: float) -> void:
 		waypoint_label.text=""
 
 func _on_bridge(p: Vector2) -> bool:
+	if is_instance_valid(source_map): return bool(source_map.call("bridge",p))
 	return absf(p.y+1.5)<1.03 and absf(p.x-_river_x(-1.5))<3.35
 
 func _walkable(p: Vector2) -> bool:
 	if is_instance_valid(room): return bool(room.call("walkable",p))
+	if is_instance_valid(source_map): return bool(source_map.call("walkable",p))
 	return p.length()<36.0 and not _blocked(p) and (_on_bridge(p) or absf(p.x-_river_x(p.y))>2.05)
 
 func _walk_height(p: Vector2) -> float:
@@ -896,7 +967,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_L: _open_journal("Daily")
 			KEY_M: _open_map()
 			KEY_F: _talk_to_npc()
-			KEY_G: _toggle_interior()
+			KEY_G: _inspect_or_exit()
+			KEY_H: _toggle_interior()
 	if event is InputEventMouseButton:
 		if event.button_index == MOUSE_BUTTON_RIGHT:
 			orbit_drag=event.pressed
@@ -917,6 +989,7 @@ func _nearest_entrance() -> Dictionary:
 	var best: Dictionary={}
 	var distance: float=2.3
 	for entry in entrances:
+		if is_instance_valid(source_map) and entry.has("room") and not bool(source_map.call("unlocked",str(entry["room"].get("gate","alderwick")))): continue
 		var d: float=p.distance_to(entry["point"])
 		if d<distance:
 			distance=d
@@ -941,7 +1014,7 @@ func _enter_interior(entry: Dictionary) -> void:
 	room=INTERIOR.new()
 	add_child(room)
 	room.position=Vector3(500,0,500)
-	room.call("build",str(entry["name"]))
+	room.call("build",str(entry["name"]),entry.get("room",{}))
 	player.position=room.to_global(room.get("spawn_point"))
 	yaw=0.0
 	pitch=0.90
@@ -962,3 +1035,55 @@ func _leave_interior() -> void:
 	zoom=return_zoom
 	zoom_target=return_zoom
 	_update_camera(1.0)
+
+func _nearest_curiosity() -> Dictionary:
+	if is_instance_valid(room): return {}
+	var p:=Vector2(player.position.x,player.position.z)
+	var best: Dictionary={}
+	var dist: float=3.05
+	for item in curiosities:
+		var d: float=p.distance_to(Vector2(float(item["x"]),float(item["z"])))
+		if d<dist:
+			dist=d
+			best=item
+	return best
+
+func _inspect_or_exit() -> void:
+	if is_instance_valid(room):
+		_leave_interior()
+		return
+	var item: Dictionary=_nearest_curiosity()
+	if item.is_empty():
+		_toggle_interior()
+		return
+	var id: String=str(item["id"])
+	inspected[id]=true
+	var dialog:=PanelContainer.new()
+	dialog.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	dialog.offset_left=-300
+	dialog.offset_right=300
+	dialog.offset_top=-130
+	dialog.offset_bottom=130
+	overlay.add_child(dialog)
+	modal=dialog
+	var stack:=VBoxContainer.new()
+	stack.add_theme_constant_override("separation",14)
+	dialog.add_child(stack)
+	var name:=Label.new()
+	name.text=str(item["name"])
+	name.add_theme_font_size_override("font_size",24)
+	name.add_theme_color_override("font_color",Color("#e2c283"))
+	stack.add_child(name)
+	var description:=Label.new()
+	description.text=str(item.get("text",""))
+	description.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	stack.add_child(description)
+	var note:=Label.new()
+	var state: Dictionary=character_snapshot.get("state",{})
+	note.text="Already discovered in cloud history" if state.get("milestones",{}).has("town:"+id) else "Inspected locally. Cloud discovery rewards are not yet enabled."
+	note.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	stack.add_child(note)
+	var close:=Button.new()
+	close.text="Continue exploring"
+	stack.add_child(close)
+	close.pressed.connect(_close_modal)
