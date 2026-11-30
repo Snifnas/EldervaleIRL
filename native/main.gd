@@ -2,7 +2,13 @@ extends Control
 # v0.1: Authenticated read-only client. Never writes adventurer state.
 const API = "https://tdnyfdtmmlrcbdtbtcez.supabase.co"
 const PUBLIC_KEY = "sb_publishable_CxfW2exErWUHkiaiVdKtvw_pAmT_xXy"
+const VAULT = preload("res://session_vault.gd")
 var token: String = ""
+var refresh_token: String = ""
+var expires_at: float = 0.0
+var remember: CheckBox
+var session_notice: String = ""
+var cloud_loaded: bool = false
 var user_id: String = ""
 var email: LineEdit
 var password: LineEdit
@@ -34,7 +40,7 @@ func _ready() -> void:
 	heading.add_theme_font_size_override("font_size", 32)
 	stack.add_child(heading)
 	var note := Label.new()
-	note.text = "v0.5  •  Cloud character preview  •  Read-only progression"
+	note.text = "v0.6  •  Cloud character preview  •  Read-only progression"
 	stack.add_child(note)
 	var form := HBoxContainer.new()
 	stack.add_child(form)
@@ -62,6 +68,11 @@ func _ready() -> void:
 	sign_out.text = "Disconnect"
 	form.add_child(sign_out)
 	sign_out.pressed.connect(_disconnect)
+	remember = CheckBox.new()
+	remember.text = "Remember me on this Windows account"
+	remember.disabled = not VAULT.supported()
+	remember.toggled.connect(_remember_changed)
+	stack.add_child(remember)
 	status = Label.new()
 	status.text = "Sign in with the same email and password as the browser game."
 	status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -82,17 +93,22 @@ func _ready() -> void:
 	stack.add_child(terrain_button)
 	terrain_button.pressed.connect(_open_world)
 	_controls()
+	if VAULT.supported() and VAULT.exists():
+		remember.set_pressed_no_signal(true)
+		call_deferred("_restore_session")
 
 func _controls() -> void:
 	sign_in.disabled = busy or not token.is_empty()
 	email.editable = not busy and token.is_empty()
 	password.editable = email.editable
-	refresh.disabled = busy or token.is_empty()
-	sign_out.disabled = busy or token.is_empty()
+	remember.disabled = busy or not VAULT.supported()
+	refresh.disabled = busy or (token.is_empty() and refresh_token.is_empty())
+	sign_out.disabled = busy or (token.is_empty() and refresh_token.is_empty())
 
 func _request(path: String, method: HTTPClient.Method, body: String = "", authorized: bool = false) -> Dictionary:
 	var request := HTTPRequest.new()
 	request.timeout = 20.0
+	request.max_redirects = 0
 	add_child(request)
 	var headers := PackedStringArray(["apikey: " + PUBLIC_KEY, "Accept: application/json", "Content-Type: application/json"])
 	if authorized:
@@ -126,39 +142,104 @@ func _login() -> void:
 		busy = false
 		_controls()
 		return
-	var data: Variant = response.get("data")
-	if not data is Dictionary or not data.get("user") is Dictionary:
+	if not _accept_session(response.get("data")):
 		status.text = "Unexpected authentication response."
 		busy = false
 		_controls()
 		return
-	token = str(data.get("access_token", ""))
-	user_id = str(data["user"].get("id", ""))
-	if token.is_empty() or user_id.is_empty():
-		token = ""
-		user_id = ""
-		status.text = "No valid session returned."
-		busy = false
-		_controls()
-		return
+	_persist_session()
 	await _load_character()
 	busy = false
 	_controls()
 
-func _refresh() -> void:
-	if busy or token.is_empty():
-		return
-	busy = true
+func _accept_session(data: Variant) -> bool:
+	if not data is Dictionary or not data.get("user") is Dictionary:
+		return false
+	var access: String = str(data.get("access_token",""))
+	var next_refresh: String = str(data.get("refresh_token",""))
+	var id: String = str(data["user"].get("id",""))
+	if access.is_empty() or next_refresh.is_empty() or id.is_empty():
+		return false
+	if not user_id.is_empty() and user_id!=id:
+		return false
+	token=access
+	refresh_token=next_refresh
+	user_id=id
+	expires_at=Time.get_unix_time_from_system()+float(data.get("expires_in",3600))
+	email.text=str(data["user"].get("email",email.text))
+	return true
+
+func _persist_session() -> void:
+	session_notice=""
+	if remember.button_pressed and not refresh_token.is_empty():
+		if not VAULT.save_token(refresh_token):
+			VAULT.erase()
+			remember.set_pressed_no_signal(false)
+			session_notice=" • Could not save remembered session"
+	else:
+		VAULT.erase()
+
+func _remember_changed(enabled: bool) -> void:
+	if not enabled:
+		VAULT.erase()
+		session_notice=""
+	elif not refresh_token.is_empty():
+		_persist_session()
+		status.text="Remember me preference updated"+session_notice
+
+func _restore_session() -> void:
+	if busy: return
+	busy=true
 	_controls()
+	status.text="Restoring remembered session..."
+	refresh_token=VAULT.load_token()
+	if refresh_token.is_empty():
+		VAULT.erase()
+		remember.set_pressed_no_signal(false)
+		status.text="Saved session unavailable. Sign in again."
+	elif await _renew_session():
+		await _load_character()
+	busy=false
+	_controls()
+
+func _renew_session() -> bool:
+	if refresh_token.is_empty(): return false
+	var response: Dictionary = await _request("/auth/v1/token?grant_type=refresh_token",HTTPClient.METHOD_POST,JSON.stringify({"refresh_token":refresh_token}))
+	if response.get("ok",false) and _accept_session(response.get("data")):
+		_persist_session()
+		return true
+	var code: int = int(response.get("code",0))
+	if code in [400,401,403] or response.get("ok",false):
+		_disconnect()
+		status.text="Remembered session expired. Sign in again."
+	else:
+		status.text="Session refresh unavailable. Your save is unchanged. Retry when connected."
+	return false
+
+func _refresh() -> void:
+	if busy or (token.is_empty() and refresh_token.is_empty()):
+		return
+	busy=true
+	_controls()
+	if token.is_empty() or Time.get_unix_time_from_system()>expires_at-60:
+		if not await _renew_session():
+			busy=false
+			_controls()
+			return
 	await _load_character()
-	busy = false
+	busy=false
 	_controls()
 
 func _load_character() -> void:
-	character_snapshot.clear()
+	cloud_loaded=false
 	status.text = "Fetching existing character..."
 	var path := "/rest/v1/adventurers?select=username,season,state,updated_at&user_id=eq." + user_id.uri_encode() + "&limit=1"
 	var result: Dictionary = await _request(path, HTTPClient.METHOD_GET, "", true)
+	if int(result.get("code",0))==401 and not refresh_token.is_empty():
+		if await _renew_session():
+			result=await _request(path,HTTPClient.METHOD_GET,"",true)
+		else:
+			return
 	if not result.get("ok", false):
 		var code: int = result.get("code", 0)
 		if code == 401:
@@ -199,9 +280,16 @@ func _load_character() -> void:
 	if inventory is Dictionary or inventory is Array:
 		lines.append("Inventory entries: " + str(inventory.size()))
 	summary.text = "\n".join(lines)
-	status.text = "Cloud character loaded successfully • Read-only • Refresh to see browser updates."
+	cloud_loaded=true
+	status.text = "Cloud character loaded successfully • Read-only"+session_notice
 
 func _disconnect() -> void:
+	VAULT.erase()
+	remember.set_pressed_no_signal(false)
+	refresh_token=""
+	expires_at=0.0
+	cloud_loaded=false
+	session_notice=""
 	token = ""
 	user_id = ""
 	character_snapshot.clear()
@@ -228,8 +316,11 @@ func _open_journal() -> void:
 	journal.call("open_snapshot",character_snapshot,"Overview")
 
 func _refresh_world(world: Node) -> void:
-	if busy or token.is_empty():
+	if busy or (token.is_empty() and refresh_token.is_empty()):
 		return
 	await _refresh()
 	if is_instance_valid(world):
-		world.call("apply_snapshot",character_snapshot.duplicate(true))
+		if cloud_loaded:
+			world.call("apply_snapshot",character_snapshot.duplicate(true))
+		else:
+			world.call("apply_snapshot",{})

@@ -2,6 +2,9 @@ extends Node3D
 signal refresh_requested
 const JOURNAL = preload("res://journal.gd")
 const MAP = preload("res://map_view.gd")
+const SOUND = preload("res://world_audio.gd")
+var soundscape: Node
+var audio_button: Button
 var overlay: CanvasLayer
 var modal: Control
 var cloud_status: Label
@@ -61,6 +64,14 @@ func _ready() -> void:
 	_create_player()
 	_spawn_npcs()
 	_hud()
+	soundscape=SOUND.new()
+	add_child(soundscape)
+	soundscape.connect("track_changed",_audio_caption)
+	soundscape.call("start_music")
+
+func _audio_caption(title: String) -> void:
+	if is_instance_valid(audio_button):
+		audio_button.tooltip_text=title
 
 func _material(hex: String) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
@@ -500,6 +511,10 @@ func _hud() -> void:
 	refresh_button.text="Refresh"
 	actions.add_child(refresh_button)
 	refresh_button.pressed.connect(func(): cloud_status.text="Refreshing cloud snapshot..."; refresh_requested.emit())
+	audio_button=Button.new()
+	audio_button.text="Audio"
+	actions.add_child(audio_button)
+	audio_button.pressed.connect(_open_audio)
 	var back := Button.new()
 	back.text="Account"
 	actions.add_child(back)
@@ -620,6 +635,51 @@ func _talk_to_npc() -> void:
 	stack.add_child(close)
 	close.pressed.connect(_close_modal)
 
+func _open_audio() -> void:
+	if is_instance_valid(modal) or soundscape==null: return
+	var dialog := PanelContainer.new()
+	dialog.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	dialog.offset_left=-260
+	dialog.offset_right=260
+	dialog.offset_top=-150
+	dialog.offset_bottom=150
+	overlay.add_child(dialog)
+	modal=dialog
+	var stack := VBoxContainer.new()
+	stack.add_theme_constant_override("separation",10)
+	dialog.add_child(stack)
+	var label := Label.new()
+	label.text="ECHOES OF THE KINGDOM"
+	label.add_theme_font_size_override("font_size",22)
+	stack.add_child(label)
+	var current := Label.new()
+	current.text=str(soundscape.get("track_title"))
+	stack.add_child(current)
+	var update := func(title: String): current.text=title
+	soundscape.connect("track_changed",update)
+	dialog.tree_exited.connect(func(): 
+		if is_instance_valid(soundscape) and soundscape.is_connected("track_changed",update): soundscape.disconnect("track_changed",update))
+	for pair in [["Music volume","music_volume"],["Footsteps volume","step_volume"]]:
+		var caption := Label.new()
+		caption.text=str(pair[0])
+		stack.add_child(caption)
+		var slide := HSlider.new()
+		slide.min_value=0.0
+		slide.max_value=1.0
+		slide.step=0.05
+		var setting: String=str(pair[1])
+		slide.value=float(soundscape.get(setting))
+		stack.add_child(slide)
+		slide.value_changed.connect(func(value: float): soundscape.call("set_level",setting,value))
+	var next := Button.new()
+	next.text="Next track"
+	stack.add_child(next)
+	next.pressed.connect(func(): soundscape.call("next_track"))
+	var close := Button.new()
+	close.text="Return"
+	stack.add_child(close)
+	close.pressed.connect(_close_modal)
+
 func _close_modal() -> void:
 	if not is_instance_valid(modal):
 		return
@@ -666,6 +726,8 @@ func _process(delta: float) -> void:
 	if travelled.length_squared()>0.000001:
 		heading=lerp_angle(heading,atan2(travelled.x,travelled.y),1.0-exp(-delta*14.0))
 		player.rotation.y=heading
+	if soundscape!=null:
+		soundscape.call("move_step",travelled.length(),actual_speed,_path_distance(destination.x,destination.y)<1.6)
 	var moving := actual_speed>0.15
 	var mode := "run" if actual_speed>3.7 else ("walk" if moving else "idle")
 	if modular != null:

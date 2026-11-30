@@ -20,6 +20,8 @@ jobs:
           ref: native-godot
       - name: Convert the browser's compressed character assets
         run: node native/tools/build-avatar.mjs
+      - name: Render original browser soundtrack for native
+        run: node native/tools/build-audio.mjs
       - name: Install pinned Godot
         run: |
           curl -fsSL --retry 3 https://github.com/godotengine/godot/releases/download/4.5.1-stable/Godot_v4.5.1-stable_linux.x86_64.zip -o /tmp/godot.zip
@@ -47,7 +49,7 @@ jobs:
           test -s native/previews/alderwick.png
       - name: Publish validated generated avatar to native branch
         run: |
-          git add native/assets/generated/avatar.glb
+          git add native/assets/generated/avatar.glb native/assets/audio
           if test -s native/previews/character-front.png; then git add native/previews/*.png; fi
           if ! git diff --cached --quiet; then
             git config user.name "github-actions[bot]"
@@ -55,3 +57,17 @@ jobs:
             git commit -m "Publish verified native avatar and visual review frames"
             git push origin HEAD:native-godot
           fi
+  windows-vault:
+    runs-on: windows-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Verify Windows remembered-session storage
+        shell: pwsh
+        run: |
+          Invoke-WebRequest https://github.com/godotengine/godot/releases/download/4.5.1-stable/Godot_v4.5.1-stable_win64.exe.zip -OutFile "$env:RUNNER_TEMP/godot.zip"
+          Expand-Archive "$env:RUNNER_TEMP/godot.zip" "$env:RUNNER_TEMP/godot"
+          $g = Get-ChildItem "$env:RUNNER_TEMP/godot" -Filter "*console.exe" -Recurse | Select-Object -First 1
+          if (!$g) { throw "Godot console missing" }
+          & $g.FullName --headless --path native --script res://tests/vault_windows.gd
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

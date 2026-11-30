@@ -1,0 +1,38 @@
+import fs from 'node:fs/promises';
+import {spawnSync} from 'node:child_process';
+import '../../music-catalog-v64.js';
+import '../../music-score-v64.js';
+const root=new URL('../assets/audio/',import.meta.url);
+await fs.mkdir(root,{recursive:true});
+const C=globalThis.irlMusicCatalog64,S=globalThis.irlMusicScore64;
+function wav(samples,rate){
+ const b=Buffer.alloc(44+samples.length*2);
+ b.write('RIFF');b.writeUInt32LE(b.length-8,4);b.write('WAVEfmt ',8);b.writeUInt32LE(16,16);b.writeUInt16LE(1,20);b.writeUInt16LE(1,22);b.writeUInt32LE(rate,24);b.writeUInt32LE(rate*2,28);b.writeUInt16LE(2,32);b.writeUInt16LE(16,34);b.write('data',36);b.writeUInt32LE(b.length-44,40);
+ for(let i=0;i<samples.length;i++)b.writeInt16LE(Math.round(Math.min(1,Math.max(-1,samples[i]))*32767),44+i*2);
+ return b;
+}
+const tracks=[];
+for(const id of ['morning','home','willow','amber-fields','hearth','river','forgotten-road','homeward']){
+ const t=C.byId[id];if(!t||t.license!=='Original')throw Error('Missing original score '+id);
+ const s=S.render(t,22050);
+ const wavPath=new URL(id+'.wav',root),mp3=new URL(id+'.mp3',root);
+ await fs.writeFile(wavPath,wav(s.samples,s.rate));
+ const r=spawnSync('ffmpeg',['-v','error','-y','-i',decodeURIComponent(wavPath.pathname),'-map_metadata','-1','-codec:a','libmp3lame','-b:a','64k',decodeURIComponent(mp3.pathname)],{stdio:'inherit'});
+ if(r.status!==0)throw Error('MP3 encode failed '+id);
+ await fs.unlink(wavPath);
+ tracks.push({id,title:t.title,file:id+'.mp3',duration:s.duration,credit:t.credit,license:t.license});
+}
+for(const type of ['dirt','grass'])for(let k=0;k<4;k++){
+ let seed=1234567+k*31+(type==='grass'?4545:0),prev=0;
+ const rate=22050,n=Math.round(rate*0.19),data=new Float32Array(n);
+ for(let i=0;i<n;i++){
+  seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+  const noise=seed/4294967296*2-1,t=i/rate;prev=prev*.74+noise*.26;
+  const thump=Math.sin(2*Math.PI*(75*t+2*(1-Math.exp(-t*30))))*Math.exp(-t*34)*.24;
+  const grit=(type==='grass'?noise*.42+prev*.58:noise*.17+prev*.83)*Math.exp(-t*(type==='grass'?21:35))*.32;
+  data[i]=(thump+grit)*Math.min(1,t/.005)*Math.min(1,(n-i)/300);
+ }
+ await fs.writeFile(new URL(type+k+'.wav',root),wav(data,rate));
+}
+await fs.writeFile(new URL('manifest.json',root),JSON.stringify({tracks,foley:'Original native synthesized footsteps'},null,2));
+console.log('Native soundtrack:',tracks.length,'original browser compositions, eight footstep samples');

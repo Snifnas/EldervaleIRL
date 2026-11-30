@@ -36,6 +36,12 @@ func _test() -> void:
 	root.add_child(world)
 	await process_frame
 	if not _require(world.get("player")!=null,"World did not initialise"): return
+	if not _require(world.get("soundscape").get("playlist").size()==8,"Native soundtrack missing"): return
+	world.call("_open_audio")
+	await process_frame
+	if not _require(is_instance_valid(world.get("modal")),"Audio controls missing"): return
+	world.call("_close_modal")
+	await process_frame
 	if not _require(world.get("npc_entries").size()>=5,"NPC previews did not initialise"): return
 	world.call("_open_journal","Skills")
 	await process_frame
