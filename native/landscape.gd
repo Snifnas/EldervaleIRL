@@ -160,45 +160,11 @@ var photo_active: bool=false
 var photo_panel: Control
 var hud_root: Control
 var photo_previous: Dictionary={}
-var photo_clean: bool=true
+var photo_capturing: bool=false
 
 func _setup_environment() -> void:
 	atmosphere=preload("res://atmosphere.gd").new()
 	add_child(atmosphere)
-
-func _old_environment() -> void:
-	var world := WorldEnvironment.new()
-	var env := Environment.new()
-	var sky := Sky.new()
-	var sky_mat := ProceduralSkyMaterial.new()
-	sky_mat.sky_top_color = Color("#496e99")
-	sky_mat.sky_horizon_color = Color("#bcccbf")
-	sky_mat.ground_horizon_color = Color("#b6c4ac")
-	sky_mat.ground_bottom_color = Color("#415a44")
-	sky.sky_material = sky_mat
-	env.background_mode = Environment.BG_SKY
-	env.sky = sky
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("#a7c1bd")
-	env.ambient_light_energy = 0.38
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.fog_enabled = true
-	env.fog_light_color = Color("#becdc6")
-	env.fog_density = 0.0025
-	env.ssao_enabled = true
-	env.ssao_radius = 1.5
-	env.ssao_intensity = 1.4
-	env.glow_enabled = true
-	env.glow_intensity = 0.18
-	world.environment = env
-	add_child(world)
-	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-42,-33,0)
-	sun.light_color = Color("#ffe4bb")
-	sun.light_energy = 0.85
-	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 85.0
-	add_child(sun)
 
 func _river_x(z: float) -> float:
 	if is_instance_valid(source_map): return float(source_map.call("river_x",z))
@@ -936,10 +902,12 @@ func _toggle_photo() -> void:
 	close.pressed.connect(_toggle_photo)
 
 func _capture_photo() -> void:
-	if not photo_active or not is_instance_valid(photo_panel): return
+	if not photo_active or not is_instance_valid(photo_panel) or photo_capturing: return
+	photo_capturing=true
 	var panel: Control=photo_panel
 	panel.hide()
 	await RenderingServer.frame_post_draw
+	photo_capturing=false
 	if not photo_active or not is_instance_valid(panel): return
 	var image: Image=get_viewport().get_texture().get_image()
 	var dir: String=ProjectSettings.globalize_path("user://photos")

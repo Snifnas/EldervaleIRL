@@ -51,7 +51,6 @@ func _ready() -> void:
 	env.sky=sky
 	env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_sky_contribution=0.12
-	env.reflected_light_source=Environment.REFLECTED_SOURCE_SKY
 	env.tonemap_mode=Environment.TONE_MAPPER_FILMIC
 	env.fog_enabled=true
 	env.ssao_radius=1.2
