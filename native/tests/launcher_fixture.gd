@@ -1,0 +1,42 @@
+extends SceneTree
+# Offline launcher and release metadata fixture.
+const RELEASE=preload("res://release_info.gd")
+func _initialize() -> void:
+	call_deferred("_test")
+func _require(ok: bool,reason: String) -> bool:
+	if not ok:
+		push_error("N7 launcher: "+reason)
+		quit(1)
+	return ok
+func _test() -> void:
+	var sha: String="0123456789abcdef0123456789abcdef01234567"
+	var good: Dictionary={"head_branch":"native-godot","status":"completed","conclusion":"success","head_sha":sha,"id":123}
+	var bad: Dictionary=good.duplicate()
+	bad["conclusion"]="failure"
+	var wrong: Dictionary=good.duplicate()
+	wrong["head_branch"]="main"
+	var unsafe: Dictionary=good.duplicate()
+	unsafe["head_sha"]="../../invalid"
+	var options: Array=RELEASE.candidates({"workflow_runs":[bad,wrong,unsafe,good]})
+	if not _require(options.size()==1 and options[0]["id"]==123 and RELEASE.valid_sha(sha),"release run filtering"): return
+	if not _require(RELEASE.available({"artifacts":[{"name":RELEASE.ARTIFACT,"expired":false,"id":9}]}) and not RELEASE.available({"artifacts":[{"name":RELEASE.ARTIFACT,"expired":true,"id":9}]}) and RELEASE.positive_id(1.5)==0,"artifact filtering"): return
+	if not _require(RELEASE.status({"source":sha,"run_id":123},options[0])=="This source revision is already validated." and RELEASE.run_url(123).ends_with("/actions/runs/123"),"version status"): return
+	var launcher: Control=preload("res://main.tscn").instantiate()
+	root.add_child(launcher)
+	if not _require(launcher.get("preview_only") and launcher.get("token")=="" and launcher.get("journal_button").disabled and not launcher.get("terrain_button").disabled and not launcher.get("loading_panel").visible,"offline startup state"): return
+	launcher.call("_open_practice")
+	if not _require(launcher.get("launch_busy") and launcher.get("loading_panel").visible and launcher.get("practice_button").disabled,"loading stage missing"): return
+	launcher.call("_open_world")
+	for i in range(10): await process_frame
+	var worlds: Array=[]
+	for child in launcher.get_children():
+		if child is Node3D: worlds.append(child)
+	if not _require(worlds.size()==1 and worlds[0].get("practice_mode") and not launcher.visible and not launcher.get("launch_busy"),"duplicate launch or practice isolation"): return
+	worlds[0].queue_free()
+	await process_frame
+	await process_frame
+	if not _require(launcher.visible and launcher.get("launcher_shell").visible and not launcher.get("loading_panel").visible and not launcher.get("practice_button").disabled,"return to launcher"): return
+	launcher.queue_free()
+	await process_frame
+	print("N7_LAUNCHER_OK: release filtering, offline startup, loading, duplicate guard, return")
+	quit(0)

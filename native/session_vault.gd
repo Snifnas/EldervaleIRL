@@ -2,15 +2,17 @@ extends RefCounted
 # Windows DPAPI, current OS user. No password, plaintext file or token in argv.
 # A short-lived process environment variable is cleared immediately after the synchronous call.
 const PATH = "user://remembered-session.dpapi"
+const TEMP = "user://remembered-session.dpapi.tmp"
 static func supported() -> bool:
 	return OS.get_name()=="Windows" and FileAccess.file_exists(OS.get_environment("SystemRoot").path_join("System32/WindowsPowerShell/v1.0/powershell.exe"))
 
 static func exists() -> bool:
 	return FileAccess.file_exists(PATH)
 
-static func erase() -> void:
-	if exists():
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(PATH))
+static func erase() -> bool:
+	for file in [PATH,TEMP]:
+		if FileAccess.file_exists(file): DirAccess.remove_absolute(ProjectSettings.globalize_path(file))
+	return not FileAccess.file_exists(PATH) and not FileAccess.file_exists(TEMP)
 
 static func _transform(value: String,encrypt: bool) -> String:
 	if not supported() or value.is_empty() or value.contains("\n") or value.length()>16384:
@@ -36,11 +38,16 @@ static func _transform(value: String,encrypt: bool) -> String:
 static func save_token(value: String) -> bool:
 	var encrypted: String = _transform(value,true)
 	if encrypted.is_empty(): return false
-	var f := FileAccess.open(PATH,FileAccess.WRITE)
+	# Stage encrypted bytes, then replace in the same directory.
+	var f:=FileAccess.open(TEMP,FileAccess.WRITE)
 	if f==null: return false
 	f.store_string(encrypted)
+	f.flush()
+	var ok: bool=f.get_error()==OK
 	f.close()
-	return true
+	if ok: ok=DirAccess.rename_absolute(ProjectSettings.globalize_path(TEMP),ProjectSettings.globalize_path(PATH))==OK
+	if not ok and FileAccess.file_exists(TEMP): DirAccess.remove_absolute(ProjectSettings.globalize_path(TEMP))
+	return ok
 
 static func load_token() -> String:
 	if not supported() or not exists(): return ""

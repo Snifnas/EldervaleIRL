@@ -3,6 +3,23 @@ extends Control
 const API = "https://tdnyfdtmmlrcbdtbtcez.supabase.co"
 const PUBLIC_KEY = "sb_publishable_CxfW2exErWUHkiaiVdKtvw_pAmT_xXy"
 const VAULT = preload("res://session_vault.gd")
+const RELEASE=preload("res://release_info.gd")
+const UI=preload("res://interface_style.gd")
+var release_info: Dictionary={}
+var update_button: Button
+var update_status: Label
+var update_link: Button
+var update_run: int=0
+var checking_update: bool=false
+var launch_busy: bool=false
+var launcher_shell: Control
+var loading_panel: Control
+var loading_text: Label
+var terrain_button: Button
+var practice_button: Button
+var journal_button: Button
+var clear_saved: Button
+var preview_only: bool=false
 var token: String = ""
 var refresh_token: String = ""
 var expires_at: float = 0.0
@@ -30,87 +47,194 @@ var draft_journal = DRAFT_JOURNAL.new()
 var auth_failure: String = ""
 
 func _ready() -> void:
-	var bg := ColorRect.new()
-	bg.color = Color("#101c19")
+	release_info=RELEASE.read()
+	preview_only="--native-package-smoke" in OS.get_cmdline_user_args() or "--native-launcher-fixture" in OS.get_cmdline_user_args()
+	var bg:=ColorRect.new()
+	bg.color=Color("#101b1a")
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
-	var margins := MarginContainer.new()
+	var backdrop:=TextureRect.new()
+	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	backdrop.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	backdrop.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	backdrop.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	if ResourceLoader.exists("res://assets/world/atlas.png"): backdrop.texture=load("res://assets/world/atlas.png") as Texture2D
+	backdrop.modulate=Color(0.25,0.31,0.27,0.48)
+	add_child(backdrop)
+	var margins:=MarginContainer.new()
 	margins.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	for side in ["left", "right", "top", "bottom"]:
-		margins.add_theme_constant_override("margin_" + side, 32)
+	for side in ["left","right","top","bottom"]: margins.add_theme_constant_override("margin_"+side,24)
 	add_child(margins)
-	var stack := VBoxContainer.new()
-	stack.add_theme_constant_override("separation", 12)
-	margins.add_child(stack)
-	var heading := Label.new()
-	heading.text = "ELDERVALE  /  NATIVE"
-	heading.add_theme_color_override("font_color", Color("#e5c992"))
-	heading.add_theme_font_size_override("font_size", 32)
-	stack.add_child(heading)
-	var note := Label.new()
-	note.text = "v0.10  •  Safe cloud character preview  •  Read-only progression"
-	stack.add_child(note)
-	var form := HBoxContainer.new()
-	stack.add_child(form)
-	email = LineEdit.new()
-	email.placeholder_text = "Existing account email"
-	email.custom_minimum_size.x = 280
-	email.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	form.add_child(email)
-	password = LineEdit.new()
-	password.secret = true
-	password.placeholder_text = "Password"
-	password.custom_minimum_size.x = 160
-	password.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	form.add_child(password)
-	sign_in = Button.new()
-	sign_in.text = "Sign in"
-	form.add_child(sign_in)
+	launcher_shell=margins
+	var scroll:=ScrollContainer.new()
+	scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	margins.add_child(scroll)
+	var stack:=VBoxContainer.new()
+	stack.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	stack.add_theme_constant_override("separation",12)
+	scroll.add_child(stack)
+	UI.section(stack,"THE KINGDOM AWAITS  /  NATIVE PREVIEW")
+	UI.label(stack,"ELDERVALE",42,UI.GOLD)
+	UI.label(stack,"An adventure beyond the screen.",18,UI.MUTED)
+	var banner: VBoxContainer=UI.card(stack,UI.GOLD,true)
+	UI.label(banner,"Preview "+str(release_info.get("version","development"))+"  ·  "+str(release_info.get("source","development")).left(12),14,UI.GOLD)
+	UI.label(banner,"Cloud progression is read-only. Practice is local and discarded on exit.",13,UI.MUTED)
+	var columns:=HBoxContainer.new()
+	columns.add_theme_constant_override("separation",14)
+	stack.add_child(columns)
+	var login: VBoxContainer=UI.card(columns,Color("#526453"))
+	login.custom_minimum_size.x=270
+	UI.heading(login,"Welcome, adventurer","Use your existing browser account.")
+	email=LineEdit.new()
+	email.placeholder_text="Email address"
+	email.custom_minimum_size.y=40
+	login.add_child(email)
+	password=LineEdit.new()
+	password.secret=true
+	password.placeholder_text="Password"
+	password.custom_minimum_size.y=40
+	login.add_child(password)
+	sign_in=Button.new()
+	sign_in.text="Sign in"
+	UI.primary(sign_in)
+	sign_in.custom_minimum_size.y=40
+	login.add_child(sign_in)
 	sign_in.pressed.connect(_login)
 	password.text_submitted.connect(func(_value: String): _login())
-	refresh = Button.new()
-	refresh.text = "Refresh character"
-	form.add_child(refresh)
-	refresh.pressed.connect(_refresh)
-	sign_out = Button.new()
-	sign_out.text = "Disconnect"
-	form.add_child(sign_out)
-	sign_out.pressed.connect(_disconnect)
-	remember = CheckBox.new()
-	remember.text = "Remember me on this Windows account"
-	remember.disabled = not VAULT.supported()
+	email.text_submitted.connect(func(_value: String): password.grab_focus())
+	remember=CheckBox.new()
+	remember.text="Remember this Windows account"
+	remember.disabled=not VAULT.supported()
+	remember.tooltip_text="Stores only the encrypted refresh token using Windows DPAPI. Never saves the password."
 	remember.toggled.connect(_remember_changed)
-	stack.add_child(remember)
-	status = Label.new()
-	status.text = "Sign in with the same email and password as the browser game."
-	status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	stack.add_child(status)
-	summary = RichTextLabel.new()
-	summary.bbcode_enabled = false
-	summary.selection_enabled = true
-	summary.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	summary.add_theme_font_size_override("normal_font_size", 18)
-	stack.add_child(summary)
-	summary.text = "No character loaded. This build cannot create, reset or update a character."
-	var journal_button := Button.new()
-	journal_button.text = "Open adventurer journal"
-	stack.add_child(journal_button)
-	journal_button.pressed.connect(_open_journal)
-	var terrain_button := Button.new()
-	terrain_button.text = "Explore Eldervale — native world"
-	stack.add_child(terrain_button)
+	login.add_child(remember)
+	var account_actions:=HFlowContainer.new()
+	login.add_child(account_actions)
+	refresh=Button.new()
+	refresh.text="Retry / refresh"
+	account_actions.add_child(refresh)
+	refresh.pressed.connect(_refresh)
+	sign_out=Button.new()
+	sign_out.text="Disconnect"
+	account_actions.add_child(sign_out)
+	sign_out.pressed.connect(_disconnect)
+	clear_saved=Button.new()
+	clear_saved.text="Forget saved session"
+	login.add_child(clear_saved)
+	clear_saved.pressed.connect(_forget_saved)
+	status=UI.label(login,"Sign in to load your existing character.",14,UI.TEXT)
+	var adventure: VBoxContainer=UI.card(columns,UI.GOLD,true)
+	UI.heading(adventure,"Continue your adventure","Read-only world or isolated practice.")
+	summary=RichTextLabel.new()
+	summary.bbcode_enabled=false
+	summary.selection_enabled=true
+	summary.custom_minimum_size.y=112
+	summary.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	summary.add_theme_font_size_override("normal_font_size",15)
+	summary.text="No character loaded. Explore as a guest or sign in."
+	adventure.add_child(summary)
+	terrain_button=Button.new()
+	terrain_button.text="Enter Eldervale"
+	UI.primary(terrain_button)
+	terrain_button.custom_minimum_size.y=44
+	adventure.add_child(terrain_button)
 	terrain_button.pressed.connect(_open_world)
-	var practice := Button.new()
-	practice.text = "Practice progression (local copy, discarded on exit)"
-	practice.pressed.connect(_open_practice)
-	stack.add_child(practice)
+	practice_button=Button.new()
+	practice_button.text="Enter practice world"
+	adventure.add_child(practice_button)
+	practice_button.pressed.connect(_open_practice)
+	journal_button=Button.new()
+	journal_button.text="Adventurer journal"
+	adventure.add_child(journal_button)
+	journal_button.pressed.connect(_open_journal)
+	var version_card: VBoxContainer=UI.card(stack)
+	UI.section(version_card,"Version & installation")
+	update_status=UI.label(version_card,"Updates are checked only when requested. No automatic executable downloads.",13,UI.MUTED)
+	var update_actions:=HFlowContainer.new()
+	version_card.add_child(update_actions)
+	update_button=Button.new()
+	update_button.text="Check validated previews"
+	update_actions.add_child(update_button)
+	update_button.pressed.connect(_check_updates)
+	update_link=Button.new()
+	update_link.text="Open build downloads"
+	update_actions.add_child(update_link)
+	update_link.pressed.connect(func(): OS.shell_open(RELEASE.run_url(update_run)))
+	loading_panel=PanelContainer.new()
+	loading_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	loading_panel.add_theme_stylebox_override("panel",UI.surface(UI.INK,UI.GOLD,40.0))
+	add_child(loading_panel)
+	var center:=CenterContainer.new()
+	loading_panel.add_child(center)
+	var loading:=VBoxContainer.new()
+	loading.custom_minimum_size.x=330
+	center.add_child(loading)
+	UI.section(loading,"ELDERVALE / THE JOURNEY BEGINS")
+	UI.heading(loading,"Entering the realm")
+	loading_text=UI.label(loading,"Preparing local world resources…",16,UI.MUTED)
+	loading_panel.hide()
 	_controls()
 	if "--native-package-smoke" in OS.get_cmdline_user_args():
 		call_deferred("_package_smoke")
 		return
-	if VAULT.supported() and VAULT.exists():
+	if not preview_only and VAULT.supported() and VAULT.exists():
 		remember.set_pressed_no_signal(true)
 		call_deferred("_restore_session")
+
+func _forget_saved() -> void:
+	if busy or launch_busy or _pending_command(): return
+	if not VAULT.erase():
+		status.text="Could not remove the encrypted session file. Close other Eldervale instances and retry."
+		return
+	remember.set_pressed_no_signal(false)
+	session_notice=""
+	if token.is_empty():
+		refresh_token=""
+		expires_at=0.0
+		status.text="Saved session forgotten. Sign in again."
+	else: status.text="Remembered session removed. Current connection remains active."
+	_controls()
+
+func _update_request(url: String) -> Variant:
+	# Fixed public repository URLs only; no auth, account headers or redirects.
+	var request:=HTTPRequest.new()
+	request.timeout=10.0
+	request.max_redirects=0
+	request.body_size_limit=1048576
+	add_child(request)
+	if request.request(url,PackedStringArray(["Accept: application/vnd.github+json","User-Agent: Eldervale-Native-Preview"]))!=OK:
+		request.queue_free()
+		return null
+	var response: Array=await request.request_completed
+	request.queue_free()
+	if response[0]!=HTTPRequest.RESULT_SUCCESS or response[1]!=200: return null
+	return JSON.parse_string(response[3].get_string_from_utf8())
+
+func _check_updates() -> void:
+	if checking_update or launch_busy or preview_only: return
+	checking_update=true
+	update_button.disabled=true
+	update_run=0
+	update_status.text="Checking successful validation runs…"
+	var runs: Variant=await _update_request(RELEASE.API)
+	if runs==null:
+		update_status.text="GitHub update metadata unavailable. Your current installation is unchanged."
+		checking_update=false
+		update_button.disabled=false
+		return
+	var found: Dictionary={}
+	for candidate in RELEASE.candidates(runs):
+		var artifacts: Variant=await _update_request(RELEASE.artifact_api(candidate["id"]))
+		if RELEASE.available(artifacts):
+			found=candidate
+			break
+	if found.is_empty():
+		update_status.text="No downloadable validated preview found. Check the build page; the current installation is unchanged."
+	else:
+		update_run=found["id"]
+		update_status.text=RELEASE.status(release_info,found)+"  ·  "+str(found["source"]).left(12)
+	checking_update=false
+	update_button.disabled=false
 
 # Explicit CI-only entry point: never restore an auth session, perform
 # network requests, or modify a real adventurer when validating a package.
@@ -145,16 +269,26 @@ func _package_smoke() -> void:
 		push_error("Packaged offline practice world failed to initialize")
 		get_tree().quit(1)
 		return
+	if not RELEASE.valid_sha(release_info.get("source")) or RELEASE.positive_id(release_info.get("run_id"))<=0 or release_info.get("channel")!="native-preview" or score.get("ambient_field").get("voices").size()!=8:
+		push_error("Packaged version identity or ambience missing")
+		get_tree().quit(1)
+		return
 	print("NATIVE_PACKAGE_SMOKE_OK")
 	get_tree().quit(0)
 
 func _controls() -> void:
-	sign_in.disabled = busy or not token.is_empty() or not refresh_token.is_empty()
+	sign_in.disabled = busy or launch_busy or not token.is_empty() or not refresh_token.is_empty()
 	email.editable = not sign_in.disabled
 	password.editable = email.editable
-	remember.disabled = busy or not VAULT.supported()
-	refresh.disabled = busy or (token.is_empty() and refresh_token.is_empty())
-	sign_out.disabled = busy or (token.is_empty() and refresh_token.is_empty()) or _pending_command()
+	remember.disabled = busy or launch_busy or not VAULT.supported()
+	refresh.disabled = busy or launch_busy or (token.is_empty() and refresh_token.is_empty())
+	sign_out.disabled = busy or launch_busy or (token.is_empty() and refresh_token.is_empty()) or _pending_command()
+	terrain_button.disabled=busy or launch_busy
+	practice_button.disabled=busy or launch_busy
+	journal_button.disabled=busy or launch_busy or not cloud_loaded
+	clear_saved.disabled=busy or launch_busy or _pending_command() or (not VAULT.exists() and refresh_token.is_empty())
+	terrain_button.text="Enter Eldervale" if cloud_loaded else "Explore as guest"
+	practice_button.text="Practice with character copy" if cloud_loaded else "Enter practice world"
 
 func _pending_command() -> bool:
 	return coordinator != null and coordinator.phase() in ["pending", "reconcile", "conflict", "cleanup_required", "in_flight"]
@@ -187,6 +321,7 @@ func _request(path: String, method: HTTPClient.Method, body: String = "", author
 	var request := HTTPRequest.new()
 	request.timeout = 20.0
 	request.max_redirects = 0
+	request.body_size_limit=262144
 	add_child(request)
 	var headers := PackedStringArray(["apikey: " + PUBLIC_KEY, "Accept: application/json", "Content-Type: application/json"])
 	if authorized:
@@ -203,7 +338,7 @@ func _request(path: String, method: HTTPClient.Method, body: String = "", author
 	return {"ok": result[0] == HTTPRequest.RESULT_SUCCESS and code >= 200 and code < 300, "code": code, "data": payload}
 
 func _login() -> void:
-	if busy or not token.is_empty() or not refresh_token.is_empty():
+	if busy or launch_busy or preview_only or not token.is_empty() or not refresh_token.is_empty():
 		return
 	if email.text.strip_edges().is_empty() or password.text.is_empty():
 		status.text = "Enter your existing cloud email and password."
@@ -303,7 +438,7 @@ func _renew_session() -> bool:
 	return false
 
 func _refresh() -> void:
-	if busy or (token.is_empty() and refresh_token.is_empty()):
+	if busy or launch_busy or preview_only or (token.is_empty() and refresh_token.is_empty()):
 		return
 	busy=true
 	_invalidate_preview()
@@ -378,25 +513,8 @@ func _load_character() -> void:
 	var state: Dictionary = character_snapshot["state"]
 	character_snapshot["equipment"]=preload("res://economy_commands.gd").visual(catalog,state)
 	var xp: Dictionary = state["xp"]
-	var lines := PackedStringArray(["ADVENTURER  •  " + str(row.get("username", "")), "Coins: " + str(state.get("coins", "Unknown")), "Last cloud save: " + str(row.get("updated_at", "")), "", "SKILL EXPERIENCE"])
-	var skills: Array = xp.keys()
-	skills.sort()
-	for skill in skills:
-		lines.append(str(skill) + ": " + str(xp[skill]) + " XP")
-	lines.append("")
-	lines.append("EQUIPPED ITEMS")
-	var equip: Variant = state.get("equip", {})
-	if equip is Dictionary:
-		for slot in equip:
-			lines.append(str(slot) + ": " + str(equip[slot]))
-	lines.append("")
-	var log: Variant = state.get("log", [])
-	if log is Array:
-		lines.append("Adventure log entries: " + str(log.size()))
-	var inventory: Variant = state.get("inventory", {})
-	if inventory is Dictionary or inventory is Array:
-		lines.append("Inventory entries: " + str(inventory.size()))
-	summary.text = "\n".join(lines)
+	var inventory: Variant=state.get("inventory",{})
+	summary.text = "%s\n%s gp · %s quest points\n%s skills · %s inventory entries\nCloud revision: %s" % [str(row.get("username","Adventurer")),str(state.get("coins",0)),str(state.get("qp",0)),str(xp.size()),str(inventory.size()) if inventory is Dictionary or inventory is Array else "0",str(row.get("updated_at","")).left(19)]
 	cloud_loaded=true
 	status.text = ("A local command remains pending; no replay attempted • Read-only" if recovery == "retry_same_revision" else "Cloud character loaded successfully • Read-only")+session_notice
 
@@ -423,7 +541,7 @@ func _disconnect(expired: bool = false) -> void:
 	_controls()
 
 func _open_practice() -> void:
-	if busy:
+	if busy or launch_busy:
 		return
 	var parsed: Variant=JSON.parse_string(FileAccess.get_file_as_string("res://data/catalog.json"))
 	if not parsed is Dictionary or not parsed.get("base") is Dictionary:
@@ -438,28 +556,53 @@ func _open_practice() -> void:
 		copy={"username":fixture["name"],"state":fixture,"equipment":fixture["equip"].duplicate(true)}
 	copy["revision"]="practice:0"
 	copy["practice"]=true
-	var world := preload("res://landscape.tscn").instantiate()
-	world.set("practice_mode",true)
-	world.set("character_snapshot",copy)
-	add_child(world)
-	hide()
-	world.tree_exited.connect(func(): show())
+	await _launch(copy,true)
 
 func _open_world() -> void:
-	if busy:
-		return
-	var world := preload("res://landscape.tscn").instantiate()
-	world.set("character_snapshot", character_snapshot.duplicate(true))
-	world.set("position_owner",user_id)
-	if cloud_loaded and not token.is_empty(): world.set("live_context",Callable(self,"_live_context"))
+	if busy or launch_busy: return
+	await _launch(character_snapshot.duplicate(true),false)
+
+func _launch(data: Dictionary,practice: bool) -> void:
+	if launch_busy or busy: return
+	launch_busy=true
+	_controls()
+	launcher_shell.hide()
+	loading_panel.show()
+	loading_text.text="Preparing character, terrain and local audio…"
+	# Render the real loading stage before synchronous scene construction.
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var world: Node=preload("res://landscape.tscn").instantiate()
+	world.set("practice_mode",practice)
+	world.set("character_snapshot",data)
+	if not practice:
+		world.set("position_owner",user_id if cloud_loaded else "")
+		if cloud_loaded and not token.is_empty(): world.set("live_context",Callable(self,"_live_context"))
 	add_child(world)
-	world.connect("refresh_requested", Callable(self,"_refresh_world").bind(world))
-	world.connect("live_session_refresh_requested",Callable(self,"_refresh_live_session").bind(world))
+	if not practice:
+		world.connect("refresh_requested",Callable(self,"_refresh_world").bind(world))
+		world.connect("live_session_refresh_requested",Callable(self,"_refresh_live_session").bind(world))
+	loading_text.text="Preparing the first view…"
+	await get_tree().process_frame
+	if not is_instance_valid(world) or world.get("player")==null:
+		if is_instance_valid(world): world.queue_free()
+		loading_panel.hide()
+		launcher_shell.show()
+		launch_busy=false
+		status.text="Could not initialize the world. Your character is unchanged."
+		_controls()
+		return
+	loading_panel.hide()
 	hide()
-	world.tree_exited.connect(func(): show())
+	launch_busy=false
+	world.tree_exited.connect(func():
+		if is_inside_tree() and not is_queued_for_deletion() and is_instance_valid(launcher_shell) and is_instance_valid(sign_in):
+			launcher_shell.show()
+			show()
+			_controls())
 
 func _open_journal() -> void:
-	if busy:
+	if busy or launch_busy or not cloud_loaded:
 		return
 	var journal: Control = JOURNAL.new()
 	add_child(journal)

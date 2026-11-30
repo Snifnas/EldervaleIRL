@@ -6,6 +6,26 @@ func _initialize() -> void:
 		quit(1)
 		return
 	var sample: String="fixture-token-not-a-real-credential"
+	var args: PackedStringArray=OS.get_cmdline_user_args()
+	if "--fixture-save" in args:
+		vault.erase()
+		if not vault.save_token(sample) or not vault.save_token(sample+"-rotated"):
+			vault.erase()
+			quit(1)
+			return
+		print("N7_VAULT_SAVED")
+		quit(0)
+		return
+	if "--fixture-restore" in args:
+		var ok: bool=vault.load_token()==sample+"-rotated" and not FileAccess.file_exists(vault.TEMP) and not FileAccess.get_file_as_string(vault.PATH).contains(sample)
+		vault.erase()
+		if not ok or vault.exists():
+			push_error("N7 restart restoration or cleanup failed")
+			quit(1)
+			return
+		print("N7_VAULT_RESTART_OK")
+		quit(0)
+		return
 	vault.erase()
 	var saved: bool = vault.save_token(sample)
 	var restored: String = vault.load_token()

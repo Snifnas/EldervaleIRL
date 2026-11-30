@@ -3,6 +3,7 @@ config_version=5
 
 [application]
 config/name="Eldervale Native"
+config/version="0.11.0"
 run/main_scene="res://main.tscn"
 config/features=PackedStringArray("4.0", "Forward Plus")
 
