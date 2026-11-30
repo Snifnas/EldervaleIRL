@@ -12,7 +12,7 @@ function wav(samples,rate){
  return b;
 }
 const tracks=[];
-for(const t of C.tracks.filter(t=>['world','combat','boss'].includes(t.kind))){
+for(const t of C.tracks.filter(t=>t.license==='Original')){
  const id=t.id;if(!t||t.license!=='Original')throw Error('Missing original score '+id);
  const s=S.render(t,22050);
  const wavPath=new URL(id+'.wav',root),mp3=new URL(id+'.mp3',root);
@@ -20,7 +20,7 @@ for(const t of C.tracks.filter(t=>['world','combat','boss'].includes(t.kind))){
  const r=spawnSync('ffmpeg',['-v','error','-y','-i',decodeURIComponent(wavPath.pathname),'-map_metadata','-1','-codec:a','libmp3lame','-b:a','64k',decodeURIComponent(mp3.pathname)],{stdio:'inherit'});
  if(r.status!==0)throw Error('MP3 encode failed '+id+': '+(r.error?.message||r.status));
  await fs.unlink(wavPath);
- tracks.push({id,title:t.title,file:id+'.mp3',duration:s.duration,credit:t.credit,license:t.license,tags:t.tags,kind:t.kind,gate:t.gate||null});
+ tracks.push({id,title:t.title,file:id+'.mp3',duration:s.duration,credit:t.credit,license:t.license,tags:t.tags,kind:t.kind,gate:t.gate||null,unlock:t.unlock||null});
 }
 for(const type of ['dirt','grass','wood'])for(let k=0;k<4;k++){
  let seed=1234567+k*31+(type==='grass'?4545:type==='wood'?9898:0),prev=0;

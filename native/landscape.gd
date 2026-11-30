@@ -123,6 +123,7 @@ func _ready() -> void:
 	soundscape=SOUND.new()
 	add_child(soundscape)
 	soundscape.connect("track_changed",_audio_caption)
+	soundscape.call("configure_score",str(character_snapshot.get("username","")),practice_mode)
 	soundscape.call("start_music")
 	gait=GAIT.new()
 	add_child(gait)
@@ -705,7 +706,8 @@ func _practice_command(command: Dictionary) -> void:
 		return
 	var unix: int=int(Time.get_unix_time_from_system())
 	var stamp: String=Time.get_datetime_string_from_unix_time(unix)+".000Z"
-	var result: Dictionary=PROGRESSION.apply(catalog,character_snapshot.get("state",{}),command,stamp,unix,practice_rng.randf(),practice_rng.randf())
+	var before: Dictionary=character_snapshot.get("state",{}).duplicate(true)
+	var result: Dictionary=PROGRESSION.apply(catalog,before,command,stamp,unix,practice_rng.randf(),practice_rng.randf())
 	var tab: String=str(command.get("_tab","Overview"))
 	var quest: String=str(command.get("_quest",""))
 	if not result.get("ok",false):
@@ -722,7 +724,11 @@ func _practice_command(command: Dictionary) -> void:
 	if is_instance_valid(soundscape):
 		var kind: String=str(command.get("kind",""))
 		if kind in ["daily","habit","quest","objective"]:
-			soundscape.call("play_reward","daily" if kind=="daily" else "habit" if kind=="habit" else "action")
+			var completed: bool=kind=="quest" and preload("res://game_rules.gd").done(catalog,result["state"],str(command.get("quest","")))
+			var unlock: bool=result["state"].get("worldUnlocks",{}).size()>before.get("worldUnlocks",{}).size()
+			soundscape.call("discover_event",{"quest":completed,"unlock":unlock})
+			soundscape.call("play_reward","quest" if completed else "daily" if kind=="daily" else "habit" if kind=="habit" else "action")
+		elif kind=="lore_ending": soundscape.call("discover_event",{"major":true})
 	if is_instance_valid(modal) and modal.has_method("show_command_result"):
 		var earned: Dictionary=result.get("reward",{})
 		modal.call("show_command_result","Practice progress recorded (not synced)."+("  +%d XP · +%d gp" % [earned.get("xp",0),earned.get("gp",0)] if not earned.is_empty() else ""))
@@ -1003,7 +1009,85 @@ func _open_audio() -> void:
 	next.text="Next track"
 	stack.add_child(next)
 	next.pressed.connect(func(): soundscape.call("next_track"))
+	var library:=Button.new()
+	library.text="Soundtrack collection & playlists"
+	stack.add_child(library)
+	library.pressed.connect(func():
+		_close_modal()
+		_open_score_library())
 	var close := Button.new()
+	close.text="Return"
+	stack.add_child(close)
+	close.pressed.connect(_close_modal)
+
+func _open_score_library() -> void:
+	if is_instance_valid(modal) or not is_instance_valid(soundscape): return
+	var panel:=PanelContainer.new()
+	panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	overlay.add_child(panel)
+	modal=panel
+	var stack:=VBoxContainer.new()
+	panel.add_child(stack)
+	var title:=Label.new()
+	title.text="ECHOES OF THE KINGDOM · COLLECTION"
+	title.add_theme_font_size_override("font_size",26)
+	stack.add_child(title)
+	var controls:=HBoxContainer.new()
+	stack.add_child(controls)
+	for pair in [["World","world"],["Focus","focus"],["Playlist","playlist"]]:
+		var button:=Button.new()
+		button.text=pair[0]
+		controls.add_child(button)
+		button.pressed.connect(func(): soundscape.call("select_playback",pair[1]))
+	for pair in [["Pause","pause_score"],["Play","resume_score"],["Next","next_track"]]:
+		var button:=Button.new()
+		button.text=pair[0]
+		controls.add_child(button)
+		button.pressed.connect(func(): soundscape.call(pair[1]))
+	var mode:=OptionButton.new()
+	for item in ["dynamic","peaceful","continuous","ambient"]:
+		mode.add_item(item.capitalize())
+		mode.set_item_metadata(mode.item_count-1,item)
+		if soundscape.get("score_mode")==item: mode.select(mode.item_count-1)
+	controls.add_child(mode)
+	mode.item_selected.connect(func(i: int): soundscape.call("set_score_option","mode",mode.get_item_metadata(i)))
+	for pair in [["Combat music","combat","score_combat"],["Repeat","repeat","score_repeat"],["Shuffle","shuffle","score_shuffle"]]:
+		var check:=CheckButton.new()
+		check.text=pair[0]
+		check.button_pressed=bool(soundscape.get(pair[2]))
+		controls.add_child(check)
+		check.toggled.connect(func(value: bool): soundscape.call("set_score_option",pair[1],value))
+	var count:=Label.new()
+	count.text="%d / %d discovered · local preferences only" % [soundscape.get("discovered").size(),soundscape.get("playlist").size()]
+	stack.add_child(count)
+	var scroll:=ScrollContainer.new()
+	scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	stack.add_child(scroll)
+	var list:=VBoxContainer.new()
+	list.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	scroll.add_child(list)
+	for item in soundscape.get("playlist"):
+		var id: String=item["id"]
+		var row:=HBoxContainer.new()
+		list.add_child(row)
+		var track:=Label.new()
+		var available: bool=soundscape.call("eligible",id)
+		track.text=str(item["title"]) if available else "Undiscovered · "+str(item["kind"]).capitalize()
+		track.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		row.add_child(track)
+		var play:=Button.new()
+		play.text="Play"
+		play.disabled=not available
+		row.add_child(play)
+		play.pressed.connect(func(): soundscape.call("play_id",id))
+		for pair in [["Favorite","favorites"],["Playlist","personal_playlist"]]:
+			var check:=CheckButton.new()
+			check.text=pair[0]
+			check.disabled=not available
+			check.button_pressed=id in soundscape.get(pair[1])
+			row.add_child(check)
+			check.toggled.connect(func(_value: bool): soundscape.call("toggle_score_list",pair[1],id))
+	var close:=Button.new()
 	close.text="Return"
 	stack.add_child(close)
 	close.pressed.connect(_close_modal)
@@ -1038,7 +1122,7 @@ func _process(delta: float) -> void:
 			var boss: bool=fighting and bool(battle.get("e").get("def",{}).get("boss",false))
 			var time_mode: String=str(atmosphere.get("time_mode"))
 			if time_mode=="live": time_mode="night" if float(atmosphere.get("daylight"))<0.2 else "day"
-			soundscape.call("set_context",gate,time_mode,str(atmosphere.get("weather"))=="rain",is_instance_valid(room),is_instance_valid(room) and room.get("room_source").get("type")=="inn",fighting,boss)
+			soundscape.call("set_context",gate,time_mode,str(atmosphere.get("weather"))=="rain",is_instance_valid(room),is_instance_valid(room) and room.get("room_source").get("type")=="inn",fighting,boss,is_instance_valid(room) and room.get("room_source").get("type") in ["cave","vault"])
 	if is_instance_valid(modal):
 		if battle_live: _stop_live("Encounter interrupted.")
 		velocity_flat=Vector2.ZERO
@@ -1244,7 +1328,9 @@ func _observe_legend(id: String,stage: int) -> void:
 	next["revision"]="practice:"+str(practice_serial)
 	_close_modal()
 	apply_snapshot(next)
-	if is_instance_valid(soundscape): soundscape.call("play_reward","legend" if result["resolved"] else "action")
+	if is_instance_valid(soundscape):
+		soundscape.call("discover_event",{"legend":result["resolved"]})
+		soundscape.call("play_reward","legend" if result["resolved"] else "action")
 	var dialog:=PanelContainer.new()
 	dialog.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	dialog.custom_minimum_size=Vector2(420,180)

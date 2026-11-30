@@ -62,9 +62,15 @@ func _test() -> void:
 	if not _require(world.get("player")!=null,"World did not initialise"): return
 	var score: Node=world.get("soundscape")
 	var playlist: Array=score.get("playlist")
-	if not _require(playlist.size()==39,"Original base soundtrack coverage mismatch"): return
+	if not _require(playlist.size()==49,"Original base soundtrack coverage mismatch"): return
 	var selection: Array=preload("res://world_audio.gd").candidates(playlist,{"combat":true,"boss":true,"gate":"crown"},[])
 	if not _require(selection.size()==1 and selection[0]["id"]=="boss-crown","Regional boss soundtrack mismatch"): return
+	var score_rules=preload("res://world_audio.gd")
+	if not _require(score_rules.unlock_condition("morning",{"hour":5},{}) and not score_rules.unlock_condition("morning",{"hour":9},{}) and score_rules.unlock_condition("legend",{},{"legend":true}),"Original secret soundtrack unlock conditions failed"): return
+	var ordinary: Array=score_rules.candidates(playlist,{"combat":false,"discovered":{}},[])
+	if not _require(ordinary.size()==24,"Locked special music leaked into world playlist"): return
+	var revealed: Array=score_rules.candidates(playlist,{"combat":false,"discovered":{"secret-rain":"fixture"}},[])
+	if not _require(revealed.size()==25,"Discovered special music unavailable"): return
 	var climate: Node3D=world.get("atmosphere")
 	if not _require(climate.get("profiles").size()==13,"Original art profiles missing"): return
 	climate.set("time_mode","night")
@@ -129,7 +135,7 @@ func _test() -> void:
 		world.call("_leave_interior")
 		await process_frame
 		if not _require(world.get("player").position.distance_to(original_position)<0.001,"Interior exit did not restore position"): return
-	if not _require(world.get("soundscape").get("playlist").size()==39,"Native soundtrack coverage changed during world interaction"): return
+	if not _require(world.get("soundscape").get("playlist").size()==49,"Native soundtrack coverage changed during world interaction"): return
 	world.call("_open_audio")
 	await process_frame
 	if not _require(is_instance_valid(world.get("modal")),"Audio controls missing"): return
