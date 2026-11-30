@@ -70,4 +70,9 @@ static func run(catalog: Dictionary) -> String:
 	newer["state"]["coins"] += 99
 	if stale.reconcile("fixture-owner", newer, erase) != "conflict" or not stale.begin_attempt("rev5").is_empty() or stale.clear():
 		return "conflicting cloud save allowed overwrite"
+	var id: String=stale.pending_info()["id"]
+	if stale.discard_conflict("fixture-owner",newer,"wrong-id",erase)!="invalid" or stale.discard_conflict("other-owner",newer,id,erase)!="invalid" or stale.discard_conflict("fixture-owner",row,id,erase)!="review_required":
+		return "unsafe conflict discard"
+	if stale.discard_conflict("fixture-owner",newer,id,erase)!="discarded" or stale.phase()!="confirmed" or not disk.is_empty() or stale.snapshot()["state"]!=newer["state"]:
+		return "explicit fresh cloud adoption failed"
 	return ""

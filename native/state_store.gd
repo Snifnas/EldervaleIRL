@@ -14,6 +14,12 @@ var _attempt: String = ""
 func phase() -> String:
 	return _phase
 
+# Only identifiers and revisions leave the store during conflict review;
+# the candidate and original state remain in the encrypted journal.
+func pending_info() -> Dictionary:
+	if _pending.is_empty(): return {}
+	return {"id":_pending["id"],"revision":_pending["revision"],"phase":_phase}
+
 func snapshot() -> Dictionary:
 	if _state.is_empty():
 		return {}
@@ -127,6 +133,18 @@ func reconcile(owner: String, row: Dictionary, durable_clear: Callable) -> Strin
 		return decision
 	_phase = "conflict"
 	return "conflict"
+
+# Explicit discard only after a fresh owner-bound row proves a conflict.
+# Never rebase or replace a competing save, and never discard a draft whose
+# outcome is still uncertain. If it actually committed, reconcile normally.
+func discard_conflict(owner: String, row: Dictionary, id: String, durable_clear: Callable) -> String:
+	if _phase!="conflict" or _pending.get("id")!=id or owner!=_owner or not _valid_row(owner,row,_skills):
+		return "invalid"
+	var decision: String=CONTRACT.classify(_pending,{"owner":owner,"revision":row["updated_at"],"state":row["state"]})
+	if decision=="already_applied" and row["updated_at"]!=_pending["revision"]:
+		return "already_applied" if _confirm(row,durable_clear) else "cleanup_required"
+	if decision!="conflict": return "review_required"
+	return "discarded" if _confirm(row,durable_clear) else "cleanup_required"
 
 func _confirm(row: Dictionary, durable_clear: Callable) -> bool:
 	# Do not release the command until its durable journal is cleared. If the

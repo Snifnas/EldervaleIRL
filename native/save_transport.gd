@@ -11,13 +11,17 @@ const ROW_FIELDS = "user_id,username,season,state,updated_at"
 const CONTRACT = preload("res://save_contract.gd")
 
 func configure(endpoint: String, key: String, owner: String, session: Callable) -> bool:
-	if endpoint not in [LOCAL_FIXTURE_ENDPOINT, PRODUCTION_ENDPOINT] or owner.is_empty() or not session.is_valid():
+	if not _owner.is_empty() or endpoint not in [LOCAL_FIXTURE_ENDPOINT, PRODUCTION_ENDPOINT] or owner.is_empty() or not session.is_valid():
 		return false
 	_endpoint = endpoint
 	_key = key
 	_owner = owner
 	_session = session
 	return true
+
+# This is a hard endpoint gate, not a feature flag or account preference.
+func fixture_bound(owner: String) -> bool:
+	return _endpoint==LOCAL_FIXTURE_ENDPOINT and _owner==owner and not owner.is_empty()
 
 func _authorized() -> Dictionary:
 	if not _session.is_valid():
@@ -56,7 +60,8 @@ func _send(method: HTTPClient.Method, path: String, body: String, represent: boo
 	request.max_redirects = 0
 	request.body_size_limit = 2200000
 	add_child(request)
-	var headers := PackedStringArray(["Accept: application/json", "Content-Type: application/json", "Authorization: Bearer " + session["token"]])
+	var sent_token: String=session["token"]
+	var headers := PackedStringArray(["Accept: application/json", "Content-Type: application/json", "Authorization: Bearer " + sent_token])
 	if not _key.is_empty():
 		headers.append("apikey: " + _key)
 	if represent:
@@ -72,6 +77,7 @@ func _send(method: HTTPClient.Method, path: String, body: String, represent: boo
 	var code: int = response[1]
 	var bytes: PackedByteArray = response[3]
 	# Session may have been cleared or changed while waiting; reject the response.
-	if _authorized().is_empty():
+	var current: Dictionary=_authorized()
+	if current.is_empty() or current["token"]!=sent_token:
 		return {"ok": false, "code": 0}
 	return {"ok": response[0] == HTTPRequest.RESULT_SUCCESS and code >= 200 and code < 300, "code": code, "data": JSON.parse_string(bytes.get_string_from_utf8())}

@@ -224,6 +224,7 @@ jobs:
           chmod +x "$G"
           ELDERVALE_FIXTURE_JWT="$(cat /tmp/eldervale-fixture.jwt)" "$G" --headless --path native --script res://tests/save_transport.gd 2>&1 | tee /tmp/save-transport.log
           if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed to load script' /tmp/save-transport.log; then exit 1; fi
+          grep -q '^N2_DOMAIN_SAVE_OK:' /tmp/save-transport.log
       - name: Verify database postconditions
         run: |
           PGPASSWORD=fixture-db psql -h 127.0.0.1 -U postgres -d eldervale_fixture -v ON_ERROR_STOP=1 -tA -c "select username||':'||(state->>'coins') from public.adventurers order by username"

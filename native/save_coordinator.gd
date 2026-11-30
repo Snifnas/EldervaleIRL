@@ -15,6 +15,8 @@ var _blocked: String = ""
 func configure(owner: String, skills: Array, journal: RefCounted, read: Callable, patch: Callable) -> bool:
 	if _busy or not _owner.is_empty() or owner.is_empty() or journal == null or not read.is_valid() or not patch.is_valid():
 		return false
+	if not journal.has_method("save") or not journal.has_method("clear") or not journal.has_method("load_for"):
+		return false
 	_owner = owner
 	_skills = skills.duplicate(true)
 	_journal = journal
@@ -27,6 +29,25 @@ func phase() -> String:
 
 func snapshot() -> Dictionary:
 	return store.snapshot() if _ready and not _busy and _blocked.is_empty() and store.phase() in ["confirmed", "pending"] else {}
+
+func pending_info() -> Dictionary:
+	return store.pending_info()
+
+# A deliberate choice to use the fresh cloud version; not an overwrite.
+func discard_conflict(id: String) -> String:
+	if _busy: return "busy"
+	if not _blocked.is_empty() or store.phase()!="conflict" or store.pending_info().get("id")!=id:
+		return "invalid"
+	_busy=true
+	var row: Dictionary=_row(await _read.call())
+	var result: String="offline"
+	if row.is_empty():
+		_ready=false
+	else:
+		result=store.discard_conflict(_owner,row,id,_clear)
+		_ready=result in ["discarded","already_applied"]
+	_busy=false
+	return result
 
 func _clear(id: String) -> bool:
 	return _journal.clear(_owner, id)
