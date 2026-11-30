@@ -1,0 +1,143 @@
+{
+  "schema": 2,
+  "source": "Quaternius original browser assets",
+  "license": "CC0 (as recorded by original asset compiler)",
+  "inputs": {
+    "male-peasant-torso": "f034392d894bb5f090cea330af9852c1d9b51c25a7e9f7d3883efb89fcad2b40",
+    "male-peasant-arms": "95daa06aa348a97ae384017e73404fb4d7ec681b5935e85f1cc7bf7529678dd4",
+    "male-peasant-legs": "504fb3a34ee975061395348b44e69712da2bf89b73706bfb961ee25e23d34909",
+    "male-peasant-feet": "82796b2615b2091e2d2aef5427584f80a4c5bf7b3fd51eb6ee98e941cc37ed22",
+    "male-ranger-torso": "e8063d3f63f02972d177e3ee274e13dbaa35fba7af01b79fa811ac195eefd30f",
+    "male-ranger-arms": "bb4ac0d62d0cba0799d240f3771a71abfe76eeb77e1220b74709852ff92e0468",
+    "male-ranger-legs": "c0077d1dc5ad183a0b768f08a5a28b824b2cfee63e271c91d344df8324c4c2dd",
+    "male-ranger-boots": "86df174ff968da58259d4a9657f7fac38db3cb9ba611d3d81526e5f3ebbd2e5a",
+    "male-ranger-hood": "e826b5214eb874d0c18434600cb55f0a760786550fc3a264e6204c97a012c3eb",
+    "male-ranger-pauldron": "424c0df279d3d03b20631a327beb32211882008db91ecb47d02d39fbe2e3b7fc",
+    "hair": "1ab6d90061803a828e67cb5068804e0651431e3630b81b94079280d280615548",
+    "head": "d6f3b64cab629f6ddca9ba063811aeffd3663a8a4e49ade47cd9505dc2bbd70f",
+    "idle": "8b89a998f0bd29a0d233df9a64b73df573d46fa889b9d55ad5b497e318b3c365",
+    "walk": "d08fcc58e032eea2e12cb0649d063f803a0c5c20f6c57bb80493abf13111477f",
+    "jog": "68e437ba383129d1da0a70ec9ade1ee6a37dfb4dc1778d3c6621e320a9dfdbaf"
+  },
+  "head": [
+    {
+      "before": 3042,
+      "after": 12168,
+      "vertices": 6431
+    }
+  ],
+  "clips": [
+    {
+      "name": "Idle",
+      "channels": 65
+    },
+    {
+      "name": "Walk",
+      "channels": 65
+    },
+    {
+      "name": "Run",
+      "channels": 65
+    },
+    {
+      "name": "Sword",
+      "channels": 64
+    },
+    {
+      "name": "Heavy",
+      "channels": 64
+    },
+    {
+      "name": "Cast",
+      "channels": 64
+    },
+    {
+      "name": "Bow",
+      "channels": 64
+    },
+    {
+      "name": "Guard",
+      "channels": 64
+    },
+    {
+      "name": "Dodge",
+      "channels": 64
+    },
+    {
+      "name": "Hit",
+      "channels": 64
+    },
+    {
+      "name": "Ward",
+      "channels": 64
+    }
+  ],
+  "bones": [
+    "root",
+    "pelvis",
+    "spine_01",
+    "spine_02",
+    "spine_03",
+    "neck_01",
+    "Head",
+    "clavicle_l",
+    "upperarm_l",
+    "lowerarm_l",
+    "hand_l",
+    "index_01_l",
+    "index_02_l",
+    "index_03_l",
+    "index_04_leaf_l",
+    "middle_01_l",
+    "middle_02_l",
+    "middle_03_l",
+    "middle_04_leaf_l",
+    "pinky_01_l",
+    "pinky_02_l",
+    "pinky_03_l",
+    "pinky_04_leaf_l",
+    "ring_01_l",
+    "ring_02_l",
+    "ring_03_l",
+    "ring_04_leaf_l",
+    "thumb_01_l",
+    "thumb_02_l",
+    "thumb_03_l",
+    "thumb_04_leaf_l",
+    "clavicle_r",
+    "upperarm_r",
+    "lowerarm_r",
+    "hand_r",
+    "index_01_r",
+    "index_02_r",
+    "index_03_r",
+    "index_04_leaf_r",
+    "middle_01_r",
+    "middle_02_r",
+    "middle_03_r",
+    "middle_04_leaf_r",
+    "pinky_01_r",
+    "pinky_02_r",
+    "pinky_03_r",
+    "pinky_04_leaf_r",
+    "ring_01_r",
+    "ring_02_r",
+    "ring_03_r",
+    "ring_04_leaf_r",
+    "thumb_01_r",
+    "thumb_02_r",
+    "thumb_03_r",
+    "thumb_04_leaf_r",
+    "thigh_l",
+    "calf_l",
+    "foot_l",
+    "ball_l",
+    "ball_leaf_l",
+    "thigh_r",
+    "calf_r",
+    "foot_r",
+    "ball_r",
+    "ball_leaf_r"
+  ],
+  "outputSha256": "7517e77bf90455193eaacdf37ae51b7a64d14220eaad003d24b1c7e568be74b6"
+}
