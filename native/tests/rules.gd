@@ -81,7 +81,17 @@ func _test() -> void:
 	if not SAVE.prepare("fixture-owner","rev1",original,bad,c["skills"]).is_empty():
 		_fail("Identity change accepted")
 		return
-	count+=7
+	bad=candidate.duplicate(true)
+	bad["rewardEpoch"]=17
+	if not SAVE.prepare("fixture-owner","rev1",original,bad,c["skills"]).is_empty():
+		_fail("Historical migration marker changed")
+		return
+	bad=original.duplicate(true)
+	bad["rewardRepairEpoch"]=0
+	if not SAVE.prepare("fixture-owner","rev1",bad,candidate,c["skills"]).is_empty():
+		_fail("Legacy save with incomplete reward repair accepted")
+		return
+	count+=9
 	var store_failure: String = preload("res://tests/state_store_cases.gd").run(c)
 	if not store_failure.is_empty():
 		_fail("P1 state store: "+store_failure)

@@ -67,6 +67,11 @@ static func prepare(owner: String,revision: String,previous: Dictionary,next: Di
 	for k in previous:
 		if not next.has(k): return {}
 	if previous.get("name")!=next.get("name") or previous.get("season")!=next.get("season") or previous.get("version")!=next.get("version"): return {}
+	# Live constraints and the browser's historical one-time reward repair.
+	# Refuse legacy mutations until their original migration is explicitly ported.
+	for marker in {"discoveryEpoch": 16, "rewardEpoch": 18, "rewardRepairEpoch": 18}:
+		var expected: int = {"discoveryEpoch": 16, "rewardEpoch": 18, "rewardRepairEpoch": 18}[marker]
+		if previous.get(marker) != expected or next.get(marker) != expected: return {}
 	return {"owner":owner,"revision":revision,"previous":previous.duplicate(true),"state":next.duplicate(true)}
 
 static func classify(draft: Dictionary,remote: Dictionary) -> String:

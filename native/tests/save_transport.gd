@@ -29,6 +29,9 @@ func _fail(reason: String) -> void:
 	push_error(reason)
 	quit(1)
 
+func _race_patch(api: Node, command: Dictionary, results: Array) -> void:
+	results.append(await api.patch(command))
+
 func _test() -> void:
 	var c: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/catalog.json"))
 	if not c is Dictionary:
@@ -83,6 +86,40 @@ func _test() -> void:
 	if check["data"][0]["state"] != third or third["coins"] != original["coins"] + 4 or third.get("future") != original.get("future"):
 		_fail("unexpected persisted state")
 		return
+	# Actual concurrent CAS requests sharing a base revision: exactly one must win.
+	var race_base: Dictionary = check["data"][0]
+	var left: Dictionary = third.duplicate(true)
+	var right: Dictionary = third.duplicate(true)
+	left["coins"] += 5
+	right["coins"] += 6
+	var races: Array = []
+	call_deferred("_race_patch", api, {"owner": OWNER, "revision": race_base["updated_at"], "body": {"state": left, "updated_at": "2026-11-30T12:00:01.123456Z"}}, races)
+	call_deferred("_race_patch", api, {"owner": OWNER, "revision": race_base["updated_at"], "body": {"state": right, "updated_at": "2026-11-30T12:00:01.234567Z"}}, races)
+	var deadline: int = Time.get_ticks_msec() + 25000
+	while races.size() < 2 and Time.get_ticks_msec() < deadline:
+		await create_timer(0.02).timeout
+	if races.size() != 2 or not races[0].get("ok") or not races[1].get("ok"):
+		_fail("concurrent PATCH requests did not complete")
+		return
+	var changed: int = races[0]["data"].size() + races[1]["data"].size()
+	if changed != 1:
+		_fail("CAS allowed concurrent overwrites")
+		return
+	var after_race: Dictionary = await api.read_row()
+	var actual: Dictionary = after_race["data"][0]
+	if actual["state"] != left and actual["state"] != right:
+		_fail("race winner state corrupted")
+		return
+	var invalid: Dictionary = actual["state"].duplicate(true)
+	invalid["rewardEpoch"] = 17
+	var forbidden: Dictionary = await api.patch({"owner": OWNER, "revision": actual["updated_at"], "body": {"state": invalid, "updated_at": "2026-11-30T12:00:02.123456Z"}})
+	if forbidden.get("ok") == true:
+		_fail("database accepted invalid reward migration marker")
+		return
+	var unchanged: Dictionary = await api.read_row()
+	if unchanged["data"][0] != actual:
+		_fail("failed constraint changed the character")
+		return
 	# RLS test: deliberately lie about owner in the client-side session descriptor
 	# while retaining OWNER's signed JWT. PostgREST itself must block this access.
 	var intruder = TRANSPORT.new()
@@ -104,5 +141,5 @@ func _test() -> void:
 	if blocked.get("blocked") != true:
 		_fail("production write gate missing")
 		return
-	print("Actual local PostgREST CAS, conflict, lost response and RLS fixtures passed")
+	print("Actual local PostgREST CAS, concurrent race, migration constraint, conflict, lost response and RLS fixtures passed")
 	quit(0)

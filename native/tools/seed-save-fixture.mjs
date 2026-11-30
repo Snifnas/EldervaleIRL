@@ -22,6 +22,9 @@ create function auth.uid() returns uuid language sql stable as $uid$ select null
 // Explicit cast is necessary for the UUID-returning auth.uid fixture.
 sql=sql.replace("select nullif(current_setting('request.jwt.claims', true),'')::jsonb->>'sub'", "select (nullif(current_setting('request.jwt.claims', true),'')::jsonb->>'sub')::uuid");
 sql+="grant usage on schema auth to authenticated; grant execute on function auth.uid() to authenticated;\n"+schema+"\n";
+// Apply the original discovery/reward migrations and canonical-name trigger to
+// the empty disposable table, reproducing the current live constraints.
+for(const filename of process.argv.slice(3))sql+=readFileSync(filename,"utf8")+"\n";
 for(let i=0;i<ids.length;i++){
  const name='fixture_'+i;
  const state={...c.base,name,future:{nested:[1,{retain:true}]}};

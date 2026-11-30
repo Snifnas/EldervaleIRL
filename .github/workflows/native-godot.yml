@@ -16,8 +16,6 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          ref: native-godot
       - name: Export production browser world
         shell: bash
         run: |
@@ -79,13 +77,19 @@ jobs:
           test -s native/previews/alderwick.png
       - name: Publish validated generated avatar to native branch
         run: |
+          git fetch origin native-godot --depth=1
+          if [ "$(git rev-parse FETCH_HEAD)" != "$GITHUB_SHA" ]; then echo "Newer branch head; skip stale generated outputs"; exit 0; fi
           git add native/assets/generated/avatar.glb native/assets/audio native/assets/world native/data
           if test -s native/previews/character-front.png; then git add native/previews/*.png; fi
           if ! git diff --cached --quiet; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git commit -m "Publish verified native avatar and visual review frames"
-            git push origin HEAD:native-godot
+            if ! git push origin HEAD:native-godot; then
+              git fetch origin native-godot --depth=1
+              if [ "$(git rev-parse FETCH_HEAD)" = "$GITHUB_SHA" ]; then exit 1; fi
+              echo "Newer branch head; generated outputs not pushed"
+            fi
           fi
   save-transport:
     runs-on: ubuntu-24.04
@@ -109,7 +113,8 @@ jobs:
         run: |
           git fetch origin main --depth=1
           git show FETCH_HEAD:supabase/schema.sql > /tmp/eldervale-browser-schema.sql
-          node native/tools/seed-save-fixture.mjs /tmp/eldervale-browser-schema.sql
+          for f in discovery-reset-v16 reward-rebalance-v18 unique-identity-v23; do git show "FETCH_HEAD:supabase/$f.sql" > "/tmp/$f.sql"; done
+          node native/tools/seed-save-fixture.mjs /tmp/eldervale-browser-schema.sql /tmp/discovery-reset-v16.sql /tmp/reward-rebalance-v18.sql /tmp/unique-identity-v23.sql
           PGPASSWORD=fixture-db psql -h 127.0.0.1 -U postgres -d eldervale_fixture -v ON_ERROR_STOP=1 -f /tmp/eldervale-fixture.sql
           docker run -d --name eldervale-rest --network host -e PGRST_DB_URI=postgres://authenticator:fixture-only@127.0.0.1:5432/eldervale_fixture -e PGRST_DB_SCHEMAS=public -e PGRST_DB_ANON_ROLE=anon -e PGRST_JWT_SECRET=local-eldervale-disposable-jwt-signing-key-not-for-production postgrest/postgrest:v12.2.3
           for i in {1..30}; do if curl -fsS http://127.0.0.1:3000/ >/dev/null; then break; fi; sleep 1; done
@@ -127,6 +132,7 @@ jobs:
       - name: Verify database postconditions
         run: |
           PGPASSWORD=fixture-db psql -h 127.0.0.1 -U postgres -d eldervale_fixture -v ON_ERROR_STOP=1 -tA -c "select username||':'||(state->>'coins') from public.adventurers order by username"
+          test "$(PGPASSWORD=fixture-db psql -h 127.0.0.1 -U postgres -d eldervale_fixture -tA -c "select state->>'coins' from public.adventurers where username='fixture_1'")" = 300
           docker rm -f eldervale-rest
   windows-vault:
     runs-on: windows-latest
