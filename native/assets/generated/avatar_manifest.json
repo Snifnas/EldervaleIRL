@@ -70,6 +70,50 @@
     {
       "name": "Ward",
       "channels": 64
+    },
+    {
+      "name": "Axe",
+      "channels": 64
+    },
+    {
+      "name": "Axe_Heavy",
+      "channels": 64
+    },
+    {
+      "name": "Axe_Special",
+      "channels": 64
+    },
+    {
+      "name": "Dagger",
+      "channels": 64
+    },
+    {
+      "name": "Dagger_Heavy",
+      "channels": 64
+    },
+    {
+      "name": "Dagger_Special",
+      "channels": 64
+    },
+    {
+      "name": "Sword_Special",
+      "channels": 64
+    },
+    {
+      "name": "Cast_Heavy",
+      "channels": 64
+    },
+    {
+      "name": "Cast_Special",
+      "channels": 64
+    },
+    {
+      "name": "Bow_Heavy",
+      "channels": 64
+    },
+    {
+      "name": "Bow_Special",
+      "channels": 64
     }
   ],
   "bones": [
@@ -139,5 +183,5 @@
     "ball_r",
     "ball_leaf_r"
   ],
-  "outputSha256": "7517e77bf90455193eaacdf37ae51b7a64d14220eaad003d24b1c7e568be74b6"
+  "outputSha256": "86324109f9c025402a3628704a0ed3dcc4ba0f53ef2829f71459a2e51a0e674b"
 }
