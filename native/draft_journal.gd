@@ -34,7 +34,7 @@ func save(draft: Dictionary) -> bool:
 func _save_locked(draft: Dictionary) -> bool:
 	if FileAccess.file_exists(_path):
 		return false
-	var plain: PackedByteArray = JSON.stringify(draft, "", true, true).to_utf8_buffer()
+	var plain: PackedByteArray = CONTRACT.browser_json(draft).to_utf8_buffer()
 	if plain.is_empty() or plain.size() > MAX_PLAIN:
 		return false
 	var crypto := Crypto.new()

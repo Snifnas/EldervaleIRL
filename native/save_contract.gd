@@ -48,6 +48,30 @@ static func valid_json(v: Variant, depth: int = 0) -> bool:
 		return is_finite(v)
 	return v == null or v is String or v is bool
 
+# Godot's JSON parser stores integral JSON numbers as float. Its serializer
+# writes 16.0, unlike browser JSON.stringify(16). PostgreSQL's live migration
+# constraints compare state->>'discoveryEpoch' and 'rewardEpoch' as TEXT.
+# Convert exactly representable integral doubles to ints before serialization.
+static func browser_json_value(value: Variant) -> Variant:
+	if value is Dictionary:
+		var result: Dictionary = {}
+		for key in value:
+			result[key] = browser_json_value(value[key])
+		return result
+	if value is Array:
+		var result: Array = []
+		for element in value:
+			result.append(browser_json_value(element))
+		return result
+	if value is float and is_finite(value) and absf(value) <= 9007199254740991.0 and value == floor(value):
+		return int(value)
+	return value
+
+static func browser_json(value: Variant) -> String:
+	if not valid_json(value):
+		return ""
+	return JSON.stringify(browser_json_value(value), "", true, true)
+
 static func valid_state(s: Variant,skills: Array) -> bool:
 	if not s is Dictionary or s.get("version")!=1 or s.get("season")!=15 or not valid_json(s): return false
 	for key in ["xp","inventory","equip","quests","daily"]:
@@ -59,7 +83,7 @@ static func valid_state(s: Variant,skills: Array) -> bool:
 		if not (n is float or n is int) or not is_finite(float(n)) or float(n)<0: return false
 	var coins: Variant=s.get("coins")
 	if not (coins is float or coins is int) or not is_finite(float(coins)) or float(coins)<0: return false
-	return JSON.stringify(s, "", true, true).to_utf8_buffer().size()<MAX_BYTES
+	return browser_json(s).to_utf8_buffer().size()<MAX_BYTES
 
 static func prepare(owner: String,revision: String,previous: Dictionary,next: Dictionary,skills: Array) -> Dictionary:
 	if owner.is_empty() or revision.is_empty() or not valid_state(previous,skills) or not valid_state(next,skills): return {}

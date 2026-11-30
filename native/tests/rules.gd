@@ -99,6 +99,10 @@ func _test() -> void:
 	if not SAVE.same_json({"a": [1, {"b": 2.5}]}, {"a": [1.0, {"b": 2.5}]}) or SAVE.same_json({"a": true}, {"a": 1}) or SAVE.valid_json({"bad": Vector3.ZERO}):
 		_fail("JSON semantic or type guard failed")
 		return
+	var numeric_wire: String = SAVE.browser_json({"discoveryEpoch": 16.0, "rewardEpoch": 18.0, "nested": [1.0, 0.125, -2.0, true]})
+	if not numeric_wire.contains('"discoveryEpoch":16,') or not numeric_wire.contains('"rewardEpoch":18') or numeric_wire.contains("16.0") or not SAVE.same_json(JSON.parse_string(numeric_wire), {"discoveryEpoch": 16, "rewardEpoch": 18, "nested": [1, 0.125, -2, true]}):
+		_fail("Browser JSON integer serialization diverged")
+		return
 	print("P1 state lifecycle fixtures passed")
 	print("Browser oracle parity: ",count," checks, ",c["quests"].size()," quests, ",c["items"].size()," items, 720 daily commissions")
 	quit(0)

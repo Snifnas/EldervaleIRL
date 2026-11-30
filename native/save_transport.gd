@@ -8,6 +8,7 @@ var _owner: String
 const LOCAL_FIXTURE_ENDPOINT = "http://127.0.0.1:3000"
 const PRODUCTION_ENDPOINT = "https://tdnyfdtmmlrcbdtbtcez.supabase.co"
 const ROW_FIELDS = "user_id,username,season,state,updated_at"
+const CONTRACT = preload("res://save_contract.gd")
 
 func configure(endpoint: String, key: String, owner: String, session: Callable) -> bool:
 	if endpoint not in [LOCAL_FIXTURE_ENDPOINT, PRODUCTION_ENDPOINT] or owner.is_empty() or not session.is_valid():
@@ -41,7 +42,10 @@ func patch(command: Dictionary) -> Dictionary:
 		return {"ok": false, "code": 0, "blocked": true}
 	# Reconstruct filters here; never trust a caller-supplied path or headers.
 	var path: String = "/rest/v1/adventurers?user_id=eq." + _owner.uri_encode() + "&updated_at=eq." + revision.uri_encode() + "&select=" + ROW_FIELDS
-	return await _send(HTTPClient.METHOD_PATCH, path, JSON.stringify(body, "", true, true), true)
+	var encoded: String = CONTRACT.browser_json(body)
+	if encoded.is_empty():
+		return {"ok": false, "code": 0, "blocked": true}
+	return await _send(HTTPClient.METHOD_PATCH, path, encoded, true)
 
 func _send(method: HTTPClient.Method, path: String, body: String, represent: bool) -> Dictionary:
 	var session: Dictionary = _authorized()
