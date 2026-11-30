@@ -30,6 +30,13 @@ static func run(c: Dictionary) -> String:
 	if not fight.call("live_action","attack",p,line): return "Second attack rejected"
 	for i in range(40): fight.call("live_step",1.0/30.0,p,walk,line,safe,1796040002000+i*33)
 	if fight.get("outcome")!="Victory" or fight.get("s")["combatV56"]["ledger"].size()!=1: return "Live encounter did not record victory"
+	var events: Array=fight.call("drain_events")
+	var releases: int=0
+	var victories: int=0
+	for event in events:
+		if event["kind"]=="release": releases+=1
+		if event["kind"]=="victory": victories+=1
+	if releases!=1 or victories!=1 or not fight.call("drain_events").is_empty(): return "Presentation events duplicated or lost"
 	for i in range(40): fight.call("live_step",1.0/30.0,p,walk,line,safe,1796040004000+i*33)
 	if fight.get("s")["combatV56"]["ledger"].size()!=1: return "Live victory repeated"
 	return ""

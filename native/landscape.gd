@@ -9,6 +9,9 @@ const LORE=preload("res://lore_rules.gd")
 const BATTLE=preload("res://combat_session.gd")
 const BATTLE_PANEL=preload("res://combat_panel.gd")
 const CREATURE=preload("res://combat_creature.gd")
+const BATTLE_FX=preload("res://combat_feedback.gd")
+var battle_fx: Node3D
+var patrol_clock: float=0.0
 const COMBAT_RULES=preload("res://combat_rules.gd")
 const COMBAT_LEDGER=preload("res://combat_progress.gd")
 const SAVE_CONTRACT=preload("res://save_contract.gd")
@@ -115,6 +118,8 @@ func _ready() -> void:
 	_spawn_npcs()
 	_hud()
 	_build_encounter_markers()
+	battle_fx=BATTLE_FX.new()
+	add_child(battle_fx)
 	soundscape=SOUND.new()
 	add_child(soundscape)
 	soundscape.connect("track_changed",_audio_caption)
@@ -729,6 +734,10 @@ func _practice_command(command: Dictionary) -> void:
 	next["equipment"]=ECONOMY.visual(catalog,result["state"])
 	next["revision"]="practice:"+str(practice_serial)
 	apply_snapshot(next,tab,quest)
+	if is_instance_valid(soundscape):
+		var kind: String=str(command.get("kind",""))
+		if kind in ["daily","habit","quest","objective"]:
+			soundscape.call("play_reward","daily" if kind=="daily" else "habit" if kind=="habit" else "action")
 	if is_instance_valid(modal) and modal.has_method("show_command_result"):
 		var earned: Dictionary=result.get("reward",{})
 		modal.call("show_command_result","Practice progress recorded (not synced)."+("  +%d XP · +%d gp" % [earned.get("xp",0),earned.get("gp",0)] if not earned.is_empty() else ""))
@@ -874,7 +883,7 @@ func _open_audio() -> void:
 	soundscape.connect("track_changed",update)
 	dialog.tree_exited.connect(func(): 
 		if is_instance_valid(soundscape) and soundscape.is_connected("track_changed",update): soundscape.disconnect("track_changed",update))
-	for pair in [["Music volume","music_volume"],["Footsteps volume","step_volume"]]:
+	for pair in [["Music volume","music_volume"],["Footsteps volume","step_volume"],["Combat volume","combat_volume"],["Reward volume","reward_volume"]]:
 		var caption := Label.new()
 		caption.text=str(pair[0])
 		stack.add_child(caption)
@@ -976,7 +985,7 @@ func _process(delta: float) -> void:
 	var here:=Vector2(player.position.x,player.position.z)
 	if is_instance_valid(source_map): source_map.call("stream_at",here)
 	_update_people(here)
-	_update_encounter_markers(here)
+	_update_encounter_markers(here,delta)
 	if battle_live: _tick_live(delta,here)
 	var entry: Dictionary=_nearest_entrance()
 	door_hint.text="" if entry.is_empty() else "H  •  Enter "+str(entry["name"])
@@ -1032,7 +1041,8 @@ func _nearest_encounter() -> Dictionary:
 			best=site
 	return best
 
-func _update_encounter_markers(p: Vector2) -> void:
+func _update_encounter_markers(p: Vector2,delta: float=0.0) -> void:
+	patrol_clock+=minf(delta,0.1)
 	for entry in encounter_markers:
 		var site: Dictionary=entry["site"]
 		var distance: float=p.distance_to(Vector2(site["x"],site["z"]))
@@ -1048,14 +1058,44 @@ func _update_encounter_markers(p: Vector2) -> void:
 			creature.position=Vector3(site["x"],source_map.call("height",site["x"],site["z"]),site["z"])
 			if creature.build(d,site.get("rare",false)):
 				entry["creature"]=creature
+				entry["patrol_phase"]=float(abs(hash(str(site["id"])))%628)/100.0
+				entry["patrol_speed"]=0.0
 			else:
 				entry["failed"]=true
 				creature.queue_free()
 		elif not show_creature and is_instance_valid(entry["creature"]):
 			entry["creature"].queue_free()
 			entry["creature"]=null
+		if show_creature and is_instance_valid(entry["creature"]):
+			_patrol_creature(entry,delta)
 	var nearest: Dictionary=_nearest_encounter()
 	combat_hint.text="" if nearest.is_empty() else "B  •  "+str(nearest["name"])
+
+func _patrol_creature(entry: Dictionary,dt: float) -> void:
+	if dt<=0 or not is_instance_valid(entry["creature"]): return
+	var actor: Node3D=entry["creature"]
+	var site: Dictionary=entry["site"]
+	var origin:=Vector2(site["x"],site["z"])
+	var current:=Vector2(actor.position.x,actor.position.z)
+	var phase: float=patrol_clock*0.18+float(entry.get("patrol_phase",0))
+	var goal: Vector2=origin+Vector2(cos(phase),sin(phase))*1.25
+	var delta: Vector2=goal-current
+	var speed: float=lerpf(float(entry.get("patrol_speed",0)),0.5,1.0-exp(-dt*9))
+	if delta.length()<0.09:
+		entry["patrol_speed"]=0.0
+		actor.call("pose","idle")
+		return
+	for angle in [0.0,0.5,-0.5,1.2,-1.2]:
+		var next: Vector2=current+delta.normalized().rotated(angle)*minf(delta.length(),speed*dt)
+		if next.distance_to(origin)>1.9 or _combat_safe(next) or not _walkable(next) or source_map.call("gate",next)!=site["gate"]: continue
+		actor.position=Vector3(next.x,_walk_height(next),next.y)
+		actor.rotation.y=lerp_angle(actor.rotation.y,atan2(next.x-current.x,next.y-current.y),1.0-exp(-dt*13))
+		actor.call("pose","walk",clampf(speed/1.2,0.3,1.9))
+		entry["patrol_speed"]=speed
+		entry["node"].position=actor.position+Vector3.UP*1.4
+		return
+	entry["patrol_speed"]=0.0
+	actor.call("pose","idle")
 
 func _open_encounter() -> void:
 	if is_instance_valid(modal) or battle_live: return
@@ -1129,6 +1169,9 @@ func _battle_turn(action: String) -> void:
 	if battle.get("outcome")=="Defeat":
 		var p: Vector2=source_map.call("snap",Vector2.ZERO) if source_map.has_method("snap") else Vector2.ZERO
 		player.position=Vector3(p.x,_walk_height(p),p.y)
+	if battle.get("outcome")=="Victory" and is_instance_valid(soundscape):
+		var d: Dictionary=battle.get("e")["def"]
+		soundscape.call("play_reward","boss" if d["boss"] else "species" if battle.get("result").get("first",false) else "kill")
 	modal.call("show_battle",battle)
 
 func _combat_safe(p: Vector2) -> bool:
@@ -1170,6 +1213,7 @@ func _live_action(action: String) -> void:
 			p=next
 		player.position=Vector3(p.x,_walk_height(p),p.y)
 	_accept_battle_snapshot()
+	_play_battle_events()
 
 func _make_battle_ring() -> void:
 	battle_ring=MeshInstance3D.new()
@@ -1231,6 +1275,7 @@ func _tick_live(delta: float,p: Vector2) -> void:
 			_stop_live("Encounter state invalidated.")
 			return
 	_render_live()
+	_play_battle_events()
 	if battle.get("outcome")!="":
 		var outcome: String=battle.get("outcome")
 		_clear_live_visuals()
@@ -1243,6 +1288,36 @@ func _tick_live(delta: float,p: Vector2) -> void:
 		overlay.add_child(modal)
 		modal.connect("closed",func(): _close_modal())
 		modal.call("show_battle",battle)
+
+func _play_battle_events() -> void:
+	if battle==null: return
+	var d: Dictionary=battle.get("e")["def"]
+	for event in battle.call("drain_events"):
+		var kind: String=event["kind"]
+		var point: Vector2=event["enemy"]
+		var enemy:=Vector3(point.x,_walk_height(point)+float(d["size"])*0.7,point.y)
+		var user:=player.position+Vector3.UP*0.9
+		if is_instance_valid(battle_fx): battle_fx.call("emit_event",event,user,enemy,d["boss"])
+		var cue: String=""
+		var at: Vector3=enemy
+		match kind:
+			"release":
+				cue="magic" if event["type"]=="staff" else "bow" if event["type"]=="bow" else "sword"
+				at=user
+			"hit":
+				cue="heavy" if event["action"] in ["heavy","special"] else "stone" if d["shape"] in ["golem","gargoyle","elemental"] else "metal" if d["shape"] in ["knight","automaton","mimic","crab"] else "beast" if d["shape"] in ["wolf","fox","boar","rat","stag","dragon"] else "sword"
+			"take":
+				cue="damage";at=user
+				if modular!=null and battle.get("pending").is_empty(): modular.call("play_combat","hit",0.45)
+			"block","guard": cue="guard"
+			"miss","dodge": cue="dodge"
+			"ward": cue="magic"
+			"heal": cue="heal"
+			"windup": cue="windup"
+			"victory": cue="death"
+		if is_instance_valid(soundscape):
+			if not cue.is_empty(): soundscape.call("play_combat",cue,at,0.55 if kind=="windup" else 1.0)
+			if kind=="victory": soundscape.call("play_reward","boss" if d["boss"] else "species" if battle.get("result").get("first",false) else "kill")
 
 func _clear_live_visuals() -> void:
 	battle_live=false

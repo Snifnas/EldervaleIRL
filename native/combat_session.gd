@@ -20,6 +20,7 @@ var attack_serial: int=0
 var enemy_speed: float=0
 var event_serial: int=0
 var last_event: String=""
+var events: Array=[]
 var c: Dictionary={}
 var s: Dictionary={}
 var e: Dictionary={}
@@ -208,9 +209,16 @@ func site_position() -> Vector2:
 func cancel_motion() -> void:
 	pending.clear()
 
-func _event(kind: String) -> void:
+func _event(kind: String,damage: int=0) -> void:
 	event_serial+=1
 	last_event=kind
+	events.append({"serial":event_serial,"kind":kind,"damage":damage,"enemy":enemy_position(),"type":stats.get("type","sword"),"action":pending.get("action",""),"travel":maxf(0.0,float(pending.get("contact",0))-float(pending.get("release",0)))})
+	if events.size()>64: events.pop_front()
+
+func drain_events() -> Array:
+	var batch: Array=events.duplicate(true)
+	events.clear()
+	return batch
 
 func live_action(action: String,p: Vector2,line: Callable) -> bool:
 	if not live or not outcome.is_empty(): return false
@@ -330,7 +338,7 @@ func live_step(dt: float,p: Vector2,walkable: Callable,line: Callable,safe: Call
 						continue
 					var hit: Dictionary=RULES.strike(e,stats,pending["action"],rng.randf(),rng.randf())
 					note="Parried. Use a heavy strike." if hit["reflected"] else "Hit for "+str(hit["damage"]) if hit["damage"]>0 else "Miss or shield absorbed the strike."
-					_event("hit" if hit["damage"]>0 else "block")
+					_event("hit" if hit["damage"]>0 else "block",int(hit["damage"]))
 					if hit["reflected"]: _hurt(RULES.incoming(stats,e["def"],e["mode"],false,false,0.35))
 					if _check_defeat(): return
 					if e["hp"]<=0:
@@ -350,7 +358,7 @@ func live_step(dt: float,p: Vector2,walkable: Callable,line: Callable,safe: Call
 				status_time=(5.0 if status=="poison" else 3.0)*(1-float(stats["fx"].get("ward",0)))
 			_hurt(impact["hurt"])
 			note="Took "+str(impact["hurt"])+" damage." if impact["hurt"]>0 else "Attack avoided."
-			_event("take" if impact["hurt"]>0 else "block")
+			_event("take" if impact["hurt"]>0 else "block",int(impact["hurt"]))
 			if _check_defeat(): return
 			if impact["heal"]>0: s["combatV56"]["hp"]=minf(stats["max"],hp()+impact["heal"])
 	elif e["state"]=="recover":

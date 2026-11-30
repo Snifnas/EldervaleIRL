@@ -35,5 +35,16 @@ for(const type of ['dirt','grass','wood'])for(let k=0;k<4;k++){
  }
  await fs.writeFile(new URL(type+k+'.wav',root),wav(data,rate));
 }
-await fs.writeFile(new URL('manifest.json',root),JSON.stringify({tracks,foley:'Original native synthesized footsteps'},null,2));
+// Render the original game-authored Resonance cues, not stock beeps.
+const w={};new Function('window',await fs.readFile(new URL('../../audio-engine-v60.js',import.meta.url),'utf8'))(w);
+const R=w.irlResonance60,combat={},rewards={};
+for(const kind of ['sword','bow','magic','stone','beast','metal','heavy','guard','dodge','damage','death','windup','heal','ambientBeast','coin']){
+ combat[kind]=[];
+ for(let i=0;i<3;i++){const clip=R.effect(kind,24000,i),name='combat-'+kind+'-'+i+'.wav';await fs.writeFile(new URL(name,root),wav(clip.samples,clip.rate));combat[kind].push(name)}
+}
+for(const kind of ['action','habit','daily','level','quest','unlock','rare','achievement','kill','species','boss','security','legend']){
+ const clip=R.synth(kind,0,false,24000),name='reward-'+kind+'.wav';
+ await fs.writeFile(new URL(name,root),wav(clip.samples,clip.rate));rewards[kind]=name;
+}
+await fs.writeFile(new URL('manifest.json',root),JSON.stringify({tracks,combat,rewards,foley:'Original native synthesized footsteps and original browser Resonance score/effects'},null,2));
 console.log('Native soundtrack:',tracks.length,'original browser compositions, twelve footstep samples');
