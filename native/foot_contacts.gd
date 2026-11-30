@@ -19,7 +19,7 @@ func bind_rig(skeleton: Skeleton3D, player: AnimationPlayer, clips: Dictionary) 
 	reset()
 	if rig==null or animation==null: return
 	for side in ["left","right"]:
-		var names: Array[String]=["foot_l","Foot.L","LeftFoot","Left_Foot"] if side=="left" else ["foot_r","Foot.R","RightFoot","Right_Foot"]
+		var names: Array=["foot_l","Foot.L","LeftFoot","Left_Foot"] if side=="left" else ["foot_r","Foot.R","RightFoot","Right_Foot"]
 		for name in names:
 			var idx: int=rig.find_bone(name)
 			if idx>=0:
