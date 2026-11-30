@@ -15,18 +15,22 @@ static func erase() -> void:
 static func _transform(value: String,encrypt: bool) -> String:
 	if not supported() or value.is_empty() or value.contains("\n") or value.length()>16384:
 		return ""
-	var script: String = "$ErrorActionPreference='Stop'; $v=$env:ELDERVALE_SESSION_EPHEMERAL; Remove-Item Env:ELDERVALE_SESSION_EPHEMERAL -ErrorAction SilentlyContinue; "
+	var script: String = "$ErrorActionPreference='Stop'; $ProgressPreference='SilentlyContinue'; $v=$env:ELDERVALE_SESSION_EPHEMERAL; Remove-Item Env:ELDERVALE_SESSION_EPHEMERAL -ErrorAction SilentlyContinue; if ([string]::IsNullOrEmpty($v)) {exit 12}; Add-Type -AssemblyName System.Security; "
 	if encrypt:
-		script += "$s=ConvertTo-SecureString -String $v -AsPlainText -Force; [Console]::WriteLine((ConvertFrom-SecureString -SecureString $s))"
+		script += "$b=[Text.Encoding]::UTF8.GetBytes($v); $o=[Security.Cryptography.ProtectedData]::Protect($b,$null,[Security.Cryptography.DataProtectionScope]::CurrentUser); Write-Output ([Convert]::ToBase64String($o))"
 	else:
-		script += "$s=ConvertTo-SecureString -String $v; $p=[Runtime.InteropServices.Marshal]::SecureStringToBSTR($s); try {[Console]::WriteLine([Runtime.InteropServices.Marshal]::PtrToStringBSTR($p))} finally {[Runtime.InteropServices.Marshal]::ZeroFreeBSTR($p)}"
+		script += "$b=[Convert]::FromBase64String($v); $o=[Security.Cryptography.ProtectedData]::Unprotect($b,$null,[Security.Cryptography.DataProtectionScope]::CurrentUser); Write-Output ([Text.Encoding]::UTF8.GetString($o))"
 	var exe: String = OS.get_environment("SystemRoot").path_join("System32/WindowsPowerShell/v1.0/powershell.exe")
 	var output: Array = []
+	var encoded: String = Marshalls.raw_to_base64(script.to_utf16_buffer())
 	OS.set_environment("ELDERVALE_SESSION_EPHEMERAL",value)
-	var code: int = OS.execute(exe,PackedStringArray(["-NoLogo","-NoProfile","-NonInteractive","-Command",script]),output,false,false)
+	var code: int = OS.execute(exe,PackedStringArray(["-NoLogo","-NoProfile","-NonInteractive","-EncodedCommand",encoded]),output,false,false)
 	OS.unset_environment("ELDERVALE_SESSION_EPHEMERAL")
-	if code!=0 or output.is_empty(): return ""
+	if code!=0 or output.is_empty():
+		push_warning("Windows secure storage subprocess unavailable (code "+str(code)+")")
+		return ""
 	var result: String = str(output[0]).strip_edges()
+	if result.is_empty(): push_warning("Windows secure storage returned no output")
 	return result if result.length()<=32768 else ""
 
 static func save_token(value: String) -> bool:

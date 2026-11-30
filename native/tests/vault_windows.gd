@@ -7,7 +7,10 @@ func _initialize() -> void:
 		return
 	var sample: String="fixture-token-not-a-real-credential"
 	vault.erase()
-	if not vault.save_token(sample) or vault.load_token()!=sample:
+	var saved: bool = vault.save_token(sample)
+	var restored: String = vault.load_token()
+	print("DPAPI fixture saved: ",saved,", encrypted bytes: ",FileAccess.get_file_as_string(vault.PATH).length() if vault.exists() else 0,", restored length: ",restored.length())
+	if not saved or restored!=sample:
 		push_error("DPAPI roundtrip failed")
 		vault.erase()
 		quit(1)
