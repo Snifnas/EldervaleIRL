@@ -33,6 +33,11 @@ const RULES=preload("res://game_rules.gd")
 var resident_data: Dictionary={}
 var resident: Node3D
 var resident_tag: Label3D
+const TAVERN=preload("res://tavern_rules.gd")
+var guest_catalog: Dictionary={}
+var guests: Array=[]
+var guest_key: String=""
+var guest_clock: float=0
 
 func _material(color: String) -> StandardMaterial3D:
 	var m:=StandardMaterial3D.new()
@@ -223,6 +228,9 @@ func _study() -> void:
 	_prop("Carpet_1",Vector3(0,0.01,1.6),2.1,0,false)
 	_hearth(Vector3(-3.3,0,1.0))
 
+func configure_guests(data: Dictionary) -> void:
+	guest_catalog=data.duplicate(true)
+
 func configure_resident(data: Dictionary) -> void:
 	resident_data=data.duplicate(true)
 
@@ -284,6 +292,9 @@ func load_floor(index: int) -> bool:
 		return false
 	resident=null
 	resident_tag=null
+	guests.clear()
+	guest_key=""
+	guest_clock=0
 	home_groups.clear()
 	variant_roots.clear()
 	fixtures.clear()
@@ -311,6 +322,7 @@ func load_floor(index: int) -> bool:
 		var fire: bool=str(light["kind"])=="fire"
 		_lamp(Vector3(float(light["x"]),float(light["y"]),float(light["z"])),Color("#ffb56d") if fire else Color("#ffdfac"),1.8 if fire else 1.15,5.0 if fire else 7.0,fire)
 	_spawn_resident()
+	_refresh_guests(int(Time.get_unix_time_from_system()))
 	return true
 
 func _plan_allowed(p: Vector2) -> bool:
@@ -411,12 +423,31 @@ func _spawn_resident() -> void:
 	resident_tag.position=Vector3(0,2.1,0)
 
 func nearest_resident(world_point: Vector2) -> Dictionary:
-	if not is_instance_valid(resident): return {}
-	var p:=Vector2(resident.global_position.x,resident.global_position.z)
-	if p.distance_to(world_point)>3.0: return {}
-	return {"data":resident_data,"node":resident,"label":resident_tag,"point":p}
+	var best: Dictionary={}
+	var distance: float=3.0
+	var entries: Array=guests.duplicate()
+	if is_instance_valid(resident): entries.append({"data":resident_data,"node":resident,"label":resident_tag})
+	for entry in entries:
+		if not is_instance_valid(entry["node"]): continue
+		var p:=Vector2(entry["node"].global_position.x,entry["node"].global_position.z)
+		var d: float=p.distance_to(world_point)
+		if d<distance:
+			distance=d
+			best=entry.duplicate()
+			best["point"]=p
+	return best
 
 func update_resident(dt: float,user: Vector3) -> void:
+	guest_clock+=dt
+	if guest_clock>=15.0:
+		guest_clock=0
+		_refresh_guests(int(Time.get_unix_time_from_system()))
+	for entry in guests:
+		var actor: Node3D=entry["node"]
+		if not is_instance_valid(actor): continue
+		var toward: Vector3=to_local(user)-actor.position
+		if toward.length()<5.0 and toward.length()>0.05: actor.rotation.y=lerp_angle(actor.rotation.y,atan2(toward.x,toward.z),1.0-exp(-dt*5.0))
+		entry["label"].visible=toward.length()<8.0
 	if not is_instance_valid(resident): return
 	var direction: Vector3=to_local(user)-resident.position
 	if direction.length()>3.1 and plan.has("activity"):
@@ -425,3 +456,68 @@ func update_resident(dt: float,user: Vector3) -> void:
 	if direction.length()>0.05:
 		resident.rotation.y=lerp_angle(resident.rotation.y,atan2(direction.x,direction.z),1.0-exp(-dt*5.0))
 	resident_tag.visible=resident.global_position.distance_to(user)<8.0
+
+# Accessible room-local grid, with reserved spacing around spawn and keepers.
+func _guest_point(goal: Vector2,occupied: Array) -> Variant:
+	var grid:=AStarGrid2D.new()
+	grid.region=Rect2i(Vector2i(-ceili(half.x*4),-ceili(half.y*4)),Vector2i(ceili(half.x*4)*2+1,ceili(half.y*4)*2+1))
+	grid.cell_size=Vector2(0.25,0.25)
+	grid.diagonal_mode=AStarGrid2D.DIAGONAL_MODE_NEVER
+	grid.update()
+	for y in range(grid.region.position.y,grid.region.end.y):
+		for x in range(grid.region.position.x,grid.region.end.x):
+			grid.set_point_solid(Vector2i(x,y),not _plan_allowed(Vector2(x,y)*0.25))
+	var start:=Vector2i(roundi(spawn_point.x*4),roundi(spawn_point.z*4))
+	if grid.is_point_solid(start): return null
+	var candidates: Array=[]
+	for y in range(grid.region.position.y,grid.region.end.y):
+		for x in range(grid.region.position.x,grid.region.end.x):
+			var id:=Vector2i(x,y)
+			if grid.is_point_solid(id): continue
+			var p:=Vector2(id)*0.25
+			if occupied.any(func(q: Vector2): return p.distance_to(q)<0.85): continue
+			candidates.append({"id":id,"distance":p.distance_squared_to(goal)})
+	candidates.sort_custom(func(a: Dictionary,b: Dictionary): return a["distance"]<b["distance"])
+	for candidate in candidates:
+		if not grid.get_id_path(start,candidate["id"]).is_empty(): return Vector2(candidate["id"])*0.25
+	return null
+
+func _refresh_guests(unix: int) -> void:
+	if room_source.get("id")!="fox-fig" or floor_index!=0 or plan.is_empty(): return
+	var sched: Dictionary=TAVERN.schedule(unix)
+	var key: String=str(sched["visitors"])
+	if key==guest_key: return
+	guest_key=key
+	for entry in guests:
+		if is_instance_valid(entry["node"]): entry["node"].queue_free()
+	guests.clear()
+	var occupied: Array=[Vector2(spawn_point.x,spawn_point.z)]
+	if is_instance_valid(resident): occupied.append(Vector2(resident.position.x,resident.position.z))
+	for index in range(sched["visitors"].size()):
+		var hub: String=sched["visitors"][index]
+		var data: Dictionary=guest_catalog.get(hub,{})
+		if data.is_empty(): continue
+		var goal:=Vector2(-half.x*0.60,half.y*0.38) if index==0 else Vector2(half.x*0.60,-half.y*0.28)
+		var point: Variant=_guest_point(goal,occupied)
+		if not point is Vector2: continue
+		occupied.append(point)
+		var actor:=Node3D.new()
+		add_child(actor)
+		actor.position=Vector3(point.x,0.02,point.y)
+		var rig:=MODULAR.new()
+		actor.add_child(rig)
+		if not rig.build({"head":str(data.get("head","")),"body":str(data.get("body","")),"feet":"Leather boots","_npc":true,"_tint":str(data.get("color","#82734e"))}):
+			actor.queue_free()
+			continue
+		var tag:=Label3D.new()
+		tag.text=str(data["name"])+"  · Visitor"
+		tag.font_size=29
+		tag.pixel_size=0.0075
+		tag.billboard=BaseMaterial3D.BILLBOARD_ENABLED
+		tag.modulate=Color("#e4c88a")
+		tag.outline_size=5
+		actor.add_child(tag)
+		tag.position=Vector3(0,2.1,0)
+		var guest: Dictionary=data.duplicate(true)
+		guest["tavern_guest"]=true
+		guests.append({"data":guest,"node":actor,"label":tag})

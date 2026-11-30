@@ -862,6 +862,17 @@ func _talk_to_npc() -> void:
 	var offer := Label.new()
 	var unlocked: bool=not quest.is_empty() and not QUEST_RULES.locked(catalog,state,quest)
 	var known: bool=QUEST_RULES.known(state,quest)
+	var visiting: bool=bool(data.get("tavern_guest",false))
+	var tavern=preload("res://tavern_rules.gd")
+	if visiting:
+		speech.text=tavern.guest_line(catalog,state,hub)
+		if not known:
+			quest=""
+			unlocked=false
+	elif hub=="fox-fig" and is_instance_valid(room):
+		var now: int=int(Time.get_unix_time_from_system())
+		var schedule: Dictionary=tavern.schedule(now)
+		speech.text=tavern.GREETINGS[schedule["period"]]+"\n\nWhispers by the hearth: "+tavern.rumour(state,now)
 	offer.text="No current quest offer." if quest.is_empty() else (quest+"\n"+str(q.get("description","")) if known and unlocked else ("Available assignment: "+quest if unlocked else "Complete the required quests first."))
 	offer.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	stack.add_child(offer)
@@ -873,7 +884,7 @@ func _talk_to_npc() -> void:
 	journal_button.text="Open quest journal"
 	stack.add_child(journal_button)
 	journal_button.pressed.connect(func(): _close_modal(); _open_journal("Quests",quest))
-	if practice_mode and unlocked and not known and QUEST_RULES.active(catalog,state,QUEST_RULES.site(catalog,quest)):
+	if not visiting and practice_mode and unlocked and not known and QUEST_RULES.active(catalog,state,QUEST_RULES.site(catalog,quest)):
 		var discover := Button.new()
 		discover.text="Discover quest"
 		stack.add_child(discover)
@@ -899,6 +910,22 @@ func _talk_to_npc() -> void:
 			_close_modal()
 			_practice_command({"kind":"lore_traveller","id":str(int(data["loreAct"])),"_revision":character_snapshot.get("revision")})
 			_open_journal("Lore"))
+	if hub=="fox-fig" and not visiting and is_instance_valid(room):
+		for errand in tavern.ERRANDS:
+			var site: Dictionary=QUEST_RULES.site(catalog,errand)
+			if not QUEST_RULES.visible(catalog,state,site) or not QUEST_RULES.active(catalog,state,site): continue
+			var task:=Button.new()
+			task.text=errand
+			stack.add_child(task)
+			task.pressed.connect(func():
+				_close_modal()
+				if practice_mode and not QUEST_RULES.known(character_snapshot.get("state",{}),errand):
+					_practice_command({"kind":"discover","quest":errand,"_revision":character_snapshot.get("revision")})
+				_open_journal("Quests",errand))
+		var daily_board:=Button.new()
+		daily_board.text="Today’s village favours · same daily board"
+		stack.add_child(daily_board)
+		daily_board.pressed.connect(func(): _close_modal();_open_journal("Daily"))
 	if hub=="steward":
 		var home_button:=Button.new()
 		home_button.text="Manage cottage"
@@ -1944,6 +1971,13 @@ func _enter_interior(entry: Dictionary) -> void:
 	room.position=Vector3(500,0,500)
 	room.call("configure_home",catalog,character_snapshot.get("state",{}))
 	var room_id: String=str(entry.get("room",{}).get("id",""))
+	if room_id=="fox-fig":
+		var guest_data: Dictionary={}
+		for npc in catalog.get("npcs",[]):
+			var data: Dictionary=npc.duplicate(true)
+			data["id"]=data.get("hub","")
+			guest_data[str(data["id"])]=data
+		room.call("configure_guests",guest_data)
 	for npc in npc_entries:
 		if npc["data"].get("id")==room_id and not room_id.is_empty() and npc["data"].has("quest"):
 			room.call("configure_resident",npc["data"])
