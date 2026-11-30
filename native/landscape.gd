@@ -1227,7 +1227,7 @@ func _process(delta: float) -> void:
 	if is_instance_valid(atmosphere):
 		atmosphere.call("update_frame",delta,gate,is_instance_valid(room))
 		if is_instance_valid(graphics_label): graphics_label.text=str(atmosphere.get("label"))+" · %d FPS · F8 Graphics" % Engine.get_frames_per_second()
-		if is_instance_valid(source_map): source_map.call("presentation",outdoors,float(atmosphere.get("wetness")),bool(atmosphere.get("reduced_motion")),str(atmosphere.get("profile")),atmosphere.get("wind_vector"),float(atmosphere.get("daylight")))
+		if is_instance_valid(source_map): source_map.call("presentation",outdoors,float(atmosphere.get("wetness")),bool(atmosphere.get("reduced_motion")),str(atmosphere.get("profile")),atmosphere.get("wind_vector"),float(atmosphere.get("daylight")),float(atmosphere.get("precipitation_amount")) if str(atmosphere.call("effective_weather"))=="rain" else 0.0)
 		if is_instance_valid(precipitation): precipitation.call("update_weather",delta,float(atmosphere.get("precipitation_amount")),bool(atmosphere.get("reduced_motion")),is_instance_valid(room),str(atmosphere.get("profile")),atmosphere.call("effective_weather"),atmosphere.get("wind_vector"))
 		if is_instance_valid(modular):
 			modular.call("cloth_quality",str(atmosphere.get("profile")),bool(atmosphere.get("reduced_motion")),atmosphere.get("wind_vector"))

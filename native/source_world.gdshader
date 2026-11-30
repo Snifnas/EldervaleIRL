@@ -7,6 +7,8 @@ uniform bool has_atlases=false;
 uniform bool has_photos=false;
 uniform float photo_strength=1.0;
 uniform float architecture_detail=1.0;
+uniform float terrain_detail=1.0;
+uniform float river_motion=1.0;
 uniform float photo_layers[26];
 uniform float photo_scales[26];
 uniform sampler2DArray photo_albedo : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -100,7 +102,12 @@ void fragment(){
    vec3 photo=ax*weights.x+ay*weights.y+az*weights.z;
    // Preserve the original regional tint without multiplying two dark albedos.
    vec3 tint=clamp(base/max(dot(base,vec3(0.2126,0.7152,0.0722)),0.08),vec3(0.55),vec3(1.55));
-   float amount=photo_strength*0.82;
+   float amount=photo_strength*(terrain_surface>0.5?0.68:0.82);
+   if(terrain_surface>0.5&&id<1.5){
+    // Break photographic tiling using an independent world-space scale.
+    vec3 second=textureGrad(photo_albedo,vec3(p.xz*0.39+vec2(0.37,0.73),layer),gx.xz*0.39,gy.xz*0.39).rgb;
+    photo=mix(photo,second,0.22*terrain_detail*smoothstep(0.23,0.78,broad));
+   }
    ALBEDO=mix(ALBEDO,photo*mix(vec3(1.0),tint,0.32)*(1.0-wet*0.24),amount);
    AO=mix(1.0,surface_maps.r,amount);
    AO_LIGHT_AFFECT=0.25;
@@ -119,6 +126,33 @@ void fragment(){
    if(dot(view_bumped,NORMAL)<0.0)view_bumped=-view_bumped;
    NORMAL=normalize(mix(NORMAL,view_bumped,amount));
   }
+ }
+ if(terrain_surface>0.5){
+  float patch=n(world_p.xz*0.31+vec2(17.2,4.7));
+  float tufts=n(world_p.xz*4.5);
+  float fine_fade=1.0-smoothstep(0.045,0.20,length(fwidth(world_p.xz)));
+  float flecks=(n(world_p.xz*42.0)-0.5)*fine_fade;
+  float variation=(patch-0.5)*0.24+(tufts-0.5)*0.10+flecks*0.09;
+  ALBEDO*=1.0+variation*terrain_detail;
+  if(id<0.5){
+   float moss=smoothstep(0.60,0.86,patch)*terrain_detail;
+   ALBEDO=mix(ALBEDO,ALBEDO*vec3(0.83,1.06,0.75),moss*0.55);
+   ROUGHNESS=mix(ROUGHNESS,0.91,moss*0.18);
+  }
+  if(id>0.5&&id<1.5){
+   float track=smoothstep(0.50,0.76,n(vec2(world_p.x*1.5,world_p.z*0.48)))*terrain_detail;
+   ALBEDO*=1.0-track*0.10;
+   ROUGHNESS=mix(ROUGHNESS,0.52,track*0.20);
+  }
+ }
+ if(terrain_surface< -0.5){
+  vec2 p=world_p.xz;
+  float t=TIME*river_motion;
+  float a=sin(p.x*7.0+p.y*4.4-t*1.6+sin(p.y*2.7+t*0.35));
+  float b=sin(p.y*8.5-p.x*3.7+t*1.1);
+  float caustic=pow(max(0.0,a*b),4.0)*daylight*terrain_detail*exp(-max(0.0,-0.16-world_p.y)*0.65);
+  EMISSION=ALBEDO*caustic*0.24;
+  ROUGHNESS=max(ROUGHNESS,0.68);
  }
  // Shallow surface ageing follows the original architectural tags, not arbitrary
  // world objects. Low-frequency variation breaks up identical scan repetitions.

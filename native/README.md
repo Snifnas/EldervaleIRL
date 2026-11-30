@@ -45,3 +45,5 @@ Routine CI validates imports, rules, smoke tests and Windows packaging; graphica
 
 HD4: original interior layouts now receive shared photographic materials where semantic matching is reliable; room types have distinct light profiles, with a second shadow-capable fixture on Ultra/Cinematic. Exterior weathering and varied window glow use existing architecture IDs. No geometry/collision replacement; inspect Alderwick indoors and outdoors manually.
 Alderwick HD4 adds individual carved trade signs at existing building facades; inspect their placement and readability during visual acceptance.
+
+HD5: Forward+ High/Ultra/Cinematic show a real submerged channel with screen-space refraction, variable absorption and shore foam; Balanced/Classic and Compatibility retain opaque water. Compare near and distant vegetation, wind movement, terrain repetition, shoreline and bridge silhouettes. Original collision and river crossings unchanged.

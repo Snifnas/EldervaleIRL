@@ -9,6 +9,15 @@ func _require(condition: bool,message: String) -> bool:
 	return condition
 
 func _test() -> void:
+	var river=preload("res://river_hd.gd")
+	if not _require(river.depth(0.0,5.25,0.0)>0.8 and river.depth(5.25,5.25,0.0)<0.05 and river.depth(-2.0,5.25,0.0)==river.depth(2.0,5.25,0.0),"Riverbed depth profile invalid"): return
+	var test_bed: ArrayMesh=river.bed(PackedVector3Array([Vector3(0,-0.16,0),Vector3(0,-0.16,1),Vector3(1,-0.16,0)]),PackedVector2Array([Vector2.ZERO,Vector2(0,0.35),Vector2(0.35,0)]),5.25)
+	if not _require(test_bed.get_surface_count()==1 and test_bed.get_aabb().end.y<-0.16,"Riverbed not below original water surface"): return
+	var test_pebble: ArrayMesh=river.pebble_mesh()
+	if not _require(test_pebble.get_surface_count()==1 and test_pebble.get_aabb().size.is_finite() and test_pebble.surface_get_array_len(0)==180,"Invalid river stone mesh"): return
+	var nature_rules=preload("res://source_nature.gd")
+	var lod_fixture: Array=[{"color":[1,1,1],"texture":"x","alpha":0.5}]
+	if not _require(nature_rules.compatible_templates(lod_fixture,lod_fixture) and not nature_rules.compatible_templates(lod_fixture,[]) and nature_rules.far_distance("grass","ultra")>nature_rules.far_distance("grass","balanced") and nature_rules.visible_count(100,"grass","ultra")==100 and nature_rules.visible_count(100,"grass","balanced")==78,"Nature LOD contract invalid"): return
 	var hd=preload("res://architecture_hd.gd")
 	if not _require(hd.classify(Color("#9a7958"),"furniture","",0.0)=="timber" and hd.classify(Color("#af9579"),"floor","",0.0)=="floorboards" and hd.classify(Color("#9d5a4f"),"furniture","book",0.0)=="","Interior material classification invalid"): return
 	if not _require(hd.room_profile("forge")["fire"]>hd.room_profile("library")["fire"],"Profession lighting profiles not distinct"): return
@@ -153,6 +162,14 @@ func _test() -> void:
 	var source: Node3D=world.get("source_map")
 	if not _require(is_instance_valid(source),"Full source map missing"): return
 	var map_data: Dictionary=source.get("data")
+	var river_z: float=12.0
+	var river_x: float=float(source.call("river_x",river_z))
+	var river_point:=Vector2(river_x,river_z)
+	if not _require(not source.call("walkable",river_point),"Visual riverbed changed collision"): return
+	source.call("stream_at",river_point,true)
+	if not _require(int(source.get("riverbed_count"))>0,"Original water chunks did not receive riverbeds"): return
+	var initial_player: Node3D=world.get("player")
+	source.call("stream_at",Vector2(initial_player.position.x,initial_player.position.z),true)
 	var semantic_rules=preload("res://source_world.gd")
 	if not _require(semantic_rules.surface_id(11,false,Color.WHITE,1.0)==11 and semantic_rules.surface_id(0,true,Color("#8baf63"),1.0)==0 and semantic_rules.surface_id(0,true,Color("#aa8055"),1.0)==1,"Material semantics lost"): return
 	if int(map_data.get("exportVersion",0))>=3 and not _require(source.get("material_atlas_ready"),"Original surface atlases missing"): return
@@ -240,9 +257,9 @@ func _test() -> void:
 				if not _require(floor_index==0 and room.call("walkable",Vector2(resident.global_position.x,resident.global_position.z)),"Resident not at a valid ground floor point"): return
 				if not _require(not room.call("nearest_resident",Vector2(resident.global_position.x,resident.global_position.z)).is_empty(),"Resident interaction failed"): return
 		world.call("_leave_interior")
-	if source.get("photographic_materials_ready") and not _require(hd_dressed_floors>0,"No imported floor received HD4 materials"): return
 		await process_frame
 		if not _require(world.get("player").position.distance_to(original_position)<0.001,"Interior exit did not restore position"): return
+	if source.get("photographic_materials_ready") and not _require(hd_dressed_floors>0,"No imported floor received HD4 materials"): return
 	if not _require(resident_count>0,"No authored indoor keepers spawned"): return
 	if not _require(world.get("soundscape").get("playlist").size()==49,"Native soundtrack coverage changed during world interaction"): return
 	world.call("_open_audio")

@@ -14,6 +14,12 @@ var photographic_materials_ready: bool=false
 const PBR=preload("res://pbr_library.gd")
 var material_ids: Dictionary={}
 var water: ShaderMaterial
+var transparent_water: ShaderMaterial
+var riverbed_count: int=0
+var river_stone_mesh: ArrayMesh
+var river_stone_material: StandardMaterial3D
+var water_premium: bool=false
+const RIVER=preload("res://river_hd.gd")
 var nature: Node3D
 var features: Node3D
 var trade_signs: Node3D
@@ -79,6 +85,11 @@ func open(snapshot: Dictionary) -> bool:
 	if not photographic_materials_ready: print("PBR library not imported; using original material fallback")
 	water=ShaderMaterial.new()
 	water.shader=preload("res://water.gdshader")
+	water.set_shader_parameter("water_width",river_width)
+	transparent_water=ShaderMaterial.new()
+	transparent_water.shader=preload("res://river_surface.gdshader")
+	transparent_water.set_shader_parameter("water_width",river_width)
+	water_premium=RenderingServer.get_current_rendering_method()=="forward_plus" and DisplayServer.get_name()!="headless"
 	if data.has("natureCells"):
 		nature=preload("res://source_nature.gd").new()
 		add_child(nature)
@@ -215,6 +226,7 @@ func stream_at(p: Vector2,immediate: bool=false) -> void:
 		var at: Vector2i=entry["cell"]
 		if maxi(absi(at.x-cell.x),absi(at.y-cell.y))>3:
 			entry["node"].queue_free()
+			if is_instance_valid(entry.get("bed")): riverbed_count-=1
 			loaded.erase(key)
 	for radius in range(3):
 		for z in range(-radius,radius+1):
@@ -282,10 +294,46 @@ func _load_chunk(chunk: Dictionary) -> void:
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
 	var node:=MeshInstance3D.new()
 	node.mesh=mesh
-	node.material_override=water if chunk["kind"]=="water" else material
+	node.material_override=(transparent_water if water_premium else water) if chunk["kind"]=="water" else material
 	node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED if chunk["kind"]=="objects" else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(node)
-	loaded[key]={"node":node,"cell":Vector2i(int(chunk["x"]),int(chunk["z"]))}
+	var entry: Dictionary={"node":node,"cell":Vector2i(int(chunk["x"]),int(chunk["z"])),"kind":chunk["kind"]}
+	if chunk["kind"]=="water":
+		var bed:=MeshInstance3D.new()
+		bed.name="Riverbed"
+		bed.mesh=RIVER.bed(positions,uvs,river_width)
+		bed.material_override=material
+		bed.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		node.add_child(bed)
+		_add_river_stones(bed,positions,uvs)
+		entry["bed"]=bed
+		riverbed_count+=1
+	loaded[key]=entry
+
+func _add_river_stones(parent: Node3D,positions: PackedVector3Array,uvs: PackedVector2Array) -> void:
+	var transforms: Array[Transform3D]=RIVER.pebble_transforms(positions,uvs,river_width)
+	if transforms.is_empty(): return
+	if river_stone_mesh==null:
+		river_stone_mesh=RIVER.pebble_mesh()
+		river_stone_material=StandardMaterial3D.new()
+		river_stone_material.vertex_color_use_as_albedo=true
+		river_stone_material.vertex_color_is_srgb=true
+		river_stone_material.roughness=0.82
+		river_stone_material.cull_mode=BaseMaterial3D.CULL_DISABLED
+	var mm:=MultiMesh.new()
+	mm.transform_format=MultiMesh.TRANSFORM_3D
+	mm.use_colors=true
+	mm.mesh=river_stone_mesh
+	mm.instance_count=transforms.size()
+	for i in range(transforms.size()):
+		mm.set_instance_transform(i,transforms[i])
+		mm.set_instance_color(i,Color("#8b8b77").lerp(Color("#b4a58c"),float(i%7)/6.0))
+	var node:=MultiMeshInstance3D.new()
+	node.name="RiverStones"
+	node.multimesh=mm
+	node.material_override=river_stone_material
+	node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(node)
 
 func route(start: Vector2,goal: Vector2) -> PackedVector2Array:
 	if navigation==null:
@@ -338,7 +386,7 @@ func _route_clear(a: Vector2,b: Vector2) -> bool:
 		if not walkable(a.lerp(b,float(i)/steps)): return false
 	return true
 
-func presentation(p: Vector3,wet: float,reduce: bool,quality: String,wind: Vector2=Vector2(0.35,0.12),daylight: float=1.0) -> void:
+func presentation(p: Vector3,wet: float,reduce: bool,quality: String,wind: Vector2=Vector2(0.35,0.12),daylight: float=1.0,rain_amount: float=-1.0) -> void:
 	if is_instance_valid(trade_signs): trade_signs.call("update_focus",Vector2(p.x,p.z))
 	if material!=null:
 		material.set_shader_parameter("wetness",wet)
@@ -346,8 +394,19 @@ func presentation(p: Vector3,wet: float,reduce: bool,quality: String,wind: Vecto
 		material.set_shader_parameter("daylight",daylight)
 		material.set_shader_parameter("photo_strength",0.0 if quality=="classic" else 0.55 if quality=="balanced" else 0.88 if quality=="high" else 1.0)
 		material.set_shader_parameter("architecture_detail",0.0 if quality=="classic" else 0.55 if quality=="balanced" else 1.0)
+		material.set_shader_parameter("terrain_detail",0.0 if quality=="classic" else 0.5 if quality=="balanced" else 1.0)
+		material.set_shader_parameter("river_motion",0.0 if reduce else 1.0)
 	if water!=null:
-		water.set_shader_parameter("motion_scale",0.0 if reduce else 1.0)
-		water.set_shader_parameter("rain",wet)
-		water.set_shader_parameter("wind",wind)
+		var premium: bool=quality in ["high","ultra","cinematic"] and RenderingServer.get_current_rendering_method()=="forward_plus" and DisplayServer.get_name()!="headless"
+		if premium!=water_premium:
+			water_premium=premium
+			for key in loaded:
+				if loaded[key].get("kind")=="water":
+					loaded[key]["node"].material_override=transparent_water if premium else water
+		for mat in [water,transparent_water]:
+			mat.set_shader_parameter("motion_scale",0.0 if reduce else 1.0)
+			mat.set_shader_parameter("rain",wet if rain_amount<0.0 else rain_amount)
+			mat.set_shader_parameter("wind",wind)
+			mat.set_shader_parameter("daylight",daylight)
+		transparent_water.set_shader_parameter("water_detail",0.65 if quality=="high" else 1.0)
 	if is_instance_valid(nature): nature.call("presentation",p,reduce,quality,wind,wet)

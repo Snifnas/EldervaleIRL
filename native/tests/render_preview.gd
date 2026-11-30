@@ -170,6 +170,27 @@ func _render() -> void:
 	world.set("pitch",0.62)
 	world.call("_update_camera",1.0)
 	await _frame("forward-alderwick.png" if quick else "alderwick.png",24)
+	# Fixed river viewpoint on the original map; no account or collision changes.
+	var preview_player: Node3D=world.get("player")
+	var saved_position: Vector3=preview_player.position
+	var river_z: float=3.0
+	var river_x: float=float(source_pbr.call("river_x",river_z))
+	var bank:=Vector2(river_x-float(source_pbr.get("river_width"))-1.6,river_z)
+	preview_player.position=Vector3(bank.x,world.call("_walk_height",bank),bank.y)
+	source_pbr.call("stream_at",bank,true)
+	world.set("yaw",-PI*0.5)
+	world.set("zoom",5.5)
+	world.set("zoom_target",5.5)
+	world.set("pitch",0.72)
+	world.call("_update_camera",1.0)
+	await _frame("forward-river.png" if quick else "river-preview.png",18)
+	preview_player.position=saved_position
+	source_pbr.call("stream_at",Vector2(saved_position.x,saved_position.z),true)
+	world.set("yaw",0.28)
+	world.set("zoom",10.0)
+	world.set("zoom_target",10.0)
+	world.set("pitch",0.62)
+	world.call("_update_camera",1.0)
 	if quick:
 		preview_climate.set("time_mode","dusk")
 		for i in range(30): preview_climate.call("update_frame",0.1,"alderwick",false)
