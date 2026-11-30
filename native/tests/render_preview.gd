@@ -59,6 +59,32 @@ func _interface_review(world: Node3D,prefix: String) -> void:
 	world.call("_close_modal")
 	await process_frame
 
+func _navigation_review(world: Node3D,prefix: String) -> void:
+	world.set("minimap_enabled",true)
+	world.call("_set_waypoint",Vector2(1,1))
+	world.call("_update_minimap",0.0,true)
+	await _frame(prefix+"navigation-outdoor.png",5)
+	world.call("_open_map")
+	var map_panel: Control=world.get("modal")
+	if is_instance_valid(map_panel):
+		map_panel.call("_choose",Vector2(1,1),"Village waypoint")
+		map_panel.get("bookmark_name").text="Village waypoint"
+		map_panel.call("_save_bookmark")
+		await _frame(prefix+"navigation-bookmarks.png",5)
+		world.call("_close_modal")
+		await process_frame
+	var entries: Array=world.get("entrances")
+	if not entries.is_empty():
+		world.call("_enter_interior",entries[0])
+		world.call("_update_minimap",0.0,true)
+		await _frame(prefix+"navigation-interior.png",5)
+		world.call("_leave_interior")
+	world.call("_open_controls")
+	await _frame(prefix+"navigation-controls.png",5)
+	world.call("_close_modal")
+	world.call("_set_waypoint",null)
+	await process_frame
+
 func _material_gallery() -> void:
 	var pbr=preload("res://pbr_library.gd")
 	var bundle: Dictionary=pbr.get_bundle()
@@ -474,6 +500,7 @@ func _render() -> void:
 		var forward_state: Dictionary=forward_catalog["base"].duplicate(true)
 		world.call("apply_snapshot",{"username":"Preview adventurer","equipment":gear,"state":forward_state,"revision":"fixture"})
 		await _interface_review(world,"forward-")
+		await _navigation_review(world,"forward-")
 		world.queue_free()
 		await process_frame
 		await _npc_gallery(true)
@@ -493,6 +520,7 @@ func _render() -> void:
 	world.call("_close_modal")
 	await process_frame
 	await _interface_review(world,"")
+	await _navigation_review(world,"")
 	world.call("_open_map")
 	await _frame("atlas-preview.png")
 	var atlas_panel: Control=world.get("modal")

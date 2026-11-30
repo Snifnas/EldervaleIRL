@@ -73,6 +73,24 @@ var route_segment_clear: bool=false
 var route_checks: int=0
 var route_gate_key: String=""
 const POSITION=preload("res://local_position.gd")
+const NAV=preload("res://navigation_preferences.gd")
+const MINI=preload("res://minimap.gd")
+const UI_STYLE=preload("res://interface_style.gd")
+var key_bindings: Dictionary=NAV.DEFAULTS.duplicate()
+var minimap: Control
+var minimap_enabled: bool=true
+var minimap_radius: int=24
+var minimap_clock: float=1.0
+var bookmarks: Array=[]
+var guidance: Button
+var shortcut_buttons: Dictionary={}
+var notice_label: Label
+var notice_clock: float=0.0
+var waypoint_title: String=""
+var last_tracked: String=""
+var tracked_point: Variant=null
+var tracking_dirty: bool=true
+var last_notice_region: String=""
 var position_owner: String=""
 var position_clock: float=0
 var last_position_record: Dictionary={}
@@ -138,6 +156,11 @@ func _ready() -> void:
 	_create_player()
 	_restore_position()
 	_spawn_npcs()
+	var prefs: Dictionary=NAV.load_ui()
+	key_bindings=prefs["keys"]
+	minimap_enabled=prefs["minimap"]
+	minimap_radius=prefs["range"]
+	bookmarks=NAV.load_bookmarks(position_owner,practice_mode,_navigation_edge())
 	_hud()
 	_build_encounter_markers()
 	battle_fx=BATTLE_FX.new()
@@ -596,6 +619,160 @@ func _nearest_npc() -> Dictionary:
 func _world_panel_available() -> bool:
 	return not battle_live and not photo_active and not is_instance_valid(modal)
 
+func _navigation_edge() -> float:
+	return float(source_map.get("data").get("playEdge",36.0)) if is_instance_valid(source_map) else 36.0
+
+func _key(action: String) -> String:
+	return OS.get_keycode_string(int(key_bindings.get(action,0)))
+
+func _notice(message: String) -> void:
+	if not is_instance_valid(notice_label): return
+	notice_label.text=message
+	notice_label.show()
+	notice_clock=4.0
+
+func _save_navigation_ui() -> void:
+	if not NAV.save_ui(key_bindings,minimap_enabled,minimap_radius): _notice("Navigation preferences could not be saved.")
+
+func _refresh_shortcut_labels() -> void:
+	for action in shortcut_buttons:
+		var b: Button=shortcut_buttons[action]
+		if is_instance_valid(b): b.text=str(b.get_meta("base"))+"  "+_key(action)
+
+func _tracked_destination() -> Variant:
+	if not tracking_dirty: return tracked_point
+	tracking_dirty=false
+	tracked_point=null
+	var state: Dictionary=character_snapshot.get("state",{})
+	last_tracked=QUEST_RULES.target(catalog,state) if not state.is_empty() and not catalog.is_empty() else ""
+	if last_tracked.is_empty() or not QUEST_RULES.known(state,last_tracked) or not is_instance_valid(source_map): return null
+	for site in source_map.get("data").get("questSites",[]):
+		if site.get("q")!=last_tracked or not site.get("placed",false): continue
+		var point:=Vector2(site["x"],site["z"])
+		tracked_point=NAV.destination(source_map,point,_navigation_edge())
+		break
+	return tracked_point
+
+func _navigate_to(point: Vector2,title: String="") -> bool:
+	if not _world_panel_available() or is_instance_valid(room): return false
+	var dest: Variant=NAV.destination(source_map,point,_navigation_edge())
+	if not dest is Vector2:
+		_notice("No accessible waypoint near that location.")
+		return false
+	waypoint_title=title
+	_set_waypoint(dest)
+	_notice("Waypoint placed"+(" · "+title if not title.is_empty() else ""))
+	return true
+
+func _guide_quest() -> void:
+	if not _world_panel_available(): return
+	if is_instance_valid(room):
+		_notice("Return outside to follow the tracked quest.")
+		return
+	var point: Variant=_tracked_destination()
+	if point is Vector2: _navigate_to(point,last_tracked)
+	else: _notice("Track a discovered quest with an accessible world location first.")
+
+func _update_bookmarks(records: Array) -> void:
+	bookmarks=NAV.valid_bookmarks(records,_navigation_edge())
+	if not practice_mode and not position_owner.is_empty():
+		if not NAV.save_bookmarks(position_owner,false,_navigation_edge(),bookmarks):
+			_notice("Bookmark changed for this session; local save failed.")
+	minimap_clock=1.0
+
+func _update_minimap(dt: float,force: bool=false) -> void:
+	if not is_instance_valid(minimap): return
+	minimap.visible=minimap_enabled and not is_instance_valid(modal) and not photo_active and not diagnostic_label.visible
+	minimap.set("active",_world_panel_available())
+	minimap.mouse_filter=Control.MOUSE_FILTER_STOP if _world_panel_available() else Control.MOUSE_FILTER_IGNORE
+	if not minimap.visible: return
+	minimap_clock+=dt
+	if not force and minimap_clock<0.20: return
+	minimap_clock=0.0
+	var p:=Vector2(player.position.x,player.position.z)
+	var plan: Dictionary={}
+	var markers: Array=[]
+	var path:=PackedVector2Array()
+	var quest: Variant=null
+	if is_instance_valid(room):
+		var local: Vector3=room.to_local(player.position)
+		p=Vector2(local.x,local.z)
+		plan=room.get("plan")
+	else:
+		quest=_tracked_destination()
+		for entry in npc_entries:
+			if is_instance_valid(entry.get("node")) and p.distance_squared_to(entry["point"])<float(minimap_radius*minimap_radius*3):
+				markers.append({"point":entry["point"],"color":Color("#a8e7ae")})
+		for entry in entrances:
+			var q: Vector2=entry["point"]
+			if p.distance_squared_to(q)>float(minimap_radius*minimap_radius*3): continue
+			if is_instance_valid(source_map) and not source_map.call("unlocked",str(entry.get("room",{}).get("gate","alderwick"))): continue
+			markers.append({"point":q,"color":Color("#e9ac82")})
+		if route_segment_clear and route_index<waypoint_route.size():
+			path.append(p)
+			for i in range(route_index,waypoint_route.size()): path.append(waypoint_route[i])
+	minimap.call("frame",p,heading,plan,location.text,markers,path,waypoint if plan.is_empty() else null,quest,bookmarks)
+
+func _open_controls() -> void:
+	if not _world_panel_available(): return
+	var dialog:=PanelContainer.new()
+	dialog.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	dialog.offset_left=-290
+	dialog.offset_right=290
+	dialog.offset_top=-240
+	dialog.offset_bottom=240
+	overlay.add_child(dialog)
+	modal=dialog
+	var stack:=VBoxContainer.new()
+	dialog.add_child(stack)
+	UI_STYLE.heading(stack,"Navigation & controls","Local settings · Movement, combat and system keys stay fixed.")
+	var show_map:=CheckButton.new()
+	show_map.text="Show minimap"
+	show_map.button_pressed=minimap_enabled
+	stack.add_child(show_map)
+	show_map.toggled.connect(func(value: bool): minimap_enabled=value; _save_navigation_ui())
+	var scroll:=ScrollContainer.new()
+	scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	stack.add_child(scroll)
+	var fields:=VBoxContainer.new()
+	fields.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	scroll.add_child(fields)
+	var rebuild: Callable=func():
+		for child in fields.get_children():
+			fields.remove_child(child)
+			child.queue_free()
+		for action in NAV.DEFAULTS:
+			var row:=HBoxContainer.new()
+			fields.add_child(row)
+			var label:=UI_STYLE.label(row,action)
+			label.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+			var chooser:=OptionButton.new()
+			row.add_child(chooser)
+			for key in NAV.available(action,key_bindings):
+				chooser.add_item(OS.get_keycode_string(key))
+				chooser.set_item_metadata(chooser.item_count-1,key)
+				if key_bindings[action]==key: chooser.select(chooser.item_count-1)
+			chooser.item_selected.connect(func(index: int):
+				key_bindings[action]=chooser.get_item_metadata(index)
+				_save_navigation_ui()
+				_refresh_shortcut_labels()
+				_close_modal()
+				_open_controls())
+	rebuild.call()
+	var reset:=Button.new()
+	reset.text="Reset shortcuts to defaults"
+	stack.add_child(reset)
+	reset.pressed.connect(func():
+		key_bindings=NAV.DEFAULTS.duplicate()
+		_save_navigation_ui()
+		_refresh_shortcut_labels()
+		rebuild.call())
+	var close:=Button.new()
+	close.text="Return"
+	stack.add_child(close)
+	close.pressed.connect(_close_modal)
+
 func _hud() -> void:
 	overlay=CanvasLayer.new()
 	add_child(overlay)
@@ -634,6 +811,30 @@ func _hud() -> void:
 	diagnostic_label.add_theme_constant_override("shadow_offset_y",2)
 	diagnostic_label.hide()
 	hud.add_child(diagnostic_label)
+	minimap=MINI.new()
+	minimap.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	minimap.offset_left=-214
+	minimap.offset_right=-18
+	minimap.offset_top=18
+	minimap.offset_bottom=226
+	minimap.set("radius",minimap_radius)
+	if is_instance_valid(source_map): minimap.set("edge",float(source_map.get("data").get("edge",98.0)))
+	hud.add_child(minimap)
+	minimap.connect("destination_requested",func(p: Vector2): _navigate_to(p))
+	minimap.connect("atlas_requested",_open_map)
+	minimap.connect("range_changed",func(radius: int): minimap_radius=radius; _save_navigation_ui())
+	notice_label=Label.new()
+	notice_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	notice_label.offset_left=-230
+	notice_label.offset_right=230
+	notice_label.offset_top=20
+	notice_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	notice_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	notice_label.add_theme_color_override("font_color",UI_STYLE.GOLD)
+	notice_label.add_theme_color_override("font_shadow_color",Color.BLACK)
+	notice_label.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	notice_label.hide()
+	hud.add_child(notice_label)
 	var stack := VBoxContainer.new()
 	stack.add_theme_constant_override("separation",4)
 	panel.add_child(stack)
@@ -657,6 +858,8 @@ func _hud() -> void:
 	stack.add_child(cloud_status)
 	waypoint_label=Label.new()
 	waypoint_label.modulate=Color("#e1c781")
+	waypoint_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	waypoint_label.custom_minimum_size.x=270
 	stack.add_child(waypoint_label)
 	tracked_label=Label.new()
 	tracked_label.add_theme_font_size_override("font_size",13)
@@ -665,6 +868,13 @@ func _hud() -> void:
 	tracked_label.custom_minimum_size.x=270
 	tracked_label.hide()
 	stack.add_child(tracked_label)
+	guidance=Button.new()
+	guidance.text="Guide tracked quest"
+	guidance.set_meta("base","Guide")
+	shortcut_buttons["Guide"]=guidance
+	guidance.hide()
+	guidance.pressed.connect(_guide_quest)
+	stack.add_child(guidance)
 	combat_hint=Label.new()
 	combat_hint.modulate=Color("#e2c283")
 	stack.add_child(combat_hint)
@@ -672,25 +882,32 @@ func _hud() -> void:
 	battle_hud.hide()
 	stack.add_child(battle_hud)
 	var bottom := PanelContainer.new()
-	bottom.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-	bottom.offset_left=-500
-	bottom.offset_right=500
+	bottom.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	bottom.offset_left=14
+	bottom.offset_right=-14
 	bottom.offset_top=-72
 	bottom.offset_bottom=-14
+	bottom.grow_vertical=Control.GROW_DIRECTION_BEGIN
 	bottom.add_theme_stylebox_override("panel",style.duplicate())
 	hud.add_child(bottom)
-	var actions := HBoxContainer.new()
-	actions.alignment=BoxContainer.ALIGNMENT_CENTER
-	actions.add_theme_constant_override("separation",8)
+	var actions := HFlowContainer.new()
+	actions.alignment=FlowContainer.ALIGNMENT_CENTER
+	actions.add_theme_constant_override("h_separation",5)
+	actions.add_theme_constant_override("v_separation",4)
 	bottom.add_child(actions)
-	for pair in [["Quests  J","Quests"],["Skills  K","Skills"],["Gear  I","Inventory"],["Daily  L","Daily"],["Habits","Habits"],["Lore","Lore"]]:
+	for pair in [["Quests","Quests"],["Skills","Skills"],["Gear","Inventory"],["Daily","Daily"],["Habits","Habits"],["Lore","Lore"]]:
 		var button := Button.new()
 		button.text=str(pair[0])
 		actions.add_child(button)
 		var tab: String = str(pair[1])
+		if key_bindings.has(tab):
+			button.set_meta("base",str(pair[0]))
+			shortcut_buttons[tab]=button
 		button.pressed.connect(func(): _open_journal(tab))
 	var map_button := Button.new()
-	map_button.text="Map  M"
+	map_button.text="Map"
+	map_button.set_meta("base","Map")
+	shortcut_buttons["Map"]=map_button
 	actions.add_child(map_button)
 	map_button.pressed.connect(_open_map)
 	var refresh_button := Button.new()
@@ -705,6 +922,10 @@ func _hud() -> void:
 	audio_button.text="Audio"
 	actions.add_child(audio_button)
 	audio_button.pressed.connect(_open_audio)
+	var controls_button:=Button.new()
+	controls_button.text="Controls"
+	actions.add_child(controls_button)
+	controls_button.pressed.connect(_open_controls)
 	var back := Button.new()
 	back.text="End practice" if practice_mode else "Account"
 	actions.add_child(back)
@@ -740,9 +961,23 @@ func _hud() -> void:
 	curiosity_hint.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	curiosity_hint.add_theme_color_override("font_color",Color("#e5c992"))
 	hud.add_child(curiosity_hint)
+	var arrange_hints: Callable=func():
+		var extra: float=maxf(0.0,bottom.size.y-58.0)
+		proximity_label.offset_top=-125.0-extra
+		proximity_label.offset_bottom=-78.0-extra
+		door_hint.offset_top=-158.0-extra
+		door_hint.offset_bottom=-122.0-extra
+		curiosity_hint.offset_top=-190.0-extra
+		curiosity_hint.offset_bottom=-160.0-extra
+	bottom.resized.connect(arrange_hints)
+	arrange_hints.call()
+	_refresh_shortcut_labels()
 	_update_snapshot_label()
+	_update_minimap(0.0,true)
 
 func _update_snapshot_label() -> void:
+	tracking_dirty=true
+	minimap_clock=1.0
 	var st: Variant = character_snapshot.get("state",{})
 	if st is Dictionary and not st.is_empty():
 		equipment_label.text=str(character_snapshot.get("username","Adventurer"))+"  •  "+str(st.get("coins",0))+" GP  •  "+str(st.get("qp",0))+" QP"
@@ -752,6 +987,9 @@ func _update_snapshot_label() -> void:
 		var active_quest: String=QUEST_RULES.target(catalog,st) if st is Dictionary and not st.is_empty() and not catalog.is_empty() else ""
 		tracked_label.visible=not active_quest.is_empty() and QUEST_RULES.known(st,active_quest)
 		tracked_label.text="TRACKED  ·  "+active_quest if tracked_label.visible else ""
+		if is_instance_valid(guidance):
+			guidance.visible=tracked_label.visible
+			guidance.disabled=not (_tracked_destination() is Vector2)
 
 func apply_snapshot(data: Dictionary,tab: String="Overview",quest: String="") -> void:
 	if practice_mode and not data.get("practice",false):
@@ -853,12 +1091,18 @@ func _open_map() -> void:
 		var person: Dictionary=entry["data"]
 		if person.has("loreAct") and (int(person["loreAct"])!=QUEST_RULES.chapter(catalog,character_snapshot.get("state",{})) or not LORE.visible(catalog,character_snapshot.get("state",{}),str(person.get("gate","alderwick")))): continue
 		points.append({"name":str(person.get("name","NPC")),"point":entry["point"]})
-	modal.call("configure",Vector2(player.position.x,player.position.z),spots,points,waypoint,source_map,character_snapshot,inspected)
+	modal.call("configure",Vector2(player.position.x,player.position.z),spots,points,waypoint,source_map,character_snapshot,inspected,bookmarks)
 	modal.connect("closed",func(): modal=null)
-	modal.connect("waypoint_set",_set_waypoint)
+	var map_panel: Control=modal
+	modal.connect("waypoint_set",func(point: Variant):
+		waypoint_title=str(map_panel.get("route_name")).left(48) if point is Vector2 else ""
+		_set_waypoint(point))
+	modal.connect("bookmarks_changed",_update_bookmarks)
 
 func _set_waypoint(point: Variant) -> void:
 	waypoint=point
+	if not point is Vector2: waypoint_title=""
+	minimap_clock=1.0
 	waypoint_route.clear()
 	route_index=1
 	route_clock=1.0
@@ -901,6 +1145,7 @@ func _update_waypoint_route(here: Vector2,dt: float) -> void:
 		return
 	var distance: float=here.distance_to(waypoint)
 	if distance<0.7:
+		_notice("Waypoint reached"+(" · "+waypoint_title if not waypoint_title.is_empty() else ""))
 		_set_waypoint(null)
 		waypoint_label.text=""
 		return
@@ -926,7 +1171,7 @@ func _update_waypoint_route(here: Vector2,dt: float) -> void:
 	var next: Vector2=waypoint_route[route_index]
 	var total: float=here.distance_to(next)
 	for i in range(route_index+1,waypoint_route.size()): total+=waypoint_route[i-1].distance_to(waypoint_route[i])
-	waypoint_label.text="◆ Walkable route · "+str(roundi(total))+" m remaining"
+	waypoint_label.text="◆ "+(waypoint_title+" · " if not waypoint_title.is_empty() else "Walkable route · ")+str(roundi(total))+" m remaining"
 	if not is_instance_valid(route_marker):
 		route_marker=Label3D.new()
 		route_marker.text="◇"
@@ -1325,7 +1570,9 @@ func _close_modal() -> void:
 		return
 	var node: Control = modal
 	modal=null
+	node.hide()
 	node.queue_free()
+	minimap_clock=1.0
 
 func _performance_settings() -> Dictionary:
 	return {"renderer":RenderingServer.get_current_rendering_method(),"viewport_width":int(get_viewport().get_visible_rect().size.x),"viewport_height":int(get_viewport().get_visible_rect().size.y),"profile":str(atmosphere.get("profile")),"target_fps":int(atmosphere.get("target_fps")),"adaptive":bool(atmosphere.get("adaptive")),"weather":str(atmosphere.call("effective_weather")),"time":str(atmosphere.get("time_mode")),"reduced_motion":bool(atmosphere.get("reduced_motion"))}
@@ -1350,6 +1597,10 @@ func _toggle_performance_capture() -> void:
 func _process(delta: float) -> void:
 	if player == null:
 		return
+	if notice_clock>0.0:
+		notice_clock=maxf(0.0,notice_clock-delta)
+		if notice_clock==0.0 and is_instance_valid(notice_label): notice_label.hide()
+	if is_instance_valid(modal) or photo_active: _update_minimap(delta)
 	var now: int=Time.get_ticks_usec()
 	if perf_probe.active and (is_instance_valid(modal) or photo_active or not DisplayServer.window_is_focused()):
 		perf_probe.finish(now,"interrupted")
@@ -1459,12 +1710,13 @@ func _process(delta: float) -> void:
 		location.text=str(room.get("room_title"))+"  •  Floor "+str(int(room.get("floor_index"))+1)
 		var detail: Dictionary=room.call("nearest_detail",Vector2(player.position.x,player.position.z))
 		var resident_entry: Dictionary=_nearest_npc()
-		proximity_label.text="F  •  Talk to "+str(resident_entry["data"]["name"]) if not resident_entry.is_empty() else ""
-		curiosity_hint.text="" if detail.is_empty() else "G  •  "+str(detail["label"])
+		proximity_label.text=_key("Talk")+"  •  Talk to "+str(resident_entry["data"]["name"]) if not resident_entry.is_empty() else ""
+		curiosity_hint.text="" if detail.is_empty() else _key("Inspect")+"  •  "+str(detail["label"])
 		room.call("update_resident",delta,player.position)
-		door_hint.text="H  •  Return outside"
+		door_hint.text=_key("Enter")+"  •  Return outside"
 		waypoint_label.text=""
 		room.call("update_cutaway",camera.global_position)
+		_update_minimap(delta)
 		return
 	var here:=Vector2(player.position.x,player.position.z)
 	if is_instance_valid(source_map): source_map.call("stream_at",here)
@@ -1475,9 +1727,9 @@ func _process(delta: float) -> void:
 		if is_instance_valid(modal): return
 		here=Vector2(player.position.x,player.position.z)
 	var entry: Dictionary=_nearest_entrance()
-	door_hint.text="" if entry.is_empty() else "H  •  Enter "+str(entry["name"])
+	door_hint.text="" if entry.is_empty() or battle_live else _key("Enter")+"  •  "+("View cottage deed" if entry.get("room",{}).get("type")=="player-home" and not HOME.state(catalog,character_snapshot.get("state",{}))["claimed"] else "Enter "+str(entry["name"]))
 	var curiosity: Dictionary=_nearest_curiosity()
-	curiosity_hint.text="" if curiosity.is_empty() else "G  •  Inspect "+str(curiosity["name"])
+	curiosity_hint.text="" if curiosity.is_empty() or battle_live else _key("Inspect")+"  •  Inspect "+str(curiosity["name"])
 	var best: String=str(source_map.call("region_name",source_map.call("gate",here))) if is_instance_valid(source_map) else "Alderwick outskirts"
 	var distance := 10.0
 	for name in spots:
@@ -1486,9 +1738,16 @@ func _process(delta: float) -> void:
 			distance=d
 			best=name
 	location.text = best
+	if is_instance_valid(source_map):
+		var current_region: String=str(source_map.call("gate",here))
+		if current_region!=last_notice_region:
+			if not last_notice_region.is_empty() and not battle_live and not photo_active:
+				_notice("Entering "+str(source_map.call("region_name",current_region)))
+			last_notice_region=current_region
 	var npc: Dictionary = _nearest_npc()
-	proximity_label.text="" if npc.is_empty() else "F  •  Talk to "+str(npc["data"].get("name","Villager"))
+	proximity_label.text="" if npc.is_empty() or battle_live else _key("Talk")+"  •  Talk to "+str(npc["data"].get("name","Villager"))
 	_update_waypoint_route(here,delta)
+	_update_minimap(delta)
 
 func _build_encounter_markers() -> void:
 	if not is_instance_valid(source_map): return
@@ -1611,7 +1870,7 @@ func _update_encounter_markers(p: Vector2,delta: float=0.0) -> void:
 		else: _patrol_creature(entry,delta,reduced)
 		entry["node"].position=actor.position+Vector3.UP*float(actor.call("overhead"))
 	var nearest: Dictionary=_nearest_encounter()
-	var hint: String="U  •  Vitality & recovery" if nearest.is_empty() else "B  •  "+str(nearest["name"])+"  ·  U Recovery"
+	var hint: String="" if battle_live else _key("Recovery")+"  •  Vitality & recovery" if nearest.is_empty() else _key("Encounter")+"  •  "+str(nearest["name"])+"  ·  "+_key("Recovery")+" Recovery"
 	if combat_hint.text!=hint: combat_hint.text=hint
 
 func _patrol_creature(entry: Dictionary,dt: float,reduced: bool=false) -> void:
@@ -2175,17 +2434,21 @@ func _unhandled_input(event: InputEvent) -> void:
 	if is_instance_valid(modal):
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
+		if not battle_live and not photo_active and not event.ctrl_pressed and not event.alt_pressed and not event.meta_pressed:
+			var action: String=str(key_bindings.find_key(event.physical_keycode)) if key_bindings.values().has(event.physical_keycode) else ""
+			if action in ["Quests","Skills","Inventory","Daily","Habits"]: _open_journal(action)
+			elif action=="Map": _open_map()
+			elif action=="Talk": _talk_to_npc()
+			elif action=="Inspect": _inspect_or_exit()
+			elif action=="Enter": _toggle_interior()
+			elif action=="Encounter": _open_encounter()
+			elif action=="Recovery": _open_recovery()
+			elif action=="Guide": _guide_quest()
+			if not action.is_empty():
+				get_viewport().set_input_as_handled()
+				return
 		match event.physical_keycode:
-			KEY_J: _open_journal("Quests")
-			KEY_K: _open_journal("Skills")
-			KEY_I: _open_journal("Inventory")
-			KEY_L: _open_journal("Daily")
-			KEY_M: _open_map()
-			KEY_F: _talk_to_npc()
-			KEY_G: _inspect_or_exit()
-			KEY_H: _toggle_interior()
-			KEY_B: _open_encounter()
-			KEY_U: _open_recovery()
+			KEY_F2: _open_controls()
 			KEY_F3:
 				if is_instance_valid(diagnostic_label): diagnostic_label.visible=not diagnostic_label.visible
 			KEY_F7: _toggle_performance_capture()

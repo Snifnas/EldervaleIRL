@@ -1,7 +1,7 @@
 extends RefCounted
 # Map presentation helpers; coordinates remain in the original x/z world space.
-const COLORS={"Landmarks":Color("#efd198"),"Buildings":Color("#e9ac82"),"Quest keepers":Color("#a8e7ae"),"Quest sites":Color("#9ec7f5"),"Curiosities":Color("#d6b1f5"),"Regional gates":Color("#f0a18a"),"Encounters":Color("#e9a29a")}
-const LABEL_PRIORITY={"Regional gates":80,"Landmarks":70,"Curiosities":65,"Buildings":55,"Quest keepers":50,"Encounters":45,"Quest sites":30}
+const COLORS={"Landmarks":Color("#efd198"),"Buildings":Color("#e9ac82"),"Quest keepers":Color("#a8e7ae"),"Quest sites":Color("#9ec7f5"),"Curiosities":Color("#d6b1f5"),"Regional gates":Color("#f0a18a"),"Encounters":Color("#e9a29a"),"Bookmarks":Color("#c6a9ec")}
+const LABEL_PRIORITY={"Regional gates":80,"Landmarks":70,"Curiosities":65,"Buildings":55,"Quest keepers":50,"Encounters":45,"Quest sites":30,"Bookmarks":90}
 
 static func project(p: Vector2,center: Vector2,viewport: Vector2,span: float,edge: float) -> Vector2:
 	return viewport*0.5+(p-center)*(span/maxf(edge*2.0,0.001))

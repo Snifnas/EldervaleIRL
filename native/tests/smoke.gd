@@ -412,6 +412,10 @@ func _test() -> void:
 		await process_frame
 		var room: Node3D=world.get("room")
 		if not _require(is_instance_valid(room) and room.get("room_title")==entry["name"],"Interior failed to load"): return
+		if resident_count==0:
+			world.call("_update_minimap",0.0,true)
+			var n4_floor: Control=world.get("minimap")
+			if not _require(not n4_floor.get("floor_plan").is_empty() and n4_floor.get("floor_plan").get("f")==room.get("plan").get("f") and n4_floor.get("target")==null,"N4 indoor minimap did not use the active floor"): return
 		var p: Vector3=world.get("player").position
 		if not _require(room.call("walkable",Vector2(p.x,p.z)),"Interior spawn blocked"): return
 		if not _require(not room.call("walkable",Vector2(p.x+30,p.z)),"Interior boundary failed"): return
@@ -478,6 +482,35 @@ func _test() -> void:
 	hd10_map.call("_search_changed","__nonexistent_map_fixture__")
 	if not _require(hd10_map.get("visible_markers").is_empty(),"HD10 empty search failed"): return
 	hd10_map.call("_search_changed","")
+	var n4_nav=preload("res://navigation_preferences.gd")
+	var n4_mini_script=preload("res://minimap.gd")
+	var n4_keys: Dictionary=n4_nav.DEFAULTS.duplicate()
+	n4_keys["Map"]=KEY_O
+	if not _require(n4_nav.bindings(n4_keys)["Map"]==KEY_O and not KEY_W in n4_nav.available("Map",n4_keys) and not KEY_J in n4_nav.available("Map",n4_keys),"N4 shortcut validation failed"): return
+	n4_keys["Map"]=KEY_J
+	if not _require(n4_nav.bindings(n4_keys)==n4_nav.DEFAULTS,"N4 duplicate shortcut not rejected"): return
+	var n4_valid: Array=n4_nav.valid_bookmarks([{"name":" Test ","point":Vector2(1,1)},{"name":"Duplicate","point":Vector2(1.1,1.1)},{"name":"Invalid","point":Vector2.INF},{"name":"Outside","point":Vector2(1000,1000)}],93.1)
+	if not _require(n4_valid.size()==1 and n4_valid[0]["name"]=="Test" and not n4_nav.save_bookmarks("fixture",true,93.1,n4_valid),"N4 bookmark validation or practice persistence guard failed"): return
+	var n4_owner: String="n4-fixture-"+str(Time.get_ticks_usec())
+	var n4_other: String=n4_owner+"-other"
+	var n4_saved: bool=n4_nav.save_bookmarks(n4_owner,false,93.1,n4_valid)
+	var n4_restored: Array=n4_nav.load_bookmarks(n4_owner,false,93.1)
+	var n4_isolated: bool=n4_nav.load_bookmarks(n4_other,false,93.1).is_empty() and n4_nav.load_bookmarks(n4_owner,true,93.1).is_empty()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(n4_nav.path(n4_owner)))
+	if not _require(n4_saved and n4_restored==n4_valid and n4_isolated,"N4 account-scoped bookmark persistence failed"): return
+	var n4_clip: PackedVector2Array=n4_mini_script.clip_segment(Vector2(-4,5),Vector2(14,5),Rect2(0,0,10,10))
+	if not _require(n4_clip.size()==2 and n4_clip[0].is_equal_approx(Vector2(0,5)) and n4_clip[1].is_equal_approx(Vector2(10,5)) and n4_mini_script.clip_segment(Vector2(-3,-4),Vector2(-1,14),Rect2(0,0,10,10)).is_empty(),"N4 route segment clipping failed"): return
+	var n4_goal: Variant=n4_nav.destination(world.get("source_map"),Vector2(1,1),93.1)
+	if not _require(n4_goal is Vector2 and n4_nav.destination(world.get("source_map"),Vector2.INF,93.1)==null,"N4 route target validation failed"): return
+	hd10_map.call("_choose",n4_goal,"Fixture destination")
+	hd10_map.get("bookmark_name").text="Fixture bookmark"
+	hd10_map.call("_save_bookmark")
+	if not _require(world.get("bookmarks").size()==1 and world.get("waypoint_title")=="Fixture destination","N4 atlas bookmark or named waypoint failed"): return
+	hd10_map.call("_save_bookmark")
+	if not _require(world.get("bookmarks").size()==1,"N4 duplicate bookmark accepted"): return
+	hd10_map.get("bookmark_picker").select(1)
+	hd10_map.call("_remove_bookmark")
+	if not _require(world.get("bookmarks").is_empty(),"N4 bookmark removal failed"): return
 	world.call("_set_waypoint",Vector2(1,1))
 	await process_frame
 	if not _require(is_instance_valid(world.get("marker")),"Waypoint was not created"): return
@@ -490,6 +523,34 @@ func _test() -> void:
 	nav_source.call("update_state",world.get("character_snapshot"))
 	if not _require(nav_source.get("navigation")==nav_grid,"Unchanged gate state discarded navigation cache"): return
 	world.call("_close_modal")
+	world.set("minimap_enabled",true)
+	world.get("diagnostic_label").hide()
+	world.call("_update_minimap",0.0,true)
+	var n4_mini: Control=world.get("minimap")
+	if not _require(n4_mini.get("atlas")==hd10_atlas and n4_mini.visible and n4_mini.get("floor_plan").is_empty(),"N4 minimap shared atlas or outdoor view failed"): return
+	var n4_p: Vector2=n4_mini.get("focus")+Vector2(3,-2)
+	var n4_screen: Vector2=n4_mini.call("project",n4_p)
+	if not _require(n4_mini.call("unproject",n4_screen).distance_to(n4_p)<0.001,"N4 minimap transform mismatch"): return
+	var n4_revision: int=n4_mini.get("revision")
+	world.call("_update_minimap",0.01)
+	if not _require(n4_mini.get("revision")==n4_revision,"N4 minimap update was not throttled"): return
+	world.call("_open_controls")
+	world.call("_update_minimap",0.0,true)
+	if not _require(is_instance_valid(world.get("modal")) and not n4_mini.visible,"N4 controls modal did not suppress minimap"): return
+	world.call("_close_modal")
+	var n4_original_keys: Dictionary=world.get("key_bindings").duplicate()
+	var n4_custom_keys: Dictionary=n4_nav.DEFAULTS.duplicate()
+	n4_custom_keys["Map"]=KEY_O
+	world.set("key_bindings",n4_custom_keys)
+	world.call("_refresh_shortcut_labels")
+	var n4_key:=InputEventKey.new()
+	n4_key.physical_keycode=KEY_O
+	n4_key.pressed=true
+	world.call("_unhandled_input",n4_key)
+	if not _require(is_instance_valid(world.get("modal")) and world.get("modal").get_script()==load("res://map_view.gd") and world.get("shortcut_buttons")["Map"].text.ends_with("O"),"N4 remapped shortcut dispatch failed"): return
+	world.call("_close_modal")
+	world.set("key_bindings",n4_original_keys)
+	world.call("_refresh_shortcut_labels")
 	var n1_previous_avatar: Node3D=world.get("avatar")
 	var n1_visual_equipment: Dictionary=world.get("character_snapshot").get("equipment",{})
 	if not _require(world.call("_replace_avatar",n1_visual_equipment),"N1 equipment rig replacement failed"): return
@@ -629,6 +690,7 @@ func _test() -> void:
 	world.call("_open_map")
 	world.call("_open_journal","Skills")
 	world.call("_open_audio")
+	world.call("_open_controls")
 	world.call("_enter_interior",world.get("entrances")[0])
 	if not _require(world.get("battle_live") and world.get("battle")==hd10_session and not is_instance_valid(world.get("modal")) and not is_instance_valid(world.get("room")),"N1 live encounter interrupted by unrelated panels or interior"): return
 	world.call("_stop_live","Fixture retreat")

@@ -138,6 +138,7 @@ jobs:
           test -s native/previews/alderwick.png
           test -s native/previews/skills-preview.png
           for name in overview quests skills equipment fitting merchant daily bestiary; do test -s "native/previews/journal-$name.png"; done
+          for name in outdoor bookmarks interior controls; do test -s "native/previews/navigation-$name.png"; done
           test -s native/previews/atlas-preview.png
           test -s native/previews/atlas-detail-preview.png
           test -s native/previews/combat-melee.png
@@ -162,7 +163,7 @@ jobs:
           sudo apt-get install -y mesa-vulkan-drivers
           G=/tmp/godot/Godot_v4.5.1-stable_linux.x86_64
           timeout 420 xvfb-run -a -s '-screen 0 960x540x24' "$G" --rendering-method forward_plus --rendering-driver vulkan --path native --script res://tests/render_preview.gd -- --hd-quick 2>&1 | tee /tmp/godot-forward.log
-          for name in forward-alderwick forward-dusk forward-character forward-npc-gallery forward-face-detail forward-river forward-night-fog forward-creatures forward-creatures-walk forward-atlas forward-atlas-detail forward-hd11-fountain forward-hd11-awning forward-hd11-smoke forward-combat-melee forward-combat-magic forward-journal-overview forward-journal-quests forward-journal-skills forward-journal-equipment forward-journal-fitting forward-journal-merchant forward-journal-daily forward-journal-bestiary; do test -s "native/previews/$name.png"; done
+          for name in forward-alderwick forward-dusk forward-character forward-npc-gallery forward-face-detail forward-river forward-night-fog forward-creatures forward-creatures-walk forward-atlas forward-atlas-detail forward-hd11-fountain forward-hd11-awning forward-hd11-smoke forward-combat-melee forward-combat-magic forward-journal-overview forward-journal-quests forward-journal-skills forward-journal-equipment forward-journal-fitting forward-journal-merchant forward-journal-daily forward-journal-bestiary forward-navigation-outdoor forward-navigation-bookmarks forward-navigation-interior forward-navigation-controls; do test -s "native/previews/$name.png"; done
           if grep -Ei 'SHADER ERROR|Shader compilation failed|SCRIPT ERROR|Parse Error' /tmp/godot-forward.log; then exit 1; fi
       - name: Upload visual QA frames
         if: ${{ always() && github.event_name == 'workflow_dispatch' && inputs.visual_review }}

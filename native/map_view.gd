@@ -1,6 +1,13 @@
 extends Control
 signal closed
 signal waypoint_set(point)
+signal bookmarks_changed(records: Array)
+const NAV=preload("res://navigation_preferences.gd")
+var bookmarks: Array=[]
+var bookmark_name: LineEdit
+var bookmark_picker: OptionButton
+var bookmark_add: Button
+var bookmark_remove: Button
 const ART=preload("res://atlas_cartography.gd")
 const LEDGER=preload("res://combat_progress.gd")
 const QUEST=preload("res://quest_rules.gd")
@@ -38,7 +45,7 @@ var region_bounds: Dictionary={}
 var hovered: Dictionary={}
 var query: String=""
 var route_name: String=""
-var legend: HBoxContainer
+var legend: HFlowContainer
 var title_label: Label
 var search_matches: Label
 var last_hover_screen:=Vector2.INF
@@ -74,15 +81,16 @@ func _ready() -> void:
 	close.text="Close [Esc]"
 	close.pressed.connect(_close)
 	header.add_child(close)
-	var toolbar:=HBoxContainer.new()
-	toolbar.add_theme_constant_override("separation",8)
+	var toolbar:=HFlowContainer.new()
+	toolbar.add_theme_constant_override("h_separation",8)
+	toolbar.add_theme_constant_override("v_separation",4)
 	stack.add_child(toolbar)
 	region_select=OptionButton.new()
 	region_select.add_item("Entire world")
 	toolbar.add_child(region_select)
 	region_select.item_selected.connect(_region_selected)
 	filter=OptionButton.new()
-	for kind in ["Landmarks","Buildings","Quest keepers","Quest sites","Curiosities","Regional gates","Encounters","All markers"]: filter.add_item(kind)
+	for kind in ["Landmarks","Buildings","Quest keepers","Quest sites","Curiosities","Regional gates","Encounters","Bookmarks","All markers"]: filter.add_item(kind)
 	toolbar.add_child(filter)
 	filter.item_selected.connect(func(i: int):
 		category=filter.get_item_text(i)
@@ -109,6 +117,34 @@ func _ready() -> void:
 	search_matches=Label.new()
 	search_matches.modulate=Color("#adc7b7")
 	stack.add_child(search_matches)
+	var bookmark_bar:=HFlowContainer.new()
+	stack.add_child(bookmark_bar)
+	bookmark_picker=OptionButton.new()
+	bookmark_picker.custom_minimum_size.x=150
+	bookmark_picker.fit_to_longest_item=false
+	bookmark_bar.add_child(bookmark_picker)
+	bookmark_picker.item_selected.connect(func(index: int):
+		if index>0 and index<=bookmarks.size():
+			var b: Dictionary=bookmarks[index-1]
+			_choose(b["point"],b["name"])
+			center=b["point"]
+			zoom=3.0
+			_redraw()
+		bookmark_remove.disabled=index<=0)
+	bookmark_name=LineEdit.new()
+	bookmark_name.placeholder_text="Name selected waypoint"
+	bookmark_name.max_length=48
+	bookmark_name.custom_minimum_size.x=170
+	bookmark_bar.add_child(bookmark_name)
+	bookmark_add=Button.new()
+	bookmark_add.text="Save bookmark"
+	bookmark_bar.add_child(bookmark_add)
+	bookmark_add.pressed.connect(_save_bookmark)
+	bookmark_remove=Button.new()
+	bookmark_remove.text="Remove"
+	bookmark_bar.add_child(bookmark_remove)
+	bookmark_remove.pressed.connect(_remove_bookmark)
+	_refresh_bookmarks()
 	var map_frame:=PanelContainer.new()
 	map_frame.size_flags_vertical=Control.SIZE_EXPAND_FILL
 	var style:=StyleBoxFlat.new()
@@ -131,8 +167,9 @@ func _ready() -> void:
 	chart.gui_input.connect(_chart_input)
 	chart.resized.connect(_redraw)
 	chart.mouse_exited.connect(func(): drag=false; hovered.clear(); last_hover_screen=Vector2.INF; _redraw())
-	legend=HBoxContainer.new()
-	legend.add_theme_constant_override("separation",14)
+	legend=HFlowContainer.new()
+	legend.add_theme_constant_override("h_separation",12)
+	legend.add_theme_constant_override("v_separation",3)
 	stack.add_child(legend)
 	for kind in ART.COLORS:
 		var tag:=Label.new()
@@ -155,7 +192,7 @@ func _ready() -> void:
 	hover_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
 	foot.add_child(hover_label)
 
-func configure(p: Vector2,sites: Dictionary,people: Array[Dictionary],waypoint: Variant,source: Node3D=null,save: Dictionary={},local_seen: Dictionary={}) -> void:
+func configure(p: Vector2,sites: Dictionary,people: Array[Dictionary],waypoint: Variant,source: Node3D=null,save: Dictionary={},local_seen: Dictionary={},saved: Array=[]) -> void:
 	player_pos=p
 	landmarks=sites.duplicate()
 	npcs=people.duplicate()
@@ -173,9 +210,45 @@ func configure(p: Vector2,sites: Dictionary,people: Array[Dictionary],waypoint: 
 			var id: String=str(r["id"])
 			region_select.add_item(str(r["name"])+("" if world.call("unlocked",id) else " (locked)"))
 	else: edge=38.0
+	bookmarks=NAV.valid_bookmarks(saved,float(data.get("playEdge",36.0)))
+	_refresh_bookmarks()
 	_build_markers()
 	if selected is Vector2 and is_instance_valid(world): _calculate_route()
 	_refresh_visible()
+
+func _refresh_bookmarks() -> void:
+	bookmark_picker.clear()
+	bookmark_picker.add_item("Saved places")
+	for b in bookmarks: bookmark_picker.add_item(str(b["name"]))
+	bookmark_picker.select(0)
+	bookmark_remove.disabled=true
+	bookmark_add.disabled=not (selected is Vector2) or bookmarks.size()>=NAV.LIMIT
+
+func _save_bookmark() -> void:
+	if not selected is Vector2 or not interior_plan.is_empty() or bookmarks.size()>=NAV.LIMIT: return
+	var name: String=bookmark_name.text.strip_edges()
+	if name.is_empty(): name=route_name if not route_name.is_empty() else "Waypoint %d" % (bookmarks.size()+1)
+	var next: Array=NAV.valid_bookmarks(bookmarks+[{"point":selected,"name":name}],float(data.get("playEdge",36.0)))
+	if next.size()==bookmarks.size():
+		message.text="A bookmark already exists near this waypoint."
+		return
+	bookmarks=next
+	bookmarks_changed.emit(bookmarks.duplicate(true))
+	bookmark_name.clear()
+	_refresh_bookmarks()
+	_build_markers()
+	_refresh_visible()
+	message.text="Bookmark added · local navigation only"
+
+func _remove_bookmark() -> void:
+	var index: int=bookmark_picker.selected-1
+	if index<0 or index>=bookmarks.size(): return
+	bookmarks.remove_at(index)
+	bookmarks_changed.emit(bookmarks.duplicate(true))
+	_refresh_bookmarks()
+	_build_markers()
+	_refresh_visible()
+	message.text="Bookmark removed."
 
 func _size() -> float:
 	return maxf(64.0,minf(chart.size.x,chart.size.y)-12.0)*zoom
@@ -260,6 +333,8 @@ func _build_markers() -> void:
 		for g in data.get("accessGates",[]):
 			var id: String=str(g[0])
 			_add_marker(Vector2(g[1],g[2]),str(world.call("region_name",id)),"Regional gates",not bool(world.call("unlocked",id)))
+	for b in bookmarks:
+		_add_marker(b["point"],b["name"],"Bookmarks",_locked(b["point"]))
 	markers=ART.sorted_markers(markers)
 
 func _refresh_visible() -> void:
@@ -295,6 +370,7 @@ func _focus_search(_value: String) -> void:
 func _clear_waypoint() -> void:
 	selected=null
 	route_name=""
+	bookmark_add.disabled=true
 	route_points.clear()
 	waypoint_set.emit(null)
 	message.text="Waypoint cleared · click the atlas to navigate"
@@ -500,33 +576,22 @@ func _chart_input(event: InputEvent) -> void:
 func _choose(p: Vector2,name: String="") -> void:
 	if not interior_plan.is_empty(): return
 	var limit: float=float(data.get("playEdge",36))
-	if maxf(absf(p.x),absf(p.y))>=limit: return
+	if not p.is_finite() or maxf(absf(p.x),absf(p.y))>=limit: return
 	if is_instance_valid(world):
-		var id: String=str(world.call("gate",p))
-		if not bool(world.call("unlocked",id)):
-			message.text=str(world.call("region_name",id))+" is locked by your current progression."
+		var dest: Variant=NAV.destination(world,p,limit)
+		if not dest is Vector2:
+			message.text="No accessible waypoint near that marker."
 			return
-		if not bool(world.call("walkable",p)):
-			var found: bool=false
-			for r in [0.5,1.0,2.0,3.0,5.0]:
-				for i in range(16):
-					var angle: float=float(i)*TAU/16.0
-					var q:=p+Vector2(cos(angle),sin(angle))*float(r)
-					if world.call("gate",q)==id and world.call("walkable",q):
-						p=q
-						found=true
-						break
-				if found: break
-			if not found:
-				message.text="No walkable waypoint near that marker."
-				return
+		p=dest
 	selected=p
+	bookmark_add.disabled=bookmarks.size()>=NAV.LIMIT
 	route_name=name
 	waypoint_set.emit(p)
 	_calculate_route()
 	_redraw()
 
 func _close() -> void:
+	hide()
 	closed.emit()
 	queue_free()
 
@@ -561,6 +626,7 @@ func configure_interior(p: Vector2,plan: Dictionary) -> void:
 	filter.disabled=true
 	search_box.editable=false
 	clear_button.disabled=true
+	bookmark_picker.get_parent().hide()
 	legend.hide()
 	_redraw()
 
