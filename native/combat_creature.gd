@@ -109,6 +109,10 @@ func _slice_ranges(info: Dictionary) -> void:
 		lib.add_animation(row["name"],anim)
 	controller.add_animation_library("segments",lib)
 
+func attack_rate(wind: float) -> float:
+	if controller==null or not clips.has("attack"): return 1.0
+	return clampf(controller.get_animation(clips["attack"]).length*0.48/maxf(0.15,wind),0.4,2.4)
+
 func pose(role: String,rate: float=1.0,serial: int=-1) -> void:
 	if controller==null: return
 	var key: StringName=clips.get(role,clips.get("idle",&""))

@@ -137,6 +137,38 @@ for(const [mode,file] of Object.entries({Idle:'idle',Walk:'walk',Run:'jog'})){
  if(out.channels.length<40)throw Error('Missing animation tracks for '+mode);
  j.animations.push(out);
 }
+// Add the original browser's additive combat poses to the fitted skeleton.
+// Each clip is baked from the retargeted idle pose, with bounded local rotations
+// (no root motion). The contact frame is 0.45 of the clip for attack/cast/bow.
+const euler=(x,y,z)=>{let a=Math.cos(x/2),b=Math.sin(x/2),c=Math.cos(y/2),d=Math.sin(y/2),e=Math.cos(z/2),f=Math.sin(z/2);return [b*c*e+a*d*f,a*d*e-b*c*f,a*c*f+b*d*e,a*c*e-b*d*f]};
+const idle=j.animations.find(a=>a.name==='Idle');
+const outBin=()=>Buffer.concat(bins);
+const trackValue=(a)=>{const v=j.bufferViews[a.bufferView];let p=(v.byteOffset||0)+(a.byteOffset||0);const b=outBin();return Array.from({length:4},(_,i)=>b.readFloatLE(p+i*4))};
+const poses={
+ Sword:{upperarm_r:[-.95,.64,-.56],lowerarm_r:[-.48,.12,.65],spine_03:[-.12,.38,0],upperarm_l:[-.15,-.12,.15]},
+ Heavy:{upperarm_r:[-1.42,.70,-.82],lowerarm_r:[-.62,.24,.8],spine_03:[-.20,.50,0],upperarm_l:[-.45,-.18,.24]},
+ Cast:{upperarm_r:[-.76,.25,-.36],lowerarm_r:[-.65,.24,.43],spine_03:[-.09,.21,0],upperarm_l:[-.24,0,.24]},
+ Bow:{upperarm_l:[-.75,.18,.35],lowerarm_l:[-.18,0,-.16],upperarm_r:[-.70,-.35,-.55],lowerarm_r:[-.70,.15,.60],spine_03:[-.08,.38,0]},
+ Guard:{upperarm_l:[-.65,.12,.40],lowerarm_l:[-.55,0,-.25],upperarm_r:[-.5,0,-.30],lowerarm_r:[-.24,.12,.30],spine_01:[-.12,0,.06]},
+ Dodge:{spine_01:[.36,0,-.12],spine_03:[.24,0,.15],thigh_l:[-.4,0,0],thigh_r:[-.4,0,0],calf_l:[.54,0,0],calf_r:[.54,0,0],upperarm_r:[-.25,0,-.13],upperarm_l:[-.25,0,.13]},
+ Hit:{spine_03:[.24,-.22,.13],Head:[-.13,0,.08],upperarm_r:[.18,.1,-.12],upperarm_l:[.18,-.1,.12]},
+ Ward:{upperarm_r:[-.68,.18,-.52],lowerarm_r:[-.6,.18,.18],upperarm_l:[-.55,-.15,.42],lowerarm_l:[-.5,0,-.2],spine_03:[-.1,.04,0]}
+};
+for(const [name,pose] of Object.entries(poses)){
+ const out={name,samplers:[],channels:[]},frames=[0,.12,.28,.45,.60,.80,1],shape=name==='Guard'?[0,.65,1,1,1,.6,0]:name==='Bow'?[0,.36,.78,1,.37,.09,0]:name==='Sword'||name==='Heavy'?[0,-.22,-.64,1,.72,.24,0]:[0,.35,.76,1,.68,.26,0];
+ const input=accessor(frames.map(t=>[t]),'SCALAR',5126);
+ let matched=0;
+ for(const ch of idle.channels){
+  if(ch.target.path!=='rotation')continue;
+  const n=j.nodes[ch.target.node].name,base=trackValue(j.accessors[idle.samplers[ch.sampler].output]),angles=pose[n]||[0,0,0];
+  if(pose[n])matched++;
+  const values=shape.map(f=>norm(qmul(base,euler(...angles.map(x=>x*f)))));
+  const output=accessor(values,'VEC4',5126);
+  out.channels.push({sampler:out.samplers.push({input,output,interpolation:'LINEAR'})-1,target:{node:ch.target.node,path:'rotation'}});
+ }
+ if(matched<2)throw Error('Missing combat pose joints for '+name);
+ j.animations.push(out);
+}
 j.buffers=[{byteLength:offset}];
 j.asset.generator='Eldervale native asset compiler (Quaternius source, CC0)';
 const jsonRaw=Buffer.from(JSON.stringify(j),'utf8'),json=Buffer.concat([jsonRaw,Buffer.alloc(align(jsonRaw.length)-jsonRaw.length,32)]),bin=Buffer.concat(bins);

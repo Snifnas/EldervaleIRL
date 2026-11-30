@@ -152,6 +152,12 @@ func _test() -> void:
 	if not _require(updated["revision"]=="practice:2" and not updated["state"]["equip"].has("weapon"),"Practice equipment command did not update avatar state"): return
 	world.call("_close_modal")
 	await process_frame
+	var fighter: Node3D=world.get("modular")
+	for role in ["sword","heavy","cast","bow","guard","dodge","hit","ward"]:
+		if not _require(fighter.call("play_combat",role,0.8),"Missing native combat pose "+role): return
+		fighter.call("cancel_combat")
+		fighter.call("move_animation","idle",0.0)
+		if not _require(str(fighter.get("combat_pose")).is_empty(),"Combat pose failed to reset"): return
 	var creature_manifest: Dictionary=preload("res://combat_creature.gd").read_manifest()
 	if not _require(creature_manifest.get("coverage",{}).size()==52,"Creature source coverage missing"): return
 	for id in creature_manifest["coverage"]:

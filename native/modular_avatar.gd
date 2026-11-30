@@ -27,6 +27,8 @@ var _slot_colors: Dictionary={}
 var _alias_colors: Dictionary={}
 var pace: float = 0.0
 var built: bool = false
+var combat_pose: String=""
+var combat_rate: float=1.0
 
 func _first(root: Node, kind: String) -> Node:
 	var children := root.find_children("*",kind,true,false)
@@ -92,6 +94,10 @@ func _configure_clips() -> void:
 				var anim: Animation = controller.get_animation(clip)
 				if anim!=null:
 					anim.loop_mode=Animation.LOOP_LINEAR
+		for role in ["sword","heavy","cast","bow","guard","dodge","hit","ward"]:
+			if lower==role or lower.ends_with("_"+role):
+				clips[role]=clip
+				controller.get_animation(clip).loop_mode=Animation.LOOP_NONE
 
 func _metal_item(item: String) -> bool:
 	var n: String = item.to_lower()
@@ -496,6 +502,11 @@ func _update_attachments() -> void:
 	if weapon!=null:
 		weapon.position=right
 		weapon.rotation=Vector3(-2.35,0.0,-0.16)
+		if not combat_pose.is_empty() and target!=null:
+			var hand: int=target.find_bone("hand_r")
+			if hand>=0:
+				var local: Transform3D=global_transform.affine_inverse()*target.global_transform*target.get_bone_global_pose(hand)
+				weapon.quaternion=local.basis.orthonormalized().get_rotation_quaternion()*Quaternion.from_euler(Vector3(-2.35,0,-0.16))
 	if shield!=null:
 		shield.position=left+Vector3(-0.08,0.03,0.025)
 		shield.rotation=Vector3(0,-0.75,0.08)
@@ -512,7 +523,24 @@ func _fit_leg(node: Node3D,knee: Vector3,ankle: Vector3) -> void:
 	if axis.length_squared()>0.1:
 		node.quaternion=Quaternion(Vector3.UP,axis)
 
+func play_combat(role: String,duration: float) -> bool:
+	if controller==null or not clips.has(role): return false
+	var clip: StringName=clips[role]
+	combat_pose=role
+	pace=0
+	controller.play(clip,0.07)
+	controller.seek(0,true)
+	controller.speed_scale=controller.get_animation(clip).length/maxf(0.1,duration)
+	return true
+
+func cancel_combat() -> void:
+	combat_pose=""
+	if controller!=null: controller.speed_scale=1
+
 func move_animation(mode: String,speed: float) -> void:
+	if not combat_pose.is_empty():
+		if controller!=null and controller.is_playing(): return
+		combat_pose=""
 	pace=speed
 	if controller==null:
 		return

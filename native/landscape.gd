@@ -928,6 +928,7 @@ func _process(delta: float) -> void:
 	var running := Input.is_physical_key_pressed(KEY_SHIFT)
 	var input_active := movement.length_squared()>0.0
 	var desired := Vector2.ZERO
+	if battle_live and battle!=null and not battle.get("pending").is_empty(): input_active=false
 	if input_active:
 		var direction := Vector3(movement.normalized().x,0,movement.normalized().y).rotated(Vector3.UP,yaw)
 		var speed_factor: float=0.55 if battle_live and battle!=null and battle.get("status")=="frost" else 0.0 if battle_live and battle!=null and battle.get("status")=="root" else 1.0
@@ -957,7 +958,7 @@ func _process(delta: float) -> void:
 		modular.call("move_animation",mode,actual_speed)
 	else:
 		_play_animation(mode,actual_speed)
-	if is_instance_valid(gait): gait.set("active_speed",actual_speed)
+	if is_instance_valid(gait): gait.set("active_speed",0.0 if modular!=null and not str(modular.get("combat_pose")).is_empty() else actual_speed)
 	if motion_label != null:
 		motion_label.text = mode.capitalize()+"  •  "+(str(modular.get("model_status")) if modular != null else "Legacy knight")
 	zoom=lerpf(zoom,zoom_target,1.0-exp(-delta*10.0))
@@ -1145,6 +1146,22 @@ func _live_action(action: String) -> void:
 	if battle==null or not battle_live or is_instance_valid(modal): return
 	var p:=Vector2(player.position.x,player.position.z)
 	if not battle.call("live_action",action,p,Callable(self,"_combat_line")): return
+	if modular!=null:
+		var role: String=action
+		var duration: float=0.55
+		if action in ["attack","heavy","special"]:
+			var plan: Dictionary=battle.get("pending")
+			var type: String=plan.get("type","sword")
+			role="bow" if type=="bow" else "cast" if type=="staff" else "heavy" if action!="attack" else "sword"
+			duration=float(plan.get("total",0.9))
+		elif action=="prayer": role="ward"
+		elif action=="dodge": duration=0.70
+		elif action=="guard": duration=1.5
+		if role!="food":
+			var direction: Vector2=Vector2(battle.call("enemy_position"))-p
+			heading=atan2(direction.x,direction.y)
+			player.rotation.y=heading
+			modular.call("play_combat",role,duration)
 	if action=="dodge":
 		var away: Vector2=(p-Vector2(battle.call("enemy_position"))).normalized()
 		for i in range(5):
@@ -1180,7 +1197,12 @@ func _render_live() -> void:
 		battle_actor.position=Vector3(p.x,_walk_height(p),p.y)
 		battle_actor.rotation.y=lerp_angle(battle_actor.rotation.y,float(e.get("heading",0)),0.22)
 		var pose: String="attack" if e["state"]=="windup" else "hit" if e["hit"]>0 else "walk" if e["state"]=="chase" else "idle"
-		battle_actor.call("pose",pose,1.0,int(battle.get("attack_serial")))
+		var rate: float=1.0
+		if pose=="attack":
+			var intent: Dictionary=e.get("intent",{})
+			rate=battle_actor.call("attack_rate",float(intent.get("wind",0.75)))
+		elif pose=="walk": rate=clampf(float(battle.get("enemy_speed"))/1.2,0.3,1.9)
+		battle_actor.call("pose",pose,rate,int(battle.get("attack_serial")))
 	if is_instance_valid(battle_ring):
 		battle_ring.visible=e["state"]=="windup"
 		if battle_ring.visible:
@@ -1224,6 +1246,8 @@ func _tick_live(delta: float,p: Vector2) -> void:
 
 func _clear_live_visuals() -> void:
 	battle_live=false
+	if modular!=null: modular.call("cancel_combat")
+	if is_instance_valid(gait): gait.call("reset")
 	if is_instance_valid(battle_actor): battle_actor.queue_free()
 	battle_actor=null
 	if is_instance_valid(battle_ring): battle_ring.queue_free()
