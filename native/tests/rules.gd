@@ -109,5 +109,10 @@ func _test() -> void:
 		_fail("P2 browser quest parity: "+quest_failure)
 		return
 	print("P2 browser quest eligibility, discovery, tracking and reward gear fixtures passed")
+	var progress_failure: String=preload("res://tests/progress_cases.gd").run(c,f)
+	if not progress_failure.is_empty():
+		_fail("P2 browser action reducer: "+progress_failure)
+		return
+	print("P2 browser action-submit state parity passed")
 	print("Browser oracle parity: ",count," checks, ",c["quests"].size()," quests, ",c["items"].size()," items, 720 daily commissions")
 	quit(0)

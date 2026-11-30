@@ -1,0 +1,166 @@
+extends RefCounted
+# Commands are domain-specific, never arbitrary XP. The caller supplies one
+# confirmed snapshot, trusted local clock, and two frozen random rolls.
+const RULES=preload("res://game_rules.gd")
+const QUEST=preload("res://quest_rules.gd")
+const REWARD=preload("res://progress_rewards.gd")
+const SAVE=preload("res://save_contract.gd")
+
+static func reject(reason: String) -> Dictionary:
+	return {"ok":false,"reason":reason}
+
+static func _integer(v: Variant,lo: int,hi: int) -> bool:
+	return (v is int or v is float) and is_finite(float(v)) and float(v)==floor(float(v)) and float(v)>=lo and float(v)<=hi
+
+static func _valid_stamp(stamp: String,unix: int) -> bool:
+	return stamp.length()==24 and stamp.ends_with("Z") and stamp.substr(0,19)==Time.get_datetime_string_from_unix_time(unix)
+
+static func _result(c: Dictionary,before: Dictionary,s: Dictionary,reward: Dictionary={}) -> Dictionary:
+	if SAVE.prepare("domain-fixture","revision",before,s,c.get("skills",[])).is_empty():
+		return reject("invalid_candidate")
+	return {"ok":true,"state":s,"reward":reward}
+
+static func pin(c: Dictionary,s: Dictionary,date: String) -> Array:
+	var board: Array=RULES.daily_board(c,s,date)
+	if board.size()!=3:
+		return []
+	var daily: Dictionary=REWARD.obj(s,"daily66")
+	var days: Dictionary=REWARD.obj(daily,"days")
+	REWARD.obj(daily,"prefs")
+	if not SAVE.same_json(days.get(date),board):
+		days[date]=board.duplicate(true)
+		var now: int=int(Time.get_unix_time_from_datetime_string(date+"T00:00:00"))
+		for d in days.keys():
+			if d is String and d.length()==10 and now-int(Time.get_unix_time_from_datetime_string(d+"T00:00:00"))>60*86400:
+				days.erase(d)
+	return board
+
+static func apply(c: Dictionary,before: Dictionary,command: Dictionary,stamp: String,unix: int,roll: float=0.99,pick: float=0.5) -> Dictionary:
+	if not SAVE.valid_state(before,c.get("skills",[])) or not _valid_stamp(stamp,unix) or not is_finite(roll) or not is_finite(pick) or roll<0 or roll>=1 or pick<0 or pick>=1:
+		return reject("invalid_context")
+	if before.get("discoveryEpoch")!=16 or before.get("rewardEpoch")!=18 or before.get("rewardRepairEpoch")!=18 or not before.has("qp"):
+		return reject("legacy_repair_required")
+	var kind: String=str(command.get("kind",""))
+	var s: Dictionary=before.duplicate(true)
+	var day: String=RULES.lisbon_day(unix)
+	if kind=="discover":
+		s=QUEST.discover(c,before,str(command.get("quest","")),stamp)
+		return _result(c,before,s) if not s.is_empty() else reject("quest_unavailable")
+	if kind=="track":
+		s=QUEST.track(c,before,str(command.get("quest","")),bool(command.get("toggle",false)))
+		return _result(c,before,s) if not s.is_empty() else reject("quest_unavailable")
+	if kind=="pin_daily" or kind=="daily_preferences":
+		if command.get("day")!=day or pin(c,s,day).size()!=3:
+			return reject("day_changed")
+		if kind=="daily_preferences":
+			var key: String=str(command.get("key",""))
+			if key not in ["indoor","lowDemand"] or not command.get("enabled") is bool:
+				return reject("invalid_preference")
+			s["daily66"]["prefs"][key]=command["enabled"]
+		return _result(c,before,s)
+	if kind not in ["quest","daily","habit"]:
+		return reject("unsupported_command")
+	if not _integer(command.get("minutes"),1,720):
+		return reject("invalid_minutes")
+	var minutes: int=int(command["minutes"])
+	if kind=="habit":
+		if command.get("day")!=day:
+			return reject("day_changed")
+		var h: Dictionary={}
+		for candidate in c.get("habits",[]):
+			if candidate["id"]==command.get("id") and candidate["owner"]==s.get("name"):
+				h=candidate
+				break
+		if h.is_empty() or minutes<int(h["minimum"]):
+			return reject("habit_unavailable")
+		var history: Dictionary=REWARD.obj(REWARD.obj(s,"habitCompletions"),h["id"])
+		if history.has(day):
+			return reject("already_completed")
+		history[day]={"t":stamp,"minutes":minutes,"xp":h["xp"],"gp":h["gp"]}
+		REWARD.gain(c,s,h["skill"],int(h["xp"]),stamp)
+		s["coins"]+=h["gp"]
+		REWARD.objective(c,s,"habit:"+str(h["id"])+":"+day,h["skill"],minutes,false,stamp)
+		s["log"].push_front({"k":h["skill"],"name":str(h["name"])+" · Gym session","m":minutes,"credited":minutes,"xp":h["xp"],"gp":h["gp"],"t":stamp,"rewardEpoch":18,"habit":h["id"],"habitDay":day})
+		s["log"]=s["log"].slice(0,500)
+		s["actionCount"]=maxi(s["log"].size(),REWARD.num(s.get("actionCount",0))+1)
+		QUEST.message(s,"Habit complete: "+str(h["name"])+". +"+str(int(h["xp"]))+" "+str(h["skill"])+" XP, +"+str(int(h["gp"]))+" coins.","level",stamp)
+		REWARD.habit_crests(c,s,h)
+		REWARD.unlocks(c,s,stamp)
+		REWARD.diaries(c,s,stamp)
+		return _result(c,before,s,{"xp":h["xp"],"gp":h["gp"],"credited":minutes,"drop":null})
+	if not _integer(command.get("effort"),1,3):
+		return reject("invalid_effort")
+	var effort: int=int(command["effort"])
+	var skill: String=""
+	var title: String=""
+	var cap: float=0
+	var extra: float=1
+	var meta: Dictionary={}
+	var quest_name: String=""
+	var q: Dictionary={}
+	var step_index: int=0
+	var prior: float=0
+	var finish: bool=true
+	var daily: Dictionary={}
+	if kind=="quest":
+		quest_name=str(command.get("quest",""))
+		q=RULES.quest(c,quest_name,str(s.get("name","")))
+		if q.is_empty() or not QUEST.known(s,quest_name) or QUEST.locked(c,s,quest_name) or RULES.done(c,s,quest_name):
+			return reject("quest_unavailable")
+		if not _integer(command.get("step"),0,q["steps"].size()-1) or not command.get("finish") is bool:
+			return reject("invalid_objective")
+		step_index=int(command["step"])
+		if s["quests"].get(quest_name,0)!=step_index or s.get("questCompletions",{}).has(quest_name):
+			return reject("stale_objective")
+		var step: Array=q["steps"][step_index]
+		skill=step[1]
+		title=step[0]
+		prior=maxf(0,float(s.get("questMinutes",{}).get(quest_name,{}).get(str(step_index),0)))
+		cap=maxf(0,ceilf(float(step[2])*1.5)-prior)
+		finish=command["finish"]
+		if not finish and cap<=0:
+			return reject("cap_reached")
+		meta={"quest":quest_name,"step":step_index,"partial":not finish}
+	else:
+		if command.get("day")!=day:
+			return reject("day_changed")
+		var board: Array=pin(c,s,day)
+		for entry in board:
+			if entry["id"]==command.get("id"):
+				daily=entry
+				break
+		if daily.is_empty() or daily.get("key")!=command.get("key") or minutes<int(daily["min"]):
+			return reject("daily_unavailable")
+		if s["daily"].get(day+":"+str(int(daily["id"])),false):
+			return reject("already_completed")
+		skill=daily["k"]
+		title=daily["name"]
+		cap=ceilf(float(daily["min"])*1.5)
+		extra=1.15
+		meta={"daily":int(daily["id"]),"dailyDay":day}
+	if skill not in c["skills"]:
+		return reject("unknown_skill")
+	var result: Dictionary=REWARD.reward(c,s,skill,title,minutes,effort,extra,cap,meta,stamp,roll,pick)
+	if result["credited"]>0:
+		s["actionCount"]=maxi(s["log"].size(),REWARD.num(s.get("actionCount",0))+1)
+	if kind=="daily":
+		s["daily"][day+":"+str(int(daily["id"]))]=true
+		if daily.get("rare",false):
+			REWARD.give(c,s,"Relic Fragment",stamp)
+			QUEST.message(s,"RARE COMMISSION: Relic Fragment earned.","rare",stamp)
+		QUEST.message(s,"Daily challenge complete!","level",stamp)
+	else:
+		REWARD.obj(REWARD.obj(s,"questMinutes"),quest_name)[str(step_index)]=prior+result["credited"]
+		QUEST.adopt_idle(c,s,quest_name)
+		if finish:
+			s["quests"][quest_name]=step_index+1
+			if RULES.done(c,s,quest_name):
+				REWARD.finish_quest(c,s,quest_name,q,stamp)
+	if kind=="daily" or finish:
+		var id: String="quest:"+quest_name+":"+str(step_index) if kind=="quest" else "daily:"+day+":"+str(int(daily["id"]))
+		var credited: float=prior+result["credited"] if kind=="quest" else result["credited"]
+		var rarity: int=int(c["items"].get(result["drop"],{}).get("rarity",0))
+		REWARD.objective(c,s,id,skill,credited,not str(result["drop"]).is_empty() and rarity>=2,stamp)
+	REWARD.unlocks(c,s,stamp)
+	REWARD.diaries(c,s,stamp)
+	return _result(c,before,s,result)
