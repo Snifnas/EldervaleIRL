@@ -16,6 +16,8 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Remove stale review frames
+        run: rm -f native/previews/*.png
       - name: Export production browser world
         shell: bash
         run: |
@@ -60,7 +62,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: .pbr-cache
-          key: eldervale-pbr-v1-${{ hashFiles('native/tools/pbr_catalog.json','native/tools/build-pbr.py') }}
+          key: eldervale-pbr-v2-${{ hashFiles('native/tools/pbr_catalog.json','native/tools/build-pbr.py') }}
       - name: Build and verify photographic material library
         shell: bash
         run: |

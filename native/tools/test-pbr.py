@@ -59,6 +59,22 @@ class Pipeline(unittest.TestCase):
         self.assertIsNone(pbr.select_file({},"disp",1024))
         with self.assertRaises(ValueError):
             pbr.select_file({"diff":{"1k":{"jpg":dict(record,md5="bad")}}},"diff",1024)
+    def test_real_provider_labels(self):
+        record={"url":"https://dl.polyhaven.org/a.png","size":120,"md5":"a"*32}
+        meta={name:{"1k":{"jpg":record,"png":record}} for name in ("Diffuse","nor_gl","Rough","AO","Displacement","Metal")}
+        for key in pbr.MAP_KEYS:
+            self.assertIsNotNone(pbr.select_file(meta,key,1024),key)
+        self.assertEqual(pbr.select_file(meta,"diff",1024)["provider_channel"],"Diffuse")
+        self.assertEqual(pbr.select_file(meta,"nor_gl",1024)["format"],"png")
+        self.assertIsNone(pbr.select_file({"nor_dx":meta["nor_gl"]},"nor_gl",1024))
+        self.assertIsNone(pbr.select_file({"rough_ao":meta["Rough"]},"rough",1024))
+    def test_resolution_fallback(self):
+        record={"url":"https://dl.polyhaven.org/a.png","size":120,"md5":"a"*32}
+        meta={"Diffuse":{"2K":{"JPG":record},"4k":{"png":record}}}
+        selected=pbr.select_file(meta,"diff",1024)
+        self.assertEqual(selected["source_resolution"],"2k")
+        self.assertEqual(selected["format"],"jpg")
+        self.assertIsNone(pbr.select_file({"Diffuse":{"1k":{"jpg":record}}},"diff",2048))
     def test_import_contract(self):
         config=pbr.import_settings()
         for value in ('importer="2d_array_texture"',"compress/mode=2","mipmaps/generate=true","slices/horizontal=4","slices/vertical=4"):
