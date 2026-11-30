@@ -9,6 +9,7 @@ const GEAR=preload("res://reward_gear.gd")
 const ECONOMY_PANEL=preload("res://economy_panel.gd")
 const HOME=preload("res://home_rules.gd")
 const LORE=preload("res://lore_rules.gd")
+const EVIDENCE_BOARD=preload("res://evidence_board.gd")
 var economy_panel: Control
 var economy_view: Dictionary={}
 var requested_merchant: String=""
@@ -444,6 +445,7 @@ func _lore() -> void:
 		if x["won"]:
 			_label(panel,str(r["echo"]))
 			if LORE.resolved(catalog,state,gate): _label(panel,str(x["aftermath"]))
+	_evidence_network(body,evidence)
 	_heading(body,"Recovered archive")
 	var known: Dictionary={}
 	for clue in evidence: known[clue["id"]]=clue
@@ -502,6 +504,43 @@ func _lore() -> void:
 					add_child(confirmation)
 					confirmation.confirmed.connect(func(): _submit({"kind":"lore_ending","id":d[0],"confirmed":true},"Lore","",choose))
 					confirmation.popup_centered())
+
+func _evidence_network(body: Control,evidence: Array) -> void:
+	_heading(body,"Evidence board")
+	_label(body,"Drag to pan, scroll to zoom, select a recovered record. Unrevealed links remain hidden.",true)
+	var region_picker:=OptionButton.new()
+	body.add_child(region_picker)
+	for r in LORE.regions(catalog):
+		if LORE.visible(catalog,state,r["g"]):
+			region_picker.add_item(r["n"])
+			region_picker.set_item_metadata(region_picker.item_count-1,r["g"])
+	var controls:=HBoxContainer.new()
+	body.add_child(controls)
+	var board:=EVIDENCE_BOARD.new()
+	board.custom_minimum_size=Vector2(500,400)
+	body.add_child(board)
+	var detail:=Label.new()
+	detail.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	body.add_child(detail)
+	var known: Dictionary={}
+	for clue in evidence: known[clue["id"]]=clue
+	board.record_selected.connect(func(id: String):
+		if not known.has(id): return
+		var record: Dictionary=known[id]
+		detail.text=str(record["title"])+" · "+str(record["kind"])+"\n"+str(record["body"]))
+	var reset:=func():
+		if region_picker.selected>=0:
+			board.configure(evidence,LORE.regions(catalog),str(region_picker.get_item_metadata(region_picker.selected)))
+		detail.text="Select a record to inspect its evidence."
+	region_picker.item_selected.connect(func(_i: int): reset.call())
+	for label in ["−","+","Reset"]:
+		var b:=Button.new()
+		b.text=label
+		controls.add_child(b)
+		b.pressed.connect(func():
+			if label=="Reset": board.reset_view()
+			else: board.change_zoom(1.2 if label=="+" else 1.0/1.2,board.size*0.5))
+	reset.call()
 
 func _home() -> void:
 	var body:=_scroll_tab("Cottage")

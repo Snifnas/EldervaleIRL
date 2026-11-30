@@ -14,9 +14,17 @@ static func site(c: Dictionary,name: String) -> Dictionary:
 static func known(s: Dictionary,name: String) -> bool:
 	return s.get("discoveredQuests",{}).get(name)==true
 
+# JS truthiness for persisted browser records (including object-valued milestones).
+static func truthy(value: Variant) -> bool:
+	if value==null: return false
+	if value is bool: return value
+	if value is int or value is float: return value!=0
+	if value is String: return not value.is_empty()
+	return value is Dictionary or value is Array
+
 static func boss(s: Dictionary,gate: String) -> bool:
 	var id: String = "alderstone" if gate=="alderwick" else gate+"-boss"
-	return bool(s.get("bossVictories",{}).get(id,false)) or bool(s.get("milestones",{}).get("combat:"+id,false)) or (gate=="alderwick" and bool(s.get("milestones",{}).get("boss:alderstone",false)))
+	return truthy(s.get("bossVictories",{}).get(id,false)) or truthy(s.get("milestones",{}).get("combat:"+id,false)) or (gate=="alderwick" and truthy(s.get("milestones",{}).get("boss:alderstone",false)))
 
 static func chapter(c: Dictionary,s: Dictionary) -> int:
 	for act in range(5):

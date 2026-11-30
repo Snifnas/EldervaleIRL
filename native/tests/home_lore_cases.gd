@@ -16,12 +16,15 @@ static func run(c: Dictionary,f: Dictionary) -> String:
 		var s: Dictionary=case["state"]
 		var ids: Array=[]
 		for clue in LORE.evidence(c,s): ids.append(clue["id"])
-		if ids!=case["evidence"]: return "Chronicle evidence mismatch"
+		if ids!=case["evidence"]: return "Chronicle evidence mismatch: missing "+str(case["evidence"].filter(func(id: String): return id not in ids))+" extra "+str(ids.filter(func(id: String): return id not in case["evidence"]))
 		for gate in case["investigations"]:
 			if not SAVE.same_json(LORE.investigation(c,s,gate),case["investigations"][gate]): return "Investigation differs "+gate
 		for i in range(case["reputation"].size()):
 			if LORE.score(c,s,i)!=int(case["reputation"][i]): return "Faction score mismatch"
 	var fresh: Dictionary=f["lore"][0]["state"]
+	var historical: Dictionary=fresh.duplicate(true)
+	historical["milestones"]={"town:fixture":{"kind":"discovery"},"combat:alderstone":{"kind":"boss"}}
+	if not LORE.town(historical,"fixture") or not preload("res://quest_rules.gd").boss(historical,"alderwick"): return "Legacy object-valued milestones rejected"
 	var unix: int=1796040000
 	var stamp: String=Time.get_datetime_string_from_unix_time(unix)+".000Z"
 	for invalid in [{"kind":"home_claim"},{"kind":"home_purchase","id":"bed","tier":1},{"kind":"home_display","id":"first","value":"quest:fake"},{"kind":"lore_review","id":"crown"},{"kind":"lore_read","id":"secret"},{"kind":"lore_cipher","id":"fake","answer":"fake"},{"kind":"lore_ending","id":"fake","confirmed":true}]:

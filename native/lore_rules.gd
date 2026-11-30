@@ -24,7 +24,7 @@ static func resolved(c: Dictionary,s: Dictionary,gate: String) -> bool:
 	return true
 
 static func town(s: Dictionary,id: String) -> bool:
-	return bool(s.get("milestones",{}).get("town:"+id,false))
+	return QUEST.truthy(s.get("milestones",{}).get("town:"+id,false))
 
 static func evidence(c: Dictionary,s: Dictionary) -> Array:
 	var result: Array=[]
