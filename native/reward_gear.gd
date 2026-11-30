@@ -3,7 +3,7 @@ extends RefCounted
 # sockets, sets, outfits and only the reward-relevant effects. No equip mutation.
 const RULES = preload("res://game_rules.gd")
 const SLOTS = ["head","cape","neck","weapon","body","shield","hands","legs","ring","tool","feet","ammo"]
-const EFFECT_CAPS = {"xp":6.0,"materials":0.20,"clue":1.0}
+const EFFECT_CAPS = {"xp":6.0,"move":0.12,"sense":14.0,"clue":1.0,"forge":0.15,"conserve":0.15,"recipe":1.0,"guard":0.25,"ward":0.35,"riposte":0.15,"resist":0.30,"special":0.15,"control":1.0,"precision":0.12,"stamina":0.15,"heavy":0.15,"materials":0.20,"heal":0.15,"dodge":0.20,"damage":0.15,"shop":0.05,"guardHeal":0.04,"inscription":1.0,"break":0.35,"combo":0.15,"hp":0.10}
 
 static func scaled(c: Dictionary, s: Dictionary, item: Dictionary) -> Dictionary:
 	var check: Dictionary = RULES.equip_eligibility(c,s,str(item.get("n","")))
@@ -60,6 +60,8 @@ static func effects(c: Dictionary,s: Dictionary,gear: Dictionary,skill: String) 
 		var i: Dictionary = gear[slot]
 		_add(out,i.get("effects",{}))
 		var instance: Dictionary = s.get("relicsV65",{}).get("instances",{}).get(i["n"],{})
+		if slot=="weapon" and i.get("relic65",false) and float(instance.get("objectives",0))>=50:
+			_add(out,{"damage":0.025})
 		var sockets: Variant = instance.get("sockets",[])
 		if not sockets is Array:
 			continue

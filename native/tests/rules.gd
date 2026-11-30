@@ -114,5 +114,10 @@ func _test() -> void:
 		_fail("P2 browser action reducer: "+progress_failure)
 		return
 	print("P2 browser action-submit state parity passed")
+	var economy_failure: String=preload("res://tests/economy_cases.gd").run(c,f)
+	if not economy_failure.is_empty():
+		_fail("P3 browser economy parity: "+economy_failure)
+		return
+	print("P3 browser equipment/economy/recipe and relic fixtures passed: ",f["economy"].size())
 	print("Browser oracle parity: ",count," checks, ",c["quests"].size()," quests, ",c["items"].size()," items, 720 daily commissions")
 	quit(0)

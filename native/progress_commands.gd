@@ -5,6 +5,7 @@ const RULES=preload("res://game_rules.gd")
 const QUEST=preload("res://quest_rules.gd")
 const REWARD=preload("res://progress_rewards.gd")
 const SAVE=preload("res://save_contract.gd")
+const ECONOMY=preload("res://economy_commands.gd")
 
 static func reject(reason: String) -> Dictionary:
 	return {"ok":false,"reason":reason}
@@ -43,6 +44,11 @@ static func apply(c: Dictionary,before: Dictionary,command: Dictionary,stamp: St
 	var kind: String=str(command.get("kind",""))
 	var s: Dictionary=before.duplicate(true)
 	var day: String=RULES.lisbon_day(unix)
+	if kind in ECONOMY.KINDS:
+		var reason: String=ECONOMY.mutate(c,s,command,stamp)
+		if not reason.is_empty(): return reject(reason)
+		REWARD.diaries(c,s,stamp)
+		return _result(c,before,s)
 	if kind=="discover":
 		s=QUEST.discover(c,before,str(command.get("quest","")),stamp)
 		return _result(c,before,s) if not s.is_empty() else reject("quest_unavailable")
