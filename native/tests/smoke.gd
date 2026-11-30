@@ -117,7 +117,7 @@ func _test() -> void:
 		world.call("_leave_interior")
 		await process_frame
 		if not _require(world.get("player").position.distance_to(original_position)<0.001,"Interior exit did not restore position"): return
-	if not _require(world.get("soundscape").get("playlist").size()==8,"Native soundtrack missing"): return
+	if not _require(world.get("soundscape").get("playlist").size()==39,"Native soundtrack coverage changed during world interaction"): return
 	world.call("_open_audio")
 	await process_frame
 	if not _require(is_instance_valid(world.get("modal")),"Audio controls missing"): return
