@@ -579,10 +579,10 @@ func _bone_transform(index: int) -> Transform3D:
 	var t: Transform3D=global_transform.affine_inverse()*target.global_transform*target.get_bone_global_pose(index)
 	return Transform3D(t.basis.orthonormalized(),t.origin)
 
-func _bind_part(node: Node3D,bones: Array[String]) -> void:
+func _bind_part(node: Node3D,bones: Array) -> void:
 	if not is_instance_valid(node) or target==null: return
 	for bone in bones:
-		var index: int=target.find_bone(bone)
+		var index: int=target.find_bone(str(bone))
 		if index<0: continue
 		rigid_binds.append({"node":node,"bone":index,"offset":_bone_transform(index).affine_inverse()*node.transform})
 		return

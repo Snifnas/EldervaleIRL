@@ -135,7 +135,7 @@ func set_context(gate: String,day_mode: String,rain: bool,inside: bool,tavern: b
 	var next_key: String=("boss:"+gate if boss else "combat") if actual_combat else "world"
 	var hour: int=Time.get_datetime_dict_from_system()["hour"]
 	context={"tags":tags,"combat":actual_combat,"boss":boss,"gate":gate,"hour":hour,"rain":rain,"tavern":tavern,"cave":cave,"discovered":discovered}
-	if not score_ephemeral: discover_event({})
+	discover_event({})
 	if music_context_key!=next_key:
 		music_context_key=next_key
 		if playback_mode=="world": next_track()
@@ -200,7 +200,7 @@ func _play_item(item: Dictionary) -> void:
 	recent.erase(current_id)
 	recent.push_front(current_id)
 	if recent.size()>8: recent.resize(8)
-	if not score_ephemeral and not discovered.has(current_id):
+	if not discovered.has(current_id):
 		discovered[current_id]=Time.get_datetime_string_from_system()
 		_save_score()
 	track_title=str(item.get("title","Eldervale"))
@@ -326,7 +326,7 @@ func discover_event(event: Dictionary) -> void:
 	var changed: bool=false
 	for item in playlist:
 		var id: String=item["id"]
-		if not discovered.has(id) and unlock_condition(item.get("unlock"),context,event):
+		if not discovered.has(id) and (item.get("unlock")!="rain" or score_ephemeral) and unlock_condition(item.get("unlock"),context,event):
 			discovered[id]=Time.get_datetime_string_from_system()
 			boost=id
 			changed=true
