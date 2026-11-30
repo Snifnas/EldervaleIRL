@@ -15,6 +15,8 @@ func _test() -> void:
 	var ok: bool = model.call("build",equipment)
 	await process_frame
 	if not _require(ok and str(model.get("model_status")).begins_with("Modular"),"Converted modular avatar failed to initialise"): return
+	var original_parts: Dictionary=model.get("source_parts")
+	if not _require(original_parts.has("weapon") and original_parts.has("shield") and original_parts.has("head"),"Original equipped sword/shield/helmet geometry missing"): return
 	for key in ["weapon","shield","cape","helmet","cuirass"]:
 		if not _require(model.get(key)!=null,"Missing visual: "+key): return
 	for mode in ["idle","walk","run"]:

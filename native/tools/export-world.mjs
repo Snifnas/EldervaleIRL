@@ -42,7 +42,7 @@ const capture=String.raw`
   const items={};for(const i of ITEMS){if(!Object.hasOwn(items,i.n))items[i.n]={...i,slot:i.s,skill:i.k||'',level:i.l||1,rarity:i.r||0,color:i.c,design:designOf(i),gate:itemGate(i)}}
   const E=window.irlLoreEngine,C=window.irlRelicCatalog65,H=window.irlChronicle66,D=window.irlDaily66,B=window.irlCombat59,M=window.irlMusicCatalog64;
   const dailyCatalogue=D.catalogue(SKILLS,DAILY_LIBRARY),lore=E.C;
-  const catalogue={version:'browser-authoritative-v12',skills:SKILLS.map(k=>k[0]),skillRows:SKILLS,quests,items,rawItems:ITEMS,regions:REGION_DATA.map(r=>({...r,intro:E.byGate[r.id]?.intro||''})),npcs:themedHubs.map(s=>{const [name,role,intro,color,head,body]=questKeeper(s);return {name,role,intro,color,head,body,quest:s.q,x:s.x,z:s.z,gate:s.gate,personal:!!s.personal,hub:s.hub}}),questSites:QUEST_SITES,curiosities:ALDERWICK_DISCOVERIES,merchants:MERCHANTS,questVariants:{nuninhooo:{[mapleBrickQuest[0]]:normalizeQuest(mapleBrickQuest)}},personalQuestRequired:personalUser(),brickwrightQuest:personalQuest[0],dailyCatalogue,dailyLegacy:DAILY_LIBRARY,habits:PERSONAL_HABITS,home:{furniture:HOME_FURNITURE,mounts:HOME_MOUNTS},forge:FORGE_RECIPES,materials:MATERIAL_TRACKS,diaries:DIARIES.map(([id,name,description,_,target])=>({id,name,description,target})),thresholds:X,xpRate:XP_RATE,base:base(),evidence:E.quests.map(q=>({quest:q.name,region:E.byGate[q.g].n,title:q.artifact,record:q.record,speaker:q.speaker,testimony:q.testimony})),lore:{catalog:lore,quests:E.quests,clues:E.clues,chapters:H.chapters},relics:{items:C.items,sets:C.sets,recipes:C.recipes,runes:C.runes,bossMeta:C.bossMeta,profiles:C.profiles,slots:C.slots,materials:C.materials,labels:C.labels,quests:C.quests,dyes:C.dyes},combat:{catalog:window.irlEnemyCatalog,progression:B.D,legends:B.legends},music:M.tracks};
+  const catalogue={version:'browser-authoritative-v13',skills:SKILLS.map(k=>k[0]),skillRows:SKILLS,quests,items,rawItems:ITEMS,regions:REGION_DATA.map(r=>({...r,intro:E.byGate[r.id]?.intro||''})),npcs:themedHubs.map(s=>{const [name,role,intro,color,head,body]=questKeeper(s);return {name,role,intro,color,head,body,quest:s.q,x:s.x,z:s.z,gate:s.gate,personal:!!s.personal,hub:s.hub}}),questSites:QUEST_SITES,curiosities:ALDERWICK_DISCOVERIES,merchants:MERCHANTS,questVariants:{nuninhooo:{[mapleBrickQuest[0]]:normalizeQuest(mapleBrickQuest)}},personalQuestRequired:personalUser(),brickwrightQuest:personalQuest[0],dailyCatalogue,dailyLegacy:DAILY_LIBRARY,habits:PERSONAL_HABITS,home:{furniture:HOME_FURNITURE,mounts:HOME_MOUNTS},forge:FORGE_RECIPES,materials:MATERIAL_TRACKS,diaries:DIARIES.map(([id,name,description,_,target])=>({id,name,description,target})),thresholds:X,xpRate:XP_RATE,base:base(),evidence:E.quests.map(q=>({quest:q.name,region:E.byGate[q.g].n,title:q.artifact,record:q.record,speaker:q.speaker,testimony:q.testimony})),lore:{catalog:lore,quests:E.quests,clues:E.clues,chapters:H.chapters},relics:{items:C.items,sets:C.sets,recipes:C.recipes,runes:C.runes,bossMeta:C.bossMeta,profiles:C.profiles,slots:C.slots,materials:C.materials,labels:C.labels,quests:C.quests,dyes:C.dyes},combat:{catalog:window.irlEnemyCatalog,progression:B.D,legends:B.legends},music:M.tracks};
   if(Object.keys(quests).length!==QUESTS.length||QUEST_SITES.some(s=>!quests[s.q])||dailyCatalogue.length!==720||E.validate().length)throw Error('Authoritative catalogue coverage failed');
   const dailyFixtures=[];for(let i=0;i<366;i+=3){let date=new Date(Date.UTC(2026,0,i+1)).toISOString().slice(0,10);for(const prefs of [{},{indoor:true},{lowDemand:true},{indoor:true,lowDemand:true}]){let state={daily:{},log:[],daily66:{prefs,days:{}}};dailyFixtures.push({date,state,expected:D.select(state,date,SKILLS,DAILY_LIBRARY).map(q=>q.key)})}}
   const sampleDate='2026-11-30',earlier='2026-11-29',pinned=D.select({daily:{},log:[]},earlier,SKILLS,DAILY_LIBRARY);
@@ -391,6 +391,43 @@ const capture=String.raw`
     }
    }finally{S=old}
   }
+  // Preserve source-authored per-item geometry instead of recolouring generic props.
+  {
+   const slots={weapon:'weapon',shield:'shield',head:'headgear',neck:'neck',ring:'ring',tool:'tool',ammo:'ammo'};
+   const ground=terrain(0,0),saved={dest,walkBlend,sceneTick,seed};
+   const coverage={},missing=[],packets={};
+   try{
+    for(const i of Object.values(items)){
+     if(!slots[i.slot])continue;
+     const parts={};dest=[];walkBlend=0;sceneTick=0;seed=saved.seed;
+     appendHuman({x:0,z:0},0,0,false,false,{equip:{[i.slot]:i.n}},null,true,parts);
+     const data=parts[slots[i.slot]];
+     if(!data?.length){missing.push(i.n);continue}
+     if(data.length%18||data.some(v=>!Number.isFinite(v)))throw Error('Invalid original gear mesh '+i.n);
+     let anchor=[0,ground,0],fit=[1,1,1];
+     if(i.slot==='weapon'){let f=weaponFit(i.design,i.visualBase||i.n);anchor=[f[0]*.945,ground+f[1]*1.004,.13];fit=f.slice(2)}
+     else if(i.slot==='shield'){let round=i.design==='roundshield';anchor=[(round?-.475:-.50)*.945,ground+(round?.888:.90)*1.004,.28];let f=i.design==='towershield'?.70:round?.84:.77;fit=[f,f,f]}
+     else if(i.slot==='head')anchor=[0,ground+(['goggles','spectacles'].includes(i.design)?1.715:i.design==='headphones'?1.67:1.685),['goggles','spectacles'].includes(i.design)?.14:0];
+     else {
+      let lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];
+      for(let j=0;j<data.length;j+=6)for(let k=0;k<3;k++){lo[k]=Math.min(lo[k],data[j+k]);hi[k]=Math.max(hi[k],data[j+k])}
+      anchor=lo.map((v,k)=>(v+hi[k])*.5);
+      if(i.slot==='neck')fit=[.8,.82,.4];
+      if(i.slot==='tool')fit=[.72,.72,.72];
+      if(i.slot==='ammo')fit=[.76,.76,.76];
+     }
+     let bytes=new Uint8Array(data.length/6*9),view=new DataView(bytes.buffer);
+     for(let j=0;j<data.length;j+=6){let o=j/6*9;for(let k=0;k<3;k++){let v=Math.round((data[j+k]-anchor[k])*fit[k]*8192);if(Math.abs(v)>32767)throw Error('Gear quantization overflow '+i.n);view.setInt16(o+k*2,v,true);bytes[o+6+k]=Math.round(Math.max(0,Math.min(1,data[j+3+k]))*255)}}
+     let encoded='';for(let j=0;j<bytes.length;j+=16384)encoded+=String.fromCharCode(...bytes.subarray(j,j+16384));
+     (packets[i.slot]??=[]).push({name:i.n,encoded,count:data.length/6,design:i.design});
+     coverage[i.n]=i.slot;
+    }
+   }finally{dest=saved.dest;walkBlend=saved.walkBlend;sceneTick=saved.sceneTick;seed=saved.seed}
+   catalogue.sourceGear={};
+   for(const [slot,records] of Object.entries(packets))Object.assign(catalogue.sourceGear,await window.__nativeGearPack(slot,records));
+   catalogue.sourceGearMissing=missing;
+   if(Object.keys(coverage).length<100||!coverage['Iron sword']||!coverage['Iron kiteshield']||!coverage['Iron full helm'])throw Error('Missing source equipment geometry');
+  }
   await window.__nativeCatalog(catalogue,{daily:dailyFixtures,time:timeFixtures,gear:gearFixtures,regions:regionFixtures,reward:rewardFixtures,questGates:questGateFixtures,discovery:discoveryFixtures,bonuses:bonusFixtures,progress:progressFixtures,economy:economyFixtures,home:homeFixtures,lore:loreFixtures,combat:combatFixtures,combatStats,combatLedger});
   if(window.__nativeCatalogOnly){window.__nativeDone=true;return}
   const T=await import('/__native_three/build/three.module.js');
@@ -546,6 +583,14 @@ try{
  await page.exposeFunction('__nativeImage',async(name,b64)=>{if(!/^nature_texture_\d+\.png$/.test(name))throw Error(name);await fs.writeFile(path.join(output,name),Buffer.from(b64,'base64'))});
  await page.exposeFunction('__nativeBinary',async(name,b64)=>{if(!/^interior_\d+_\d+\.glb\.gz$/.test(name))throw Error(name);await fs.writeFile(path.join(output,name),gzipSync(Buffer.from(b64,'base64'),{level:6}))});
  await page.exposeFunction('__nativeHomeBinary',async(name,b64)=>{if(!/^cottage_\d+_[0-3]\.glb\.gz$/.test(name))throw Error(name);await fs.mkdir('native/data',{recursive:true});await fs.writeFile(path.join('native/data',name),gzipSync(Buffer.from(b64,'base64'),{level:6}))});
+ await page.exposeFunction('__nativeGearPack',async(slot,records)=>{
+  if(!['weapon','shield','head','neck','ring','tool','ammo'].includes(slot))throw Error('Invalid gear slot');
+  const chunks=[],index={};let offset=0;
+  for(const r of records){const raw=Buffer.from(r.encoded,'base64');if(raw.length!==r.count*9)throw Error('Gear data length');const bytes=gzipSync(raw,{level:6});index[r.name]={slot,offset,length:bytes.length,count:r.count,design:r.design};chunks.push(bytes);offset+=bytes.length}
+  await fs.mkdir('native/data',{recursive:true});await fs.writeFile('native/data/gear-'+slot+'.bin',Buffer.concat(chunks));
+  console.log('SOURCE GEAR',slot,records.length,offset);
+  return index;
+ });
  await page.exposeFunction('__nativeItemAtlas',async b64=>{await fs.mkdir('native/data',{recursive:true});await fs.writeFile('native/data/item-icons.png',Buffer.from(b64,'base64'))});
  await page.exposeFunction('__nativeCatalog',async(catalogue,fixtures)=>{catalogue.sourceRevision=revision;fixtures.sourceRevision=revision;await fs.mkdir('native/data',{recursive:true});await fs.writeFile('native/data/catalog.json',JSON.stringify(catalogue));await fs.writeFile('native/data/rule_fixtures.json',JSON.stringify(fixtures));console.log('GAMEPLAY CATALOGUE',JSON.stringify({quests:Object.keys(catalogue.quests).length,items:Object.keys(catalogue.items).length,daily:catalogue.dailyCatalogue.length,lore:catalogue.lore.clues.length,fixtures:Object.values(fixtures).filter(Array.isArray).reduce((n,a)=>n+a.length,0)}))});
  await page.exposeFunction('__nativeMeta',async meta=>{meta.sourceRevision=revision;meta.exportVersion=exportVersion;await fs.writeFile(path.join(output,'world.json'),JSON.stringify(meta));console.log('WORLD COVERAGE',JSON.stringify(meta.counts));if(meta.counts.placedCuriosities!==meta.counts.curiosities)console.warn('Unplaced source curiosities:',meta.curiosities.filter(x=>!x.placed).map(x=>x.id));if(meta.counts.regions<13||meta.counts.rooms<20||meta.counts.curiosities<20||meta.triangles<100000||meta.counts.floors<meta.counts.rooms||meta.counts.natureInstances<1000)throw Error('Incomplete source export')});

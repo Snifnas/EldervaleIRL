@@ -5,6 +5,12 @@ const MASTER = "res://assets/generated/avatar.glb"
 const LEGACY = preload("res://assets/adventurer.glb")
 const PALETTE = preload("res://equipment_palette.gd")
 const ART = "res://assets/art/"
+const SOURCE_GEAR=preload("res://source_gear.gd")
+var source_index: Dictionary={}
+var source_parts: Dictionary={}
+var neck_item: Node3D
+var ring_item: Node3D
+var ammo_item: Node3D
 var model: Node3D
 var target: Skeleton3D
 var controller: AnimationPlayer
@@ -39,6 +45,7 @@ func build(data: Dictionary) -> bool:
 	var catalog: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/catalog.json"))
 	if catalog is Dictionary:
 		_catalog_colors=catalog.get("items",{})
+		source_index=catalog.get("sourceGear",{})
 		_dyes=catalog.get("relics",{}).get("dyes",{})
 	for slot in gear.keys():
 		var n: String=str(gear[slot])
@@ -419,9 +426,18 @@ func _greave(name: String,upper: bool=false) -> Node3D:
 	_mesh(root,st.commit(),mat,Vector3.ZERO)
 	return root
 
+func _source_part(slot: String,name: String) -> Node3D:
+	if name.is_empty(): return null
+	var part: MeshInstance3D=SOURCE_GEAR.build(name,source_index,str(_alias_colors.get(name,"")))
+	if part==null: return null
+	add_child(part)
+	source_parts[slot]=part
+	return part
+
 func _build_equipment() -> void:
 	var head: String = str(gear.get("head",""))
-	if _metal_item(head):
+	if _catalog_colors.get(head,{}).get("design")!="hood": helmet=_source_part("head",head)
+	if helmet==null and _metal_item(head):
 		helmet=_helmet_mesh(head)
 	var body: String = str(gear.get("body",""))
 	if _metal_item(body):
@@ -445,16 +461,22 @@ func _build_equipment() -> void:
 	elif "axe" in n: id="Axe"
 	elif "sword" in n or "sabre" in n or "cutlass" in n or "blade" in n or design in ["sword","scimitar","cutlass"]: id="Sword"
 	elif design in ["staff","crystalstaff"] or "staff" in n: id="Spear"; length=1.45
-	if not id.is_empty():
+	weapon=_source_part("weapon",weapon_name)
+	if weapon==null and not id.is_empty():
 		weapon=_prop(id,length,weapon_name,0.16 if id=="Sword" or id=="Dagger" else 0.35)
 	var shield_name: String = str(gear.get("shield",""))
-	if not shield_name.is_empty():
+	shield=_source_part("shield",shield_name)
+	if shield==null and not shield_name.is_empty():
 		shield=_prop("Shield_Round" if "wooden" in shield_name.to_lower() or "round" in shield_name.to_lower() else "Shield_Heater",0.56,shield_name)
 	var cape_name: String = str(gear.get("cape",""))
 	if not cape_name.is_empty():
 		_make_cape(cape_name)
 	var tool_name: String = str(gear.get("tool",""))
-	if not tool_name.is_empty():
+	tool=_source_part("tool",tool_name)
+	neck_item=_source_part("neck",str(gear.get("neck","")))
+	ring_item=_source_part("ring",str(gear.get("ring","")))
+	ammo_item=_source_part("ammo",str(gear.get("ammo","")))
+	if tool==null and not tool_name.is_empty():
 		var tool_design: String=str(_catalog_colors.get(tool_name,{}).get("design",""))
 		var tool_lower: String=tool_name.to_lower()
 		if "quill" in tool_lower or "book" in tool_lower or "journal" in tool_lower:
@@ -481,6 +503,11 @@ func _update_attachments() -> void:
 	var right: Vector3 = _bone_position(["hand_r","Palm.R"],Vector3(0.31,0.9,0))
 	if helmet!=null:
 		helmet.position=head+Vector3(0,0.063,0.012)
+		if source_parts.has("head"):
+			var design: String=source_index.get(str(gear.get("head","")),{}).get("design","")
+			if design in ["goggles","spectacles"]: helmet.position=head+Vector3(0,0.075,0.105)
+			elif design=="headphones": helmet.position=head+Vector3(0,0.075,0)
+			helmet.scale=Vector3.ONE*0.88
 	if cuirass!=null:
 		cuirass.position=neck.lerp(hip,0.42)+Vector3(0,0.014,-0.010)
 		var torso_axis: Vector3 = (neck-hip).normalized()
@@ -502,20 +529,33 @@ func _update_attachments() -> void:
 	if weapon!=null:
 		weapon.position=right
 		weapon.rotation=Vector3(-2.35,0.0,-0.16)
+		if source_parts.has("weapon"):
+			var design: String=source_index.get(str(gear.get("weapon","")),{}).get("design","")
+			weapon.position=left if design=="longbow" else right
+			weapon.rotation=Vector3(0,0,0.1 if design=="longbow" else -0.10)
 		if not combat_pose.is_empty() and target!=null:
 			var hand: int=target.find_bone("hand_r")
 			if hand>=0:
 				var local: Transform3D=global_transform.affine_inverse()*target.global_transform*target.get_bone_global_pose(hand)
-				weapon.quaternion=local.basis.orthonormalized().get_rotation_quaternion()*Quaternion.from_euler(Vector3(-2.35,0,-0.16))
+				weapon.quaternion=local.basis.orthonormalized().get_rotation_quaternion()*Quaternion.from_euler(Vector3.ZERO if source_parts.has("weapon") else Vector3(-2.35,0,-0.16))
 	if shield!=null:
 		shield.position=left+Vector3(-0.08,0.03,0.025)
 		shield.rotation=Vector3(0,-0.75,0.08)
+		if source_parts.has("shield"):
+			shield.position=left.lerp(_bone_position(["lowerarm_l","LowerArm.L"],left),0.27)+Vector3(-0.035,0,0.072)
+			shield.rotation=Vector3(0,-0.16,0)
 	if cape!=null:
 		cape.position=neck+Vector3(0,-0.015,-0.205)
 		cape_mat.set_shader_parameter("pace",pace)
 	if tool!=null:
 		tool.position=hip+Vector3(0.20,-0.05,0.03)
 		tool.rotation=Vector3(0,0,0.28)
+		if source_parts.has("tool") and source_index.get(str(gear.get("tool","")),{}).get("design") in ["axe","pick","hammer","rod"]:
+			tool.position=hip+Vector3(0,0.23,-0.20)
+			tool.rotation=Vector3(0,0,-0.05)
+	if neck_item!=null: neck_item.position=neck.lerp(hip,0.18)+Vector3(0,0,0.17)
+	if ring_item!=null: ring_item.position=_bone_position(["ring_01_r","hand_r"],right)
+	if ammo_item!=null: ammo_item.position=neck+Vector3(-0.11,-0.18,-0.19)
 
 func _fit_leg(node: Node3D,knee: Vector3,ankle: Vector3) -> void:
 	node.position=knee.lerp(ankle,0.48)
