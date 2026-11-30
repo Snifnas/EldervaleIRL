@@ -151,6 +151,16 @@ func _test() -> void:
 	var updated: Dictionary=world.get("character_snapshot")
 	if not _require(updated["revision"]=="practice:2" and not updated["state"]["equip"].has("weapon"),"Practice equipment command did not update avatar state"): return
 	world.call("_close_modal")
+	await process_frame
+	var creature_manifest: Dictionary=preload("res://combat_creature.gd").read_manifest()
+	if not _require(creature_manifest.get("coverage",{}).size()==52,"Creature source coverage missing"): return
+	for id in ["alderwick-0","market-2","alderstone"]:
+		var model: Node3D=preload("res://combat_creature.gd").new()
+		world.add_child(model)
+		var def: Dictionary=preload("res://combat_rules.gd").definition(c,id)
+		if not _require(model.call("build",def),"Imported creature could not fit: "+id): return
+		if not _require(model.get("clips").has("idle"),"Creature idle clip missing: "+id): return
+		model.queue_free()
 	world.queue_free()
 	await process_frame
 	print("Avatar, equipment, journal, village, NPC, map, foot contacts, all room entry and isolated practice UI tests passed")

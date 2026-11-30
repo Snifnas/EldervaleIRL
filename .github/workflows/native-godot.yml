@@ -34,6 +34,13 @@ jobs:
               node --max-old-space-size=4096 native/tools/export-world.mjs /tmp/eldervale-web --catalog-only
             fi
           fi
+      - name: Import original animated creature assets
+        shell: bash
+        run: |
+          if [ ! -s native/assets/combat/manifest.json ]; then
+            (cd /tmp/eldervale-web && npm install --ignore-scripts=false --no-audit --no-fund && node scripts/import-creatures-v61.mjs && node scripts/import-field-creatures.mjs && node scripts/test-combat-v61.mjs && node scripts/test-field-creatures.mjs)
+            node native/tools/build-creatures.mjs /tmp/eldervale-web
+          fi
       - name: Convert the browser's compressed character assets
         run: node native/tools/build-avatar.mjs
       - name: Render original browser soundtrack for native
@@ -79,7 +86,7 @@ jobs:
         run: |
           git fetch origin native-godot --depth=1
           if [ "$(git rev-parse FETCH_HEAD)" != "$GITHUB_SHA" ]; then echo "Newer branch head; skip stale generated outputs"; exit 0; fi
-          git add native/assets/generated/avatar.glb native/assets/audio native/assets/world native/data
+          git add native/assets/generated/avatar.glb native/assets/audio native/assets/world native/assets/combat native/data
           if test -s native/previews/character-front.png; then git add native/previews/*.png; fi
           if ! git diff --cached --quiet; then
             git config user.name "github-actions[bot]"

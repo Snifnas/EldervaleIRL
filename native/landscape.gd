@@ -8,6 +8,7 @@ const HOME=preload("res://home_rules.gd")
 const LORE=preload("res://lore_rules.gd")
 const BATTLE=preload("res://combat_session.gd")
 const BATTLE_PANEL=preload("res://combat_panel.gd")
+const CREATURE=preload("res://combat_creature.gd")
 const COMBAT_RULES=preload("res://combat_rules.gd")
 const COMBAT_LEDGER=preload("res://combat_progress.gd")
 const SAVE_CONTRACT=preload("res://save_contract.gd")
@@ -992,7 +993,7 @@ func _build_encounter_markers() -> void:
 		tag.position=Vector3(site["x"],source_map.call("height",site["x"],site["z"])+1.4,site["z"])
 		tag.hide()
 		add_child(tag)
-		encounter_markers.append({"site":site,"node":tag})
+		encounter_markers.append({"site":site,"node":tag,"creature":null,"failed":false})
 
 func _encounter_visible(site: Dictionary) -> bool:
 	if not is_instance_valid(source_map) or not source_map.call("unlocked",site["gate"]): return false
@@ -1015,7 +1016,24 @@ func _nearest_encounter() -> Dictionary:
 func _update_encounter_markers(p: Vector2) -> void:
 	for entry in encounter_markers:
 		var site: Dictionary=entry["site"]
-		entry["node"].visible=_encounter_visible(site) and p.distance_to(Vector2(site["x"],site["z"]))<14
+		var distance: float=p.distance_to(Vector2(site["x"],site["z"]))
+		var available: bool=_encounter_visible(site)
+		entry["node"].visible=available and distance<14
+		var status: String=COMBAT_LEDGER.status(catalog,character_snapshot.get("state",{}),site["id"],int(Time.get_unix_time_from_system()*1000))
+		var d: Dictionary=COMBAT_RULES.definition(catalog,site["def"])
+		var show_creature: bool=available and not d.get("boss",false) and status=="active" and distance<20
+		if show_creature and not is_instance_valid(entry["creature"]) and not entry["failed"]:
+			var creature:=CREATURE.new()
+			add_child(creature)
+			creature.position=Vector3(site["x"],source_map.call("height",site["x"],site["z"]),site["z"])
+			if creature.build(d,site.get("rare",false)):
+				entry["creature"]=creature
+			else:
+				entry["failed"]=true
+				creature.queue_free()
+		elif not show_creature and is_instance_valid(entry["creature"]):
+			entry["creature"].queue_free()
+			entry["creature"]=null
 	var nearest: Dictionary=_nearest_encounter()
 	combat_hint.text="" if nearest.is_empty() else "B  •  "+str(nearest["name"])
 
