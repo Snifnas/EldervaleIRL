@@ -849,9 +849,10 @@ func _process(delta: float) -> void:
 	_update_camera(1.0-exp(-delta*9.0))
 	if is_instance_valid(room):
 		curiosity_hint.text=""
-		location.text=str(room.get("room_title"))
-		proximity_label.text="Indoor exploration • no rewards claimed"
-		door_hint.text="G  •  Return outside"
+		location.text=str(room.get("room_title"))+"  •  Floor "+str(int(room.get("floor_index"))+1)
+		var detail: Dictionary=room.call("nearest_detail",Vector2(player.position.x,player.position.z))
+		proximity_label.text="Indoor exploration • no rewards claimed" if detail.is_empty() else "G  •  "+str(detail["label"])
+		door_hint.text="H  •  Return outside"
 		waypoint_label.text=""
 		room.call("update_cutaway",camera.global_position)
 		return
@@ -889,7 +890,7 @@ func _walkable(p: Vector2) -> bool:
 	return p.length()<36.0 and not _blocked(p) and (_on_bridge(p) or absf(p.x-_river_x(p.y))>2.05)
 
 func _walk_height(p: Vector2) -> float:
-	if is_instance_valid(room): return 0.02
+	if is_instance_valid(room): return float(room.call("floor_height",p))
 	return 0.35 if _on_bridge(p) else _height(p.x,p.y)
 
 func _configure_animation() -> void:
@@ -1050,7 +1051,19 @@ func _nearest_curiosity() -> Dictionary:
 
 func _inspect_or_exit() -> void:
 	if is_instance_valid(room):
-		_leave_interior()
+		var detail: Dictionary=room.call("nearest_detail",Vector2(player.position.x,player.position.z))
+		if detail.is_empty(): return
+		match str(detail["action"]):
+			"floor":
+				if room.call("load_floor",int(detail["target"])):
+					player.position=room.to_global(room.get("spawn_point"))
+					velocity_flat=Vector2.ZERO
+					if is_instance_valid(gait): gait.call("reset")
+					_update_camera(1.0)
+			"door":
+				room.call("toggle_door",int(detail["door"]))
+			_:
+				_show_interior_detail(detail)
 		return
 	var item: Dictionary=_nearest_curiosity()
 	if item.is_empty():
@@ -1083,6 +1096,31 @@ func _inspect_or_exit() -> void:
 	note.text="Already discovered in cloud history" if state.get("milestones",{}).has("town:"+id) else "Inspected locally. Cloud discovery rewards are not yet enabled."
 	note.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	stack.add_child(note)
+	var close:=Button.new()
+	close.text="Continue exploring"
+	stack.add_child(close)
+	close.pressed.connect(_close_modal)
+
+func _show_interior_detail(detail: Dictionary) -> void:
+	var dialog:=PanelContainer.new()
+	dialog.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	dialog.offset_left=-300
+	dialog.offset_right=300
+	dialog.offset_top=-100
+	dialog.offset_bottom=100
+	overlay.add_child(dialog)
+	modal=dialog
+	var stack:=VBoxContainer.new()
+	stack.add_theme_constant_override("separation",14)
+	dialog.add_child(stack)
+	var label:=Label.new()
+	label.text=str(detail["label"])
+	label.add_theme_font_size_override("font_size",24)
+	stack.add_child(label)
+	var body:=Label.new()
+	body.text=str(detail.get("text","An original "+str(detail["label"]).to_lower()+" from this building. Gameplay rewards and transactions remain read-only."))
+	body.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	stack.add_child(body)
 	var close:=Button.new()
 	close.text="Continue exploring"
 	stack.add_child(close)

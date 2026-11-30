@@ -10,6 +10,7 @@ var queue: Array[Dictionary]=[]
 var chunks_by_cell: Dictionary={}
 var material: ShaderMaterial
 var water: ShaderMaterial
+var nature: Node3D
 var valid: bool=false
 var last_cell:=Vector2i(999,999)
 var edge: float=98.0
@@ -56,6 +57,10 @@ func open(snapshot: Dictionary) -> bool:
 	material.shader=preload("res://source_world.gdshader")
 	water=ShaderMaterial.new()
 	water.shader=preload("res://water.gdshader")
+	if data.has("natureCells"):
+		nature=preload("res://source_nature.gd").new()
+		add_child(nature)
+		nature.call("open",data["natureCells"])
 	update_state(snapshot)
 	valid=true
 	return true
@@ -149,6 +154,7 @@ func stream_at(p: Vector2,immediate: bool=false) -> void:
 	var cell:=Vector2i(floori(p.x/chunk_size),floori(p.y/chunk_size))
 	if cell==last_cell and not immediate: return
 	last_cell=cell
+	if is_instance_valid(nature): nature.call("stream_at",cell,immediate)
 	queue.clear()
 	for key in loaded.keys():
 		var entry: Dictionary=loaded[key]

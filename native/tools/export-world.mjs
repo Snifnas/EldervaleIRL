@@ -9,7 +9,8 @@ import {chromium} from 'playwright';
 const source=path.resolve(process.argv[2]||'.');
 const output=path.resolve('native/assets/world');
 await fs.mkdir(output,{recursive:true});
-for(const f of await fs.readdir(output))if(/^(chunk_|atlas\.|world\.)/.test(f))await fs.unlink(path.join(output,f));
+for(const f of await fs.readdir(output))if(/^(chunk_|atlas\.|world\.|interior_|nature_)/.test(f))await fs.unlink(path.join(output,f));
+const exportVersion=2;
 const revision=execFileSync('git',['-C',source,'rev-parse','HEAD'],{encoding:'utf8'}).trim();
 const original=await fs.readFile(path.join(source,'world-v8.js'),'utf8');
 const anchor='\nconnectGroundLinks();';
@@ -17,7 +18,37 @@ if(original.split(anchor).length!==2)throw Error('World export anchor changed');
 const capture=String.raw`
 (async()=>{
  try{
-  const chunkSize=16, map=new Map(), skip=shadowMeshes.slice().sort((a,b)=>a.start-b.start);
+  const T=await import('/__native_three/build/three.module.js');
+  const {GLTFExporter}=await import('/__native_three/examples/jsm/exporters/GLTFExporter.js');
+  const records=natureRecords.filter(n=>!rooms.some(r=>n.start>=r.start&&n.start<r.end));
+  const points=[...themedHubs,...MERCHANTS,...ALDERWICK_DISCOVERIES,...frontierLandmarks,{x:-1.6*worldScale,z:2.1*worldScale}].map(p=>({x:p.x,z:p.z,radius:1.10}));
+  const nature=window.irlNatureFactory({T,scene:new T.Scene(),records,points,rooms,terrain,path,roadInfo,overlaps,gateFor,riverWidth,riverCenter,bridgeZ,noPlants:(x,z,r)=>{let u=x/worldScale,v=z/worldScale;return u>3.5-r&&u<10.8+r&&v>4.65-r&&v<11.15+r||Math.abs(u)<1.02+r&&v>11.1-r&&v<14.15+r},edge:WORLD_PLAY_EDGE,invalidate:()=>{}});
+  const templates={},texIds=new Map();
+  for(const [key,defs] of nature.nativeParts){
+   templates[key]=[];
+   for(const def of defs){
+    const g=def.g,m=def.m;
+    let texture='';
+    if(m.map?.image?.toDataURL){
+     if(!texIds.has(m.map)){const id='nature_texture_'+texIds.size+'.png';texIds.set(m.map,id);await window.__nativeImage(id,m.map.image.toDataURL('image/png').split(',')[1])}
+     texture=texIds.get(m.map);
+    }
+    const pack=a=>Array.from(a,x=>Math.round(x*10000)/10000);
+    templates[key].push({position:pack(g.attributes.position.array),normal:pack(g.attributes.normal.array),uv:pack(g.attributes.uv.array),color:m.color.toArray(),texture,alpha:m.alphaTest||0});
+   }
+  }
+  const natureCells={};
+  for(const p of nature.nativePoints){
+   const variant=['oak','pine','rock','bush','sapling','grass','flowers'].includes(p.kind)?p.variant:0;
+   const kind=p.kind==='sapling'?'oak':p.kind,key=kind+':'+variant+':near';
+   const defs=nature.nativeParts.get(key)||[];
+   if(!defs.length)throw Error('Missing nature template '+key);
+   const cell=Math.floor(p.x/16)+'_'+Math.floor(p.z/16);
+   (natureCells[cell]??=[]).push({kind:p.kind,key,far:nature.nativeParts.has(kind+':'+variant+':far')?kind+':'+variant+':far':'',matrix:p.matrix.toArray().map(x=>Math.round(x*10000)/10000),colors:defs.map(d=>nature.nativeTint(p,d).toArray())});
+  }
+  await window.__nativeJson('nature_templates.json.gz',templates);
+  for(const [cell,items] of Object.entries(natureCells))await window.__nativeJson('nature_'+cell+'.json.gz',items);
+  const chunkSize=16, map=new Map(), skip=[...shadowMeshes,...records].sort((a,b)=>a.start-b.start);
   let si=0, triangles=0;
   // Preserve all source triangles, except the browser's fake shadow overlays:
   // Godot supplies actual lighting and shadows.
@@ -60,6 +91,23 @@ const capture=String.raw`
   const curiosities=ALDERWICK_DISCOVERIES.map(a=>({...a,placed:!!a.placed}));
   const missing=curiosities.filter(a=>!a.placed);
   const roomData=rooms.map(r=>({id:r.id,name:r.name,type:r.type,x:r.x,z:r.z,w:r.w,d:r.d,door:r.door,gate:r.gate}));
+  const roomEngine=window.irlInteriorFactory({T,scene:new T.Scene(),renderer:{capabilities:{getMaxAnisotropy:()=>1}},invalidate:()=>{}});
+  let floors=0,interiorDetails=0,unreachable=0;
+  for(let i=0;i<roomData.length;i++){
+   const r=roomData[i];r.plans=[];
+   for(let f=0;f<window.irlInteriorPlan.bounds(r).floors;f++){
+    const p=window.irlInteriorPlan.plan(r,f,0,{}),check=window.irlInteriorPlan.validate(p);
+    if(!check.spawn||!check.npc||check.unreachable.length){unreachable+=check.unreachable.length;console.warn('Original interior navigation warning',r.id,f,check)}
+    const a=roomEngine.nativeBuild({...r,x:0,z:0,floor:0},p);
+    a.root.name='Interior';for(let j=0;j<a.doorMeshes.length;j++)a.doorMeshes[j].name='door-pivot-'+j;
+    for(const n of a.anim){if(n.kind==='dust')n.m.removeFromParent()}
+    const bytes=await new GLTFExporter().parseAsync(a.root,{binary:true,onlyVisible:false});
+    const file='interior_'+i+'_'+f+'.glb.gz';let raw='';const b=new Uint8Array(bytes);for(let n=0;n<b.length;n+=16384)raw+=String.fromCharCode(...b.subarray(n,n+16384));
+    await window.__nativeBinary(file,btoa(raw));r.plans.push({...p,file,validation:check});
+    a.root.traverse(n=>{if(n.geometry)n.geometry.dispose()});
+    floors++;interiorDetails+=p.spots.length;
+   }
+  }
   const atlas=document.createElement('canvas');atlas.width=atlas.height=1536;const ctx=atlas.getContext('2d'),img=ctx.createImageData(1536,1536);
   for(let z=0;z<1536;z++)for(let x=0;x<1536;x++){
    const u=(x+.5)/1536*WORLD_EDGE*2-WORLD_EDGE,v=(z+.5)/1536*WORLD_EDGE*2-WORLD_EDGE;
@@ -76,16 +124,21 @@ const capture=String.raw`
    if(g!==gateFor(x,z+.5)){ctx.moveTo(pix(x-.25),pix(z+.25));ctx.lineTo(pix(x+.25),pix(z+.25))}
   }ctx.stroke();ctx.globalAlpha=1;
   await window.__nativeAtlas(atlas.toDataURL('image/png').split(',')[1]);
-  await window.__nativeMeta({edge:WORLD_EDGE,playEdge:WORLD_PLAY_EDGE,scale:worldScale,riverWidth,bridgeZ,gridStep,gridSize,chunkSize,chunks,triangles,regions:REGION_DATA,landmarks:names,curiosities,rooms:roomData,people,questSites:QUEST_SITES.map(s=>({q:s.q,hub:s.hub,x:s.x,z:s.z,gate:s.gate,placed:!s.townNew||!!s.townPlaced})),colliders:solid,mapObjects,districts,publicGreens,frontierLandmarks,frontier:FRONTIER,hubStructures,groundLinks,accessGates,lanterns,chimneys,boss:BOSS_SITE,counts:{rooms:roomData.length,people:people.length,curiosities:curiosities.length,placedCuriosities:curiosities.length-missing.length,regions:REGION_DATA.length,questSites:QUEST_SITES.length,props:mapObjects.length,triangles}});
+  await window.__nativeMeta({edge:WORLD_EDGE,playEdge:WORLD_PLAY_EDGE,scale:worldScale,riverWidth,bridgeZ,gridStep,gridSize,chunkSize,chunks,triangles,regions:REGION_DATA,landmarks:names,curiosities,rooms:roomData,people,questSites:QUEST_SITES.map(s=>({q:s.q,hub:s.hub,x:s.x,z:s.z,gate:s.gate,placed:!s.townNew||!!s.townPlaced})),colliders:solid,mapObjects,districts,publicGreens,frontierLandmarks,frontier:FRONTIER,hubStructures,groundLinks,accessGates,lanterns,chimneys,fountains:fountainSites,artisanSites,artisanBunting,natureCells:Object.keys(natureCells),boss:BOSS_SITE,counts:{rooms:roomData.length,people:people.length,curiosities:curiosities.length,placedCuriosities:curiosities.length-missing.length,regions:REGION_DATA.length,questSites:QUEST_SITES.length,props:mapObjects.length,triangles,natureInstances:nature.nativePoints.length,natureTemplates:Object.keys(templates).length,floors,interiorDetails,unreachable}});
   window.__nativeDone=true;
  }catch(e){window.__nativeError=String(e.stack||e);console.error(e)}
 })();
 return;
 `;
 const server=http.createServer(async(req,res)=>{try{
- const u=new URL(req.url,'http://localhost');const file=path.resolve(source,'.'+(u.pathname==='/'?'/index.html':decodeURIComponent(u.pathname)));
- if(!file.startsWith(source+path.sep)){res.writeHead(403);res.end();return}
- let bytes=await fs.readFile(file);if(u.pathname==='/world-start.js')bytes=Buffer.from("let s=document.createElement('script');s.src='./world-v8.js';document.body.append(s);");
+ const u=new URL(req.url,'http://localhost');const threeRoute=u.pathname.startsWith('/__native_three/');
+ const base=threeRoute?path.resolve('node_modules/three'):source;
+ const file=path.resolve(base,'.'+(threeRoute?u.pathname.slice('/__native_three'.length):u.pathname==='/'?'/index.html':decodeURIComponent(u.pathname)));
+ if(!file.startsWith(base+path.sep)){res.writeHead(403);res.end();return}
+ let bytes=await fs.readFile(file);if(threeRoute&&file.endsWith('.js'))bytes=Buffer.from(bytes.toString().replace(/from ['"]three['"]/g,"from '/__native_three/build/three.module.js'"));
+ if(u.pathname==='/world-start.js')bytes=Buffer.from("(async()=>{for(const src of ['./interior-v54.js','./nature-v40.js'])await new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.body.append(s)});const s=document.createElement('script');s.src='./world-v8.js';document.body.append(s)})();");
+ if(u.pathname==='/nature-v40.js')bytes=Buffer.from(bytes.toString().replace('return {update,loadPhotos:', 'return {nativeParts:parts,nativePoints:all,nativeTint:tintFor,update,loadPhotos:'));
+ if(u.pathname==='/interior-v54.js')bytes=Buffer.from(bytes.toString().replace('return {show,hide,update,load,','return {nativeBuild:build,show,hide,update,load,'));
  if(u.pathname==='/world-v8.js')bytes=Buffer.from(original.replace(anchor,anchor+'\n'+capture));
  const mime=file.endsWith('.html')?'text/html; charset=utf-8':file.endsWith('.js')?'application/javascript':file.endsWith('.json')?'application/json':'application/octet-stream';
  res.writeHead(200,{'Content-Type':mime,'Cache-Control':'no-store'});res.end(bytes)
@@ -101,7 +154,10 @@ try{
  await page.exposeFunction('__nativeChunk',async(key,b64)=>{if(!/^-?\d+_-?\d+_(ground|objects|water)$/.test(key))throw Error(key);await fs.writeFile(path.join(output,'chunk_'+key+'.bin.gz'),gzipSync(Buffer.from(b64,'base64'),{level:6}))});
  await page.exposeFunction('__nativeHeight',async b64=>fs.writeFile(path.join(output,'world.heights.gz'),gzipSync(Buffer.from(b64,'base64'))));
  await page.exposeFunction('__nativeAtlas',async b64=>fs.writeFile(path.join(output,'atlas.png'),Buffer.from(b64,'base64')));
- await page.exposeFunction('__nativeMeta',async meta=>{meta.sourceRevision=revision;await fs.writeFile(path.join(output,'world.json'),JSON.stringify(meta));console.log('WORLD COVERAGE',JSON.stringify(meta.counts));if(meta.counts.placedCuriosities!==meta.counts.curiosities)console.warn('Unplaced source curiosities:',meta.curiosities.filter(x=>!x.placed).map(x=>x.id));if(meta.counts.regions<13||meta.counts.rooms<20||meta.counts.curiosities<20||meta.triangles<100000)throw Error('Incomplete source export')});
+ await page.exposeFunction('__nativeJson',async(name,data)=>{if(!/^nature_[a-z0-9_-]+\.json\.gz$/.test(name))throw Error(name);await fs.writeFile(path.join(output,name),gzipSync(JSON.stringify(data),{level:6}))});
+ await page.exposeFunction('__nativeImage',async(name,b64)=>{if(!/^nature_texture_\d+\.png$/.test(name))throw Error(name);await fs.writeFile(path.join(output,name),Buffer.from(b64,'base64'))});
+ await page.exposeFunction('__nativeBinary',async(name,b64)=>{if(!/^interior_\d+_\d+\.glb\.gz$/.test(name))throw Error(name);await fs.writeFile(path.join(output,name),gzipSync(Buffer.from(b64,'base64'),{level:6}))});
+ await page.exposeFunction('__nativeMeta',async meta=>{meta.sourceRevision=revision;meta.exportVersion=exportVersion;await fs.writeFile(path.join(output,'world.json'),JSON.stringify(meta));console.log('WORLD COVERAGE',JSON.stringify(meta.counts));if(meta.counts.placedCuriosities!==meta.counts.curiosities)console.warn('Unplaced source curiosities:',meta.curiosities.filter(x=>!x.placed).map(x=>x.id));if(meta.counts.regions<13||meta.counts.rooms<20||meta.counts.curiosities<20||meta.triangles<100000||meta.counts.floors<meta.counts.rooms||meta.counts.natureInstances<1000)throw Error('Incomplete source export')});
  await page.goto(origin,{waitUntil:'domcontentloaded',timeout:120000});
  await page.waitForFunction(()=>window.__nativeDone||window.__nativeError,{},{timeout:420000});
  const err=await page.evaluate(()=>window.__nativeError);if(err)throw Error(err);

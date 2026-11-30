@@ -10,6 +10,11 @@ var wood: Material
 var plaster: Material
 var stone: Material
 var floor_mat: Material
+var source_plans: Array=[]
+var plan: Dictionary={}
+var floor_index: int=0
+var imported: Node3D
+var door_pivots: Dictionary={}
 
 func _material(color: String) -> StandardMaterial3D:
 	var m:=StandardMaterial3D.new()
@@ -29,6 +34,8 @@ func _box(parent: Node3D,p: Vector3,size: Vector3,mat: Material) -> MeshInstance
 
 func build(title: String,source: Dictionary={}) -> void:
 	room_title=title
+	source_plans=source.get("plans",[]).duplicate(true)
+	if not source_plans.is_empty() and load_floor(0): return
 	match title:
 		"The Fox & Fig": half=Vector2(6.0,4.7)
 		"Brickwright Workshop": half=Vector2(5.5,4.4)
@@ -164,6 +171,7 @@ func _provisioner() -> void:
 
 func walkable(world_point: Vector2) -> bool:
 	var p: Vector2=world_point-Vector2(global_position.x,global_position.z)
+	if not plan.is_empty(): return _plan_allowed(p)
 	if absf(p.x)>half.x-0.38 or absf(p.y)>half.y-0.38: return false
 	for rect in furniture:
 		if rect.has_point(p): return false
@@ -171,6 +179,15 @@ func walkable(world_point: Vector2) -> bool:
 
 func update_cutaway(world_camera: Vector3) -> void:
 	var p: Vector3=to_local(world_camera)
+	if is_instance_valid(imported):
+		for n in imported.find_children("*","Node3D",true,false):
+			var k: String=str(n.name).to_lower().replace("_","-")
+			if k=="wall-north": n.visible=p.z>=-0.1
+			elif k=="wall-south": n.visible=p.z<=0.1
+			elif k=="wall-west": n.visible=p.x>=-0.1
+			elif k=="wall-east": n.visible=p.x<=0.1
+			elif k=="ceiling" or k.begins_with("partition-"): n.visible=false
+		return
 	if wall_groups.size()!=4: return
 	wall_groups[0].visible=p.z>=-0.1
 	wall_groups[1].visible=p.z<=0.1
@@ -184,3 +201,75 @@ func _study() -> void:
 	_prop("Parchment",Vector3(-0.2,0.78,-0.55),0.38,0.4,false)
 	_prop("Carpet_1",Vector3(0,0.01,1.6),2.1,0,false)
 	_hearth(Vector3(-3.3,0,1.0))
+
+func load_floor(index: int) -> bool:
+	if index<0 or index>=source_plans.size(): return false
+	var next: Dictionary=source_plans[index]
+	var bytes:=FileAccess.get_file_as_bytes("res://assets/world/"+str(next["file"])).decompress_dynamic(100*1024*1024,FileAccess.COMPRESSION_GZIP)
+	if bytes.is_empty():
+		push_error("Missing browser interior geometry "+str(next["file"]))
+		return false
+	var doc:=GLTFDocument.new()
+	var state:=GLTFState.new()
+	if doc.append_from_buffer(bytes,"",state)!=OK:
+		push_error("Could not import browser interior "+str(next["file"]))
+		return false
+	var generated:=doc.generate_scene(state)
+	if not generated is Node3D: return false
+	for child in get_children():
+		remove_child(child)
+		child.queue_free()
+	imported=generated
+	add_child(imported)
+	plan=next
+	floor_index=index
+	half=Vector2(float(plan["w"])*0.5,float(plan["d"])*0.5)
+	var spawn: Dictionary=plan["spawn"]
+	spawn_point=Vector3(float(spawn["x"]),0.02,float(spawn["z"]))
+	door_pivots.clear()
+	for n in imported.find_children("*","Node3D",true,false):
+		var k: String=str(n.name).to_lower().replace("_","-")
+		if k.begins_with("door-pivot-"):
+			door_pivots[int(k.trim_prefix("door-pivot-"))]=n
+	for light in plan["lights"]:
+		var fire: bool=str(light["kind"])=="fire"
+		_lamp(Vector3(float(light["x"]),float(light["y"]),float(light["z"])),Color("#ffb56d") if fire else Color("#ffdfac"),1.8 if fire else 1.15,5.0 if fire else 7.0)
+	return true
+
+func _plan_allowed(p: Vector2) -> bool:
+	if absf(p.x)>half.x-0.38 or absf(p.y)>half.y-0.38: return false
+	for b in plan["blocks"]:
+		if absf(p.x-float(b["x"]))<float(b["w"])*0.5+0.18 and absf(p.y-float(b["z"]))<float(b["d"])*0.5+0.18: return false
+	for door in plan["doors"]:
+		if not bool(door["open"]) and absf(p.x-float(door["x"]))<float(door["w"])*0.5+0.18 and absf(p.y-float(door["z"]))<0.25: return false
+	return true
+
+func floor_height(world_point: Vector2) -> float:
+	if plan.is_empty(): return 0.02
+	var p: Vector2=world_point-Vector2(global_position.x,global_position.z)
+	for key in ["stair","down"]:
+		if not plan.has(key): continue
+		var stair: Dictionary=plan[key]
+		if absf(p.x-float(stair["x"]))<0.54 and p.y>=float(stair["top"])-0.02 and p.y<=float(stair["bottom"])+0.02:
+			var t: float=clampf((float(stair["bottom"])-p.y)/(float(stair["bottom"])-float(stair["top"])),0,1)
+			return 0.02+3.1*(t if bool(stair["up"]) else t-1.0)
+	return 0.02
+
+func nearest_detail(world_point: Vector2) -> Dictionary:
+	if plan.is_empty(): return {}
+	var p: Vector2=world_point-Vector2(global_position.x,global_position.z)
+	var best: Dictionary={}
+	var distance: float=1.05
+	for spot in plan["spots"]:
+		var d: float=p.distance_to(Vector2(float(spot["x"]),float(spot["z"])))
+		if d<distance:
+			distance=d
+			best=spot
+	return best
+
+func toggle_door(index: int) -> void:
+	if not plan.has("doors") or index<0 or index>=plan["doors"].size(): return
+	var door: Dictionary=plan["doors"][index]
+	door["open"]=not bool(door["open"])
+	if door_pivots.has(index):
+		door_pivots[index].rotation.y=PI/2 if door["open"] else 0.0
