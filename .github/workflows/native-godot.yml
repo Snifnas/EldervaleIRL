@@ -49,7 +49,9 @@ jobs:
             node native/tools/build-creatures.mjs /tmp/eldervale-web
           fi
       - name: Convert the browser's compressed character assets
-        run: node native/tools/build-avatar.mjs
+        run: |
+          node native/tools/test-refine-head.mjs
+          node native/tools/build-avatar.mjs /tmp/eldervale-web
       - name: Render original browser soundtrack for native
         run: |
           if ! command -v ffmpeg >/dev/null; then sudo apt-get update -qq && sudo apt-get install -y ffmpeg; fi
@@ -128,6 +130,8 @@ jobs:
           test -s native/previews/night-rain.png
           test -s native/previews/snow-preview.png
           test -s native/previews/pbr-material-gallery.png
+          test -s native/previews/npc-gallery.png
+          test -s native/previews/face-detail.png
           test "$(find native/previews -name 'region-*.png' | wc -l)" -eq 13
           if grep -E 'SHADER ERROR|Shader compilation failed|SCRIPT ERROR' /tmp/godot-preview.log; then exit 1; fi
       - name: Render actual Forward+ review (software Vulkan, bounded scene)
@@ -138,7 +142,7 @@ jobs:
           sudo apt-get install -y mesa-vulkan-drivers
           G=/tmp/godot/Godot_v4.5.1-stable_linux.x86_64
           timeout 420 xvfb-run -a -s '-screen 0 960x540x24' "$G" --rendering-method forward_plus --rendering-driver vulkan --path native --script res://tests/render_preview.gd -- --hd-quick 2>&1 | tee /tmp/godot-forward.log
-          for name in forward-alderwick forward-dusk forward-character; do test -s "native/previews/$name.png"; done
+          for name in forward-alderwick forward-dusk forward-character forward-npc-gallery forward-face-detail; do test -s "native/previews/$name.png"; done
           if grep -Ei 'SHADER ERROR|Shader compilation failed|SCRIPT ERROR|Parse Error' /tmp/godot-forward.log; then exit 1; fi
       - name: Upload visual QA frames
         if: always()
@@ -151,7 +155,7 @@ jobs:
         run: |
           git fetch origin native-godot --depth=1
           if [ "$(git rev-parse FETCH_HEAD)" != "$GITHUB_SHA" ]; then echo "Newer branch head; skip stale generated outputs"; exit 0; fi
-          git add native/assets/generated/avatar.glb native/assets/audio native/assets/world native/assets/combat native/assets/pbr native/data
+          git add native/assets/generated/avatar.glb native/assets/generated/avatar_manifest.json native/assets/generated/npc_wardrobe.json native/assets/audio native/assets/world native/assets/combat native/assets/pbr native/data
           if test -s native/previews/character-front.png; then git add native/previews/*.png; fi
           if ! git diff --cached --quiet; then
             git config user.name "github-actions[bot]"

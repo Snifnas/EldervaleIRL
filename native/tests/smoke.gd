@@ -51,6 +51,18 @@ func _test() -> void:
 		var t: Transform3D=model.call("_bone_transform",binding["bone"])
 		var expected: Transform3D=t*binding["offset"]
 		if not _require(binding["node"].transform.is_equal_approx(expected),"Rigid item drifted from animated bone"): return
+	var manifest: Variant=JSON.parse_string(FileAccess.get_file_as_string("res://assets/generated/avatar_manifest.json"))
+	if not _require(manifest is Dictionary and int(manifest.get("schema",0))==2 and not manifest.get("head",[]).is_empty(),"HD2 mesh provenance missing"): return
+	for entry in manifest["head"]:
+		if not _require(int(entry["after"])==4*int(entry["before"]),"Head refinement ratio invalid"): return
+	var npc=preload("res://npc_appearance.gd")
+	if not _require(npc.tables().get("styles",{}).size()>=25,"Original NPC wardrobe not exported"): return
+	var fixture_items: Dictionary={"Chef's hat":{"slot":"head"},"Hearthkeeper's apron":{"slot":"body"},"Leather boots":{"slot":"feet"},"Copperleaf mixing spoon":{"slot":"tool"}}
+	var cook: Dictionary={"id":"original-0","name":"Mara","role":"Cook","body":"Hearthkeeper's apron"}
+	var cook_gear: Dictionary=npc.equipment(cook,{"items":fixture_items})
+	if not _require(cook_gear.get("head")=="Chef's hat" and cook_gear.get("tool")=="Copperleaf mixing spoon" and cook_gear==npc.equipment(cook,{"items":fixture_items}),"NPC wardrobe identity not stable"): return
+	var alternate: Dictionary=npc.profile({"id":"original-4","name":"Doric","role":"Toolsmith"},fixture_items)
+	if not _require(alternate["width"]>1.0 and alternate["hash"]!=cook_gear["_look"]["hash"],"NPC proportions or identity lost"): return
 	model.queue_free()
 	await process_frame
 	var state: Dictionary = {"xp":{"Attack":120,"Strength":450,"Magic":0},"coins":111,"qp":3,"equip":equipment,"inventory":{"Iron sword":1},"quests":{"Cook's Assistant":1},"discoveredQuests":{"Cook's Assistant":true},"questCompletions":{},"milestones":{},"log":[{"name":"Cook","k":"Cooking","m":15,"xp":45,"t":"2026-11-29T12:00:00Z"}],"daily66":{"days":{"2026-11-29":[{"id":1,"name":"Read a chapter","k":"Magic","min":10}]}},"daily":{},"habitCompletions":{},"worldUnlocks":{}}

@@ -49,6 +49,15 @@ var face_depth: float=1.0
 var jaw_width: float=1.0
 var nose_depth: float=1.0
 var hair_volume: float=1.0
+var face_iris:=Color("#57422e")
+var face_age: float=0.32
+var face_seed: float=0.0
+var face_freckles: float=0.10
+var face_stubble: float=0.0
+var idle_phase: float=0.0
+var appearance_clock: float=0.0
+var face_materials: Array[ShaderMaterial]=[]
+var blink_materials: Array[ShaderMaterial]=[]
 
 func _first(root: Node, kind: String) -> Node:
 	var children := root.find_children("*",kind,true,false)
@@ -103,6 +112,12 @@ func build(data: Dictionary) -> bool:
 	move_animation("idle",0.0)
 	if controller!=null: controller.advance(0)
 	if target!=null: target.force_update_all_bone_transforms()
+	if bool(gear.get("_npc",false)):
+		var look: Dictionary=gear.get("_look",{})
+		scale=Vector3(float(look.get("width",1.0)),float(look.get("height",1.0)),float(look.get("width",1.0)))
+		if controller!=null and clips.has("idle"):
+			controller.seek(controller.get_animation(clips["idle"]).length*idle_phase,true)
+			target.force_update_all_bone_transforms()
 	_update_attachments()
 	_bind_rigid_parts()
 	return true
@@ -147,7 +162,7 @@ func _select_outfit() -> void:
 	var feet_name: String = str(gear.get("feet",""))
 	var head_name: String = str(gear.get("head","")).to_lower()
 	var body_design: String=str(_catalog_colors.get(body_name,{}).get("design",""))
-	var ranger: bool = not body_name.is_empty() and body_design not in ["apron","robe","coat"]
+	var ranger: bool = _ranger_item(body_name) and body_design not in ["apron","robe","coat"]
 	var hood: bool = "hood" in head_name or "cowl" in head_name or _catalog_colors.get(str(gear.get("head","")),{}).get("design")=="hood"
 	for node in model.find_children("*","MeshInstance3D",true,false):
 		var part := node as MeshInstance3D
@@ -162,7 +177,7 @@ func _select_outfit() -> void:
 			show_part=("ranger" in n)==ranger
 		elif n.begins_with("ev_legs_"):
 			slot="legs"
-			show_part=("ranger" in n)==(not legs_name.is_empty())
+			show_part=("ranger" in n)==(not legs_name.is_empty() and (_metal_item(legs_name) or _ranger_item(legs_name)))
 		elif n.begins_with("ev_feet_"):
 			slot="feet"
 			show_part=("ranger" in n)==(not feet_name.is_empty())
@@ -185,7 +200,7 @@ func _select_outfit() -> void:
 				fitted_slots[slot]=int(fitted_slots.get(slot,0))+1
 			else:
 				_tint(part,item_name if slot!="hands" or not item_name.is_empty() else body_name,0.75)
-		if show_part: _apply_appearance(part,n)
+		if show_part: _apply_appearance(part,n,slot)
 
 func _item_color(name: String) -> Color:
 	if _alias_colors.has(name): return Color.from_string(str(_alias_colors[name]),Color.WHITE)
@@ -209,9 +224,13 @@ func _item_color(name: String) -> Color:
 	return Color.WHITE
 
 func _tint(mesh: MeshInstance3D,name: String,strength: float) -> void:
-	if name.is_empty() or mesh.mesh==null:
+	if mesh.mesh==null or (name.is_empty() and not bool(gear.get("_npc",false))):
 		return
 	var tint: Color = _item_color(name)
+	if bool(gear.get("_npc",false)) and not _metal_item(name):
+		var look: Dictionary=gear.get("_look",{})
+		var secondary: bool="legs" in str(mesh.name).to_lower() or "feet" in str(mesh.name).to_lower()
+		tint=Color.from_string(str(look.get("accent" if secondary else "primary",tint.to_html())),tint)
 	if tint==Color.WHITE:
 		return
 	for i in range(mesh.mesh.get_surface_count()):
@@ -228,9 +247,9 @@ func _tint(mesh: MeshInstance3D,name: String,strength: float) -> void:
 			copy.metallic=0.15
 			copy.roughness=0.83
 		elif bool(gear.get("_npc",false)):
-			copy.albedo_color=copy.albedo_color.lerp(tint,0.78)
+			copy.albedo_color=copy.albedo_color.lerp(tint,0.60)
 			copy.metallic=0.0
-			copy.roughness=0.92
+			copy.roughness=0.82
 		else:
 			copy.albedo_color=copy.albedo_color.lerp(tint,strength)
 		mesh.set_surface_override_material(i,copy)
@@ -238,19 +257,26 @@ func _tint(mesh: MeshInstance3D,name: String,strength: float) -> void:
 func _init_appearance() -> void:
 	if not bool(gear.get("_npc",false)): return
 	var id: String=str(gear.get("_identity",gear.get("_tint","npc")))
-	var h: int=2166136261
-	for i in range(id.length()): h=((h^id.unicode_at(i))*16777619)&0xffffffff
+	var look: Dictionary=gear.get("_look",{})
+	var h: int=int(look.get("hash",preload("res://npc_appearance.gd").hash_identity(id)))
 	var skins: Array=["#c89c78","#b98764","#e1b395","#916448","#d2a27d","#a67455","#e0ba98"]
 	var hairs: Array=["#352a22","#674832","#8f623b","#42322b","#a18b68","#584033","#292823","#b3aba0"]
-	skin_tint=Color(skins[(h>>3)%skins.size()])
-	hair_tint=Color(hairs[(h>>9)%hairs.size()])
+	skin_tint=Color.from_string(str(look.get("skin",skins[(h>>3)%skins.size()])),skin_tint)
+	hair_tint=Color.from_string(str(look.get("hair",hairs[(h>>9)%hairs.size()])),hair_tint)
+	face_iris=Color.from_string(str(look.get("iris","#57422e")),face_iris)
+	face_age=float(look.get("age",0.32))
+	face_seed=float(h%7919)/7919.0
+	face_freckles=float((h>>13)%5)*0.08
+	face_stubble=float((h>>19)%4)*0.12
+	idle_phase=float(look.get("phase",float(h%997)/997.0))
+	appearance_clock=idle_phase*9.0
 	face_width=0.91+float((h>>12)%13)*0.015
 	face_depth=0.94+float((h>>17)%9)*0.014
 	jaw_width=0.92+float((h>>21)%9)*0.025
 	nose_depth=0.92+float((h>>25)%7)*0.027
 	hair_volume=0.89+float((h>>19)%9)*0.026
 
-func _apply_appearance(part: MeshInstance3D,n: String) -> void:
+func _apply_appearance(part: MeshInstance3D,n: String,_slot: String="") -> void:
 	if part.mesh==null: return
 	var face: bool=n.begins_with("ev_face_")
 	var hair: bool=n.begins_with("ev_hair_")
@@ -263,6 +289,13 @@ func _apply_appearance(part: MeshInstance3D,n: String) -> void:
 		m.set_shader_parameter("hair_tint",hair_tint)
 		m.set_shader_parameter("face_shape",Vector4(face_width,face_depth,jaw_width,nose_depth))
 		m.set_shader_parameter("hair_volume",hair_volume)
+		m.set_shader_parameter("iris",face_iris)
+		m.set_shader_parameter("age",face_age)
+		m.set_shader_parameter("seed",face_seed)
+		m.set_shader_parameter("freckles",face_freckles)
+		m.set_shader_parameter("stubble",face_stubble)
+		face_materials.append(m)
+		if kind==2: blink_materials.append(m)
 		part.material_override=m
 		return
 	for i in range(part.mesh.get_surface_count()):
@@ -274,7 +307,9 @@ func _apply_appearance(part: MeshInstance3D,n: String) -> void:
 		copy.albedo_texture=null
 		copy.albedo_color=skin_tint
 		copy.metallic=0.0
-		copy.roughness=0.76
+		copy.roughness=0.65
+		copy.subsurf_scatter_enabled=true
+		copy.subsurf_scatter_strength=0.14
 		part.set_surface_override_material(i,copy)
 
 func _fit(root: Node3D,size: float,by_height: bool=false,grip: float=0.5) -> void:
@@ -719,6 +754,12 @@ func move_animation(mode: String,speed: float) -> void:
 
 func _process(delta: float) -> void:
 	if built:
+		if is_visible_in_tree() and not cloth_reduce and not blink_materials.is_empty():
+			appearance_clock+=delta
+			var interval: float=3.8+idle_phase*2.9
+			var t: float=fposmod(appearance_clock,interval)
+			var blink: float=smoothstep(0.0,0.075,t)*(1.0-smoothstep(0.075,0.18,t))
+			for mat in blink_materials: mat.set_shader_parameter("blink",blink)
 		_update_attachments()
 		if cloth_solver!=null and is_instance_valid(cape):
 			var h: float=global_rotation.y

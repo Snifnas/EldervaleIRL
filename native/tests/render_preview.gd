@@ -66,6 +66,71 @@ func _material_gallery() -> void:
 	await _frame("pbr-material-gallery.png",20)
 	stage.queue_free()
 
+func _npc_gallery(quick: bool) -> void:
+	var scene:=Node3D.new()
+	root.add_child(scene)
+	var env:=WorldEnvironment.new()
+	env.environment=Environment.new()
+	env.environment.background_mode=Environment.BG_COLOR
+	env.environment.background_color=Color("#26302d")
+	env.environment.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
+	env.environment.ambient_light_color=Color("#cfd8db")
+	env.environment.ambient_light_energy=0.52
+	scene.add_child(env)
+	var light:=DirectionalLight3D.new()
+	light.rotation_degrees=Vector3(-28,-20,0)
+	light.light_energy=1.6
+	light.light_color=Color("#fff0dc")
+	scene.add_child(light)
+	var rim:=DirectionalLight3D.new()
+	rim.rotation_degrees=Vector3(-18,145,0)
+	rim.light_color=Color("#a3c4e3")
+	rim.light_energy=0.65
+	scene.add_child(rim)
+	var camera:=Camera3D.new()
+	camera.projection=Camera3D.PROJECTION_ORTHOGONAL
+	camera.size=2.4
+	scene.add_child(camera)
+	camera.position=Vector3(0,1.55,6)
+	camera.look_at(Vector3(0,1.42,0))
+	camera.current=true
+	var catalog: Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://data/catalog.json"))
+	var map: Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://assets/world/world.json"))
+	var ids: Array=["original-0","original-1","original-2","original-4","original-5"]
+	var n: int=0
+	for id in ids:
+		for person in map.get("people",[]):
+			if person.get("id")!=id: continue
+			var outfit: Dictionary=preload("res://npc_appearance.gd").equipment(person,catalog)
+			# Face comparison deliberately removes headgear; normal gameplay retains it.
+			outfit.erase("head")
+			var actor: Node3D=preload("res://modular_avatar.gd").new()
+			scene.add_child(actor)
+			actor.position.x=(float(n)-2.0)*0.68
+			if not actor.call("build",outfit):
+				push_error("NPC review rig failed: "+str(id))
+				quit(1)
+				return
+			var label:=Label3D.new()
+			label.text=str(person["name"])
+			label.font_size=36
+			label.pixel_size=0.004
+			label.no_depth_test=true
+			scene.add_child(label)
+			label.position=Vector3(actor.position.x,2.01,0)
+			n+=1
+			break
+	if n!=ids.size():
+		push_error("Incomplete NPC review gallery")
+		quit(1)
+		return
+	await _frame("forward-npc-gallery.png" if quick else "npc-gallery.png",20)
+	camera.size=0.60
+	camera.position=Vector3(-1.36,1.73,4)
+	camera.look_at(Vector3(-1.36,1.73,0))
+	await _frame("forward-face-detail.png" if quick else "face-detail.png",12)
+	scene.queue_free()
+
 func _render() -> void:
 	var quick: bool=OS.get_cmdline_user_args().has("--hd-quick")
 	if quick and RenderingServer.get_current_rendering_method()!="forward_plus":
@@ -109,6 +174,9 @@ func _render() -> void:
 		preview_climate.set("time_mode","dusk")
 		for i in range(30): preview_climate.call("update_frame",0.1,"alderwick",false)
 		await _frame("forward-dusk.png",24)
+		world.queue_free()
+		await process_frame
+		await _npc_gallery(true)
 		print("Forward+ review frames saved")
 		quit(0)
 		return
@@ -165,5 +233,7 @@ func _render() -> void:
 	world.queue_free()
 	await process_frame
 	await _material_gallery()
+	await process_frame
+	await _npc_gallery(false)
 	print("Visual review frames saved")
 	quit(0)

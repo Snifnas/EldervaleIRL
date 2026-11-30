@@ -508,7 +508,7 @@ func _update_people(here: Vector2,force: bool=false) -> void:
 		root.rotation.y=0.25
 		var rig: Node3D=MODULAR.new()
 		root.add_child(rig)
-		var outfit: Dictionary={"head":str(data.get("head","")),"body":str(data.get("body","")),"feet":"Leather boots","_npc":true,"_identity":str(data.get("id",data.get("name",""))),"_tint":str(data.get("color","#82734e"))}
+		var outfit: Dictionary=preload("res://npc_appearance.gd").equipment(data,catalog)
 		if not bool(rig.call("build",outfit)):
 			root.queue_free()
 			continue

@@ -76,6 +76,14 @@ static func apply(node: MeshInstance3D,kind: String,item: Dictionary,base: Color
 			var replacement:=ShaderMaterial.new()
 			replacement.shader=preload("res://fitted_gear.gdshader")
 			replacement.set_shader_parameter("metal",kind in ["metal","plate"])
+			var photos: Dictionary=preload("res://pbr_library.gd").get_bundle()
+			if not photos.is_empty():
+				var material_id: String="iron" if kind in ["metal","plate"] else "leather" if kind=="glove" or kind=="coat" else "linen"
+				var texture_arrays: Array=photos["textures"]
+				replacement.set_shader_parameter("photo_albedo",texture_arrays[0])
+				replacement.set_shader_parameter("photo_surface",texture_arrays[2])
+				replacement.set_shader_parameter("photo_layer",float(photos["names"][material_id]))
+				replacement.set_shader_parameter("has_photos",true)
 			mat=replacement
 			fitted+=1
 		var flags: int=Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS if arrays[Mesh.ARRAY_BONES]!=null and arrays[Mesh.ARRAY_BONES].size()==arrays[Mesh.ARRAY_VERTEX].size()*8 else 0

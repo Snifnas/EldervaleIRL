@@ -413,7 +413,7 @@ func _spawn_resident() -> void:
 	actor.position=Vector3(point.x,0.02,point.y)
 	var rig:=MODULAR.new()
 	actor.add_child(rig)
-	var gear: Dictionary={"head":str(resident_data.get("head","")),"body":str(resident_data.get("body","")),"feet":"Leather boots","_npc":true,"_identity":str(resident_data.get("id",resident_data.get("name",""))),"_tint":str(resident_data.get("color","#82734e"))}
+	var gear: Dictionary=preload("res://npc_appearance.gd").equipment(resident_data,home_catalog)
 	if not rig.build(gear):
 		actor.queue_free()
 		return
@@ -512,7 +512,7 @@ func _refresh_guests(unix: int) -> void:
 		actor.position=Vector3(point.x,0.02,point.y)
 		var rig:=MODULAR.new()
 		actor.add_child(rig)
-		if not rig.build({"head":str(data.get("head","")),"body":str(data.get("body","")),"feet":"Leather boots","_npc":true,"_identity":str(data.get("id",data.get("name",""))),"_tint":str(data.get("color","#82734e"))}):
+		if not rig.build(preload("res://npc_appearance.gd").equipment(data,home_catalog)):
 			actor.queue_free()
 			continue
 		var tag:=Label3D.new()

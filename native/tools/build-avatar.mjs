@@ -3,12 +3,17 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {createHash} from 'node:crypto';
+import vm from 'node:vm';
+import {refineHead} from './refine-head.mjs';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..');
 const decoderSource=await fs.readFile(path.join(root,'vendor/meshopt-decoder-r160.js'),'utf8');
 const {MeshoptDecoder}=await import('data:text/javascript;base64,'+Buffer.from(decoderSource).toString('base64'));
 await MeshoptDecoder.ready;
 const input=path.join(root,'models/v38');
 const output=path.join(root,'native/assets/generated');
+const provenance={schema:2,source:'Quaternius original browser assets',license:'CC0 (as recorded by original asset compiler)',inputs:{},head:[],clips:[]};
+const sha=b=>createHash('sha256').update(b).digest('hex');
 const align=n=>(n+3)&~3;
 const cp=x=>structuredClone(x);
 function parse(buf){
@@ -16,7 +21,8 @@ function parse(buf){
  const n=buf.readUInt32LE(12);const j=JSON.parse(buf.subarray(20,20+n).toString('utf8'));const bin=buf.subarray(28+n,28+n+buf.readUInt32LE(20+n));return {j,bin};
 }
 async function source(id){
- const {j,bin}=parse(await fs.readFile(path.join(input,id+'.glb')));
+ const original=await fs.readFile(path.join(input,id+'.glb'));provenance.inputs[id]=sha(original);
+ const {j,bin}=parse(original);
  const pieces=[];let offset=0;
  for(const v of j.bufferViews||[]){
   const ext=v.extensions?.EXT_meshopt_compression;
@@ -67,6 +73,24 @@ function accessor(values,type,componentType,target){
  const bufferView=addBytes(b,target);
  return j.accessors.push({bufferView,componentType,count:values.length,type})-1;
 }
+function appendDocAccessor(doc,values,type,componentType,target){
+ const n={SCALAR:1,VEC2:2,VEC3:3,VEC4:4}[type],width=componentType===5123?2:4;
+ if(!n||!values.length)throw Error('Invalid refined accessor');
+ const b=Buffer.alloc(values.length*n*width);
+ values.forEach((v,i)=>v.forEach((x,j)=>{const off=(i*n+j)*width;if(componentType===5123)b.writeUInt16LE(x,off);else if(componentType===5125)b.writeUInt32LE(x,off);else b.writeFloatLE(x,off)}));
+ const off=align(doc.bin.length);doc.bin=Buffer.concat([doc.bin,Buffer.alloc(off-doc.bin.length),b]);doc.j.buffers[0].byteLength=doc.bin.length;
+ const view=doc.j.bufferViews.push({buffer:0,byteOffset:off,byteLength:b.length,target})-1;
+ const min=Array(n).fill(Infinity),max=Array(n).fill(-Infinity);
+ for(const v of values)for(let i=0;i<n;i++){min[i]=Math.min(min[i],v[i]);max[i]=Math.max(max[i],v[i])}
+ return doc.j.accessors.push({bufferView:view,componentType,count:values.length,type,min,max})-1;
+}
+function decoded(doc,index){
+ const a=doc.j.accessors[index],values=read(doc,index);
+ if(!a.normalized)return values;
+ const scale={5120:127,5121:255,5122:32767,5123:65535,5125:4294967295}[a.componentType];
+ if(!scale)throw Error('Unexpected normalized component');
+ return values.map(v=>v.map(x=>Math.max(-1,x/scale)));
+}
 function cropHead(doc){
  const node=doc.j.nodes.find(n=>n.name==='SuperHero_Male');
  if(!node)throw Error('Base face mesh not found');
@@ -77,10 +101,15 @@ function cropHead(doc){
   const kept=[];
   for(let i=0;i<ix.length;i+=3){const t=ix.slice(i,i+3);if(t.length===3&&t.every(v=>pos[v][1]>=1.515))kept.push(...t)}
   if(kept.length<30)throw Error('Head crop empty');
-  const bytes=Buffer.alloc(kept.length*4);kept.forEach((v,i)=>bytes.writeUInt32LE(v,i*4));
-  const bOff=align(doc.bin.length);doc.bin=Buffer.concat([doc.bin,Buffer.alloc(bOff-doc.bin.length),bytes]);doc.j.buffers[0].byteLength=doc.bin.length;
-  const view=doc.j.bufferViews.push({buffer:0,byteOffset:bOff,byteLength:bytes.length,target:34963})-1;
-  p.indices=doc.j.accessors.push({bufferView:view,componentType:5125,count:kept.length,type:'SCALAR',min:[Math.min(...kept)],max:[Math.max(...kept)]})-1;
+  if(p.targets?.length)throw Error('Head morph targets need explicit retargeting');
+  const attrs=Object.fromEntries(Object.entries(p.attributes).map(([key,index])=>[key,decoded(doc,index)]));
+  const refined=refineHead(attrs,kept);
+  for(const [key,values] of Object.entries(refined.attributes)){
+   const original=doc.j.accessors[p.attributes[key]];
+   p.attributes[key]=appendDocAccessor(doc,values,original.type,key.startsWith('JOINTS')?5123:5126,34962);
+  }
+  p.indices=appendDocAccessor(doc,refined.indices.map(i=>[i]),'SCALAR',5125,34963);
+  provenance.head.push({before:refined.before,after:refined.after,vertices:refined.attributes.POSITION.length});
  }
 }
 function merge(doc,prefix,withMeshes=true){
@@ -181,4 +210,19 @@ if(JSON.stringify(j).includes('EXT_meshopt_compression'))throw Error('Compressio
 for(const id of ids)if(!j.nodes.some(n=>n.name?.startsWith('ev_'+id+'_')))throw Error('Missing mesh '+id);
 await fs.mkdir(output,{recursive:true});
 await fs.writeFile(path.join(output,'avatar.glb'),result);
+if(!provenance.head.length||provenance.head.some(m=>m.after!==4*m.before))throw Error('Missing refined head geometry');
+provenance.clips=j.animations.map(a=>({name:a.name,channels:a.channels.length}));
+provenance.bones=[...bones.keys()];
+provenance.outputSha256=sha(result);
+await fs.writeFile(path.join(output,'avatar_manifest.json'),JSON.stringify(provenance,null,2)+'\n');
+// The original browser maintains a hand-authored wardrobe for its named NPCs.
+// Read only the two literal tables; do not execute the browser application.
+const sourceRoot=process.argv[2]||root;
+const browser=await fs.readFile(path.join(sourceRoot,'world-v8.js'),'utf8');
+const start=browser.indexOf('const NPC_STYLE='),end=browser.indexOf('const npcAppearanceCache=',start);
+if(start<0||end<=start||end-start>40000)throw Error('NPC wardrobe source anchors changed');
+const styles=vm.runInNewContext(browser.slice(start,end)+';JSON.stringify({styles:NPC_STYLE,merchants:MERCHANT_STYLE})',Object.create(null),{timeout:1000,contextCodeGeneration:{strings:false,wasm:false}});
+const wardrobe=JSON.parse(styles);
+if(Object.keys(wardrobe.styles).length<25||wardrobe.merchants.length!==13)throw Error('Incomplete NPC wardrobe');
+await fs.writeFile(path.join(output,'npc_wardrobe.json'),JSON.stringify({schema:1,sourceSha256:sha(Buffer.from(browser)),...wardrobe},null,2)+'\n');
 console.log('Compiled',result.length,'bytes,',j.nodes.length,'nodes,',j.animations.map(a=>[a.name,a.channels.length]));

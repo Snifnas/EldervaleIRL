@@ -1,6 +1,10 @@
 shader_type spatial;
 render_mode diffuse_burley;
 uniform bool metal=false;
+uniform bool has_photos=false;
+uniform float photo_layer=0.0;
+uniform sampler2DArray photo_albedo : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2DArray photo_surface : filter_linear_mipmap_anisotropic, repeat_enable;
 varying vec3 local_p;
 void vertex(){local_p=VERTEX;}
 void fragment(){
@@ -17,4 +21,13 @@ void fragment(){
  METALLIC=metal?0.47:0.035;
  ROUGHNESS=metal?clamp(0.44+brush*0.08+scuff*0.12,0.34,0.72):0.86+weave*0.035*fabric_fade;
  SPECULAR=metal?0.5:0.3;
+ if(has_photos){
+  vec3 q=vec3(p.xy*(metal?3.5:9.0),photo_layer);
+  vec3 detail=texture(photo_albedo,q).rgb;
+  vec4 surface_maps=texture(photo_surface,q);
+  float tone=clamp(dot(detail,vec3(0.2126,0.7152,0.0722))*1.6+0.34,0.52,1.24);
+  ALBEDO*=mix(1.0,tone,metal?0.42:0.58);
+  ROUGHNESS=mix(ROUGHNESS,clamp(surface_maps.g,0.2,0.95),0.46);
+  AO=mix(1.0,surface_maps.r,0.32);
+ }
 }
