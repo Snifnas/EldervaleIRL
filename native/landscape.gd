@@ -880,10 +880,10 @@ func _toggle_photo() -> void:
 		slider.custom_minimum_size.x=260
 		stack.add_child(slider)
 		slider.value_changed.connect(func(value: float):
-			match row[0]:
-				"FOV": camera.fov=value
-				"Height": pitch=value
-				"Distance": zoom_target=value)
+			if row[0]=="FOV": camera.fov=value
+			elif row[0]=="Height": pitch=value
+			elif row[0]=="Distance": zoom_target=value
+		)
 	for row in [["time_mode",["day","dawn","dusk","night","live"]],["weather",["clear","cloudy","rain","fog"]]]:
 		var choice:=OptionButton.new()
 		for value in row[1]:

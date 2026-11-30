@@ -113,3 +113,5 @@ Mark complete only when functional parity is tested against current browser main
 - P6 weather/photo: added reduced-motion-aware rain overlay, photo mode F9 with camera FOV/height/distance and temporary time/weather choices, F10 clean PNG to user://photos, and return-to-world restoration. Corrected Lisbon preview summer-time midpoint. Expanded optional software-render preview to 13 regions plus night rain, with explicit shader-log checks (not browser-vs-native pixel equivalence). Test build and visual acceptance pending.
 
 - P6 build 46401781418 failed at compile because the Godot environment reflection enum is not available in 4.5.1. Removed the unsupported override (default environment reflection retained), removed unused old atmosphere function, and guarded duplicate photo captures. Both save safety jobs passed. Revalidation pending.
+
+- P6 follow-up: 46402134301 failed on the nested photo-slider match lambda parse (line 886). Replaced it with explicit branches and a separately closed lambda. Save transport and Windows vault remain passing. Revalidation pending.
