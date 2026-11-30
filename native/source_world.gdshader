@@ -4,6 +4,13 @@ uniform float wetness=0.0;
 uniform float daylight=1.0;
 uniform float relief_strength=0.7;
 uniform bool has_atlases=false;
+uniform bool has_photos=false;
+uniform float photo_strength=1.0;
+uniform float photo_layers[26];
+uniform float photo_scales[26];
+uniform sampler2DArray photo_albedo : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2DArray photo_normal : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2DArray photo_surface : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D surface_atlas : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D architecture_atlas : filter_linear_mipmap_anisotropic, repeat_disable;
 varying vec3 world_p;
@@ -50,6 +57,7 @@ void fragment(){
  if(id==20.0)tile=4.0;
  if(id>=23.0){arch=true;tile=2.0;}
  float scale=arch?(tile==0.0?0.92:tile==2.0?1.12:tile==3.0?1.0:0.80):(tile==0.0?0.75:tile==1.0?0.65:1.0);
+ vec3 world_dx=dFdx(world_p),world_dy=dFdy(world_p);
  vec3 weights=pow(abs(normalize(world_n)),vec3(5.0));weights/=max(dot(weights,vec3(1.0)),0.001);
  vec2 x=tile_sample(world_p.zy*scale,tile,arch,id);
  vec2 y=tile_sample(world_p.xz*scale,tile,arch,id);
@@ -74,5 +82,42 @@ void fragment(){
  float height_map=detail.y*0.025;
  vec3 gradient=dFdx(height_map)*r1+dFdy(height_map)*r2;
  NORMAL=normalize(max(abs(det),0.000001)*nn-sign(det)*gradient*relief_strength*(1.0-glass));
+ if(has_photos&&photo_strength>0.001){
+  int index=int(clamp(id,0.0,25.0));
+  float layer=photo_layers[index];
+  if(layer>=0.0){
+   float s=photo_scales[index];
+   vec3 p=world_p*s;
+   vec3 gx=world_dx*s,gy=world_dy*s;
+   vec3 ax=textureGrad(photo_albedo,vec3(p.zy,layer),gx.zy,gy.zy).rgb;
+   vec3 ay=textureGrad(photo_albedo,vec3(p.xz,layer),gx.xz,gy.xz).rgb;
+   vec3 az=textureGrad(photo_albedo,vec3(p.xy,layer),gx.xy,gy.xy).rgb;
+   vec4 sx=textureGrad(photo_surface,vec3(p.zy,layer),gx.zy,gy.zy);
+   vec4 sy=textureGrad(photo_surface,vec3(p.xz,layer),gx.xz,gy.xz);
+   vec4 sz=textureGrad(photo_surface,vec3(p.xy,layer),gx.xy,gy.xy);
+   vec4 surface_maps=sx*weights.x+sy*weights.y+sz*weights.z;
+   vec3 photo=ax*weights.x+ay*weights.y+az*weights.z;
+   // Preserve the original regional tint without multiplying two dark albedos.
+   vec3 tint=clamp(base/max(dot(base,vec3(0.2126,0.7152,0.0722)),0.08),vec3(0.55),vec3(1.55));
+   float amount=photo_strength*0.82;
+   ALBEDO=mix(ALBEDO,photo*mix(vec3(1.0),tint,0.32)*(1.0-wet*0.24),amount);
+   AO=mix(1.0,surface_maps.r,amount);
+   AO_LIGHT_AFFECT=0.25;
+   ROUGHNESS=mix(ROUGHNESS,mix(clamp(surface_maps.g,0.1,1.0),0.29,wet*0.75),amount);
+   METALLIC=mix(METALLIC,surface_maps.a,amount);
+   // Normal maps are OpenGL +Y. Convert their slope into the three world projections.
+   vec3 nx=textureGrad(photo_normal,vec3(p.zy,layer),gx.zy,gy.zy).xyz*2.0-1.0;
+   vec3 ny=textureGrad(photo_normal,vec3(p.xz,layer),gx.xz,gy.xz).xyz*2.0-1.0;
+   vec3 nz=textureGrad(photo_normal,vec3(p.xy,layer),gx.xy,gy.xy).xyz*2.0-1.0;
+   vec2 bx=nx.xy/max(nx.z,0.35),by=ny.xy/max(ny.z,0.35),bz=nz.xy/max(nz.z,0.35);
+   vec3 wn=normalize(world_n);
+   vec3 perturb=vec3(0.0,-bx.y,bx.x)*weights.x+vec3(by.x,0.0,-by.y)*weights.y+vec3(bz.x,-bz.y,0.0)*weights.z;
+   perturb-=wn*dot(perturb,wn);
+   vec3 bumped=normalize(wn+perturb*relief_strength);
+   vec3 view_bumped=normalize(mat3(VIEW_MATRIX)*bumped);
+   if(dot(view_bumped,NORMAL)<0.0)view_bumped=-view_bumped;
+   NORMAL=normalize(mix(NORMAL,view_bumped,amount));
+  }
+ }
  if(glass>0.5){float night=1.0-daylight;EMISSION=vec3(0.65,0.27,0.07)*night*night*0.52;}
 }

@@ -101,6 +101,10 @@ func _test() -> void:
 	if not _require(semantic_rules.surface_id(11,false,Color.WHITE,1.0)==11 and semantic_rules.surface_id(0,true,Color("#8baf63"),1.0)==0 and semantic_rules.surface_id(0,true,Color("#aa8055"),1.0)==1,"Material semantics lost"): return
 	if int(map_data.get("exportVersion",0))>=3 and not _require(source.get("material_atlas_ready"),"Original surface atlases missing"): return
 	if not _require(source.get("material_ids").size()>1,"World did not preserve distinct surfaces"): return
+	if OS.get_environment("ELDERVALE_REQUIRE_PBR")=="1" or FileAccess.file_exists("res://assets/pbr/manifest.json"):
+		if not _require(source.get("photographic_materials_ready"),"Photographic PBR texture arrays missing or invalid"): return
+		var pbr: Dictionary=preload("res://pbr_library.gd").get_bundle()
+		if not _require(pbr["textures"].size()==3 and pbr["layers"].size()==26 and pbr["layers"][9]==5.0 and pbr["layers"][14]==-1.0,"Photographic material layer contract broken"): return
 	climate.set("weather","snow")
 	for i in range(40): climate.call("update_frame",0.1,"frostpine",false)
 	if not _require(climate.call("effective_weather")=="snow" and float(climate.get("precipitation_amount"))>0.9,"Snow preview failed"): return

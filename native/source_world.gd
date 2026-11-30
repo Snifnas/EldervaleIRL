@@ -10,6 +10,8 @@ var queue: Array[Dictionary]=[]
 var chunks_by_cell: Dictionary={}
 var material: ShaderMaterial
 var material_atlas_ready: bool=false
+var photographic_materials_ready: bool=false
+const PBR=preload("res://pbr_library.gd")
 var material_ids: Dictionary={}
 var water: ShaderMaterial
 var nature: Node3D
@@ -72,6 +74,8 @@ func open(snapshot: Dictionary) -> bool:
 		material.set_shader_parameter("surface_atlas",basic)
 		material.set_shader_parameter("architecture_atlas",architecture)
 	material.set_shader_parameter("has_atlases",material_atlas_ready)
+	photographic_materials_ready=PBR.apply(material)
+	if not photographic_materials_ready: print("PBR library not imported; using original material fallback")
 	water=ShaderMaterial.new()
 	water.shader=preload("res://water.gdshader")
 	if data.has("natureCells"):
@@ -335,6 +339,7 @@ func presentation(p: Vector3,wet: float,reduce: bool,quality: String,wind: Vecto
 		material.set_shader_parameter("wetness",wet)
 		material.set_shader_parameter("relief_strength",0.0 if quality=="classic" else 0.38 if quality=="balanced" else 0.70)
 		material.set_shader_parameter("daylight",daylight)
+		material.set_shader_parameter("photo_strength",0.0 if quality=="classic" else 0.55 if quality=="balanced" else 0.88 if quality=="high" else 1.0)
 	if water!=null:
 		water.set_shader_parameter("motion_scale",0.0 if reduce else 1.0)
 		water.set_shader_parameter("rain",wet)

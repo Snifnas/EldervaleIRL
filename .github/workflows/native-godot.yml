@@ -13,7 +13,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
       - name: Export production browser world
@@ -54,6 +54,19 @@ jobs:
         run: |
           if ! command -v ffmpeg >/dev/null; then sudo apt-get update -qq && sudo apt-get install -y ffmpeg; fi
           node native/tools/build-audio.mjs
+      - name: Cache original PBR source downloads
+        uses: actions/cache@v4
+        with:
+          path: .pbr-cache
+          key: eldervale-pbr-v1-${{ hashFiles('native/tools/pbr_catalog.json','native/tools/build-pbr.py') }}
+      - name: Build and verify photographic material library
+        shell: bash
+        run: |
+          python3 -m venv /tmp/eldervale-pbr
+          /tmp/eldervale-pbr/bin/pip install --disable-pip-version-check Pillow==11.3.0
+          /tmp/eldervale-pbr/bin/python native/tools/test-pbr.py
+          /tmp/eldervale-pbr/bin/python native/tools/build-pbr.py
+          /tmp/eldervale-pbr/bin/python native/tools/build-pbr.py --verify
       - name: Install pinned Godot
         run: |
           curl -fsSL --retry 3 https://github.com/godotengine/godot/releases/download/4.5.1-stable/Godot_v4.5.1-stable_linux.x86_64.zip -o /tmp/godot.zip
@@ -76,7 +89,7 @@ jobs:
           if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed to load script' /tmp/godot-import.log; then exit 1; fi
           "$G" --headless --path native --script res://tests/rules.gd 2>&1 | tee /tmp/godot-rules.log
           if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed to load script' /tmp/godot-rules.log; then exit 1; fi
-          "$G" --headless --path native --script res://tests/smoke.gd 2>&1 | tee /tmp/godot-smoke.log
+          ELDERVALE_REQUIRE_PBR=1 "$G" --headless --path native --script res://tests/smoke.gd 2>&1 | tee /tmp/godot-smoke.log
           if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed to load script' /tmp/godot-smoke.log; then exit 1; fi
       - name: Export standalone Windows preview
         shell: bash
@@ -91,6 +104,7 @@ jobs:
           test -s dist/Eldervale.exe
           test -s dist/Eldervale.pck
           cp native/README.md dist/README.md
+          cp native/assets/pbr/manifest.json dist/PBR-ASSET-CREDITS.json
           printf '%s\n' "$GITHUB_SHA" > dist/SOURCE_COMMIT.txt
           (cd dist && sha256sum Eldervale.exe Eldervale.pck > SHA256SUMS.txt)
       - name: Upload Windows test client
@@ -113,6 +127,7 @@ jobs:
           test -s native/previews/skills-preview.png
           test -s native/previews/night-rain.png
           test -s native/previews/snow-preview.png
+          test -s native/previews/pbr-material-gallery.png
           test "$(find native/previews -name 'region-*.png' | wc -l)" -eq 13
           if grep -E 'SHADER ERROR|Shader compilation failed|SCRIPT ERROR' /tmp/godot-preview.log; then exit 1; fi
       - name: Render actual Forward+ review (software Vulkan, bounded scene)
@@ -136,7 +151,7 @@ jobs:
         run: |
           git fetch origin native-godot --depth=1
           if [ "$(git rev-parse FETCH_HEAD)" != "$GITHUB_SHA" ]; then echo "Newer branch head; skip stale generated outputs"; exit 0; fi
-          git add native/assets/generated/avatar.glb native/assets/audio native/assets/world native/assets/combat native/data
+          git add native/assets/generated/avatar.glb native/assets/audio native/assets/world native/assets/combat native/assets/pbr native/data
           if test -s native/previews/character-front.png; then git add native/previews/*.png; fi
           if ! git diff --cached --quiet; then
             git config user.name "github-actions[bot]"
