@@ -62,6 +62,11 @@ var route_index: int=1
 var route_clock: float=0
 var route_origin:=Vector2(INF,INF)
 var route_gate_key: String=""
+const POSITION=preload("res://local_position.gd")
+var position_owner: String=""
+var position_clock: float=0
+var last_position_record: Dictionary={}
+var last_safe_position: Vector2=Vector2.ZERO
 var npc_entries: Array[Dictionary] = []
 var catalog: Dictionary = {}
 # First walkable native district. No network or reward operations.
@@ -121,6 +126,7 @@ func _ready() -> void:
 		_village_detail()
 		_vegetation()
 	_create_player()
+	_restore_position()
 	_spawn_npcs()
 	_hud()
 	_build_encounter_markers()
@@ -528,7 +534,7 @@ func _npc_spot(p: Vector2) -> Vector2:
 	return p
 
 func _nearest_npc() -> Dictionary:
-	if is_instance_valid(room): return {}
+	if is_instance_valid(room): return room.call("nearest_resident",Vector2(player.position.x,player.position.z))
 	var here:=Vector2(player.position.x,player.position.z)
 	var best: Dictionary={}
 	var distance: float=3.0
@@ -1165,6 +1171,10 @@ func _close_modal() -> void:
 func _process(delta: float) -> void:
 	if player == null:
 		return
+	position_clock+=delta
+	if position_clock>=5.0:
+		position_clock=0.0
+		_save_position()
 	var outdoors: Vector3=return_position if is_instance_valid(room) else player.position
 	var gate: String=source_map.call("gate",Vector2(outdoors.x,outdoors.z)) if is_instance_valid(source_map) else "alderwick"
 	if is_instance_valid(atmosphere):
@@ -1237,7 +1247,10 @@ func _process(delta: float) -> void:
 		combat_hint.text=""
 		location.text=str(room.get("room_title"))+"  •  Floor "+str(int(room.get("floor_index"))+1)
 		var detail: Dictionary=room.call("nearest_detail",Vector2(player.position.x,player.position.z))
-		proximity_label.text="Indoor exploration • no rewards claimed" if detail.is_empty() else "G  •  "+str(detail["label"])
+		var resident_entry: Dictionary=_nearest_npc()
+		proximity_label.text="F  •  Talk to "+str(resident_entry["data"]["name"]) if not resident_entry.is_empty() else ""
+		curiosity_hint.text="" if detail.is_empty() else "G  •  "+str(detail["label"])
+		room.call("update_resident",delta,player.position)
 		door_hint.text="H  •  Return outside"
 		waypoint_label.text=""
 		room.call("update_cutaway",camera.global_position)
@@ -1861,7 +1874,39 @@ func _unhandled_input(event: InputEvent) -> void:
 		pitch=clampf(pitch+event.relative.y*0.003,0.26,1.15)
 
 func _back() -> void:
+	_save_position()
 	queue_free()
+
+func _notification(what: int) -> void:
+	if what==NOTIFICATION_WM_CLOSE_REQUEST: _save_position()
+
+func _restore_position() -> void:
+	if not is_instance_valid(source_map): return
+	var record: Dictionary=POSITION.load_for(position_owner,practice_mode,source_map)
+	if record.is_empty(): return
+	var point:=Vector2(record["x"],record["z"])
+	player.position=Vector3(point.x,_walk_height(point),point.y)
+	yaw=float(record["yaw"])
+	heading=float(record["heading"])
+	pitch=float(record["pitch"])
+	zoom_target=float(record["zoom"])
+	zoom=zoom_target
+	player.rotation.y=heading
+	last_safe_position=point
+	last_position_record=record
+	source_map.call("stream_at",point,true)
+	_update_camera(1.0)
+
+func _save_position() -> void:
+	if practice_mode or position_owner.is_empty() or not is_instance_valid(player) or not is_instance_valid(source_map) or character_snapshot.get("state",{}).is_empty() or battle!=null: return
+	var outside: Vector3=return_position if is_instance_valid(room) else player.position
+	var point:=Vector2(outside.x,outside.z)
+	if source_map.call("walkable",point): last_safe_position=point
+	elif source_map.call("walkable",last_safe_position): point=last_safe_position
+	else: return
+	var record: Dictionary={"version":1,"x":point.x,"z":point.y,"yaw":wrapf(return_yaw if is_instance_valid(room) else yaw,-PI,PI),"heading":wrapf(heading,-PI,PI),"pitch":clampf(return_pitch if is_instance_valid(room) else pitch,0.26,1.15),"zoom":clampf(return_zoom if is_instance_valid(room) else zoom_target,4.5,18)}
+	if record==last_position_record: return
+	if POSITION.save_for(position_owner,practice_mode,source_map,record): last_position_record=record
 
 func _nearest_entrance() -> Dictionary:
 	if is_instance_valid(room): return {}
@@ -1898,6 +1943,11 @@ func _enter_interior(entry: Dictionary) -> void:
 	add_child(room)
 	room.position=Vector3(500,0,500)
 	room.call("configure_home",catalog,character_snapshot.get("state",{}))
+	var room_id: String=str(entry.get("room",{}).get("id",""))
+	for npc in npc_entries:
+		if npc["data"].get("id")==room_id and not room_id.is_empty() and npc["data"].has("quest"):
+			room.call("configure_resident",npc["data"])
+			break
 	room.call("build",str(entry["name"]),entry.get("room",{}))
 	player.position=room.to_global(room.get("spawn_point"))
 	yaw=0.0

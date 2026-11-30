@@ -27,6 +27,12 @@ var shadow_fixture: OmniLight3D
 var local_quality: String="high"
 var local_reduce: bool=false
 const HOME=preload("res://home_rules.gd")
+const MODULAR=preload("res://modular_avatar.gd")
+const QUEST=preload("res://quest_rules.gd")
+const RULES=preload("res://game_rules.gd")
+var resident_data: Dictionary={}
+var resident: Node3D
+var resident_tag: Label3D
 
 func _material(color: String) -> StandardMaterial3D:
 	var m:=StandardMaterial3D.new()
@@ -217,6 +223,9 @@ func _study() -> void:
 	_prop("Carpet_1",Vector3(0,0.01,1.6),2.1,0,false)
 	_hearth(Vector3(-3.3,0,1.0))
 
+func configure_resident(data: Dictionary) -> void:
+	resident_data=data.duplicate(true)
+
 func configure_home(c: Dictionary,s: Dictionary) -> void:
 	home_catalog=c
 	home_state=s.duplicate(true)
@@ -273,6 +282,8 @@ func load_floor(index: int) -> bool:
 	if generated==null:
 		push_error("Could not import browser interior "+file)
 		return false
+	resident=null
+	resident_tag=null
 	home_groups.clear()
 	variant_roots.clear()
 	fixtures.clear()
@@ -299,6 +310,7 @@ func load_floor(index: int) -> bool:
 	for light in plan["lights"]:
 		var fire: bool=str(light["kind"])=="fire"
 		_lamp(Vector3(float(light["x"]),float(light["y"]),float(light["z"])),Color("#ffb56d") if fire else Color("#ffdfac"),1.8 if fire else 1.15,5.0 if fire else 7.0,fire)
+	_spawn_resident()
 	return true
 
 func _plan_allowed(p: Vector2) -> bool:
@@ -367,3 +379,49 @@ func presentation(dt: float,position: Vector3,quality: String,reduce: bool) -> v
 		var phase: float=fixture["phase"]
 		var variation: float=0.06*sin(light_clock*5.2+phase)+0.04*sin(light_clock*8.6+phase*2) if fixture["fire"] and not reduce else 0.0
 		lamp.light_energy=energy*(1.0+variation)
+
+func _spawn_resident() -> void:
+	if floor_index!=0 or resident_data.is_empty() or not plan.has("npc"): return
+	var hub: String=str(resident_data.get("id",""))
+	var q: String=QUEST.hub_target(home_catalog,home_state,hub,str(resident_data.get("quest","")))
+	if q.is_empty() or not RULES.region(home_catalog,home_state,str(resident_data.get("gate","alderwick"))): return
+	var site: Dictionary=QUEST.site(home_catalog,q)
+	if not QUEST.visible(home_catalog,home_state,site): return
+	var anchor: Dictionary=plan["npc"]
+	var point:=Vector2(anchor["x"],anchor["z"])
+	if not _plan_allowed(point): return
+	var actor:=Node3D.new()
+	add_child(actor)
+	actor.position=Vector3(point.x,0.02,point.y)
+	var rig:=MODULAR.new()
+	actor.add_child(rig)
+	var gear: Dictionary={"head":str(resident_data.get("head","")),"body":str(resident_data.get("body","")),"feet":"Leather boots","_npc":true,"_tint":str(resident_data.get("color","#82734e"))}
+	if not rig.build(gear):
+		actor.queue_free()
+		return
+	resident=actor
+	resident_tag=Label3D.new()
+	resident_tag.text=str(resident_data["name"])+"  ◆"
+	resident_tag.font_size=29
+	resident_tag.pixel_size=0.0075
+	resident_tag.billboard=BaseMaterial3D.BILLBOARD_ENABLED
+	resident_tag.modulate=Color("#e4c88a")
+	resident_tag.outline_size=5
+	actor.add_child(resident_tag)
+	resident_tag.position=Vector3(0,2.1,0)
+
+func nearest_resident(world_point: Vector2) -> Dictionary:
+	if not is_instance_valid(resident): return {}
+	var p:=Vector2(resident.global_position.x,resident.global_position.z)
+	if p.distance_to(world_point)>3.0: return {}
+	return {"data":resident_data,"node":resident,"label":resident_tag,"point":p}
+
+func update_resident(dt: float,user: Vector3) -> void:
+	if not is_instance_valid(resident): return
+	var direction: Vector3=to_local(user)-resident.position
+	if direction.length()>3.1 and plan.has("activity"):
+		var activity: Dictionary=plan["activity"]
+		direction=Vector3(activity["x"],0,activity["z"])-resident.position
+	if direction.length()>0.05:
+		resident.rotation.y=lerp_angle(resident.rotation.y,atan2(direction.x,direction.z),1.0-exp(-dt*5.0))
+	resident_tag.visible=resident.global_position.distance_to(user)<8.0

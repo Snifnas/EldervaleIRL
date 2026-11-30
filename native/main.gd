@@ -398,6 +398,7 @@ func _open_world() -> void:
 		return
 	var world := preload("res://landscape.tscn").instantiate()
 	world.set("character_snapshot", character_snapshot.duplicate(true))
+	world.set("position_owner",user_id)
 	add_child(world)
 	world.connect("refresh_requested", Callable(self,"_refresh_world").bind(world))
 	hide()

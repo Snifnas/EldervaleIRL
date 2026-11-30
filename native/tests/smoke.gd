@@ -109,7 +109,15 @@ func _test() -> void:
 		print("Foot strikes ",clip,": ",events)
 	var sampler: Script=load("res://foot_contacts.gd")
 	if not _require(sampler.crossed(0.9,0.12,0.05) and not sampler.crossed(0.9,0.12,0.5) and not sampler.crossed(0.3,0.3,0.3),"Foot cursor wrap / stationary tests failed"): return
+	var position_rules=preload("res://local_position.gd")
 	var original_position: Vector3=world.get("player").position
+	var position_source: Node3D=world.get("source_map")
+	var position_record: Dictionary={"version":1,"x":original_position.x,"z":original_position.z,"yaw":0.0,"heading":0.0,"pitch":0.63,"zoom":10.0}
+	if not _require(position_rules.valid(position_record,position_source),"Valid outdoor position rejected"): return
+	var invalid_position: Dictionary=position_record.duplicate(true)
+	invalid_position["x"]=500.0
+	if not _require(not position_rules.valid(invalid_position,position_source) and not position_rules.save_for("fixture",true,position_source,position_record) and position_rules.load_for("fixture",true,position_source).is_empty(),"Position validation or practice isolation failed"): return
+	var resident_count: int=0
 	for entry in world.get("entrances"):
 		world.call("_enter_interior",entry)
 		await process_frame
@@ -132,9 +140,15 @@ func _test() -> void:
 			if not _require(room.call("walkable",Vector2(spawn.x,spawn.z)),"Original floor spawn obstructed"): return
 			if not _require(room.get("plan").get("spots",[]).size()>0,"Missing interior interaction points"): return
 			if not _require(room.get("plan")["validation"]["unreachable"].is_empty(),"Source interior has inaccessible details"): return
+			var resident: Node3D=room.get("resident")
+			if is_instance_valid(resident):
+				resident_count+=1
+				if not _require(floor_index==0 and room.call("walkable",Vector2(resident.global_position.x,resident.global_position.z)),"Resident not at a valid ground floor point"): return
+				if not _require(not room.call("nearest_resident",Vector2(resident.global_position.x,resident.global_position.z)).is_empty(),"Resident interaction failed"): return
 		world.call("_leave_interior")
 		await process_frame
 		if not _require(world.get("player").position.distance_to(original_position)<0.001,"Interior exit did not restore position"): return
+	if not _require(resident_count>0,"No authored indoor keepers spawned"): return
 	if not _require(world.get("soundscape").get("playlist").size()==49,"Native soundtrack coverage changed during world interaction"): return
 	world.call("_open_audio")
 	await process_frame
