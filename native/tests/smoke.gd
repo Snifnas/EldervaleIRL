@@ -51,6 +51,10 @@ func _test() -> void:
 	if source.call("walkable",Vector2.ZERO) and source.call("walkable",target):
 		var route: PackedVector2Array=source.call("route",Vector2.ZERO,target)
 		if not _require(route.size()>=2,"Walkable route not found"): return
+	var restoration_nodes: Array=source.get("features").get("restoration_nodes")
+	if not _require(restoration_nodes.size()==14,"Missing original regional restoration meshes"): return
+	for monument in restoration_nodes:
+		if not _require(not monument.get("eligible",false),"Unresolved region leaked restoration geometry"): return
 	print("Map coverage ",counts)
 	var gait: Node=world.get("gait")
 	var phases: Dictionary=gait.get("phases")

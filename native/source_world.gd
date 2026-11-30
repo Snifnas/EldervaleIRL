@@ -79,7 +79,9 @@ func update_state(snapshot: Dictionary) -> void:
 	state=snapshot.get("state",{})
 	username=str(snapshot.get("username",""))
 	navigation=null
-	if is_instance_valid(features): features.call("refresh_gates")
+	if is_instance_valid(features):
+		features.call("refresh_gates")
+		features.call("refresh_restorations")
 
 func height(x: float,z: float) -> float:
 	var u: float=clampf((x+edge)/grid_step,0,grid_size-1.001)

@@ -3,6 +3,8 @@ extends Node3D
 var world: Node3D
 var focus:=Vector2.ZERO
 var gates: Array=[]
+var restoration_nodes: Array=[]
+const LORE=preload("res://lore_rules.gd")
 var animated: Array=[]
 var elapsed: float=0.0
 var mats: Dictionary={}
@@ -143,6 +145,7 @@ func build(source: Node3D,data: Dictionary) -> void:
 			pieces.append(puff)
 		animated.append({"kind":"smoke","node":n,"parts":pieces})
 	refresh_gates()
+	_build_restorations()
 
 func _root_local(parent: Node3D,p: Vector3) -> Node3D:
 	var n:=Node3D.new()
@@ -153,8 +156,39 @@ func _root_local(parent: Node3D,p: Vector3) -> Node3D:
 func refresh_gates() -> void:
 	for g in gates: g["node"].visible=not bool(world.call("unlocked",g["id"]))
 
+func _build_restorations() -> void:
+	var c: Dictionary=world.get("gameplay_catalog")
+	for item in c.get("lore",{}).get("restorations",[]):
+		var raw: Array=item.get("vertices",[])
+		if raw.is_empty() or raw.size()%18!=0: continue
+		var surface:=SurfaceTool.new()
+		surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for i in range(0,raw.size(),18):
+			for j in [0,12,6]:
+				surface.set_color(Color(float(raw[i+j+3]),float(raw[i+j+4]),float(raw[i+j+5])))
+				surface.add_vertex(Vector3(float(raw[i+j]),float(raw[i+j+1]),float(raw[i+j+2])))
+		surface.generate_normals()
+		var mat:=StandardMaterial3D.new()
+		mat.vertex_color_use_as_albedo=true
+		mat.roughness=0.88
+		mat.cull_mode=BaseMaterial3D.CULL_DISABLED
+		var n:=_mesh(self,surface.commit(),Vector3.ZERO,mat)
+		n.visible=false
+		restoration_nodes.append({"gate":item["gate"],"final":item["final"],"point":Vector2(item["x"],item["z"]),"node":n})
+
+func refresh_restorations() -> void:
+	var c: Dictionary=world.get("gameplay_catalog")
+	var s: Dictionary=world.get("state")
+	var ending: bool=not LORE.ending(s).is_empty()
+	for item in restoration_nodes:
+		var eligible: bool=LORE.resolved(c,s,item["gate"]) and (item["gate"]!="alderwick" or item["final"]==ending)
+		item["eligible"]=eligible
+		item["node"].visible=eligible and focus.distance_to(item["point"])<24
+
 func set_focus(p: Vector2) -> void:
 	focus=p
+	for item in restoration_nodes:
+		item["node"].visible=item.get("eligible",false) and focus.distance_to(item["point"])<24
 
 func _process(delta: float) -> void:
 	elapsed+=delta

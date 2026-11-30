@@ -16,6 +16,13 @@ const revision=execFileSync('git',['-C',source,'rev-parse','HEAD'],{encoding:'ut
 const original=await fs.readFile(path.join(source,'world-v8.js'),'utf8');
 const anchor='\nconnectGroundLinks();';
 if(original.split(anchor).length!==2)throw Error('World export anchor changed');
+const regionalStart=original.indexOf('function regionalRestoration66(');
+const regionalEnd=original.indexOf('function v59SecurityDecor()',regionalStart);
+const markerStart=original.indexOf('cub(x,y,z,.48,.12,.48',original.indexOf('function loreWorldDecor()'));
+const markerEnd=original.indexOf('regionalRestoration66(gate,x,y,z,col);',markerStart);
+if([regionalStart,regionalEnd,markerStart,markerEnd].some(n=>n<0))throw Error('Restoration source anchors missing');
+const restorationRegion=original.slice(regionalStart,regionalEnd).replace('function regionalRestoration66(','function nativeRegionalRestoration(').replace('sceneTick*.001','0').replace('audioPrefs().reduce?0:.025*Math.sin(time*2+i)','0');
+const restorationMarker=original.slice(markerStart,markerEnd).replace('audioPrefs().reduce?0:.045*Math.sin(sceneTick*.002+x)','0');
 const capture=String.raw`
 (async()=>{
  try{
@@ -27,7 +34,7 @@ const capture=String.raw`
   const items={};for(const i of ITEMS){if(!Object.hasOwn(items,i.n))items[i.n]={...i,slot:i.s,skill:i.k||'',level:i.l||1,rarity:i.r||0,color:i.c,design:designOf(i),gate:itemGate(i)}}
   const E=window.irlLoreEngine,C=window.irlRelicCatalog65,H=window.irlChronicle66,D=window.irlDaily66,B=window.irlCombat59,M=window.irlMusicCatalog64;
   const dailyCatalogue=D.catalogue(SKILLS,DAILY_LIBRARY),lore=E.C;
-  const catalogue={version:'browser-authoritative-v7',skills:SKILLS.map(k=>k[0]),skillRows:SKILLS,quests,items,rawItems:ITEMS,regions:REGION_DATA.map(r=>({...r,intro:E.byGate[r.id]?.intro||''})),npcs:themedHubs.map(s=>{const [name,role,intro,color,head,body]=questKeeper(s);return {name,role,intro,color,head,body,quest:s.q,x:s.x,z:s.z,gate:s.gate,personal:!!s.personal,hub:s.hub}}),questSites:QUEST_SITES,curiosities:ALDERWICK_DISCOVERIES,merchants:MERCHANTS,questVariants:{nuninhooo:{[mapleBrickQuest[0]]:normalizeQuest(mapleBrickQuest)}},personalQuestRequired:personalUser(),brickwrightQuest:personalQuest[0],dailyCatalogue,dailyLegacy:DAILY_LIBRARY,habits:PERSONAL_HABITS,home:{furniture:HOME_FURNITURE,mounts:HOME_MOUNTS},forge:FORGE_RECIPES,materials:MATERIAL_TRACKS,diaries:DIARIES.map(([id,name,description,_,target])=>({id,name,description,target})),thresholds:X,xpRate:XP_RATE,base:base(),evidence:E.quests.map(q=>({quest:q.name,region:E.byGate[q.g].n,title:q.artifact,record:q.record,speaker:q.speaker,testimony:q.testimony})),lore:{catalog:lore,quests:E.quests,clues:E.clues,chapters:H.chapters},relics:{items:C.items,sets:C.sets,recipes:C.recipes,runes:C.runes,bossMeta:C.bossMeta,profiles:C.profiles,slots:C.slots,materials:C.materials,labels:C.labels,quests:C.quests,dyes:C.dyes},combat:{catalog:window.irlEnemyCatalog,progression:B.D,legends:B.legends},music:M.tracks};
+  const catalogue={version:'browser-authoritative-v8',skills:SKILLS.map(k=>k[0]),skillRows:SKILLS,quests,items,rawItems:ITEMS,regions:REGION_DATA.map(r=>({...r,intro:E.byGate[r.id]?.intro||''})),npcs:themedHubs.map(s=>{const [name,role,intro,color,head,body]=questKeeper(s);return {name,role,intro,color,head,body,quest:s.q,x:s.x,z:s.z,gate:s.gate,personal:!!s.personal,hub:s.hub}}),questSites:QUEST_SITES,curiosities:ALDERWICK_DISCOVERIES,merchants:MERCHANTS,questVariants:{nuninhooo:{[mapleBrickQuest[0]]:normalizeQuest(mapleBrickQuest)}},personalQuestRequired:personalUser(),brickwrightQuest:personalQuest[0],dailyCatalogue,dailyLegacy:DAILY_LIBRARY,habits:PERSONAL_HABITS,home:{furniture:HOME_FURNITURE,mounts:HOME_MOUNTS},forge:FORGE_RECIPES,materials:MATERIAL_TRACKS,diaries:DIARIES.map(([id,name,description,_,target])=>({id,name,description,target})),thresholds:X,xpRate:XP_RATE,base:base(),evidence:E.quests.map(q=>({quest:q.name,region:E.byGate[q.g].n,title:q.artifact,record:q.record,speaker:q.speaker,testimony:q.testimony})),lore:{catalog:lore,quests:E.quests,clues:E.clues,chapters:H.chapters},relics:{items:C.items,sets:C.sets,recipes:C.recipes,runes:C.runes,bossMeta:C.bossMeta,profiles:C.profiles,slots:C.slots,materials:C.materials,labels:C.labels,quests:C.quests,dyes:C.dyes},combat:{catalog:window.irlEnemyCatalog,progression:B.D,legends:B.legends},music:M.tracks};
   if(Object.keys(quests).length!==QUESTS.length||QUEST_SITES.some(s=>!quests[s.q])||dailyCatalogue.length!==720||E.validate().length)throw Error('Authoritative catalogue coverage failed');
   const dailyFixtures=[];for(let i=0;i<366;i+=3){let date=new Date(Date.UTC(2026,0,i+1)).toISOString().slice(0,10);for(const prefs of [{},{indoor:true},{lowDemand:true},{indoor:true,lowDemand:true}]){let state={daily:{},log:[],daily66:{prefs,days:{}}};dailyFixtures.push({date,state,expected:D.select(state,date,SKILLS,DAILY_LIBRARY).map(q=>q.key)})}}
   const sampleDate='2026-11-30',earlier='2026-11-29',pinned=D.select({daily:{},log:[]},earlier,SKILLS,DAILY_LIBRARY);
@@ -267,6 +274,36 @@ const capture=String.raw`
     variants.push(entries);
    }
    catalogue.home.variants={room:room.id,floors:variants};
+  }
+  // Capture original source restoration triangles at collision-free anchors.
+  ${restorationRegion}
+  {
+   const entries=[],savedDest=dest,savedSeed=seed;
+   try{
+    for(const r of E.C.regions){
+     const gate=r.g,s=QUEST_SITES.find(s=>s.storyGate===gate);
+     if(!s)throw Error('Missing restoration quest site '+gate);
+     let p=null;
+     for(let rad of [1.8,2.4,3.2,4.2]){
+      for(let i=0;i<16;i++){
+       let a=i*Math.PI/8,x=s.x+Math.cos(a)*rad,z=s.z+Math.sin(a)*rad;
+       if(gateFor(x,z)===s.gate&&!overlaps(x,z,.40)&&!path(x,z)&&Math.abs(x-riverCenter(z))>riverWidth+.5){p={x,z};break}
+      }
+      if(p)break;
+     }
+     if(!p)throw Error('Missing source restoration placement '+gate);
+     const {x,z}=p,y=terrain(x,z),col=r.color;
+     for(const final of (gate==='alderwick'?[false,true]:[false])){
+      const w=final?.52:.32;
+      dest=[];seed=savedSeed;
+      ${restorationMarker}
+      nativeRegionalRestoration(gate,x,y,z,col);
+      if(!dest.length||dest.length%18)throw Error('Missing restoration mesh '+gate);
+      entries.push({gate,x,z,final,vertices:dest.map(v=>Math.round(v*10000)/10000)});
+     }
+    }
+   }finally{dest=savedDest;seed=savedSeed}
+   catalogue.lore.restorations=entries;
   }
   await window.__nativeCatalog(catalogue,{daily:dailyFixtures,time:timeFixtures,gear:gearFixtures,regions:regionFixtures,reward:rewardFixtures,questGates:questGateFixtures,discovery:discoveryFixtures,bonuses:bonusFixtures,progress:progressFixtures,economy:economyFixtures,home:homeFixtures,lore:loreFixtures});
   if(window.__nativeCatalogOnly){window.__nativeDone=true;return}
