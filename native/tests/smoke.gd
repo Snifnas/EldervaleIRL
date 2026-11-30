@@ -264,6 +264,53 @@ func _test() -> void:
 	var score: Node=world.get("soundscape")
 	var playlist: Array=score.get("playlist")
 	if not _require(playlist.size()==49,"Original base soundtrack coverage mismatch"): return
+	var n6_policy=preload("res://audio_policy.gd")
+	var n6_day: Dictionary=n6_policy.ambience("briarwood",1.0,0.0,0.2,"")
+	var n6_night: Dictionary=n6_policy.ambience("mossfen",0.0,0.0,0.2,"")
+	var n6_cave: Dictionary=n6_policy.ambience("alderwick",1.0,0.7,0.2,"cave")
+	if not _require(n6_day["birds"]>0.5 and n6_day["crickets"]==0.0 and n6_night["birds"]==0.0 and n6_night["crickets"]>0.5 and n6_cave["water"]<0.1 and n6_cave["cave"]>0.0,"N6 ambience policy mismatch"): return
+	if not _require(n6_policy.room_profile("cave")["wet"]>n6_policy.room_profile("inn")["wet"] and n6_policy.room_profile("")["wet"]==0.0,"N6 acoustic profile mismatch"): return
+	if not _require(n6_policy.surface("cave",false,2.0,"alderwick",0.0)=="stone" and n6_policy.surface("",true,0.0,"alderwick",0.0)=="wood" and n6_policy.surface("",false,2.0,"frostpine",0.0)=="snow" and n6_policy.surface("",false,2.0,"mossfen",0.9)=="mud","N6 surface selection mismatch"): return
+	if not _require(score.get("ambient_field").get("voices").size()==8 and score.get("sound_buses").size()==6,"N6 generated ambience/mixer assets unavailable"): return
+	for n6_surface in ["grass","dirt","wood","stone","snow","mud"]:
+		if not _require(score.get("step_samples")[n6_surface].size()==4,"N6 missing footstep variants"): return
+	for n6_voice in score.get("ambient_field").get("voices").values():
+		var n6_stream: AudioStreamWAV=n6_voice.get("stream")
+		if not _require(n6_stream.loop_mode==AudioStreamWAV.LOOP_FORWARD and n6_stream.loop_end>0 and n6_stream.get_length()>=12.0,"N6 ambience loop not configured"): return
+	score.set("environment_clock",1.0)
+	score.call("update_environment",0.2,"briarwood",1.0,0.0,0.3,"",Vector3.ZERO,Vector3(2,0,0),Vector3(3,0,0))
+	var n6_targets: Dictionary=score.get("ambient_field").get("targets").duplicate()
+	if not _require(n6_targets["river"]>0.3 and n6_targets["fountain"]>0.2 and n6_targets["birds"]>0.2,"N6 spatial environment targets missing"): return
+	score.set("environment_clock",1.0)
+	score.call("update_environment",0.2,"briarwood",1.0,0.0,0.3,"cave",Vector3.ZERO,Vector3(2,0,0),null)
+	if not _require(score.get("ambient_field").get("targets")["river"]<n6_targets["river"]*0.1 and score.get("room_target")["wet"]>0.2,"N6 indoor attenuation not applied"): return
+	score.set("score_mode","dynamic")
+	score.set("score_paused",false)
+	score.set("score_silence",true)
+	score.set("playback_mode","world")
+	score.set("context",{"tags":["home"],"combat":false,"gate":"alderwick","discovered":{}})
+	score.call("_track_ended",score.get("music"))
+	if not _require(float(score.get("silence_remaining"))>=30.0 and float(score.get("silence_remaining"))<=150.0,"N6 natural silence interval invalid"): return
+	score.call("set_context","crown","day",false,false,false,true,true)
+	if not _require(score.get("current_id")=="boss-crown" and float(score.get("silence_remaining"))==0.0,"N6 boss music did not interrupt silence"): return
+	var n6_fade: Tween=score.get("music_fade")
+	score.call("_apply_levels")
+	if not _require(score.get("music_fade")==n6_fade and n6_fade.is_running(),"N6 volume update killed crossfade"): return
+	score.set("combat_volume",0.6)
+	var n6_cues: int=score.get("audio_cue_serial")
+	score.call("play_combat","metal",Vector3.ZERO,1.0,"n6-fixture-hit")
+	score.call("play_combat","metal",Vector3.ZERO,1.0,"n6-fixture-hit")
+	if not _require(int(score.get("audio_cue_serial"))==n6_cues+1,"N6 combat cue duplicated"): return
+	score.set("reward_volume",0.6)
+	score.set("reward_intensity","full")
+	score.call("play_reward","boss")
+	var n6_serial: int=score.get("reward_serial")
+	score.call("play_reward","action")
+	if not _require(score.get("reward_kind")=="boss" and score.get("reward_serial")==n6_serial,"N6 minor reward interrupted boss cue"): return
+	score.get("reward_voice").stop()
+	score.set("reward_priority",0)
+	score.call("set_context","alderwick","day",false,false,false,false,false)
+	if not _require(n6_policy.reward({"xp":{"Attack":0}},{"xp":{"Attack":1000}},"daily")=="level" and n6_policy.reward({},{},"quest",true)=="quest" and n6_policy.reward({},{},"equip")=="","N6 reward selection mismatch"): return
 	var selection: Array=preload("res://world_audio.gd").candidates(playlist,{"combat":true,"boss":true,"gate":"crown"},[])
 	if not _require(selection.size()==1 and selection[0]["id"]=="boss-crown","Regional boss soundtrack mismatch"): return
 	var score_rules=preload("res://world_audio.gd")

@@ -1,5 +1,6 @@
 import fs from 'node:fs/promises';
 import {spawnSync} from 'node:child_process';
+import {ambience,extraStep} from './ambient-synthesis.mjs';
 import '../../music-catalog-v64.js';
 import '../../music-score-v64.js';
 const root=new URL('../assets/audio/',import.meta.url);
@@ -42,9 +43,15 @@ for(const kind of ['sword','bow','magic','stone','beast','metal','heavy','guard'
  combat[kind]=[];
  for(let i=0;i<3;i++){const clip=R.effect(kind,24000,i),name='combat-'+kind+'-'+i+'.wav';await fs.writeFile(new URL(name,root),wav(clip.samples,clip.rate));combat[kind].push(name)}
 }
-for(const kind of ['action','habit','daily','level','quest','unlock','rare','achievement','kill','species','boss','security','legend']){
+for(const kind of ['action','habit','daily','level','quest','unlock','rare','achievement','kill','species','boss','security','legend','major','habitMilestone','craft','bounty']){
  const clip=R.synth(kind,0,false,24000),name='reward-'+kind+'.wav';
  await fs.writeFile(new URL(name,root),wav(clip.samples,clip.rate));rewards[kind]=name;
 }
-await fs.writeFile(new URL('manifest.json',root),JSON.stringify({tracks,combat,rewards,foley:'Original native synthesized footsteps and original browser Resonance score/effects'},null,2));
-console.log('Native soundtrack:',tracks.length,'original browser compositions, twelve footstep samples');
+const ambienceFiles={};
+for(const kind of ['wind','rain','river','fountain','birds','crickets','hearth','cave']){
+ const clip=ambience(kind),name='ambience-'+kind+'.wav';
+ await fs.writeFile(new URL(name,root),wav(clip.samples,clip.rate));ambienceFiles[kind]=name;
+}
+for(const kind of ['stone','snow','mud'])for(let i=0;i<4;i++){const clip=extraStep(kind,i);await fs.writeFile(new URL(kind+i+'.wav',root),wav(clip.samples,clip.rate))}
+await fs.writeFile(new URL('manifest.json',root),JSON.stringify({tracks,combat,rewards,ambience:ambienceFiles,foley:'Original native synthesized footsteps and original browser Resonance score/effects'},null,2));
+console.log('Native soundtrack:',tracks.length,'original browser compositions, 24 footstep samples, eight original ambience loops');

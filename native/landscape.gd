@@ -64,7 +64,9 @@ var return_zoom: float
 var return_pitch: float
 var door_hint: Label
 var soundscape: Node
+var audio_listener: AudioListener3D
 var audio_button: Button
+var audio_environment_clock: float=1.0
 var overlay: CanvasLayer
 var modal: Control
 var cloud_status: Label
@@ -176,6 +178,11 @@ func _ready() -> void:
 	_build_encounter_markers()
 	battle_fx=BATTLE_FX.new()
 	add_child(battle_fx)
+	audio_listener=AudioListener3D.new()
+	add_child(audio_listener)
+	audio_listener.global_position=player.global_position+Vector3.UP*1.55
+	audio_listener.global_rotation=Vector3(0,yaw,0)
+	audio_listener.make_current()
 	soundscape=SOUND.new()
 	add_child(soundscape)
 	soundscape.connect("track_changed",_audio_caption)
@@ -198,7 +205,11 @@ func _bind_gait() -> void:
 
 func _foot_contact(position: Vector3,speed: float,_foot: String) -> void:
 	if is_instance_valid(modal) or not is_instance_valid(soundscape): return
-	var surface: String="wood" if is_instance_valid(room) or _on_bridge(Vector2(position.x,position.z)) else ("dirt" if _path_distance(position.x,position.z)<1.6 else "grass")
+	var point:=Vector2(position.x,position.z)
+	var inside: String=str(room.get("room_source").get("type","room")) if is_instance_valid(room) else ""
+	var gate: String=str(source_map.call("gate",point)) if is_instance_valid(source_map) and inside.is_empty() else "alderwick"
+	var wetness: float=float(atmosphere.get("wetness")) if is_instance_valid(atmosphere) else 0.0
+	var surface: String=preload("res://audio_policy.gd").surface(inside,_on_bridge(point),_path_distance(point.x,point.y),gate,wetness)
 	soundscape.call("play_contact",surface,speed)
 
 func _audio_caption(title: String) -> void:
@@ -1197,8 +1208,10 @@ func _practice_command(command: Dictionary) -> void:
 			var completed: bool=kind=="quest" and preload("res://game_rules.gd").done(catalog,result["state"],str(command.get("quest","")))
 			var unlock: bool=result["state"].get("worldUnlocks",{}).size()>before.get("worldUnlocks",{}).size()
 			soundscape.call("discover_event",{"quest":completed,"unlock":unlock})
-			soundscape.call("play_reward","quest" if completed else "daily" if kind=="daily" else "habit" if kind=="habit" else "action")
 		elif kind=="lore_ending": soundscape.call("discover_event",{"major":true})
+		var completed_quest: bool=kind=="quest" and preload("res://game_rules.gd").done(catalog,result["state"],str(command.get("quest","")))
+		var cue: String=preload("res://audio_policy.gd").reward(before,result["state"],kind,completed_quest)
+		if not cue.is_empty(): soundscape.call("play_reward",cue)
 	if is_instance_valid(modal) and modal.has_method("show_command_result"):
 		var earned: Dictionary=result.get("reward",{})
 		modal.call("show_command_result","Practice progress recorded (not synced)."+("  +%d XP · +%d gp" % [earned.get("xp",0),earned.get("gp",0)] if not earned.is_empty() else ""))
@@ -1573,13 +1586,17 @@ func _open_audio() -> void:
 	dialog.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	dialog.offset_left=-260
 	dialog.offset_right=260
-	dialog.offset_top=-150
-	dialog.offset_bottom=150
+	dialog.offset_top=-245
+	dialog.offset_bottom=245
 	overlay.add_child(dialog)
 	modal=dialog
+	var scroll:=ScrollContainer.new()
+	scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	dialog.add_child(scroll)
 	var stack := VBoxContainer.new()
-	stack.add_theme_constant_override("separation",10)
-	dialog.add_child(stack)
+	stack.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	stack.add_theme_constant_override("separation",8)
+	scroll.add_child(stack)
 	var label := Label.new()
 	label.text="ECHOES OF THE KINGDOM"
 	label.add_theme_font_size_override("font_size",22)
@@ -1591,7 +1608,7 @@ func _open_audio() -> void:
 	soundscape.connect("track_changed",update)
 	dialog.tree_exited.connect(func(): 
 		if is_instance_valid(soundscape) and soundscape.is_connected("track_changed",update): soundscape.disconnect("track_changed",update))
-	for pair in [["Music volume","music_volume"],["Footsteps volume","step_volume"],["Combat volume","combat_volume"],["Reward volume","reward_volume"]]:
+	for pair in [["Master volume","master_volume"],["Music volume","music_volume"],["World ambience","ambient_volume"],["Footsteps volume","step_volume"],["Combat volume","combat_volume"],["Reward volume","reward_volume"]]:
 		var caption := Label.new()
 		caption.text=str(pair[0])
 		stack.add_child(caption)
@@ -1603,6 +1620,13 @@ func _open_audio() -> void:
 		slide.value=float(soundscape.get(setting))
 		stack.add_child(slide)
 		slide.value_changed.connect(func(value: float): soundscape.call("set_level",setting,value))
+	var intensity:=OptionButton.new()
+	for option in ["full","quiet","off"]:
+		intensity.add_item("Rewards · "+option.capitalize())
+		intensity.set_item_metadata(intensity.item_count-1,option)
+		if option==soundscape.get("reward_intensity"): intensity.select(intensity.item_count-1)
+	stack.add_child(intensity)
+	intensity.item_selected.connect(func(i: int): soundscape.call("set_reward_intensity",intensity.get_item_metadata(i)))
 	var next := Button.new()
 	next.text="Next track"
 	stack.add_child(next)
@@ -1630,7 +1654,7 @@ func _open_score_library() -> void:
 	title.text="ECHOES OF THE KINGDOM · COLLECTION"
 	title.add_theme_font_size_override("font_size",26)
 	stack.add_child(title)
-	var controls:=HBoxContainer.new()
+	var controls:=HFlowContainer.new()
 	stack.add_child(controls)
 	for pair in [["World","world"],["Focus","focus"],["Playlist","playlist"]]:
 		var button:=Button.new()
@@ -1649,7 +1673,7 @@ func _open_score_library() -> void:
 		if soundscape.get("score_mode")==item: mode.select(mode.item_count-1)
 	controls.add_child(mode)
 	mode.item_selected.connect(func(i: int): soundscape.call("set_score_option","mode",mode.get_item_metadata(i)))
-	for pair in [["Combat music","combat","score_combat"],["Repeat","repeat","score_repeat"],["Shuffle","shuffle","score_shuffle"]]:
+	for pair in [["Combat music","combat","score_combat"],["Natural silence","silence","score_silence"],["Repeat","repeat","score_repeat"],["Shuffle","shuffle","score_shuffle"]]:
 		var check:=CheckButton.new()
 		check.text=pair[0]
 		check.button_pressed=bool(soundscape.get(pair[2]))
@@ -1774,7 +1798,25 @@ func _process(delta: float) -> void:
 			var boss: bool=fighting and bool(battle.get("e").get("def",{}).get("boss",false))
 			var time_mode: String=str(atmosphere.get("time_mode"))
 			if time_mode=="live": time_mode="night" if float(atmosphere.get("daylight"))<0.2 else "day"
-			soundscape.call("set_context",gate,time_mode,str(atmosphere.call("effective_weather"))=="rain",is_instance_valid(room),is_instance_valid(room) and room.get("room_source").get("type")=="inn",fighting,boss,is_instance_valid(room) and room.get("room_source").get("type") in ["cave","vault"])
+			soundscape.call("set_context",gate,time_mode,weather_kind=="rain",is_instance_valid(room),is_instance_valid(room) and room.get("room_source").get("type")=="inn",fighting,boss,is_instance_valid(room) and room.get("room_source").get("type") in ["cave","vault"])
+			audio_environment_clock+=delta
+			if audio_environment_clock>=0.20:
+				var elapsed: float=audio_environment_clock
+				audio_environment_clock=0.0
+				var room_kind: String=str(room.get("room_source").get("type","room")) if is_instance_valid(room) else ""
+				var river:=Vector3(_river_x(outdoors.z),-0.16,outdoors.z)
+				var fountain: Variant=null
+				var distance: float=INF
+				if room_kind.is_empty() and is_instance_valid(source_map):
+					for item in source_map.get("data").get("fountains",[]):
+						if not item is Dictionary or not item.has("x") or not item.has("z"): continue
+						var p:=Vector3(item["x"],float(item.get("y",0.0))+0.6,item["z"])
+						var d: float=p.distance_squared_to(player.position)
+						if d<distance:
+							distance=d
+							fountain=p
+				var wind: Vector2=atmosphere.get("wind_vector")
+				soundscape.call("update_environment",elapsed,gate,float(atmosphere.get("daylight")),float(atmosphere.get("precipitation_amount")) if weather_kind=="rain" else 0.0,clampf(wind.length()/8.0,0.0,1.0),room_kind,player.position,river,fountain)
 	if is_instance_valid(modal):
 		if battle_live: _stop_live("Encounter interrupted.")
 		orbit_drag=false
@@ -2413,7 +2455,7 @@ func _play_battle_events() -> void:
 		match kind:
 			"release":
 				cue="magic" if event["type"]=="staff" else "bow" if event["type"]=="bow" else "sword"
-				at=user
+				at=muzzle
 			"hit":
 				cue="heavy" if event["action"] in ["heavy","special"] else "stone" if d["shape"] in ["golem","gargoyle","elemental"] else "metal" if d["shape"] in ["knight","automaton","mimic","crab"] else "beast" if d["shape"] in ["wolf","fox","boar","rat","stag","dragon"] else "sword"
 			"take":
@@ -2424,13 +2466,13 @@ func _play_battle_events() -> void:
 				if kind=="guard" or event.get("source","player")=="enemy": at=user
 			"miss","dodge","evade":
 				cue="dodge"
-				if kind!="miss": at=user
-			"ward": cue="magic"
-			"heal": cue="heal"
+				if kind=="dodge" or (kind=="evade" and event.get("source","player")=="enemy"): at=user
+			"ward": cue="magic";at=user
+			"heal": cue="heal";at=user
 			"windup": cue="windup"
 			"victory": cue="death"
 		if is_instance_valid(soundscape):
-			if not cue.is_empty(): soundscape.call("play_combat",cue,at,0.55 if kind=="windup" else 1.0)
+			if not cue.is_empty(): soundscape.call("play_combat",cue,at,0.55 if kind=="windup" else 0.60 if kind=="release" else 1.0,str(battle.get_instance_id())+":"+str(event["serial"])+":"+kind)
 			if kind=="victory": soundscape.call("play_reward","boss" if d["boss"] else "species" if battle.get("result").get("first",false) else "kill")
 
 func _clear_live_visuals(keep_victory: bool=false) -> void:
@@ -2535,6 +2577,9 @@ func _update_camera(weight: float) -> void:
 	var target := player.position+Vector3.UP*0.9
 	camera.position = camera.position.lerp(target+offset,weight)
 	camera.look_at(target)
+	if is_instance_valid(audio_listener):
+		audio_listener.global_position=player.global_position+Vector3.UP*1.55
+		audio_listener.global_rotation=Vector3(0,yaw,0)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if photo_active:

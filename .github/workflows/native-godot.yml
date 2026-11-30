@@ -64,6 +64,7 @@ jobs:
       - name: Render original browser soundtrack for native
         run: |
           if ! command -v ffmpeg >/dev/null; then sudo apt-get update -qq && sudo apt-get install -y ffmpeg; fi
+          node native/tools/test-ambient.mjs
           node native/tools/build-audio.mjs
       - name: Cache original PBR source downloads
         uses: actions/cache@v4
