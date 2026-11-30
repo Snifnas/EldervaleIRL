@@ -11,7 +11,11 @@ const BATTLE_PANEL=preload("res://combat_panel.gd")
 const CREATURE=preload("res://combat_creature.gd")
 const BATTLE_FX=preload("res://combat_feedback.gd")
 var battle_fx: Node3D
-var patrol_clock: float=0.0
+const PATROL=preload("res://creature_patrol.gd")
+var encounter_refresh: float=1.0
+var encounter_focus:=Vector2(INF,INF)
+var encounter_candidates: Array=[]
+var battle_visual_ready: bool=false
 const COMBAT_RULES=preload("res://combat_rules.gd")
 const COMBAT_LEDGER=preload("res://combat_progress.gd")
 const SAVE_CONTRACT=preload("res://save_contract.gd")
@@ -698,6 +702,7 @@ func apply_snapshot(data: Dictionary,tab: String="Overview",quest: String="") ->
 		return
 	var before: Variant = character_snapshot.get("equipment",{})
 	character_snapshot=data.duplicate(true)
+	encounter_refresh=1.0
 	if is_instance_valid(room): room.call("refresh_home",character_snapshot.get("state",{}))
 	if is_instance_valid(source_map):
 		source_map.call("update_state",character_snapshot)
@@ -1340,7 +1345,7 @@ func _build_encounter_markers() -> void:
 		tag.position=Vector3(site["x"],source_map.call("height",site["x"],site["z"])+1.4,site["z"])
 		tag.hide()
 		add_child(tag)
-		encounter_markers.append({"site":site,"node":tag,"creature":null,"failed":false})
+		encounter_markers.append({"site":site,"node":tag,"creature":null,"failed":false,"def":site.get("variant",COMBAT_RULES.definition(catalog,site["def"])),"wanted":false,"patrol":null})
 
 func _encounter_visible(site: Dictionary) -> bool:
 	if not is_instance_valid(source_map) or not source_map.call("unlocked",site["gate"]): return false
@@ -1353,76 +1358,112 @@ func _nearest_encounter() -> Dictionary:
 	var best: Dictionary={}
 	for entry in encounter_markers:
 		var site: Dictionary=entry["site"]
-		if not _encounter_visible(site): continue
 		var d: float=p.distance_to(Vector2(site["x"],site["z"]))
-		if d<distance:
+		if d<distance and _encounter_visible(site):
 			distance=d
 			best=site
 	return best
 
-func _update_encounter_markers(p: Vector2,delta: float=0.0) -> void:
-	patrol_clock+=minf(delta,0.1)
+func _refresh_encounter_visibility(p: Vector2) -> void:
+	encounter_candidates.clear()
+	var now: int=int(Time.get_unix_time_from_system()*1000)
 	for entry in encounter_markers:
 		var site: Dictionary=entry["site"]
-		var distance: float=p.distance_to(Vector2(site["x"],site["z"]))
-		var available: bool=_encounter_visible(site)
-		entry["node"].visible=available and distance<14
-		var status: String=COMBAT_LEDGER.status(catalog,character_snapshot.get("state",{}),site["id"],int(Time.get_unix_time_from_system()*1000))
-		var d: Dictionary=site.get("variant",COMBAT_RULES.definition(catalog,site["def"]))
+		var origin:=Vector2(site["x"],site["z"])
+		var distance: float=p.distance_to(origin)
+		var existing: bool=is_instance_valid(entry["creature"])
+		var available: bool=distance<26.0 and _encounter_visible(site)
+		var status: String=COMBAT_LEDGER.status(catalog,character_snapshot.get("state",{}),site["id"],now) if available else ""
+		var d: Dictionary=entry["def"]
 		var engaged: bool=battle_live and battle!=null and battle.get("e").get("site",{}).get("id")==site["id"]
-		var show_creature: bool=available and not engaged and status=="active" and distance<20 and (d.get("boss",false) or not site.get("compact",false))
-		# Stationary lair models do not bypass the existing lore gates.
-		if distance>=22: entry["failed"]=false
-		if show_creature and not is_instance_valid(entry["creature"]) and not entry["failed"]:
+		entry["node"].visible=available and distance<14.0 and not engaged
+		entry["wanted"]=available and not engaged and status=="active" and distance<(24.0 if existing else 20.0) and (d.get("boss",false) or not site.get("compact",false))
+		if distance>=26.0: entry["failed"]=false
+		if entry["wanted"]:
+			entry["distance"]=distance
+			encounter_candidates.append(entry)
+		var text: String=str(site["name"])+(" · Model unavailable" if entry["failed"] and entry["wanted"] else "")
+		if entry["node"].text!=text: entry["node"].text=text
+	encounter_candidates.sort_custom(func(a: Dictionary,b: Dictionary): return float(a["distance"])<float(b["distance"]))
+	for i in range(encounter_candidates.size()):
+		if i>=14: encounter_candidates[i]["wanted"]=false
+	for entry in encounter_markers:
+		if not entry["wanted"] and is_instance_valid(entry["creature"]):
+			entry["creature"].hide()
+			entry["creature"].queue_free()
+			entry["creature"]=null
+			entry["patrol"]=null
+			var site: Dictionary=entry["site"]
+			entry["node"].position=Vector3(site["x"],_walk_height(Vector2(site["x"],site["z"]))+1.4,site["z"])
+
+func _patrol_allowed(point: Vector2,gate: String) -> bool:
+	return is_instance_valid(source_map) and not _combat_safe(point) and _walkable(point) and source_map.call("gate",point)==gate
+
+func _new_patrol(entry: Dictionary) -> void:
+	var actor: Node3D=entry["creature"]
+	var site: Dictionary=entry["site"]
+	var d: Dictionary=entry["def"]
+	var origin:=Vector2(site["x"],site["z"])
+	var allowed:=func(point: Vector2) -> bool: return _patrol_allowed(point,str(site["gate"]))
+	var patrol: RefCounted=PATROL.new()
+	var radius: float=1.20 if d.get("boss",false) else 1.65
+	var start: Vector2=patrol.call("setup",origin,str(site["id"]),float(actor.get("patrol_speed"))*(0.78 if d.get("boss",false) else 1.0),allowed,radius)
+	entry["patrol"]=patrol
+	actor.position=Vector3(start.x,_walk_height(start),start.y)
+	actor.rotation.y=float(patrol.get("heading"))
+
+func _update_encounter_markers(p: Vector2,delta: float=0.0) -> void:
+	CREATURE.drain_prefetch()
+	encounter_refresh+=maxf(delta,0.0)
+	if encounter_refresh>=0.25 or not encounter_focus.is_finite() or encounter_focus.distance_to(p)>1.0:
+		encounter_refresh=0.0
+		encounter_focus=p
+		_refresh_encounter_visibility(p)
+	var reduced: bool=bool(atmosphere.get("reduced_motion")) if is_instance_valid(atmosphere) else false
+	var spawned: bool=false
+	var requests: int=0
+	# At most one new skeletal instance per frame; disk imports are threaded.
+	for entry in encounter_candidates:
+		if not entry["wanted"]: continue
+		var site: Dictionary=entry["site"]
+		var d: Dictionary=entry["def"]
+		if battle_live and battle!=null and battle.get("e").get("site",{}).get("id")==site["id"]: continue
+		if not is_instance_valid(entry["creature"]) and not entry["failed"] and not spawned and requests<3:
+			requests+=1
+			if not CREATURE.prefetch(d): continue
+			spawned=true
 			var creature:=CREATURE.new()
 			add_child(creature)
-			creature.position=Vector3(site["x"],source_map.call("height",site["x"],site["z"]),site["z"])
+			creature.position=Vector3(site["x"],_walk_height(Vector2(site["x"],site["z"])),site["z"])
 			if creature.build(d,site.get("rare",false)):
 				entry["creature"]=creature
-				entry["patrol_phase"]=float(abs(hash(str(site["id"])))%628)/100.0
-				entry["patrol_speed"]=0.0
+				if not site.get("observe",false): _new_patrol(entry)
 			else:
 				entry["failed"]=true
 				push_warning("Creature visual unavailable: "+str(site["id"])+" · "+str(creature.get("failure_reason")))
 				creature.queue_free()
-		elif not show_creature and is_instance_valid(entry["creature"]):
-			entry["creature"].queue_free()
-			entry["creature"]=null
-		if show_creature and is_instance_valid(entry["creature"]):
-			var actor: Node3D=entry["creature"]
-			if d.get("boss",false) or site.get("observe",false):
-				actor.call("pose","idle")
-				entry["node"].position=actor.position+Vector3.UP*(float(actor.get("visual_height"))+0.28)
-			else: _patrol_creature(entry,delta)
-		entry["node"].text=str(site["name"])+(" · Model unavailable" if entry["failed"] and show_creature else "")
+		if not is_instance_valid(entry["creature"]): continue
+		var actor: Node3D=entry["creature"]
+		if not actor.visible: actor.show()
+		if actor.process_mode==Node.PROCESS_MODE_DISABLED: actor.process_mode=Node.PROCESS_MODE_INHERIT
+		if site.get("observe",false) or entry["patrol"]==null:
+			actor.call("locomote",0.0,delta,reduced)
+		else: _patrol_creature(entry,delta,reduced)
+		entry["node"].position=actor.position+Vector3.UP*float(actor.call("overhead"))
 	var nearest: Dictionary=_nearest_encounter()
-	combat_hint.text="U  •  Vitality & recovery" if nearest.is_empty() else "B  •  "+str(nearest["name"])+"  ·  U Recovery"
+	var hint: String="U  •  Vitality & recovery" if nearest.is_empty() else "B  •  "+str(nearest["name"])+"  ·  U Recovery"
+	if combat_hint.text!=hint: combat_hint.text=hint
 
-func _patrol_creature(entry: Dictionary,dt: float) -> void:
+func _patrol_creature(entry: Dictionary,dt: float,reduced: bool=false) -> void:
 	if dt<=0 or not is_instance_valid(entry["creature"]): return
 	var actor: Node3D=entry["creature"]
 	var site: Dictionary=entry["site"]
-	var origin:=Vector2(site["x"],site["z"])
-	var current:=Vector2(actor.position.x,actor.position.z)
-	var phase: float=patrol_clock*0.18+float(entry.get("patrol_phase",0))
-	var goal: Vector2=origin+Vector2(cos(phase),sin(phase))*1.25
-	var delta: Vector2=goal-current
-	var speed: float=lerpf(float(entry.get("patrol_speed",0)),0.5,1.0-exp(-dt*9))
-	if delta.length()<0.09:
-		entry["patrol_speed"]=0.0
-		actor.call("pose","idle")
-		return
-	for angle in [0.0,0.5,-0.5,1.2,-1.2]:
-		var next: Vector2=current+delta.normalized().rotated(angle)*minf(delta.length(),speed*dt)
-		if next.distance_to(origin)>1.9 or _combat_safe(next) or not _walkable(next) or source_map.call("gate",next)!=site["gate"]: continue
-		actor.position=Vector3(next.x,_walk_height(next),next.y)
-		actor.rotation.y=lerp_angle(actor.rotation.y,atan2(next.x-current.x,next.y-current.y),1.0-exp(-dt*13))
-		actor.call("pose","walk",clampf(speed/1.2,0.3,1.9))
-		entry["patrol_speed"]=speed
-		entry["node"].position=actor.position+Vector3.UP*(float(actor.get("visual_height"))+0.25)
-		return
-	entry["patrol_speed"]=0.0
-	actor.call("pose","idle")
+	var patrol: RefCounted=entry["patrol"]
+	var allowed:=func(point: Vector2) -> bool: return _patrol_allowed(point,str(site["gate"]))
+	var next: Vector2=patrol.call("step",dt,allowed)
+	actor.position=Vector3(next.x,_walk_height(next),next.y)
+	actor.rotation.y=float(patrol.get("heading"))
+	actor.call("locomote",float(patrol.get("actual_speed")),dt,reduced)
 
 func _open_encounter() -> void:
 	if is_instance_valid(modal) or battle_live: return
@@ -1491,25 +1532,33 @@ func _start_battle(id: String,mode: String,live: bool=false) -> void:
 		modal.call("offer",catalog,character_snapshot.get("state",{}),site,practice_mode)
 		return
 	if live and not site.get("compact",false):
-		var creature:=CREATURE.new()
-		add_child(creature)
-		if not creature.build(session.get("e")["def"],site.get("rare",false)):
-			creature.queue_free()
-			modal.call("offer",catalog,character_snapshot.get("state",{}),site,practice_mode)
-			return
+		var creature: Node3D
+		# Transfer the actual streamed actor, avoiding a reload and visual snap.
+		for entry in encounter_markers:
+			if entry["site"]["id"]==id and is_instance_valid(entry["creature"]):
+				creature=entry["creature"]
+				entry["creature"]=null
+				entry["patrol"]=null
+				entry["wanted"]=false
+				entry["node"].hide()
+				break
+		var reused: bool=is_instance_valid(creature)
+		if not reused:
+			creature=CREATURE.new()
+			add_child(creature)
+			if not creature.call("build",session.get("e")["def"],site.get("rare",false)):
+				creature.queue_free()
+				modal.call("offer",catalog,character_snapshot.get("state",{}),site,practice_mode)
+				return
 		battle_actor=creature
 		battle=session
 		battle.call("begin_live")
-		# Begin at the streamed actor’s actual patrol position, not a snap to the habitat centre.
-		for entry in encounter_markers:
-			if entry["site"]["id"]==id and is_instance_valid(entry["creature"]):
-				var existing: Node3D=entry["creature"]
-				battle.get("e")["x"]=existing.position.x
-				battle.get("e")["z"]=existing.position.z
-				creature.rotation.y=existing.rotation.y
-				existing.queue_free()
-				entry["creature"]=null
-				break
+		if reused:
+			battle.get("e")["x"]=creature.position.x
+			battle.get("e")["z"]=creature.position.z
+			battle.get("e")["heading"]=creature.rotation.y
+		battle_visual_ready=false
+		encounter_refresh=1.0
 		battle_live=true
 		battle_accumulator=0
 		battle_commit_clock=0
@@ -1702,20 +1751,32 @@ func _make_battle_ring() -> void:
 	add_child(battle_ring)
 	battle_ring.hide()
 
-func _render_live() -> void:
+func _render_live(dt: float=0.0) -> void:
 	if battle==null: return
 	var e: Dictionary=battle.get("e")
 	var p: Vector2=battle.call("enemy_position")
 	if is_instance_valid(battle_actor):
-		battle_actor.position=Vector3(p.x,_walk_height(p),p.y)
-		battle_actor.rotation.y=lerp_angle(battle_actor.rotation.y,float(e.get("heading",0)),0.22)
-		var pose: String="attack" if e["state"]=="windup" else "hit" if e["hit"]>0 else "walk" if e["state"]=="chase" else "idle"
-		var rate: float=1.0
-		if pose=="attack":
+		var target:=Vector3(p.x,_walk_height(p),p.y)
+		var before: Vector3=battle_actor.position
+		var snap: bool=not battle_visual_ready or before.distance_to(target)>2.0 or dt<=0.0
+		battle_actor.position=target if snap else before.lerp(target,1.0-exp(-dt*23.0))
+		var shown: Vector3=battle_actor.position
+		var visual_point:=Vector2(shown.x,shown.z)
+		battle_actor.position.y=_walk_height(visual_point)
+		battle_actor.rotation.y=float(e.get("heading",0)) if snap else lerp_angle(battle_actor.rotation.y,float(e.get("heading",0)),1.0-exp(-dt*13.0))
+		battle_visual_ready=true
+		var reduced: bool=bool(atmosphere.get("reduced_motion")) if is_instance_valid(atmosphere) else false
+		if e["state"]=="windup":
 			var intent: Dictionary=e.get("intent",{})
-			rate=battle_actor.call("attack_rate",float(intent.get("wind",0.75)))
-		elif pose=="walk": rate=clampf(float(battle.get("enemy_speed"))/1.2,0.3,1.9)
-		battle_actor.call("pose",pose,rate,int(battle.get("attack_serial")))
+			var rate: float=battle_actor.call("attack_rate",float(intent.get("wind",0.75)))
+			battle_actor.call("pose","attack",rate,int(battle.get("attack_serial")))
+			battle_actor.call("present_motion",dt,reduced)
+		elif e["hit"]>0:
+			battle_actor.call("pose","hit",1.0)
+			battle_actor.call("present_motion",dt,reduced)
+		else:
+			var speed: float=Vector2(shown.x-before.x,shown.z-before.z).length()/maxf(dt,0.001) if not snap else 0.0
+			battle_actor.call("locomote",speed if e["state"]=="chase" else 0.0,dt,reduced)
 	if is_instance_valid(battle_ring):
 		battle_ring.visible=e["state"]=="windup"
 		if battle_ring.visible:
@@ -1743,7 +1804,7 @@ func _tick_live(delta: float,p: Vector2) -> void:
 		if not _accept_battle_snapshot():
 			_stop_live("Encounter state invalidated.")
 			return
-	_render_live()
+	_render_live(delta)
 	_play_battle_events()
 	if battle.get("outcome")!="":
 		var outcome: String=battle.get("outcome")
@@ -1764,7 +1825,8 @@ func _play_battle_events() -> void:
 	for event in battle.call("drain_events"):
 		var kind: String=event["kind"]
 		var point: Vector2=event["enemy"]
-		var enemy:=Vector3(point.x,_walk_height(point)+float(d["size"])*0.7,point.y)
+		var contact_height: float=float(battle_actor.get("visual_height"))*0.56+float(battle_actor.get("hover_height")) if is_instance_valid(battle_actor) else 0.85
+		var enemy:=Vector3(point.x,_walk_height(point)+contact_height,point.y)
 		var user:=player.position+Vector3.UP*0.9
 		if is_instance_valid(battle_fx): battle_fx.call("emit_event",event,user,enemy,d["boss"])
 		var cue: String=""
@@ -1790,6 +1852,8 @@ func _play_battle_events() -> void:
 
 func _clear_live_visuals() -> void:
 	battle_live=false
+	battle_visual_ready=false
+	encounter_refresh=1.0
 	if modular!=null: modular.call("cancel_combat")
 	if is_instance_valid(gait): gait.call("reset")
 	if is_instance_valid(battle_actor): battle_actor.queue_free()
@@ -1998,6 +2062,11 @@ func _toggle_interior() -> void:
 func _enter_interior(entry: Dictionary) -> void:
 	if is_instance_valid(room): return
 	return_position=player.position
+	for encounter in encounter_markers:
+		encounter["node"].hide()
+		if is_instance_valid(encounter["creature"]):
+			encounter["creature"].hide()
+			encounter["creature"].process_mode=Node.PROCESS_MODE_DISABLED
 	return_yaw=yaw
 	return_zoom=zoom_target
 	return_pitch=pitch
@@ -2033,6 +2102,7 @@ func _leave_interior() -> void:
 	room=null
 	old.queue_free()
 	player.position=return_position
+	encounter_refresh=1.0
 	velocity_flat=Vector2.ZERO
 	if is_instance_valid(gait): gait.call("reset")
 	yaw=return_yaw

@@ -363,17 +363,49 @@ func _test() -> void:
 		fighter.call("move_animation","idle",0.0)
 		if not _require(str(fighter.get("combat_pose")).is_empty(),"Combat pose failed to reset"): return
 	var creature_manifest: Dictionary=preload("res://combat_creature.gd").read_manifest()
+	var art_rules=preload("res://creature_style.gd")
+	var art_profiles: Dictionary=art_rules.read_profiles()
+	if not _require(art_profiles.size()==52,"HD8 species profile coverage missing"): return
+	for family in ["fur","wood","cloth","scale","metal","organic"]:
+		var detail_normal: Texture2D=art_rules.micro_normal(family)
+		if not _require(detail_normal!=null and detail_normal.get_width()==128 and detail_normal.get_height()==128,"HD8 prebaked material normal missing: "+family): return
+	var patrol_rules=preload("res://creature_patrol.gd")
+	var allowed:=func(p: Vector2) -> bool: return p.length()<1.8 and not (p.x>0.25 and p.x<0.7 and absf(p.y)<0.3)
+	var test_patrol: RefCounted=patrol_rules.new()
+	var patrol_start: Vector2=test_patrol.call("setup",Vector2.ZERO,"walk-fixture",0.85,allowed)
+	var last_point: Vector2=patrol_start
+	var distance_walked: float=0.0
+	var motion_frames: int=0
+	for i in range(360):
+		var next_point: Vector2=test_patrol.call("step",1.0/60.0,allowed)
+		var step_distance: float=next_point.distance_to(last_point)
+		if not _require(allowed.call(next_point) and step_distance<0.03,"HD8 patrol crossed obstacle or jumped"): return
+		if step_distance>0.001: motion_frames+=1
+		distance_walked+=step_distance
+		last_point=next_point
+	if not _require(distance_walked>2.0 and motion_frames>240,"HD8 patrol stutters or remains stationary"): return
 	if not _require(creature_manifest.get("coverage",{}).size()==52,"Creature source coverage missing"): return
 	for id in creature_manifest["coverage"]:
 		var creature_model: Node3D=preload("res://combat_creature.gd").new()
 		world.add_child(creature_model)
 		var def: Dictionary=preload("res://combat_rules.gd").definition(c,id)
 		if not _require(creature_model.call("build",def),"Imported creature could not fit: "+id): return
-		if not _require(creature_model.get("clips").has("idle"),"Creature idle clip missing: "+id): return
+		if not _require(creature_model.get("clips").has("idle") and creature_model.get("clips").has("walk"),"HD8 creature idle/walk clip missing: "+id): return
+		var size: Vector3=creature_model.get("visual_size")
+		var art: Dictionary=art_profiles[id]
+		if not _require(size.y<=float(art["height"])+0.01 and maxf(size.x,size.z)<=float(art["span"])+0.01 and int(creature_model.get("material_count"))>0,"HD8 creature bounds/materials invalid: "+id): return
+		var rare_factor: float=art_rules.envelope(art,Vector3(10,10,10),true)
+		if not _require(rare_factor*10.0<=2.481 and rare_factor*10.0<=3.201,"HD8 rare size cap broken: "+id): return
+		var creature_anim: AnimationPlayer=creature_model.get("controller")
+		var idle_clip: Animation=creature_anim.get_animation(creature_model.get("clips")["idle"])
+		var walk_clip: Animation=creature_anim.get_animation(creature_model.get("clips")["walk"])
+		if not _require(idle_clip.loop_mode==Animation.LOOP_LINEAR and walk_clip.loop_mode==Animation.LOOP_LINEAR,"HD8 isolated locomotion loop missing: "+id): return
+		creature_model.call("locomote",float(art["speed"]),0.2,false)
+		if not _require(creature_model.get("active")=="walk" and creature_anim.speed_scale>0.0,"HD8 locomotion playback failed: "+id): return
 		if not _require(float(creature_model.get("visual_height"))>0.1 and creature_model.get("visual_size").is_finite(),"Invalid visible creature scale: "+id): return
 		if id=="market-2" and not _require(creature_model.get("clips").has("attack") and creature_model.get("clips").has("hit"),"Merchant source gestures missing"): return
 		creature_model.free()
-	print("All 52 original creature models imported, fitted and idle clip resolved")
+	print("All 52 creature art envelopes, materials, idle/walk loops and patrol fixture validated")
 	var test_site: Dictionary={}
 	for site in c["combat"]["sites"]:
 		if site["id"]=="alderwick-0": test_site=site; break

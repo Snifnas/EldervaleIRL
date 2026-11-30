@@ -14,20 +14,89 @@ var identity: String=""
 var last_serial: int=-1
 var rest_heading: float=0
 var manifest: Dictionary={}
+const STYLE=preload("res://creature_style.gd")
+static var cached_manifest: Dictionary={}
+static var scenes: Dictionary={}
+static var loading_paths: Dictionary={}
+static var prepared_libraries: Dictionary={}
+var art: Dictionary={}
+var stride: float=1.0
+var patrol_speed: float=0.8
+var hover_height: float=0.0
+var hover_motion: bool=false
+var last_motion_speed: float=0.0
+var motion_clock: float=0.0
+var base_fit_y: float=0.0
+var material_count: int=0
+var contact_rig: Skeleton3D
+var contact_bones: Array[int]=[]
+var contact_reference: float=0.0
+var contact_offset: float=0.0
+var model_factor: float=1.0
+const FOOT_BONES={
+	"wolf":["FrontLowerLeg.L_end","FrontLowerLeg.R_end","BackLowerLeg.L_end","BackLowerLeg.R_end"],
+	"deer":["FrontLowerLeg.L_end","FrontLowerLeg.R_end","BackLowerLeg.L_end","BackLowerLeg.R_end"],
+	"fox":["FrontLowerLeg.L_end","FrontLowerLeg.R_end","BackLowerLeg.L_end","BackLowerLeg.R_end"],
+	"knight":["Foot.L_end","Foot.R_end"],
+	"field-crab":["Foot_L1","Foot_L2","Foot_L3","Foot_L4","Foot_R1","Foot_R2","Foot_R3","Foot_R4"],
+	"field-gargoyle":["Toes_L","Toes_R"],
+	"field-horned-demon":["Toes_L","Toes_R"],
+	"field-stone-golem":["Toes_L","Toes_R"],
+	"dragon":["Feet.L_end","Feet.R_end"]
+}
 
 static func read_manifest() -> Dictionary:
-	var parsed: Variant=JSON.parse_string(FileAccess.get_file_as_string(ROOT+"manifest.json"))
-	return parsed if parsed is Dictionary else {}
+	if cached_manifest.is_empty():
+		var parsed: Variant=JSON.parse_string(FileAccess.get_file_as_string(ROOT+"manifest.json"))
+		if parsed is Dictionary: cached_manifest=parsed
+	return cached_manifest
+
+static func drain_prefetch() -> void:
+	for id in loading_paths.keys():
+		var path: String=loading_paths[id]
+		var status: int=ResourceLoader.load_threaded_get_status(path)
+		if status==ResourceLoader.THREAD_LOAD_IN_PROGRESS: continue
+		loading_paths.erase(id)
+		if status==ResourceLoader.THREAD_LOAD_LOADED:
+			var scene: PackedScene=ResourceLoader.load_threaded_get(path) as PackedScene
+			if scene!=null: _remember_scene(id,scene)
+
+static func prefetch(def: Dictionary) -> bool:
+	var data: Dictionary=read_manifest()
+	var selected: Dictionary=data.get("coverage",{}).get(def.get("id",""),{})
+	var id: String=str(selected.get("id",""))
+	if id.is_empty() or scenes.has(id): return true
+	var path: String=ROOT+str(data.get("models",{}).get(id,{}).get("file",""))
+	if not ResourceLoader.exists(path) or DisplayServer.get_name()=="headless": return true
+	if not loading_paths.has(id):
+		if loading_paths.size()>=3: return false
+		var error: Error=ResourceLoader.load_threaded_request(path,"PackedScene",false)
+		if error!=OK: return true
+		loading_paths[id]=path
+		return false
+	var status: int=ResourceLoader.load_threaded_get_status(path)
+	if status==ResourceLoader.THREAD_LOAD_IN_PROGRESS: return false
+	loading_paths.erase(id)
+	if status==ResourceLoader.THREAD_LOAD_LOADED:
+		var scene: PackedScene=ResourceLoader.load_threaded_get(path) as PackedScene
+		if scene!=null: _remember_scene(id,scene)
+	return true
+
+static func _remember_scene(id: String,scene: PackedScene) -> void:
+	if scenes.size()>=18 and not scenes.has(id): scenes.erase(scenes.keys()[0])
+	scenes[id]=scene
 
 func _first(root: Node,type: String) -> Node:
 	var children: Array[Node]=root.find_children("*",type,true,false)
 	return children[0] if not children.is_empty() else null
 
 func _clip(name: String) -> StringName:
+	if name.is_empty(): return &""
+	if controller.has_animation(StringName(name)): return StringName(name)
 	var wanted: String=name.to_lower().replace(" ","_")
 	for key in controller.get_animation_list():
 		var lower: String=str(key).to_lower().replace(" ","_")
-		if lower==wanted or lower.ends_with("/"+wanted) or lower.ends_with("_"+wanted): return key
+		if lower==wanted or lower.ends_with("/"+wanted) or lower.ends_with("_"+wanted) or lower.ends_with("|"+wanted): return key
 	return &""
 
 func _find_role(role: String) -> StringName:
@@ -44,12 +113,20 @@ func build(def: Dictionary,rare: bool=false) -> bool:
 		failure_reason="No source manifest mapping"
 		return false
 	identity=selected["id"]
+	art=STYLE.profile(def)
+	stride=float(art["stride"])
+	patrol_speed=float(art["speed"])
+	hover_motion=str(art["locomotion"])=="hover"
+	hover_height=float(art["clearance"])
 	var info: Dictionary=manifest.get("models",{}).get(identity,{})
 	var path: String=ROOT+str(info.get("file",""))
 	if not ResourceLoader.exists(path):
 		failure_reason="Missing imported GLB"
 		return false
-	var packed: PackedScene=load(path) as PackedScene
+	var packed: PackedScene=scenes.get(identity) as PackedScene
+	if packed==null:
+		packed=load(path) as PackedScene
+		if packed!=null: _remember_scene(identity,packed)
 	if packed==null:
 		failure_reason="Imported resource is not a PackedScene"
 		return false
@@ -64,20 +141,7 @@ func build(def: Dictionary,rare: bool=false) -> bool:
 	if controller==null or controller.get_animation_list().is_empty():
 		failure_reason="No source animation clips"
 		return false
-	if identity=="field-merchant": _merchant_gestures()
-	# Original ranged single-clip packs: create the same source frame segments.
-	if info.get("ranges") is Array and controller.get_animation_list().size()==1:
-		_slice_ranges(info)
-	for role in ["idle","walk","run","attack","hit","death","guard"]:
-		var key: StringName=_clip(str(info.get("roles",{}).get(role,""))) if info.get("roles",{}).has(role) else &""
-		if identity=="field-merchant" and role in ["idle","attack","hit"]:
-			key=StringName("merchant/"+role)
-		if key!=&"" and not controller.has_animation(key): key=&""
-		if key==&"": key=_find_role(role)
-		if key==&"" and role=="idle": key=controller.get_animation_list()[0]
-		if key!=&"":
-			clips[role]=key
-			controller.get_animation(key).loop_mode=Animation.LOOP_LINEAR if role in ["idle","walk","run"] else Animation.LOOP_NONE
+	_prepare_roles(info)
 	if not clips.has("idle"):
 		failure_reason="Idle role could not resolve"
 		return false
@@ -89,24 +153,188 @@ func build(def: Dictionary,rare: bool=false) -> bool:
 		var mesh: MeshInstance3D=n
 		if mesh.mesh==null: continue
 		mesh.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-		mesh.extra_cull_margin=1.5
+		mesh.extra_cull_margin=0.35
+		for surface in range(mesh.mesh.get_surface_count()):
+			var source: Material=mesh.get_active_material(surface)
+			if source is StandardMaterial3D:
+				mesh.set_surface_override_material(surface,STYLE.finish(source as StandardMaterial3D,art,def,rare,identity))
+				material_count+=1
 		var b: AABB=(fit.global_transform.affine_inverse()*mesh.global_transform)*mesh.get_aabb()
 		bounds=b if first else bounds.merge(b)
 		first=false
 	if first or bounds.size.y<0.001 or not bounds.size.is_finite():
 		failure_reason="Invalid visual bounds"
 		return false
-	var long_body: bool=def["shape"] in ["wolf","fox","rat","boar","spider","crab","fish","leech","serpent","dragon","hornet"]
-	var h: float=float(def["size"])*(1.26 if identity=="field-mimic" and def["boss"] else 0.96 if identity=="field-mimic" else 1.19 if def["id"]=="alderwick-2" else 1.18 if long_body else 1.75)
-	var factor: float=h/bounds.size.y
-	if long_body: factor=minf(factor,float(def["size"])*3.1/maxf(bounds.size.x,bounds.size.z))
-	factor*=1.12 if rare else 1.0
+	var factor: float=STYLE.envelope(art,bounds.size,rare)
+	model_factor=factor
 	model.position-=Vector3(bounds.get_center().x,bounds.position.y,bounds.get_center().z)
 	fit.scale=Vector3.ONE*factor
 	visual_size=bounds.size*factor
 	visual_height=visual_size.y
+	fit.position.y=hover_height
+	base_fit_y=hover_height
+	_setup_contacts()
+	# Account for the hover clearance in overhead labels but not body scale.
 	loaded=true
 	return true
+
+# Build an immutable role library once for each source rig. Imported animation
+# resources remain untouched; roles can share source clips without conflicting
+# loop flags. All movement is driven by the world controller, not clip root drift.
+func _prepare_roles(info: Dictionary) -> void:
+	var library: AnimationLibrary=prepared_libraries.get(identity) as AnimationLibrary
+	if library==null:
+		if identity=="field-merchant": _merchant_gestures()
+		if info.get("ranges") is Array and controller.get_animation_list().size()==1: _slice_ranges(info)
+		library=AnimationLibrary.new()
+		for role in ["idle","walk","run","attack","hit","death","guard"]:
+			var wanted: String=STYLE.role_name(identity,role,str(info.get("roles",{}).get(role,"")))
+			var key: StringName=_clip(wanted)
+			if identity=="field-merchant" and role in ["idle","attack","hit"]:
+				key=StringName("merchant/"+role)
+			if key!=&"" and not controller.has_animation(key): key=&""
+			if key==&"": key=_find_role(role)
+			if key==&"" and role=="idle":
+				for candidate in controller.get_animation_list():
+					if str(candidate)!="RESET": key=candidate;break
+			if key==&"": continue
+			var clip: Animation=controller.get_animation(key).duplicate(true) as Animation
+			clip.loop_mode=Animation.LOOP_LINEAR if role in ["idle","walk","run"] else Animation.LOOP_NONE
+			if role in ["walk","run"]: _in_place(clip)
+			library.add_animation(role,clip)
+		if not library.has_animation("walk") and identity=="dragon" and library.has_animation("idle"):
+			var walk: Animation=_drake_walk(library.get_animation("idle"))
+			if walk!=null: library.add_animation("walk",walk)
+		if not library.has_animation("walk") and library.has_animation("run"):
+			library.add_animation("walk",library.get_animation("run").duplicate(true))
+		prepared_libraries[identity]=library
+	controller.add_animation_library("hd8",library)
+	for role in library.get_animation_list(): clips[str(role)]=StringName("hd8/"+str(role))
+
+func _in_place(clip: Animation) -> void:
+	for track in range(clip.get_track_count()):
+		if clip.track_get_type(track)!=Animation.TYPE_POSITION_3D or clip.track_get_key_count(track)<2: continue
+		var path: NodePath=clip.track_get_path(track)
+		var bone: String=str(path.get_concatenated_subnames()).to_lower()
+		# Never flatten hip, spine, feet or limb translations.
+		if bone.is_empty():
+			var node_name: String=str(path.get_concatenated_names()).get_file().to_lower()
+			if node_name not in [".","root","armature","bodyroot","characterarmature","animalarmature","dragonarmature"]: continue
+		elif bone not in ["root","rootnode","bodyroot","rootmotion","root_motion"]: continue
+		var start: Vector3=clip.track_get_key_value(track,0)
+		var last: Vector3=clip.track_get_key_value(track,clip.track_get_key_count(track)-1)
+		var drift: Vector3=last-start
+		drift.y=0.0
+		if drift.length()<0.005: continue
+		for index in range(clip.track_get_key_count(track)):
+			var value: Vector3=clip.track_get_key_value(track,index)
+			var t: float=clip.track_get_key_time(track,index)/maxf(clip.length,0.001)
+			clip.track_set_key_value(track,index,value-drift*clampf(t,0.0,1.0))
+
+func _drake_walk(idle: Animation) -> Animation:
+	var skeleton: Skeleton3D=_first(model,"Skeleton3D") as Skeleton3D
+	if skeleton==null: return null
+	var walk:=Animation.new()
+	walk.length=1.20
+	walk.loop_mode=Animation.LOOP_LINEAR
+	# Resample the entire original idle cycle to avoid chopping its loop seam.
+	for i in range(idle.get_track_count()):
+		var type: int=idle.track_get_type(i)
+		if type not in [Animation.TYPE_POSITION_3D,Animation.TYPE_ROTATION_3D,Animation.TYPE_SCALE_3D] or idle.track_get_key_count(i)==0: continue
+		var track: int=walk.add_track(type)
+		walk.track_set_path(track,idle.track_get_path(i))
+		for sample in range(25):
+			var t: float=float(sample)/24.0
+			var at: float=idle.length*t if sample<24 else 0.0
+			var value: Variant
+			match type:
+				Animation.TYPE_POSITION_3D: value=idle.position_track_interpolate(i,at)
+				Animation.TYPE_SCALE_3D: value=idle.scale_track_interpolate(i,at)
+				_: value=idle.rotation_track_interpolate(i,at)
+			walk.track_insert_key(track,t*walk.length,value)
+	var root_path: String=""
+	for i in range(walk.get_track_count()):
+		if walk.track_get_type(i)==Animation.TYPE_ROTATION_3D:
+			var path: NodePath=walk.track_get_path(i)
+			if skeleton.find_bone(str(path.get_concatenated_subnames()))>=0:
+				root_path=str(path.get_concatenated_names())
+				break
+	if root_path.is_empty():
+		var animation_root: Node=controller.get_node_or_null(controller.root_node)
+		if animation_root==null: return null
+		root_path=str(animation_root.get_path_to(skeleton))
+	for side in ["L","R"]:
+		for pair in [["UpperLeg",0.28],["LowerLeg",0.23],["Feet",0.15]]:
+			var name: String=str(pair[0])+"."+side
+			var bone: int=skeleton.find_bone(name)
+			if bone<0: bone=skeleton.find_bone(name.replace(".","_"))
+			if bone<0: continue
+			name=skeleton.get_bone_name(bone)
+			var path:=NodePath(root_path+":"+name)
+			var track: int=walk.find_track(path,Animation.TYPE_ROTATION_3D)
+			var q: Quaternion=skeleton.get_bone_pose_rotation(bone)
+			if track>=0 and walk.track_get_key_count(track)>0:
+				q=walk.rotation_track_interpolate(track,0.0)
+				for key in range(walk.track_get_key_count(track)-1,-1,-1): walk.track_remove_key(track,key)
+			elif track<0:
+				track=walk.add_track(Animation.TYPE_ROTATION_3D)
+				walk.track_set_path(track,path)
+			var axis: Vector3=skeleton.get_bone_global_rest(bone).basis.inverse()*Vector3.RIGHT
+			axis=axis.normalized()
+			for frame in range(13):
+				var t: float=float(frame)/12.0
+				var wave: float=sin(t*TAU+(0.0 if side=="L" else PI)+(0.75 if pair[0]=="LowerLeg" else 0.0))
+				walk.track_insert_key(track,t*walk.length,q*Quaternion(axis,float(pair[1])*wave))
+	# Trim source idle keys beyond the new cycle length (some rigs have long idles).
+	for track in range(walk.get_track_count()):
+		for index in range(walk.track_get_key_count(track)-1,-1,-1):
+			if walk.track_get_key_time(track,index)>walk.length+0.0001: walk.track_remove_key(track,index)
+	return walk
+
+func locomote(speed: float,dt: float,reduced: bool=false) -> void:
+	var t: float=1.0-exp(-maxf(dt,0.0)*10.0)
+	last_motion_speed=lerpf(last_motion_speed,maxf(speed,0.0),t)
+	var threshold: float=0.09 if active in ["walk","run"] else 0.15
+	if last_motion_speed>threshold and clips.has("walk"):
+		var role: String="run" if clips.has("run") and last_motion_speed>patrol_speed*1.95 else "walk"
+		var clip: Animation=controller.get_animation(clips[role])
+		var distance: float=stride*(1.55 if role=="run" else 1.0)
+		pose(role,clampf(last_motion_speed*clip.length/maxf(distance,0.15),0.22,1.65))
+	else: pose("idle",0.0 if reduced else 1.0)
+	present_motion(dt,reduced)
+
+func _setup_contacts() -> void:
+	if hover_motion or not FOOT_BONES.has(identity): return
+	contact_rig=_first(model,"Skeleton3D") as Skeleton3D
+	if contact_rig==null: return
+	for bone_name in FOOT_BONES[identity]:
+		var index: int=contact_rig.find_bone(str(bone_name))
+		if index>=0: contact_bones.append(index)
+	if contact_bones.size()<2:
+		contact_bones.clear()
+		return
+	contact_reference=_lowest_contact()
+
+func _lowest_contact() -> float:
+	if not is_instance_valid(contact_rig) or contact_bones.is_empty(): return 0.0
+	var local: Transform3D=fit.global_transform.affine_inverse()*contact_rig.global_transform
+	var y: float=INF
+	for index in contact_bones:
+		y=minf(y,(local*contact_rig.get_bone_global_pose(index).origin).y*model_factor)
+	return y
+
+func present_motion(dt: float,reduced: bool=false) -> void:
+	if fit==null: return
+	if not reduced: motion_clock+=maxf(dt,0.0)
+	var bob: float=sin(motion_clock*2.3)*0.035 if hover_motion and not reduced else 0.0
+	var correction: float=0.0
+	if not reduced and not contact_bones.is_empty() and active=="walk":
+		correction=clampf(contact_reference-_lowest_contact(),-0.045,0.065)
+	contact_offset=lerpf(contact_offset,correction,1.0-exp(-maxf(dt,0.0)*12.0))
+	fit.position.y=base_fit_y+bob+contact_offset
+
+func overhead() -> float:
+	return visual_height+hover_height+0.23
 
 # Port prepareTitheMerchant from the original browser renderer. The source
 # mesh contains only locomotion; gestures are composed from its walk pose.
@@ -188,7 +416,11 @@ func pose(role: String,rate: float=1.0,serial: int=-1) -> void:
 	var key: StringName=clips.get(role,clips.get("idle",&""))
 	if key==&"": return
 	if active!=role or (role=="attack" and serial!=last_serial):
-		controller.play(key,0.12)
+		var phase: float=0.0
+		var transfer: bool=active in ["walk","run"] and role in ["walk","run"] and controller.current_animation_length>0.001
+		if transfer: phase=controller.current_animation_position/controller.current_animation_length
+		controller.play(key,0.18 if role in ["idle","walk","run"] else 0.09)
+		if transfer: controller.seek(phase*controller.get_animation(key).length,false)
 		active=role
 		last_serial=serial
 	controller.speed_scale=rate

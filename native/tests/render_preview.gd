@@ -131,8 +131,99 @@ func _npc_gallery(quick: bool) -> void:
 	await _frame("forward-face-detail.png" if quick else "face-detail.png",12)
 	scene.queue_free()
 
+func _creature_gallery(catalog: Dictionary,quick: bool=false) -> void:
+	var rules=preload("res://combat_rules.gd")
+	var regions: Array=catalog["regions"]
+	for region in regions:
+		var id: String=str(region["id"])
+		if quick and id!="alderwick": continue
+		var stage:=Node3D.new()
+		root.add_child(stage)
+		var env:=WorldEnvironment.new()
+		env.environment=Environment.new()
+		env.environment.background_mode=Environment.BG_COLOR
+		env.environment.background_color=Color("#27312f")
+		env.environment.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
+		env.environment.ambient_light_color=Color("#d2dedb")
+		env.environment.ambient_light_energy=0.50
+		stage.add_child(env)
+		for index in range(2):
+			var light:=DirectionalLight3D.new()
+			light.rotation_degrees=Vector3(-35,-30 if index==0 else 145,0)
+			light.light_energy=1.55 if index==0 else 0.7
+			light.light_color=Color("#fff0d9") if index==0 else Color("#bbd9ed")
+			stage.add_child(light)
+		var ground:=MeshInstance3D.new()
+		var plane:=PlaneMesh.new()
+		plane.size=Vector2(20,12)
+		ground.mesh=plane
+		var mat:=StandardMaterial3D.new()
+		mat.albedo_color=Color("#42524a")
+		mat.roughness=0.9
+		ground.material_override=mat
+		stage.add_child(ground)
+		var camera:=Camera3D.new()
+		camera.projection=Camera3D.PROJECTION_ORTHOGONAL
+		camera.size=8.2
+		stage.add_child(camera)
+		camera.position=Vector3(0,4.0,12.0)
+		camera.look_at(Vector3(0,1.15,0))
+		camera.current=true
+		var reference:=preload("res://modular_avatar.gd").new()
+		stage.add_child(reference)
+		reference.position.x=0.0
+		if not reference.build({"body":"Iron platebody","legs":"Iron platelegs","feet":"Iron boots"}):
+			push_error("HD8 size reference avatar unavailable")
+			stage.queue_free()
+			quit(1)
+			return
+		var labels: Array=[]
+		var actors: Array=[]
+		for index in range(4):
+			var def_id: String=id+"-"+str(index) if index<3 else "alderstone" if id=="alderwick" else id+"-boss"
+			var definition: Dictionary=rules.definition(catalog,def_id)
+			var actor:=preload("res://combat_creature.gd").new()
+			stage.add_child(actor)
+			actor.position.x=[-5.3,-2.7,2.7,5.3][index]
+			if definition.is_empty() or not actor.build(definition):
+				push_error("HD8 creature gallery could not build "+def_id)
+				stage.queue_free()
+				quit(1)
+				return
+			actor.rotation.y=0.28
+			actors.append(actor)
+			var label:=Label3D.new()
+			label.text=str(definition["name"])
+			label.font_size=36
+			label.pixel_size=0.005
+			label.no_depth_test=true
+			stage.add_child(label)
+			label.position=actor.position+Vector3.UP*(actor.overhead()+0.13)
+			labels.append(label)
+		var ref_label:=Label3D.new()
+		ref_label.text="Player"
+		ref_label.font_size=36
+		ref_label.pixel_size=0.005
+		stage.add_child(ref_label)
+		ref_label.position=Vector3(0,2.02,0)
+		await _frame("forward-creatures.png" if quick else "creatures-"+id+".png",12)
+		if id=="alderwick":
+			for actor in actors: actor.call("locomote",float(actor.get("patrol_speed")),0.2,false)
+			await _frame("forward-creatures-walk.png" if quick else "creatures-walk.png",16)
+		stage.queue_free()
+		await process_frame
+
 func _render() -> void:
 	var quick: bool=OS.get_cmdline_user_args().has("--hd-quick")
+	if OS.get_cmdline_user_args().has("--hd-creatures"):
+		root.size=Vector2i(1280,720)
+		var creature_catalog: Variant=JSON.parse_string(FileAccess.get_file_as_string("res://data/catalog.json"))
+		if not creature_catalog is Dictionary:
+			quit(1)
+			return
+		await _creature_gallery(creature_catalog,false)
+		quit(0)
+		return
 	if quick and RenderingServer.get_current_rendering_method()!="forward_plus":
 		push_error("Forward+ review unexpectedly fell back to another renderer")
 		quit(1)
@@ -204,6 +295,9 @@ func _render() -> void:
 		world.queue_free()
 		await process_frame
 		await _npc_gallery(true)
+		await process_frame
+		var gallery_catalog: Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://data/catalog.json"))
+		await _creature_gallery(gallery_catalog,true)
 		print("Forward+ review frames saved")
 		quit(0)
 		return
@@ -290,5 +384,7 @@ func _render() -> void:
 	await _material_gallery()
 	await process_frame
 	await _npc_gallery(false)
+	await process_frame
+	await _creature_gallery(c,false)
 	print("Visual review frames saved")
 	quit(0)
