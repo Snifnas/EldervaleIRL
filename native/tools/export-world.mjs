@@ -27,13 +27,13 @@ const capture=String.raw`
   const items={};for(const i of ITEMS){if(!Object.hasOwn(items,i.n))items[i.n]={...i,slot:i.s,skill:i.k||'',level:i.l||1,rarity:i.r||0,color:i.c,design:designOf(i),gate:itemGate(i)}}
   const E=window.irlLoreEngine,C=window.irlRelicCatalog65,H=window.irlChronicle66,D=window.irlDaily66,B=window.irlCombat59,M=window.irlMusicCatalog64;
   const dailyCatalogue=D.catalogue(SKILLS,DAILY_LIBRARY),lore=E.C;
-  const catalogue={version:'browser-authoritative-v5',skills:SKILLS.map(k=>k[0]),skillRows:SKILLS,quests,items,rawItems:ITEMS,regions:REGION_DATA.map(r=>({...r,intro:E.byGate[r.id]?.intro||''})),npcs:themedHubs.map(s=>{const [name,role,intro,color,head,body]=questKeeper(s);return {name,role,intro,color,head,body,quest:s.q,x:s.x,z:s.z,gate:s.gate,personal:!!s.personal,hub:s.hub}}),questSites:QUEST_SITES,curiosities:ALDERWICK_DISCOVERIES,merchants:MERCHANTS,questVariants:{nuninhooo:{[mapleBrickQuest[0]]:normalizeQuest(mapleBrickQuest)}},personalQuestRequired:personalUser(),brickwrightQuest:personalQuest[0],dailyCatalogue,dailyLegacy:DAILY_LIBRARY,habits:PERSONAL_HABITS,home:{furniture:HOME_FURNITURE,mounts:HOME_MOUNTS},forge:FORGE_RECIPES,materials:MATERIAL_TRACKS,diaries:DIARIES.map(([id,name,description,_,target])=>({id,name,description,target})),thresholds:X,xpRate:XP_RATE,base:base(),evidence:E.quests.map(q=>({quest:q.name,region:E.byGate[q.g].n,title:q.artifact,record:q.record,speaker:q.speaker,testimony:q.testimony})),lore:{catalog:lore,quests:E.quests,clues:E.clues,chapters:H.chapters},relics:{items:C.items,sets:C.sets,recipes:C.recipes,runes:C.runes,bossMeta:C.bossMeta,profiles:C.profiles,slots:C.slots,materials:C.materials,labels:C.labels,quests:C.quests,dyes:C.dyes},combat:{catalog:window.irlEnemyCatalog,progression:B.D,legends:B.legends},music:M.tracks};
+  const catalogue={version:'browser-authoritative-v6',skills:SKILLS.map(k=>k[0]),skillRows:SKILLS,quests,items,rawItems:ITEMS,regions:REGION_DATA.map(r=>({...r,intro:E.byGate[r.id]?.intro||''})),npcs:themedHubs.map(s=>{const [name,role,intro,color,head,body]=questKeeper(s);return {name,role,intro,color,head,body,quest:s.q,x:s.x,z:s.z,gate:s.gate,personal:!!s.personal,hub:s.hub}}),questSites:QUEST_SITES,curiosities:ALDERWICK_DISCOVERIES,merchants:MERCHANTS,questVariants:{nuninhooo:{[mapleBrickQuest[0]]:normalizeQuest(mapleBrickQuest)}},personalQuestRequired:personalUser(),brickwrightQuest:personalQuest[0],dailyCatalogue,dailyLegacy:DAILY_LIBRARY,habits:PERSONAL_HABITS,home:{furniture:HOME_FURNITURE,mounts:HOME_MOUNTS},forge:FORGE_RECIPES,materials:MATERIAL_TRACKS,diaries:DIARIES.map(([id,name,description,_,target])=>({id,name,description,target})),thresholds:X,xpRate:XP_RATE,base:base(),evidence:E.quests.map(q=>({quest:q.name,region:E.byGate[q.g].n,title:q.artifact,record:q.record,speaker:q.speaker,testimony:q.testimony})),lore:{catalog:lore,quests:E.quests,clues:E.clues,chapters:H.chapters},relics:{items:C.items,sets:C.sets,recipes:C.recipes,runes:C.runes,bossMeta:C.bossMeta,profiles:C.profiles,slots:C.slots,materials:C.materials,labels:C.labels,quests:C.quests,dyes:C.dyes},combat:{catalog:window.irlEnemyCatalog,progression:B.D,legends:B.legends},music:M.tracks};
   if(Object.keys(quests).length!==QUESTS.length||QUEST_SITES.some(s=>!quests[s.q])||dailyCatalogue.length!==720||E.validate().length)throw Error('Authoritative catalogue coverage failed');
   const dailyFixtures=[];for(let i=0;i<366;i+=3){let date=new Date(Date.UTC(2026,0,i+1)).toISOString().slice(0,10);for(const prefs of [{},{indoor:true},{lowDemand:true},{indoor:true,lowDemand:true}]){let state={daily:{},log:[],daily66:{prefs,days:{}}};dailyFixtures.push({date,state,expected:D.select(state,date,SKILLS,DAILY_LIBRARY).map(q=>q.key)})}}
   const sampleDate='2026-11-30',earlier='2026-11-29',pinned=D.select({daily:{},log:[]},earlier,SKILLS,DAILY_LIBRARY);
   for(const state of [{daily:{[sampleDate+':1']:true},log:[]},{daily:{},log:[{dailyDay:sampleDate}]},{daily:{},log:[],daily66:{prefs:{indoor:true},days:{[earlier]:pinned}}},{daily:{},log:[],daily66:{prefs:{lowDemand:true},days:{[sampleDate]:D.select({daily:{},log:[]},sampleDate,SKILLS,DAILY_LIBRARY)}}}])dailyFixtures.push({date:sampleDate,state,expected:D.select(state,sampleDate,SKILLS,DAILY_LIBRARY).map(q=>q.key)});
   const timeFixtures=['2026-03-29T00:59:59Z','2026-03-29T01:00:00Z','2026-06-30T22:59:59Z','2026-06-30T23:00:00Z','2026-10-25T00:59:59Z','2026-10-25T01:00:00Z','2026-12-31T23:59:59Z','2027-01-01T00:00:00Z'].map(t=>({unix:Date.parse(t)/1000,day:new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Lisbon',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(t))}));
-  const gearFixtures=[],regionFixtures=[],rewardFixtures=[],questGateFixtures=[],discoveryFixtures=[],bonusFixtures=[],progressFixtures=[],economyFixtures=[],old=S;
+  const gearFixtures=[],regionFixtures=[],rewardFixtures=[],questGateFixtures=[],discoveryFixtures=[],bonusFixtures=[],progressFixtures=[],economyFixtures=[],homeFixtures=[],loreFixtures=[],old=S;
   try{
    for(const name of ['Bronze sword','Iron sword','Knight\'s practice blade','Brickwright gloves','Chef\'s hat','Alderwick Longsword','Copper ore']){
     let i=item(name);if(!i)continue;
@@ -179,6 +179,35 @@ const capture=String.raw`
     run({kind:'dye',slot:'weapon',item:''},()=>L.dye(S,o,'weapon',''));
     S.inventory['Bronze sword']=3;run({kind:'salvage',item:'Bronze sword'},()=>L.salvage(S,o,'Bronze sword'));
    }finally{window.Date=econSaved.date;save=econSaved.save;render=econSaved.render;window.irlAccountId=econSaved.owner;window.irlReward60=econSaved.cue;S=old}
+   const hSaved={date:window.Date,save,owner:window.irlAccountId,refresh:window.irlHomeRefresh,cue:window.irlReward60};
+   try{
+    const stamp='2026-11-30T12:00:00.000Z',unix=Date.parse(stamp)/1000,L=window.irlRelics65;
+    window.Date=class extends hSaved.date{constructor(...a){super(...(a.length?a:[stamp]))}static now(){return hSaved.date.parse(stamp)}};
+    save=()=>{};window.irlAccountId=()=>S.name;window.irlHomeRefresh=()=>{};window.irlReward60=()=>{};
+    const clone=x=>JSON.parse(JSON.stringify(x));
+    const reset=(mode='fresh')=>{S=base();S.name='fixture';S.discoveredQuests={};S.worldUnlocks={};L.init(S,gearContext65());if(mode!=='fresh'){S.qp=999;S.coins=1000000;for(const k of Object.keys(S.xp))S.xp[k]=200000000;for(const r of REGION_DATA)S.worldUnlocks[r.id]=true}};
+    const run=(command,fn)=>{const before=clone(S);if(fn()===false)throw Error('Rejected home/lore oracle '+JSON.stringify(command));homeFixtures.push({state:before,command,stamp,unix,expected:clone(S)})};
+    reset('high');
+    const q=QUESTS.find(a=>!questIsLocked(a)&&siteVisible(questSite(a)));S.quests[q[0]]=q[3].length;S.discoveredQuests[q[0]]=true;
+    run({kind:'home_claim'},()=>homeClaim());
+    for(const [id,,options] of HOME_FURNITURE){
+     for(let tier=1;tier<options.length;tier++)run({kind:'home_purchase',id,tier},()=>homePurchase(id,tier));
+     run({kind:'home_equip',id,tier:0},()=>homeEquip(id,0));
+    }
+    run({kind:'home_display',id:HOME_MOUNTS[0][0],value:'quest:'+q[0]},()=>homeDisplay(HOME_MOUNTS[0][0],'quest:'+q[0]));
+    run({kind:'home_display',id:HOME_MOUNTS[0][0],value:'item:Bronze sword'},()=>homeDisplay(HOME_MOUNTS[0][0],'item:Bronze sword'));
+    run({kind:'home_display',id:HOME_MOUNTS[0][0],value:''},()=>homeDisplay(HOME_MOUNTS[0][0],''));
+    for(const mode of ['fresh','high','partial','resolved']){
+     reset(mode);
+     if(mode==='partial'||mode==='resolved'){
+      for(const q of E.quests.filter(q=>mode==='resolved'||q.g==='alderwick')){let a=QUESTS.find(a=>a[0]===q.name);S.quests[q.name]=a[3].length}
+      if(mode==='resolved'){S.bossVictories=Object.fromEntries(REGION_DATA.map(r=>[r.id==='alderwick'?'alderstone':r.id+'-boss',true]));for(const t of ALDERWICK_DISCOVERIES)S.milestones['town:'+t.id]={kind:'discovery'}}
+     }
+     const ctx=loreContext();
+     loreFixtures.push({state:clone(S),evidence:E.evidence(ctx).map(c=>c.id),chapter:E.chapter(ctx),investigations:Object.fromEntries(E.C.regions.map(r=>[r.g,H.investigation(E,r.g,ctx,S)])),reputation:E.C.factions.map((_,i)=>E.score(ctx,i))});
+     if(mode==='partial')run({kind:'lore_review',id:'alderwick'},()=>H.review(E,'alderwick',ctx,S));
+    }
+   }finally{window.Date=hSaved.date;save=hSaved.save;window.irlAccountId=hSaved.owner;window.irlHomeRefresh=hSaved.refresh;window.irlReward60=hSaved.cue;S=old}
   }finally{S=old}
   // Rasterize the exact original browser SVG item icons at 2x nominal size.
   // No network access or synthetic replacements; every tile must contain art.
@@ -208,7 +237,7 @@ const capture=String.raw`
   // Stabilize serialized ordering regardless of image decode completion.
   catalogue.itemIcons=Object.fromEntries(iconNames.map(n=>[n,iconMap[n]]));
   await window.__nativeItemAtlas(iconAtlas.toDataURL('image/png').split(',')[1]);
-  await window.__nativeCatalog(catalogue,{daily:dailyFixtures,time:timeFixtures,gear:gearFixtures,regions:regionFixtures,reward:rewardFixtures,questGates:questGateFixtures,discovery:discoveryFixtures,bonuses:bonusFixtures,progress:progressFixtures,economy:economyFixtures});
+  await window.__nativeCatalog(catalogue,{daily:dailyFixtures,time:timeFixtures,gear:gearFixtures,regions:regionFixtures,reward:rewardFixtures,questGates:questGateFixtures,discovery:discoveryFixtures,bonuses:bonusFixtures,progress:progressFixtures,economy:economyFixtures,home:homeFixtures,lore:loreFixtures});
   if(window.__nativeCatalogOnly){window.__nativeDone=true;return}
   const T=await import('/__native_three/build/three.module.js');
   const {GLTFExporter}=await import('/__native_three/examples/jsm/exporters/GLTFExporter.js');

@@ -119,5 +119,10 @@ func _test() -> void:
 		_fail("P3 browser economy parity: "+economy_failure)
 		return
 	print("P3 browser equipment/economy/recipe and relic fixtures passed: ",f["economy"].size())
+	var lore_failure: String=preload("res://tests/home_lore_cases.gd").run(c,f)
+	if not lore_failure.is_empty():
+		_fail("P3/P4 browser home and lore parity: "+lore_failure)
+		return
+	print("P3/P4 cottage and chronicle oracle fixtures passed")
 	print("Browser oracle parity: ",count," checks, ",c["quests"].size()," quests, ",c["items"].size()," items, 720 daily commissions")
 	quit(0)

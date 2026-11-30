@@ -7,6 +7,8 @@ const RULES=preload("res://game_rules.gd")
 const QUEST=preload("res://quest_rules.gd")
 const GEAR=preload("res://reward_gear.gd")
 const ECONOMY_PANEL=preload("res://economy_panel.gd")
+const HOME=preload("res://home_rules.gd")
+const LORE=preload("res://lore_rules.gd")
 var economy_panel: Control
 var economy_view: Dictionary={}
 var requested_merchant: String=""
@@ -90,6 +92,7 @@ func open_snapshot(data: Dictionary,tab: String="Overview",quest: String="") -> 
 	_history()
 	_lore()
 	_world()
+	_home()
 	for i in range(tabs.get_tab_count()):
 		if tabs.get_tab_title(i)==tab:
 			tabs.current_tab=i
@@ -399,20 +402,153 @@ func _history() -> void:
 		_label(body,str(item["t"]).replace("T"," ").left(19),true)
 	if events.is_empty(): _empty(body,"No adventure history loaded.")
 
+func _command_button(parent: Control,label: String,cmd: Dictionary,tab: String,enabled: bool=true) -> void:
+	var b:=Button.new()
+	b.text=label
+	b.disabled=not practice_mode or not enabled
+	parent.add_child(b)
+	b.pressed.connect(func(): _submit(cmd,tab,"",b))
+
 func _lore() -> void:
-	var body := _scroll_tab("Lore")
+	var body:=_scroll_tab("Lore")
 	_heading(body,"The Unwritten Age")
-	_label(body,"Only evidence recovered by your existing character is shown.",true)
-	var total: int = 0
-	for value in _arr(catalog.get("evidence")):
-		var e: Dictionary = _dict(value)
-		if not _quest_complete(str(e.get("quest",""))): continue
-		total+=1
-		_heading(body,str(e.get("title","Recovered evidence")))
-		_label(body,str(e.get("region",""))+"  •  "+str(e.get("quest","")),true)
-		_label(body,str(e.get("record","")))
-		_label(body,str(e.get("speaker",""))+": "+str(e.get("testimony","")))
-	if total==0: _empty(body,"No recovered campaign evidence in this snapshot.")
+	if state.is_empty():
+		_empty(body,"Sign in to recover your own chronicle.")
+		return
+	var act: int=QUEST.chapter(catalog,state)
+	var lc: Dictionary=catalog.get("lore",{}).get("catalog",{})
+	var acts: Array=lc.get("acts",[])
+	if act<acts.size():
+		_heading(body,"Act "+str(act+1)+" · "+str(acts[act][0]))
+		_label(body,str(acts[act][1]))
+	var evidence: Array=LORE.evidence(catalog,state)
+	var restored: int=0
+	for r in LORE.regions(catalog):
+		if LORE.resolved(catalog,state,r["g"]): restored+=1
+	_label(body,"%d / %d recovered records · %d / 13 restored regions" % [evidence.size(),catalog.get("lore",{}).get("clues",[]).size(),restored],true)
+	_heading(body,"Regional investigations")
+	for r in LORE.regions(catalog):
+		var gate: String=r["g"]
+		var x: Dictionary=LORE.investigation(catalog,state,gate)
+		if not x.get("visible",false): continue
+		var panel:=VBoxContainer.new()
+		body.add_child(panel)
+		_heading(panel,r["n"]+" · "+str(x["done"])+"/"+str(x["total"])+" records")
+		_label(panel,str(r["intro"]))
+		if x["done"]>=2: _label(panel,str(x["contradiction"]))
+		if x["missing"].is_empty():
+			_label(panel,str(x["revelation"]))
+			_label(panel,str(x["hint"]),true)
+			if not x["reviewed"]: _command_button(panel,"Conclude investigation",{"kind":"lore_review","id":gate},"Lore")
+			else: _label(panel,"Investigation reviewed · boss lair unlocked",true)
+		if x["won"]:
+			_label(panel,str(r["echo"]))
+			if LORE.resolved(catalog,state,gate): _label(panel,str(x["aftermath"]))
+	_heading(body,"Recovered archive")
+	var known: Dictionary={}
+	for clue in evidence: known[clue["id"]]=clue
+	for clue in evidence:
+		var box:=VBoxContainer.new()
+		body.add_child(box)
+		_heading(box,str(clue["title"]))
+		var read: bool=state.get("loreV58",{}).get("read",{}).get(clue["id"],false)
+		_label(box,str(clue["kind"])+" · "+str(clue["source"])+(" · Unread" if clue["kind"]=="Testimony" and not read else ""),true)
+		_label(box,str(clue["body"]))
+		var links: PackedStringArray=[]
+		for id in clue.get("links",[]):
+			if known.has(id): links.append(known[id]["title"])
+		if not links.is_empty(): _label(box,"Related: "+", ".join(links),true)
+		if clue["kind"]=="Testimony" and not read: _command_button(box,"Mark letter as read",{"kind":"lore_read","id":clue["id"]},"Lore")
+		for cipher in lc.get("ciphers",[]):
+			if cipher[2]!=clue["id"]: continue
+			_label(box,str(cipher[3])+": "+str(cipher[4]))
+			if LORE.town(state,"lore-cipher-"+str(cipher[0])): _label(box,str(cipher[6]))
+			elif practice_mode:
+				var answer:=LineEdit.new()
+				answer.placeholder_text="Decoded word"
+				answer.max_length=24
+				box.add_child(answer)
+				var b:=Button.new()
+				b.text="Decipher"
+				box.add_child(b)
+				b.pressed.connect(func(): _submit({"kind":"lore_cipher","id":cipher[0],"answer":answer.text},"Lore","",b))
+	if evidence.is_empty(): _empty(body,"No records recovered yet.")
+	_heading(body,"Factions")
+	for i in range(lc.get("factions",[]).size()):
+		var f: Array=lc["factions"][i]
+		_heading(body,f[1]+" · "+str(LORE.score(catalog,state,i))+" quests")
+		_label(body,f[2])
+		_label(body,f[5],true)
+		_command_button(body,"Current affinity" if state.get("loreV58",{}).get("affiliation")==f[0] else "Declare affinity",{"kind":"lore_affiliation","id":f[0]},"Lore")
+	var travellers: Array=lc.get("travellers",[])
+	if act<travellers.size() and LORE.visible(catalog,state,travellers[act][0]):
+		var t: Array=travellers[act]
+		if LORE.town(state,"lore-traveller-"+str(act)): _label(body,t[3])
+		else: _command_button(body,"Recover current traveller's account",{"kind":"lore_traveller","id":str(act)},"Lore")
+	if act==5:
+		_heading(body,"The kingdom's decision")
+		var ending: String=LORE.ending(state)
+		for d in lc.get("decisions",[]):
+			if not ending.is_empty() and ending!=d[0]: continue
+			_heading(body,d[1])
+			_label(body,d[3] if ending==d[0] else d[2])
+			if ending.is_empty() and practice_mode:
+				var choose:=Button.new()
+				choose.text="Choose "+str(d[1])
+				body.add_child(choose)
+				choose.pressed.connect(func():
+					var confirmation:=ConfirmationDialog.new()
+					confirmation.dialog_text="Record this permanent choice in the isolated practice character?"
+					add_child(confirmation)
+					confirmation.confirmed.connect(func(): _submit({"kind":"lore_ending","id":d[0],"confirmed":true},"Lore","",choose))
+					confirmation.popup_centered())
+
+func _home() -> void:
+	var body:=_scroll_tab("Cottage")
+	_heading(body,"A home in Alderwick")
+	if state.is_empty(): return
+	var h: Dictionary=HOME.state(catalog,state)
+	var count: int=HOME.quest_count(catalog,state)
+	if not h["claimed"]:
+		_label(body,"Complete one quest to claim your free cottage and six starter furnishings.")
+		_command_button(body,"Claim deed",{"kind":"home_claim"},"Cottage",count>=1)
+		return
+	_label(body,"Owned · "+str(int(state["coins"]))+" gp · Construction "+str(RULES.level(float(state["xp"].get("Construction",0)))),true)
+	_heading(body,"Furnishings")
+	for row in catalog.get("home",{}).get("furniture",[]):
+		var id: String=row[0]
+		_heading(body,row[1])
+		for tier in range(row[2].size()):
+			var f: Array=row[2][tier]
+			var owned: bool=h["owned"][id].has(tier)
+			var current: bool=h["equipped"][id]==tier
+			var line:=HBoxContainer.new()
+			body.add_child(line)
+			var swatch:=ColorRect.new()
+			swatch.color=Color.from_string(f[3],Color.WHITE)
+			swatch.custom_minimum_size=Vector2(24,24)
+			line.add_child(swatch)
+			_label(line,str(f[0])+" · "+("Displayed" if current else "Owned" if owned else str(int(f[1]))+" gp · Construction "+str(int(f[2]))))
+			if not current:
+				_command_button(line,"Use style" if owned else "Buy & furnish",{"kind":"home_equip" if owned else "home_purchase","id":id,"tier":tier},"Cottage",owned or (state["coins"]>=f[1] and RULES.level(float(state["xp"].get("Construction",0)))>=int(f[2])))
+	_heading(body,"Trophy gallery")
+	var trophies: Array=HOME.trophies(catalog,state)
+	for mount in catalog.get("home",{}).get("mounts",[]):
+		_heading(body,mount[1])
+		if count<int(mount[2]):
+			_label(body,"Locked · "+str(int(mount[2]))+" completed quests",true)
+			continue
+		var id: String=mount[0]
+		var select:=OptionButton.new()
+		select.disabled=not practice_mode
+		select.add_item("Empty display")
+		select.set_item_metadata(0,"")
+		for trophy in trophies:
+			select.add_item(str(trophy["name"])+" · "+str(trophy["kind"]))
+			select.set_item_metadata(select.item_count-1,trophy["id"])
+			if h["displays"].get(id)==trophy["id"]: select.select(select.item_count-1)
+		body.add_child(select)
+		select.item_selected.connect(func(index: int): _submit({"kind":"home_display","id":id,"value":select.get_item_metadata(index)},"Cottage","",select))
 
 func _world() -> void:
 	var body := _scroll_tab("World")

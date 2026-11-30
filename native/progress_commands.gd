@@ -6,6 +6,8 @@ const QUEST=preload("res://quest_rules.gd")
 const REWARD=preload("res://progress_rewards.gd")
 const SAVE=preload("res://save_contract.gd")
 const ECONOMY=preload("res://economy_commands.gd")
+const HOME=preload("res://home_rules.gd")
+const LORE=preload("res://lore_rules.gd")
 
 static func reject(reason: String) -> Dictionary:
 	return {"ok":false,"reason":reason}
@@ -44,6 +46,10 @@ static func apply(c: Dictionary,before: Dictionary,command: Dictionary,stamp: St
 	var kind: String=str(command.get("kind",""))
 	var s: Dictionary=before.duplicate(true)
 	var day: String=RULES.lisbon_day(unix)
+	if kind in HOME.KINDS or kind in LORE.KINDS:
+		var reason: String=HOME.mutate(c,s,command,stamp) if kind in HOME.KINDS else LORE.mutate(c,s,command,stamp)
+		if not reason.is_empty(): return reject(reason)
+		return _result(c,before,s)
 	if kind in ECONOMY.KINDS:
 		var reason: String=ECONOMY.mutate(c,s,command,stamp)
 		if not reason.is_empty(): return reject(reason)

@@ -1,0 +1,29 @@
+extends RefCounted
+const COMMAND=preload("res://progress_commands.gd")
+const LORE=preload("res://lore_rules.gd")
+const SAVE=preload("res://save_contract.gd")
+static func run(c: Dictionary,f: Dictionary) -> String:
+	if f.get("home",[]).size()<29 or f.get("lore",[]).size()!=4: return "Missing cottage/chronicle fixtures"
+	for case in f["home"]:
+		var actual: Dictionary=COMMAND.apply(c,case["state"],case["command"],case["stamp"],int(case["unix"]))
+		if not actual.get("ok",false): return "Rejected "+str(case["command"])+" "+str(actual)
+		if not SAVE.same_json(actual["state"],case["expected"]):
+			for k in case["expected"]:
+				if not SAVE.same_json(actual["state"].get(k),case["expected"][k]): return str(case["command"])+" differs in "+k+": "+str(actual["state"].get(k)).left(1000)+" vs "+str(case["expected"][k]).left(1000)
+			return "Extra fields in "+str(case["command"])
+		if not SAVE.same_json(case["state"]["xp"],actual["state"]["xp"]): return "Virtual cottage/lore action granted XP"
+	for case in f["lore"]:
+		var s: Dictionary=case["state"]
+		var ids: Array=[]
+		for clue in LORE.evidence(c,s): ids.append(clue["id"])
+		if ids!=case["evidence"]: return "Chronicle evidence mismatch"
+		for gate in case["investigations"]:
+			if not SAVE.same_json(LORE.investigation(c,s,gate),case["investigations"][gate]): return "Investigation differs "+gate
+		for i in range(case["reputation"].size()):
+			if LORE.score(c,s,i)!=int(case["reputation"][i]): return "Faction score mismatch"
+	var fresh: Dictionary=f["lore"][0]["state"]
+	var unix: int=1796040000
+	var stamp: String=Time.get_datetime_string_from_unix_time(unix)+".000Z"
+	for invalid in [{"kind":"home_claim"},{"kind":"home_purchase","id":"bed","tier":1},{"kind":"home_display","id":"first","value":"quest:fake"},{"kind":"lore_review","id":"crown"},{"kind":"lore_read","id":"secret"},{"kind":"lore_cipher","id":"fake","answer":"fake"},{"kind":"lore_ending","id":"fake","confirmed":true}]:
+		if COMMAND.apply(c,fresh,invalid,stamp,unix).get("ok",false): return "Unauthorized cottage/lore command accepted: "+str(invalid)
+	return ""

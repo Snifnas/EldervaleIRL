@@ -24,7 +24,7 @@ jobs:
           node native/tools/check-source-audit.mjs /tmp/eldervale-web
           REV=$(git -C /tmp/eldervale-web rev-parse HEAD):2
           OLD=$(node -e "try{const d=require('./native/assets/world/world.json');console.log(d.sourceRevision+':'+d.exportVersion)}catch{}")
-          CAT=$(node -e "try{const d=require('./native/data/catalog.json');if(d.version==='browser-authoritative-v5'&&require('fs').existsSync('./native/data/item-icons.png'))console.log(d.sourceRevision)}catch{}")
+          CAT=$(node -e "try{const d=require('./native/data/catalog.json');if(d.version==='browser-authoritative-v6'&&require('fs').existsSync('./native/data/item-icons.png'))console.log(d.sourceRevision)}catch{}")
           if [ "$REV" != "$OLD" ] || [ "$CAT" != "${REV%:2}" ]; then
             npm install --no-save --package-lock=false playwright@1.51.1 three@0.160.1
             npx playwright install --with-deps chromium

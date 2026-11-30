@@ -798,6 +798,10 @@ func _talk_to_npc() -> void:
 			if is_instance_valid(modal):
 				modal.get("economy_panel").call("open_merchant",gate))
 	if hub=="steward":
+		var home_button:=Button.new()
+		home_button.text="Manage cottage"
+		stack.add_child(home_button)
+		home_button.pressed.connect(func(): _close_modal(); _open_journal("Cottage"))
 		var daily := Button.new()
 		daily.text="View daily commissions"
 		stack.add_child(daily)
