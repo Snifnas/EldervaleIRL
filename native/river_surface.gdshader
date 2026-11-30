@@ -8,6 +8,10 @@ uniform float motion_scale=1.0;
 uniform float rain=0.0;
 uniform vec2 wind=vec2(0.35,0.12);
 uniform float daylight=1.0;
+uniform vec3 sky_zenith : source_color=vec3(0.20,0.42,0.64);
+uniform vec3 sky_horizon : source_color=vec3(0.69,0.78,0.77);
+uniform vec3 sun_dir=vec3(0.0,1.0,0.0);
+uniform float cloud_cover=0.1;
 varying vec3 world_p;
 void vertex(){world_p=(MODEL_MATRIX*vec4(VERTEX,1.0)).xyz;}
 float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
@@ -55,7 +59,11 @@ void fragment(){
  float foam=edge*broken*0.68;
  float streak=smoothstep(0.68,0.9,n(vec2(p.x*9.0,p.y*0.8-t*0.65)))*0.085;
  ALBEDO=mix(body*0.35,vec3(0.47,0.62,0.55),clamp(foam+streak,0.0,1.0));
- EMISSION=mix(transmitted,vec3(0.035,0.08,0.10)*(0.3+daylight*0.7),fresnel*0.47)*(1.0-foam*0.75)+ring*0.022;
+ vec3 reflected_dir=normalize(mat3(INV_VIEW_MATRIX)*reflect(-normalize(VIEW),normalize(NORMAL)));
+ vec3 sky_reflection=mix(sky_horizon,sky_zenith,pow(max(reflected_dir.y,0.0),0.55));
+ float sheen=pow(max(dot(reflected_dir,normalize(sun_dir)),0.0),64.0)*daylight*(1.0-cloud_cover*0.85);
+ sky_reflection+=vec3(0.45,0.29,0.13)*sheen;
+ EMISSION=mix(transmitted,sky_reflection,fresnel*0.64)*(1.0-foam*0.75)+ring*0.022;
  ROUGHNESS=clamp(0.075+length(wind)*0.055+rain*0.17+foam*0.4,0.07,0.72);
  METALLIC=0.0;
  SPECULAR=0.68;

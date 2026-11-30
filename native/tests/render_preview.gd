@@ -195,6 +195,12 @@ func _render() -> void:
 		preview_climate.set("time_mode","dusk")
 		for i in range(30): preview_climate.call("update_frame",0.1,"alderwick",false)
 		await _frame("forward-dusk.png",24)
+		preview_climate.set("profile","ultra")
+		preview_climate.call("apply_quality")
+		preview_climate.set("time_mode","night")
+		preview_climate.set("weather","fog")
+		for i in range(35): preview_climate.call("update_frame",0.1,"alderwick",false)
+		await _frame("forward-night-fog.png",20)
 		world.queue_free()
 		await process_frame
 		await _npc_gallery(true)

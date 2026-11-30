@@ -47,3 +47,5 @@ HD4: original interior layouts now receive shared photographic materials where s
 Alderwick HD4 adds individual carved trade signs at existing building facades; inspect their placement and readability during visual acceptance.
 
 HD5: Forward+ High/Ultra/Cinematic show a real submerged channel with screen-space refraction, variable absorption and shore foam; Balanced/Classic and Compatibility retain opaque water. Compare near and distant vegetation, wind movement, terrain repetition, shoreline and bridge silhouettes. Original collision and river crossings unchanged.
+
+HD6: use F8 → Ultra or Cinematic and test Day/Clear, Dawn/Cloudy, Night/Fog, Rain and Snow. Cinematic uses 8192 directional shadow atlas and 110% render scale with TAA; Ultra uses FSR2 and lower budgets. Weather and visual previews remain local. Forward+ supports world precipitation and volumetric fog; other renderers use simplified fallbacks.

@@ -13,6 +13,7 @@ var lod_updates: int=0
 var last_uniform_pos:=Vector3.INF
 var last_uniform_wind:=Vector2(INF,INF)
 var last_uniform_wet: float=-1.0
+var last_uniform_snow: float=-1.0
 var last_uniform_quality: String=""
 var last_uniform_reduce: bool=false
 var uniforms_dirty: bool=true
@@ -190,9 +191,9 @@ func _build_batch(parent: Node3D,key: String,instances: Array) -> void:
 		node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON if bool(node.get_meta("canopy")) else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		parent.add_child(node)
 
-func presentation(p: Vector3,reduce: bool,quality: String,wind: Vector2=Vector2(0.35,0.12),wet: float=0.0) -> void:
+func presentation(p: Vector3,reduce: bool,quality: String,wind: Vector2=Vector2(0.35,0.12),wet: float=0.0,snow: float=0.0) -> void:
 	# Avoid repeating hundreds of identical uniform writes while stationary.
-	var changed: bool=uniforms_dirty or not last_uniform_pos.is_finite() or last_uniform_pos.distance_to(p)>0.035 or not last_uniform_wind.is_finite() or last_uniform_wind.distance_to(wind)>0.018 or absf(last_uniform_wet-wet)>0.015 or last_uniform_quality!=quality or last_uniform_reduce!=reduce
+	var changed: bool=uniforms_dirty or not last_uniform_pos.is_finite() or last_uniform_pos.distance_to(p)>0.035 or not last_uniform_wind.is_finite() or last_uniform_wind.distance_to(wind)>0.018 or absf(last_uniform_wet-wet)>0.015 or absf(last_uniform_snow-snow)>0.015 or last_uniform_quality!=quality or last_uniform_reduce!=reduce
 	if changed:
 		for key in meshes:
 			for mesh in meshes[key]:
@@ -201,11 +202,13 @@ func presentation(p: Vector3,reduce: bool,quality: String,wind: Vector2=Vector2(
 				mat.set_shader_parameter("motion_scale",0.0 if reduce else 1.0)
 				mat.set_shader_parameter("wind_vector",wind)
 				mat.set_shader_parameter("wetness",wet)
+				mat.set_shader_parameter("snow_cover",snow)
 				mat.set_shader_parameter("detail_strength",0.0 if quality=="classic" else 0.55 if quality=="balanced" else 1.0)
 		uniforms_dirty=false
 		last_uniform_pos=p
 		last_uniform_wind=wind
 		last_uniform_wet=wet
+		last_uniform_snow=snow
 		last_uniform_quality=quality
 		last_uniform_reduce=reduce
 	if last_lod_pos.is_finite() and last_lod_pos.distance_to(p)<2.0 and last_quality==quality: return

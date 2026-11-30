@@ -154,7 +154,7 @@ jobs:
           sudo apt-get install -y mesa-vulkan-drivers
           G=/tmp/godot/Godot_v4.5.1-stable_linux.x86_64
           timeout 420 xvfb-run -a -s '-screen 0 960x540x24' "$G" --rendering-method forward_plus --rendering-driver vulkan --path native --script res://tests/render_preview.gd -- --hd-quick 2>&1 | tee /tmp/godot-forward.log
-          for name in forward-alderwick forward-dusk forward-character forward-npc-gallery forward-face-detail forward-river; do test -s "native/previews/$name.png"; done
+          for name in forward-alderwick forward-dusk forward-character forward-npc-gallery forward-face-detail forward-river forward-night-fog; do test -s "native/previews/$name.png"; done
           if grep -Ei 'SHADER ERROR|Shader compilation failed|SCRIPT ERROR|Parse Error' /tmp/godot-forward.log; then exit 1; fi
       - name: Upload visual QA frames
         if: ${{ always() && github.event_name == 'workflow_dispatch' && inputs.visual_review }}

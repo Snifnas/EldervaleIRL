@@ -5,6 +5,8 @@ const HD=preload("res://architecture_hd.gd")
 var hd_surface_count: int=0
 var room_lighting: Dictionary={}
 var secondary_shadow: OmniLight3D
+var room_probe: ReflectionProbe
+const STATIC_REFLECTION_LAYER: int=1<<18
 var room_title: String=""
 var room_source: Dictionary={}
 var spawn_point: Vector3=Vector3(0,0.02,2.4)
@@ -137,6 +139,7 @@ func _lamp(p: Vector3,color: Color,energy: float,radius: float,fire: bool=false)
 	l.light_energy=energy
 	l.omni_range=radius
 	l.shadow_enabled=false
+	l.light_volumetric_fog_energy=0.0
 	l.omni_attenuation=1.6
 	fixtures.append({"node":l,"energy":energy,"fire":fire,"phase":float(fixtures.size())*1.73})
 
@@ -282,13 +285,19 @@ func refresh_home(s: Dictionary) -> void:
 			if root!=null:
 				add_child(root)
 				hd_surface_count+=HD.dress_interior(root)
+				_mark_reflection_geometry(root)
 				variant_roots[tier]=root
+				_clear_room_probe()
 				_register_home_groups(root,tier)
+	var reflection_changed: bool=false
 	for slot in home_groups:
 		var tier: int=clampi(int(h["equipped"].get(slot,0)),0,3)
 		if not home_groups[slot].has(tier): tier=0
 		for n in home_groups[slot]:
-			home_groups[slot][n].visible=int(n)==tier
+			var shown: bool=int(n)==tier
+			if home_groups[slot][n].visible!=shown: reflection_changed=true
+			home_groups[slot][n].visible=shown
+	if reflection_changed: _clear_room_probe()
 	_refresh_trophies()
 
 func load_floor(index: int) -> bool:
@@ -312,6 +321,7 @@ func load_floor(index: int) -> bool:
 	fixtures.clear()
 	shadow_fixture=null
 	secondary_shadow=null
+	room_probe=null
 	hd_surface_count=0
 	light_budget_clock=0
 	for child in get_children():
@@ -320,6 +330,7 @@ func load_floor(index: int) -> bool:
 	imported=generated
 	add_child(imported)
 	hd_surface_count=HD.dress_interior(imported)
+	_mark_reflection_geometry(imported)
 	plan=next.duplicate(true)
 	floor_index=index
 	if files.size()==4:
@@ -377,10 +388,44 @@ func toggle_door(index: int) -> void:
 	door["open"]=not bool(door["open"])
 	if door_pivots.has(index):
 		door_pivots[index].rotation.y=PI/2 if door["open"] else 0.0
+	_clear_room_probe()
 
 # Source-authored light points remain at their original coordinates. Only
 # the closest important lamp casts shadows; no per-frame shadow switching.
+func _mark_reflection_geometry(root: Node3D) -> void:
+	for mesh in root.find_children("*","MeshInstance3D",true,false):
+		mesh.layers=mesh.layers|STATIC_REFLECTION_LAYER
+
+func _clear_room_probe() -> void:
+	if is_instance_valid(room_probe):
+		room_probe.hide()
+		room_probe.queue_free()
+	room_probe=null
+
+func _update_room_probe(quality: String) -> void:
+	# One static capture per floor/quality; no per-frame cubemap rendering.
+	var wanted: bool=quality in ["ultra","cinematic"] and not plan.is_empty() and RenderingServer.get_current_rendering_method()=="forward_plus" and DisplayServer.get_name()!="headless"
+	if not wanted:
+		_clear_room_probe()
+		return
+	if is_instance_valid(room_probe): return
+	room_probe=ReflectionProbe.new()
+	room_probe.name="IndoorStaticReflection"
+	room_probe.update_mode=ReflectionProbe.UPDATE_ONCE
+	room_probe.interior=true
+	room_probe.box_projection=true
+	room_probe.ambient_mode=ReflectionProbe.AMBIENT_ENVIRONMENT
+	room_probe.intensity=0.42
+	room_probe.size=Vector3(half.x*2.0,3.8,half.y*2.0)
+	room_probe.max_distance=maxf(half.x,half.y)*2.5
+	room_probe.blend_distance=0.75
+	room_probe.cull_mask=STATIC_REFLECTION_LAYER
+	room_probe.enable_shadows=false
+	add_child(room_probe)
+	room_probe.position=Vector3(0,1.55,0)
+
 func presentation(dt: float,position: Vector3,quality: String,reduce: bool) -> void:
+	_update_room_probe(quality)
 	local_quality=quality
 	local_reduce=reduce
 	light_clock+=minf(dt,0.08)

@@ -1064,7 +1064,7 @@ func _open_graphics() -> void:
 		stack.add_child(check)
 		check.toggled.connect(func(value: bool): atmosphere.call("set_option",pair[1],value))
 	var note:=Label.new()
-	note.text="Porto uses the same public Open-Meteo feed as the browser. Other options are local previews; no account or device-location data is sent."
+	note.text=("Forward+ · high-end lighting, world precipitation and reflections." if bool(atmosphere.get("forward_plus")) else "Compatibility renderer · simplified lighting and weather.")+"\nPorto uses a fixed public weather feed. Other options are local previews; no account or device-location data is sent."
 	note.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	note.custom_minimum_size.x=420
 	stack.add_child(note)
@@ -1227,8 +1227,10 @@ func _process(delta: float) -> void:
 	if is_instance_valid(atmosphere):
 		atmosphere.call("update_frame",delta,gate,is_instance_valid(room))
 		if is_instance_valid(graphics_label): graphics_label.text=str(atmosphere.get("label"))+" · %d FPS · F8 Graphics" % Engine.get_frames_per_second()
-		if is_instance_valid(source_map): source_map.call("presentation",outdoors,float(atmosphere.get("wetness")),bool(atmosphere.get("reduced_motion")),str(atmosphere.get("profile")),atmosphere.get("wind_vector"),float(atmosphere.get("daylight")),float(atmosphere.get("precipitation_amount")) if str(atmosphere.call("effective_weather"))=="rain" else 0.0)
-		if is_instance_valid(precipitation): precipitation.call("update_weather",delta,float(atmosphere.get("precipitation_amount")),bool(atmosphere.get("reduced_motion")),is_instance_valid(room),str(atmosphere.get("profile")),atmosphere.call("effective_weather"),atmosphere.get("wind_vector"))
+		if is_instance_valid(source_map): source_map.call("presentation",outdoors,float(atmosphere.get("wetness")),bool(atmosphere.get("reduced_motion")),str(atmosphere.get("profile")),atmosphere.get("wind_vector"),float(atmosphere.get("daylight")),float(atmosphere.get("precipitation_amount")) if str(atmosphere.call("effective_weather"))=="rain" else 0.0,atmosphere.call("sky_state"))
+		var world_precip: bool=bool(atmosphere.call("update_world_weather",outdoors))
+		var weather_kind: String=str(atmosphere.call("effective_weather"))
+		if is_instance_valid(precipitation): precipitation.call("update_weather",delta,0.0 if world_precip or weather_kind not in ["rain","snow"] else float(atmosphere.get("precipitation_amount")),bool(atmosphere.get("reduced_motion")),is_instance_valid(room),str(atmosphere.get("profile")),weather_kind,atmosphere.get("wind_vector"))
 		if is_instance_valid(modular):
 			modular.call("cloth_quality",str(atmosphere.get("profile")),bool(atmosphere.get("reduced_motion")),atmosphere.get("wind_vector"))
 			modular.call("set_ground_query",Callable(self,"_walk_height"))

@@ -386,7 +386,7 @@ func _route_clear(a: Vector2,b: Vector2) -> bool:
 		if not walkable(a.lerp(b,float(i)/steps)): return false
 	return true
 
-func presentation(p: Vector3,wet: float,reduce: bool,quality: String,wind: Vector2=Vector2(0.35,0.12),daylight: float=1.0,rain_amount: float=-1.0) -> void:
+func presentation(p: Vector3,wet: float,reduce: bool,quality: String,wind: Vector2=Vector2(0.35,0.12),daylight: float=1.0,rain_amount: float=-1.0,sky: Dictionary={}) -> void:
 	if is_instance_valid(trade_signs): trade_signs.call("update_focus",Vector2(p.x,p.z))
 	if material!=null:
 		material.set_shader_parameter("wetness",wet)
@@ -396,6 +396,7 @@ func presentation(p: Vector3,wet: float,reduce: bool,quality: String,wind: Vecto
 		material.set_shader_parameter("architecture_detail",0.0 if quality=="classic" else 0.55 if quality=="balanced" else 1.0)
 		material.set_shader_parameter("terrain_detail",0.0 if quality=="classic" else 0.5 if quality=="balanced" else 1.0)
 		material.set_shader_parameter("river_motion",0.0 if reduce else 1.0)
+		material.set_shader_parameter("snow_cover",float(sky.get("snow",0.0)))
 	if water!=null:
 		var premium: bool=quality in ["high","ultra","cinematic"] and RenderingServer.get_current_rendering_method()=="forward_plus" and DisplayServer.get_name()!="headless"
 		if premium!=water_premium:
@@ -409,4 +410,8 @@ func presentation(p: Vector3,wet: float,reduce: bool,quality: String,wind: Vecto
 			mat.set_shader_parameter("wind",wind)
 			mat.set_shader_parameter("daylight",daylight)
 		transparent_water.set_shader_parameter("water_detail",0.65 if quality=="high" else 1.0)
-	if is_instance_valid(nature): nature.call("presentation",p,reduce,quality,wind,wet)
+		transparent_water.set_shader_parameter("sky_zenith",sky.get("zenith",Color("#397cb9")))
+		transparent_water.set_shader_parameter("sky_horizon",sky.get("horizon",Color("#b8d7e9")))
+		transparent_water.set_shader_parameter("sun_dir",sky.get("sun_dir",Vector3.UP))
+		transparent_water.set_shader_parameter("cloud_cover",float(sky.get("cloud",0.1)))
+	if is_instance_valid(nature): nature.call("presentation",p,reduce,quality,wind,wet,float(sky.get("snow",0.0)))

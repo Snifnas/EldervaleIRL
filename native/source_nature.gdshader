@@ -11,6 +11,7 @@ uniform float wind=0.0;
 uniform vec3 player_position=vec3(999.0);
 uniform float motion_scale=1.0;
 uniform float detail_strength=1.0;
+uniform float snow_cover=0.0;
 uniform int material_kind=0;
 uniform bool has_photos=false;
 uniform sampler2DArray photo_albedo : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -53,6 +54,10 @@ void fragment(){
  ALBEDO=base*sample_color.rgb*mix(0.70,1.10,height_tint)*(1.0-wetness*0.12);
  ROUGHNESS=mix(0.88,0.46,wetness*0.7);
  SPECULAR=0.25+wetness*0.18;
+ if(snow_cover>0.001){
+  float settle=smoothstep(0.10,0.84,local_n.y)*snow_cover*(foliage?0.60:0.35);
+  ALBEDO=mix(ALBEDO,vec3(0.77,0.84,0.89),settle);
+ }
  if(foliage){
   float variation_tint=mix(0.86,1.13,variation);
   ALBEDO*=mix(1.0,variation_tint,detail_strength);

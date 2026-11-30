@@ -9,6 +9,7 @@ uniform float photo_strength=1.0;
 uniform float architecture_detail=1.0;
 uniform float terrain_detail=1.0;
 uniform float river_motion=1.0;
+uniform float snow_cover=0.0;
 uniform float photo_layers[26];
 uniform float photo_scales[26];
 uniform sampler2DArray photo_albedo : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -153,6 +154,16 @@ void fragment(){
   float caustic=pow(max(0.0,a*b),4.0)*daylight*terrain_detail*exp(-max(0.0,-0.16-world_p.y)*0.65);
   EMISSION=ALBEDO*caustic*0.24;
   ROUGHNESS=max(ROUGHNESS,0.68);
+ }
+ if(snow_cover>0.001&&(terrain_surface>0.5||id==12.0||id==13.0||id==19.0)){
+  float up=max(normalize(world_n).y,0.0);
+  float deposit=smoothstep(0.34,0.86,up)*smoothstep(0.20,0.76,n(world_p.xz*1.7)+snow_cover*0.28)*snow_cover;
+  if(id==1.0)deposit*=0.47;
+  if(terrain_surface< -0.5)deposit=0.0;
+  vec3 frost=vec3(0.76,0.84,0.88);
+  if(has_photos&&photo_strength>0.01)frost=texture(photo_albedo,vec3(world_p.xz*0.5,14.0)).rgb;
+  ALBEDO=mix(ALBEDO,frost,deposit*0.84);
+  ROUGHNESS=mix(ROUGHNESS,0.88,deposit);
  }
  // Shallow surface ageing follows the original architectural tags, not arbitrary
  // world objects. Low-frequency variation breaks up identical scan repetitions.

@@ -149,16 +149,20 @@ func _test() -> void:
 	climate.set("time_mode","night")
 	climate.set("weather","rain")
 	for i in range(50): climate.call("update_frame",0.1,"mossfen",false)
-	if not _require(climate.get("daylight")<0.2 and climate.get("wetness")>0.9,"Night/rain preview not applied"): return
+	if not _require(climate.get("daylight")<0.2 and climate.get("wetness")>0.9 and climate.get("moon_light").light_energy>0.0 and climate.get("sun").light_energy<0.05,"Night/rain preview not applied"): return
 	climate.set("time_mode","day")
 	climate.set("weather","clear")
 	climate.call("update_frame",0.1,"alderwick",false)
 	if not _require(not climate.get("env").fog_enabled and climate.get("env").fog_density==0.0,"Clear weather still has fog"): return
 	var weather_rules=preload("res://atmosphere.gd")
+	if not _require(weather_rules.lighting_budget("cinematic")["atlas"]==8192 and weather_rules.lighting_budget("classic")["atlas"]==2048 and weather_rules.lighting_budget("ultra")["ssr"]>weather_rules.lighting_budget("high")["ssr"],"HD6 quality tiers invalid"): return
+	if not _require(weather_rules.sun_angles(0.5,1.0).x>50.0 and weather_rules.sun_angles(0.98,0.12).x<0.0 and weather_rules.fog_budget("clear",0.8,"cinematic",false)==0.0 and weather_rules.fog_budget("fog",0.0,"cinematic",true)==0.0 and weather_rules.fog_budget("fog",0.0,"ultra",false)>0.0,"HD6 solar or fog contract invalid"): return
+	var weather_particles=preload("res://weather_volume.gd")
+	if not _require(weather_particles.amount_for("classic",false)==0 and weather_particles.amount_for("cinematic",false)>weather_particles.amount_for("high",false),"HD6 world precipitation budget invalid"): return
 	if not _require(weather_rules.classify_weather(0,5)=="clear" and weather_rules.classify_weather(3,90)=="cloudy" and weather_rules.classify_weather(45,100)=="fog" and weather_rules.classify_weather(61,90)=="rain" and weather_rules.classify_weather(73,95)=="snow","Porto weather mapping incorrect"): return
 	climate.set("profile","high")
 	climate.call("apply_quality")
-	if not _require(climate.get("sun").shadow_enabled,"High quality shadows not enabled"): return
+	if not _require(climate.get("sun").shadow_enabled and int(climate.get("lighting_tier")["atlas"])==4096,"High quality shadows not enabled"): return
 	var source: Node3D=world.get("source_map")
 	if not _require(is_instance_valid(source),"Full source map missing"): return
 	var map_data: Dictionary=source.get("data")
@@ -180,7 +184,7 @@ func _test() -> void:
 		if not _require(pbr["textures"].size()==3 and pbr["layers"].size()==26 and pbr["layers"][9]==5.0 and pbr["layers"][14]==-1.0,"Photographic material layer contract broken"): return
 	climate.set("weather","snow")
 	for i in range(40): climate.call("update_frame",0.1,"frostpine",false)
-	if not _require(climate.call("effective_weather")=="snow" and float(climate.get("precipitation_amount"))>0.9,"Snow preview failed"): return
+	if not _require(climate.call("effective_weather")=="snow" and float(climate.get("precipitation_amount"))>0.9 and float(climate.get("snow_cover"))>0.55,"Snow preview failed"): return
 	climate.set("weather","clear")
 	var counts: Dictionary=map_data["counts"]
 	if not _require(int(counts["regions"])==13 and int(counts["rooms"])>=20 and int(counts["curiosities"])>=20,"Incomplete world catalogue"): return
