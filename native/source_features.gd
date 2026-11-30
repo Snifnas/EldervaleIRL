@@ -5,6 +5,12 @@ var focus:=Vector2.ZERO
 var gates: Array=[]
 var restoration_nodes: Array=[]
 const LORE=preload("res://lore_rules.gd")
+const DETAIL=preload("res://feature_detail.gd")
+var pool_material: ShaderMaterial
+var fabric_materials: Array[ShaderMaterial]=[]
+var water_drop_material: StandardMaterial3D
+var visible_effects: int=0
+var previous_effect_quality: String=""
 var animated: Array=[]
 var elapsed: float=0.0
 var mats: Dictionary={}
@@ -59,8 +65,27 @@ func _root(x: float,y: float,z: float) -> Node3D:
 	n.position=Vector3(x,y,z)
 	return n
 
+func _fabric(parent: Node3D,width: float,height: float,tint: Color,triangle: bool=false) -> MeshInstance3D:
+	var material: ShaderMaterial
+	for existing in fabric_materials:
+		if existing.get_shader_parameter("tint")==tint:
+			material=existing
+			break
+	if material==null:
+		material=DETAIL.fabric(tint).duplicate() as ShaderMaterial
+		fabric_materials.append(material)
+	var n:=_mesh(parent,DETAIL.cloth(width,height,triangle),Vector3.ZERO,material)
+	n.extra_cull_margin=0.12
+	return n
+
 func build(source: Node3D,data: Dictionary) -> void:
 	world=source
+	pool_material=ShaderMaterial.new()
+	pool_material.shader=preload("res://fountain.gdshader")
+	water_drop_material=StandardMaterial3D.new()
+	water_drop_material.albedo_color=Color("#b4dedc")
+	water_drop_material.roughness=0.18
+	water_drop_material.metallic=0.10
 	for g in data.get("accessGates",[]):
 		var x: float=g[1]
 		var z: float=g[2]
@@ -74,17 +99,19 @@ func build(source: Node3D,data: Dictionary) -> void:
 		gates.append({"id":str(g[0]),"node":n})
 	for f in data.get("fountains",[]):
 		var n:=_root(f["x"],f["y"],f["z"])
-		var pool:=ShaderMaterial.new()
-		pool.shader=preload("res://fountain.gdshader")
 		for pair in [[0.303,float(f["r"])*0.925],[0.969,0.458]]:
 			var disc:=CylinderMesh.new()
 			disc.top_radius=pair[1]
 			disc.bottom_radius=pair[1]
 			disc.height=0.004
 			disc.radial_segments=48
-			_mesh(n,disc,Vector3(0,pair[0],0),pool)
+			var surface:=_mesh(n,disc,Vector3(0,pair[0],0),pool_material)
+			surface.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var drops: Array=[]
-		for i in range(16): drops.append(_sphere(n,Vector3.ZERO,0.015,"#b3c9c1"))
+		for i in range(16):
+			var drop:=_mesh(n,DETAIL.droplet(),Vector3.ZERO,water_drop_material)
+			drop.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			drops.append(drop)
 		animated.append({"kind":"fountain","node":n,"parts":drops})
 	for s in data.get("artisanSites",[]):
 		var factor: float=float(data["scale"]) if s.get("pre",false) else 1.0
@@ -98,7 +125,7 @@ func build(source: Node3D,data: Dictionary) -> void:
 				var width: float=s["w"]
 				for i in range(8):
 					var strip:=_root_local(n,Vector3(-width*0.49+(i+0.5)*width/8.0,float(s["roof"])-0.13,float(s["d"])*0.48+0.075))
-					_box(strip,Vector3(0,-0.07,0),Vector3(width/8.0,0.14,0.016),str(s["col"]) if i%2 else "#d6c6a2")
+					_fabric(strip,width/8.0,0.14,Color(str(s["col"])) if i%2 else Color("#d6c6a2"))
 					pieces.append(strip)
 			"orrery":
 				for i in range(3): pieces.append(_sphere(n,Vector3.ZERO,0.054,["#86a9af","#b97c5b","#9ca66f"][i]))
@@ -132,21 +159,20 @@ func build(source: Node3D,data: Dictionary) -> void:
 			_beam(n,p,q,0.014,"#a48e65")
 			if i%2==0:
 				var flag:=_root_local(n,(p+q)*0.5)
-				var surface:=SurfaceTool.new()
-				surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-				surface.add_vertex(Vector3(-0.075,0,0))
-				surface.add_vertex(Vector3(0.075,0,0))
-				surface.add_vertex(Vector3(0,-0.20,0))
-				surface.generate_normals()
-				_mesh(flag,surface.commit(),Vector3.ZERO,_mat(["#ab735b","#7b9185","#d0b779"][i%3]))
+				_fabric(flag,0.15,0.20,Color(["#ab735b","#7b9185","#d0b779"][i%3]),true)
 				pieces.append(flag)
 		animated.append({"kind":"bunting","node":n,"parts":pieces})
 	for ch in data.get("chimneys",[]):
 		var n:=_root(ch["x"],ch["y"],ch["z"])
 		var pieces: Array=[]
 		for i in range(4):
-			var puff:=_sphere(n,Vector3.ZERO,0.12,"#b0aaa080")
+			var puff:=Sprite3D.new()
+			puff.texture=DETAIL.smoke()
+			puff.billboard=BaseMaterial3D.BILLBOARD_ENABLED
+			puff.shaded=false
+			puff.pixel_size=0.009
 			puff.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			n.add_child(puff)
 			pieces.append(puff)
 		animated.append({"kind":"smoke","node":n,"parts":pieces})
 	for lamp in data.get("lanterns",[]):
@@ -247,22 +273,47 @@ func _process(delta: float) -> void:
 		reduced=bool(climate.get("reduced_motion"))
 		inside=is_instance_valid(landscape.get("room"))
 		wind=climate.get("wind_vector")
-	if not reduced: elapsed+=delta
+	present_effects(delta,day,quality,inside,reduced,wind)
+
+# Explicit arguments keep the weather/presentation contract independently testable.
+func present_effects(delta: float,day: float,quality: String,inside: bool,reduced: bool,wind: Vector2) -> void:
+	if pool_material==null: return
+	if not reduced: elapsed+=maxf(0.0,delta)
 	_update_lanterns(delta,day,quality,inside,reduced)
+	pool_material.set_shader_parameter("clock",elapsed)
+	pool_material.set_shader_parameter("daylight",day)
+	pool_material.set_shader_parameter("motion",0.0 if reduced else 1.0)
+	for mat in fabric_materials:
+		mat.set_shader_parameter("wind",wind)
+		mat.set_shader_parameter("clock",elapsed)
+		mat.set_shader_parameter("motion",0.0 if reduced else 1.0)
+	visible_effects=0
+	var distance: float=DETAIL.effect_distance(quality)
+	var quality_changed: bool=quality!=previous_effect_quality
+	previous_effect_quality=quality
 	for a in animated:
 		var n: Node3D=a["node"]
-		n.visible=Vector2(n.position.x,n.position.z).distance_to(focus)<24.0
+		# Hysteresis prevents effects flashing on/off at the exact budget edge.
+		var threshold: float=distance+(1.0 if n.visible and not quality_changed else 0.0)
+		n.visible=not inside and Vector2(n.position.x,n.position.z).distance_squared_to(focus)<threshold*threshold
 		if not n.visible: continue
+		visible_effects+=1
 		var pieces: Array=a["parts"]
 		match str(a["kind"]):
 			"fountain":
+				var count: int=8 if quality in ["classic","balanced"] else 16
 				for i in range(pieces.size()):
-					var f: float=fposmod(elapsed*0.73+float(i)/16,1.0)
+					var drop: MeshInstance3D=pieces[i]
+					drop.visible=not reduced and i<count
+					if not drop.visible: continue
+					var f: float=fposmod(elapsed*0.73+float(i)/float(count),1.0)
 					var angle: float=float(i%6)*TAU/6
-					var r: float=0.065+0.34*f
-					pieces[i].position=Vector3(cos(angle)*r,1.32+0.33*f-0.695*f*f,sin(angle)*r)
+					drop.position=DETAIL.fountain_position(f,angle)
+					var tangent:=Vector3(cos(angle)*0.40,0.53-1.60*f,sin(angle)*0.40)
+					drop.quaternion=Quaternion(Vector3.UP,tangent.normalized())
+					drop.scale=Vector3(0.65,1.8+0.5*f,0.65)
 			"awning","bunting":
-				for i in range(pieces.size()): pieces[i].rotation.x=(0.08+minf(wind.length(),2.0)*0.26)*sin(elapsed*2.6+i*0.6)
+				pass # The shared fabric shader bends the subdivided cloth in place.
 			"orrery":
 				for i in range(pieces.size()):
 					var r: float=0.27+i*0.105
@@ -273,11 +324,21 @@ func _process(delta: float) -> void:
 				pieces[0].rotation.z=-elapsed*0.13
 				pieces[1].rotation.z=-elapsed*0.13/12
 				pieces[2].rotation.z=0.13*sin(elapsed*1.65)
-			"vane": pieces[0].rotation.y=elapsed*0.32+sin(elapsed*0.8)*0.25
+			"vane":
+				if not reduced and wind.length_squared()>0.002:
+					var direction: float=atan2(wind.x,wind.y)
+					pieces[0].rotation.y=lerp_angle(pieces[0].rotation.y,direction,1.0-exp(-delta*2.0))
 			"kite":
 				for i in range(pieces.size()): pieces[i].position.x=sin(float(i+1)*0.62+elapsed*2.0)*float(i+1)*0.052
 			"smoke":
+				var count: int=2 if quality in ["classic","balanced"] else 4
 				for i in range(pieces.size()):
-					var f: float=fposmod(elapsed*0.36+float(i)/4,1.0)
-					pieces[i].position=Vector3(f*f*wind.x*1.4,0.035+f*1.1,f*f*wind.y*1.4)
-					pieces[i].scale=Vector3.ONE*(0.36+f*0.94)
+					var puff: Sprite3D=pieces[i]
+					puff.visible=not reduced and i<count
+					if not puff.visible: continue
+					var f: float=fposmod(elapsed*0.36+float(i)/float(count),1.0)
+					puff.position=DETAIL.smoke_position(f,wind)
+					puff.scale=Vector3.ONE*(0.42+f*1.65)
+					var tint: Color=Color("#d3d0c7").lerp(Color("#79838b"),1.0-day)
+					tint.a=DETAIL.smoke_alpha(f)
+					puff.modulate=tint

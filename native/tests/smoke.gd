@@ -9,6 +9,15 @@ func _require(condition: bool,message: String) -> bool:
 	return condition
 
 func _test() -> void:
+	var hd11_detail=preload("res://feature_detail.gd")
+	var hd11_smoke: ImageTexture=hd11_detail.smoke()
+	if not _require(hd11_smoke.get_width()==64 and hd11_smoke.get_image().get_pixel(0,0).a==0.0 and hd11_smoke.get_image().get_pixel(32,32).a>0.3,"HD11 soft smoke texture invalid"): return
+	if not _require(hd11_detail.smoke_alpha(0.0)==0.0 and hd11_detail.smoke_alpha(1.0)==0.0 and hd11_detail.smoke_alpha(0.35)>0.0,"HD11 smoke lifecycle invalid"): return
+	if not _require(hd11_detail.smoke_position(1.0,Vector2(100,0)).length()<4.0 and hd11_detail.fountain_position(1.0,0.0).y<hd11_detail.fountain_position(0.5,0.0).y,"HD11 effect motion invalid"): return
+	var hd11_cloth: ArrayMesh=hd11_detail.cloth(0.15,0.20,true)
+	if not _require(hd11_cloth.get_surface_count()==1 and hd11_cloth.surface_get_array_len(0)==192 and hd11_cloth.get_aabb().size.y>0.19,"HD11 subdivided bunting invalid"): return
+	var hd11_gear=preload("res://source_gear.gd")
+	if not _require(hd11_gear.finish_profile("Iron sword","sword")["metal"] and not hd11_gear.finish_profile("Wooden sword","sword")["metal"] and hd11_gear.finish_profile("Crystal staff","crystalstaff")["crystal"],"HD11 equipment finish classifications invalid"): return
 	var cart=preload("res://atlas_cartography.gd")
 	for point in [Vector2.ZERO,Vector2(-98,98),Vector2(12.4,-8.7)]:
 		var projected: Vector2=cart.project(point,Vector2(3,-4),Vector2(1024,500),1800.0,98.0)
@@ -65,6 +74,15 @@ func _test() -> void:
 	await process_frame
 	if not _require(int(pose.get("finger_count"))>=20,"Missing articulated finger joints"): return
 	var original_parts: Dictionary=model.get("source_parts")
+	var hd11_weapon: MeshInstance3D=original_parts.get("weapon")
+	var hd11_finish: ShaderMaterial=null
+	if hd11_weapon!=null: hd11_finish=hd11_weapon.material_override as ShaderMaterial
+	if not _require(hd11_finish!=null and bool(hd11_finish.get_shader_parameter("metal")),"HD11 equipped sword finish missing"): return
+	var hd11_plain: ShaderMaterial=hd11_gear.finish("Iron sword","sword","")
+	var hd11_dyed: ShaderMaterial=hd11_gear.finish("Iron sword","sword","#4488cc")
+	if not _require(hd11_plain==hd11_finish and hd11_plain!=hd11_dyed and hd11_plain.get_shader_parameter("dye_tint")==Color.WHITE,"HD11 finish cache/dye isolation failed"): return
+	if not _require(hd11_gear.finish_profile("Bronze sword","sword")["warm_metal"] and hd11_gear.finish_profile("Leather satchel","satchel")["layer"]=="leather","HD11 warm metal/leather material misclassification"): return
+	if not _require(hd11_weapon.mesh==hd11_gear.mesh("Iron sword",model.get("source_index")),"HD11 replaced source weapon topology"): return
 	if not _require(original_parts.has("weapon") and original_parts.has("shield") and original_parts.has("head"),"Original equipped sword/shield/helmet geometry missing"): return
 	for key in ["weapon","shield","cape","helmet"]:
 		if not _require(model.get(key)!=null,"Missing visual: "+key): return
@@ -254,6 +272,36 @@ func _test() -> void:
 	if source.call("walkable",Vector2.ZERO) and source.call("walkable",target):
 		var route: PackedVector2Array=source.call("route",Vector2.ZERO,target)
 		if not _require(route.size()>=2,"Walkable route not found"): return
+	var hd11_features: Node3D=source.get("features")
+	var hd11_counts: Dictionary={}
+	for hd11_entry in hd11_features.get("animated"):
+		var hd11_kind: String=hd11_entry["kind"]
+		hd11_counts[hd11_kind]=int(hd11_counts.get(hd11_kind,0))+1
+		if hd11_kind=="smoke":
+			for hd11_puff in hd11_entry["parts"]:
+				if not _require(hd11_puff is Sprite3D and hd11_puff.texture==hd11_smoke,"HD11 smoke did not reuse soft sprite"): return
+		if hd11_kind=="fountain":
+			for hd11_drop in hd11_entry["parts"]:
+				if not _require(hd11_drop.mesh==hd11_detail.droplet(),"HD11 fountain did not reuse droplet mesh"): return
+	if not _require(hd11_counts.get("smoke",0)==map_data.get("chimneys",[]).size() and hd11_counts.get("fountain",0)==map_data.get("fountains",[]).size(),"HD11 original feature coverage changed"): return
+	var hd11_saved_focus: Vector2=hd11_features.get("focus")
+	for hd11_entry in hd11_features.get("animated"):
+		if hd11_entry["kind"]!="fountain": continue
+		var hd11_root: Node3D=hd11_entry["node"]
+		hd11_features.call("set_focus",Vector2(hd11_root.position.x,hd11_root.position.z))
+		hd11_features.call("present_effects",0.1,0.8,"balanced",false,false,Vector2(0.3,0.1))
+		var hd11_visible: int=0
+		for hd11_drop in hd11_entry["parts"]:
+			if hd11_drop.visible: hd11_visible+=1
+		if not _require(hd11_root.visible and hd11_visible==8,"HD11 balanced fountain budget failed"): return
+		var hd11_clock: float=hd11_features.get("elapsed")
+		hd11_features.call("present_effects",0.1,0.8,"ultra",false,true,Vector2(0.3,0.1))
+		if not _require(hd11_features.get("elapsed")==hd11_clock and not hd11_entry["parts"][0].visible,"HD11 reduced-motion effect failed"): return
+		hd11_features.call("present_effects",0.1,0.8,"ultra",true,false,Vector2(0.3,0.1))
+		if not _require(not hd11_root.visible and hd11_features.get("visible_effects")==0,"HD11 indoor effect culling failed"): return
+		break
+	hd11_features.call("set_focus",hd11_saved_focus)
+	hd11_features.call("present_effects",0.0,1.0,"high",false,false,Vector2(0.3,0.1))
 	var restoration_nodes: Array=source.get("features").get("restoration_nodes")
 	if not _require(restoration_nodes.size()==14,"Missing original regional restoration meshes"): return
 	for monument in restoration_nodes:

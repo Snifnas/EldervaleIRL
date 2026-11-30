@@ -298,6 +298,42 @@ func _combat_gallery(catalog: Dictionary,quick: bool) -> void:
 	await _frame("forward-combat-magic.png" if quick else "combat-magic.png",2)
 	stage.queue_free()
 
+
+# Real exported architectural detail, not synthetic substitutes. Freeze only
+# the player's camera/movement during the short fixed-camera QA frames.
+func _feature_review(world: Node3D,quick: bool) -> void:
+	var source: Node3D=world.get("source_map")
+	var features: Node3D=source.get("features")
+	var camera: Camera3D=world.get("camera")
+	var previous: Transform3D=camera.global_transform
+	var actor: Node3D=world.get("player")
+	var old_focus:=Vector2(actor.position.x,actor.position.z)
+	var was_processing: bool=world.is_processing()
+	world.set_process(false)
+	var chosen: Dictionary={}
+	for entry in features.get("animated"):
+		var kind: String=entry["kind"]
+		if kind=="fountain" or (kind in ["awning","smoke"] and not chosen.has(kind)):
+			chosen[kind]=entry["node"]
+	for kind in ["fountain","awning","smoke"]:
+		if not chosen.has(kind):
+			push_error("Missing HD11 feature review: "+kind)
+			continue
+		var feature: Node3D=chosen[kind]
+		var point: Vector3=feature.global_position
+		var flat:=Vector2(point.x,point.z)
+		source.call("stream_at",flat,true)
+		features.call("set_focus",flat)
+		var aim: Vector3=point+Vector3.UP*(1.1 if kind=="fountain" else 1.65 if kind=="awning" else 0.65)
+		camera.global_position=aim+Vector3(2.2,1.2,3.8)
+		camera.look_at(aim)
+		features.call("present_effects",0.1,1.0,"high",false,false,Vector2(0.5,0.2))
+		await _frame(("forward-hd11-" if quick else "hd11-")+kind+".png",5)
+	source.call("stream_at",old_focus,true)
+	features.call("set_focus",old_focus)
+	camera.global_transform=previous
+	world.set_process(was_processing)
+
 func _render() -> void:
 	var quick: bool=OS.get_cmdline_user_args().has("--hd-quick")
 	if OS.get_cmdline_user_args().has("--hd-creatures"):
@@ -346,6 +382,7 @@ func _render() -> void:
 	world.set("pitch",0.62)
 	world.call("_update_camera",1.0)
 	await _frame("forward-alderwick.png" if quick else "alderwick.png",24)
+	await _feature_review(world,quick)
 	# Fixed river viewpoint on the original map; no account or collision changes.
 	var preview_player: Node3D=world.get("player")
 	var saved_position: Vector3=preview_player.position
