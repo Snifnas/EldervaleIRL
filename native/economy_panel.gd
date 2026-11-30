@@ -27,12 +27,15 @@ var preview: Node3D
 var studio: SubViewportContainer
 var controls: HBoxContainer
 var filter_slot: OptionButton
+var icon_atlas: Texture2D
+const ICON_PATH="res://data/item-icons.png"
 var slot_filter: String="All"
 const PAGE_SIZE=100
 
 func configure(catalog: Dictionary,state: Dictionary,enabled: bool,view: Dictionary={}) -> void:
 	c=catalog
 	s=state
+	if ResourceLoader.exists(ICON_PATH): icon_atlas=load(ICON_PATH) as Texture2D
 	practice=enabled and not s.is_empty()
 	mode=str(view.get("mode","Bank"))
 	if mode not in MODES: mode="Bank"
@@ -80,6 +83,7 @@ func configure(catalog: Dictionary,state: Dictionary,enabled: bool,view: Diction
 	list=ItemList.new()
 	list.size_flags_vertical=Control.SIZE_EXPAND_FILL
 	list.custom_minimum_size.x=300
+	list.fixed_icon_size=Vector2i(38,38)
 	left.add_child(list)
 	var paging:=HBoxContainer.new()
 	left.add_child(paging)
@@ -197,7 +201,8 @@ func rebuild() -> void:
 	var chosen: int=0
 	for i in range(items.size()):
 		var entry: Dictionary=items[i]
-		list.add_item(entry["title"])
+		var icon_name: String=str(entry["data"].get("n",entry["data"].get("recipe",{}).get("out","")))
+		list.add_item(entry["title"],_icon(icon_name))
 		if entry["id"]==selected_key: chosen=i
 	page_label.text="%d / %d · %d results" % [page+1,maxi(1,ceili(float(filtered.size())/PAGE_SIZE)),filtered.size()]
 	if items.is_empty():
@@ -265,11 +270,32 @@ func _selected(idx: int) -> void:
 		"Workshop": _recipe(entry["data"])
 		"Wardrobe": _wardrobe(entry)
 
+func _icon(name: String) -> Texture2D:
+	var rect: Variant=c.get("itemIcons",{}).get(name)
+	if icon_atlas==null or not rect is Array or rect.size()!=4: return null
+	var atlas:=AtlasTexture.new()
+	atlas.atlas=icon_atlas
+	atlas.region=Rect2(float(rect[0]),float(rect[1]),float(rect[2]),float(rect[3]))
+	atlas.filter_clip=true
+	return atlas
+
+func _large_icon(name: String) -> void:
+	var texture: Texture2D=_icon(name)
+	if texture==null: return
+	var image:=TextureRect.new()
+	image.texture=texture
+	image.custom_minimum_size=Vector2(96,96)
+	image.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	image.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	image.size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
+	detail.add_child(image)
+
 func _item(i: Dictionary) -> void:
 	var name: String=i["n"]
 	var slot: String=i["slot"]
 	var count: int=int(s.get("inventory",{}).get(name,0))
 	_heading(name)
+	_large_icon(name)
 	_label(RARITY[clampi(int(i.get("rarity",0)),0,4)]+" · "+slot.capitalize()+" · Owned: "+str(count),true)
 	if i.get("skill"): _label(str(i["skill"])+" "+str(int(i["level"]))+" required")
 	if i.get("source"): _label(str(i["source"]),true)
@@ -324,6 +350,7 @@ func _tool(skill: String) -> void:
 func _recipe(data: Dictionary) -> void:
 	var r: Dictionary=data["recipe"]
 	_heading(str(r["out"]))
+	_large_icon(str(r["out"]))
 	_label(str(r["k"])+" "+str(int(r["l"]))+" · "+str(r.get("gate","Regional forge")),true)
 	var cost: int=ECONOMY.craft_cost(c,s,r) if data["kind"]=="craft" else int(r["gp"])
 	_label("Price: %d gp" % cost)

@@ -104,6 +104,9 @@ func _test() -> void:
 	# Actual practice UI path: a fresh synthetic adventurer, a daily form and
 	# the command emitted through the journal. Nothing touches cloud transport.
 	var c: Variant=JSON.parse_string(FileAccess.get_file_as_string("res://data/catalog.json"))
+	if not _require(c.get("itemIcons",{}).size()==c["items"].size(),"Missing original item artwork mapping"): return
+	var icon_sheet: Texture2D=load("res://data/item-icons.png") as Texture2D
+	if not _require(icon_sheet!=null and icon_sheet.get_width()==2048,"Missing source item artwork atlas"): return
 	var fixture: Dictionary=c["base"].duplicate(true)
 	fixture["name"]="practice_adventurer"
 	fixture["discoveredQuests"]={}
