@@ -20,10 +20,12 @@ The signed-in world reads your real character. Practice progression copies a sna
 
 ## Controls
 
-WASD / arrows — movement; Shift — run; Q/E or right drag — camera; wheel — zoom. J quests, K skills, I inventory, L daily, M map, F talk, G inspect, H interior, B encounter, U recovery, F8 graphics, F9 photo, Esc return/retreat.
+WASD / arrows — movement; Shift — run; Q/E or right drag — camera; wheel — zoom. J quests, K skills, I inventory, L daily, M map, F talk, G inspect, H interior, B encounter, U recovery, F3 diagnostics, F8 graphics, F9 photo, F11 fullscreen, Esc return/retreat.
 
 Real-time combat: Z attack, C heavy, G guard, V dodge, R special, T food, Y ward.
 
 ## Safety and remaining work
 
 Production PATCH is hard-blocked. Cloud reads and per-owner encrypted local pending drafts have automated regression coverage; hosted disposable-account write acceptance is outstanding. Native-only release, complete visual acceptance, remaining gameplay parity and performance profiling are not done. This branch is a test client, not the finished release. No browser changes or production character writes are required to test it.
+
+Graphics recovery: select **Porto** in F8 Weather for the browser's Open-Meteo city forecast (no device-location request), or Clear for a deterministic fog-free preview. F3 toggles FPS, frame time, draw calls, chunks and active creature counts. Use F11 to toggle fullscreen. Inspect a sword grip from both sides, an unhelmeted NPC, cast shadows and a guardian lair; open its tactical offer to verify the original model appears. The build remains read-only against real cloud saves.

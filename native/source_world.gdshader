@@ -11,8 +11,11 @@ void fragment(){
  float coarse=dot(weights,vec3(n(world_p.yz*2.7),n(world_p.xz*2.7),n(world_p.xy*2.7)));
  float fine=dot(weights,vec3(n(world_p.yz*28.0),n(world_p.xz*28.0),n(world_p.xy*28.0)));
  float speck=n(world_p.xz*65.0+world_p.y*31.0);
- float detail=0.86+coarse*0.18+fine*0.13+speck*0.055;
- ALBEDO=COLOR.rgb*detail*(1.0-wetness*0.17);
+ float detail=0.78+coarse*0.29+fine*0.18+speck*0.065;
+ // Source bytes are sRGB, matching browser makeGeo conversion.
+ vec3 base=COLOR.rgb;
+ if(!OUTPUT_IS_SRGB) base=mix(base/12.92,pow((base+0.055)/1.055,vec3(2.4)),step(vec3(0.04045),base));
+ ALBEDO=base*detail*(1.0-wetness*0.17);
  ROUGHNESS=mix(0.91,0.50,wetness);
  SPECULAR=0.30+wetness*0.25;
 }

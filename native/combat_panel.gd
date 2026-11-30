@@ -13,6 +13,10 @@ var s: Dictionary={}
 var site: Dictionary={}
 var enabled: bool=false
 var selected_mode: String="normal"
+var portrait: SubViewportContainer
+var portrait_actor: Node3D
+var portrait_identity: String=""
+const CREATURE=preload("res://combat_creature.gd")
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter=Control.MOUSE_FILTER_STOP
@@ -34,7 +38,7 @@ func _ready() -> void:
 func _clear() -> void:
 	for child in stack.get_children():
 		stack.remove_child(child)
-		child.queue_free()
+		if child!=portrait: child.queue_free()
 
 func _label(t: String,large: bool=false) -> void:
 	var l:=Label.new()
@@ -55,6 +59,68 @@ func _button(t: String,callback: Callable,active: bool=true) -> void:
 		b.disabled=true
 		callback.call())
 
+func _portrait(def: Dictionary,rare: bool=false,outcome: String="") -> void:
+	var key: String=str(def.get("id",""))+":"+str(rare)
+	if is_instance_valid(portrait) and (portrait_identity!=key or not is_instance_valid(portrait_actor)):
+		portrait.free()
+		portrait=null
+		portrait_actor=null
+	if not is_instance_valid(portrait):
+		portrait=SubViewportContainer.new()
+		portrait.custom_minimum_size=Vector2(0,250)
+		portrait.stretch=true
+		portrait.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		stack.add_child(portrait)
+		var view:=SubViewport.new()
+		view.own_world_3d=true
+		view.size=Vector2i(640,250)
+		view.render_target_update_mode=SubViewport.UPDATE_WHEN_VISIBLE
+		portrait.add_child(view)
+		var stage:=Node3D.new()
+		view.add_child(stage)
+		var environment:=WorldEnvironment.new()
+		environment.environment=Environment.new()
+		environment.environment.background_mode=Environment.BG_COLOR
+		environment.environment.background_color=Color("#192b2d")
+		environment.environment.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
+		environment.environment.ambient_light_color=Color("#d6e0e6")
+		environment.environment.ambient_light_energy=0.65
+		stage.add_child(environment)
+		var actor: Node3D=CREATURE.new()
+		stage.add_child(actor)
+		if not actor.call("build",def,rare):
+			var reason: String=str(actor.get("failure_reason"))
+			portrait.free()
+			portrait=null
+			_label("Original creature model unavailable · "+reason)
+			return
+		portrait_actor=actor
+		portrait_identity=key
+		var size: Vector3=actor.get("visual_size")
+		var extent: float=maxf(size.y,maxf(size.x,size.z))
+		var key_light:=DirectionalLight3D.new()
+		key_light.rotation_degrees=Vector3(-40,-30,0)
+		key_light.light_color=Color("#fff0d9")
+		key_light.light_energy=1.8
+		stage.add_child(key_light)
+		var rim:=DirectionalLight3D.new()
+		rim.rotation_degrees=Vector3(-25,150,0)
+		rim.light_color=Color("#a7c7df")
+		rim.light_energy=0.65
+		stage.add_child(rim)
+		var camera:=Camera3D.new()
+		stage.add_child(camera)
+		camera.fov=35
+		camera.position=Vector3(extent*0.85,size.y*0.65,extent*2.35)
+		camera.look_at(Vector3(0,size.y*0.52,0))
+		camera.current=true
+	elif portrait.get_parent()==null: stack.add_child(portrait)
+	if is_instance_valid(portrait_actor):
+		portrait_actor.call("pose","death" if outcome=="victory" else "idle")
+
+func _exit_tree() -> void:
+	if is_instance_valid(portrait) and portrait.get_parent()==null: portrait.free()
+
 func offer(catalog: Dictionary,state: Dictionary,entry: Dictionary,practice: bool) -> void:
 	c=catalog;s=state;site=entry;enabled=practice
 	_clear()
@@ -63,6 +129,7 @@ func offer(catalog: Dictionary,state: Dictionary,entry: Dictionary,practice: boo
 	_label("Practice only · no cloud writes" if enabled else "Read-only cloud character · combat disabled")
 	_label(str(d["name"])+" · level "+str(int(d["lv"]))+" · weak to "+str(d["weak"]))
 	_label(str(d["desc"]))
+	_portrait(d,site.get("rare",false))
 	var status: String=LEDGER.status(c,s,site["id"],int(Time.get_unix_time_from_system()*1000))
 	_label("Habitat: "+status.capitalize())
 	if site.has("legend"):
@@ -111,6 +178,7 @@ func show_battle(session: RefCounted) -> void:
 	var stats: Dictionary=session.get("stats")
 	var outcome: String=session.get("outcome")
 	_label(str(e["def"]["name"])+"  /  "+str(e["mode"]["name"]),true)
+	_portrait(e["def"],e.get("rare",false),outcome)
 	_meter("Enemy health",e["hp"],e["max"])
 	_meter("Your health",session.call("hp"),stats["max"])
 	_label("Stamina %d · Ward %d · Special %d/3 · Shield %d" % [session.get("stamina"),session.get("energy"),session.get("charge"),e["shield"]])

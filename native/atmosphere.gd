@@ -4,7 +4,13 @@ const SETTINGS="user://graphics.cfg"
 var profiles: Dictionary={}
 var profile: String="high"
 var time_mode: String="day"
-var weather: String="clear"
+var weather: String="porto"
+var live_weather: Dictionary={}
+var weather_request: HTTPRequest
+var weather_poll: float=0.0
+var weather_error: bool=false
+const PORTO_URL="https://api.open-meteo.com/v1/forecast?latitude=41.1579&longitude=-8.6291&current=temperature_2m,weather_code,cloud_cover,precipitation,wind_speed_10m,wind_direction_10m&daily=sunrise,sunset&timezone=Europe%2FLisbon&forecast_days=1"
+const WEATHER_MODES=["porto","clear","cloudy","rain","fog"]
 var reduced_motion: bool=false
 var adaptive: bool=true
 var exposure: float=1.0
@@ -15,7 +21,7 @@ var fill: DirectionalLight3D
 var current_fog:=Color("#b9c9ad")
 var current_sun:=Color("#e9cda6")
 var current_ground:=Color("#9d9875")
-var density: float=0.008
+var density: float=0.0
 var daylight: float=1.0
 var wetness: float=0.0
 var elapsed: float=0.0
@@ -32,12 +38,13 @@ func _ready() -> void:
 	if cfg.load(SETTINGS)==OK:
 		profile=str(cfg.get_value("graphics","profile","high"))
 		time_mode=str(cfg.get_value("graphics","time","day"))
-		weather=str(cfg.get_value("graphics","weather","clear"))
+		weather=str(cfg.get_value("graphics","weather","porto"))
+		if int(cfg.get_value("graphics","visual_version",0))<1 and weather=="clear": weather="porto"
 		reduced_motion=bool(cfg.get_value("graphics","reduce",false))
 		adaptive=bool(cfg.get_value("graphics","adaptive",true))
 		if not BUDGET.has(profile): profile="high"
 		if time_mode not in ["day","dawn","dusk","night","live"]: time_mode="day"
-		if weather not in ["clear","cloudy","rain","fog"]: weather="clear"
+		if weather not in WEATHER_MODES: weather="porto"
 	viewport=get_viewport()
 	var world:=WorldEnvironment.new()
 	env=Environment.new()
@@ -52,16 +59,24 @@ func _ready() -> void:
 	env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_sky_contribution=0.12
 	env.tonemap_mode=Environment.TONE_MAPPER_FILMIC
-	env.fog_enabled=true
-	env.ssao_radius=1.2
-	env.ssao_intensity=1.25
+	env.fog_enabled=false
+	env.ssao_radius=0.85
+	env.ssao_intensity=1.65
+	env.adjustment_enabled=true
+	env.adjustment_contrast=1.08
+	env.adjustment_saturation=1.04
 	world.environment=env
 	add_child(world)
 	sun=DirectionalLight3D.new()
-	sun.directional_shadow_max_distance=60.0
+	sun.directional_shadow_max_distance=42.0
+	sun.directional_shadow_split_1=0.10
+	sun.directional_shadow_split_2=0.26
+	sun.directional_shadow_split_3=0.55
+	sun.directional_shadow_blend_splits=true
+	sun.light_angular_distance=0.65
 	sun.directional_shadow_mode=DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
-	sun.shadow_bias=0.055
-	sun.shadow_normal_bias=1.1
+	sun.shadow_bias=0.035
+	sun.shadow_normal_bias=0.45
 	add_child(sun)
 	fill=DirectionalLight3D.new()
 	fill.rotation_degrees=Vector3(-58,120,0)
@@ -70,6 +85,13 @@ func _ready() -> void:
 	add_child(fill)
 	apply_quality()
 	update_frame(1.0,"alderwick",false)
+	# Fixed CI previews and package smoke do not make weather requests.
+	if DisplayServer.get_name()!="headless" and not OS.get_cmdline_args().has("--script"):
+		weather_request=HTTPRequest.new()
+		weather_request.timeout=9.0
+		add_child(weather_request)
+		weather_request.request_completed.connect(_weather_completed)
+		if weather=="porto": _poll_weather()
 
 func set_option(key: String,value: Variant) -> void:
 	match key:
@@ -81,14 +103,16 @@ func set_option(key: String,value: Variant) -> void:
 			if value not in ["day","dawn","dusk","night","live"]: return
 			time_mode=value
 		"weather":
-			if value not in ["clear","cloudy","rain","fog"]: return
+			if value not in WEATHER_MODES: return
 			weather=value
+			if weather=="porto": _poll_weather()
 		"reduce": reduced_motion=bool(value)
 		"adaptive":
 			adaptive=bool(value)
 			apply_quality()
 		_: return
 	var cfg:=ConfigFile.new()
+	cfg.set_value("graphics","visual_version",1)
 	cfg.set_value("graphics","profile",profile)
 	cfg.set_value("graphics","time",time_mode)
 	cfg.set_value("graphics","weather",weather)
@@ -101,10 +125,44 @@ func apply_quality() -> void:
 	sun.shadow_enabled=b[0]
 	env.ssao_enabled=b[1]
 	env.glow_enabled=float(b[3])>0
-	env.glow_intensity=b[3]
+	env.glow_intensity=float(b[3])*0.35
+	viewport.msaa_3d=Viewport.MSAA_2X if profile in ["high","ultra"] else Viewport.MSAA_DISABLED
 	render_scale=float(b[2])
 	viewport.scaling_3d_scale=render_scale
 	scale_clock=0
+
+static func classify_weather(code: int,cloud: float) -> String:
+	if code in [45,48]: return "fog"
+	if (code>=51 and code<=67) or (code>=80 and code<=82) or code>=95: return "rain"
+	if (code>=71 and code<=77) or code in [85,86]: return "snow"
+	return "cloudy" if code>=2 or cloud>=60.0 else "clear"
+
+func _poll_weather() -> void:
+	weather_poll=0.0
+	if not is_instance_valid(weather_request) or weather_request.get_http_client_status()!=HTTPClient.STATUS_DISCONNECTED: return
+	if weather_request.request(PORTO_URL)!=OK: weather_error=true
+
+func _weather_completed(result: int,status: int,_headers: PackedStringArray,body: PackedByteArray) -> void:
+	if result!=HTTPRequest.RESULT_SUCCESS or status!=200:
+		weather_error=true
+		return
+	var parsed: Variant=JSON.parse_string(body.get_string_from_utf8())
+	if not parsed is Dictionary or not parsed.get("current") is Dictionary:
+		weather_error=true
+		return
+	var sample: Dictionary=parsed["current"]
+	var code: Variant=sample.get("weather_code")
+	if not (code is int or code is float) or not is_finite(float(code)):
+		weather_error=true
+		return
+	live_weather=sample.duplicate(true)
+	live_weather["received"]=Time.get_unix_time_from_system()
+	weather_error=false
+
+func effective_weather() -> String:
+	if weather!="porto": return weather
+	if live_weather.is_empty(): return "clear"
+	return classify_weather(int(live_weather["weather_code"]),float(live_weather.get("cloud_cover",35.0)))
 
 func clock() -> Dictionary:
 	if time_mode=="live":
@@ -133,6 +191,10 @@ func clock() -> Dictionary:
 
 func update_frame(dt: float,gate: String,inside: bool) -> void:
 	elapsed+=minf(dt,0.1)
+	if weather=="porto":
+		weather_poll+=dt
+		if weather_poll>=900.0: _poll_weather()
+	var actual: String=effective_weather()
 	var p: Dictionary=profiles.get(gate,profiles.get("alderwick",{}))
 	var t: float=1-exp(-minf(dt,0.2)*2.1)
 	current_fog=current_fog.lerp(Color(p.get("fog","#b9c9ad")),t)
@@ -140,11 +202,12 @@ func update_frame(dt: float,gate: String,inside: bool) -> void:
 	current_ground=current_ground.lerp(Color(p.get("ground","#9d9875")),t)
 	var c: Dictionary=clock()
 	daylight=lerpf(daylight,float(c["day"]),t)
-	wetness=lerpf(wetness,1.0 if weather=="rain" and not inside else 0.0,t)
-	var cloud: float=0.32 if weather=="clear" else 0.78 if weather=="cloudy" else 0.96 if weather=="rain" else 0.82
+	wetness=lerpf(wetness,1.0 if actual=="rain" and not inside else 0.0,t)
+	var cloud: float=0.10 if actual=="clear" else 0.78 if actual=="cloudy" else 0.96 if actual in ["rain","snow"] else 0.82
+	if weather=="porto" and not live_weather.is_empty(): cloud=clampf(float(live_weather.get("cloud_cover",35))/100.0,0.0,1.0)
 	var night: Color=Color("#273950")
-	var sky_top: Color=night.lerp(Color("#527fa8"),daylight).lerp(Color("#697a8c"),cloud*0.32)
-	var hor: Color=Color("#455569").lerp(current_fog,daylight).lerp(Color("#d4a47f"),float(c["gold"])*0.45)
+	var sky_top: Color=night.lerp(Color("#417fb9"),daylight).lerp(Color("#697a8c"),cloud*0.32)
+	var hor: Color=Color("#455569").lerp(Color("#b8d7e9").lerp(current_fog,0.22+cloud*0.48),daylight).lerp(Color("#d4a47f"),float(c["gold"])*0.45)
 	var tint: Color=Color("#677c99").lerp(Color("#f2eee0"),daylight).lerp(Color("#8c9ca6"),cloud*0.55)
 	var altitude: float=lerpf(9.0,56.0,sin(float(c["progress"])*PI))
 	sun.rotation_degrees=Vector3(-altitude,lerpf(-95.0,70.0,float(c["progress"])),0)
@@ -155,18 +218,24 @@ func update_frame(dt: float,gate: String,inside: bool) -> void:
 	sky_mat.set_shader_parameter("coverage",cloud)
 	sky_mat.set_shader_parameter("motion",0.0 if reduced_motion else elapsed)
 	sky_mat.set_shader_parameter("sun_dir",sun.global_transform.basis.z)
-	env.ambient_light_color=Color("#a1badc").lerp(current_ground.lerp(Color("#deebd8"),0.55),daylight)
-	env.ambient_light_energy=0.62 if inside else 0.54+daylight*0.15
+	env.ambient_light_color=Color("#a1badc").lerp(Color("#d5e0ec").lerp(current_ground,0.10),daylight)
+	env.ambient_light_energy=0.48 if inside else 0.32+daylight*(0.10+cloud*0.18)
 	env.fog_light_color=hor
-	var target: float=0.0035+1.0/maxf(30.0,float(p.get("far",88)))*0.35
-	if weather=="fog": target=0.038
-	elif weather=="rain": target*=1.6
+	var target: float=0.0 if actual=="clear" else 0.0025 if actual=="cloudy" else 0.007 if actual in ["rain","snow"] else 0.028
 	density=lerpf(density,target,t)
-	env.fog_density=0.001 if inside else density
-	sun.light_color=Color("#b4c9f1").lerp(current_sun,daylight).lerp(Color("#ffb078"),float(c["gold"])*0.45)
-	sun.light_energy=0.28 if inside else 0.27+daylight*(1.45-cloud*0.58)
-	fill.light_energy=0.24 if inside else (1.0-daylight)*0.38
-	label=(time_mode.capitalize() if time_mode!="live" else "Porto solar clock")+" · "+weather.capitalize()
+	if actual=="clear" or inside: density=0.0
+	env.fog_enabled=not inside and density>0.0001
+	env.fog_density=density
+	env.adjustment_saturation=clampf(float(p.get("saturation",1.04)),0.92,1.14)
+	sun.light_color=Color("#b4c9f1").lerp(Color("#fff4e5").lerp(current_sun,0.30),daylight).lerp(Color("#ffb078"),float(c["gold"])*0.45)
+	sun.light_energy=0.25 if inside else 0.12+daylight*(1.65-cloud*0.85)
+	fill.light_energy=0.24 if inside else (1.0-daylight)*0.48
+	label=(time_mode.capitalize() if time_mode!="live" else "Porto solar clock")+" · "+actual.capitalize()
+	if weather=="porto":
+		label+=" · Porto"
+		if live_weather.is_empty(): label+=" (offline preview)" if weather_error else " (loading)"
+		elif weather_error or Time.get_unix_time_from_system()-float(live_weather.get("received",0))>3600: label+=" (cached)"
+		if not live_weather.is_empty() and live_weather.has("temperature_2m"): label+=" · %d°C" % roundi(float(live_weather["temperature_2m"]))
 	if dt>0 and dt<0.25:
 		frame_avg=lerpf(frame_avg,dt,0.035)
 		scale_clock+=dt

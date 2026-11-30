@@ -1,6 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled, diffuse_burley;
-uniform vec4 tint = vec4(1.0);
+uniform vec4 tint : source_color = vec4(1.0);
 uniform sampler2D tex : source_color, filter_linear_mipmap;
 uniform bool textured=false;
 uniform float alpha_cut=0.0;
@@ -31,6 +31,8 @@ void fragment(){
  vec4 sample_color=vec4(1.0);
  if(textured){sample_color=texture(tex,UV);}
  if(sample_color.a<alpha_cut){discard;}
- ALBEDO=tint.rgb*instance_tint.rgb*sample_color.rgb*mix(0.82,1.08,height_tint);
+ vec3 base=instance_tint.rgb;
+ if(!OUTPUT_IS_SRGB) base=mix(base/12.92,pow((base+0.055)/1.055,vec3(2.4)),step(vec3(0.04045),base));
+ ALBEDO=tint.rgb*base*sample_color.rgb*mix(0.82,1.08,height_tint);
  ROUGHNESS=0.87;
 }

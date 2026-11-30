@@ -172,6 +172,7 @@ var precipitation: Control
 var photo_active: bool=false
 var photo_panel: Control
 var hud_root: Control
+var diagnostic_label: Label
 var photo_previous: Dictionary={}
 var photo_capturing: bool=false
 
@@ -507,7 +508,7 @@ func _update_people(here: Vector2,force: bool=false) -> void:
 		root.rotation.y=0.25
 		var rig: Node3D=MODULAR.new()
 		root.add_child(rig)
-		var outfit: Dictionary={"head":str(data.get("head","")),"body":str(data.get("body","")),"feet":"Leather boots","_npc":true,"_tint":str(data.get("color","#82734e"))}
+		var outfit: Dictionary={"head":str(data.get("head","")),"body":str(data.get("body","")),"feet":"Leather boots","_npc":true,"_identity":str(data.get("id",data.get("name",""))),"_tint":str(data.get("color","#82734e"))}
 		if not bool(rig.call("build",outfit)):
 			root.queue_free()
 			continue
@@ -573,6 +574,17 @@ func _hud() -> void:
 	style.content_margin_bottom=11
 	panel.add_theme_stylebox_override("panel",style)
 	hud.add_child(panel)
+	diagnostic_label=Label.new()
+	diagnostic_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	diagnostic_label.offset_left=-290
+	diagnostic_label.offset_top=18
+	diagnostic_label.offset_right=-18
+	diagnostic_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
+	diagnostic_label.add_theme_color_override("font_shadow_color",Color.BLACK)
+	diagnostic_label.add_theme_constant_override("shadow_offset_x",2)
+	diagnostic_label.add_theme_constant_override("shadow_offset_y",2)
+	diagnostic_label.hide()
+	hud.add_child(diagnostic_label)
 	var stack := VBoxContainer.new()
 	stack.add_theme_constant_override("separation",4)
 	panel.add_child(stack)
@@ -608,8 +620,8 @@ func _hud() -> void:
 	stack.add_child(battle_hud)
 	var bottom := PanelContainer.new()
 	bottom.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-	bottom.offset_left=-380
-	bottom.offset_right=380
+	bottom.offset_left=-500
+	bottom.offset_right=500
 	bottom.offset_top=-72
 	bottom.offset_bottom=-14
 	bottom.add_theme_stylebox_override("panel",style.duplicate())
@@ -618,7 +630,7 @@ func _hud() -> void:
 	actions.alignment=BoxContainer.ALIGNMENT_CENTER
 	actions.add_theme_constant_override("separation",8)
 	bottom.add_child(actions)
-	for pair in [["Journal  J","Quests"],["Skills  K","Skills"],["Inventory  I","Inventory"],["Daily  L","Daily"]]:
+	for pair in [["Quests  J","Quests"],["Skills  K","Skills"],["Gear  I","Inventory"],["Daily  L","Daily"],["Habits","Habits"],["Lore","Lore"]]:
 		var button := Button.new()
 		button.text=str(pair[0])
 		actions.add_child(button)
@@ -1030,7 +1042,7 @@ func _open_graphics() -> void:
 	label.text="GRAPHICS & ATMOSPHERE"
 	label.add_theme_font_size_override("font_size",24)
 	stack.add_child(label)
-	for row in [["Quality","profile",["classic","balanced","high","ultra"]],["Time preview","time",["day","dawn","dusk","night","live"]],["Weather preview","weather",["clear","cloudy","rain","fog"]]]:
+	for row in [["Quality","profile",["classic","balanced","high","ultra"]],["Time preview","time",["day","dawn","dusk","night","live"]],["Weather","weather",["porto","clear","cloudy","rain","fog"]]]:
 		var caption:=Label.new()
 		caption.text=row[0]
 		stack.add_child(caption)
@@ -1050,7 +1062,7 @@ func _open_graphics() -> void:
 		stack.add_child(check)
 		check.toggled.connect(func(value: bool): atmosphere.call("set_option",pair[1],value))
 	var note:=Label.new()
-	note.text="Local visual preferences only. Weather is a preview, not a live forecast."
+	note.text="Porto uses the same public Open-Meteo feed as the browser. Other options are local previews; no account or device-location data is sent."
 	note.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	note.custom_minimum_size.x=420
 	stack.add_child(note)
@@ -1198,6 +1210,12 @@ func _close_modal() -> void:
 func _process(delta: float) -> void:
 	if player == null:
 		return
+	if is_instance_valid(diagnostic_label) and diagnostic_label.visible:
+		var active_count: int=0
+		for entry in encounter_markers:
+			if is_instance_valid(entry["creature"]): active_count+=1
+		var chunk_count: int=source_map.get("loaded").size() if is_instance_valid(source_map) else 0
+		diagnostic_label.text="%d FPS · %.1f ms\n%d draw calls · %d chunks\n%d active creatures · %.0f MiB RAM" % [Engine.get_frames_per_second(),delta*1000.0,int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)),chunk_count,active_count,Performance.get_monitor(Performance.MEMORY_STATIC)/1048576.0]
 	position_clock+=delta
 	if position_clock>=5.0:
 		position_clock=0.0
@@ -1216,7 +1234,7 @@ func _process(delta: float) -> void:
 			var boss: bool=fighting and bool(battle.get("e").get("def",{}).get("boss",false))
 			var time_mode: String=str(atmosphere.get("time_mode"))
 			if time_mode=="live": time_mode="night" if float(atmosphere.get("daylight"))<0.2 else "day"
-			soundscape.call("set_context",gate,time_mode,str(atmosphere.get("weather"))=="rain",is_instance_valid(room),is_instance_valid(room) and room.get("room_source").get("type")=="inn",fighting,boss,is_instance_valid(room) and room.get("room_source").get("type") in ["cave","vault"])
+			soundscape.call("set_context",gate,time_mode,str(atmosphere.call("effective_weather"))=="rain",is_instance_valid(room),is_instance_valid(room) and room.get("room_source").get("type")=="inn",fighting,boss,is_instance_valid(room) and room.get("room_source").get("type") in ["cave","vault"])
 	if is_instance_valid(modal):
 		if battle_live: _stop_live("Encounter interrupted.")
 		velocity_flat=Vector2.ZERO
@@ -1346,7 +1364,9 @@ func _update_encounter_markers(p: Vector2,delta: float=0.0) -> void:
 		var status: String=COMBAT_LEDGER.status(catalog,character_snapshot.get("state",{}),site["id"],int(Time.get_unix_time_from_system()*1000))
 		var d: Dictionary=site.get("variant",COMBAT_RULES.definition(catalog,site["def"]))
 		var engaged: bool=battle_live and battle!=null and battle.get("e").get("site",{}).get("id")==site["id"]
-		var show_creature: bool=available and not engaged and not d.get("boss",false) and status=="active" and distance<20
+		var show_creature: bool=available and not engaged and status=="active" and distance<20 and (d.get("boss",false) or not site.get("compact",false))
+		# Stationary lair models do not bypass the existing lore gates.
+		if distance>=22: entry["failed"]=false
 		if show_creature and not is_instance_valid(entry["creature"]) and not entry["failed"]:
 			var creature:=CREATURE.new()
 			add_child(creature)
@@ -1357,12 +1377,18 @@ func _update_encounter_markers(p: Vector2,delta: float=0.0) -> void:
 				entry["patrol_speed"]=0.0
 			else:
 				entry["failed"]=true
+				push_warning("Creature visual unavailable: "+str(site["id"])+" · "+str(creature.get("failure_reason")))
 				creature.queue_free()
 		elif not show_creature and is_instance_valid(entry["creature"]):
 			entry["creature"].queue_free()
 			entry["creature"]=null
 		if show_creature and is_instance_valid(entry["creature"]):
-			_patrol_creature(entry,delta)
+			var actor: Node3D=entry["creature"]
+			if d.get("boss",false) or site.get("observe",false):
+				actor.call("pose","idle")
+				entry["node"].position=actor.position+Vector3.UP*(float(actor.get("visual_height"))+0.28)
+			else: _patrol_creature(entry,delta)
+		entry["node"].text=str(site["name"])+(" · Model unavailable" if entry["failed"] and show_creature else "")
 	var nearest: Dictionary=_nearest_encounter()
 	combat_hint.text="U  •  Vitality & recovery" if nearest.is_empty() else "B  •  "+str(nearest["name"])+"  ·  U Recovery"
 
@@ -1387,7 +1413,7 @@ func _patrol_creature(entry: Dictionary,dt: float) -> void:
 		actor.rotation.y=lerp_angle(actor.rotation.y,atan2(next.x-current.x,next.y-current.y),1.0-exp(-dt*13))
 		actor.call("pose","walk",clampf(speed/1.2,0.3,1.9))
 		entry["patrol_speed"]=speed
-		entry["node"].position=actor.position+Vector3.UP*1.4
+		entry["node"].position=actor.position+Vector3.UP*(float(actor.get("visual_height"))+0.25)
 		return
 	entry["patrol_speed"]=0.0
 	actor.call("pose","idle")
@@ -1887,8 +1913,13 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_H: _toggle_interior()
 			KEY_B: _open_encounter()
 			KEY_U: _open_recovery()
+			KEY_F3:
+				if is_instance_valid(diagnostic_label): diagnostic_label.visible=not diagnostic_label.visible
 			KEY_F8: _open_graphics()
 			KEY_F9: _toggle_photo()
+			KEY_F11:
+				var fullscreen: bool=DisplayServer.window_get_mode()==DisplayServer.WINDOW_MODE_FULLSCREEN
+				DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if fullscreen else DisplayServer.WINDOW_MODE_FULLSCREEN)
 	if event is InputEventMouseButton:
 		if event.button_index == MOUSE_BUTTON_RIGHT:
 			orbit_drag=event.pressed

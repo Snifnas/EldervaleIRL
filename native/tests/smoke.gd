@@ -19,6 +19,13 @@ func _test() -> void:
 	if not _require(original_parts.has("weapon") and original_parts.has("shield") and original_parts.has("head"),"Original equipped sword/shield/helmet geometry missing"): return
 	for key in ["weapon","shield","cape","helmet"]:
 		if not _require(model.get(key)!=null,"Missing visual: "+key): return
+	var palm: Vector3=model.call("_palm_point","r",true)
+	var weapon: Node3D=model.get("weapon")
+	if not _require(palm.distance_to(weapon.position)<0.035,"Sword origin is not in the fitted palm"): return
+	var face_count: int=0
+	for mesh_node in model.find_children("ev_face_*","MeshInstance3D",true,false):
+		if mesh_node.material_override is ShaderMaterial: face_count+=1
+	if not _require(face_count>0,"Original face shading not applied"): return
 	var fitted: Dictionary=model.get("fitted_slots")
 	if not _require(fitted.has("body") and fitted.has("legs") and fitted.has("feet"),"Original skinned armour materials not fitted"): return
 	if not _require(model.get("rigid_binds").size()>=4,"Bone-local equipment bindings missing"): return
@@ -52,6 +59,7 @@ func _test() -> void:
 	root.add_child(journal)
 	journal.call("open_snapshot",snapshot,"Quests")
 	await process_frame
+	if not _require(journal.get("skill_icons").size()==24,"Original browser skill glyphs missing"): return
 	if not _require(journal.get("quest_keys").size()==1,"Known quest was not displayed"): return
 	journal.queue_free()
 	await process_frame
@@ -79,6 +87,13 @@ func _test() -> void:
 	if not _require(climate.get("daylight")<0.2 and climate.get("wetness")>0.9,"Night/rain preview not applied"): return
 	climate.set("time_mode","day")
 	climate.set("weather","clear")
+	climate.call("update_frame",0.1,"alderwick",false)
+	if not _require(not climate.get("env").fog_enabled and climate.get("env").fog_density==0.0,"Clear weather still has fog"): return
+	var weather_rules=preload("res://atmosphere.gd")
+	if not _require(weather_rules.classify_weather(0,5)=="clear" and weather_rules.classify_weather(3,90)=="cloudy" and weather_rules.classify_weather(45,100)=="fog" and weather_rules.classify_weather(61,90)=="rain" and weather_rules.classify_weather(73,95)=="snow","Porto weather mapping incorrect"): return
+	climate.set("profile","high")
+	climate.call("apply_quality")
+	if not _require(climate.get("sun").shadow_enabled,"High quality shadows not enabled"): return
 	var source: Node3D=world.get("source_map")
 	if not _require(is_instance_valid(source),"Full source map missing"): return
 	var map_data: Dictionary=source.get("data")
@@ -238,6 +253,7 @@ func _test() -> void:
 		var def: Dictionary=preload("res://combat_rules.gd").definition(c,id)
 		if not _require(creature_model.call("build",def),"Imported creature could not fit: "+id): return
 		if not _require(creature_model.get("clips").has("idle"),"Creature idle clip missing: "+id): return
+		if not _require(float(creature_model.get("visual_height"))>0.1 and creature_model.get("visual_size").is_finite(),"Invalid visible creature scale: "+id): return
 		if id=="market-2" and not _require(creature_model.get("clips").has("attack") and creature_model.get("clips").has("hit"),"Merchant source gestures missing"): return
 		creature_model.free()
 	print("All 52 original creature models imported, fitted and idle clip resolved")

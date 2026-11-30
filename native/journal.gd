@@ -30,18 +30,20 @@ var quest_detail: RichTextLabel
 var quest_search: LineEdit
 var quest_keys: Array[String] = []
 var requested_quest: String = ""
+var skill_icons: Dictionary={}
+var skill_font: SystemFont
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter=Control.MOUSE_FILTER_STOP
 	var backdrop := ColorRect.new()
-	backdrop.color=Color(0.018,0.033,0.028,0.96)
+	backdrop.color=Color(0.035,0.055,0.045,0.98)
 	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(backdrop)
 	var margins := MarginContainer.new()
 	margins.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for edge in ["top","bottom","left","right"]:
-		margins.add_theme_constant_override("margin_"+edge,28)
+		margins.add_theme_constant_override("margin_"+edge,22)
 	add_child(margins)
 	var stack := VBoxContainer.new()
 	stack.add_theme_constant_override("separation",10)
@@ -49,7 +51,7 @@ func _ready() -> void:
 	var header := HBoxContainer.new()
 	stack.add_child(header)
 	title_label=Label.new()
-	title_label.text="ADVENTURER JOURNAL"
+	title_label.text="Adventurer Journal"
 	title_label.add_theme_font_size_override("font_size",28)
 	title_label.add_theme_color_override("font_color",Color("#e2c283"))
 	title_label.size_flags_horizontal=Control.SIZE_EXPAND_FILL
@@ -74,6 +76,10 @@ func _ready() -> void:
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(CATALOG_PATH))
 	if parsed is Dictionary:
 		catalog=parsed
+		for row in catalog.get("skillRows",[]):
+			if row is Array and row.size()>1: skill_icons[str(row[0])]=str(row[1])
+	skill_font=SystemFont.new()
+	skill_font.font_names=PackedStringArray(["Segoe UI Emoji","Noto Color Emoji","Apple Color Emoji","DejaVu Sans"])
 
 func open_snapshot(data: Dictionary,tab: String="Overview",quest: String="") -> void:
 	if is_instance_valid(economy_panel): economy_view=economy_panel.call("view_state")
@@ -83,7 +89,7 @@ func open_snapshot(data: Dictionary,tab: String="Overview",quest: String="") -> 
 	result_label.hide()
 	state=_dict(snapshot.get("state",{}))
 	requested_quest=quest
-	title_label.text="ADVENTURER JOURNAL  /  "+str(snapshot.get("username","Guest"))
+	title_label.text="Adventurer Journal  /  "+str(snapshot.get("username","Guest"))
 	for child in tabs.get_children():
 		tabs.remove_child(child)
 		child.queue_free()
@@ -169,34 +175,58 @@ func _level(xp: float) -> int:
 
 func _skills() -> void:
 	var body := _scroll_tab("Skills")
-	_heading(body,"Skill levels")
+	_heading(body,"Skills & mastery")
 	var xp: Dictionary = _dict(state.get("xp"))
 	if xp.is_empty():
 		_empty(body,"No cloud skills loaded.")
 		return
 	var order: Array = _arr(catalog.get("skills"))
 	if order.is_empty(): order=xp.keys()
+	var total: int=0
+	for k in order: total+=_level(float(xp.get(k,0)))
+	_label(body,"%d total level · %d skills · Real-life progress only" % [total,order.size()],true)
+	var grid:=GridContainer.new()
+	grid.columns=3
+	grid.add_theme_constant_override("h_separation",12)
+	grid.add_theme_constant_override("v_separation",10)
+	body.add_child(grid)
 	for k in order:
-		if not xp.has(k): continue
-		var value: float = float(xp[k])
-		var lvl: int = _level(value)
-		var row := HBoxContainer.new()
-		body.add_child(row)
-		var name := Label.new()
+		var value: float=float(xp.get(k,0))
+		var lvl: int=_level(value)
+		var card:=PanelContainer.new()
+		card.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		card.custom_minimum_size=Vector2(220,88)
+		card.tooltip_text="%s · Level %d · %d XP" % [str(k),lvl,roundi(value)]
+		grid.add_child(card)
+		var row:=HBoxContainer.new()
+		row.add_theme_constant_override("separation",10)
+		card.add_child(row)
+		var glyph:=Label.new()
+		glyph.text=str(skill_icons.get(str(k),""))
+		glyph.add_theme_font_override("font",skill_font)
+		glyph.add_theme_font_size_override("font_size",32)
+		glyph.custom_minimum_size.x=43
+		glyph.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+		glyph.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
+		row.add_child(glyph)
+		var info:=VBoxContainer.new()
+		info.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		row.add_child(info)
+		var name:=Label.new()
 		name.text=str(k)+"  •  "+str(lvl)
-		name.custom_minimum_size.x=195
-		row.add_child(name)
-		var bar := ProgressBar.new()
-		bar.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		name.add_theme_color_override("font_color",Color("#f1d89c"))
+		info.add_child(name)
+		var bar:=ProgressBar.new()
 		bar.max_value=1.0 if lvl==99 else float(_threshold(lvl+1)-_threshold(lvl))
 		bar.value=1.0 if lvl==99 else clampf(value-_threshold(lvl),0,bar.max_value)
+		bar.custom_minimum_size.y=8
 		bar.show_percentage=false
-		row.add_child(bar)
-		var n := Label.new()
-		n.custom_minimum_size.x=155
-		n.text=str(roundi(value))+" XP"
-		n.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
-		row.add_child(n)
+		info.add_child(bar)
+		var detail:=Label.new()
+		detail.text="%d XP · Max level" % roundi(value) if lvl==99 else "%d XP · %d to next" % [roundi(value),maxi(0,_threshold(lvl+1)-roundi(value))]
+		detail.add_theme_font_size_override("font_size",12)
+		detail.modulate=Color("#bdc9b9")
+		info.add_child(detail)
 
 func _known_quest(name: String) -> bool:
 	return bool(_dict(state.get("discoveredQuests")).get(name,false)) or float(_dict(state.get("quests")).get(name,0))>0 or _dict(state.get("questCompletions")).has(name)

@@ -75,7 +75,7 @@ function cropHead(doc){
   const pos=read(doc,p.attributes.POSITION);
   const ix=read(doc,p.indices).flat();
   const kept=[];
-  for(let i=0;i<ix.length;i+=3){const t=ix.slice(i,i+3);if(t.length===3&&t.every(v=>pos[v][1]>1.48))kept.push(...t)}
+  for(let i=0;i<ix.length;i+=3){const t=ix.slice(i,i+3);if(t.length===3&&t.every(v=>pos[v][1]>=1.515))kept.push(...t)}
   if(kept.length<30)throw Error('Head crop empty');
   const bytes=Buffer.alloc(kept.length*4);kept.forEach((v,i)=>bytes.writeUInt32LE(v,i*4));
   const bOff=align(doc.bin.length);doc.bin=Buffer.concat([doc.bin,Buffer.alloc(bOff-doc.bin.length),bytes]);doc.j.buffers[0].byteLength=doc.bin.length;
@@ -99,7 +99,7 @@ function merge(doc,prefix,withMeshes=true){
  for(const v of s.skins||[]){const x=cp(v);x.joints=x.joints.map(i=>{const n=bones.get(s.nodes[i].name);if(n===undefined)throw Error('Unmatched bone '+s.nodes[i].name);return n});if(x.inverseBindMatrices!==undefined)x.inverseBindMatrices+=o.accessors;if(x.skeleton!==undefined){const mapped=bones.get(s.nodes[x.skeleton].name);if(mapped===undefined)delete x.skeleton;else x.skeleton=mapped}j.skins.push(x)}
  let n=0;
  for(const v of s.nodes.filter(x=>x.mesh!==undefined)){
-  const x={name:'ev_'+prefix+'_'+n++,mesh:v.mesh+o.meshes};
+  const x={name:'ev_'+prefix+'_'+(prefix==='face'?String(v.name||'').toLowerCase().replace(/[^a-z0-9]+/g,'_')+'_':'')+n++,mesh:v.mesh+o.meshes};
   if(v.skin!==undefined)x.skin=v.skin+o.skins;
   for(const key of ['translation','rotation','scale','matrix','weights'])if(v[key]!==undefined)x[key]=cp(v[key]);
   j.nodes[rootNode].children.push(j.nodes.push(x)-1);

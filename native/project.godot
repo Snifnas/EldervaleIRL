@@ -10,3 +10,11 @@ config/features=PackedStringArray("4.0", "Forward Plus")
 window/size/viewport_width=1280
 window/size/viewport_height=720
 window/stretch/mode="canvas_items"
+
+[gui]
+
+theme/custom="res://eldervale_theme.tres"
+
+[rendering]
+
+lights_and_shadows/directional_shadow/size=4096

@@ -7,6 +7,9 @@ var controller: AnimationPlayer
 var clips: Dictionary={}
 var active: String=""
 var loaded: bool=false
+var failure_reason: String=""
+var visual_height: float=1.5
+var visual_size:=Vector3.ONE
 var identity: String=""
 var last_serial: int=-1
 var rest_heading: float=0
@@ -37,20 +40,30 @@ func _find_role(role: String) -> StringName:
 func build(def: Dictionary,rare: bool=false) -> bool:
 	manifest=read_manifest()
 	var selected: Variant=manifest.get("coverage",{}).get(def["id"])
-	if not selected is Dictionary: return false
+	if not selected is Dictionary:
+		failure_reason="No source manifest mapping"
+		return false
 	identity=selected["id"]
 	var info: Dictionary=manifest.get("models",{}).get(identity,{})
 	var path: String=ROOT+str(info.get("file",""))
-	if not ResourceLoader.exists(path): return false
+	if not ResourceLoader.exists(path):
+		failure_reason="Missing imported GLB"
+		return false
 	var packed: PackedScene=load(path) as PackedScene
-	if packed==null: return false
+	if packed==null:
+		failure_reason="Imported resource is not a PackedScene"
+		return false
 	fit=Node3D.new()
 	add_child(fit)
 	model=packed.instantiate() as Node3D
-	if model==null: return false
+	if model==null:
+		failure_reason="Model could not instantiate"
+		return false
 	fit.add_child(model)
 	controller=_first(model,"AnimationPlayer") as AnimationPlayer
-	if controller==null: return false
+	if controller==null or controller.get_animation_list().is_empty():
+		failure_reason="No source animation clips"
+		return false
 	if identity=="field-merchant": _merchant_gestures()
 	# Original ranged single-clip packs: create the same source frame segments.
 	if info.get("ranges") is Array and controller.get_animation_list().size()==1:
@@ -65,7 +78,9 @@ func build(def: Dictionary,rare: bool=false) -> bool:
 		if key!=&"":
 			clips[role]=key
 			controller.get_animation(key).loop_mode=Animation.LOOP_LINEAR if role in ["idle","walk","run"] else Animation.LOOP_NONE
-	if not clips.has("idle"): return false
+	if not clips.has("idle"):
+		failure_reason="Idle role could not resolve"
+		return false
 	pose("idle")
 	controller.advance(0)
 	var bounds:=AABB()
@@ -73,10 +88,14 @@ func build(def: Dictionary,rare: bool=false) -> bool:
 	for n in model.find_children("*","MeshInstance3D",true,false):
 		var mesh: MeshInstance3D=n
 		if mesh.mesh==null: continue
+		mesh.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		mesh.extra_cull_margin=1.5
 		var b: AABB=(fit.global_transform.affine_inverse()*mesh.global_transform)*mesh.get_aabb()
 		bounds=b if first else bounds.merge(b)
 		first=false
-	if first or bounds.size.y<0.001 or not bounds.size.is_finite(): return false
+	if first or bounds.size.y<0.001 or not bounds.size.is_finite():
+		failure_reason="Invalid visual bounds"
+		return false
 	var long_body: bool=def["shape"] in ["wolf","fox","rat","boar","spider","crab","fish","leech","serpent","dragon","hornet"]
 	var h: float=float(def["size"])*(1.26 if identity=="field-mimic" and def["boss"] else 0.96 if identity=="field-mimic" else 1.19 if def["id"]=="alderwick-2" else 1.18 if long_body else 1.75)
 	var factor: float=h/bounds.size.y
@@ -84,6 +103,8 @@ func build(def: Dictionary,rare: bool=false) -> bool:
 	factor*=1.12 if rare else 1.0
 	model.position-=Vector3(bounds.get_center().x,bounds.position.y,bounds.get_center().z)
 	fit.scale=Vector3.ONE*factor
+	visual_size=bounds.size*factor
+	visual_height=visual_size.y
 	loaded=true
 	return true
 

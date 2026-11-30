@@ -238,7 +238,7 @@ func _load_chunk(chunk: Dictionary) -> void:
 	var node:=MeshInstance3D.new()
 	node.mesh=mesh
 	node.material_override=water if chunk["kind"]=="water" else material
-	if chunk["kind"]!="objects": node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED if chunk["kind"]=="objects" else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(node)
 	loaded[key]={"node":node,"cell":Vector2i(int(chunk["x"]),int(chunk["z"]))}
 

@@ -42,6 +42,13 @@ var pace: float = 0.0
 var built: bool = false
 var combat_pose: String=""
 var combat_rate: float=1.0
+var skin_tint:=Color("#c89c78")
+var hair_tint:=Color("#49352c")
+var face_width: float=1.0
+var face_depth: float=1.0
+var jaw_width: float=1.0
+var nose_depth: float=1.0
+var hair_volume: float=1.0
 
 func _first(root: Node, kind: String) -> Node:
 	var children := root.find_children("*",kind,true,false)
@@ -49,6 +56,7 @@ func _first(root: Node, kind: String) -> Node:
 
 func build(data: Dictionary) -> bool:
 	gear=data.duplicate(true)
+	_init_appearance()
 	if cached_catalog.is_empty():
 		var parsed: Variant=JSON.parse_string(FileAccess.get_file_as_string("res://data/catalog.json"))
 		if parsed is Dictionary:
@@ -167,6 +175,8 @@ func _select_outfit() -> void:
 			slot="body"
 			show_part=body_design=="brigandine"
 		part.visible=show_part
+		part.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		part.extra_cull_margin=0.35
 		if show_part and not slot.is_empty():
 			var item_name: String=str(gear.get(slot,""))
 			var meta: Dictionary=_catalog_colors.get(item_name,{})
@@ -175,6 +185,7 @@ func _select_outfit() -> void:
 				fitted_slots[slot]=int(fitted_slots.get(slot,0))+1
 			else:
 				_tint(part,item_name if slot!="hands" or not item_name.is_empty() else body_name,0.75)
+		if show_part: _apply_appearance(part,n)
 
 func _item_color(name: String) -> Color:
 	if _alias_colors.has(name): return Color.from_string(str(_alias_colors[name]),Color.WHITE)
@@ -209,7 +220,7 @@ func _tint(mesh: MeshInstance3D,name: String,strength: float) -> void:
 			continue
 		var copy := mat.duplicate() as StandardMaterial3D
 		var n: String = copy.resource_name.to_lower()
-		if "skin" in n or "eye" in n or "hair" in n:
+		if "skin" in n or "regular_male" in n or "eye" in n or "hair" in n:
 			continue
 		if _metal_item(name):
 			copy.albedo_texture=null
@@ -217,13 +228,54 @@ func _tint(mesh: MeshInstance3D,name: String,strength: float) -> void:
 			copy.metallic=0.15
 			copy.roughness=0.83
 		elif bool(gear.get("_npc",false)):
-			copy.albedo_color=tint.lightened(0.06)
-			copy.albedo_texture=null
+			copy.albedo_color=copy.albedo_color.lerp(tint,0.78)
 			copy.metallic=0.0
 			copy.roughness=0.92
 		else:
 			copy.albedo_color=copy.albedo_color.lerp(tint,strength)
 		mesh.set_surface_override_material(i,copy)
+
+func _init_appearance() -> void:
+	if not bool(gear.get("_npc",false)): return
+	var id: String=str(gear.get("_identity",gear.get("_tint","npc")))
+	var h: int=2166136261
+	for i in range(id.length()): h=((h^id.unicode_at(i))*16777619)&0xffffffff
+	var skins: Array=["#c89c78","#b98764","#e1b395","#916448","#d2a27d","#a67455","#e0ba98"]
+	var hairs: Array=["#352a22","#674832","#8f623b","#42322b","#a18b68","#584033","#292823","#b3aba0"]
+	skin_tint=Color(skins[(h>>3)%skins.size()])
+	hair_tint=Color(hairs[(h>>9)%hairs.size()])
+	face_width=0.91+float((h>>12)%13)*0.015
+	face_depth=0.94+float((h>>17)%9)*0.014
+	jaw_width=0.92+float((h>>21)%9)*0.025
+	nose_depth=0.92+float((h>>25)%7)*0.027
+	hair_volume=0.89+float((h>>19)%9)*0.026
+
+func _apply_appearance(part: MeshInstance3D,n: String) -> void:
+	if part.mesh==null: return
+	var face: bool=n.begins_with("ev_face_")
+	var hair: bool=n.begins_with("ev_hair_")
+	if face or hair:
+		var kind: int=3 if hair or "brow" in n else 2 if "eye" in n else 1
+		var m:=ShaderMaterial.new()
+		m.shader=preload("res://avatar_face.gdshader")
+		m.set_shader_parameter("kind",kind)
+		m.set_shader_parameter("skin_tint",skin_tint)
+		m.set_shader_parameter("hair_tint",hair_tint)
+		m.set_shader_parameter("face_shape",Vector4(face_width,face_depth,jaw_width,nose_depth))
+		m.set_shader_parameter("hair_volume",hair_volume)
+		part.material_override=m
+		return
+	for i in range(part.mesh.get_surface_count()):
+		var mat: Material=part.get_active_material(i)
+		if not mat is StandardMaterial3D: continue
+		var title: String=mat.resource_name.to_lower()
+		if "skin" not in title and "regular_male" not in title: continue
+		var copy: StandardMaterial3D=mat.duplicate() as StandardMaterial3D
+		copy.albedo_texture=null
+		copy.albedo_color=skin_tint
+		copy.metallic=0.0
+		copy.roughness=0.76
+		part.set_surface_override_material(i,copy)
 
 func _fit(root: Node3D,size: float,by_height: bool=false,grip: float=0.5) -> void:
 	var bounds := AABB()
@@ -514,6 +566,22 @@ func _bone_position(names: Array[String],fallback: Vector3) -> Vector3:
 			return to_local(target.to_global(target.get_bone_global_pose(idx).origin))
 	return fallback
 
+# Original browser palm fit: knuckle centroid, not the wrist origin.
+func _palm_point(side: String,grip: bool=false) -> Vector3:
+	var index: int=target.find_bone("hand_"+side)
+	if index<0: return Vector3(-0.31 if side=="l" else 0.31,0.9,0)
+	var wrist: Transform3D=_bone_transform(index)
+	var point: Vector3=Vector3.ZERO
+	var count: int=0
+	for name in ["middle_01_","index_01_","ring_01_"]:
+		var joint: int=target.find_bone(name+side)
+		if joint>=0:
+			point+=_bone_transform(joint).origin
+			count+=1
+	var center: Vector3=wrist.origin.lerp(point/float(count),0.79) if count==3 else wrist.origin
+	if grip: center+=wrist.basis.x.normalized()*(0.019 if side=="l" else -0.019)
+	return center
+
 func _update_attachments() -> void:
 	var head: Vector3 = _bone_position(["Head","head"],Vector3(0,1.58,0))
 	var neck: Vector3 = _bone_position(["neck_01","Neck"],Vector3(0,1.45,0))
@@ -550,15 +618,22 @@ func _update_attachments() -> void:
 		weapon.rotation=Vector3(-2.35,0.0,-0.16)
 		if source_parts.has("weapon"):
 			var design: String=source_index.get(str(gear.get("weapon","")),{}).get("design","")
-			weapon.position=left if design=="longbow" else right
-			weapon.rotation=Vector3(0,0,0.1 if design=="longbow" else -0.10)
+			var side: String="l" if design=="longbow" else "r"
+			var right_sign: float=1.0 if right.x>=left.x else -1.0
+			var sign_x: float=-right_sign if side=="l" else right_sign
+			weapon.position=_palm_point(side,true)
+			weapon.rotation=Vector3(0,0,sign_x*0.10)
+			weapon.scale.x=sign_x
 
 	if shield!=null:
 		shield.position=left+Vector3(-0.08,0.03,0.025)
 		shield.rotation=Vector3(0,-0.75,0.08)
 		if source_parts.has("shield"):
-			shield.position=left.lerp(_bone_position(["lowerarm_l","LowerArm.L"],left),0.27)+Vector3(-0.035,0,0.072)
-			shield.rotation=Vector3(0,-0.16,0)
+			var left_sign: float=-1.0 if right.x>=left.x else 1.0
+			var palm: Vector3=_palm_point("l")
+			shield.position=palm.lerp(_bone_position(["lowerarm_l","LowerArm.L"],palm),0.27)+Vector3(left_sign*0.035,0,0.072)
+			shield.rotation=Vector3(0,left_sign*0.16,0)
+			shield.scale.x=-left_sign
 	if cape!=null:
 		cape.position=neck+Vector3(0,-0.015,-0.205)
 		cape_mat.set_shader_parameter("pace",pace)
@@ -592,7 +667,8 @@ func _bind_rigid_parts() -> void:
 	var design: String=source_index.get(str(gear.get("weapon","")),{}).get("design","")
 	var two_hand: bool=design in ["longbow","halberd","scythe","warhammer","greatsword","spear","crossbow"]
 	if two_hand and design!="longbow" and is_instance_valid(weapon):
-		weapon.rotation.z=0.78 if design=="crossbow" else 0.48
+		var right_sign: float=1.0 if _palm_point("r").x>=_palm_point("l").x else -1.0
+		weapon.rotation.z=right_sign*(0.78 if design=="crossbow" else 0.48)
 	_bind_part(weapon,["hand_l"] if design=="longbow" else ["hand_r"])
 	if two_hand and is_instance_valid(shield):
 		shield.position=_bone_position(["spine_03"],Vector3(0,1.35,0))+Vector3(-0.035,-0.15,-0.31 if cape!=null else -0.22)
