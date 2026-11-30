@@ -13,6 +13,7 @@ var water: ShaderMaterial
 var nature: Node3D
 var features: Node3D
 var navigation: AStarGrid2D
+var navigation_key: String=""
 const NAV_STEP: float=0.65
 var valid: bool=false
 var last_cell:=Vector2i(999,999)
@@ -78,7 +79,14 @@ func open(snapshot: Dictionary) -> bool:
 func update_state(snapshot: Dictionary) -> void:
 	state=snapshot.get("state",{})
 	username=str(snapshot.get("username",""))
-	navigation=null
+	var gates:=PackedStringArray()
+	for r in data.get("regions",[]):
+		if unlocked(r["id"]): gates.append(r["id"])
+	gates.sort()
+	var key: String=",".join(gates)
+	if key!=navigation_key:
+		navigation_key=key
+		navigation=null
 	if is_instance_valid(features):
 		features.call("refresh_gates")
 		features.call("refresh_restorations")
@@ -251,20 +259,23 @@ func route(start: Vector2,goal: Vector2) -> PackedVector2Array:
 	if a==Vector2i(9999,9999) or b==Vector2i(9999,9999): return PackedVector2Array()
 	var raw: PackedVector2Array=navigation.get_point_path(a,b)
 	if raw.is_empty(): return raw
-	# String-pull only along validated collision-free segments.
+	# Every straight segment, including the off-grid start and goal, must
+	# pass the exact same collision predicate as player movement.
+	var points:=PackedVector2Array([start])
+	for point in raw:
+		if points[-1].distance_to(point)>0.001: points.append(point)
+	if points[-1].distance_to(goal)>0.001: points.append(goal)
+	for i in range(1,points.size()):
+		if not _route_clear(points[i-1],points[i]): return PackedVector2Array()
 	var result:=PackedVector2Array([start])
-	var anchor: Vector2=start
-	var last: Vector2=raw[0]
-	for i in range(1,raw.size()):
-		var p: Vector2=raw[i]
-		if not _route_clear(anchor,p):
-			result.append(last)
-			anchor=last
-		last=p
-	if _route_clear(anchor,goal): result.append(goal)
-	else:
-		result.append(last)
-		result.append(goal)
+	var anchor: int=0
+	while anchor<points.size()-1:
+		var candidate: int=anchor+1
+		for i in range(anchor+2,points.size()):
+			if not _route_clear(points[anchor],points[i]): break
+			candidate=i
+		result.append(points[candidate])
+		anchor=candidate
 	return result
 
 func _nav_point(p: Vector2) -> Vector2i:

@@ -153,6 +153,14 @@ func _test() -> void:
 	world.call("_set_waypoint",Vector2(1,1))
 	await process_frame
 	if not _require(is_instance_valid(world.get("marker")),"Waypoint was not created"): return
+	var nav_source: Node3D=world.get("source_map")
+	var nav_grid: AStarGrid2D=nav_source.get("navigation")
+	if not _require(nav_grid!=null,"Waypoint did not build navigation grid"): return
+	var nav_path: PackedVector2Array=world.get("waypoint_route")
+	for i in range(1,nav_path.size()):
+		if not _require(nav_source.call("_route_clear",nav_path[i-1],nav_path[i]),"Waypoint route has blocked segment"): return
+	nav_source.call("update_state",world.get("character_snapshot"))
+	if not _require(nav_source.get("navigation")==nav_grid,"Unchanged gate state discarded navigation cache"): return
 	world.call("_close_modal")
 	# Actual practice UI path: a fresh synthetic adventurer, a daily form and
 	# the command emitted through the journal. Nothing touches cloud transport.

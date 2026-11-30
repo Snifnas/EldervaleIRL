@@ -56,6 +56,12 @@ var proximity_label: Label
 var waypoint_label: Label
 var waypoint: Variant = null
 var marker: Label3D
+var route_marker: Label3D
+var waypoint_route:=PackedVector2Array()
+var route_index: int=1
+var route_clock: float=0
+var route_origin:=Vector2(INF,INF)
+var route_gate_key: String=""
 var npc_entries: Array[Dictionary] = []
 var catalog: Dictionary = {}
 # First walkable native district. No network or reward operations.
@@ -755,6 +761,12 @@ func _open_map() -> void:
 
 func _set_waypoint(point: Variant) -> void:
 	waypoint=point
+	waypoint_route.clear()
+	route_index=1
+	route_clock=1.0
+	route_origin=Vector2(INF,INF)
+	if is_instance_valid(route_marker): route_marker.queue_free()
+	route_marker=null
 	if is_instance_valid(marker):
 		marker.queue_free()
 		marker=null
@@ -767,6 +779,51 @@ func _set_waypoint(point: Variant) -> void:
 		marker.modulate=Color("#efc76d")
 		add_child(marker)
 		marker.position=Vector3(point.x,_walk_height(point)+1.2,point.y)
+		if is_instance_valid(source_map) and not is_instance_valid(room): _refresh_world_route(Vector2(player.position.x,player.position.z))
+
+func _refresh_world_route(here: Vector2) -> void:
+	if not waypoint is Vector2 or not is_instance_valid(source_map) or is_instance_valid(room): return
+	waypoint_route=source_map.call("route",here,waypoint)
+	route_index=1
+	route_origin=here
+	route_gate_key=str(source_map.get("navigation_key"))
+	route_clock=0.0
+
+func _update_waypoint_route(here: Vector2,dt: float) -> void:
+	if not waypoint is Vector2:
+		waypoint_label.text=""
+		return
+	var distance: float=here.distance_to(waypoint)
+	if distance<0.7:
+		_set_waypoint(null)
+		waypoint_label.text=""
+		return
+	if not is_instance_valid(source_map):
+		waypoint_label.text="◆ Waypoint · "+str(roundi(distance))+" m"
+		return
+	route_clock+=dt
+	while route_index<waypoint_route.size()-1 and here.distance_to(waypoint_route[route_index])<0.85: route_index+=1
+	var segment_clear: bool=route_index<waypoint_route.size() and source_map.call("_route_clear",here,waypoint_route[route_index])
+	if route_clock>=1.0 and (route_gate_key!=str(source_map.get("navigation_key")) or (not segment_clear and here.distance_to(route_origin)>1.5)):
+		_refresh_world_route(here)
+	if waypoint_route.size()<2 or route_index>=waypoint_route.size():
+		waypoint_label.text="◆ Waypoint · no accessible route"
+		if is_instance_valid(route_marker): route_marker.hide()
+		return
+	var next: Vector2=waypoint_route[route_index]
+	var total: float=here.distance_to(next)
+	for i in range(route_index+1,waypoint_route.size()): total+=waypoint_route[i-1].distance_to(waypoint_route[i])
+	waypoint_label.text="◆ Walkable route · "+str(roundi(total))+" m remaining"
+	if not is_instance_valid(route_marker):
+		route_marker=Label3D.new()
+		route_marker.text="◇"
+		route_marker.font_size=42
+		route_marker.pixel_size=0.014
+		route_marker.billboard=BaseMaterial3D.BILLBOARD_ENABLED
+		route_marker.modulate=Color("#bde4b5")
+		add_child(route_marker)
+	route_marker.visible=next.distance_to(waypoint)>0.8
+	route_marker.position=Vector3(next.x,_walk_height(next)+0.8,next.y)
 
 func _talk_to_npc() -> void:
 	var npc: Dictionary = _nearest_npc()
@@ -1204,12 +1261,7 @@ func _process(delta: float) -> void:
 	location.text = best
 	var npc: Dictionary = _nearest_npc()
 	proximity_label.text="" if npc.is_empty() else "F  •  Talk to "+str(npc["data"].get("name","Villager"))
-	if waypoint is Vector2:
-		var distance_left: float = Vector2(player.position.x,player.position.z).distance_to(waypoint)
-		waypoint_label.text="◆  Waypoint  "+str(roundi(distance_left))+" m"
-		if distance_left<0.7: _set_waypoint(null)
-	else:
-		waypoint_label.text=""
+	_update_waypoint_route(here,delta)
 
 func _build_encounter_markers() -> void:
 	if not is_instance_valid(source_map): return
