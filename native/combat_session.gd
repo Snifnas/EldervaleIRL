@@ -6,6 +6,20 @@ const LEDGER=preload("res://combat_progress.gd")
 const REWARD=preload("res://progress_rewards.gd")
 const QUEST=preload("res://quest_rules.gd")
 const SAVE=preload("res://save_contract.gd")
+const TIMING=preload("res://combat_timing.gd")
+var live: bool=false
+var pending: Dictionary={}
+var guard_time: float=0
+var dodge_time: float=0
+var ward_time: float=0
+var cooldown: float=0
+var food_cooldown: float=0
+var status: String=""
+var status_time: float=0
+var attack_serial: int=0
+var enemy_speed: float=0
+var event_serial: int=0
+var last_event: String=""
 var c: Dictionary={}
 var s: Dictionary={}
 var e: Dictionary={}
@@ -166,6 +180,7 @@ func turn(action: String,now: int) -> bool:
 	return true
 
 func retreat() -> void:
+	pending.clear()
 	if outcome.is_empty():
 		outcome="Retreated"
 		note="Encounter abandoned. No victory rewards."
@@ -173,3 +188,188 @@ func retreat() -> void:
 func snapshot() -> Dictionary:
 	if s.is_empty() or not SAVE.same_json(s["xp"],original_xp): return {}
 	return s.duplicate(true)
+
+func begin_live() -> void:
+	live=true
+	e["x"]=e["site"]["x"]
+	e["z"]=e["site"]["z"]
+	e["state"]="idle"
+	e["timer"]=0
+	e["shield"]=0
+	e.erase("intent")
+	note="Approach and attack. Read the telegraphs."
+
+func enemy_position() -> Vector2:
+	return Vector2(e.get("x",0),e.get("z",0))
+
+func site_position() -> Vector2:
+	return Vector2(e["site"]["x"],e["site"]["z"])
+
+func cancel_motion() -> void:
+	pending.clear()
+
+func _event(kind: String) -> void:
+	event_serial+=1
+	last_event=kind
+
+func live_action(action: String,p: Vector2,line: Callable) -> bool:
+	if not live or not outcome.is_empty(): return false
+	match action:
+		"guard":
+			if not can_action(action): return false
+			stamina-=8*(1-float(stats["fx"].get("guard",0)))
+			run["guards"]+=1
+			if not pending.get("impacted",false): cancel_motion()
+			guard_time=1.5
+			note="Guard raised."
+			_event("guard")
+			return true
+		"dodge":
+			if not can_action(action): return false
+			stamina-=13*(1-float(stats["fx"].get("dodge",0)))
+			run["dodges"]+=1
+			if not pending.get("impacted",false): cancel_motion()
+			dodge_time=0.70
+			note="Evasive step."
+			_event("dodge")
+			return true
+		"prayer":
+			if not can_action(action): return false
+			energy-=8
+			ward_time=6
+			note="Protective ward."
+			_event("ward")
+			return true
+		"food":
+			if food_cooldown>0 or not can_action(action): return false
+			if LEDGER.consume(c,s,foods()[0],stats)<=0: return false
+			run["food"]+=1
+			food_cooldown=2
+			note="Recovered health."
+			_event("heal")
+			return true
+	if action not in ["attack","heavy","special"] or not can_action(action): return false
+	if cooldown>0 or not pending.is_empty(): return false
+	if p.distance_to(enemy_position())>float(stats["range"])+float(e["def"]["size"])*0.20:
+		note="Move closer to attack."
+		return false
+	if not line.call(p,enemy_position()):
+		note="Target obstructed."
+		return false
+	if action=="heavy": stamina-=12
+	if action=="special": charge=0
+	else: charge=mini(3,charge+1)
+	pending=TIMING.plan(stats["type"],action,float(stats["cooldown"]))
+	pending["runId"]=run["id"]
+	cooldown=pending["total"]
+	note="Preparing "+action+"…"
+	_event("prepare")
+	return true
+
+func _move_enemy(goal: Vector2,dt: float,speed: float,mode: String,walkable: Callable,safe: Callable) -> void:
+	var p: Vector2=enemy_position()
+	var direction: Vector2=goal-p
+	if direction.length()<0.09:
+		enemy_speed=0
+		if mode!="recover": e["state"]="idle"
+		return
+	enemy_speed=lerpf(enemy_speed,speed,1-exp(-dt*9))
+	var distance: float=minf(direction.length(),dt*enemy_speed)
+	for angle in [0.0,0.5,-0.5,1.2,-1.2]:
+		var next: Vector2=p+direction.normalized().rotated(angle)*distance
+		if next.distance_to(site_position())>9 or safe.call(next) or not walkable.call(next): continue
+		e["x"]=next.x
+		e["z"]=next.y
+		e["heading"]=atan2(next.x-p.x,next.y-p.y)
+		e["state"]=mode
+		return
+	enemy_speed=0
+	if mode!="recover": e["state"]="idle"
+
+func _check_defeat() -> bool:
+	if hp()>0: return false
+	cancel_motion()
+	s["combatV56"]["deaths"]+=1
+	s["combatV56"]["hp"]=stats["max"]
+	outcome="Defeat"
+	note="Returned to safety; earned progress remains intact."
+	_event("defeat")
+	return true
+
+# Fixed 30 Hz caller. Every contact is consumed once, even when it misses.
+func live_step(dt: float,p: Vector2,walkable: Callable,line: Callable,safe: Callable,now: int) -> void:
+	if not live or not outcome.is_empty(): return
+	if safe.call(p) or p.distance_to(site_position())>13:
+		retreat()
+		note="Returned to safety / left enemy territory."
+		return
+	guard_time=maxf(0,guard_time-dt)
+	dodge_time=maxf(0,dodge_time-dt)
+	ward_time=maxf(0,ward_time-dt)
+	cooldown=maxf(0,cooldown-dt)
+	food_cooldown=maxf(0,food_cooldown-dt)
+	stamina=minf(stats["stamina"],stamina+dt*5)
+	e["hit"]=maxf(0,float(e["hit"])-dt)
+	e["expose"]=maxf(0,float(e["expose"])-dt)
+	if status_time>0:
+		var old: float=status_time
+		status_time=maxf(0,status_time-dt)
+		if status=="poison" and floori(old)!=floori(status_time):
+			_hurt(2)
+			if _check_defeat(): return
+		if status_time==0: status=""
+	if not pending.is_empty():
+		if pending.get("runId")!=run["id"]: cancel_motion()
+		else:
+			for event in TIMING.advance(pending,dt):
+				if event=="release": _event("release")
+				elif event=="impact":
+					if p.distance_to(enemy_position())>float(stats["range"])+float(e["def"]["size"])*0.20 or not line.call(p,enemy_position()):
+						note="Attack missed: target out of reach."
+						_event("miss")
+						continue
+					var hit: Dictionary=RULES.strike(e,stats,pending["action"],rng.randf(),rng.randf())
+					note="Parried. Use a heavy strike." if hit["reflected"] else "Hit for "+str(hit["damage"]) if hit["damage"]>0 else "Miss or shield absorbed the strike."
+					_event("hit" if hit["damage"]>0 else "block")
+					if hit["reflected"]: _hurt(RULES.incoming(stats,e["def"],e["mode"],false,false,0.35))
+					if _check_defeat(): return
+					if e["hp"]<=0:
+						cancel_motion()
+						if not _award(now):
+							outcome="Invalidated"
+							note="Encounter no longer eligible."
+						_event("victory")
+						return
+				elif event=="end": cancel_motion()
+	if e["state"]=="windup":
+		e["timer"]-=dt
+		if e["timer"]<=0:
+			var impact: Dictionary=RULES.resolve(e,stats,p,guard_time>0,ward_time>0,dodge_time>0 or not line.call(p,enemy_position()))
+			if impact["status"]!=null:
+				status=impact["status"]
+				status_time=(5.0 if status=="poison" else 3.0)*(1-float(stats["fx"].get("ward",0)))
+			_hurt(impact["hurt"])
+			note="Took "+str(impact["hurt"])+" damage." if impact["hurt"]>0 else "Attack avoided."
+			_event("take" if impact["hurt"]>0 else "block")
+			if _check_defeat(): return
+			if impact["heal"]>0: s["combatV56"]["hp"]=minf(stats["max"],hp()+impact["heal"])
+	elif e["state"]=="recover":
+		e["timer"]-=dt
+		if e["def"]["shape"] in ["archer","mage"] and p.distance_to(enemy_position())<3.2 and e["timer"]>0.15:
+			_move_enemy(enemy_position()*2-p,dt,0.85,"recover",walkable,safe)
+		if e["timer"]<=0: e["state"]="idle"
+	else:
+		var attack_range: float=4.2 if e["def"]["mechanic"] in ["bolt","frost","stars","tide"] else float(e["def"]["radius"])*0.88
+		if p.distance_to(enemy_position())>attack_range or not line.call(p,enemy_position()):
+			_move_enemy(p,dt,float(e["def"]["speed"])*(1.2 if e["phase"]==3 else 1.0),"chase",walkable,safe)
+		else:
+			if e["def"]["shape"] in ["wolf","fox","spider"] and int(e["turn"])%3==1 and e.get("circleTurn",-1)!=e["turn"]:
+				e["circleTurn"]=e["turn"]
+				var offset: Vector2=enemy_position()-p
+				_move_enemy(p+Vector2(offset.y,-offset.x),dt*2,float(e["def"]["speed"]),"chase",walkable,safe)
+			RULES.begin(c,e,p)
+			attack_serial+=1
+			var offset: Vector2=p-enemy_position()
+			e["heading"]=atan2(offset.x,offset.y)
+			enemy_speed=0
+			_event("windup")

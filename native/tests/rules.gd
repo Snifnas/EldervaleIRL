@@ -139,5 +139,10 @@ func _test() -> void:
 		_fail("P5 tactical encounter: "+session_failure)
 		return
 	print("P5 tactical session isolation, first victory, rematch and boss gate passed")
+	var timing_failure: String=preload("res://tests/combat_timing_cases.gd").run(c)
+	if not timing_failure.is_empty():
+		_fail("P5 live timing: "+timing_failure)
+		return
+	print("P5 fixed-step live timing, cancellation and single victory passed")
 	print("Browser oracle parity: ",count," checks, ",c["quests"].size()," quests, ",c["items"].size()," items, 720 daily commissions")
 	quit(0)

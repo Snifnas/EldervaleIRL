@@ -1,6 +1,6 @@
 extends PanelContainer
 signal closed
-signal start_requested(site: String,mode: String)
+signal start_requested(site: String,mode: String,live: bool)
 signal action_requested(action: String)
 signal retreat_requested
 const RULES=preload("res://combat_rules.gd")
@@ -81,7 +81,8 @@ func offer(catalog: Dictionary,state: Dictionary,entry: Dictionary,practice: boo
 		if m["id"]==selected_mode: modes.select(modes.item_count-1)
 	stack.add_child(modes)
 	modes.item_selected.connect(func(index: int): selected_mode=str(modes.get_item_metadata(index)))
-	_button("Begin tactical encounter",func(): start_requested.emit(site["id"],selected_mode),enabled and eligible)
+	_button("Begin tactical encounter",func(): start_requested.emit(site["id"],selected_mode,false),enabled and eligible)
+	_button("Begin real-time encounter",func(): start_requested.emit(site["id"],selected_mode,true),enabled and eligible and not site.get("compact",false) and status not in ["cleared","recovering"])
 	_button("Leave",func(): closed.emit())
 
 func _meter(label: String,value: float,maximum: float) -> void:

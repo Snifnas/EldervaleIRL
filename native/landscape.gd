@@ -15,6 +15,13 @@ const SAVE_CONTRACT=preload("res://save_contract.gd")
 var battle: RefCounted
 var combat_hint: Label
 var encounter_markers: Array=[]
+var battle_live: bool=false
+var battle_actor: Node3D
+var battle_ring: MeshInstance3D
+var battle_accumulator: float=0
+var battle_commit_clock: float=0
+var battle_hud: Label
+var battle_event_seen: int=-1
 var practice_mode: bool=false
 var practice_serial: int=0
 var practice_rng:=RandomNumberGenerator.new()
@@ -590,6 +597,12 @@ func _hud() -> void:
 	combat_hint=Label.new()
 	combat_hint.modulate=Color("#e2c283")
 	stack.add_child(combat_hint)
+	battle_hud=Label.new()
+	battle_hud.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	battle_hud.custom_minimum_size.x=300
+	battle_hud.modulate=Color("#e2b69a")
+	battle_hud.hide()
+	stack.add_child(battle_hud)
 	var bottom := PanelContainer.new()
 	bottom.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	bottom.offset_left=-380
@@ -883,6 +896,8 @@ func _open_audio() -> void:
 	close.pressed.connect(_close_modal)
 
 func _close_modal() -> void:
+	if battle_live:
+		_stop_live("Retreated.")
 	if battle!=null:
 		battle.call("retreat")
 		_accept_battle_snapshot()
@@ -897,6 +912,7 @@ func _process(delta: float) -> void:
 	if player == null:
 		return
 	if is_instance_valid(modal):
+		if battle_live: _stop_live("Encounter interrupted.")
 		velocity_flat=Vector2.ZERO
 		if is_instance_valid(gait): gait.call("reset")
 		if modular!=null: modular.call("move_animation","idle",0.0)
@@ -914,7 +930,8 @@ func _process(delta: float) -> void:
 	var desired := Vector2.ZERO
 	if input_active:
 		var direction := Vector3(movement.normalized().x,0,movement.normalized().y).rotated(Vector3.UP,yaw)
-		desired = Vector2(direction.x,direction.z)*(5.6 if running else 3.0)
+		var speed_factor: float=0.55 if battle_live and battle!=null and battle.get("status")=="frost" else 0.0 if battle_live and battle!=null and battle.get("status")=="root" else 1.0
+		desired = Vector2(direction.x,direction.z)*(5.6 if running else 3.0)*speed_factor
 	velocity_flat = velocity_flat.move_toward(desired, (20.0 if input_active else 28.0)*delta)
 	var before := Vector2(player.position.x,player.position.z)
 	var step := velocity_flat*minf(delta,0.05)
@@ -959,6 +976,7 @@ func _process(delta: float) -> void:
 	if is_instance_valid(source_map): source_map.call("stream_at",here)
 	_update_people(here)
 	_update_encounter_markers(here)
+	if battle_live: _tick_live(delta,here)
 	var entry: Dictionary=_nearest_entrance()
 	door_hint.text="" if entry.is_empty() else "H  •  Enter "+str(entry["name"])
 	var curiosity: Dictionary=_nearest_curiosity()
@@ -1021,7 +1039,8 @@ func _update_encounter_markers(p: Vector2) -> void:
 		entry["node"].visible=available and distance<14
 		var status: String=COMBAT_LEDGER.status(catalog,character_snapshot.get("state",{}),site["id"],int(Time.get_unix_time_from_system()*1000))
 		var d: Dictionary=COMBAT_RULES.definition(catalog,site["def"])
-		var show_creature: bool=available and not d.get("boss",false) and status=="active" and distance<20
+		var engaged: bool=battle_live and battle!=null and battle.get("e").get("site",{}).get("id")==site["id"]
+		var show_creature: bool=available and not engaged and not d.get("boss",false) and status=="active" and distance<20
 		if show_creature and not is_instance_valid(entry["creature"]) and not entry["failed"]:
 			var creature:=CREATURE.new()
 			add_child(creature)
@@ -1038,24 +1057,46 @@ func _update_encounter_markers(p: Vector2) -> void:
 	combat_hint.text="" if nearest.is_empty() else "B  •  "+str(nearest["name"])
 
 func _open_encounter() -> void:
-	if is_instance_valid(modal): return
+	if is_instance_valid(modal) or battle_live: return
 	var site: Dictionary=_nearest_encounter()
 	if site.is_empty(): return
 	modal=BATTLE_PANEL.new()
 	overlay.add_child(modal)
 	modal.call("offer",catalog,character_snapshot.get("state",{}),site,practice_mode)
 	modal.connect("closed",func(): _close_modal())
-	modal.connect("start_requested",func(id: String,mode: String): _start_battle(id,mode))
+	modal.connect("start_requested",func(id: String,mode: String,live: bool): _start_battle(id,mode,live))
 	modal.connect("action_requested",func(action: String): _battle_turn(action))
 	modal.connect("retreat_requested",func(): _close_modal())
 
-func _start_battle(id: String,mode: String) -> void:
+func _start_battle(id: String,mode: String,live: bool=false) -> void:
 	if not practice_mode or battle!=null or not is_instance_valid(modal): return
 	var site: Dictionary=_nearest_encounter()
 	if site.get("id")!=id: return
 	var session: RefCounted=BATTLE.new()
 	if not session.call("start",catalog,character_snapshot.get("state",{}),id,mode,int(Time.get_unix_time_from_system()*1000),str(character_snapshot["revision"]),practice_rng.randi()):
 		modal.call("offer",catalog,character_snapshot.get("state",{}),site,practice_mode)
+		return
+	if live and not site.get("compact",false):
+		var creature:=CREATURE.new()
+		add_child(creature)
+		if not creature.build(session.get("e")["def"],site.get("rare",false)):
+			creature.queue_free()
+			modal.call("offer",catalog,character_snapshot.get("state",{}),site,practice_mode)
+			return
+		battle_actor=creature
+		battle=session
+		battle.call("begin_live")
+		battle_live=true
+		battle_accumulator=0
+		battle_commit_clock=0
+		battle_event_seen=-1
+		var offer: Control=modal
+		modal=null
+		offer.queue_free()
+		_make_battle_ring()
+		battle_hud.show()
+		_accept_battle_snapshot()
+		_render_live()
 		return
 	battle=session
 	_accept_battle_snapshot()
@@ -1088,6 +1129,114 @@ func _battle_turn(action: String) -> void:
 		var p: Vector2=source_map.call("snap",Vector2.ZERO) if source_map.has_method("snap") else Vector2.ZERO
 		player.position=Vector3(p.x,_walk_height(p),p.y)
 	modal.call("show_battle",battle)
+
+func _combat_safe(p: Vector2) -> bool:
+	for a in catalog.get("combat",{}).get("safePoints",[]):
+		if p.distance_to(Vector2(a["x"],a["z"]))-float(a["r"])<1.6: return true
+	return false
+
+func _combat_line(a: Vector2,b: Vector2) -> bool:
+	var count: int=maxi(1,ceili(a.distance_to(b)/0.22))
+	for i in range(count+1):
+		if not _walkable(a.lerp(b,float(i)/count)): return false
+	return true
+
+func _live_action(action: String) -> void:
+	if battle==null or not battle_live or is_instance_valid(modal): return
+	var p:=Vector2(player.position.x,player.position.z)
+	if not battle.call("live_action",action,p,Callable(self,"_combat_line")): return
+	if action=="dodge":
+		var away: Vector2=(p-Vector2(battle.call("enemy_position"))).normalized()
+		for i in range(5):
+			var next: Vector2=p+away*0.18
+			if not _walkable(next): break
+			p=next
+		player.position=Vector3(p.x,_walk_height(p),p.y)
+	_accept_battle_snapshot()
+
+func _make_battle_ring() -> void:
+	battle_ring=MeshInstance3D.new()
+	var shape:=TorusMesh.new()
+	shape.inner_radius=0.94
+	shape.outer_radius=1.0
+	shape.rings=48
+	shape.ring_segments=8
+	battle_ring.mesh=shape
+	var material:=StandardMaterial3D.new()
+	material.albedo_color=Color(1.0,0.3,0.12,0.82)
+	material.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.emission_enabled=true
+	material.emission=Color("#ed7147")
+	battle_ring.material_override=material
+	add_child(battle_ring)
+	battle_ring.hide()
+
+func _render_live() -> void:
+	if battle==null: return
+	var e: Dictionary=battle.get("e")
+	var p: Vector2=battle.call("enemy_position")
+	if is_instance_valid(battle_actor):
+		battle_actor.position=Vector3(p.x,_walk_height(p),p.y)
+		battle_actor.rotation.y=lerp_angle(battle_actor.rotation.y,float(e.get("heading",0)),0.22)
+		var pose: String="attack" if e["state"]=="windup" else "hit" if e["hit"]>0 else "walk" if e["state"]=="chase" else "idle"
+		battle_actor.call("pose",pose,1.0,int(battle.get("attack_serial")))
+	if is_instance_valid(battle_ring):
+		battle_ring.visible=e["state"]=="windup"
+		if battle_ring.visible:
+			var intent: Dictionary=e["intent"]
+			var center: Vector2=Vector2(intent["x"],intent["z"]) if intent["kind"] in ["charge","bolt","poison","root","stars","tide","frost","core","illusion"] else p
+			battle_ring.position=Vector3(center.x,_walk_height(center)+0.06,center.y)
+			battle_ring.scale=Vector3.ONE*float(intent["radius"])
+	var stats: Dictionary=battle.get("stats")
+	battle_hud.text="%s  %d/%d HP\nYou  %d/%d HP · Stamina %d\nWard %d · Special %d/3\n%s\n%s\nZ Attack · C Heavy · G Guard\nV Dodge · R Special · T Food · Y Ward\nEsc Retreat" % [e["def"]["name"],e["hp"],e["max"],battle.call("hp"),stats["max"],battle.get("stamina"),battle.get("energy"),battle.get("charge"),e.get("intent",{}).get("name","Approaching"),battle.get("note")]
+
+func _tick_live(delta: float,p: Vector2) -> void:
+	if battle==null: return
+	if battle.get("base_revision")!=character_snapshot.get("revision") or is_instance_valid(room):
+		_stop_live("Encounter interrupted.")
+		return
+	battle_accumulator+=minf(delta,0.2)
+	while battle_accumulator>=1.0/30.0 and battle.get("outcome")=="":
+		battle_accumulator-=1.0/30.0
+		var gate: String=battle.get("e")["def"]["gate"]
+		var walk:=func(pos: Vector2) -> bool: return _walkable(pos) and source_map.call("gate",pos)==gate
+		battle.call("live_step",1.0/30.0,p,walk,Callable(self,"_combat_line"),Callable(self,"_combat_safe"),int(Time.get_unix_time_from_system()*1000))
+	battle_commit_clock+=delta
+	if battle_commit_clock>=0.25 or battle.get("outcome")!="":
+		battle_commit_clock=0
+		if not _accept_battle_snapshot():
+			_stop_live("Encounter state invalidated.")
+			return
+	_render_live()
+	if battle.get("outcome")!="":
+		var outcome: String=battle.get("outcome")
+		_clear_live_visuals()
+		if outcome=="Defeat":
+			player.position=Vector3(0,_walk_height(Vector2.ZERO),0)
+		if outcome=="Retreated":
+			battle=null
+			return
+		modal=BATTLE_PANEL.new()
+		overlay.add_child(modal)
+		modal.connect("closed",func(): _close_modal())
+		modal.call("show_battle",battle)
+
+func _clear_live_visuals() -> void:
+	battle_live=false
+	if is_instance_valid(battle_actor): battle_actor.queue_free()
+	battle_actor=null
+	if is_instance_valid(battle_ring): battle_ring.queue_free()
+	battle_ring=null
+	if is_instance_valid(battle_hud): battle_hud.hide()
+
+func _stop_live(reason: String) -> void:
+	if battle!=null:
+		battle.call("retreat")
+		battle.set("note",reason)
+		_accept_battle_snapshot()
+	battle=null
+	_clear_live_visuals()
 
 func _on_bridge(p: Vector2) -> bool:
 	if is_instance_valid(source_map): return bool(source_map.call("bridge",p))
@@ -1158,6 +1307,17 @@ func _update_camera(weight: float) -> void:
 	camera.look_at(target)
 
 func _unhandled_input(event: InputEvent) -> void:
+	if battle_live and battle!=null:
+		if event.is_action_pressed("ui_cancel"):
+			_stop_live("Retreated.")
+			get_viewport().set_input_as_handled()
+			return
+		if event is InputEventKey and event.pressed and not event.echo:
+			var action: String={KEY_Z:"attack",KEY_C:"heavy",KEY_G:"guard",KEY_V:"dodge",KEY_R:"special",KEY_T:"food",KEY_Y:"prayer"}.get(event.physical_keycode,"")
+			if not action.is_empty():
+				_live_action(action)
+				get_viewport().set_input_as_handled()
+				return
 	if event.is_action_pressed("ui_cancel"):
 		if is_instance_valid(modal):
 			_close_modal()
