@@ -3,6 +3,11 @@ signal track_changed(title: String)
 const ROOT="res://assets/audio/"
 const SETTINGS="user://audio.cfg"
 var music: AudioStreamPlayer
+var fading_music: AudioStreamPlayer
+var music_fade: Tween
+var recent: Array[String]=[]
+var context: Dictionary={"tags":["home","day"],"combat":false,"boss":false,"gate":"alderwick"}
+var music_context_key: String=""
 var steps: AudioStreamPlayer
 var playlist: Array[Dictionary]=[]
 var index: int=-1
@@ -33,6 +38,8 @@ func _ready() -> void:
 	music=AudioStreamPlayer.new()
 	steps=AudioStreamPlayer.new()
 	add_child(music)
+	fading_music=AudioStreamPlayer.new()
+	add_child(fading_music)
 	add_child(steps)
 	step_voices.append(steps)
 	for i in range(2):
@@ -53,7 +60,8 @@ func _ready() -> void:
 		combat_voices.append(voice)
 	reward_voice=AudioStreamPlayer.new()
 	add_child(reward_voice)
-	music.finished.connect(next_track)
+	music.finished.connect(func(): if not is_instance_valid(music_fade) or not music_fade.is_running(): next_track())
+	fading_music.finished.connect(func(): if not is_instance_valid(music_fade) or not music_fade.is_running(): next_track())
 	var parsed: Variant=JSON.parse_string(FileAccess.get_file_as_string(ROOT+"manifest.json"))
 	if parsed is Dictionary:
 		combat_samples=parsed.get("combat",{})
@@ -64,24 +72,88 @@ func _ready() -> void:
 	_apply_levels()
 
 func _apply_levels() -> void:
+	if is_instance_valid(music_fade) and music_fade.is_running():
+		music_fade.kill()
+		fading_music.stop()
 	music.volume_db=linear_to_db(maxf(music_volume,0.0001))
 	for voice in step_voices:
 		voice.volume_db=linear_to_db(maxf(step_volume*0.55,0.0001))
 
 func start_music() -> void:
-	if not playlist.is_empty():
-		index=rng.randi_range(0,playlist.size()-1)-1
+	if not playlist.is_empty(): next_track()
+
+static func candidates(list: Array,ctx: Dictionary,history: Array) -> Array:
+	var pool: Array=[]
+	for track in list:
+		var kind: String=track.get("kind","world")
+		if ctx.get("combat",false):
+			if ctx.get("boss",false):
+				if kind=="boss" and track.get("gate")==ctx.get("gate"): pool.append(track)
+			elif kind=="combat": pool.append(track)
+		elif kind=="world": pool.append(track)
+	if pool.is_empty() and ctx.get("combat",false):
+		for track in list:
+			if track.get("kind","world")=="world": pool.append(track)
+	var eligible: Array=pool.filter(func(t: Dictionary): return t["id"] not in history)
+	if eligible.is_empty() and not history.is_empty():
+		eligible=pool.filter(func(t: Dictionary): return t["id"]!=history[0])
+	if eligible.is_empty(): eligible=pool
+	return eligible
+
+func set_context(gate: String,day_mode: String,rain: bool,inside: bool,tavern: bool,combat: bool,boss: bool) -> void:
+	var tags: Array=[gate,"night" if day_mode=="night" else "day"]
+	if day_mode=="dawn": tags.append("morning")
+	if day_mode=="dusk": tags.append("evening")
+	if rain: tags.append("rain")
+	if inside: tags.append("home")
+	if tavern: tags.append("tavern")
+	if gate in ["briarwood","verdant","amber"]: tags.append("forest")
+	if gate in ["barleyfield","amber"]: tags.append("fields")
+	if gate in ["eastmere","tide","mossfen"]: tags.append("water")
+	if gate in ["greywatch","crown"]: tags.append("ruins")
+	if gate=="alderwick": tags.append("home")
+	var next_key: String=("boss:"+gate if boss else "combat") if combat else "world"
+	context={"tags":tags,"combat":combat,"boss":boss,"gate":gate}
+	if music_context_key!=next_key:
+		music_context_key=next_key
 		next_track()
 
 func next_track() -> void:
 	if playlist.is_empty(): return
-	index=(index+1)%playlist.size()
-	var item: Dictionary=playlist[index]
-	music.stream=load(ROOT+str(item["file"])) as AudioStream
-	if music.stream!=null:
-		music.play()
-		track_title=str(item.get("title","Eldervale"))
-		track_changed.emit(track_title)
+	var options: Array=candidates(playlist,context,recent)
+	if options.is_empty(): return
+	var total: float=0
+	var weights: Array=[]
+	for track in options:
+		var weight: float=1.0
+		for tag in track.get("tags",[]):
+			if tag in context["tags"]: weight+=4
+		total+=weight
+		weights.append(total)
+	var pick: float=rng.randf()*total
+	var item: Dictionary=options[-1]
+	for i in range(options.size()):
+		if pick<=weights[i]: item=options[i];break
+	var stream: AudioStream=load(ROOT+str(item["file"])) as AudioStream
+	if stream==null: return
+	if is_instance_valid(music_fade) and music_fade.is_running(): music_fade.kill()
+	var outgoing: AudioStreamPlayer=music
+	var incoming: AudioStreamPlayer=fading_music
+	incoming.stop()
+	incoming.stream=stream
+	incoming.volume_db=-60.0
+	incoming.play()
+	music=incoming
+	fading_music=outgoing
+	var target: float=linear_to_db(maxf(music_volume,0.0001))
+	music_fade=create_tween().set_parallel(true)
+	music_fade.tween_property(incoming,"volume_db",target,0.7)
+	music_fade.tween_property(outgoing,"volume_db",-60.0,0.7)
+	music_fade.chain().tween_callback(outgoing.stop)
+	recent.push_front(item["id"])
+	if recent.size()>5: recent.resize(5)
+	track_title=str(item.get("title","Eldervale"))
+	track_changed.emit(track_title)
 
 func set_level(setting: String,value: float) -> void:
 	if setting=="music_volume": music_volume=clampf(value,0,1)

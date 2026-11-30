@@ -20,6 +20,12 @@ var home_catalog: Dictionary={}
 var home_state: Dictionary={}
 var home_groups: Dictionary={}
 var variant_roots: Dictionary={}
+var fixtures: Array=[]
+var light_clock: float=0
+var light_budget_clock: float=0
+var shadow_fixture: OmniLight3D
+var local_quality: String="high"
+var local_reduce: bool=false
 const HOME=preload("res://home_rules.gd")
 
 func _material(color: String) -> StandardMaterial3D:
@@ -104,7 +110,7 @@ func _walls() -> void:
 		_box(self,Vector3(float(i)*half.x,0.05,0),Vector3(0.12,0.10,half.y*2.0),wood)
 		_box(self,Vector3(0,0.05,float(i)*half.y),Vector3(half.x*2.0,0.10,0.12),wood)
 
-func _lamp(p: Vector3,color: Color,energy: float,radius: float) -> void:
+func _lamp(p: Vector3,color: Color,energy: float,radius: float,fire: bool=false) -> void:
 	var l:=OmniLight3D.new()
 	add_child(l)
 	l.position=p
@@ -112,6 +118,8 @@ func _lamp(p: Vector3,color: Color,energy: float,radius: float) -> void:
 	l.light_energy=energy
 	l.omni_range=radius
 	l.shadow_enabled=false
+	l.omni_attenuation=1.6
+	fixtures.append({"node":l,"energy":energy,"fire":fire,"phase":float(fixtures.size())*1.73})
 
 func _prop(id: String,p: Vector3,width: float,angle: float,block: bool=true) -> Node3D:
 	var node: Node3D=ART.place(self,id,p,width,angle,Color.WHITE)
@@ -267,6 +275,9 @@ func load_floor(index: int) -> bool:
 		return false
 	home_groups.clear()
 	variant_roots.clear()
+	fixtures.clear()
+	shadow_fixture=null
+	light_budget_clock=0
 	for child in get_children():
 		remove_child(child)
 		child.queue_free()
@@ -287,7 +298,7 @@ func load_floor(index: int) -> bool:
 			door_pivots[int(k.trim_prefix("door-pivot-"))]=n
 	for light in plan["lights"]:
 		var fire: bool=str(light["kind"])=="fire"
-		_lamp(Vector3(float(light["x"]),float(light["y"]),float(light["z"])),Color("#ffb56d") if fire else Color("#ffdfac"),1.8 if fire else 1.15,5.0 if fire else 7.0)
+		_lamp(Vector3(float(light["x"]),float(light["y"]),float(light["z"])),Color("#ffb56d") if fire else Color("#ffdfac"),1.8 if fire else 1.15,5.0 if fire else 7.0,fire)
 	return true
 
 func _plan_allowed(p: Vector2) -> bool:
@@ -327,3 +338,32 @@ func toggle_door(index: int) -> void:
 	door["open"]=not bool(door["open"])
 	if door_pivots.has(index):
 		door_pivots[index].rotation.y=PI/2 if door["open"] else 0.0
+
+# Source-authored light points remain at their original coordinates. Only
+# the closest important lamp casts shadows; no per-frame shadow switching.
+func presentation(dt: float,position: Vector3,quality: String,reduce: bool) -> void:
+	local_quality=quality
+	local_reduce=reduce
+	light_clock+=minf(dt,0.08)
+	light_budget_clock+=dt
+	var shadows: bool=quality in ["high","ultra"]
+	if light_budget_clock>=0.5 or not is_instance_valid(shadow_fixture):
+		light_budget_clock=0.0
+		var candidate: OmniLight3D
+		var best: float=INF
+		for fixture in fixtures:
+			var lamp: OmniLight3D=fixture["node"]
+			if not is_instance_valid(lamp): continue
+			var distance: float=lamp.global_position.distance_to(position)+(0.0 if fixture["fire"] else 0.6)
+			if distance<best: best=distance;candidate=lamp
+		if candidate!=shadow_fixture:
+			if is_instance_valid(shadow_fixture): shadow_fixture.shadow_enabled=false
+			shadow_fixture=candidate
+	if is_instance_valid(shadow_fixture): shadow_fixture.shadow_enabled=shadows
+	for fixture in fixtures:
+		var lamp: OmniLight3D=fixture["node"]
+		if not is_instance_valid(lamp): continue
+		var energy: float=fixture["energy"]
+		var phase: float=fixture["phase"]
+		var variation: float=0.06*sin(light_clock*5.2+phase)+0.04*sin(light_clock*8.6+phase*2) if fixture["fire"] and not reduce else 0.0
+		lamp.light_energy=energy*(1.0+variation)

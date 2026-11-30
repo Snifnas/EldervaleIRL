@@ -7,6 +7,7 @@ const PALETTE = preload("res://equipment_palette.gd")
 const ART = "res://assets/art/"
 const SOURCE_GEAR=preload("res://source_gear.gd")
 var source_index: Dictionary={}
+static var cached_catalog: Dictionary={}
 var source_parts: Dictionary={}
 var neck_item: Node3D
 var ring_item: Node3D
@@ -45,11 +46,13 @@ func _first(root: Node, kind: String) -> Node:
 
 func build(data: Dictionary) -> bool:
 	gear=data.duplicate(true)
-	var catalog: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/catalog.json"))
-	if catalog is Dictionary:
-		_catalog_colors=catalog.get("items",{})
-		source_index=catalog.get("sourceGear",{})
-		_dyes=catalog.get("relics",{}).get("dyes",{})
+	if cached_catalog.is_empty():
+		var parsed: Variant=JSON.parse_string(FileAccess.get_file_as_string("res://data/catalog.json"))
+		if parsed is Dictionary:
+			cached_catalog={"items":parsed.get("items",{}),"sourceGear":parsed.get("sourceGear",{}),"dyes":parsed.get("relics",{}).get("dyes",{})}
+	_catalog_colors=cached_catalog.get("items",{})
+	source_index=cached_catalog.get("sourceGear",{})
+	_dyes=cached_catalog.get("dyes",{})
 	for slot in gear.keys():
 		var n: String=str(gear[slot])
 		if n.begins_with("~65:"):

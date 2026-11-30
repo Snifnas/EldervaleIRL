@@ -1032,6 +1032,13 @@ func _process(delta: float) -> void:
 		if is_instance_valid(source_map): source_map.call("presentation",outdoors,float(atmosphere.get("wetness")),bool(atmosphere.get("reduced_motion")),str(atmosphere.get("profile")))
 		if is_instance_valid(precipitation): precipitation.call("update_weather",delta,float(atmosphere.get("wetness")),bool(atmosphere.get("reduced_motion")),is_instance_valid(room),str(atmosphere.get("profile")))
 		if is_instance_valid(modular): modular.call("cloth_quality",str(atmosphere.get("profile")),bool(atmosphere.get("reduced_motion")))
+		if is_instance_valid(room): room.call("presentation",delta,player.position,str(atmosphere.get("profile")),bool(atmosphere.get("reduced_motion")))
+		if is_instance_valid(soundscape):
+			var fighting: bool=battle!=null and str(battle.get("outcome")).is_empty()
+			var boss: bool=fighting and bool(battle.get("e").get("def",{}).get("boss",false))
+			var time_mode: String=str(atmosphere.get("time_mode"))
+			if time_mode=="live": time_mode="night" if float(atmosphere.get("daylight"))<0.2 else "day"
+			soundscape.call("set_context",gate,time_mode,str(atmosphere.get("weather"))=="rain",is_instance_valid(room),is_instance_valid(room) and room.get("room_source").get("type")=="inn",fighting,boss)
 	if is_instance_valid(modal):
 		if battle_live: _stop_live("Encounter interrupted.")
 		velocity_flat=Vector2.ZERO

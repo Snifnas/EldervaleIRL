@@ -48,6 +48,11 @@ func _test() -> void:
 	root.add_child(world)
 	await process_frame
 	if not _require(world.get("player")!=null,"World did not initialise"): return
+	var score: Node=world.get("soundscape")
+	var playlist: Array=score.get("playlist")
+	if not _require(playlist.size()==39,"Original base soundtrack coverage mismatch"): return
+	var selection: Array=preload("res://world_audio.gd").candidates(playlist,{"combat":true,"boss":true,"gate":"crown"},[])
+	if not _require(selection.size()==1 and selection[0]["id"]=="boss-crown","Regional boss soundtrack mismatch"): return
 	var climate: Node3D=world.get("atmosphere")
 	if not _require(climate.get("profiles").size()==13,"Original art profiles missing"): return
 	climate.set("time_mode","night")
