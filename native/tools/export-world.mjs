@@ -23,6 +23,11 @@ const markerEnd=original.indexOf('regionalRestoration66(gate,x,y,z,col);',marker
 if([regionalStart,regionalEnd,markerStart,markerEnd].some(n=>n<0))throw Error('Restoration source anchors missing');
 const restorationRegion=original.slice(regionalStart,regionalEnd).replace('function regionalRestoration66(','function nativeRegionalRestoration(').replace('sceneTick*.001','0').replace('audioPrefs().reduce?0:.025*Math.sin(time*2+i)','0');
 const restorationMarker=original.slice(markerStart,markerEnd).replace('audioPrefs().reduce?0:.045*Math.sin(sceneTick*.002+x)','0');
+const combatSource=await fs.readFile(path.join(source,'combat-world-v56.js'),'utf8');
+const placeStart=combatSource.indexOf('function placeRegions(o)');
+const placeEnd=combatSource.indexOf('function art(',placeStart);
+if(placeStart<0||placeEnd<0)throw Error('Missing source encounter placement');
+const combatPlacement=combatSource.slice(placeStart,placeEnd);
 const capture=String.raw`
 (async()=>{
  try{
@@ -34,7 +39,7 @@ const capture=String.raw`
   const items={};for(const i of ITEMS){if(!Object.hasOwn(items,i.n))items[i.n]={...i,slot:i.s,skill:i.k||'',level:i.l||1,rarity:i.r||0,color:i.c,design:designOf(i),gate:itemGate(i)}}
   const E=window.irlLoreEngine,C=window.irlRelicCatalog65,H=window.irlChronicle66,D=window.irlDaily66,B=window.irlCombat59,M=window.irlMusicCatalog64;
   const dailyCatalogue=D.catalogue(SKILLS,DAILY_LIBRARY),lore=E.C;
-  const catalogue={version:'browser-authoritative-v9',skills:SKILLS.map(k=>k[0]),skillRows:SKILLS,quests,items,rawItems:ITEMS,regions:REGION_DATA.map(r=>({...r,intro:E.byGate[r.id]?.intro||''})),npcs:themedHubs.map(s=>{const [name,role,intro,color,head,body]=questKeeper(s);return {name,role,intro,color,head,body,quest:s.q,x:s.x,z:s.z,gate:s.gate,personal:!!s.personal,hub:s.hub}}),questSites:QUEST_SITES,curiosities:ALDERWICK_DISCOVERIES,merchants:MERCHANTS,questVariants:{nuninhooo:{[mapleBrickQuest[0]]:normalizeQuest(mapleBrickQuest)}},personalQuestRequired:personalUser(),brickwrightQuest:personalQuest[0],dailyCatalogue,dailyLegacy:DAILY_LIBRARY,habits:PERSONAL_HABITS,home:{furniture:HOME_FURNITURE,mounts:HOME_MOUNTS},forge:FORGE_RECIPES,materials:MATERIAL_TRACKS,diaries:DIARIES.map(([id,name,description,_,target])=>({id,name,description,target})),thresholds:X,xpRate:XP_RATE,base:base(),evidence:E.quests.map(q=>({quest:q.name,region:E.byGate[q.g].n,title:q.artifact,record:q.record,speaker:q.speaker,testimony:q.testimony})),lore:{catalog:lore,quests:E.quests,clues:E.clues,chapters:H.chapters},relics:{items:C.items,sets:C.sets,recipes:C.recipes,runes:C.runes,bossMeta:C.bossMeta,profiles:C.profiles,slots:C.slots,materials:C.materials,labels:C.labels,quests:C.quests,dyes:C.dyes},combat:{catalog:window.irlEnemyCatalog,progression:B.D,legends:B.legends},music:M.tracks};
+  const catalogue={version:'browser-authoritative-v10',skills:SKILLS.map(k=>k[0]),skillRows:SKILLS,quests,items,rawItems:ITEMS,regions:REGION_DATA.map(r=>({...r,intro:E.byGate[r.id]?.intro||''})),npcs:themedHubs.map(s=>{const [name,role,intro,color,head,body]=questKeeper(s);return {name,role,intro,color,head,body,quest:s.q,x:s.x,z:s.z,gate:s.gate,personal:!!s.personal,hub:s.hub}}),questSites:QUEST_SITES,curiosities:ALDERWICK_DISCOVERIES,merchants:MERCHANTS,questVariants:{nuninhooo:{[mapleBrickQuest[0]]:normalizeQuest(mapleBrickQuest)}},personalQuestRequired:personalUser(),brickwrightQuest:personalQuest[0],dailyCatalogue,dailyLegacy:DAILY_LIBRARY,habits:PERSONAL_HABITS,home:{furniture:HOME_FURNITURE,mounts:HOME_MOUNTS},forge:FORGE_RECIPES,materials:MATERIAL_TRACKS,diaries:DIARIES.map(([id,name,description,_,target])=>({id,name,description,target})),thresholds:X,xpRate:XP_RATE,base:base(),evidence:E.quests.map(q=>({quest:q.name,region:E.byGate[q.g].n,title:q.artifact,record:q.record,speaker:q.speaker,testimony:q.testimony})),lore:{catalog:lore,quests:E.quests,clues:E.clues,chapters:H.chapters},relics:{items:C.items,sets:C.sets,recipes:C.recipes,runes:C.runes,bossMeta:C.bossMeta,profiles:C.profiles,slots:C.slots,materials:C.materials,labels:C.labels,quests:C.quests,dyes:C.dyes},combat:{catalog:window.irlEnemyCatalog,progression:B.D,legends:B.legends},music:M.tracks};
   if(Object.keys(quests).length!==QUESTS.length||QUEST_SITES.some(s=>!quests[s.q])||dailyCatalogue.length!==720||E.validate().length)throw Error('Authoritative catalogue coverage failed');
   const dailyFixtures=[];for(let i=0;i<366;i+=3){let date=new Date(Date.UTC(2026,0,i+1)).toISOString().slice(0,10);for(const prefs of [{},{indoor:true},{lowDemand:true},{indoor:true,lowDemand:true}]){let state={daily:{},log:[],daily66:{prefs,days:{}}};dailyFixtures.push({date,state,expected:D.select(state,date,SKILLS,DAILY_LIBRARY).map(q=>q.key)})}}
   const sampleDate='2026-11-30',earlier='2026-11-29',pinned=D.select({daily:{},log:[]},earlier,SKILLS,DAILY_LIBRARY);
@@ -315,7 +320,7 @@ const capture=String.raw`
      S=base();S.name='fixture';
      if(high){for(const k of Object.keys(S.xp))S.xp[k]=200000000;S.qp=999;S.worldUnlocks=Object.fromEntries(REGION_DATA.map(r=>[r.id,true]));}
      window.irlRelics65.init(S,gearContext65());
-     const gear=window.irlRelics65.enriched(S,gearContext65()),stats=R.stats(k=>level(S.xp[k]),gear);
+     const gear=window.irlRelics65.enriched(S,gearContext65()),stats=R.stats(level,gear);
      combatStats.push({state:JSON.parse(JSON.stringify(S)),stats});
     }
     const stats=combatStats[0].stats;
@@ -335,6 +340,20 @@ const capture=String.raw`
      combatFixtures.push({initial,rounds});
     }
    }finally{S=saved}
+  }
+  // Execute the unmodified browser encounter-placement function with the
+  // same authored safe zones, path and collision predicates.
+  {
+   const C=window.irlEnemyCatalog,dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
+   ${combatPlacement}
+   const safePoints=[...rooms.map(r=>({x:r.x,z:r.z,r:Math.max(r.w,r.d)*.5+.65})),...themedHubs.map(s=>({x:s.x,z:s.z,r:1.6})),...MERCHANTS.map(s=>({x:s.x,z:s.z,r:1.4})),{x:0,z:0,r:4}];
+   const safeDistance=p=>Math.min(...safePoints.map(a=>Math.hypot(p.x-a.x,p.z-a.z)-a.r));
+   const open=(x,z,g)=>Math.abs(x)<WORLD_PLAY_EDGE-.4&&Math.abs(z)<WORLD_PLAY_EDGE-.4&&gateFor(x,z)===g&&Math.abs(x-riverCenter(z))>riverWidth+.4&&!overlaps(x,z,.35);
+   const sites=placeRegions({edge:WORLD_PLAY_EDGE,gate:gateFor,open,safeDistance,road:path,alderstone:BOSS_SITE});
+   const ids=new Set(sites.filter(s=>!s.rare).map(s=>s.def.id));
+   if(ids.size!==52||sites.some(s=>!open(s.x,s.z,s.gate)||safeDistance(s)<1.6))throw Error('Encounter placement coverage mismatch '+ids.size);
+   catalogue.combat.sites=sites.map(s=>({...s,def:s.def.id}));
+   catalogue.combat.safePoints=safePoints;
   }
   await window.__nativeCatalog(catalogue,{daily:dailyFixtures,time:timeFixtures,gear:gearFixtures,regions:regionFixtures,reward:rewardFixtures,questGates:questGateFixtures,discovery:discoveryFixtures,bonuses:bonusFixtures,progress:progressFixtures,economy:economyFixtures,home:homeFixtures,lore:loreFixtures,combat:combatFixtures,combatStats});
   if(window.__nativeCatalogOnly){window.__nativeDone=true;return}

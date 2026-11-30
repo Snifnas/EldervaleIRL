@@ -87,3 +87,5 @@ Mark complete only when functional parity is tested against current browser main
 
 ## P5 combat rules foundation (CI pending)
 - Added source-defined combat stats, weapon classes, accuracy/damage, incoming mitigation, attack telegraphs, phase thresholds, shields, heavy interruptions, parries, exposure, status effects and relic procs as pure Godot rules. Browser runtime fixture export covers 455 enemy/difficulty/rarity combinations (52 original enemies, five modes, rare wildlife variants), six turns each, and two stats profiles. No combat writes or arbitrary skill XP. Remaining: actual encounter controller, 30 Hz world AI, original site placement, models/animations, persistent reward ledger, food and boss-gate integration.
+
+- P5 placement: execute original browser placeRegions against the original world bounds, collision, river, paths, safe settlements and region functions; export stable encounter IDs, exact coordinates, compact/rare flags and safe zones. Export asserts all 52 original base species/bosses and safe valid positions. Corrected combat stats oracle to pass browser's skill-name level callback rather than XP values. No runtime spawns yet; CI pending.
