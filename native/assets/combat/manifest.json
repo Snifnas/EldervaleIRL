@@ -1,0 +1,1549 @@
+{
+  "version": 2,
+  "sourceRevision": "91205b8f9e6ac835a879ce305372c98698e1bccc",
+  "models": {
+    "ghost": {
+      "id": "ghost",
+      "file": "ghost.glb",
+      "bytes": 288500,
+      "clips": [
+        "Death",
+        "Fast_Flying",
+        "Flying_Idle",
+        "Headbutt",
+        "HitReact",
+        "No",
+        "Punch",
+        "Yes"
+      ],
+      "triangles": 2934,
+      "skins": 1,
+      "sha": "64a689730f9520be17e2628fa861ed9b1930054c",
+      "source": "https://raw.githubusercontent.com/ilrein/warptracker/71bbfbdfacd118196994b26da68eec1876d55c6b/public/models/ghost.glb",
+      "license": "CC0-1.0",
+      "nativeBytes": 288496,
+      "nativeSha256": "198896b92b63a6bfb0a789022b0db5340991d51f4f60daffec48590ed7146ee2",
+      "roles": {
+        "idle": "Flying_Idle",
+        "walk": "Fast_Flying",
+        "attack": "Punch",
+        "hit": "HitReact",
+        "death": "Death"
+      }
+    },
+    "demon": {
+      "id": "demon",
+      "file": "demon.glb",
+      "bytes": 554308,
+      "clips": [
+        "Death",
+        "Duck",
+        "HitReact",
+        "Idle",
+        "Jump",
+        "Jump_Idle",
+        "Jump_Land",
+        "No",
+        "Punch",
+        "Run",
+        "Walk",
+        "Wave",
+        "Weapon",
+        "Yes"
+      ],
+      "triangles": 6334,
+      "skins": 1,
+      "sha": "683dd91197bf5f4322a101b5853f2949bf3981a5",
+      "source": "https://raw.githubusercontent.com/ilrein/warptracker/71bbfbdfacd118196994b26da68eec1876d55c6b/public/models/demon.glb",
+      "license": "CC0-1.0",
+      "nativeBytes": 554308,
+      "nativeSha256": "c00bd653fa148c43c78bf66477706b72408c1d1489fc590dce7ff2919f3ff42f",
+      "roles": {
+        "idle": "Idle",
+        "walk": "Run",
+        "run": "Run",
+        "attack": "Punch",
+        "hit": "HitReact",
+        "death": "Death"
+      }
+    },
+    "knight": {
+      "id": "knight",
+      "file": "knight.glb",
+      "bytes": 414452,
+      "clips": [
+        "HumanArmature|HumanArmature|Death",
+        "HumanArmature|HumanArmature|Idle",
+        "HumanArmature|HumanArmature|Idle_swordLeft",
+        "HumanArmature|HumanArmature|Idle_swordRight",
+        "HumanArmature|HumanArmature|Jump",
+        "HumanArmature|HumanArmature|Roll",
+        "HumanArmature|HumanArmature|Roll_sword",
+        "HumanArmature|HumanArmature|Run",
+        "HumanArmature|HumanArmature|Run_swordAttack",
+        "HumanArmature|HumanArmature|Run_swordRight",
+        "HumanArmature|HumanArmature|swordAttackJump",
+        "HumanArmature|HumanArmature|Walking"
+      ],
+      "triangles": 956,
+      "skins": 1,
+      "sha": "38000ded705d6f1eb02235d1b74f36ca9ac65703",
+      "source": "https://raw.githubusercontent.com/ilrein/warptracker/71bbfbdfacd118196994b26da68eec1876d55c6b/public/models/knight.glb",
+      "license": "CC0-1.0",
+      "nativeBytes": 414452,
+      "nativeSha256": "71d710f21e01566e4c4d8fb3e2f06af9222f62132a01455855fd9353ee54a685",
+      "roles": {
+        "idle": "HumanArmature|HumanArmature|Idle",
+        "walk": "HumanArmature|HumanArmature|Run",
+        "run": "HumanArmature|HumanArmature|Run",
+        "attack": "HumanArmature|HumanArmature|Run_swordAttack",
+        "death": "HumanArmature|HumanArmature|Death"
+      }
+    },
+    "skeleton": {
+      "id": "skeleton",
+      "file": "skeleton.glb",
+      "bytes": 189404,
+      "clips": [
+        "SkeletonArmature|SkeletonArmature|Skeleton_Attack",
+        "SkeletonArmature|SkeletonArmature|Skeleton_Death",
+        "SkeletonArmature|SkeletonArmature|Skeleton_Idle",
+        "SkeletonArmature|SkeletonArmature|Skeleton_Running",
+        "SkeletonArmature|SkeletonArmature|Skeleton_Spawn"
+      ],
+      "triangles": 1780,
+      "skins": 1,
+      "sha": "614f88275a0def46d6e0be83efe5ed3755c43e91",
+      "source": "https://raw.githubusercontent.com/ilrein/warptracker/71bbfbdfacd118196994b26da68eec1876d55c6b/public/models/skeleton.glb",
+      "license": "CC0-1.0",
+      "nativeBytes": 189404,
+      "nativeSha256": "95f5ca2f6851d4c47d8a8830d040177e5e19eee7fbdcd78cc517aed4e6ba70a7",
+      "roles": {
+        "idle": "SkeletonArmature|SkeletonArmature|Skeleton_Idle",
+        "walk": "SkeletonArmature|SkeletonArmature|Skeleton_Running",
+        "run": "SkeletonArmature|SkeletonArmature|Skeleton_Running",
+        "attack": "SkeletonArmature|SkeletonArmature|Skeleton_Attack",
+        "death": "SkeletonArmature|SkeletonArmature|Skeleton_Death"
+      }
+    },
+    "wolf": {
+      "id": "wolf",
+      "file": "wolf.glb",
+      "bytes": 986712,
+      "clips": [
+        "Attack",
+        "Death",
+        "Eating",
+        "Gallop",
+        "Gallop_Jump",
+        "Idle_HitReact_Left",
+        "Idle_HitReact_Right",
+        "Jump_ToIdle",
+        "Walk",
+        "Idle_2_HeadLow",
+        "Idle_2",
+        "Idle",
+        "AnimalArmature|Attack",
+        "AnimalArmature|Death",
+        "AnimalArmature|Eating",
+        "AnimalArmature|Gallop",
+        "AnimalArmature|Gallop_Jump",
+        "AnimalArmature|Idle",
+        "AnimalArmature|Idle_2",
+        "AnimalArmature|Idle_2_HeadLow",
+        "AnimalArmature|Idle_HitReact_Left",
+        "AnimalArmature|Idle_HitReact_Right",
+        "AnimalArmature|Jump_ToIdle",
+        "AnimalArmature|Walk"
+      ],
+      "triangles": 1962,
+      "skins": 1,
+      "sha": "2408c887ec97ecfae368ceb8a5ee1f7f9cfaf236",
+      "source": "https://raw.githubusercontent.com/gddickinson/llm_RPG/d95873eeb4bdd682b5fe2c20c963f201f1d779b7/data/creatures/wolf.glb",
+      "license": "CC0-1.0",
+      "nativeBytes": 949108,
+      "nativeSha256": "bc9ecaf9ee347fe9edb72d385ebf5f37f592870ecbeb8b986587ae3d82be4d2b",
+      "roles": {
+        "idle": "Idle_HitReact_Left",
+        "walk": "Gallop",
+        "run": "Gallop",
+        "attack": "Attack",
+        "hit": "Idle_HitReact_Left",
+        "death": "Death"
+      }
+    },
+    "deer": {
+      "id": "deer",
+      "file": "deer.glb",
+      "bytes": 1044172,
+      "clips": [
+        "Attack_Headbutt",
+        "Attack_Kick",
+        "Death",
+        "Eating",
+        "Gallop",
+        "Gallop_Jump",
+        "Idle_HitReact_Left",
+        "Idle_HitReact_Right",
+        "Jump_toIdle",
+        "Walk",
+        "Idle_Headlow",
+        "Idle_2",
+        "Idle",
+        "AnimalArmature|Attack_Headbutt",
+        "AnimalArmature|Attack_Kick",
+        "AnimalArmature|Death",
+        "AnimalArmature|Eating",
+        "AnimalArmature|Gallop",
+        "AnimalArmature|Gallop_Jump",
+        "AnimalArmature|Idle",
+        "AnimalArmature|Idle_2",
+        "AnimalArmature|Idle_Headlow",
+        "AnimalArmature|Idle_HitReact_Left",
+        "AnimalArmature|Idle_HitReact_Right",
+        "AnimalArmature|Jump_toIdle",
+        "AnimalArmature|Walk"
+      ],
+      "triangles": 3667,
+      "skins": 1,
+      "sha": "7e0ec0b38c93415bf014d6d3a3a0332014aaae73",
+      "source": "https://raw.githubusercontent.com/gddickinson/llm_RPG/d95873eeb4bdd682b5fe2c20c963f201f1d779b7/data/creatures/deer.glb",
+      "license": "CC0-1.0",
+      "nativeBytes": 1013772,
+      "nativeSha256": "7f2df955bbfecf355e01290b256201792d4cf89ca6b74f977c915a103bef3d48",
+      "roles": {
+        "idle": "Idle_HitReact_Left",
+        "walk": "Gallop",
+        "run": "Gallop",
+        "attack": "Attack_Headbutt",
+        "hit": "Idle_HitReact_Left",
+        "death": "Death"
+      }
+    },
+    "fox": {
+      "id": "fox",
+      "file": "fox.glb",
+      "bytes": 960228,
+      "clips": [
+        "Attack",
+        "Death",
+        "Eating",
+        "Gallop",
+        "Gallop_Jump",
+        "Idle_HitReact_Left",
+        "Idle_HitReact_Right",
+        "Jump_ToIdle",
+        "Walk",
+        "Idle_2_HeadLow",
+        "Idle_2",
+        "Idle",
+        "AnimalArmature|Attack",
+        "AnimalArmature|Death",
+        "AnimalArmature|Eating",
+        "AnimalArmature|Gallop",
+        "AnimalArmature|Gallop_Jump",
+        "AnimalArmature|Idle",
+        "AnimalArmature|Idle_2",
+        "AnimalArmature|Idle_2_HeadLow",
+        "AnimalArmature|Idle_HitReact_Left",
+        "AnimalArmature|Idle_HitReact_Right",
+        "AnimalArmature|Jump_ToIdle",
+        "AnimalArmature|Walk"
+      ],
+      "triangles": 1848,
+      "skins": 1,
+      "sha": "55447e95d065d9dd7ce4631c7cc0dc7b444025c7",
+      "source": "https://raw.githubusercontent.com/gddickinson/llm_RPG/d95873eeb4bdd682b5fe2c20c963f201f1d779b7/data/creatures/fox.glb",
+      "license": "CC0-1.0",
+      "nativeBytes": 923104,
+      "nativeSha256": "0b5df018b22a4159d620776e0dc6a72285c376b35f387ae92daa9fa4dea38898",
+      "roles": {
+        "idle": "Idle_HitReact_Left",
+        "walk": "Gallop",
+        "run": "Gallop",
+        "attack": "Attack",
+        "hit": "Idle_HitReact_Left",
+        "death": "Death"
+      }
+    },
+    "pig": {
+      "id": "pig",
+      "file": "pig.glb",
+      "bytes": 159724,
+      "clips": [
+        "Armature|Idle",
+        "Armature|Jump"
+      ],
+      "triangles": 562,
+      "skins": 1,
+      "sha": "52657694a5c7cb1f662177f877b480548f72298e",
+      "source": "https://raw.githubusercontent.com/gddickinson/llm_RPG/d95873eeb4bdd682b5fe2c20c963f201f1d779b7/data/creatures/pig.glb",
+      "license": "CC0-1.0",
+      "nativeBytes": 156004,
+      "nativeSha256": "369e92771b95d2bcc25cc552308d06037486f658010c005ed96bfd8aed06dbe3",
+      "roles": {
+        "idle": "Armature|Idle"
+      }
+    },
+    "shark": {
+      "id": "shark",
+      "file": "shark.glb",
+      "bytes": 77732,
+      "clips": [
+        "Armature|Swim"
+      ],
+      "triangles": 644,
+      "skins": 1,
+      "sha": "605b16ae5ed249131fb0c0c6f40c508258989892",
+      "source": "https://raw.githubusercontent.com/gddickinson/llm_RPG/d95873eeb4bdd682b5fe2c20c963f201f1d779b7/data/creatures/shark.glb",
+      "license": "CC0-1.0",
+      "nativeBytes": 76420,
+      "nativeSha256": "01eb0463a7de44b751d953d90bbe58327300e7b602d2c45edb06ebaa14227dca",
+      "roles": {
+        "idle": "Armature|Swim",
+        "walk": "Armature|Swim"
+      }
+    },
+    "spider": {
+      "id": "spider",
+      "file": "spider.glb",
+      "bytes": 1706496,
+      "clips": [
+        "GetUp",
+        "Idle",
+        "Walk",
+        "Run",
+        "Hit",
+        "Death",
+        "Bite",
+        "Strike",
+        "WebSpit",
+        "Threat"
+      ],
+      "triangles": 5012,
+      "skins": 1,
+      "sha": "07af152389ebfdb5e78af70138a2fb46d1a1a914",
+      "source": "https://raw.githubusercontent.com/danielgruginski/Insectoids/3f9939fd57c977934b9a5e0dc5a954ad765cf15f/export/godot/Spider/Spider.glb",
+      "license": "CC0-1.0",
+      "nativeBytes": 1706340,
+      "nativeSha256": "9189cf6a57e8675a6341d205d29fe086983599700b0779b4bc73f595a127be47",
+      "roles": {
+        "idle": "Idle",
+        "walk": "Walk",
+        "run": "Run",
+        "attack": "Bite",
+        "hit": "Hit",
+        "death": "Death"
+      }
+    },
+    "wasp": {
+      "id": "wasp",
+      "file": "wasp.glb",
+      "bytes": 1083140,
+      "clips": [
+        "Idle",
+        "Fly",
+        "Threat",
+        "Sting",
+        "Dive",
+        "Hit",
+        "Death",
+        "GetUp"
+      ],
+      "triangles": 4280,
+      "skins": 1,
+      "sha": "7562c2843062133adf50e14f5a06692a2f225885",
+      "source": "https://raw.githubusercontent.com/danielgruginski/Insectoids/3f9939fd57c977934b9a5e0dc5a954ad765cf15f/export/godot/Wasp/Wasp.glb",
+      "license": "CC0-1.0",
+      "nativeBytes": 1083052,
+      "nativeSha256": "725f3f06fab2aec31acbffe93c5219993af3221e0612413c1b1ac7cde304bdba",
+      "roles": {
+        "idle": "Idle",
+        "walk": "Fly",
+        "hit": "Hit",
+        "death": "Death"
+      }
+    },
+    "centipede": {
+      "id": "centipede",
+      "file": "centipede.glb",
+      "bytes": 5501256,
+      "clips": [
+        "Idle",
+        "Walk",
+        "Run",
+        "Threat",
+        "Bite",
+        "Burrow",
+        "Emerge",
+        "Hit",
+        "Death",
+        "GetUp"
+      ],
+      "triangles": 5448,
+      "skins": 1,
+      "sha": "b8aa6f1c660ccdac4565a88c371ae759327d29f0",
+      "source": "https://raw.githubusercontent.com/danielgruginski/Insectoids/3f9939fd57c977934b9a5e0dc5a954ad765cf15f/export/godot/Centipede/Centipede.glb",
+      "license": "CC0-1.0",
+      "nativeBytes": 5501096,
+      "nativeSha256": "48a4345947f48ee4e19f05a45b1045e9fd3c30e083fe6a4f8ad6673ce2cf1948",
+      "roles": {
+        "idle": "Idle",
+        "walk": "Walk",
+        "run": "Run",
+        "attack": "Bite",
+        "hit": "Hit",
+        "death": "Death"
+      }
+    },
+    "wizard": {
+      "id": "wizard",
+      "file": "wizard.glb",
+      "bytes": 2108428,
+      "clips": [
+        "Death",
+        "Idle",
+        "Idle_Attacking",
+        "Idle_Weapon",
+        "PickUp",
+        "Punch",
+        "RecieveHit",
+        "RecieveHit_2",
+        "Roll",
+        "Run",
+        "Run_Weapon",
+        "Spell1",
+        "Spell2",
+        "Staff_Attack",
+        "Walk"
+      ],
+      "triangles": 5376,
+      "skins": 1,
+      "sha": "be9ad90b7254cfcdae24fd393d142bf936cdaf73",
+      "source": "https://raw.githubusercontent.com/Hakhyun-Kim/constellation-defense/8ad1c93e382e2a6a5755882c1b9b2922877fab6e/assets/models/quaternius-wizard.glb",
+      "license": "CC0-1.0",
+      "nativeBytes": 2108428,
+      "nativeSha256": "b347cf0bdf9a7fdea4f86b8f1c48f814fe599b9470480821022a4735f11a5ded",
+      "roles": {
+        "idle": "Idle",
+        "walk": "Run",
+        "run": "Run",
+        "attack": "Idle_Attacking",
+        "hit": "RecieveHit",
+        "death": "Death"
+      }
+    },
+    "ranger": {
+      "id": "ranger",
+      "file": "ranger.glb",
+      "bytes": 1900384,
+      "clips": [
+        "Bow_Draw",
+        "Bow_Shoot",
+        "Death",
+        "Idle",
+        "Idle_Attacking",
+        "Idle_Weapon",
+        "PickUp",
+        "Punch",
+        "RecieveHit",
+        "RecieveHit_2",
+        "Roll",
+        "Run",
+        "Run_Holding",
+        "Walk"
+      ],
+      "triangles": 3806,
+      "skins": 1,
+      "sha": "6d2d38ed10bf969c536f20426643920b51affd96",
+      "source": "https://raw.githubusercontent.com/Hakhyun-Kim/constellation-defense/8ad1c93e382e2a6a5755882c1b9b2922877fab6e/assets/models/quaternius-ranger.glb",
+      "license": "CC0-1.0",
+      "nativeBytes": 1900384,
+      "nativeSha256": "106cac9d3ef8622440944a96a0d010eff9e7d35a4759d6a4aed3de379ff2f89c",
+      "roles": {
+        "idle": "Idle",
+        "walk": "Run",
+        "run": "Run",
+        "attack": "Bow_Shoot",
+        "hit": "RecieveHit",
+        "death": "Death"
+      }
+    },
+    "warrior": {
+      "id": "warrior",
+      "file": "warrior.glb",
+      "bytes": 1959888,
+      "clips": [
+        "Death",
+        "Idle",
+        "Idle_Attacking",
+        "Idle_Weapon",
+        "PickUp",
+        "Punch",
+        "RecieveHit",
+        "Roll",
+        "Run",
+        "Run_Weapon",
+        "Sword_Attack",
+        "Sword_Attack2",
+        "Walk"
+      ],
+      "triangles": 5402,
+      "skins": 1,
+      "sha": "8c1b8d91823a1f747f2307da8d2784c224157d4a",
+      "source": "https://raw.githubusercontent.com/Hakhyun-Kim/constellation-defense/8ad1c93e382e2a6a5755882c1b9b2922877fab6e/assets/models/quaternius-warrior.glb",
+      "license": "CC0-1.0",
+      "nativeBytes": 1959888,
+      "nativeSha256": "464794040bf3ad3d4fe86453f6ad9a296403ea38bd16105b2f7bf488d4ce2338",
+      "roles": {
+        "idle": "Idle",
+        "walk": "Run",
+        "run": "Run",
+        "attack": "Idle_Attacking",
+        "hit": "RecieveHit",
+        "death": "Death"
+      }
+    },
+    "mushroom2": {
+      "id": "mushroom2",
+      "file": "mushroom2.glb",
+      "bytes": 620816,
+      "clips": [
+        "Death",
+        "Duck",
+        "HitReact",
+        "Idle",
+        "Jump",
+        "Jump_Idle",
+        "Jump_Land",
+        "No",
+        "Punch",
+        "Run",
+        "Walk",
+        "Wave",
+        "Weapon",
+        "Yes"
+      ],
+      "triangles": 6044,
+      "skins": 1,
+      "sha": "751f0ae0bd82822216ea057a476548ee71d1cbd5",
+      "source": "https://raw.githubusercontent.com/Hakhyun-Kim/constellation-defense/8ad1c93e382e2a6a5755882c1b9b2922877fab6e/assets/models/quaternius-mushroom-king.glb",
+      "license": "CC0-1.0",
+      "nativeBytes": 620816,
+      "nativeSha256": "d13be9e9b50e8e7507911dda26fc3146c6b75997def98a4bf1fa6cce57c8c913",
+      "roles": {
+        "idle": "Idle",
+        "walk": "Run",
+        "run": "Run",
+        "attack": "Punch",
+        "hit": "HitReact",
+        "death": "Death"
+      }
+    },
+    "blob": {
+      "id": "blob",
+      "file": "blob.glb",
+      "bytes": 87892,
+      "clips": [
+        "Bite_Front",
+        "Dance",
+        "Death",
+        "HitRecieve",
+        "Idle",
+        "Jump",
+        "No",
+        "Walk",
+        "Yes"
+      ],
+      "triangles": 1520,
+      "skins": 1,
+      "sha": "9e21e57419cdacf349c142eba9e2ee106c8c36bc",
+      "source": "https://raw.githubusercontent.com/Hakhyun-Kim/constellation-defense/8ad1c93e382e2a6a5755882c1b9b2922877fab6e/assets/models/quaternius-green-blob.glb",
+      "license": "CC0-1.0",
+      "nativeBytes": 87892,
+      "nativeSha256": "fc68353469e3fe36586b7051a39bfdd0a466e48187f57fb39abf3932ca72447d",
+      "roles": {
+        "idle": "Idle",
+        "walk": "Walk",
+        "attack": "Bite_Front",
+        "hit": "HitRecieve",
+        "death": "Death"
+      }
+    },
+    "blue-demon": {
+      "id": "blue-demon",
+      "file": "blue-demon.glb",
+      "bytes": 604656,
+      "clips": [
+        "Death",
+        "Duck",
+        "HitReact",
+        "Idle",
+        "Jump",
+        "Jump_Idle",
+        "Jump_Land",
+        "No",
+        "Punch",
+        "Run",
+        "Walk",
+        "Wave",
+        "Weapon",
+        "Yes"
+      ],
+      "triangles": 5800,
+      "skins": 1,
+      "sha": "95a8ba6785c99168db9e0656a55016a93a79db51",
+      "source": "https://raw.githubusercontent.com/Hakhyun-Kim/constellation-defense/8ad1c93e382e2a6a5755882c1b9b2922877fab6e/assets/models/quaternius-blue-demon.glb",
+      "license": "CC0-1.0",
+      "nativeBytes": 604656,
+      "nativeSha256": "eb19af07094c60c852c1869342c2a8c2a0956b10c70bfb39249b04c07bd6e74c",
+      "roles": {
+        "idle": "Idle",
+        "walk": "Run",
+        "run": "Run",
+        "attack": "Punch",
+        "hit": "HitReact",
+        "death": "Death"
+      }
+    },
+    "yeti": {
+      "id": "yeti",
+      "file": "yeti.glb",
+      "bytes": 121520,
+      "clips": [
+        "Bite_Front",
+        "Dance",
+        "Death",
+        "HitRecieve",
+        "Idle",
+        "Jump",
+        "No",
+        "Walk",
+        "Yes"
+      ],
+      "triangles": 2136,
+      "skins": 1,
+      "sha": "a497b06d544af508e561decee951fc1f27179e02",
+      "source": "https://raw.githubusercontent.com/Hakhyun-Kim/constellation-defense/8ad1c93e382e2a6a5755882c1b9b2922877fab6e/assets/models/quaternius-yeti.glb",
+      "license": "CC0-1.0",
+      "nativeBytes": 121520,
+      "nativeSha256": "68b26d4793cd1567139a72a009845be1c1f3b09e871653fd254d891bcef69ad9",
+      "roles": {
+        "idle": "Idle",
+        "walk": "Walk",
+        "attack": "Bite_Front",
+        "hit": "HitRecieve",
+        "death": "Death"
+      }
+    },
+    "dragon": {
+      "id": "dragon",
+      "file": "dragon.glb",
+      "bytes": 324860,
+      "clips": [
+        "2H_Melee_Attack_Chop",
+        "Death_A",
+        "DragonArmature|DragonArmature|Dragon_Attack2",
+        "DragonArmature|DragonArmature|Dragon_Hit",
+        "Idle"
+      ],
+      "triangles": 1344,
+      "skins": 2,
+      "sha": "499df45a338da67a6a36600d168368f017fedfe0",
+      "source": "https://raw.githubusercontent.com/euuuuuuan/cairnfall-public/8ee4cfd789282c59632a9339e61564b7d6c1acfe/assets/vendor/quaternius_monsters/Dragon.glb",
+      "license": "CC0-1.0",
+      "nativeBytes": 324780,
+      "nativeSha256": "379351dd5ddadd04fedd587a15509d6f96992826ffbc707b9cfc77476e67edba",
+      "roles": {
+        "idle": "Idle",
+        "attack": "2H_Melee_Attack_Chop",
+        "hit": "DragonArmature|DragonArmature|Dragon_Hit",
+        "death": "Death_A"
+      }
+    },
+    "slime": {
+      "id": "slime",
+      "file": "slime.glb",
+      "bytes": 192132,
+      "clips": [
+        "2H_Melee_Attack_Chop",
+        "Death_A",
+        "Idle",
+        "Running_A"
+      ],
+      "triangles": 1440,
+      "skins": 1,
+      "sha": "5ca00ac8241d887d7fc7114d57cf7cd5d39b7a04",
+      "source": "https://raw.githubusercontent.com/euuuuuuan/cairnfall-public/8ee4cfd789282c59632a9339e61564b7d6c1acfe/assets/vendor/quaternius_monsters/Slime.glb",
+      "license": "CC0-1.0",
+      "nativeBytes": 192100,
+      "nativeSha256": "445e11c50ee40472a110c924994548ee2c94a9aa9871a2bbc073d81b6183c57e",
+      "roles": {
+        "idle": "Idle",
+        "walk": "Running_A",
+        "run": "Running_A",
+        "attack": "2H_Melee_Attack_Chop",
+        "death": "Death_A"
+      }
+    },
+    "golem": {
+      "id": "golem",
+      "file": "golem.glb",
+      "bytes": 236504,
+      "clips": [
+        "Death",
+        "Fast_Flying",
+        "Flying_Idle",
+        "Headbutt",
+        "HitReact",
+        "No",
+        "Punch",
+        "Yes"
+      ],
+      "triangles": 3696,
+      "skins": 1,
+      "source": "https://github.com/series-ai/jam-ready-assets/tree/3ab722663adfe1a0f36cd2e501c08405b1abc1ac/quaternius-ultimate-monsters/3D/monster/Flying/glTF/",
+      "license": "CC0-1.0",
+      "nativeBytes": 236504,
+      "nativeSha256": "d0d20d6e8833679cef136e16098226ef3992bbcc63f3ec417bf6b7ca176acdbd",
+      "roles": {
+        "idle": "Flying_Idle",
+        "walk": "Fast_Flying",
+        "attack": "Punch",
+        "hit": "HitReact",
+        "death": "Death"
+      }
+    },
+    "golem2": {
+      "id": "golem2",
+      "file": "golem2.glb",
+      "bytes": 318472,
+      "clips": [
+        "Death",
+        "Fast_Flying",
+        "Flying_Idle",
+        "Headbutt",
+        "HitReact",
+        "No",
+        "Punch",
+        "Yes"
+      ],
+      "triangles": 5864,
+      "skins": 1,
+      "source": "https://github.com/series-ai/jam-ready-assets/tree/3ab722663adfe1a0f36cd2e501c08405b1abc1ac/quaternius-ultimate-monsters/3D/monster/Flying/glTF/",
+      "license": "CC0-1.0",
+      "nativeBytes": 318472,
+      "nativeSha256": "b1e0551e7cb4b22ba10cc14450265d661b583af7734029d127e40917df413eea",
+      "roles": {
+        "idle": "Flying_Idle",
+        "walk": "Fast_Flying",
+        "attack": "Punch",
+        "hit": "HitReact",
+        "death": "Death"
+      }
+    },
+    "dragon2": {
+      "id": "dragon2",
+      "file": "dragon2.glb",
+      "bytes": 555856,
+      "clips": [
+        "Death",
+        "Fast_Flying",
+        "Flying_Idle",
+        "Headbutt",
+        "HitReact",
+        "No",
+        "Punch",
+        "Yes"
+      ],
+      "triangles": 7440,
+      "skins": 1,
+      "source": "https://github.com/series-ai/jam-ready-assets/tree/3ab722663adfe1a0f36cd2e501c08405b1abc1ac/quaternius-ultimate-monsters/3D/monster/Flying/glTF/",
+      "license": "CC0-1.0",
+      "nativeBytes": 555856,
+      "nativeSha256": "347f5570219a9f180b575a85bd1fd383dd9f219d16a1bbfe9f46b35488713ea1",
+      "roles": {
+        "idle": "Flying_Idle",
+        "walk": "Fast_Flying",
+        "attack": "Punch",
+        "hit": "HitReact",
+        "death": "Death"
+      }
+    },
+    "mushroom": {
+      "id": "mushroom",
+      "file": "mushroom.glb",
+      "bytes": 160756,
+      "clips": [
+        "Bite_Front",
+        "Dance",
+        "Death",
+        "HitRecieve",
+        "Idle",
+        "Jump",
+        "No",
+        "Walk",
+        "Yes"
+      ],
+      "triangles": 3072,
+      "skins": 1,
+      "source": "https://github.com/series-ai/jam-ready-assets/tree/3ab722663adfe1a0f36cd2e501c08405b1abc1ac/quaternius-ultimate-monsters/3D/monster/Blob/glTF/",
+      "license": "CC0-1.0",
+      "nativeBytes": 160756,
+      "nativeSha256": "6f8743e212f25c6f219e2d94cd41475fd20e430a8b8139cdb3c9f09ce1d16eef",
+      "roles": {
+        "idle": "Idle",
+        "walk": "Walk",
+        "attack": "Bite_Front",
+        "hit": "HitRecieve",
+        "death": "Death"
+      }
+    },
+    "plant": {
+      "id": "plant",
+      "file": "plant.glb",
+      "bytes": 647468,
+      "clips": [
+        "Death",
+        "Duck",
+        "HitReact",
+        "Idle",
+        "Jump",
+        "Jump_Idle",
+        "Jump_Land",
+        "No",
+        "Punch",
+        "Run",
+        "Walk",
+        "Wave",
+        "Weapon",
+        "Yes"
+      ],
+      "triangles": 6398,
+      "skins": 1,
+      "source": "https://github.com/series-ai/jam-ready-assets/tree/3ab722663adfe1a0f36cd2e501c08405b1abc1ac/quaternius-ultimate-monsters/3D/monster/Big/glTF/",
+      "license": "CC0-1.0",
+      "nativeBytes": 647468,
+      "nativeSha256": "b6fda6db3c277b96ecb5e0262ffdff00c127ad7497e0aa530629f593719b0761",
+      "roles": {
+        "idle": "Idle",
+        "walk": "Run",
+        "run": "Run",
+        "attack": "Punch",
+        "hit": "HitReact",
+        "death": "Death"
+      }
+    },
+    "fish": {
+      "id": "fish",
+      "file": "fish.glb",
+      "bytes": 647504,
+      "clips": [
+        "Death",
+        "Duck",
+        "HitReact",
+        "Idle",
+        "Jump",
+        "Jump_Idle",
+        "Jump_Land",
+        "No",
+        "Punch",
+        "Run",
+        "Walk",
+        "Wave",
+        "Weapon",
+        "Yes"
+      ],
+      "triangles": 6854,
+      "skins": 1,
+      "source": "https://github.com/series-ai/jam-ready-assets/tree/3ab722663adfe1a0f36cd2e501c08405b1abc1ac/quaternius-ultimate-monsters/3D/monster/Big/glTF/",
+      "license": "CC0-1.0",
+      "nativeBytes": 647504,
+      "nativeSha256": "2c9de55cefa0a5233a183dd38d73ead89d06dcdb6f427312470ea51425fdea60",
+      "roles": {
+        "idle": "Idle",
+        "walk": "Run",
+        "run": "Run",
+        "attack": "Punch",
+        "hit": "HitReact",
+        "death": "Death"
+      }
+    },
+    "gargoyle": {
+      "id": "gargoyle",
+      "file": "gargoyle.glb",
+      "bytes": 357132,
+      "clips": [
+        "Death",
+        "Fast_Flying",
+        "Flying_Idle",
+        "Headbutt",
+        "HitReact",
+        "No",
+        "Punch",
+        "Yes"
+      ],
+      "triangles": 3146,
+      "skins": 1,
+      "source": "https://github.com/series-ai/jam-ready-assets/tree/3ab722663adfe1a0f36cd2e501c08405b1abc1ac/quaternius-ultimate-monsters/3D/monster/Flying/glTF/",
+      "license": "CC0-1.0",
+      "nativeBytes": 357132,
+      "nativeSha256": "068298bf8c6e7e458f653cfb03147c9f4c1a5462e3533d980d4b6dcfe6219294",
+      "roles": {
+        "idle": "Flying_Idle",
+        "walk": "Fast_Flying",
+        "attack": "Punch",
+        "hit": "HitReact",
+        "death": "Death"
+      }
+    },
+    "boar": {
+      "id": "boar",
+      "file": "boar.glb",
+      "bytes": 164240,
+      "clips": [
+        "idle",
+        "attack",
+        "dead",
+        "walk"
+      ],
+      "triangles": 380,
+      "skins": 1,
+      "source": "https://gobkit.com/freebies/animalB/Boar.glb",
+      "sha256": "e6ce64f0e4ac3646359c66d6d383604cb9299b11f867e1b62ea161c50d1e572c",
+      "license": "CC0-1.0",
+      "fps": 24,
+      "ranges": [
+        {
+          "name": "idle",
+          "from": 0,
+          "to": 29
+        },
+        {
+          "name": "attack",
+          "from": 30,
+          "to": 59
+        },
+        {
+          "name": "death",
+          "from": 60,
+          "to": 89
+        },
+        {
+          "name": "walk",
+          "from": 90,
+          "to": 119
+        }
+      ],
+      "nativeBytes": 164236,
+      "nativeSha256": "771e87df7774c5ec4cbd71cf742d1d2056fb6f90fca4bf8c4a1111f646d370ff",
+      "roles": {
+        "idle": "idle",
+        "walk": "walk",
+        "attack": "attack",
+        "death": "death"
+      }
+    },
+    "rat": {
+      "id": "rat",
+      "file": "rat.glb",
+      "bytes": 155092,
+      "clips": [
+        "idle",
+        "attack",
+        "dead",
+        "walk"
+      ],
+      "triangles": 308,
+      "skins": 1,
+      "source": "https://gobkit.com/freebies/animalB/Rat.glb",
+      "sha256": "c334c76425a9bf0b3216d0e8b17f818130cb37eef27b67ec73f0161614597068",
+      "license": "CC0-1.0",
+      "fps": 24,
+      "ranges": [
+        {
+          "name": "idle",
+          "from": 0,
+          "to": 29
+        },
+        {
+          "name": "attack",
+          "from": 30,
+          "to": 59
+        },
+        {
+          "name": "death",
+          "from": 60,
+          "to": 89
+        },
+        {
+          "name": "walk",
+          "from": 90,
+          "to": 119
+        }
+      ],
+      "nativeBytes": 155088,
+      "nativeSha256": "95d3ef2516227dd9f1fd6f4c2a404706bf72e0a21ee9be111dbede5ac62921c6",
+      "roles": {
+        "idle": "idle",
+        "walk": "walk",
+        "attack": "attack",
+        "death": "death"
+      }
+    },
+    "field-wild-boar": {
+      "id": "field-wild-boar",
+      "file": "field-wild-boar.glb",
+      "bytes": 570416,
+      "triangles": 3402,
+      "clips": [
+        "Idle",
+        "Walk",
+        "Run",
+        "Tusk strike",
+        "Hit",
+        "Death"
+      ],
+      "source": "https://media.shuriken.studio/library/low-poly-wild-boar/9d99cae45929/low-poly-wild-boar.glb",
+      "license": "Shuriken Studio free model license",
+      "nativeBytes": 570412,
+      "nativeSha256": "8dfc53a4e45966dffa1f9578558f1e1a888909aa704990e6e9454a502119ea6e",
+      "roles": {
+        "idle": "Idle",
+        "walk": "Walk",
+        "run": "Run",
+        "attack": "Tusk strike",
+        "hit": "Hit",
+        "death": "Death"
+      }
+    },
+    "field-bog-monster": {
+      "id": "field-bog-monster",
+      "file": "field-bog-monster.glb",
+      "bytes": 1578412,
+      "triangles": 19532,
+      "clips": [
+        "Idle",
+        "Walk",
+        "Run",
+        "Attack",
+        "Roar",
+        "Die"
+      ],
+      "source": "https://vinish-models.pages.dev/monsters/bog-monster.glb",
+      "license": "CC BY 4.0",
+      "nativeBytes": 1578412,
+      "nativeSha256": "4e63a8831a807a7070a20679a70966b436e36244bac331f0fac5448af3777b05",
+      "roles": {
+        "idle": "Idle",
+        "walk": "Walk",
+        "run": "Run",
+        "attack": "Attack",
+        "death": "Die"
+      }
+    },
+    "field-stone-golem": {
+      "id": "field-stone-golem",
+      "file": "field-stone-golem.glb",
+      "bytes": 1007548,
+      "triangles": 12201,
+      "clips": [
+        "Idle",
+        "Walk",
+        "Run",
+        "Attack",
+        "Roar",
+        "Die"
+      ],
+      "source": "https://vinish-models.pages.dev/monsters/stone-golem.glb",
+      "license": "CC BY 4.0",
+      "nativeBytes": 1007548,
+      "nativeSha256": "9ace61e86c125014998da10a25c024fd53fcd76c7ecc92cc539cf6aa215bd254",
+      "roles": {
+        "idle": "Idle",
+        "walk": "Walk",
+        "run": "Run",
+        "attack": "Attack",
+        "death": "Die"
+      }
+    },
+    "field-gargoyle": {
+      "id": "field-gargoyle",
+      "file": "field-gargoyle.glb",
+      "bytes": 786012,
+      "triangles": 11779,
+      "clips": [
+        "Idle",
+        "Walk",
+        "Run",
+        "Attack",
+        "Roar",
+        "Die"
+      ],
+      "source": "https://vinish-models.pages.dev/monsters/gargoyle.glb",
+      "license": "CC BY 4.0",
+      "nativeBytes": 786012,
+      "nativeSha256": "11e248a63e3c66c392801b50324faf1c7268ea05d7223a01855f5d108cfafadc",
+      "roles": {
+        "idle": "Idle",
+        "walk": "Walk",
+        "run": "Run",
+        "attack": "Attack",
+        "death": "Die"
+      }
+    },
+    "field-treant": {
+      "id": "field-treant",
+      "file": "field-treant.glb",
+      "bytes": 1056104,
+      "triangles": 15045,
+      "clips": [
+        "Idle",
+        "Walk",
+        "Run",
+        "Attack",
+        "Roar",
+        "Die"
+      ],
+      "source": "https://vinish-models.pages.dev/monsters/treant.glb",
+      "license": "CC BY 4.0",
+      "nativeBytes": 1056104,
+      "nativeSha256": "7e35f52d40a853ddffe02c2901b224e816b2734be905ae61eb0fcc69808e01ec",
+      "roles": {
+        "idle": "Idle",
+        "walk": "Walk",
+        "run": "Run",
+        "attack": "Attack",
+        "death": "Die"
+      }
+    },
+    "field-antler-wraith": {
+      "id": "field-antler-wraith",
+      "file": "field-antler-wraith.glb",
+      "bytes": 1264692,
+      "triangles": 15916,
+      "clips": [
+        "Idle",
+        "Walk",
+        "Run",
+        "Attack",
+        "Roar",
+        "Die"
+      ],
+      "source": "https://vinish-models.pages.dev/monsters/antler-wraith.glb",
+      "license": "CC BY 4.0",
+      "nativeBytes": 1264692,
+      "nativeSha256": "e814ab3597512f0cdcd823c61bd24867193f41e56bf076cb13304a85839d1857",
+      "roles": {
+        "idle": "Idle",
+        "walk": "Walk",
+        "run": "Run",
+        "attack": "Attack",
+        "death": "Die"
+      }
+    },
+    "field-deep-lurker": {
+      "id": "field-deep-lurker",
+      "file": "field-deep-lurker.glb",
+      "bytes": 761604,
+      "triangles": 11034,
+      "clips": [
+        "Idle",
+        "Walk",
+        "Run",
+        "Attack",
+        "Roar",
+        "Die"
+      ],
+      "source": "https://vinish-models.pages.dev/monsters/deep-lurker.glb",
+      "license": "CC BY 4.0",
+      "nativeBytes": 761604,
+      "nativeSha256": "5221ac65255f8ff4cc798b301bde9d47baaa2ce607b26ddc8b2d4026680e8ffb",
+      "roles": {
+        "idle": "Idle",
+        "walk": "Walk",
+        "run": "Run",
+        "attack": "Attack",
+        "death": "Die"
+      }
+    },
+    "field-horned-demon": {
+      "id": "field-horned-demon",
+      "file": "field-horned-demon.glb",
+      "bytes": 720820,
+      "triangles": 11472,
+      "clips": [
+        "Idle",
+        "Walk",
+        "Run",
+        "Attack",
+        "Roar",
+        "Die"
+      ],
+      "source": "https://vinish-models.pages.dev/monsters/horned-demon.glb",
+      "license": "CC BY 4.0",
+      "nativeBytes": 720820,
+      "nativeSha256": "f1c555e78d75d43377f04ffb7194b5d18c8bafdfd320f6f8d09bd2bc3749b411",
+      "roles": {
+        "idle": "Idle",
+        "walk": "Walk",
+        "run": "Run",
+        "attack": "Attack",
+        "death": "Die"
+      }
+    },
+    "field-lava-brute": {
+      "id": "field-lava-brute",
+      "file": "field-lava-brute.glb",
+      "bytes": 722600,
+      "triangles": 11719,
+      "clips": [
+        "Idle",
+        "Walk",
+        "Run",
+        "Attack",
+        "Roar",
+        "Die"
+      ],
+      "source": "https://vinish-models.pages.dev/monsters/lava-brute.glb",
+      "license": "CC BY 4.0",
+      "nativeBytes": 722600,
+      "nativeSha256": "b9bbf366518a6657656d51c683f68127e7ef62bb2b5dc349cccfe24cc40a0fea",
+      "roles": {
+        "idle": "Idle",
+        "walk": "Walk",
+        "run": "Run",
+        "attack": "Attack",
+        "death": "Die"
+      }
+    },
+    "field-forest-treant": {
+      "id": "field-forest-treant",
+      "file": "field-forest-treant.glb",
+      "bytes": 1228240,
+      "triangles": 3696,
+      "clips": [
+        "idle",
+        "move",
+        "roar",
+        "attack"
+      ],
+      "source": "https://gobkit.com/api/community/file/nwskt6hjiqi5/model?n=3",
+      "license": "CC0-1.0",
+      "nativeBytes": 1228240,
+      "nativeSha256": "afbae23334c9025970f404243c44c1b84a4bd4fea780ae5c4ae149df6767c805",
+      "roles": {
+        "idle": "idle",
+        "walk": "move",
+        "attack": "attack"
+      }
+    },
+    "field-merchant": {
+      "id": "field-merchant",
+      "file": "field-merchant.glb",
+      "bytes": 1260656,
+      "triangles": 16498,
+      "clips": [
+        "run",
+        "walk"
+      ],
+      "source": "https://grab3d.com/dl/plague-doctor-rigged/plague-doctor-rigged.glb",
+      "license": "CC0-1.0",
+      "nativeBytes": 1260688,
+      "nativeSha256": "f1d41dcb5d8f16f33bf9ed9eee4ad59bfa1eb05d381f70ed4fff557b72425e10",
+      "roles": {
+        "idle": "run",
+        "walk": "run",
+        "run": "run"
+      }
+    },
+    "field-crab": {
+      "id": "field-crab",
+      "file": "field-crab.glb",
+      "bytes": 169544,
+      "triangles": 1424,
+      "clips": [
+        "Idle",
+        "Walk",
+        "Snap"
+      ],
+      "source": "https://vinish-models.pages.dev/sealife/crab.glb",
+      "license": "CC BY 4.0",
+      "nativeBytes": 169544,
+      "nativeSha256": "2d7e76917c6010752f991b8b21f9811625c7fd23d8071c2d2d7b3f5bd84e59bc",
+      "roles": {
+        "idle": "Idle",
+        "walk": "Walk",
+        "attack": "Snap"
+      }
+    },
+    "field-scarecrow": {
+      "id": "field-scarecrow",
+      "file": "field-scarecrow.glb",
+      "bytes": 647348,
+      "triangles": 3732,
+      "clips": [
+        "Attack",
+        "Death",
+        "Hit",
+        "Idle",
+        "Special",
+        "Run",
+        "Walk"
+      ],
+      "source": "https://gobkit.com/freebies/human011/PumpkinScarecrow.glb",
+      "license": "CC0-1.0",
+      "nativeBytes": 647348,
+      "nativeSha256": "88f5766401a1720cd6f916d9f630b8c7bbe6ba46f25d62f3ebf3fff2f1155967",
+      "roles": {
+        "idle": "Idle",
+        "walk": "Run",
+        "run": "Run",
+        "attack": "Attack",
+        "hit": "Hit",
+        "death": "Death"
+      }
+    },
+    "field-mimic": {
+      "id": "field-mimic",
+      "file": "field-mimic.glb",
+      "bytes": 1277688,
+      "triangles": 15998,
+      "clips": [
+        "Idle",
+        "Walk",
+        "Bite",
+        "Hit",
+        "Death"
+      ],
+      "source": "https://cdn.pixabay.com/download/objects3d/2025/11/23/processed_3072__0e5570aa4c.glb",
+      "license": "Pixabay Content License",
+      "nativeBytes": 1277688,
+      "nativeSha256": "8f08a2fccede11aaee13c2c89f744ff09c7e72b8ef462a1d834e528ae708c30a",
+      "roles": {
+        "idle": "Idle",
+        "walk": "Walk",
+        "attack": "Bite",
+        "hit": "Hit",
+        "death": "Death"
+      }
+    }
+  },
+  "coverage": {
+    "alderwick-0": {
+      "id": "field-wild-boar",
+      "preferred": true
+    },
+    "alderwick-1": {
+      "id": "field-scarecrow",
+      "preferred": true
+    },
+    "alderwick-2": {
+      "id": "field-bog-monster",
+      "preferred": true
+    },
+    "alderstone": {
+      "id": "field-stone-golem",
+      "preferred": true
+    },
+    "barleyfield-0": {
+      "id": "field-horned-demon",
+      "preferred": true
+    },
+    "barleyfield-1": {
+      "id": "rat",
+      "preferred": true
+    },
+    "barleyfield-2": {
+      "id": "field-forest-treant",
+      "preferred": true
+    },
+    "barleyfield-boss": {
+      "id": "field-scarecrow",
+      "preferred": true
+    },
+    "market-0": {
+      "id": "ranger",
+      "preferred": true
+    },
+    "market-1": {
+      "id": "field-mimic",
+      "preferred": true
+    },
+    "market-2": {
+      "id": "field-merchant",
+      "preferred": true
+    },
+    "market-boss": {
+      "id": "field-mimic",
+      "preferred": true
+    },
+    "briarwood-0": {
+      "id": "wolf",
+      "preferred": true
+    },
+    "briarwood-1": {
+      "id": "spider",
+      "preferred": true
+    },
+    "briarwood-2": {
+      "id": "field-antler-wraith",
+      "preferred": true
+    },
+    "briarwood-boss": {
+      "id": "field-treant",
+      "preferred": true
+    },
+    "eastmere-0": {
+      "id": "field-deep-lurker",
+      "preferred": true
+    },
+    "eastmere-1": {
+      "id": "skeleton",
+      "preferred": true
+    },
+    "eastmere-2": {
+      "id": "field-crab",
+      "preferred": true
+    },
+    "eastmere-boss": {
+      "id": "centipede",
+      "preferred": false
+    },
+    "mossfen-0": {
+      "id": "centipede",
+      "preferred": false
+    },
+    "mossfen-1": {
+      "id": "wizard",
+      "preferred": true
+    },
+    "mossfen-2": {
+      "id": "mushroom",
+      "preferred": true
+    },
+    "mossfen-boss": {
+      "id": "mushroom2",
+      "preferred": true
+    },
+    "frostpine-0": {
+      "id": "wolf",
+      "preferred": true
+    },
+    "frostpine-1": {
+      "id": "golem2",
+      "preferred": true
+    },
+    "frostpine-2": {
+      "id": "ghost",
+      "preferred": true
+    },
+    "frostpine-boss": {
+      "id": "knight",
+      "preferred": true
+    },
+    "greywatch-0": {
+      "id": "knight",
+      "preferred": true
+    },
+    "greywatch-1": {
+      "id": "field-gargoyle",
+      "preferred": true
+    },
+    "greywatch-2": {
+      "id": "ranger",
+      "preferred": true
+    },
+    "greywatch-boss": {
+      "id": "knight",
+      "preferred": true
+    },
+    "brickwright-0": {
+      "id": "field-lava-brute",
+      "preferred": true
+    },
+    "brickwright-1": {
+      "id": "spider",
+      "preferred": true
+    },
+    "brickwright-2": {
+      "id": "field-stone-golem",
+      "preferred": true
+    },
+    "brickwright-boss": {
+      "id": "golem2",
+      "preferred": false
+    },
+    "amber-0": {
+      "id": "deer",
+      "preferred": true
+    },
+    "amber-1": {
+      "id": "field-antler-wraith",
+      "preferred": true
+    },
+    "amber-2": {
+      "id": "fox",
+      "preferred": true
+    },
+    "amber-boss": {
+      "id": "deer",
+      "preferred": true
+    },
+    "crown-0": {
+      "id": "golem2",
+      "preferred": true
+    },
+    "crown-1": {
+      "id": "golem2",
+      "preferred": true
+    },
+    "crown-2": {
+      "id": "dragon",
+      "preferred": true
+    },
+    "crown-boss": {
+      "id": "dragon2",
+      "preferred": true
+    },
+    "tide-0": {
+      "id": "fish",
+      "preferred": true
+    },
+    "tide-1": {
+      "id": "skeleton",
+      "preferred": true
+    },
+    "tide-2": {
+      "id": "centipede",
+      "preferred": false
+    },
+    "tide-boss": {
+      "id": "skeleton",
+      "preferred": true
+    },
+    "verdant-0": {
+      "id": "plant",
+      "preferred": true
+    },
+    "verdant-1": {
+      "id": "wasp",
+      "preferred": true
+    },
+    "verdant-2": {
+      "id": "field-forest-treant",
+      "preferred": true
+    },
+    "verdant-boss": {
+      "id": "plant",
+      "preferred": true
+    }
+  },
+  "credits": [
+    "https://quaternius.com/packs/ultimatemonsters.html",
+    "https://quaternius.com/packs/ultimateanimatedanimals.html",
+    "https://github.com/danielgruginski/Insectoids/blob/3f9939fd57c977934b9a5e0dc5a954ad765cf15f/LICENSE",
+    "https://github.com/Hakhyun-Kim/constellation-defense/blob/8ad1c93e382e2a6a5755882c1b9b2922877fab6e/CREDITS.md",
+    "https://github.com/gddickinson/llm_RPG/blob/d95873eeb4bdd682b5fe2c20c963f201f1d779b7/data/creatures/LICENSE.txt"
+  ]
+}
