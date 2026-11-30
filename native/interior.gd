@@ -38,6 +38,9 @@ var guest_catalog: Dictionary={}
 var guests: Array=[]
 var guest_key: String=""
 var guest_clock: float=0
+const SOURCE_GEAR=preload("res://source_gear.gd")
+var trophy_root: Node3D
+var trophy_key: String=""
 
 func _material(color: String) -> StandardMaterial3D:
 	var m:=StandardMaterial3D.new()
@@ -280,6 +283,7 @@ func refresh_home(s: Dictionary) -> void:
 		if not home_groups[slot].has(tier): tier=0
 		for n in home_groups[slot]:
 			home_groups[slot][n].visible=int(n)==tier
+	_refresh_trophies()
 
 func load_floor(index: int) -> bool:
 	if index<0 or index>=source_plans.size(): return false
@@ -295,6 +299,8 @@ func load_floor(index: int) -> bool:
 	guests.clear()
 	guest_key=""
 	guest_clock=0
+	trophy_root=null
+	trophy_key=""
 	home_groups.clear()
 	variant_roots.clear()
 	fixtures.clear()
@@ -521,3 +527,48 @@ func _refresh_guests(unix: int) -> void:
 		var guest: Dictionary=data.duplicate(true)
 		guest["tavern_guest"]=true
 		guests.append({"data":guest,"node":actor,"label":tag})
+
+func _refresh_trophies() -> void:
+	if room_source.get("type")!="player-home" or plan.is_empty(): return
+	var displays: Array=HOME.displays(home_catalog,home_state)
+	var key: String=str(displays)
+	if trophy_key==key: return
+	trophy_key=key
+	if is_instance_valid(trophy_root): trophy_root.queue_free()
+	trophy_root=Node3D.new()
+	add_child(trophy_root)
+	# Original cabinet, shelf heights, and earned item meshes as scaled replicas.
+	var cabinet: Dictionary={}
+	for item in plan.get("items",[]):
+		if item.get("kind")=="trophy":
+			cabinet=item
+			break
+	if cabinet.is_empty(): return
+	var turn: float=PI/2 if cabinet.get("turn",false) else 0.0
+	for j in range(displays.size()):
+		var row: Dictionary=displays[j]
+		var trophy: Dictionary=row["trophy"]
+		if trophy.is_empty(): continue
+		var p:=Vector3(float(cabinet["x"]),0.20+j*0.41,float(cabinet["z"]))+Vector3(0.13,0,0.10).rotated(Vector3.UP,turn)
+		var title: String=str(trophy["name"])
+		var replica: MeshInstance3D=SOURCE_GEAR.build(title,home_catalog.get("sourceGear",{})) if trophy["kind"]=="item" else null
+		if is_instance_valid(replica):
+			trophy_root.add_child(replica)
+			var box: AABB=replica.get_aabb()
+			var size: float=maxf(maxf(box.size.x,box.size.y),box.size.z)
+			if size>0.001:
+				var factor: float=0.25/size
+				replica.scale=Vector3.ONE*factor
+				replica.rotation.y=turn
+				replica.position=p-(box.position+Vector3(box.size.x*0.5,0,box.size.z*0.5)).rotated(Vector3.UP,turn)*factor
+		else:
+			var id: String="Parchment" if trophy["kind"]=="quest" else "Book1_Closed"
+			ART.place(trophy_root,id,p,0.20,turn,Color.WHITE)
+		var plaque:=Label3D.new()
+		plaque.text=title
+		plaque.font_size=24
+		plaque.pixel_size=0.0015
+		plaque.outline_size=4
+		plaque.billboard=BaseMaterial3D.BILLBOARD_ENABLED
+		trophy_root.add_child(plaque)
+		plaque.position=p+Vector3(0,0.30,0)

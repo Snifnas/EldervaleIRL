@@ -132,6 +132,13 @@ func _test() -> void:
 			var furnished: Dictionary={"home":{"equipped":{"rug":3,"lamp":2},"owned":{"rug":[0,3],"lamp":[0,2]}}}
 			room.call("refresh_home",furnished)
 			if not _require(home_groups["rug"].has(3) and home_groups["rug"][3].visible and not home_groups["rug"][0].visible and home_groups["lamp"][2].visible,"Independent cottage furniture swap failed"): return
+		if entry.get("room",{}).get("id")=="fox-fig":
+			room.call("_refresh_guests",int(Time.get_unix_time_from_datetime_string("2026-11-30T06:00:00")))
+			var visitors: Array=room.get("guests")
+			if not _require(visitors.size()==2,"Original scheduled tavern guests unavailable"): return
+			for visitor in visitors:
+				var actor: Node3D=visitor["node"]
+				if not _require(room.call("walkable",Vector2(actor.global_position.x,actor.global_position.z)),"Tavern guest obstructed"): return
 		var plans: Array=room.get("source_plans")
 		if not _require(not plans.is_empty(),"Missing source building floor plans"): return
 		for floor_index in range(plans.size()):
