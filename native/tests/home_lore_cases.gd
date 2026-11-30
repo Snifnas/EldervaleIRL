@@ -21,6 +21,18 @@ static func run(c: Dictionary,f: Dictionary) -> String:
 			if not SAVE.same_json(LORE.investigation(c,s,gate),case["investigations"][gate]): return "Investigation differs "+gate
 		for i in range(case["reputation"].size()):
 			if LORE.score(c,s,i)!=int(case["reputation"][i]): return "Faction score mismatch"
+	var tavern=preload("res://tavern_rules.gd")
+	var winter: Dictionary=tavern.schedule(int(Time.get_unix_time_from_datetime_string("2026-11-30T06:00:00")))
+	if winter["visitors"]!=["oddments","original-3"] or winter["period"]!=1: return "Original Monday winter tavern rotation mismatch"
+	var summer: Dictionary=tavern.schedule(int(Time.get_unix_time_from_datetime_string("2026-07-06T05:30:00")))
+	if summer["visitors"]!=winter["visitors"] or summer["hour"]!=6: return "Lisbon summer tavern rotation mismatch"
+	var home=preload("res://home_rules.gd")
+	for case in f["home"]:
+		if case["command"]["kind"]!="home_display": continue
+		var actual: Array=home.displays(c,case["expected"])
+		for row in actual:
+			if not row["unlocked"] and not row["trophy"].is_empty(): return "Locked trophy mount visible"
+			if row["id"]==case["command"]["id"] and not str(case["command"].get("value","")).is_empty() and row["trophy"].get("id")!=case["command"]["value"]: return "Earned display not resolved"
 	var pages=preload("res://chronicle_pages.gd")
 	for case in f["lore"]:
 		var s: Dictionary=case["state"]

@@ -105,3 +105,17 @@ static func mutate(c: Dictionary,s: Dictionary,cmd: Dictionary,stamp: String) ->
 			REWARD.milestone(c,s,"home:furniture:"+id+":"+str(n),"home",v[0],"Furnished your cottage · "+str(int(v[1]))+" gp",stamp)
 		return ""
 	return "unknown_furnishing"
+
+# Display only trophies actually earned, at unlocked mounts.
+static func displays(c: Dictionary,s: Dictionary) -> Array:
+	var h: Dictionary=state(c,s)
+	if not h["claimed"]: return []
+	var count: int=quest_count(c,s)
+	var earned: Dictionary={}
+	for trophy in trophies(c,s): earned[trophy["id"]]=trophy
+	var result: Array=[]
+	for mount in c.get("home",{}).get("mounts",[]):
+		var id: String=str(mount[0])
+		var trophy: Dictionary=earned.get(h["displays"].get(id,""),{}) if count>=int(mount[2]) else {}
+		result.append({"id":id,"unlocked":count>=int(mount[2]),"trophy":trophy})
+	return result
