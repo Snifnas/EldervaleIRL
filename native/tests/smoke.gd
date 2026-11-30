@@ -71,6 +71,12 @@ func _test() -> void:
 		var p: Vector3=world.get("player").position
 		if not _require(room.call("walkable",Vector2(p.x,p.z)),"Interior spawn blocked"): return
 		if not _require(not room.call("walkable",Vector2(p.x+30,p.z)),"Interior boundary failed"): return
+		if entry.get("room",{}).get("type")=="player-home":
+			var home_groups: Dictionary=room.get("home_groups")
+			if not _require(home_groups.has("rug") and home_groups.has("lamp"),"Source cottage variants missing"): return
+			var furnished: Dictionary={"home":{"equipped":{"rug":3,"lamp":2},"owned":{"rug":[0,3],"lamp":[0,2]}}}
+			room.call("refresh_home",furnished)
+			if not _require(home_groups["rug"].has(3) and home_groups["rug"][3].visible and not home_groups["rug"][0].visible and home_groups["lamp"][2].visible,"Independent cottage furniture swap failed"): return
 		var plans: Array=room.get("source_plans")
 		if not _require(not plans.is_empty(),"Missing source building floor plans"): return
 		for floor_index in range(plans.size()):

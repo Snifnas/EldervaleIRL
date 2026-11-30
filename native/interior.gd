@@ -16,6 +16,11 @@ var plan: Dictionary={}
 var floor_index: int=0
 var imported: Node3D
 var door_pivots: Dictionary={}
+var home_catalog: Dictionary={}
+var home_state: Dictionary={}
+var home_groups: Dictionary={}
+var variant_roots: Dictionary={}
+const HOME=preload("res://home_rules.gd")
 
 func _material(color: String) -> StandardMaterial3D:
 	var m:=StandardMaterial3D.new()
@@ -204,20 +209,64 @@ func _study() -> void:
 	_prop("Carpet_1",Vector3(0,0.01,1.6),2.1,0,false)
 	_hearth(Vector3(-3.3,0,1.0))
 
+func configure_home(c: Dictionary,s: Dictionary) -> void:
+	home_catalog=c
+	home_state=s.duplicate(true)
+
+func _load_glb(path: String) -> Node3D:
+	var bytes:=FileAccess.get_file_as_bytes(path).decompress_dynamic(100*1024*1024,FileAccess.COMPRESSION_GZIP)
+	if bytes.is_empty(): return null
+	var doc:=GLTFDocument.new()
+	var state:=GLTFState.new()
+	if doc.append_from_buffer(bytes,"",state)!=OK: return null
+	var scene: Node=doc.generate_scene(state)
+	return scene as Node3D
+
+func _home_files(index: int) -> Array:
+	if room_source.get("type")!="player-home": return []
+	var variants: Dictionary=home_catalog.get("home",{}).get("variants",{})
+	if variants.get("room")!=room_source.get("id"): return []
+	var floors: Array=variants.get("floors",[])
+	return floors[index] if index>=0 and index<floors.size() else []
+
+func _register_home_groups(root: Node3D,tier: int) -> void:
+	for n in root.find_children("*","Node3D",true,false):
+		var key: String=str(n.name).to_lower().replace("_","-")
+		if not key.begins_with("home-slot-"): continue
+		var slot: String=key.trim_prefix("home-slot-")
+		if not home_groups.has(slot): home_groups[slot]={}
+		home_groups[slot][tier]=n
+
+func refresh_home(s: Dictionary) -> void:
+	home_state=s.duplicate(true)
+	var files: Array=_home_files(floor_index)
+	if files.size()!=4 or home_groups.is_empty(): return
+	var h: Dictionary=HOME.state(home_catalog,home_state)
+	for slot in home_groups.keys():
+		var tier: int=clampi(int(h["equipped"].get(slot,0)),0,3)
+		if tier>0 and not variant_roots.has(tier):
+			var root: Node3D=_load_glb("res://data/"+str(files[tier]["file"]))
+			if root!=null:
+				add_child(root)
+				variant_roots[tier]=root
+				_register_home_groups(root,tier)
+	for slot in home_groups:
+		var tier: int=clampi(int(h["equipped"].get(slot,0)),0,3)
+		if not home_groups[slot].has(tier): tier=0
+		for n in home_groups[slot]:
+			home_groups[slot][n].visible=int(n)==tier
+
 func load_floor(index: int) -> bool:
 	if index<0 or index>=source_plans.size(): return false
 	var next: Dictionary=source_plans[index]
-	var bytes:=FileAccess.get_file_as_bytes("res://assets/world/"+str(next["file"])).decompress_dynamic(100*1024*1024,FileAccess.COMPRESSION_GZIP)
-	if bytes.is_empty():
-		push_error("Missing browser interior geometry "+str(next["file"]))
+	var files: Array=_home_files(index)
+	var file: String="res://data/"+str(files[0]["file"]) if files.size()==4 else "res://assets/world/"+str(next["file"])
+	var generated: Node3D=_load_glb(file)
+	if generated==null:
+		push_error("Could not import browser interior "+file)
 		return false
-	var doc:=GLTFDocument.new()
-	var state:=GLTFState.new()
-	if doc.append_from_buffer(bytes,"",state)!=OK:
-		push_error("Could not import browser interior "+str(next["file"]))
-		return false
-	var generated:=doc.generate_scene(state)
-	if not generated is Node3D: return false
+	home_groups.clear()
+	variant_roots.clear()
 	for child in get_children():
 		remove_child(child)
 		child.queue_free()
@@ -225,6 +274,9 @@ func load_floor(index: int) -> bool:
 	add_child(imported)
 	plan=next.duplicate(true)
 	floor_index=index
+	if files.size()==4:
+		_register_home_groups(imported,0)
+		refresh_home(home_state)
 	half=Vector2(float(plan["w"])*0.5,float(plan["d"])*0.5)
 	var spawn: Dictionary=plan["spawn"]
 	spawn_point=Vector3(float(spawn["x"]),0.02,float(spawn["z"]))

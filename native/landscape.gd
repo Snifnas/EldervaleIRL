@@ -657,6 +657,7 @@ func apply_snapshot(data: Dictionary,tab: String="Overview",quest: String="") ->
 		return
 	var before: Variant = character_snapshot.get("equipment",{})
 	character_snapshot=data.duplicate(true)
+	if is_instance_valid(room): room.call("refresh_home",character_snapshot.get("state",{}))
 	if is_instance_valid(source_map):
 		source_map.call("update_state",character_snapshot)
 		if not is_instance_valid(room): _update_people(Vector2(player.position.x,player.position.z),true)
@@ -1098,6 +1099,7 @@ func _enter_interior(entry: Dictionary) -> void:
 	room=INTERIOR.new()
 	add_child(room)
 	room.position=Vector3(500,0,500)
+	room.call("configure_home",catalog,character_snapshot.get("state",{}))
 	room.call("build",str(entry["name"]),entry.get("room",{}))
 	player.position=room.to_global(room.get("spawn_point"))
 	yaw=0.0

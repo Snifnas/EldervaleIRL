@@ -80,3 +80,5 @@ Mark complete only when functional parity is tested against current browser main
 - P4 indoor interaction routing: guarded cottage entrance, original per-floor hidden-detail milestones, no XP, quest-station discovery, journal and trophy interactions, and current-act-only traveller spawns with account recovery. Floor plan copies prevent accidental persistent mutation of original door state. Production writes remain disabled.
 
 - P4 original cottage geometry export: source-only instrumentation separates rug, lamp, bed, hearth, table and shelf batches; export four style tiers per original floor without changing the source collision layout. Catalogue v7. Native selection wiring and validation still pending.
+
+- P4 dynamic cottage runtime: loads the original base floor plus only required style tier GLBs, independently toggles six source-authored furnishing mesh groups and refreshes the current room on snapshot changes without moving the player or altering collision. Added smoke regression for independent rug and lamp swaps. Dynamic trophy geometry and general indoor NPC animation remain pending. Validation pending.
