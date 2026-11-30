@@ -6,6 +6,9 @@ const LEGACY = preload("res://assets/adventurer.glb")
 const PALETTE = preload("res://equipment_palette.gd")
 const ART = "res://assets/art/"
 const SOURCE_GEAR=preload("res://source_gear.gd")
+const FITTED=preload("res://fitted_gear.gd")
+var fitted_slots: Dictionary={}
+var rigid_binds: Array=[]
 var source_index: Dictionary={}
 static var cached_catalog: Dictionary={}
 var source_parts: Dictionary={}
@@ -90,7 +93,10 @@ func build(data: Dictionary) -> bool:
 	built=true
 	process_priority=30
 	move_animation("idle",0.0)
+	if controller!=null: controller.advance(0)
+	if target!=null: target.force_update_all_bone_transforms()
 	_update_attachments()
+	_bind_rigid_parts()
 	return true
 
 func _configure_clips() -> void:
@@ -132,7 +138,8 @@ func _select_outfit() -> void:
 	var legs_name: String = str(gear.get("legs",""))
 	var feet_name: String = str(gear.get("feet",""))
 	var head_name: String = str(gear.get("head","")).to_lower()
-	var ranger: bool = _ranger_item(body_name) and not _metal_item(body_name)
+	var body_design: String=str(_catalog_colors.get(body_name,{}).get("design",""))
+	var ranger: bool = not body_name.is_empty() and body_design not in ["apron","robe","coat"]
 	var hood: bool = "hood" in head_name or "cowl" in head_name or _catalog_colors.get(str(gear.get("head","")),{}).get("design")=="hood"
 	for node in model.find_children("*","MeshInstance3D",true,false):
 		var part := node as MeshInstance3D
@@ -147,7 +154,7 @@ func _select_outfit() -> void:
 			show_part=("ranger" in n)==ranger
 		elif n.begins_with("ev_legs_"):
 			slot="legs"
-			show_part=("ranger" in n)==(_ranger_item(legs_name) and not _metal_item(legs_name))
+			show_part=("ranger" in n)==(not legs_name.is_empty())
 		elif n.begins_with("ev_feet_"):
 			slot="feet"
 			show_part=("ranger" in n)==(not feet_name.is_empty())
@@ -155,13 +162,19 @@ func _select_outfit() -> void:
 			slot="head"
 			show_part=hood
 		elif n.begins_with("ev_hair_"):
-			show_part=not hood and not _metal_item(head_name)
+			show_part=not hood and (head_name.is_empty() or _catalog_colors.get(str(gear.get("head","")),{}).get("design") in ["circlet","goggles","spectacles","headphones","antler"])
 		elif n.begins_with("ev_pauldron_"):
 			slot="body"
-			show_part=ranger and not _metal_item(body_name)
+			show_part=body_design=="brigandine"
 		part.visible=show_part
 		if show_part and not slot.is_empty():
-			_tint(part,str(gear.get(slot,"")),0.55)
+			var item_name: String=str(gear.get(slot,""))
+			var meta: Dictionary=_catalog_colors.get(item_name,{})
+			var kind: String=FITTED.classify(meta,slot,item_name)
+			if not kind.is_empty() and FITTED.apply(part,kind,meta,_item_color(item_name)):
+				fitted_slots[slot]=int(fitted_slots.get(slot,0))+1
+			else:
+				_tint(part,item_name if slot!="hands" or not item_name.is_empty() else body_name,0.75)
 
 func _item_color(name: String) -> Color:
 	if _alias_colors.has(name): return Color.from_string(str(_alias_colors[name]),Color.WHITE)
@@ -446,12 +459,12 @@ func _build_equipment() -> void:
 	if helmet==null and _metal_item(head):
 		helmet=_helmet_mesh(head)
 	var body: String = str(gear.get("body",""))
-	if _metal_item(body):
+	if _metal_item(body) and not fitted_slots.has("body"):
 		cuirass=_breastplate(body)
 		for i in range(2):
 			shoulder_plates.append(_pauldron(body))
 	var legs: String = str(gear.get("legs",""))
-	if _metal_item(legs):
+	if _metal_item(legs) and not fitted_slots.has("legs"):
 		for i in range(4):
 			leg_plates.append(_greave(legs,i>=2))
 	var weapon_name: String = str(gear.get("weapon",""))
@@ -539,11 +552,7 @@ func _update_attachments() -> void:
 			var design: String=source_index.get(str(gear.get("weapon","")),{}).get("design","")
 			weapon.position=left if design=="longbow" else right
 			weapon.rotation=Vector3(0,0,0.1 if design=="longbow" else -0.10)
-		if not combat_pose.is_empty() and target!=null:
-			var hand: int=target.find_bone("hand_r")
-			if hand>=0:
-				var local: Transform3D=global_transform.affine_inverse()*target.global_transform*target.get_bone_global_pose(hand)
-				weapon.quaternion=local.basis.orthonormalized().get_rotation_quaternion()*Quaternion.from_euler(Vector3.ZERO if source_parts.has("weapon") else Vector3(-2.35,0,-0.16))
+
 	if shield!=null:
 		shield.position=left+Vector3(-0.08,0.03,0.025)
 		shield.rotation=Vector3(0,-0.75,0.08)
@@ -562,6 +571,41 @@ func _update_attachments() -> void:
 	if neck_item!=null: neck_item.position=neck.lerp(hip,0.18)+Vector3(0,0,0.17)
 	if ring_item!=null: ring_item.position=_bone_position(["ring_01_r","hand_r"],right)
 	if ammo_item!=null: ammo_item.position=neck+Vector3(-0.11,-0.18,-0.19)
+	for binding in rigid_binds:
+		var node: Node3D=binding["node"]
+		if is_instance_valid(node): node.transform=_bone_transform(binding["bone"])*binding["offset"]
+
+func _bone_transform(index: int) -> Transform3D:
+	var t: Transform3D=global_transform.affine_inverse()*target.global_transform*target.get_bone_global_pose(index)
+	return Transform3D(t.basis.orthonormalized(),t.origin)
+
+func _bind_part(node: Node3D,bones: Array[String]) -> void:
+	if not is_instance_valid(node) or target==null: return
+	for bone in bones:
+		var index: int=target.find_bone(bone)
+		if index<0: continue
+		rigid_binds.append({"node":node,"bone":index,"offset":_bone_transform(index).affine_inverse()*node.transform})
+		return
+
+func _bind_rigid_parts() -> void:
+	if target==null or not model_status.begins_with("Modular"): return
+	var design: String=source_index.get(str(gear.get("weapon","")),{}).get("design","")
+	var two_hand: bool=design in ["longbow","halberd","scythe","warhammer","greatsword","spear","crossbow"]
+	if two_hand and design!="longbow" and is_instance_valid(weapon):
+		weapon.rotation.z=0.78 if design=="crossbow" else 0.48
+	_bind_part(weapon,["hand_l"] if design=="longbow" else ["hand_r"])
+	if two_hand and is_instance_valid(shield):
+		shield.position=_bone_position(["spine_03"],Vector3(0,1.35,0))+Vector3(-0.035,-0.15,-0.31 if cape!=null else -0.22)
+		shield.rotation=Vector3(0,PI,0)
+		shield.scale*=0.91
+		_bind_part(shield,["spine_03"])
+	else: _bind_part(shield,["lowerarm_l","hand_l"])
+	_bind_part(helmet,["Head","head"])
+	_bind_part(neck_item,["spine_03","neck_01"])
+	_bind_part(ring_item,["ring_01_r","hand_r"])
+	_bind_part(ammo_item,["spine_03"])
+	_bind_part(tool,["spine_03"] if source_index.get(str(gear.get("tool","")),{}).get("design") in ["axe","pick","hammer","rod"] else ["pelvis"])
+	_bind_part(cape,["spine_03","neck_01"])
 
 func _fit_leg(node: Node3D,knee: Vector3,ankle: Vector3) -> void:
 	node.position=knee.lerp(ankle,0.48)

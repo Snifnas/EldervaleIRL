@@ -17,8 +17,11 @@ func _test() -> void:
 	if not _require(ok and str(model.get("model_status")).begins_with("Modular"),"Converted modular avatar failed to initialise"): return
 	var original_parts: Dictionary=model.get("source_parts")
 	if not _require(original_parts.has("weapon") and original_parts.has("shield") and original_parts.has("head"),"Original equipped sword/shield/helmet geometry missing"): return
-	for key in ["weapon","shield","cape","helmet","cuirass"]:
+	for key in ["weapon","shield","cape","helmet"]:
 		if not _require(model.get(key)!=null,"Missing visual: "+key): return
+	var fitted: Dictionary=model.get("fitted_slots")
+	if not _require(fitted.has("body") and fitted.has("legs") and fitted.has("feet"),"Original skinned armour materials not fitted"): return
+	if not _require(model.get("rigid_binds").size()>=4,"Bone-local equipment bindings missing"): return
 	var cloth: RefCounted=model.get("cloth_solver")
 	if not _require(cloth!=null,"Constrained player cape unavailable"): return
 	var original: PackedVector3Array=cloth.get("rest").duplicate()
@@ -32,6 +35,15 @@ func _test() -> void:
 	for mode in ["idle","walk","run"]:
 		model.call("move_animation",mode,3.0)
 		await process_frame
+	model.call("play_combat","sword",0.8)
+	var animator: AnimationPlayer=model.get("controller")
+	animator.advance(0.32)
+	model.get("target").force_update_all_bone_transforms()
+	model.call("_update_attachments")
+	for binding in model.get("rigid_binds"):
+		var t: Transform3D=model.call("_bone_transform",binding["bone"])
+		var expected: Transform3D=t*binding["offset"]
+		if not _require(binding["node"].transform.is_equal_approx(expected),"Rigid item drifted from animated bone"): return
 	model.queue_free()
 	await process_frame
 	var state: Dictionary = {"xp":{"Attack":120,"Strength":450,"Magic":0},"coins":111,"qp":3,"equip":equipment,"inventory":{"Iron sword":1},"quests":{"Cook's Assistant":1},"discoveredQuests":{"Cook's Assistant":true},"questCompletions":{},"milestones":{},"log":[{"name":"Cook","k":"Cooking","m":15,"xp":45,"t":"2026-11-29T12:00:00Z"}],"daily66":{"days":{"2026-11-29":[{"id":1,"name":"Read a chapter","k":"Magic","min":10}]}},"daily":{},"habitCompletions":{},"worldUnlocks":{}}
