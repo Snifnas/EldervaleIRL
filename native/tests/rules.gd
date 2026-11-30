@@ -1,0 +1,86 @@
+extends SceneTree
+const RULES=preload("res://game_rules.gd")
+const SAVE=preload("res://save_contract.gd")
+func _initialize() -> void:
+	call_deferred("_test")
+func _fail(message: String) -> void:
+	push_error(message)
+	quit(1)
+func _test() -> void:
+	var c: Variant=JSON.parse_string(FileAccess.get_file_as_string("res://data/catalog.json"))
+	var f: Variant=JSON.parse_string(FileAccess.get_file_as_string("res://data/rule_fixtures.json"))
+	if not c is Dictionary or not f is Dictionary or c.get("sourceRevision")!=f.get("sourceRevision"):
+		_fail("Missing or stale authoritative gameplay data")
+		return
+	if c["skills"].size()!=24 or c["dailyCatalogue"].size()!=720 or c["lore"]["clues"].size()!=227 or c["regions"].size()!=13:
+		_fail("Gameplay catalogue coverage incomplete")
+		return
+	for site in c["questSites"]:
+		if not c["quests"].has(site["q"]):
+			_fail("Quest site without definition: "+str(site["q"]))
+			return
+	var count: int=0
+	for case in f["daily"]:
+		var state: Dictionary=case["state"]
+		var before: Dictionary=state.duplicate(true)
+		var actual: Array=RULES.daily_board(c,state,case["date"]).map(func(q: Dictionary):return q["key"])
+		if actual!=case["expected"] or state!=before:
+			_fail("Daily divergence "+str(case["date"])+" "+str(actual)+" vs "+str(case["expected"]))
+			return
+		count+=1
+	for case in f["time"]:
+		if RULES.lisbon_day(int(case["unix"]))!=case["day"]:
+			_fail("Lisbon day divergence "+str(case))
+			return
+		count+=1
+	for case in f["gear"]:
+		var actual: Dictionary=RULES.equip_eligibility(c,case["state"],case["name"])
+		var e: Dictionary=case["expected"]
+		if actual["ok"]!=e["ok"] or actual["earned"]!=e["earned"] or absf(actual["scale"]-float(e["scale"]))>0.00001:
+			_fail("Gear divergence "+str(case["name"])+" "+str(actual)+" vs "+str(e))
+			return
+		count+=1
+	for case in f["regions"]:
+		for gate in case["expected"]:
+			if RULES.region(c,case["state"],gate)!=case["expected"][gate]:
+				_fail("Region divergence "+str(gate))
+				return
+			count+=1
+	for case in f["reward"]:
+		var actual: Dictionary=RULES.reward_estimate(case["minutes"],int(case["effort"]),case["extra"],case["cap"],case["bonus"])
+		for key in case["expected"]:
+			if absf(float(actual[key])-float(case["expected"][key]))>0.00001:
+				_fail("Reward calculation divergence "+str(case))
+				return
+		count+=1
+	for i in range(1,100):
+		if RULES.threshold(i)!=int(c["thresholds"][i]):
+			_fail("Level threshold divergence "+str(i))
+			return
+		count+=1
+	var original: Dictionary=c["base"].duplicate(true)
+	original["unknown_future_field"]={"nested":[1,2,{"keep":true}]}
+	var candidate: Dictionary=original.duplicate(true)
+	candidate["coins"]+=1
+	var draft: Dictionary=SAVE.prepare("fixture-owner","rev1",original,candidate,c["skills"])
+	if draft.is_empty() or SAVE.classify(draft,{"owner":"fixture-owner","revision":"rev1","state":original})!="retry_same_revision" or SAVE.classify(draft,{"owner":"fixture-owner","revision":"rev2","state":candidate})!="already_applied" or SAVE.classify(draft,{"owner":"fixture-owner","revision":"rev2","state":original})!="conflict" or SAVE.classify(draft,{"owner":"other-owner","revision":"rev1","state":original})!="invalid":
+		_fail("Save contract CAS/retry/owner classification failed")
+		return
+	var bad: Dictionary=candidate.duplicate(true)
+	bad.erase("unknown_future_field")
+	if not SAVE.prepare("fixture-owner","rev1",original,bad,c["skills"]).is_empty():
+		_fail("Unknown field loss not rejected")
+		return
+	bad=candidate.duplicate(true)
+	bad["xp"]["Magic"]=-1
+	if not SAVE.prepare("fixture-owner","rev1",original,bad,c["skills"]).is_empty():
+		_fail("Negative XP accepted")
+		return
+	bad=candidate.duplicate(true)
+	bad["name"]="Different owner"
+	if not SAVE.prepare("fixture-owner","rev1",original,bad,c["skills"]).is_empty():
+		_fail("Identity change accepted")
+		return
+	count+=7
+	print("Browser oracle parity: ",count," checks, ",c["quests"].size()," quests, ",c["items"].size()," items, 720 daily commissions")
+	quit(0)

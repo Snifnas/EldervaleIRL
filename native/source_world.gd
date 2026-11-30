@@ -26,11 +26,15 @@ var grid_step: float=0.5
 var chunk_size: float=16.0
 var state: Dictionary={}
 var username: String=""
+var gameplay_catalog: Dictionary={}
+const RULES=preload("res://game_rules.gd")
 
 func open(snapshot: Dictionary) -> bool:
 	var parsed: Variant=JSON.parse_string(FileAccess.get_file_as_string(DATA))
 	if not parsed is Dictionary: return false
 	data=parsed
+	var gameplay: Variant=JSON.parse_string(FileAccess.get_file_as_string("res://data/catalog.json"))
+	if gameplay is Dictionary: gameplay_catalog=gameplay
 	edge=float(data["edge"])
 	play_edge=float(data["playEdge"])
 	scale_factor=float(data["scale"])
@@ -108,21 +112,21 @@ func gate(p: Vector2) -> String:
 	return "alderwick"
 
 func unlocked(id: String) -> bool:
+	if not gameplay_catalog.is_empty() and gameplay_catalog.has("brickwrightQuest"):
+		return RULES.region(gameplay_catalog,state,id)
+	# Older checked-in bundles are read-only and use the exact source's default gate policy.
 	if id=="alderwick": return true
 	if bool(state.get("worldUnlocks",{}).get(id,false)): return true
+	if id=="brickwright": return float(state.get("quests",{}).get("The Brickwright's Legacy",0))>=3
 	for r in data["regions"]:
 		if r["id"]!=id: continue
-		if id=="brickwright" and username.to_lower()=="nuninhooo":
-			return float(state.get("quests",{}).get("The Brickwright's Legacy",0))>=3
 		var parent_id: String=str(r.get("parent",""))
-		if not parent_id.is_empty() and not unlocked(parent_id): return false
+		if r.get("parent")!=null and not parent_id.is_empty() and not unlocked(parent_id): return false
 		if float(state.get("qp",0))<float(r.get("qp",0)): return false
 		for skill in r.get("levels",{}):
-			var n: float=float(r["levels"][skill])-1.0
-			var threshold: int=roundi(100*n+7*n*n+0.025*n*n*n)
-			if float(state.get("xp",{}).get(skill,0))<threshold: return false
+			if RULES.level(float(state.get("xp",{}).get(skill,0)))<int(r["levels"][skill]): return false
 		return true
-	return false
+	return true
 
 func region_name(id: String) -> String:
 	for r in data["regions"]:

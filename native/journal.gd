@@ -3,6 +3,7 @@ extends Control
 # No mutations, reward grants, quest discovery or save requests originate here.
 signal closed
 const CATALOG_PATH = "res://data/catalog.json"
+const RULES=preload("res://game_rules.gd")
 var snapshot: Dictionary = {}
 var state: Dictionary = {}
 var catalog: Dictionary = {}
@@ -175,9 +176,9 @@ func _known_quest(name: String) -> bool:
 
 func _quest_complete(name: String) -> bool:
 	if _dict(state.get("questCompletions")).has(name): return true
-	var q: Dictionary = _dict(_dict(catalog.get("quests")).get(name))
+	var q: Dictionary = RULES.quest(catalog,name,str(snapshot.get("username","")))
 	var steps: Array = _arr(q.get("steps"))
-	return not steps.is_empty() and float(_dict(state.get("quests")).get(name,0))>=steps.size()
+	return not steps.is_empty() and RULES.done(catalog,state,name)
 
 func _quests() -> void:
 	var root := VBoxContainer.new()
@@ -238,7 +239,7 @@ func _filter_quests(query: String) -> void:
 func _quest_selected(index: int) -> void:
 	if index<0 or index>=quest_keys.size(): return
 	var name: String = quest_keys[index]
-	var q: Dictionary = _dict(_dict(catalog.get("quests")).get(name))
+	var q: Dictionary = RULES.quest(catalog,name,str(snapshot.get("username","")))
 	var progress: int = int(_dict(state.get("quests")).get(name,0))
 	var rows := PackedStringArray([name.to_upper(), "Completed" if _quest_complete(name) else "In progress / discovered"])
 	if q.is_empty():
@@ -255,7 +256,10 @@ func _quest_selected(index: int) -> void:
 				rows.append(("✓ " if i<progress else "→ " if i==progress else "○ ")+str(i+1)+". "+str(step[0]))
 				rows.append("   "+str(step[1])+"  •  "+str(step[2])+" min")
 		rows.append("")
-		rows.append("Reward: "+str(q.get("reward","")))
+		rows.append("Reward: "+str(q.get("reward",""))+" · "+str(int(q.get("qp",0)))+" QP · "+str(int(q.get("gp",0)))+" gp")
+		if q.get("extra")!=null: rows.append("Additional reward: "+str(q["extra"]))
+		var bonus: Dictionary=q.get("bonus",{})
+		for k in bonus: rows.append("Completion bonus: "+str(int(bonus[k]))+" "+str(k)+" XP")
 		var req: Array = _arr(q.get("prerequisites"))
 		if not req.is_empty():
 			rows.append("Prerequisites: "+", ".join(PackedStringArray(req)))
@@ -279,27 +283,35 @@ func _inventory() -> void:
 		if float(inventory[name])<=0: continue
 		var meta: Dictionary = _dict(_dict(catalog.get("items")).get(name))
 		var extra: String = "  •  "+str(meta.get("slot","")).capitalize() if not meta.is_empty() else ""
+		if RULES.WEARABLE.has(meta.get("slot","")):
+			var eligible: Dictionary=RULES.equip_eligibility(catalog,state,str(name))
+			extra+="  •  "+str(eligible.get("why",""))
+			if eligible.get("earned",false): extra+=" ("+str(roundi(float(eligible["scale"])*100))+"% power)"
 		_label(body,str(name)+"  × "+str(int(inventory[name]))+extra)
 	if inventory.is_empty(): _empty(body,"No inventory snapshot.")
 
 func _daily() -> void:
 	var body := _scroll_tab("Daily")
 	_heading(body,"Daily adventures")
-	var days: Dictionary = _dict(_dict(state.get("daily66")).get("days"))
-	var stamps: Array = days.keys()
-	stamps.sort()
-	if stamps.is_empty():
-		_empty(body,"No pinned daily board. Open today's daily board in the browser, then refresh the native character.")
+	if state.is_empty():
+		_empty(body,"Sign in to view your account's daily board.")
 		return
-	var stamp: String = str(stamps.back())
-	_label(body,"Most recent pinned board: "+stamp,true)
-	for value in _arr(days.get(stamp)):
-		var q: Dictionary = _dict(value)
-		var id: String = str(int(q.get("id",0)))
-		var done: bool = bool(_dict(state.get("daily")).get(stamp+":"+id,false))
+	var stamp: String=RULES.lisbon_day(int(Time.get_unix_time_from_system()))
+	var board: Array=RULES.daily_board(catalog,state,stamp)
+	if board.is_empty():
+		_empty(body,"Current source catalogue unavailable.")
+		return
+	var days: Dictionary=_dict(_dict(state.get("daily66")).get("days"))
+	var pinned: bool=days.has(stamp)
+	_label(body,stamp+" • Europe/Lisbon • "+("Saved board" if pinned else "Calculated preview, not pinned in cloud"),true)
+	for value in board:
+		var q: Dictionary=_dict(value)
+		var id: String=str(int(q.get("id",0)))
+		var done: bool=bool(_dict(state.get("daily")).get(stamp+":"+id,false))
 		_heading(body,("✓  " if done else "◆  ")+str(q.get("title",q.get("name","Commission"))))
-		_label(body,str(q.get("name",""))+"\n"+str(q.get("k",""))+"  •  "+str(int(q.get("min",0)))+" min")
-		_label(body,"Completed" if done else "Open the web game to complete this commission.",true)
+		_label(body,str(q.get("name",""))+"\n"+str(q.get("k",""))+"  •  "+str(int(q.get("min",0)))+" min  •  +15% XP"+("  •  Rare commission" if q.get("rare",false) else ""))
+		_label(body,str(q.get("alternative","")),true)
+		_label(body,"Completed" if done else "Read-only until save transaction migration passes.",true)
 
 func _habits() -> void:
 	var body := _scroll_tab("Habits")
@@ -356,11 +368,10 @@ func _lore() -> void:
 func _world() -> void:
 	var body := _scroll_tab("World")
 	_heading(body,"Recorded regional unlocks")
-	var unlocks: Dictionary = _dict(state.get("worldUnlocks"))
 	for value in _arr(catalog.get("regions")):
 		var region: Dictionary = _dict(value)
-		var unlocked: bool = str(region.get("id",""))=="alderwick" or bool(unlocks.get(region.get("id",""),false))
-		_label(body,("✓  " if unlocked else "○  ")+str(region.get("name","Region"))+(" — recorded unlocked" if unlocked else " — no unlock record"))
+		var unlocked: bool = RULES.region(catalog,state,str(region.get("id","")))
+		_label(body,("✓  " if unlocked else "○  ")+str(region.get("name","Region"))+(" — accessible" if unlocked else " — locked"))
 	_heading(body,"Combat records")
 	var combat: Dictionary = _dict(state.get("combatV56"))
 	var kills: Dictionary = _dict(combat.get("kills"))

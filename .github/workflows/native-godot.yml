@@ -23,12 +23,18 @@ jobs:
         run: |
           git fetch origin main --depth=1
           git worktree add --detach /tmp/eldervale-web FETCH_HEAD
+          node native/tools/check-source-audit.mjs /tmp/eldervale-web
           REV=$(git -C /tmp/eldervale-web rev-parse HEAD):2
           OLD=$(node -e "try{const d=require('./native/assets/world/world.json');console.log(d.sourceRevision+':'+d.exportVersion)}catch{}")
-          if [ "$REV" != "$OLD" ]; then
+          CAT=$(node -e "try{const d=require('./native/data/catalog.json');if(d.version==='browser-authoritative-v1')console.log(d.sourceRevision)}catch{}")
+          if [ "$REV" != "$OLD" ] || [ "$CAT" != "${REV%:2}" ]; then
             npm install --no-save --package-lock=false playwright@1.51.1 three@0.160.1
             npx playwright install --with-deps chromium
-            node --max-old-space-size=4096 native/tools/export-world.mjs /tmp/eldervale-web
+            if [ "$REV" != "$OLD" ]; then
+              node --max-old-space-size=4096 native/tools/export-world.mjs /tmp/eldervale-web
+            else
+              node --max-old-space-size=4096 native/tools/export-world.mjs /tmp/eldervale-web --catalog-only
+            fi
           fi
       - name: Convert the browser's compressed character assets
         run: node native/tools/build-avatar.mjs
@@ -41,6 +47,14 @@ jobs:
           curl -fsSL --retry 3 https://github.com/godotengine/godot/releases/download/4.5.1-stable/Godot_v4.5.1-stable_linux.x86_64.zip -o /tmp/godot.zip
           unzip -q /tmp/godot.zip -d /tmp/godot
           chmod +x /tmp/godot/Godot_v4.5.1-stable_linux.x86_64
+      - name: Run original browser rule regressions
+        working-directory: /tmp/eldervale-web
+        run: |
+          node scripts/test-living-v66.mjs
+          node scripts/test-relics-v65.mjs
+          node scripts/test-combat-v59.mjs
+          node scripts/test-lore-v58.mjs
+          node scripts/test-rituals-v60.mjs
       - name: Import and smoke test
         shell: bash
         run: |
@@ -48,6 +62,8 @@ jobs:
           G=/tmp/godot/Godot_v4.5.1-stable_linux.x86_64
           "$G" --headless --path native --editor --import 2>&1 | tee /tmp/godot-import.log
           if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed to load script' /tmp/godot-import.log; then exit 1; fi
+          "$G" --headless --path native --script res://tests/rules.gd 2>&1 | tee /tmp/godot-rules.log
+          if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed to load script' /tmp/godot-rules.log; then exit 1; fi
           "$G" --headless --path native --script res://tests/smoke.gd 2>&1 | tee /tmp/godot-smoke.log
           if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed to load script' /tmp/godot-smoke.log; then exit 1; fi
       - name: Render offline review frames (software OpenGL)
@@ -63,7 +79,7 @@ jobs:
           test -s native/previews/alderwick.png
       - name: Publish validated generated avatar to native branch
         run: |
-          git add native/assets/generated/avatar.glb native/assets/audio native/assets/world
+          git add native/assets/generated/avatar.glb native/assets/audio native/assets/world native/data
           if test -s native/previews/character-front.png; then git add native/previews/*.png; fi
           if ! git diff --cached --quiet; then
             git config user.name "github-actions[bot]"

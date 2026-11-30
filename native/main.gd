@@ -20,6 +20,7 @@ var summary: RichTextLabel
 var busy: bool = false
 var character_snapshot: Dictionary = {}
 const JOURNAL = preload("res://journal.gd")
+const SAVE_CONTRACT=preload("res://save_contract.gd")
 
 func _ready() -> void:
 	var bg := ColorRect.new()
@@ -40,7 +41,7 @@ func _ready() -> void:
 	heading.add_theme_font_size_override("font_size", 32)
 	stack.add_child(heading)
 	var note := Label.new()
-	note.text = "v0.8  •  Cloud character preview  •  Read-only progression"
+	note.text = "v0.9  •  Cloud character preview  •  Read-only progression"
 	stack.add_child(note)
 	var form := HBoxContainer.new()
 	stack.add_child(form)
@@ -255,7 +256,8 @@ func _load_character() -> void:
 		return
 	var row: Dictionary = rows[0]
 	var state: Variant = row.get("state")
-	if not state is Dictionary or not state.get("xp") is Dictionary or state.get("season") != 15 or state.get("version") != 1:
+	var catalog: Variant=JSON.parse_string(FileAccess.get_file_as_string("res://data/catalog.json"))
+	if not catalog is Dictionary or not SAVE_CONTRACT.valid_state(state,catalog.get("skills",[])):
 		status.text = "Unsupported save format. No data changed."
 		summary.text = ""
 		return
