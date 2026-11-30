@@ -2,6 +2,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
+import {execFileSync} from 'node:child_process';
 const source=path.resolve(process.argv[2]||'/tmp/eldervale-web');
 const out=path.resolve('native/assets/combat');
 await fs.mkdir(out,{recursive:true});
@@ -33,7 +34,7 @@ function glb(bytes){
  }
  j.buffers=[{byteLength:offset}];
  for(const k of ['extensionsUsed','extensionsRequired'])if(j[k]){j[k]=j[k].filter(x=>x!=='EXT_meshopt_compression');if(!j[k].length)delete j[k]}
- if(j.extensionsRequired?.includes('KHR_draco_mesh_compression'))throw Error('Unsupported Draco model');
+ if(j.extensionsRequired?.some(e=>['KHR_draco_mesh_compression','KHR_mesh_quantization'].includes(e)))throw Error('Unsupported required mesh compression/quantization');
  const raw=Buffer.from(JSON.stringify(j)),pad=align(raw.length)-raw.length,head=Buffer.alloc(20),end=Buffer.alloc(8);
  head.write('glTF');head.writeUInt32LE(2,4);head.writeUInt32LE(20+raw.length+pad+8+offset,8);head.writeUInt32LE(raw.length+pad,12);head.writeUInt32LE(0x4e4f534a,16);end.writeUInt32LE(offset,0);end.writeUInt32LE(0x004e4942,4);
  return {bytes:Buffer.concat([head,raw,Buffer.alloc(pad,32),end,...chunks]),j};
@@ -61,5 +62,5 @@ const missing=Object.entries(coverage).filter(([,v])=>!v).map(([k])=>k);
 console.log('Native imported creature coverage',count,'/52; missing',missing.join(', ')||'none');
 console.log('Preferred wild boar and cursed merchant',coverage['alderwick-0'],coverage['market-2']);
 await fs.copyFile(path.join(src,'credits.html'),path.join(out,'credits.html'));
-await fs.writeFile(path.join(out,'manifest.json'),JSON.stringify({version:1,models,coverage,credits:manifest.credits},null,2));
+await fs.writeFile(path.join(out,'manifest.json'),JSON.stringify({version:2,sourceRevision:execFileSync('git',['-C',source,'rev-parse','HEAD'],{encoding:'utf8'}).trim(),models,coverage,credits:manifest.credits},null,2));
 if(count!==52||coverage['alderwick-0']?.id!=='field-wild-boar'||coverage['market-2']?.id!=='field-merchant')throw Error('Incomplete source creature coverage; no procedural fallback permitted');

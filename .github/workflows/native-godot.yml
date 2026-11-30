@@ -37,8 +37,15 @@ jobs:
       - name: Import original animated creature assets
         shell: bash
         run: |
-          if [ ! -s native/assets/combat/manifest.json ]; then
-            (cd /tmp/eldervale-web && npm install --ignore-scripts=false --no-audit --no-fund && node scripts/import-creatures-v61.mjs && node scripts/import-field-creatures.mjs && node scripts/test-combat-v61.mjs && node scripts/test-field-creatures.mjs)
+          CREATURE_REV=$(git -C /tmp/eldervale-web rev-parse HEAD)
+          CREATURE_CACHE=$(node -e "try{const m=require('./native/assets/combat/manifest.json');if(m.version===2&&Object.values(m.coverage).length===52&&Object.values(m.coverage).every(Boolean))console.log(m.sourceRevision)}catch{}")
+          if [ "$CREATURE_CACHE" != "$CREATURE_REV" ]; then
+            (cd /tmp/eldervale-web && npm install --ignore-scripts=false --no-audit --no-fund && node scripts/import-creatures-v61.mjs)
+            # Godot 4.5 lacks KHR_mesh_quantization. Keep the original reduction,
+            # rigging, source hashes and clips, but skip packing quantized attributes
+            # in this disposable source worktree (never modify browser main).
+            node -e "const fs=require('fs'),p='/tmp/eldervale-web/scripts/import-field-creatures.mjs';const s=fs.readFileSync(p,'utf8'),a=\"'-kn', '-si'\";if(!s.includes(a))throw Error('Field packing anchor changed');fs.writeFileSync(p,s.replace(a,\"'-noq', '-kn', '-si'\"))"
+            (cd /tmp/eldervale-web && node scripts/import-field-creatures.mjs && node scripts/test-combat-v61.mjs && node scripts/test-field-creatures.mjs)
             node native/tools/build-creatures.mjs /tmp/eldervale-web
           fi
       - name: Convert the browser's compressed character assets

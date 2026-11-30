@@ -154,13 +154,14 @@ func _test() -> void:
 	await process_frame
 	var creature_manifest: Dictionary=preload("res://combat_creature.gd").read_manifest()
 	if not _require(creature_manifest.get("coverage",{}).size()==52,"Creature source coverage missing"): return
-	for id in ["alderwick-0","market-2","alderstone"]:
-		var model: Node3D=preload("res://combat_creature.gd").new()
-		world.add_child(model)
+	for id in creature_manifest["coverage"]:
+		var creature_model: Node3D=preload("res://combat_creature.gd").new()
+		world.add_child(creature_model)
 		var def: Dictionary=preload("res://combat_rules.gd").definition(c,id)
-		if not _require(model.call("build",def),"Imported creature could not fit: "+id): return
-		if not _require(model.get("clips").has("idle"),"Creature idle clip missing: "+id): return
-		model.queue_free()
+		if not _require(creature_model.call("build",def),"Imported creature could not fit: "+id): return
+		if not _require(creature_model.get("clips").has("idle"),"Creature idle clip missing: "+id): return
+		creature_model.free()
+	print("All 52 original creature models imported, fitted and idle clip resolved")
 	world.queue_free()
 	await process_frame
 	print("Avatar, equipment, journal, village, NPC, map, foot contacts, all room entry and isolated practice UI tests passed")
