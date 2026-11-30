@@ -16,8 +16,10 @@ static func run(catalog: Dictionary) -> String:
 	var next: Dictionary = initial.duplicate(true)
 	next["coins"] += 1
 	var disk: Dictionary = {}
-	var save = func(d: Dictionary): disk["draft"] = d; return true
-	var erase = func(id: String): 
+	var save = func(d: Dictionary):
+		disk["draft"] = d
+		return true
+	var erase = func(id: String):
 		if disk.get("draft", {}).get("id") != id:
 			return false
 		disk.clear()
@@ -32,7 +34,7 @@ static func run(catalog: Dictionary) -> String:
 	var request: Dictionary = store.begin_attempt("rev2")
 	if request.is_empty() or not store.begin_attempt("rev3").is_empty() or request["body"]["state"] != disk["draft"]["state"] or not request["path"].contains("updated_at=eq.rev1"):
 		return "CAS attempt malformed or duplicated"
-	if store.acknowledge("wrong-id", [], erase) or not store.uncertain(request["id"]):
+	if store.acknowledge("wrong-id", [], erase) or not store.uncertain(request["attempt_id"]):
 		return "stale acknowledgement accepted"
 	var wrong: Dictionary = row.duplicate(true)
 	wrong["user_id"] = "different-owner"
@@ -40,8 +42,11 @@ static func run(catalog: Dictionary) -> String:
 		return "cross-account row accepted"
 	if store.reconcile("fixture-owner", row, erase) != "retry_same_revision":
 		return "safe retry rejected"
+	var old_attempt: String = request["attempt_id"]
 	request = store.begin_attempt("rev2")
-	if store.acknowledge(request["id"], [], erase) or store.phase() != "reconcile":
+	if request["attempt_id"] == old_attempt or store.acknowledge(old_attempt, [], erase):
+		return "late response from prior attempt accepted"
+	if store.acknowledge(request["attempt_id"], [], erase) or store.phase() != "reconcile":
 		return "zero-row PATCH accepted"
 	var committed: Dictionary = row.duplicate(true)
 	committed["state"] = disk["draft"]["state"].duplicate(true)
@@ -59,7 +64,7 @@ static func run(catalog: Dictionary) -> String:
 	if not stale.adopt("fixture-owner", row, catalog["skills"]) or not stale.stage(committed["state"], save):
 		return "race fixture setup failed"
 	request = stale.begin_attempt("rev3")
-	stale.uncertain(request["id"])
+	stale.uncertain(request["attempt_id"])
 	var newer: Dictionary = row.duplicate(true)
 	newer["updated_at"] = "rev4"
 	newer["state"]["coins"] += 99

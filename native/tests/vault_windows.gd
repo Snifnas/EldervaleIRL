@@ -22,4 +22,10 @@ func _initialize() -> void:
 		quit(1)
 		return
 	print("Windows DPAPI roundtrip passed")
+	var draft_failure: String = preload("res://tests/draft_journal_cases.gd").run()
+	if not draft_failure.is_empty():
+		push_error("Encrypted draft journal: " + draft_failure)
+		quit(1)
+		return
+	print("Windows encrypted draft roundtrip, tampering and account isolation passed")
 	quit(0)

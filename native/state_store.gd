@@ -9,6 +9,7 @@ var _state: Dictionary = {}
 var _skills: Array = []
 var _pending: Dictionary = {}
 var _phase: String = "empty"
+var _attempt: String = ""
 
 func phase() -> String:
 	return _phase
@@ -72,6 +73,7 @@ func restore(draft: Dictionary) -> bool:
 		return false
 	_pending = draft.duplicate(true)
 	_phase = "reconcile"
+	_attempt = ""
 	return true
 
 # One in-flight attempt. A retry is possible only after a fresh server read
@@ -80,20 +82,23 @@ func begin_attempt(stamp: String) -> Dictionary:
 	if _phase != "pending" or _pending.is_empty() or stamp.is_empty() or stamp == _pending["revision"]:
 		return {}
 	_phase = "in_flight"
-	return {"id": _pending["id"], "owner": _owner, "revision": _pending["revision"], "stamp": stamp, "path": "/rest/v1/adventurers?user_id=eq." + _owner.uri_encode() + "&updated_at=eq." + str(_pending["revision"]).uri_encode() + "&select=user_id,username,season,state,updated_at", "headers": {"Prefer": "return=representation"}, "body": {"state": _pending["state"].duplicate(true), "updated_at": stamp}}
+	_attempt = Crypto.new().generate_random_bytes(16).hex_encode()
+	return {"id": _pending["id"], "attempt_id": _attempt, "owner": _owner, "revision": _pending["revision"], "stamp": stamp, "path": "/rest/v1/adventurers?user_id=eq." + _owner.uri_encode() + "&updated_at=eq." + str(_pending["revision"]).uri_encode() + "&select=user_id,username,season,state,updated_at", "headers": {"Prefer": "return=representation"}, "body": {"state": _pending["state"].duplicate(true), "updated_at": stamp}}
 
 func uncertain(attempt_id: String) -> bool:
-	if _phase != "in_flight" or _pending.get("id") != attempt_id:
+	if _phase != "in_flight" or _attempt != attempt_id:
 		return false
 	_phase = "reconcile"
+	_attempt = ""
 	return true
 
 # A successful PATCH must return exactly one complete row. A timeout, zero/multiple
 # rows, malformed response or wrong owner is not success; perform an authenticated GET.
 func acknowledge(attempt_id: String, rows: Variant, durable_clear: Callable) -> bool:
-	if _phase != "in_flight" or _pending.get("id") != attempt_id:
+	if _phase != "in_flight" or _attempt != attempt_id:
 		return false
 	_phase = "reconcile"
+	_attempt = ""
 	if not rows is Array or rows.size() != 1 or not rows[0] is Dictionary:
 		return false
 	var row: Dictionary = rows[0]
