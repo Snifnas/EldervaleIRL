@@ -44,6 +44,13 @@ func _test() -> void:
 	if not _require(world.get("entrances").size()==int(counts["rooms"]) and world.get("curiosities").size()==int(counts["placedCuriosities"]),"Native world omitted browser rooms or placed curiosities"): return
 	if not _require(source.get("loaded").size()>0,"World geometry failed to load"): return
 	if not _require(int(counts.get("floors",0))>=int(counts["rooms"]) and int(counts.get("natureInstances",0))>1000,"Missing original interior or vegetation layer"): return
+	if not _require(int(counts["curiosities"])==int(counts["placedCuriosities"]),"An original curiosity is missing"): return
+	if not _require(source.get("features").get("gates").size()==map_data["accessGates"].size(),"Gate visuals missing"): return
+	if not _require(source.get("nature").get("templates").size()==int(counts["natureTemplates"]),"Vegetation template count mismatch"): return
+	var target:=Vector2(1.0,0.0)
+	if source.call("walkable",Vector2.ZERO) and source.call("walkable",target):
+		var route: PackedVector2Array=source.call("route",Vector2.ZERO,target)
+		if not _require(route.size()>=2,"Walkable route not found"): return
 	print("Map coverage ",counts)
 	var gait: Node=world.get("gait")
 	var phases: Dictionary=gait.get("phases")
@@ -71,6 +78,7 @@ func _test() -> void:
 			var spawn: Vector3=room.to_global(room.get("spawn_point"))
 			if not _require(room.call("walkable",Vector2(spawn.x,spawn.z)),"Original floor spawn obstructed"): return
 			if not _require(room.get("plan").get("spots",[]).size()>0,"Missing interior interaction points"): return
+			if not _require(room.get("plan")["validation"]["unreachable"].is_empty(),"Source interior has inaccessible details"): return
 		world.call("_leave_interior")
 		await process_frame
 		if not _require(world.get("player").position.distance_to(original_position)<0.001,"Interior exit did not restore position"): return

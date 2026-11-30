@@ -11,6 +11,9 @@ var chunks_by_cell: Dictionary={}
 var material: ShaderMaterial
 var water: ShaderMaterial
 var nature: Node3D
+var features: Node3D
+var navigation: AStarGrid2D
+const NAV_STEP: float=0.65
 var valid: bool=false
 var last_cell:=Vector2i(999,999)
 var edge: float=98.0
@@ -61,6 +64,9 @@ func open(snapshot: Dictionary) -> bool:
 		nature=preload("res://source_nature.gd").new()
 		add_child(nature)
 		nature.call("open",data["natureCells"])
+	features=preload("res://source_features.gd").new()
+	add_child(features)
+	features.call("build",self,data)
 	update_state(snapshot)
 	valid=true
 	return true
@@ -68,6 +74,8 @@ func open(snapshot: Dictionary) -> bool:
 func update_state(snapshot: Dictionary) -> void:
 	state=snapshot.get("state",{})
 	username=str(snapshot.get("username",""))
+	navigation=null
+	if is_instance_valid(features): features.call("refresh_gates")
 
 func height(x: float,z: float) -> float:
 	var u: float=clampf((x+edge)/grid_step,0,grid_size-1.001)
@@ -151,6 +159,7 @@ func road_distance(x: float,z: float) -> float:
 	return d
 
 func stream_at(p: Vector2,immediate: bool=false) -> void:
+	if is_instance_valid(features): features.call("set_focus",p)
 	var cell:=Vector2i(floori(p.x/chunk_size),floori(p.y/chunk_size))
 	if cell==last_cell and not immediate: return
 	last_cell=cell
@@ -218,3 +227,51 @@ func _load_chunk(chunk: Dictionary) -> void:
 	if chunk["kind"]!="objects": node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(node)
 	loaded[key]={"node":node,"cell":Vector2i(int(chunk["x"]),int(chunk["z"]))}
+
+func route(start: Vector2,goal: Vector2) -> PackedVector2Array:
+	if navigation==null:
+		navigation=AStarGrid2D.new()
+		var extent: int=ceili(play_edge/NAV_STEP)
+		navigation.region=Rect2i(-extent,-extent,extent*2+1,extent*2+1)
+		navigation.cell_size=Vector2.ONE*NAV_STEP
+		navigation.diagonal_mode=AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+		navigation.update()
+		for z in range(-extent,extent+1):
+			for x in range(-extent,extent+1):
+				var i:=Vector2i(x,z)
+				if not walkable(Vector2(i)*NAV_STEP): navigation.set_point_solid(i)
+	var a: Vector2i=_nav_point(start)
+	var b: Vector2i=_nav_point(goal)
+	if a==Vector2i(9999,9999) or b==Vector2i(9999,9999): return PackedVector2Array()
+	var raw: PackedVector2Array=navigation.get_point_path(a,b)
+	if raw.is_empty(): return raw
+	# String-pull only along validated collision-free segments.
+	var result:=PackedVector2Array([start])
+	var anchor: Vector2=start
+	var last: Vector2=raw[0]
+	for i in range(1,raw.size()):
+		var p: Vector2=raw[i]
+		if not _route_clear(anchor,p):
+			result.append(last)
+			anchor=last
+		last=p
+	if _route_clear(anchor,goal): result.append(goal)
+	else:
+		result.append(last)
+		result.append(goal)
+	return result
+
+func _nav_point(p: Vector2) -> Vector2i:
+	var i:=Vector2i(roundi(p.x/NAV_STEP),roundi(p.y/NAV_STEP))
+	for r in range(4):
+		for z in range(-r,r+1):
+			for x in range(-r,r+1):
+				var q:=i+Vector2i(x,z)
+				if navigation.is_in_boundsv(q) and not navigation.is_point_solid(q) and _route_clear(p,Vector2(q)*NAV_STEP): return q
+	return Vector2i(9999,9999)
+
+func _route_clear(a: Vector2,b: Vector2) -> bool:
+	var steps: int=maxi(1,ceili(a.distance_to(b)/0.22))
+	for i in range(steps+1):
+		if not walkable(a.lerp(b,float(i)/steps)): return false
+	return true

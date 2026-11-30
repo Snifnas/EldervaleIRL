@@ -21,6 +21,8 @@ var moved: bool=false
 var category: String="Landmarks"
 var region_select: OptionButton
 var filter: OptionButton
+var route_points:=PackedVector2Array()
+var interior_plan: Dictionary={}
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -49,7 +51,7 @@ func _ready() -> void:
 	header.add_child(region_select)
 	region_select.item_selected.connect(_region_selected)
 	filter=OptionButton.new()
-	for kind in ["Landmarks","Buildings","Quest keepers","Curiosities","All markers"]: filter.add_item(kind)
+	for kind in ["Landmarks","Buildings","Quest keepers","Quest sites","Curiosities","Regional gates","All markers"]: filter.add_item(kind)
 	header.add_child(filter)
 	filter.item_selected.connect(func(i: int): category=filter.get_item_text(i); _redraw())
 	for text in ["−","+","Center","Clear","Close [Esc]"]:
@@ -60,7 +62,7 @@ func _ready() -> void:
 			"−": button.pressed.connect(func(): _zoom_at(0.8,chart.size*0.5))
 			"+": button.pressed.connect(func(): _zoom_at(1.25,chart.size*0.5))
 			"Center": button.pressed.connect(func(): center=player_pos; zoom=3.0; _redraw())
-			"Clear": button.pressed.connect(func(): selected=null; waypoint_set.emit(null); _redraw())
+			"Clear": button.pressed.connect(func(): selected=null; route_points.clear(); waypoint_set.emit(null); _redraw())
 			_: button.pressed.connect(_close)
 	message=Label.new()
 	message.text="Scroll to zoom • drag to pan • click for a waypoint • choose a region or marker type"
@@ -90,6 +92,7 @@ func configure(p: Vector2,sites: Dictionary,people: Array[Dictionary],waypoint: 
 		for r in data["regions"]:
 			region_select.add_item(str(r["name"]))
 	else: edge=38.0
+	if selected is Vector2 and is_instance_valid(world): _calculate_route()
 	_redraw()
 
 func _size() -> float:
@@ -132,6 +135,9 @@ func _marker(p: Vector2,name: String,color: Color,show_name: bool) -> void:
 		chart.draw_string(get_theme_default_font(),pt+Vector2(6,-6),name,HORIZONTAL_ALIGNMENT_LEFT,-1,12,Color("#fff2d6"))
 
 func _draw_map() -> void:
+	if not interior_plan.is_empty():
+		_draw_interior()
+		return
 	var b:=Rect2(_map(Vector2(-edge,-edge)),Vector2.ONE*_size())
 	chart.draw_rect(Rect2(Vector2.ZERO,chart.size),Color("#14221d"))
 	if atlas!=null:
@@ -155,10 +161,23 @@ func _draw_map() -> void:
 			if not bool(c.get("placed",false)): continue
 			var known: bool=save.get("milestones",{}).has("town:"+str(c["id"])) or inspected.has(c["id"])
 			_marker(Vector2(c["x"],c["z"]),str(c["name"]) if known else "Unexplored curiosity",Color("#e9bb63") if known else Color("#c6a4e7"),detail)
+	if category=="Quest sites" or category=="All markers":
+		for q in data.get("questSites",[]):
+			if not bool(q.get("placed",false)): continue
+			_marker(Vector2(q["x"],q["z"]),str(q["q"]),Color("#9eb9df"),zoom>=7.0)
+	if category=="Regional gates" or category=="All markers":
+		for g in data.get("accessGates",[]):
+			var id: String=str(g[0])
+			var allowed: bool=world.call("unlocked",id)
+			_marker(Vector2(g[1],g[2]),str(world.call("region_name",id))+(" • open" if allowed else " • locked"),Color("#acd59c") if allowed else Color("#dc8673"),detail)
 	if selected is Vector2:
 		var pt:=_map(selected)
 		chart.draw_circle(pt,7,Color("#e7b448"),false,2,true)
-		chart.draw_line(_map(player_pos),pt,Color("#e7b448"),1.5,true)
+		if route_points.size()>1:
+			var line:=PackedVector2Array()
+			for p in route_points: line.append(_map(p))
+			chart.draw_polyline(line,Color("#17241d"),5.0,true)
+			chart.draw_polyline(line,Color("#e7b448"),2.4,true)
 	chart.draw_circle(_map(player_pos),7,Color("#141f17"))
 	chart.draw_circle(_map(player_pos),5,Color.WHITE)
 	chart.draw_string(get_theme_default_font(),Vector2(12,20),"N ↑  •  "+str(roundi(zoom*100))+"%",HORIZONTAL_ALIGNMENT_LEFT,-1,15,Color("#e2c283"))
@@ -190,6 +209,7 @@ func _chart_input(event: InputEvent) -> void:
 			_redraw()
 
 func _choose(p: Vector2) -> void:
+	if not interior_plan.is_empty(): return
 	var limit: float=float(data.get("playEdge",36))
 	if maxf(absf(p.x),absf(p.y))>=limit: return
 	if is_instance_valid(world):
@@ -213,7 +233,7 @@ func _choose(p: Vector2) -> void:
 				return
 	selected=p
 	waypoint_set.emit(p)
-	message.text="Waypoint selected • return to the world to follow it."
+	_calculate_route()
 	_redraw()
 
 func _close() -> void:
@@ -224,3 +244,47 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		_close()
+
+func _calculate_route() -> void:
+	route_points.clear()
+	if not selected is Vector2 or not is_instance_valid(world): return
+	route_points=world.call("route",player_pos,selected)
+	if route_points.size()<2:
+		message.text="Waypoint placed • no route through currently accessible terrain."
+		return
+	var distance: float=0
+	for i in range(1,route_points.size()): distance+=route_points[i-1].distance_to(route_points[i])
+	message.text="Walkable route • "+str(roundi(distance))+" m • return to the world to explore."
+
+func configure_interior(p: Vector2,plan: Dictionary) -> void:
+	interior_plan=plan
+	player_pos=p
+	edge=maxf(float(plan["w"]),float(plan["d"]))*0.5+0.6
+	message.text="Interior floor "+str(int(plan["f"])+1)+" / "+str(int(plan["levels"]))+" • "+str(plan["name"])
+	region_select.disabled=true
+	filter.disabled=true
+	_redraw()
+
+func _draw_interior() -> void:
+	chart.draw_rect(Rect2(Vector2.ZERO,chart.size),Color("#14221d"))
+	var w: float=interior_plan["w"]
+	var d: float=interior_plan["d"]
+	var unit: float=_size()/(edge*2.0)
+	chart.draw_rect(Rect2(_map(Vector2(-w/2,-d/2)),Vector2(w,d)*unit),Color("#ac9270"))
+	for b in interior_plan["walls"]:
+		var size:=Vector2(b["w"],b["d"])
+		chart.draw_rect(Rect2(_map(Vector2(b["x"],b["z"])-size*0.5),size*unit),Color("#655140"))
+	for b in interior_plan["items"]:
+		var size:=Vector2(b["w"],b["d"])
+		chart.draw_rect(Rect2(_map(Vector2(b["x"],b["z"])-size*0.5),size*unit),Color("#806547"))
+	for k in ["stair","down"]:
+		if not interior_plan.has(k): continue
+		var s: Dictionary=interior_plan[k]
+		for i in range(14):
+			var z: float=lerpf(s["top"],s["bottom"],float(i)/14)
+			chart.draw_line(_map(Vector2(float(s["x"])-0.52,z)),_map(Vector2(float(s["x"])+0.52,z)),Color("#e6c286"),1.5)
+	for b in interior_plan["rooms"]:
+		chart.draw_string(get_theme_default_font(),_map(Vector2(b["x"],b["z"])),str(b["name"]),HORIZONTAL_ALIGNMENT_CENTER,-1,14,Color("#f5e1b5"))
+	for spot in interior_plan["spots"]:
+		if str(spot["action"])=="floor": _marker(Vector2(spot["x"],spot["z"]),str(spot["label"]),Color("#f2cc7d"),true)
+	chart.draw_circle(_map(player_pos),6.0,Color.WHITE)

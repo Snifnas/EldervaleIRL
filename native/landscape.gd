@@ -140,7 +140,7 @@ func _setup_environment() -> void:
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.fog_enabled = true
 	env.fog_light_color = Color("#becdc6")
-	env.fog_density = 0.006
+	env.fog_density = 0.0025
 	env.ssao_enabled = true
 	env.ssao_radius = 1.5
 	env.ssao_intensity = 1.4
@@ -674,7 +674,13 @@ func _open_journal(tab: String="Quests",quest: String="") -> void:
 func _open_map() -> void:
 	if is_instance_valid(modal): return
 	if is_instance_valid(room):
-		door_hint.text="Exit the building to open the outdoor map."
+		var plan: Dictionary=room.get("plan")
+		if plan.is_empty(): return
+		modal=MAP.new()
+		overlay.add_child(modal)
+		var p: Vector3=room.to_local(player.position)
+		modal.call("configure_interior",Vector2(p.x,p.z),plan)
+		modal.connect("closed",func(): modal=null)
 		return
 	modal=MAP.new()
 	overlay.add_child(modal)

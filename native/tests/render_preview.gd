@@ -33,5 +33,14 @@ func _render() -> void:
 	world.set("pitch",0.62)
 	world.call("_update_camera",1.0)
 	await _frame("alderwick.png")
+	world.call("_open_map")
+	await _frame("atlas-preview.png")
+	world.call("_close_modal")
+	await process_frame
+	var entries: Array=world.get("entrances")
+	if not entries.is_empty():
+		world.call("_enter_interior",entries[0])
+		await _frame("interior-preview.png")
+		world.call("_leave_interior")
 	print("Visual review frames saved")
 	quit(0)
