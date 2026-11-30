@@ -1,5 +1,6 @@
 extends RefCounted
 # Windows DPAPI, current OS user. No password, plaintext file or token in argv.
+# A short-lived process environment variable is cleared immediately after the synchronous call.
 const PATH = "user://remembered-session.dpapi"
 static func supported() -> bool:
 	return OS.get_name()=="Windows" and FileAccess.file_exists(OS.get_environment("SystemRoot").path_join("System32/WindowsPowerShell/v1.0/powershell.exe"))
@@ -14,22 +15,19 @@ static func erase() -> void:
 static func _transform(value: String,encrypt: bool) -> String:
 	if not supported() or value.is_empty() or value.contains("\n") or value.length()>16384:
 		return ""
-	var script: String = "$ErrorActionPreference='Stop'; $v=[Console]::ReadLine(); "
+	var script: String = "$ErrorActionPreference='Stop'; $v=$env:ELDERVALE_SESSION_EPHEMERAL; Remove-Item Env:ELDERVALE_SESSION_EPHEMERAL -ErrorAction SilentlyContinue; "
 	if encrypt:
 		script += "$s=ConvertTo-SecureString -String $v -AsPlainText -Force; [Console]::WriteLine((ConvertFrom-SecureString -SecureString $s))"
 	else:
 		script += "$s=ConvertTo-SecureString -String $v; $p=[Runtime.InteropServices.Marshal]::SecureStringToBSTR($s); try {[Console]::WriteLine([Runtime.InteropServices.Marshal]::PtrToStringBSTR($p))} finally {[Runtime.InteropServices.Marshal]::ZeroFreeBSTR($p)}"
 	var exe: String = OS.get_environment("SystemRoot").path_join("System32/WindowsPowerShell/v1.0/powershell.exe")
-	var proc: Dictionary = OS.execute_with_pipe(exe,PackedStringArray(["-NoLogo","-NoProfile","-NonInteractive","-Command",script]),true)
-	if proc.is_empty():
-		return ""
-	var io: FileAccess = proc.get("stdio")
-	if io==null: return ""
-	io.store_string(value+"\n")
-	io.flush()
-	var output: String = io.get_line().strip_edges()
-	io.close()
-	return output if output.length()<=32768 else ""
+	var output: Array = []
+	OS.set_environment("ELDERVALE_SESSION_EPHEMERAL",value)
+	var code: int = OS.execute(exe,PackedStringArray(["-NoLogo","-NoProfile","-NonInteractive","-Command",script]),output,false,false)
+	OS.unset_environment("ELDERVALE_SESSION_EPHEMERAL")
+	if code!=0 or output.is_empty(): return ""
+	var result: String = str(output[0]).strip_edges()
+	return result if result.length()<=32768 else ""
 
 static func save_token(value: String) -> bool:
 	var encrypted: String = _transform(value,true)

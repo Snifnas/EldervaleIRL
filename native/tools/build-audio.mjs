@@ -18,7 +18,7 @@ for(const id of ['morning','home','willow','amber-fields','hearth','river','forg
  const wavPath=new URL(id+'.wav',root),mp3=new URL(id+'.mp3',root);
  await fs.writeFile(wavPath,wav(s.samples,s.rate));
  const r=spawnSync('ffmpeg',['-v','error','-y','-i',decodeURIComponent(wavPath.pathname),'-map_metadata','-1','-codec:a','libmp3lame','-b:a','64k',decodeURIComponent(mp3.pathname)],{stdio:'inherit'});
- if(r.status!==0)throw Error('MP3 encode failed '+id);
+ if(r.status!==0)throw Error('MP3 encode failed '+id+': '+(r.error?.message||r.status));
  await fs.unlink(wavPath);
  tracks.push({id,title:t.title,file:id+'.mp3',duration:s.duration,credit:t.credit,license:t.license});
 }

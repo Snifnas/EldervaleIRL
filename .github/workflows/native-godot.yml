@@ -21,7 +21,9 @@ jobs:
       - name: Convert the browser's compressed character assets
         run: node native/tools/build-avatar.mjs
       - name: Render original browser soundtrack for native
-        run: node native/tools/build-audio.mjs
+        run: |
+          if ! command -v ffmpeg >/dev/null; then sudo apt-get update -qq && sudo apt-get install -y ffmpeg; fi
+          node native/tools/build-audio.mjs
       - name: Install pinned Godot
         run: |
           curl -fsSL --retry 3 https://github.com/godotengine/godot/releases/download/4.5.1-stable/Godot_v4.5.1-stable_linux.x86_64.zip -o /tmp/godot.zip
