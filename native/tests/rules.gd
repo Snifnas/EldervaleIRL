@@ -82,5 +82,10 @@ func _test() -> void:
 		_fail("Identity change accepted")
 		return
 	count+=7
+	var store_failure: String = preload("res://tests/state_store_cases.gd").run(c)
+	if not store_failure.is_empty():
+		_fail("P1 state store: "+store_failure)
+		return
+	print("P1 state lifecycle fixtures passed")
 	print("Browser oracle parity: ",count," checks, ",c["quests"].size()," quests, ",c["items"].size()," items, 720 daily commissions")
 	quit(0)

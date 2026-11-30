@@ -21,6 +21,8 @@ var busy: bool = false
 var character_snapshot: Dictionary = {}
 const JOURNAL = preload("res://journal.gd")
 const SAVE_CONTRACT=preload("res://save_contract.gd")
+const STATE_STORE=preload("res://state_store.gd")
+var state_store = STATE_STORE.new()
 
 func _ready() -> void:
 	var bg := ColorRect.new()
@@ -233,8 +235,11 @@ func _refresh() -> void:
 
 func _load_character() -> void:
 	cloud_loaded=false
+	character_snapshot.clear()
+	state_store.clear()
+	summary.text = ""
 	status.text = "Fetching existing character..."
-	var path := "/rest/v1/adventurers?select=username,season,state,updated_at&user_id=eq." + user_id.uri_encode() + "&limit=1"
+	var path := "/rest/v1/adventurers?select=user_id,username,season,state,updated_at&user_id=eq." + user_id.uri_encode() + "&limit=1"
 	var result: Dictionary = await _request(path, HTTPClient.METHOD_GET, "", true)
 	if int(result.get("code",0))==401 and not refresh_token.is_empty():
 		if await _renew_session():
@@ -261,7 +266,10 @@ func _load_character() -> void:
 		status.text = "Unsupported save format. No data changed."
 		summary.text = ""
 		return
-	character_snapshot = {"username": str(row.get("username", "")), "equipment": state.get("equip", {}).duplicate(true) if state.get("equip") is Dictionary else {}, "state": state.duplicate(true), "revision": str(row.get("updated_at", ""))}
+	if not state_store.adopt(user_id, row, catalog.get("skills", [])):
+		status.text = "Cloud identity or revision could not be verified. No data changed."
+		return
+	character_snapshot = state_store.snapshot()
 	var xp: Dictionary = state["xp"]
 	var lines := PackedStringArray(["ADVENTURER  •  " + str(row.get("username", "")), "Coins: " + str(state.get("coins", "Unknown")), "Last cloud save: " + str(row.get("updated_at", "")), "", "SKILL EXPERIENCE"])
 	var skills: Array = xp.keys()
@@ -294,6 +302,7 @@ func _disconnect() -> void:
 	session_notice=""
 	token = ""
 	user_id = ""
+	state_store.clear()
 	character_snapshot.clear()
 	password.clear()
 	summary.text = "No character loaded."
