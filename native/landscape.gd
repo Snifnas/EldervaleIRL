@@ -4,6 +4,8 @@ const JOURNAL = preload("res://journal.gd")
 const QUEST_RULES=preload("res://quest_rules.gd")
 const PROGRESSION=preload("res://progress_commands.gd")
 const ECONOMY=preload("res://economy_commands.gd")
+const HOME=preload("res://home_rules.gd")
+const LORE=preload("res://lore_rules.gd")
 var practice_mode: bool=false
 var practice_serial: int=0
 var practice_rng:=RandomNumberGenerator.new()
@@ -474,6 +476,8 @@ func _update_people(here: Vector2,force: bool=false) -> void:
 		var allowed: bool=true
 		if is_instance_valid(source_map):
 			allowed=source_map.call("unlocked",str(data.get("gate","alderwick")))
+		if data.has("loreAct"):
+			allowed=allowed and int(data["loreAct"])==QUEST_RULES.chapter(catalog,character_snapshot.get("state",{})) and LORE.visible(catalog,character_snapshot.get("state",{}),str(data.get("gate","alderwick")))
 		var d: float=here.distance_to(point)
 		if is_instance_valid(entry["node"]):
 			if d>26.0 or not allowed:
@@ -797,6 +801,14 @@ func _talk_to_npc() -> void:
 			_open_journal("Inventory")
 			if is_instance_valid(modal):
 				modal.get("economy_panel").call("open_merchant",gate))
+	if data.has("loreAct") and practice_mode:
+		var account:=Button.new()
+		account.text="Recover traveller account"
+		stack.add_child(account)
+		account.pressed.connect(func():
+			_close_modal()
+			_practice_command({"kind":"lore_traveller","id":str(int(data["loreAct"])),"_revision":character_snapshot.get("revision")})
+			_open_journal("Lore"))
 	if hub=="steward":
 		var home_button:=Button.new()
 		home_button.text="Manage cottage"
@@ -1070,7 +1082,10 @@ func _toggle_interior() -> void:
 		_leave_interior()
 		return
 	var entry: Dictionary=_nearest_entrance()
-	if not entry.is_empty(): _enter_interior(entry)
+	if not entry.is_empty():
+		if entry.get("room",{}).get("type")=="player-home" and not HOME.state(catalog,character_snapshot.get("state",{}))["claimed"]:
+			_open_journal("Cottage")
+		else: _enter_interior(entry)
 
 func _enter_interior(entry: Dictionary) -> void:
 	if is_instance_valid(room): return
@@ -1172,6 +1187,26 @@ func _inspect_or_exit() -> void:
 	close.pressed.connect(_close_modal)
 
 func _show_interior_detail(detail: Dictionary) -> void:
+	var action: String=str(detail.get("action",""))
+	var source: Dictionary=room.get("room_source")
+	if action=="trophies" and source.get("type")=="player-home":
+		_open_journal("Cottage")
+		return
+	if action=="journal":
+		_open_journal("History")
+		return
+	if action=="quest":
+		var name: String=QUEST_RULES.hub_target(catalog,character_snapshot.get("state",{}),str(source.get("id","")))
+		if not name.is_empty():
+			if practice_mode and not QUEST_RULES.known(character_snapshot.get("state",{}),name):
+				_practice_command({"kind":"discover","quest":name,"_revision":character_snapshot.get("revision")})
+			_open_journal("Quests",name)
+			return
+	var recorded: bool=false
+	if action=="secret" and practice_mode:
+		var previous_revision: Variant=character_snapshot.get("revision")
+		_practice_command({"kind":"interior_secret","room":source.get("id"),"floor":room.get("floor_index"),"_revision":previous_revision})
+		recorded=previous_revision!=character_snapshot.get("revision")
 	var dialog:=PanelContainer.new()
 	dialog.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	dialog.offset_left=-300
@@ -1188,7 +1223,8 @@ func _show_interior_detail(detail: Dictionary) -> void:
 	label.add_theme_font_size_override("font_size",24)
 	stack.add_child(label)
 	var body:=Label.new()
-	body.text=str(detail.get("text","An original "+str(detail["label"]).to_lower()+" from this building. Gameplay rewards and transactions remain read-only."))
+	body.text=str(detail.get("text","A carefully made "+str(detail["label"]).to_lower()+" belonging to "+str(source.get("name","this building"))+"."))
+	if recorded: body.text+="\n\nDiscovery recorded in practice. No skill XP."
 	body.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	stack.add_child(body)
 	var close:=Button.new()

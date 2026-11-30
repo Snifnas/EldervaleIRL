@@ -2,6 +2,7 @@ extends Node3D
 # Separate, walkable indoor spaces. Deliberately isolated from cloud writes.
 const ART=preload("res://world_art.gd")
 var room_title: String=""
+var room_source: Dictionary={}
 var spawn_point: Vector3=Vector3(0,0.02,2.4)
 var half: Vector2=Vector2(4.5,3.8)
 var furniture: Array[Rect2]=[]
@@ -34,6 +35,7 @@ func _box(parent: Node3D,p: Vector3,size: Vector3,mat: Material) -> MeshInstance
 
 func build(title: String,source: Dictionary={}) -> void:
 	room_title=title
+	room_source=source.duplicate(true)
 	source_plans=source.get("plans",[]).duplicate(true)
 	if not source_plans.is_empty() and load_floor(0): return
 	match title:
@@ -221,7 +223,7 @@ func load_floor(index: int) -> bool:
 		child.queue_free()
 	imported=generated
 	add_child(imported)
-	plan=next
+	plan=next.duplicate(true)
 	floor_index=index
 	half=Vector2(float(plan["w"])*0.5,float(plan["d"])*0.5)
 	var spawn: Dictionary=plan["spawn"]

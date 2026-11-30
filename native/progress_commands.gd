@@ -58,6 +58,21 @@ static func apply(c: Dictionary,before: Dictionary,command: Dictionary,stamp: St
 	if kind=="discover":
 		s=QUEST.discover(c,before,str(command.get("quest","")),stamp)
 		return _result(c,before,s) if not s.is_empty() else reject("quest_unavailable")
+	if kind=="interior_secret":
+		var world_data: Variant=JSON.parse_string(FileAccess.get_file_as_string("res://assets/world/world.json"))
+		if not world_data is Dictionary: return reject("interior_unavailable")
+		for room in world_data.get("rooms",[]):
+			if room["id"]!=command.get("room"): continue
+			var floors: Array=room.get("plans",[])
+			if not RULES.region(c,s,room.get("gate","alderwick")) or not _integer(command.get("floor"),0,floors.size()-1): return reject("interior_unavailable")
+			if room.get("type")=="player-home" and not HOME.state(c,s)["claimed"]: return reject("cottage_unclaimed")
+			var floor: int=int(command["floor"])
+			for spot in floors[floor].get("spots",[]):
+				if spot.get("action")!="secret": continue
+				var id: String="interior:"+str(room["id"])+":"+str(floor)
+				if not REWARD.milestone(c,s,id,"discovery",str(room["name"])+" · Hidden detail",str(spot["text"]),stamp): return reject("already_discovered")
+				return _result(c,before,s)
+		return reject("interior_unavailable")
 	if kind=="curiosity":
 		var id: String=str(command.get("id",""))
 		for item in c.get("curiosities",[]):
