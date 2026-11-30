@@ -13,7 +13,7 @@ static func valid_state(s: Variant,skills: Array) -> bool:
 		if not (n is float or n is int) or not is_finite(float(n)) or float(n)<0: return false
 	var coins: Variant=s.get("coins")
 	if not (coins is float or coins is int) or not is_finite(float(coins)) or float(coins)<0: return false
-	return JSON.stringify(s).to_utf8_buffer().size()<MAX_BYTES
+	return JSON.stringify(s, "", true, true).to_utf8_buffer().size()<MAX_BYTES
 
 static func prepare(owner: String,revision: String,previous: Dictionary,next: Dictionary,skills: Array) -> Dictionary:
 	if owner.is_empty() or revision.is_empty() or not valid_state(previous,skills) or not valid_state(next,skills): return {}

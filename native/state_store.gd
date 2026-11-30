@@ -85,6 +85,12 @@ func begin_attempt(stamp: String) -> Dictionary:
 	_attempt = Crypto.new().generate_random_bytes(16).hex_encode()
 	return {"id": _pending["id"], "attempt_id": _attempt, "owner": _owner, "revision": _pending["revision"], "stamp": stamp, "path": "/rest/v1/adventurers?user_id=eq." + _owner.uri_encode() + "&updated_at=eq." + str(_pending["revision"]).uri_encode() + "&select=user_id,username,season,state,updated_at", "headers": {"Prefer": "return=representation"}, "body": {"state": _pending["state"].duplicate(true), "updated_at": stamp}}
 
+func require_reconcile() -> bool:
+	if _phase != "pending":
+		return false
+	_phase = "reconcile"
+	return true
+
 func uncertain(attempt_id: String) -> bool:
 	if _phase != "in_flight" or _attempt != attempt_id:
 		return false
