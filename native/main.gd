@@ -105,9 +105,43 @@ func _ready() -> void:
 	practice.pressed.connect(_open_practice)
 	stack.add_child(practice)
 	_controls()
+	if "--native-package-smoke" in OS.get_cmdline_user_args():
+		call_deferred("_package_smoke")
+		return
 	if VAULT.supported() and VAULT.exists():
 		remember.set_pressed_no_signal(true)
 		call_deferred("_restore_session")
+
+# Explicit CI-only entry point: never restore an auth session, perform
+# network requests, or modify a real adventurer when validating a package.
+func _package_smoke() -> void:
+	var parsed: Variant=JSON.parse_string(FileAccess.get_file_as_string("res://data/catalog.json"))
+	if not parsed is Dictionary or not parsed.get("base") is Dictionary:
+		push_error("Packaged gameplay catalogue missing")
+		get_tree().quit(1)
+		return
+	for path in ["res://assets/world/world.json","res://assets/world/world.heights.gz","res://assets/combat/manifest.json","res://assets/audio/manifest.json","res://data/gear-weapon.bin","res://data/cottage_0_0.glb.gz","res://data/art_profiles.json"]:
+		if not FileAccess.file_exists(path):
+			push_error("Packaged raw data missing: "+path)
+			get_tree().quit(1)
+			return
+	var world: Node=preload("res://landscape.tscn").instantiate()
+	var fixture: Dictionary=parsed["base"].duplicate(true)
+	fixture["name"]="package_fixture"
+	world.set("practice_mode",true)
+	world.set("character_snapshot",{"username":"package_fixture","state":fixture,"equipment":fixture["equip"],"practice":true,"revision":"practice:0"})
+	add_child(world)
+	hide()
+	for i in range(12): await get_tree().process_frame
+	var source: Node=world.get("source_map")
+	var rig: Node=world.get("modular")
+	var score: Node=world.get("soundscape")
+	if not is_instance_valid(source) or not source.get("valid") or not is_instance_valid(rig) or not str(rig.get("model_status")).begins_with("Modular") or not is_instance_valid(score) or score.get("playlist").size()!=49:
+		push_error("Packaged offline practice world failed to initialize")
+		get_tree().quit(1)
+		return
+	print("NATIVE_PACKAGE_SMOKE_OK")
+	get_tree().quit(0)
 
 func _controls() -> void:
 	sign_in.disabled = busy or not token.is_empty() or not refresh_token.is_empty()

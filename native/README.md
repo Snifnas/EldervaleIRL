@@ -2,6 +2,10 @@
 
 Open **native/project.godot** in **Godot 4.5.1 Standard**, press F5, then sign in with your existing browser account. Pull the latest validated generated-assets commit after the linked native CI run finishes. Do not copy native files onto main.
 
+## Portable Windows preview (new CI gate)
+
+When **all four jobs** of Native Godot validation pass, open that run's Artifacts section and download `Eldervale-Windows-Preview`. Extract the ZIP and keep `Eldervale.exe` and `Eldervale.pck` together. Launch Eldervale.exe; no Godot editor required. This unsigned preview may trigger Windows SmartScreen; verify the source commit and SHA256 checksums before using it. Do not run unexpected executables from elsewhere. The previous fully validated editor-based version remains available while the new packaging gate is pending.
+
 ## What to test
 
 The signed-in world reads your real character. Practice progression copies a snapshot in memory, and **discards every change when you exit**. It is not a second cloud save. Do not use practice for actual real-life quest completions you want to keep. Keep using the browser/mobile companion for real progress until live-save acceptance is complete.

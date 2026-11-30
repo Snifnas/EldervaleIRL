@@ -78,6 +78,28 @@ jobs:
           if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed to load script' /tmp/godot-rules.log; then exit 1; fi
           "$G" --headless --path native --script res://tests/smoke.gd 2>&1 | tee /tmp/godot-smoke.log
           if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed to load script' /tmp/godot-smoke.log; then exit 1; fi
+      - name: Export standalone Windows preview
+        shell: bash
+        run: |
+          set -o pipefail
+          curl -fsSL --retry 3 https://github.com/godotengine/godot/releases/download/4.5.1-stable/Godot_v4.5.1-stable_export_templates.tpz -o /tmp/godot-templates.tpz
+          mkdir -p "$HOME/.local/share/godot/export_templates/4.5.1.stable" dist
+          unzip -j -q /tmp/godot-templates.tpz 'templates/windows_release_x86_64.exe' 'templates/windows_release_x86_64_console.exe' -d "$HOME/.local/share/godot/export_templates/4.5.1.stable"
+          G=/tmp/godot/Godot_v4.5.1-stable_linux.x86_64
+          "$G" --headless --path native --export-release "Windows Preview" "$PWD/dist/Eldervale.exe" 2>&1 | tee /tmp/godot-export.log
+          if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed to load script' /tmp/godot-export.log; then exit 1; fi
+          test -s dist/Eldervale.exe
+          test -s dist/Eldervale.pck
+          cp native/README.md dist/README.md
+          printf '%s\n' "$GITHUB_SHA" > dist/SOURCE_COMMIT.txt
+          (cd dist && sha256sum Eldervale.exe Eldervale.pck > SHA256SUMS.txt)
+      - name: Upload Windows test client
+        uses: actions/upload-artifact@v4
+        with:
+          name: Eldervale-Windows-Preview
+          path: dist/
+          if-no-files-found: error
+          retention-days: 14
       - name: Render offline review frames (software OpenGL)
         continue-on-error: true
         shell: bash
@@ -165,3 +187,32 @@ jobs:
           if (!$g) { throw "Godot console missing" }
           & $g.FullName --headless --path native --script res://tests/vault_windows.gd
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+  windows-package:
+    needs: [build,save-transport,windows-vault]
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - name: Download exact validated package
+        uses: actions/download-artifact@v4
+        with:
+          name: Eldervale-Windows-Preview
+          path: package
+      - name: Verify executable and offline practice startup
+        shell: pwsh
+        run: |
+          $expected = Get-Content package/SOURCE_COMMIT.txt -Raw
+          if ($expected.Trim() -ne $env:GITHUB_SHA) { throw "Package source revision mismatch" }
+          foreach ($line in Get-Content package/SHA256SUMS.txt) {
+            $parts = $line -split '\s+', 2
+            $actual = (Get-FileHash (Join-Path package $parts[1]) -Algorithm SHA256).Hash
+            if ($actual.ToLowerInvariant() -ne $parts[0]) { throw "Package checksum mismatch" }
+          }
+          $log = Join-Path $env:RUNNER_TEMP "eldervale-package-smoke.log"
+          $exe = Get-ChildItem package -Filter "*console.exe" | Select-Object -First 1
+          if (!$exe) { $exe = Get-Item package/Eldervale.exe }
+          $p = Start-Process -FilePath $exe.FullName -ArgumentList @('--headless','--log-file',("`""+$log+"`""),'--','--native-package-smoke') -PassThru -Wait
+          if (Test-Path $log) { Get-Content $log }
+          if ($p.ExitCode -ne 0 -or !(Test-Path $log)) { throw "Packaged process failed" }
+          $output = Get-Content $log -Raw
+          if ($output -notmatch 'NATIVE_PACKAGE_SMOKE_OK' -or $output -match 'SCRIPT ERROR:|Parse Error:|Failed to load script') { throw "Packaged smoke failed" }
