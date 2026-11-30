@@ -42,9 +42,14 @@ static func equip_eligibility(c: Dictionary,s: Dictionary,name: String) -> Dicti
 	if i.is_empty() or not WEARABLE.has(i.get("slot","")) or i.get("cosmeticOnly",false): return {"ok":false,"earned":false,"scale":0.0,"why":"Not wearable equipment"}
 	if float(s.get("inventory",{}).get(name,0))<=0: return {"ok":false,"earned":false,"scale":0.0,"why":"Not owned"}
 	var earned: bool=false
+	var reward_quests: Dictionary={}
+	for raw in c.get("rawItems",[]):
+		if raw.get("n")==name and raw.get("quest") is String:
+			reward_quests[raw["quest"]]=true
 	for qname in c.get("quests",{}):
 		var q: Dictionary=quest(c,qname,str(s.get("name","")))
-		if (q.get("reward")==name or i.get("quest")==qname) and done(c,s,qname):
+		var authored_reward: bool=q.get("reward")==name or reward_quests.has(qname)
+		if (authored_reward or i.get("quest")==qname) and done(c,s,qname):
 			earned=true
 			break
 	var k: String=str(i.get("skill",""))

@@ -1,0 +1,142 @@
+extends RefCounted
+# P2 pure quest eligibility and discovery/tracking reducers from browser main.
+# No production writes. Commands return a complete candidate or an error.
+const RULES = preload("res://game_rules.gd")
+const GEAR = preload("res://reward_gear.gd")
+const SAVE = preload("res://save_contract.gd")
+
+static func site(c: Dictionary,name: String) -> Dictionary:
+	for s in c.get("questSites",[]):
+		if s.get("q")==name:
+			return s
+	return {}
+
+static func known(s: Dictionary,name: String) -> bool:
+	return s.get("discoveredQuests",{}).get(name)==true
+
+static func boss(s: Dictionary,gate: String) -> bool:
+	var id: String = "alderstone" if gate=="alderwick" else gate+"-boss"
+	return bool(s.get("bossVictories",{}).get(id,false)) or bool(s.get("milestones",{}).get("combat:"+id,false)) or (gate=="alderwick" and bool(s.get("milestones",{}).get("boss:alderstone",false)))
+
+static func chapter(c: Dictionary,s: Dictionary) -> int:
+	for act in range(5):
+		for region in c.get("lore",{}).get("catalog",{}).get("regions",[]):
+			if int(region["a"])!=act:
+				continue
+			if not boss(s,region["g"]):
+				return act
+			for q in region["q"]:
+				if not RULES.done(c,s,q[0]):
+					return act
+	return 5
+
+static func locked(c: Dictionary,s: Dictionary,name: String) -> bool:
+	var q: Dictionary = RULES.quest(c,name,str(s.get("name","")))
+	if q.is_empty():
+		return true
+	if not known(s,name):
+		for requirement in c.get("relics",{}).get("quests",[]):
+			if requirement.get("name")!=name:
+				continue
+			if requirement.get("fragment",false):
+				if int(s.get("inventory",{}).get("Relic Fragment",0))<=0:
+					return true
+			elif int(GEAR.set_counts(GEAR.equipped(c,s,s.get("equip",{}))).get(requirement.get("set"),0))<int(requirement.get("count",0)):
+				return true
+	for lore in c.get("lore",{}).get("quests",[]):
+		if lore.get("name")!=name:
+			continue
+		var gate: String=lore["g"]
+		if not RULES.region(c,s,gate) or (gate=="crown" and chapter(c,s)<4):
+			return true
+		for prerequisite in lore.get("pre",[]):
+			if not RULES.done(c,s,prerequisite):
+				return true
+		if lore.get("town") and not s.get("milestones",{}).has("town:"+str(lore["town"])):
+			return true
+		var count: int=0
+		if int(lore.get("minRep",0))>0:
+			for other in c["lore"]["quests"]:
+				if other.get("f")==lore.get("f") and RULES.done(c,s,other["name"]):
+					count+=1
+			if count<int(lore["minRep"]):
+				return true
+	for pre in q.get("prerequisites",[]):
+		if not RULES.done(c,s,pre):
+			return true
+	return false
+
+static func visible(c: Dictionary,s: Dictionary,entry: Dictionary) -> bool:
+	if entry.is_empty() or (entry.get("personal",false) and not c.get("personalQuestRequired",true)):
+		return false
+	var name: String=entry.get("q","")
+	return not RULES.quest(c,name,str(s.get("name",""))).is_empty() and (not entry.get("chain",false) or known(s,name) or not locked(c,s,name))
+
+static func active(c: Dictionary,s: Dictionary,entry: Dictionary) -> bool:
+	if not visible(c,s,entry):
+		return false
+	var name: String=entry["q"]
+	return (not RULES.done(c,s,name) or not known(s,name)) and (not entry.get("chain",false) or not locked(c,s,name))
+
+static func trackable(c: Dictionary,s: Dictionary,name: String,require_known: bool=true) -> bool:
+	var entry: Dictionary=site(c,name)
+	return not entry.is_empty() and visible(c,s,entry) and RULES.region(c,s,entry.get("gate","alderwick")) and (not require_known or known(s,name)) and not RULES.done(c,s,name) and not locked(c,s,name)
+
+static func target(c: Dictionary,s: Dictionary) -> String:
+	var name: String=str(s.get("trackedQuest","")) if s.get("trackedQuest")!=null else ""
+	if trackable(c,s,name):
+		return name
+	name=str(s.get("followupQuest","")) if s.get("followupQuest")!=null else ""
+	return name if trackable(c,s,name,false) else ""
+
+static func adopt_idle(c: Dictionary,s: Dictionary,name: String) -> bool:
+	if not trackable(c,s,name):
+		return false
+	var current: String=target(c,s)
+	if (not current.is_empty() and current!=name) or s.get("trackedQuest")==name:
+		return false
+	s["trackedQuest"]=name
+	s["followupQuest"]=null
+	return true
+
+static func next_chain(c: Dictionary,s: Dictionary,name: String) -> String:
+	var entry: Dictionary=site(c,name)
+	if not entry.get("line"):
+		return ""
+	var candidates: Array=[]
+	for a in c.get("questSites",[]):
+		if a.get("line")!=entry["line"] or a.get("q")==name or not RULES.region(c,s,a.get("gate","alderwick")) or not active(c,s,a) or RULES.done(c,s,a["q"]):
+			continue
+		candidates.append(a)
+	for same_kind in [true,false]:
+		for a in candidates:
+			var q: Dictionary=RULES.quest(c,a["q"],str(s.get("name","")))
+			if (not same_kind or a.get("everyday")==entry.get("everyday")) and name in q.get("prerequisites",[]):
+				return a["q"]
+	return candidates[0]["q"] if not candidates.is_empty() else ""
+
+static func message(s: Dictionary,line: String,kind: String,stamp: String) -> void:
+	s["messages"].append({"t":line,"c":kind,"at":stamp})
+	s["messages"]=s["messages"].slice(maxi(0,s["messages"].size()-50))
+
+static func discover(c: Dictionary,previous: Dictionary,name: String,stamp: String) -> Dictionary:
+	var entry: Dictionary=site(c,name)
+	if not SAVE.valid_state(previous,c.get("skills",[])) or previous.get("discoveryEpoch")!=16 or not active(c,previous,entry) or known(previous,name) or not RULES.region(c,previous,entry.get("gate","alderwick")):
+		return {}
+	var s: Dictionary=previous.duplicate(true)
+	if not s.get("discoveredQuests") is Dictionary:
+		s["discoveredQuests"]={}
+	s["discoveredQuests"][name]=true
+	adopt_idle(c,s,name)
+	message(s,"QUEST DISCOVERED: "+name+" at "+str(entry.get("name",""))+".","level",stamp)
+	return s
+
+static func track(c: Dictionary,previous: Dictionary,name: String,toggle: bool=false) -> Dictionary:
+	if not SAVE.valid_state(previous,c.get("skills",[])) or previous.get("discoveryEpoch")!=16:
+		return {}
+	if not name.is_empty() and not trackable(c,previous,name):
+		return {}
+	var s: Dictionary=previous.duplicate(true)
+	s["trackedQuest"]=null if name.is_empty() or (toggle and s.get("trackedQuest")==name) else name
+	s["followupQuest"]=null
+	return s

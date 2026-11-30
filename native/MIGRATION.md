@@ -51,3 +51,9 @@ Mark complete only when functional parity is tested against current browser main
 - Added actual simultaneous REST CAS race and migration-constraint rejection tests. CI checks the triggering revision and skips publishing stale generated assets when another commit has advanced the branch. Real hosted disposable-account verification and user Windows playtest are still pending.
 
 - Run 46387020067 identified a real wire-format issue: Godot parses integer JSON numbers into floats and originally emitted `16.0`, rejected by production's text-based migration marker constraints. Added recursive browser-compatible integral-number normalization to the REST body, draft encoding and preflight, with explicit regression fixtures. Re-run the expanded local database gate before enabling any production writes.
+
+## P2 quest and reward foundation (implementation, CI pending)
+- P1 local full validation run 46387207483 passed (Linux/Godot, Windows DPAPI, actual concurrent CAS/RLS and live-schema constraints). Hosted disposable-account and real Windows acceptance remain open; production PATCH still blocked.
+- Ported browser quest knowledge, visibility, chain availability, prerequisites, lore chapter/reputation/town gates, relic gates, tracking, idle adoption, next-chain selection and full-state discovery/tracking reducers. No XP from discovery or tracking.
+- Ported reward-specific v65/v66 equipped scaling, sets, socket families, skill outfits, automatic best-tool tie-break and XP/material/clue effects. Updated catalogue generation to v2 and added browser-runtime oracle fixtures for every quest in four profiles plus discovery/tracking state and every skill's gear bonus in three profiles. No manual replacement quest catalogue.
+- This is an offline foundation; actual objective, daily and habit reward commands, diary/repair reconciliation, manuscript integration and playable UI still need to be completed. No new checklist boxes marked complete.

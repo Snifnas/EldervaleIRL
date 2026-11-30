@@ -104,5 +104,10 @@ func _test() -> void:
 		_fail("Browser JSON integer serialization diverged")
 		return
 	print("P1 state lifecycle fixtures passed")
+	var quest_failure: String=preload("res://tests/quest_rule_cases.gd").run(c,f)
+	if not quest_failure.is_empty():
+		_fail("P2 browser quest parity: "+quest_failure)
+		return
+	print("P2 browser quest eligibility, discovery, tracking and reward gear fixtures passed")
 	print("Browser oracle parity: ",count," checks, ",c["quests"].size()," quests, ",c["items"].size()," items, 720 daily commissions")
 	quit(0)
