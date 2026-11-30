@@ -22,17 +22,18 @@ for(const id of ['morning','home','willow','amber-fields','hearth','river','forg
  await fs.unlink(wavPath);
  tracks.push({id,title:t.title,file:id+'.mp3',duration:s.duration,credit:t.credit,license:t.license});
 }
-for(const type of ['dirt','grass'])for(let k=0;k<4;k++){
- let seed=1234567+k*31+(type==='grass'?4545:0),prev=0;
+for(const type of ['dirt','grass','wood'])for(let k=0;k<4;k++){
+ let seed=1234567+k*31+(type==='grass'?4545:type==='wood'?9898:0),prev=0;
  const rate=22050,n=Math.round(rate*0.19),data=new Float32Array(n);
  for(let i=0;i<n;i++){
   seed=(Math.imul(seed,1664525)+1013904223)>>>0;
   const noise=seed/4294967296*2-1,t=i/rate;prev=prev*.74+noise*.26;
   const thump=Math.sin(2*Math.PI*(75*t+2*(1-Math.exp(-t*30))))*Math.exp(-t*34)*.24;
   const grit=(type==='grass'?noise*.42+prev*.58:noise*.17+prev*.83)*Math.exp(-t*(type==='grass'?21:35))*.32;
-  data[i]=(thump+grit)*Math.min(1,t/.005)*Math.min(1,(n-i)/300);
+  const knock=type==='wood'?(.25*Math.sin(2*Math.PI*138*t)+.12*Math.sin(2*Math.PI*283*t))*Math.exp(-t*48):0;
+  data[i]=(thump+grit+knock)*Math.min(1,t/.005)*Math.min(1,(n-i)/300);
  }
  await fs.writeFile(new URL(type+k+'.wav',root),wav(data,rate));
 }
 await fs.writeFile(new URL('manifest.json',root),JSON.stringify({tracks,foley:'Original native synthesized footsteps'},null,2));
-console.log('Native soundtrack:',tracks.length,'original browser compositions, eight footstep samples');
+console.log('Native soundtrack:',tracks.length,'original browser compositions, twelve footstep samples');

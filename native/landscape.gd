@@ -3,6 +3,16 @@ signal refresh_requested
 const JOURNAL = preload("res://journal.gd")
 const MAP = preload("res://map_view.gd")
 const SOUND = preload("res://world_audio.gd")
+const GAIT = preload("res://foot_contacts.gd")
+const INTERIOR = preload("res://interior.gd")
+var gait: Node
+var room: Node3D
+var entrances: Array[Dictionary] = []
+var return_position: Vector3
+var return_yaw: float
+var return_zoom: float
+var return_pitch: float
+var door_hint: Label
 var soundscape: Node
 var audio_button: Button
 var overlay: CanvasLayer
@@ -68,6 +78,24 @@ func _ready() -> void:
 	add_child(soundscape)
 	soundscape.connect("track_changed",_audio_caption)
 	soundscape.call("start_music")
+	gait=GAIT.new()
+	add_child(gait)
+	gait.connect("contact",_foot_contact)
+	_bind_gait()
+
+func _bind_gait() -> void:
+	if not is_instance_valid(gait): return
+	if is_instance_valid(modular):
+		gait.call("bind_rig",modular.get("target"),modular.get("controller"),modular.get("clips"))
+	elif is_instance_valid(avatar):
+		var rigs: Array[Node]=avatar.find_children("*","Skeleton3D",true,false)
+		if not rigs.is_empty():
+			gait.call("bind_rig",rigs[0],animation,animation_clips)
+
+func _foot_contact(position: Vector3,speed: float,_foot: String) -> void:
+	if is_instance_valid(modal) or not is_instance_valid(soundscape): return
+	var surface: String="wood" if is_instance_valid(room) or _on_bridge(Vector2(position.x,position.z)) else ("dirt" if _path_distance(position.x,position.z)<1.6 else "grass")
+	soundscape.call("play_contact",surface,speed)
 
 func _audio_caption(title: String) -> void:
 	if is_instance_valid(audio_button):
@@ -288,6 +316,7 @@ func _place_building(asset: String,x: float,z: float,w: float,d: float,caption: 
 	root.add_child(tag)
 	tag.position=Vector3(0,2.8,d*0.5+0.3)
 	obstacles.append(Rect2(Vector2(x-w*0.5-0.2,z-d*0.5-0.2),Vector2(w+0.4,d+0.4)))
+	entrances.append({"name":caption,"point":Vector2(x,z+d*0.5+0.9)})
 
 func _vegetation() -> void:
 	var trees: Array[String] = ["CommonTree_1","BirchTree_2","Willow_3"]
@@ -430,6 +459,7 @@ func _npc_spot(p: Vector2) -> Vector2:
 	return Vector2(0,3.0)
 
 func _nearest_npc() -> Dictionary:
+	if is_instance_valid(room): return {}
 	var here := Vector2(player.position.x,player.position.z)
 	var best: Dictionary = {}
 	var distance: float = 3.0
@@ -530,6 +560,17 @@ func _hud() -> void:
 	proximity_label.add_theme_color_override("font_color",Color("#ffe3a2"))
 	proximity_label.add_theme_color_override("font_shadow_color",Color.BLACK)
 	hud.add_child(proximity_label)
+	door_hint=Label.new()
+	door_hint.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	door_hint.offset_left=-420
+	door_hint.offset_right=420
+	door_hint.offset_top=-158
+	door_hint.offset_bottom=-122
+	door_hint.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	door_hint.add_theme_font_size_override("font_size",17)
+	door_hint.add_theme_color_override("font_color",Color("#ffe3a2"))
+	door_hint.add_theme_color_override("font_shadow_color",Color.BLACK)
+	hud.add_child(door_hint)
 	_update_snapshot_label()
 
 func _update_snapshot_label() -> void:
@@ -556,6 +597,7 @@ func apply_snapshot(data: Dictionary) -> void:
 		var ok: bool=modular.call("build",character_snapshot.get("equipment",{}))
 		if ok:
 			avatar=modular
+			_bind_gait()
 	if is_instance_valid(modal) and modal.has_method("open_snapshot"):
 		modal.call("open_snapshot",character_snapshot,"Overview")
 
@@ -568,6 +610,9 @@ func _open_journal(tab: String="Quests",quest: String="") -> void:
 
 func _open_map() -> void:
 	if is_instance_valid(modal): return
+	if is_instance_valid(room):
+		door_hint.text="Exit the building to open the outdoor map."
+		return
 	modal=MAP.new()
 	overlay.add_child(modal)
 	var points: Array[Dictionary] = []
@@ -692,7 +737,9 @@ func _process(delta: float) -> void:
 		return
 	if is_instance_valid(modal):
 		velocity_flat=Vector2.ZERO
+		if is_instance_valid(gait): gait.call("reset")
 		if modular!=null: modular.call("move_animation","idle",0.0)
+		else: _play_animation("idle",0.0)
 		return
 	var movement := Vector2.ZERO
 	if Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP): movement.y -= 1
@@ -726,18 +773,26 @@ func _process(delta: float) -> void:
 	if travelled.length_squared()>0.000001:
 		heading=lerp_angle(heading,atan2(travelled.x,travelled.y),1.0-exp(-delta*14.0))
 		player.rotation.y=heading
-	if soundscape!=null:
-		soundscape.call("move_step",travelled.length(),actual_speed,_path_distance(destination.x,destination.y)<1.6)
 	var moving := actual_speed>0.15
 	var mode := "run" if actual_speed>3.7 else ("walk" if moving else "idle")
 	if modular != null:
 		modular.call("move_animation",mode,actual_speed)
 	else:
 		_play_animation(mode,actual_speed)
+	if is_instance_valid(gait): gait.set("active_speed",actual_speed)
 	if motion_label != null:
 		motion_label.text = mode.capitalize()+"  •  "+(str(modular.get("model_status")) if modular != null else "Legacy knight")
 	zoom=lerpf(zoom,zoom_target,1.0-exp(-delta*10.0))
 	_update_camera(1.0-exp(-delta*9.0))
+	if is_instance_valid(room):
+		location.text=str(room.get("room_title"))
+		proximity_label.text="Indoor exploration • no rewards claimed"
+		door_hint.text="G  •  Return outside"
+		waypoint_label.text=""
+		room.call("update_cutaway",camera.global_position)
+		return
+	var entry: Dictionary=_nearest_entrance()
+	door_hint.text="" if entry.is_empty() else "G  •  Enter "+str(entry["name"])
 	var best := "Alderwick outskirts"
 	var distance := 10.0
 	for name in spots:
@@ -759,9 +814,11 @@ func _on_bridge(p: Vector2) -> bool:
 	return absf(p.y+1.5)<1.03 and absf(p.x-_river_x(-1.5))<3.35
 
 func _walkable(p: Vector2) -> bool:
+	if is_instance_valid(room): return bool(room.call("walkable",p))
 	return p.length()<36.0 and not _blocked(p) and (_on_bridge(p) or absf(p.x-_river_x(p.y))>2.05)
 
 func _walk_height(p: Vector2) -> float:
+	if is_instance_valid(room): return 0.02
 	return 0.35 if _on_bridge(p) else _height(p.x,p.y)
 
 func _configure_animation() -> void:
@@ -823,6 +880,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		if is_instance_valid(modal):
 			_close_modal()
+		elif is_instance_valid(room):
+			_leave_interior()
 		else:
 			_back()
 		get_viewport().set_input_as_handled()
@@ -837,6 +896,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_L: _open_journal("Daily")
 			KEY_M: _open_map()
 			KEY_F: _talk_to_npc()
+			KEY_G: _toggle_interior()
 	if event is InputEventMouseButton:
 		if event.button_index == MOUSE_BUTTON_RIGHT:
 			orbit_drag=event.pressed
@@ -850,3 +910,55 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _back() -> void:
 	queue_free()
+
+func _nearest_entrance() -> Dictionary:
+	if is_instance_valid(room): return {}
+	var p:=Vector2(player.position.x,player.position.z)
+	var best: Dictionary={}
+	var distance: float=2.3
+	for entry in entrances:
+		var d: float=p.distance_to(entry["point"])
+		if d<distance:
+			distance=d
+			best=entry
+	return best
+
+func _toggle_interior() -> void:
+	if is_instance_valid(room):
+		_leave_interior()
+		return
+	var entry: Dictionary=_nearest_entrance()
+	if not entry.is_empty(): _enter_interior(entry)
+
+func _enter_interior(entry: Dictionary) -> void:
+	if is_instance_valid(room): return
+	return_position=player.position
+	return_yaw=yaw
+	return_zoom=zoom_target
+	return_pitch=pitch
+	velocity_flat=Vector2.ZERO
+	if is_instance_valid(gait): gait.call("reset")
+	room=INTERIOR.new()
+	add_child(room)
+	room.position=Vector3(500,0,500)
+	room.call("build",str(entry["name"]))
+	player.position=room.to_global(room.get("spawn_point"))
+	yaw=0.0
+	pitch=0.90
+	zoom=7.6
+	zoom_target=7.6
+	_update_camera(1.0)
+
+func _leave_interior() -> void:
+	if not is_instance_valid(room): return
+	var old: Node3D=room
+	room=null
+	old.queue_free()
+	player.position=return_position
+	velocity_flat=Vector2.ZERO
+	if is_instance_valid(gait): gait.call("reset")
+	yaw=return_yaw
+	pitch=return_pitch
+	zoom=return_zoom
+	zoom_target=return_zoom
+	_update_camera(1.0)

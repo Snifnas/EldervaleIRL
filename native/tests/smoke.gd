@@ -36,6 +36,28 @@ func _test() -> void:
 	root.add_child(world)
 	await process_frame
 	if not _require(world.get("player")!=null,"World did not initialise"): return
+	var gait: Node=world.get("gait")
+	var phases: Dictionary=gait.get("phases")
+	if not _require(phases.size()==2,"Walk/run foot strikes not calibrated"): return
+	for clip in phases:
+		var events: Array=phases[clip]
+		if not _require(events.size()==2 and events[0]["foot"]!=events[1]["foot"],"Expected one contact per foot per clip"): return
+		if not _require(absf(float(events[0]["time"])-float(events[1]["time"]))>0.08,"Foot strikes are too close together"): return
+		print("Foot strikes ",clip,": ",events)
+	var sampler: Script=load("res://foot_contacts.gd")
+	if not _require(sampler.crossed(0.9,0.12,0.05) and not sampler.crossed(0.9,0.12,0.5) and not sampler.crossed(0.3,0.3,0.3),"Foot cursor wrap / stationary tests failed"): return
+	var original_position: Vector3=world.get("player").position
+	for entry in world.get("entrances"):
+		world.call("_enter_interior",entry)
+		await process_frame
+		var room: Node3D=world.get("room")
+		if not _require(is_instance_valid(room) and room.get("room_title")==entry["name"],"Interior failed to load"): return
+		var p: Vector3=world.get("player").position
+		if not _require(room.call("walkable",Vector2(p.x,p.z)),"Interior spawn blocked"): return
+		if not _require(not room.call("walkable",Vector2(p.x+30,p.z)),"Interior boundary failed"): return
+		world.call("_leave_interior")
+		await process_frame
+		if not _require(world.get("player").position.distance_to(original_position)<0.001,"Interior exit did not restore position"): return
 	if not _require(world.get("soundscape").get("playlist").size()==8,"Native soundtrack missing"): return
 	world.call("_open_audio")
 	await process_frame
@@ -57,5 +79,5 @@ func _test() -> void:
 	world.call("_close_modal")
 	world.queue_free()
 	await process_frame
-	print("Avatar, equipment, quest journal, village, NPC and map smoke tests passed")
+	print("Avatar, equipment, journal, village, NPC, map, animation foot contacts and five interiors smoke tests passed")
 	quit(0)

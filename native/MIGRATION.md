@@ -13,3 +13,7 @@ Mark complete only when functional parity is tested against current browser main
 - [ ] Full lore campaign, chronicle, achievement and adventure history parity.
 - [ ] Windows playable build, performance and local playtest; automated regression suite and parity audit against latest main.
 - [ ] Release approval: all preceding boxes verified, no unresolved save-loss or critical gameplay bugs.
+
+## v0.7 progress (partial, not parity)
+- Animation-derived walk/run foot contacts, separate grass/dirt/wood samples; runtime calibration and phase wrap checks. Local audible synchronization still needs player verification.
+- Five accessible indoor previews with distinct furnished layouts, collision, cutaway walls and reversible entrance transitions. Shop transactions, housing ownership/actions, indoor NPCs and full region coverage remain pending.
