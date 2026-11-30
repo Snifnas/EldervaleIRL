@@ -6,8 +6,15 @@ const RULES=preload("res://game_rules.gd")
 const ECONOMY=preload("res://economy_commands.gd")
 const GEAR=preload("res://reward_gear.gd")
 const AVATAR=preload("res://modular_avatar.gd")
+const UI=preload("res://interface_style.gd")
 const RARITY=["Common","Uncommon","Rare","Very rare","Ultra rare"]
-const MODES=["Bank","Collection","Toolbelt","Merchants","Workshop","Wardrobe"]
+const MODES=["Bank","Equipment","Collection","Toolbelt","Merchants","Workshop","Wardrobe"]
+var mode_buttons: Dictionary={}
+var prev_button: Button
+var next_button: Button
+var inventory_status: Label
+var icon_cache: Dictionary={}
+var commands_locked: bool=false
 var c: Dictionary={}
 var s: Dictionary={}
 var practice: bool=false
@@ -25,7 +32,7 @@ var page: int=0
 var filtered: Array=[]
 var preview: Node3D
 var studio: SubViewportContainer
-var controls: HBoxContainer
+var controls: HFlowContainer
 var filter_slot: OptionButton
 var icon_atlas: Texture2D
 const ICON_PATH="res://data/item-icons.png"
@@ -45,11 +52,22 @@ func configure(catalog: Dictionary,state: Dictionary,enabled: bool,view: Diction
 	selected_key=str(view.get("selected",""))
 	size_flags_vertical=Control.SIZE_EXPAND_FILL
 	add_theme_constant_override("separation",8)
-	controls=HBoxContainer.new()
+	UI.heading(self,"Inventory & equipment","Original item art, equipped gear, merchants, recipes and wardrobe.")
+	var mode_rail:=HFlowContainer.new()
+	add_child(mode_rail)
+	for m in MODES:
+		var mode_button:=Button.new()
+		mode_button.text=m
+		mode_button.toggle_mode=true
+		mode_rail.add_child(mode_button)
+		mode_buttons[m]=mode_button
+		mode_button.pressed.connect(func(): _choose_mode(m))
+	controls=HFlowContainer.new()
 	add_child(controls)
 	mode_selector=OptionButton.new()
 	for m in MODES: mode_selector.add_item(m)
 	mode_selector.select(MODES.find(mode))
+	mode_selector.hide()
 	controls.add_child(mode_selector)
 	merchant_selector=OptionButton.new()
 	var idx: int=0
@@ -67,27 +85,31 @@ func configure(catalog: Dictionary,state: Dictionary,enabled: bool,view: Diction
 	controls.add_child(filter_slot)
 	search=LineEdit.new()
 	search.placeholder_text="Search items / recipes"
+	search.custom_minimum_size.x=168
 	search.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	search.text=str(view.get("search",""))
 	controls.add_child(search)
 	var funds:=Label.new()
 	funds.text="%d gp" % int(s.get("coins",0))
-	funds.modulate=Color("#e2c283")
+	funds.modulate=UI.GOLD
 	controls.add_child(funds)
+	inventory_status=UI.label(self,"",13,UI.MUTED)
 	var split:=HSplitContainer.new()
 	split.size_flags_vertical=Control.SIZE_EXPAND_FILL
 	add_child(split)
 	var left:=VBoxContainer.new()
-	left.custom_minimum_size.x=310
+	left.custom_minimum_size.x=245
 	split.add_child(left)
 	list=ItemList.new()
 	list.size_flags_vertical=Control.SIZE_EXPAND_FILL
-	list.custom_minimum_size.x=300
-	list.fixed_icon_size=Vector2i(38,38)
+	list.custom_minimum_size.x=235
+	list.fixed_icon_size=Vector2i(44,44)
+	list.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
 	left.add_child(list)
 	var paging:=HBoxContainer.new()
 	left.add_child(paging)
 	var prev:=Button.new()
+	prev_button=prev
 	prev.text="Previous"
 	paging.add_child(prev)
 	page_label=Label.new()
@@ -95,6 +117,7 @@ func configure(catalog: Dictionary,state: Dictionary,enabled: bool,view: Diction
 	page_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	paging.add_child(page_label)
 	var next:=Button.new()
+	next_button=next
 	next.text="Next"
 	paging.add_child(next)
 	var scroll:=ScrollContainer.new()
@@ -105,11 +128,7 @@ func configure(catalog: Dictionary,state: Dictionary,enabled: bool,view: Diction
 	detail.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	detail.add_theme_constant_override("separation",8)
 	scroll.add_child(detail)
-	mode_selector.item_selected.connect(func(i: int):
-		mode=MODES[i]
-		page=0
-		selected_key=""
-		rebuild())
+	mode_selector.item_selected.connect(func(i: int): _choose_mode(MODES[i]))
 	merchant_selector.item_selected.connect(func(i: int):
 		merchant=str(merchant_selector.get_item_metadata(i))
 		page=0
@@ -136,11 +155,22 @@ func configure(catalog: Dictionary,state: Dictionary,enabled: bool,view: Diction
 	list.item_selected.connect(_selected)
 	rebuild()
 
+func _choose_mode(next_mode: String) -> void:
+	if next_mode not in MODES: return
+	if next_mode!=mode:
+		mode=next_mode
+		page=0
+		selected_key=""
+		search.set_text("")
+	mode_selector.select(MODES.find(mode))
+	rebuild()
+
 func view_state() -> Dictionary:
 	return {"mode":mode,"merchant":merchant,"search":search.text,"slot":slot_filter,"page":page,"selected":selected_key}
 
 func open_merchant(gate: String) -> void:
 	mode="Merchants"
+	selected_key=""
 	mode_selector.select(MODES.find(mode))
 	for i in range(merchant_selector.item_count):
 		if merchant_selector.get_item_metadata(i)==gate:
@@ -148,15 +178,20 @@ func open_merchant(gate: String) -> void:
 			merchant_selector.select(i)
 			break
 	search.text=""
+	slot_filter="All"
+	filter_slot.select(0)
 	page=0
 	rebuild()
 
 func _add_entry(id: String,title: String,data: Dictionary) -> void:
-	if not search.text.is_empty() and not (title+" "+id).to_lower().contains(search.text.to_lower()): return
+	var query: String=search.text.strip_edges().to_lower()
+	if not query.is_empty() and not (title+" "+id).to_lower().contains(query): return
 	filtered.append({"id":id,"title":title,"data":data})
 
 func rebuild() -> void:
 	filtered=[]
+	for m in mode_buttons: mode_buttons[m].set_pressed_no_signal(m==mode)
+	inventory_status.text="%s  ·  %d item types in bank  ·  %d equipped slots" % [mode,s.get("inventory",{}).size(),s.get("equip",{}).size()]
 	merchant_selector.visible=mode=="Merchants"
 	filter_slot.visible=mode in ["Bank","Collection","Merchants"]
 	var inventory: Dictionary=s.get("inventory",{})
@@ -176,6 +211,12 @@ func rebuild() -> void:
 				elif mode=="Collection":
 					mark="  • collected" if n in s.get("collection",[]) else ""
 				_add_entry(n,n+mark,i)
+		"Equipment":
+			_add_entry("studio","Equipment studio",{})
+			for slot in RULES.WEARABLE:
+				var value: Variant=s.get("equip",{}).get(slot)
+				var worn: String=str(value) if value is String else ""
+				_add_entry("equipped:"+slot,slot.capitalize()+" · "+("Empty" if worn.is_empty() else worn),{"slot":slot,"n":worn})
 		"Toolbelt":
 			for skill in c.get("skills",[]):
 				var found: bool=false
@@ -203,7 +244,13 @@ func rebuild() -> void:
 		var entry: Dictionary=items[i]
 		var icon_name: String=str(entry["data"].get("n",entry["data"].get("recipe",{}).get("out","")))
 		list.add_item(entry["title"],_icon(icon_name))
+		var item_data: Dictionary=c.get("items",{}).get(icon_name,{})
+		if not item_data.is_empty():
+			list.set_item_custom_fg_color(i,UI.rarity(int(item_data.get("rarity",0))))
+			list.set_item_tooltip(i,entry["title"]+" · "+RARITY[clampi(int(item_data.get("rarity",0)),0,4)])
 		if entry["id"]==selected_key: chosen=i
+	prev_button.disabled=page<=0
+	next_button.disabled=(page+1)*PAGE_SIZE>=filtered.size()
 	page_label.text="%d / %d · %d results" % [page+1,maxi(1,ceili(float(filtered.size())/PAGE_SIZE)),filtered.size()]
 	if items.is_empty():
 		_clear()
@@ -240,7 +287,8 @@ func _action(label: String,cmd: Dictionary,enabled: bool=true) -> void:
 	b.disabled=not practice or not enabled
 	detail.add_child(b)
 	b.pressed.connect(func():
-		if b.disabled or not practice: return
+		if b.disabled or not practice or commands_locked: return
+		commands_locked=true
 		b.disabled=true
 		command_requested.emit(cmd.duplicate(true)))
 
@@ -254,7 +302,9 @@ func _choice(label: String,values: Array,current: String,callback: Callable) -> 
 		select.set_item_metadata(select.item_count-1,v)
 		if v==current: select.select(select.item_count-1)
 	select.item_selected.connect(func(i: int):
-		if practice: callback.call(str(select.get_item_metadata(i))))
+		if practice and not commands_locked:
+			commands_locked=true
+			callback.call(str(select.get_item_metadata(i))))
 
 func _selected(idx: int) -> void:
 	if idx<0 or idx>=items.size(): return
@@ -266,17 +316,20 @@ func _selected(idx: int) -> void:
 		return
 	match mode:
 		"Bank","Collection","Merchants": _item(entry["data"])
+		"Equipment": _equipped(entry)
 		"Toolbelt": _tool(entry["data"]["skill"])
 		"Workshop": _recipe(entry["data"])
 		"Wardrobe": _wardrobe(entry)
 
 func _icon(name: String) -> Texture2D:
+	if icon_cache.has(name): return icon_cache[name]
 	var rect: Variant=c.get("itemIcons",{}).get(name)
 	if icon_atlas==null or not rect is Array or rect.size()!=4: return null
 	var atlas:=AtlasTexture.new()
 	atlas.atlas=icon_atlas
 	atlas.region=Rect2(float(rect[0]),float(rect[1]),float(rect[2]),float(rect[3]))
 	atlas.filter_clip=true
+	icon_cache[name]=atlas
 	return atlas
 
 func _large_icon(name: String) -> void:
@@ -294,9 +347,19 @@ func _item(i: Dictionary) -> void:
 	var name: String=i["n"]
 	var slot: String=i["slot"]
 	var count: int=int(s.get("inventory",{}).get(name,0))
-	_heading(name)
-	_large_icon(name)
-	_label(RARITY[clampi(int(i.get("rarity",0)),0,4)]+" · "+slot.capitalize()+" · Owned: "+str(count),true)
+	var hero: VBoxContainer=UI.card(detail,UI.rarity(int(i.get("rarity",0))),true)
+	UI.section(hero,RARITY[clampi(int(i.get("rarity",0)),0,4)]+" · "+slot.capitalize())
+	UI.label(hero,name,24,UI.rarity(int(i.get("rarity",0))))
+	var texture: Texture2D=_icon(name)
+	if texture!=null:
+		var artwork:=TextureRect.new()
+		artwork.texture=texture
+		artwork.custom_minimum_size=Vector2(88,88)
+		artwork.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+		artwork.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		artwork.size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
+		hero.add_child(artwork)
+	UI.label(hero,"Owned: "+str(count)+(" · Equipped" if s.get("equip",{}).get(slot)==name else ""),14,UI.MUTED)
 	if i.get("skill"): _label(str(i["skill"])+" "+str(int(i["level"]))+" required")
 	if i.get("source"): _label(str(i["source"]),true)
 	if i.get("rewardOnly",false): _label("Bound reward · not tradeable",true)
@@ -335,6 +398,50 @@ func _item(i: Dictionary) -> void:
 		var try_on: Dictionary=ECONOMY.visual(c,s,false)
 		try_on[slot]=name
 		_studio(try_on)
+
+func _equipped(entry: Dictionary) -> void:
+	if entry["id"]=="studio":
+		UI.heading(detail,"Equipment studio","Inspect the original fitted character and current appearance.")
+		_studio(ECONOMY.visual(c,s))
+		var slots:=GridContainer.new()
+		slots.columns=2
+		detail.add_child(slots)
+		for slot in RULES.WEARABLE:
+			var value: Variant=s.get("equip",{}).get(slot)
+			var worn: String=str(value) if value is String else ""
+			var button:=Button.new()
+			button.text=slot.capitalize()+"\n"+("Empty" if worn.is_empty() else worn)
+			button.icon=_icon(worn)
+			button.expand_icon=true
+			button.add_theme_constant_override("icon_max_width",36)
+			button.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+			button.clip_text=true
+			button.custom_minimum_size.y=54
+			button.tooltip_text=button.text
+			slots.add_child(button)
+			button.pressed.connect(func():
+				for index in range(items.size()):
+					if items[index]["id"]=="equipped:"+slot:
+						list.select(index)
+						_selected(index)
+						return
+				search.text=""
+				selected_key="equipped:"+slot
+				rebuild())
+		return
+	var slot: String=entry["data"]["slot"]
+	var name: String=entry["data"]["n"]
+	if c.get("items",{}).has(name): _item(c["items"][name])
+	else:
+		UI.heading(detail,slot.capitalize(),"No item currently equipped.")
+		var browse:=Button.new()
+		browse.text="Browse owned "+slot+" items"
+		detail.add_child(browse)
+		browse.pressed.connect(func():
+			slot_filter=slot
+			for i in range(filter_slot.item_count):
+				if filter_slot.get_item_metadata(i)==slot: filter_slot.select(i)
+			_choose_mode("Bank"))
 
 func _tool(skill: String) -> void:
 	_heading(skill+" toolbelt")
@@ -407,6 +514,7 @@ func _wardrobe(entry: Dictionary) -> void:
 func _studio(equipment: Dictionary) -> void:
 	var open:=Button.new()
 	open.text="Open rotatable 3D fitting preview"
+	UI.primary(open)
 	detail.add_child(open)
 	open.pressed.connect(func():
 		if is_instance_valid(studio): return
@@ -415,6 +523,7 @@ func _studio(equipment: Dictionary) -> void:
 		studio.custom_minimum_size=Vector2(280,300)
 		studio.stretch=true
 		detail.add_child(studio)
+		detail.move_child(studio,open.get_index()+1)
 		var viewport:=SubViewport.new()
 		viewport.size=Vector2i(420,420)
 		viewport.own_world_3d=true
@@ -465,15 +574,24 @@ func _studio(equipment: Dictionary) -> void:
 		camera.current=true
 		preview=AVATAR.new()
 		viewport.add_child(preview)
-		preview.call("build",equipment)
+		if not bool(preview.call("build",equipment)):
+			studio.hide()
+			studio.queue_free()
+			studio=null
+			preview=null
+			open.disabled=false
+			open.text="Fitting unavailable · Retry"
+			return
 		var orbit_label:=Label.new()
 		orbit_label.text="Rotate character  ·  inspect equipment from all sides"
 		orbit_label.modulate=Color("#c4ccb9")
 		detail.add_child(orbit_label)
+		detail.move_child(orbit_label,studio.get_index()+1)
 		var rotate:=HSlider.new()
 		rotate.min_value=-180
 		rotate.max_value=180
 		rotate.step=1
 		detail.add_child(rotate)
+		detail.move_child(rotate,orbit_label.get_index()+1)
 		rotate.value_changed.connect(func(angle: float):
 			if is_instance_valid(preview): preview.rotation_degrees.y=angle))

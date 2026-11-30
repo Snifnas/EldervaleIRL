@@ -7,6 +7,7 @@ signal observe_requested(site: String,stage: int)
 const RULES=preload("res://combat_rules.gd")
 const LEDGER=preload("res://combat_progress.gd")
 const LORE=preload("res://lore_rules.gd")
+const UI=preload("res://interface_style.gd")
 var stack: VBoxContainer
 var c: Dictionary={}
 var s: Dictionary={}
@@ -20,13 +21,7 @@ const CREATURE=preload("res://combat_creature.gd")
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter=Control.MOUSE_FILTER_STOP
-	var style:=StyleBoxFlat.new()
-	style.bg_color=Color("#14241f")
-	style.content_margin_left=32
-	style.content_margin_right=32
-	style.content_margin_top=20
-	style.content_margin_bottom=20
-	add_theme_stylebox_override("panel",style)
+	add_theme_stylebox_override("panel",UI.surface(UI.INK,Color("#526453"),20.0))
 	var scroll:=ScrollContainer.new()
 	scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
 	add_child(scroll)
@@ -46,14 +41,15 @@ func _label(t: String,large: bool=false) -> void:
 	l.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	if large:
 		l.add_theme_font_size_override("font_size",27)
-		l.modulate=Color("#e2c283")
+		l.add_theme_color_override("font_color",UI.GOLD)
 	stack.add_child(l)
 
-func _button(t: String,callback: Callable,active: bool=true) -> void:
+func _button(t: String,callback: Callable,active: bool=true,parent: Control=null) -> void:
 	var b:=Button.new()
 	b.text=t
 	b.disabled=not active
-	stack.add_child(b)
+	if t.begins_with("Begin") or t=="Attack": UI.primary(b)
+	(stack if parent==null else parent).add_child(b)
 	b.pressed.connect(func():
 		if b.disabled: return
 		b.disabled=true
@@ -67,7 +63,7 @@ func _portrait(def: Dictionary,rare: bool=false,outcome: String="") -> void:
 		portrait_actor=null
 	if not is_instance_valid(portrait):
 		portrait=SubViewportContainer.new()
-		portrait.custom_minimum_size=Vector2(0,250)
+		portrait.custom_minimum_size=Vector2(0,240)
 		portrait.stretch=true
 		portrait.mouse_filter=Control.MOUSE_FILTER_IGNORE
 		stack.add_child(portrait)
@@ -177,13 +173,9 @@ func offer(catalog: Dictionary,state: Dictionary,entry: Dictionary,practice: boo
 	_button("Leave",func(): closed.emit())
 
 func _meter(label: String,value: float,maximum: float) -> void:
-	_label("%s  %d / %d" % [label,int(value),int(maximum)])
-	var bar:=ProgressBar.new()
-	bar.max_value=maximum
-	bar.value=value
-	bar.show_percentage=false
-	bar.custom_minimum_size.y=12
-	stack.add_child(bar)
+	var card: VBoxContainer=UI.card(stack)
+	UI.label(card,"%s  %d / %d" % [label,int(value),int(maximum)],15,UI.TEXT)
+	UI.meter(card,value,maximum,Color("#c98276") if label=="Enemy health" else UI.GREEN)
 
 func show_battle(session: RefCounted) -> void:
 	_clear()
@@ -199,9 +191,11 @@ func show_battle(session: RefCounted) -> void:
 	if outcome.is_empty(): _label(str(e.get("intent",{}).get("desc","")))
 	_label(session.get("note"))
 	if outcome.is_empty():
+		var actions:=HFlowContainer.new()
+		stack.add_child(actions)
 		for pair in [["attack","Attack"],["heavy","Heavy attack · 12 stamina"],["guard","Guard"],["dodge","Dodge"],["prayer","Ward · 8 energy"],["special","Special attack"],["food","Eat food"]]:
 			var action: String=pair[0]
-			_button(pair[1],func(): action_requested.emit(action),session.call("can_action",action))
+			_button(pair[1],func(): action_requested.emit(action),session.call("can_action",action),actions)
 		_button("Retreat",func(): retreat_requested.emit())
 	else:
 		_button("Return to the world",func(): closed.emit())

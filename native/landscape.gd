@@ -943,26 +943,31 @@ func _talk_to_npc() -> void:
 	var npc: Dictionary = _nearest_npc()
 	if npc.is_empty(): return
 	var data: Dictionary = npc["data"]
+	var ui=preload("res://interface_style.gd")
 	var dialog := PanelContainer.new()
 	dialog.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	dialog.offset_left=-320
-	dialog.offset_right=320
-	dialog.offset_top=-180
-	dialog.offset_bottom=180
+	dialog.offset_left=-340
+	dialog.offset_right=340
+	dialog.offset_top=-270
+	dialog.offset_bottom=270
+	dialog.add_theme_stylebox_override("panel",ui.surface(ui.INK,ui.GOLD,18.0,true))
 	overlay.add_child(dialog)
 	modal=dialog
+	var scroll:=ScrollContainer.new()
+	scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	dialog.add_child(scroll)
 	var stack := VBoxContainer.new()
+	stack.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	stack.add_theme_constant_override("separation",12)
-	dialog.add_child(stack)
-	var name := Label.new()
-	name.text=str(data.get("name","Villager"))+"  •  "+str(data.get("role",""))
-	name.add_theme_color_override("font_color",Color("#e2c283"))
-	name.add_theme_font_size_override("font_size",23)
-	stack.add_child(name)
+	scroll.add_child(stack)
+	ui.section(stack,"Conversation")
+	ui.heading(stack,str(data.get("name","Villager")),str(data.get("role","")))
+	var spoken: VBoxContainer=ui.card(stack)
 	var speech := Label.new()
 	speech.text=str(data.get("intro",""))
 	speech.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-	stack.add_child(speech)
+	speech.add_theme_font_size_override("font_size",17)
+	spoken.add_child(speech)
 	var state: Dictionary=character_snapshot.get("state",{})
 	var hub: String=str(data.get("id",data.get("hub","")))
 	var quest: String=QUEST_RULES.hub_target(catalog,state,hub,str(data.get("quest","")))
@@ -983,10 +988,14 @@ func _talk_to_npc() -> void:
 		speech.text=tavern.GREETINGS[schedule["period"]]+"\n\nWhispers by the hearth: "+tavern.rumour(state,now)
 	offer.text="No current quest offer." if quest.is_empty() else (quest+"\n"+str(q.get("description","")) if known and unlocked else ("Available assignment: "+quest if unlocked else "Complete the required quests first."))
 	offer.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-	stack.add_child(offer)
+	var assignment: VBoxContainer=ui.card(stack,ui.GOLD,true)
+	ui.section(assignment,"Quest offer")
+	assignment.add_child(offer)
 	var notice := Label.new()
 	notice.text="Practice only. No changes will reach the cloud." if practice_mode else "Native conversation preview. Discover and complete the real quest in the browser."
 	notice.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	notice.add_theme_color_override("font_color",ui.MUTED)
+	notice.add_theme_font_size_override("font_size",13)
 	stack.add_child(notice)
 	var journal_button := Button.new()
 	journal_button.text="Open quest journal"
@@ -995,6 +1004,7 @@ func _talk_to_npc() -> void:
 	if not visiting and practice_mode and unlocked and not known and QUEST_RULES.active(catalog,state,QUEST_RULES.site(catalog,quest)):
 		var discover := Button.new()
 		discover.text="Discover quest"
+		ui.primary(discover)
 		stack.add_child(discover)
 		discover.pressed.connect(func():
 			_close_modal()

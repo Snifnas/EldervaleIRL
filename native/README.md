@@ -68,3 +68,5 @@ F3 shows rolling p95/p99 frame times, draw calls, loaded chunks, queue depth, re
 N1: live combat guards unrelated world panels until retreat; reduced motion applies to outdoor NPCs and indoor visitors as well as the player. Test an equipment change, a waypoint near a blocked route, entering/leaving a building, and defeat/retreat before accepting the integrated HD client.
 
 N2 adds a fixture-only command session and real PostgREST tests for progression/equipment, offline recovery and competing browser-shaped saves. Signed-in native play remains read-only. See MIGRATION.md for the production cutover blockers; do not point the fixture at a live account.
+
+N3: the journal has grouped Character / Adventures / The Realm navigation; Inventory has Bank, Equipment (slot overview and 3D fitting), Collection, Toolbelt, Merchants, Workshop and Wardrobe modes. Quest filters only search known quests; actual cloud actions remain read-only. Practice commands are unchanged. Optional renderer review emits journal overview, quests, skills, equipment, 3D fitting, merchant, daily and bestiary frames.

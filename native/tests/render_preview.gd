@@ -11,6 +11,54 @@ func _frame(path: String,settle: int=10) -> void:
 	var result: int = image.save_png(ProjectSettings.globalize_path("res://previews/"+path))
 	if result!=OK: push_error("Could not save frame "+path)
 
+func _interface_review(world: Node3D,prefix: String) -> void:
+	# Presentation-only synthetic account; no production state or credentials.
+	var c: Dictionary=world.get("catalog")
+	var data: Dictionary=world.get("character_snapshot").duplicate(true)
+	var fixture: Dictionary=data.get("state",{}).duplicate(true)
+	fixture["name"]="preview_adventurer"
+	var stamp: String=Time.get_datetime_string_from_unix_time(int(Time.get_unix_time_from_system()))+".000Z"
+	for site in c.get("questSites",[]):
+		var discovered: Dictionary=preload("res://quest_rules.gd").discover(c,fixture,str(site["q"]),stamp)
+		if discovered.is_empty(): continue
+		fixture=discovered
+		break
+	for slot in data.get("equipment",{}):
+		var item: Variant=data["equipment"][slot]
+		if item is String and c.get("items",{}).has(item):
+			fixture["equip"][slot]=item
+			fixture["inventory"][item]=1
+	data["state"]=fixture
+	data["username"]="preview_adventurer"
+	world.call("apply_snapshot",data)
+	world.call("_open_journal","Overview")
+	var journal: Control=world.get("modal")
+	if not is_instance_valid(journal):
+		push_error("N3 review journal unavailable")
+		return
+	await _frame(prefix+"journal-overview.png",5)
+	journal.call("select_page","Quests")
+	await _frame(prefix+"journal-quests.png",5)
+	journal.call("select_page","Skills")
+	await _frame(prefix+"journal-skills.png",5)
+	journal.call("select_page","Inventory")
+	var panel: Control=journal.get("economy_panel")
+	panel.call("_choose_mode","Equipment")
+	await _frame(prefix+"journal-equipment.png",5)
+	for button in panel.find_children("*","Button",true,false):
+		if button.text=="Open rotatable 3D fitting preview":
+			button.pressed.emit()
+			break
+	await _frame(prefix+"journal-fitting.png",8)
+	panel.call("open_merchant","alderwick")
+	await _frame(prefix+"journal-merchant.png",5)
+	journal.call("select_page","Daily")
+	await _frame(prefix+"journal-daily.png",5)
+	journal.call("select_page","Bestiary")
+	await _frame(prefix+"journal-bestiary.png",5)
+	world.call("_close_modal")
+	await process_frame
+
 func _material_gallery() -> void:
 	var pbr=preload("res://pbr_library.gd")
 	var bundle: Dictionary=pbr.get_bundle()
@@ -421,6 +469,11 @@ func _render() -> void:
 		forward_atlas.call("_focus_search","Alderwick")
 		await _frame("forward-atlas-detail.png",3)
 		world.call("_close_modal")
+		await process_frame
+		var forward_catalog: Dictionary=world.get("catalog")
+		var forward_state: Dictionary=forward_catalog["base"].duplicate(true)
+		world.call("apply_snapshot",{"username":"Preview adventurer","equipment":gear,"state":forward_state,"revision":"fixture"})
+		await _interface_review(world,"forward-")
 		world.queue_free()
 		await process_frame
 		await _npc_gallery(true)
@@ -439,6 +492,7 @@ func _render() -> void:
 	await _frame("skills-preview.png")
 	world.call("_close_modal")
 	await process_frame
+	await _interface_review(world,"")
 	world.call("_open_map")
 	await _frame("atlas-preview.png")
 	var atlas_panel: Control=world.get("modal")

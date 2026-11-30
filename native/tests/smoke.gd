@@ -201,6 +201,34 @@ func _test() -> void:
 	await process_frame
 	if not _require(journal.get("skill_icons").size()==24,"Original browser skill glyphs missing"): return
 	if not _require(journal.get("quest_keys").size()==1,"Known quest was not displayed"): return
+	var n3_nav: Dictionary=journal.get("navigation")
+	var n3_tabs: TabContainer=journal.get("tabs")
+	if not _require(n3_nav.size()==11 and n3_tabs.get_tab_count()==11 and not n3_tabs.tabs_visible and journal.get("populated").size()==1 and n3_nav["Quests"].button_pressed,"N3 grouped lazy navigation failed"): return
+	journal.set("quest_filter","Tracked")
+	journal.call("_filter_quests","")
+	if not _require(journal.get("quest_keys").is_empty(),"N3 tracked filter revealed an unrelated quest"): return
+	journal.set("quest_filter","All")
+	journal.call("_filter_quests"," cook ")
+	if not _require(journal.get("quest_keys").size()==1 and journal.get("quest_progress").max_value>=1,"N3 quest search/progress failed"): return
+	journal.call("select_page","Skills")
+	await process_frame
+	if not _require(n3_tabs.get_tab_title(n3_tabs.current_tab)=="Skills" and n3_nav["Skills"].button_pressed and not n3_nav["Quests"].button_pressed and journal.get("skill_grid").get_child_count()==24,"N3 skill cards/navigation failed"): return
+	journal.call("select_page","Inventory")
+	var n3_bank: Control=journal.get("economy_panel")
+	if not _require(n3_bank.get("items").size()==1 and not n3_bank.get("practice") and n3_bank.get("prev_button").disabled and n3_bank.get("next_button").disabled,"N3 read-only bank/pagination failed"): return
+	n3_bank.call("_choose_mode","Equipment")
+	if not _require(n3_bank.get("mode_buttons")["Equipment"].button_pressed and n3_bank.get("items").size()==preload("res://game_rules.gd").WEARABLE.size()+1,"N3 equipment slot coverage failed"): return
+	for n3_index in range(n3_bank.get("items").size()):
+		if n3_bank.get("items")[n3_index]["id"]=="equipped:weapon":
+			n3_bank.call("_selected",n3_index)
+			break
+	if not _require(n3_bank.get("selected_key")=="equipped:weapon","N3 equipment detail selection failed"): return
+	for n3_button in n3_bank.find_children("*","Button",true,false):
+		if n3_button.text in ["Unequip","Equip"] or n3_button.text.begins_with("Sell one"):
+			if not _require(n3_button.disabled,"N3 cloud action became writable"): return
+	for n3_page in ["Overview","Daily","Habits","History","Lore","World","Cottage","Bestiary"]:
+		journal.call("select_page",n3_page)
+	if not _require(journal.get("populated").size()==11 and preload("res://save_contract.gd").same_json(journal.get("state"),state),"N3 page presentation changed character state"): return
 	journal.queue_free()
 	await process_frame
 	var world: Node3D = load("res://landscape.tscn").instantiate()
@@ -512,11 +540,22 @@ func _test() -> void:
 	var inv_journal: Control=world.get("modal")
 	var econ_panel: Control=inv_journal.get("economy_panel")
 	if not _require(is_instance_valid(econ_panel) and econ_panel.get("items").size()>0,"Economy panel missing inventory"): return
-	econ_panel.emit_signal("command_requested",{"kind":"unequip","item":"Bronze sword"})
+	econ_panel.call("_choose_mode","Equipment")
+	for n3_index in range(econ_panel.get("items").size()):
+		if econ_panel.get("items")[n3_index]["id"]=="equipped:weapon":
+			econ_panel.call("_selected",n3_index)
+			break
+	var n3_unequip: Button
+	for n3_button in econ_panel.find_children("*","Button",true,false):
+		if n3_button.text=="Unequip": n3_unequip=n3_button; break
+	if not _require(is_instance_valid(n3_unequip) and not n3_unequip.disabled,"N3 practice equipment action not available"): return
+	n3_unequip.pressed.emit()
+	n3_unequip.pressed.emit()
 	await process_frame
 	await process_frame
 	var updated: Dictionary=world.get("character_snapshot")
 	if not _require(updated["revision"]=="practice:2" and not updated["state"]["equip"].has("weapon"),"Practice equipment command did not update avatar state"): return
+	if not _require(inv_journal.get("economy_panel").get("mode")=="Equipment" and inv_journal.get("economy_panel").get("selected_key")=="equipped:weapon","N3 gear refresh lost selected page/slot"): return
 	world.call("_close_modal")
 	await process_frame
 	var fighter: Node3D=world.get("modular")

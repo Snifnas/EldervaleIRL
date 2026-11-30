@@ -1,7 +1,7 @@
 [gd_resource type="Theme" load_steps=11 format=3]
 
 [sub_resource type="StyleBoxFlat" id="Panel"]
-bg_color = Color(0.065,0.105,0.087,0.98)
+bg_color = Color(0.071,0.125,0.118,0.99)
 border_width_left = 1
 border_width_top = 1
 border_width_right = 1
@@ -145,7 +145,7 @@ content_margin_top = 1.0
 content_margin_bottom = 1.0
 
 [sub_resource type="StyleBoxFlat" id="TabPanel"]
-bg_color = Color(0.048,0.082,0.065,1)
+bg_color = Color(0.063,0.106,0.102,1)
 border_width_left = 1
 border_width_top = 1
 border_width_right = 1
@@ -155,8 +155,8 @@ corner_radius_top_left = 7
 corner_radius_top_right = 7
 corner_radius_bottom_left = 7
 corner_radius_bottom_right = 7
-content_margin_left = 16.0
-content_margin_right = 16.0
+content_margin_left = 14.0
+content_margin_right = 14.0
 content_margin_top = 12.0
 content_margin_bottom = 12.0
 
@@ -208,3 +208,12 @@ CheckButton/colors/font_color = Color(0.91,0.88,0.76,1)
 HSlider/styles/slider = SubResource("Track")
 HSlider/styles/grabber_area = SubResource("Fill")
 HSlider/styles/grabber_area_highlight = SubResource("Fill")
+
+VBoxContainer/constants/separation = 7
+HBoxContainer/constants/separation = 8
+HFlowContainer/constants/h_separation = 7
+HFlowContainer/constants/v_separation = 7
+ItemList/constants/v_separation = 6
+ItemList/constants/icon_margin = 8
+LineEdit/constants/minimum_character_width = 8
+RichTextLabel/constants/line_separation = 4
