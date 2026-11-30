@@ -6,6 +6,7 @@ uniform float relief_strength=0.7;
 uniform bool has_atlases=false;
 uniform bool has_photos=false;
 uniform float photo_strength=1.0;
+uniform float architecture_detail=1.0;
 uniform float photo_layers[26];
 uniform float photo_scales[26];
 uniform sampler2DArray photo_albedo : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -119,5 +120,24 @@ void fragment(){
    NORMAL=normalize(mix(NORMAL,view_bumped,amount));
   }
  }
- if(glass>0.5){float night=1.0-daylight;EMISSION=vec3(0.65,0.27,0.07)*night*night*0.52;}
+ // Shallow surface ageing follows the original architectural tags, not arbitrary
+ // world objects. Low-frequency variation breaks up identical scan repetitions.
+ if(id>=9.0&&id<=16.0&&glass<0.5){
+  float age=n(world_p.xz*0.72+vec2(world_p.y*0.27));
+  float streak=n(vec2(world_p.x*5.0+world_p.z*3.0,world_p.y*0.42));
+  float weathering=smoothstep(0.46,0.82,age)*smoothstep(0.33,0.70,streak)*architecture_detail;
+  float wall_mask=(1.0-abs(normalize(world_n).y));
+  ALBEDO*=1.0-0.18*weathering*wall_mask;
+  if(id==9.0||id==10.0||id==16.0){
+   float moss=smoothstep(0.67,0.87,n(world_p.xz*2.4+world_p.y*0.58))*wall_mask*architecture_detail;
+   ALBEDO=mix(ALBEDO,ALBEDO*vec3(0.76,1.10,0.64),moss*0.48);
+   ROUGHNESS=mix(ROUGHNESS,0.92,moss*0.35);
+  }
+  ROUGHNESS=clamp(ROUGHNESS+weathering*0.06,0.08,1.0);
+ }
+ if(glass>0.5){
+  float night=1.0-daylight;
+  float occupancy=0.35+0.65*h(floor(world_p.xz*0.45));
+  EMISSION=vec3(0.78,0.33,0.10)*night*night*occupancy*0.68;
+ }
 }

@@ -1,6 +1,10 @@
 extends Node3D
 # Separate, walkable indoor spaces. Deliberately isolated from cloud writes.
 const ART=preload("res://world_art.gd")
+const HD=preload("res://architecture_hd.gd")
+var hd_surface_count: int=0
+var room_lighting: Dictionary={}
+var secondary_shadow: OmniLight3D
 var room_title: String=""
 var room_source: Dictionary={}
 var spawn_point: Vector3=Vector3(0,0.02,2.4)
@@ -61,6 +65,7 @@ func _box(parent: Node3D,p: Vector3,size: Vector3,mat: Material) -> MeshInstance
 func build(title: String,source: Dictionary={}) -> void:
 	room_title=title
 	room_source=source.duplicate(true)
+	room_lighting=HD.room_profile(str(source.get("type","home")))
 	source_plans=source.get("plans",[]).duplicate(true)
 	if not source_plans.is_empty() and load_floor(0): return
 	match title:
@@ -276,6 +281,7 @@ func refresh_home(s: Dictionary) -> void:
 			var root: Node3D=_load_glb("res://data/"+str(files[tier]["file"]))
 			if root!=null:
 				add_child(root)
+				hd_surface_count+=HD.dress_interior(root)
 				variant_roots[tier]=root
 				_register_home_groups(root,tier)
 	for slot in home_groups:
@@ -305,12 +311,15 @@ func load_floor(index: int) -> bool:
 	variant_roots.clear()
 	fixtures.clear()
 	shadow_fixture=null
+	secondary_shadow=null
+	hd_surface_count=0
 	light_budget_clock=0
 	for child in get_children():
 		remove_child(child)
 		child.queue_free()
 	imported=generated
 	add_child(imported)
+	hd_surface_count=HD.dress_interior(imported)
 	plan=next.duplicate(true)
 	floor_index=index
 	if files.size()==4:
@@ -326,7 +335,7 @@ func load_floor(index: int) -> bool:
 			door_pivots[int(k.trim_prefix("door-pivot-"))]=n
 	for light in plan["lights"]:
 		var fire: bool=str(light["kind"])=="fire"
-		_lamp(Vector3(float(light["x"]),float(light["y"]),float(light["z"])),Color("#ffb56d") if fire else Color("#ffdfac"),1.8 if fire else 1.15,5.0 if fire else 7.0,fire)
+		_lamp(Vector3(float(light["x"]),float(light["y"]),float(light["z"])),Color(room_lighting["warm"]) if fire else Color(room_lighting["fill"]).lerp(Color(room_lighting["warm"]),0.65),float(room_lighting["fire"]) if fire else float(room_lighting["lamp"]),float(room_lighting["range"]),fire)
 	_spawn_resident()
 	_refresh_guests(int(Time.get_unix_time_from_system()))
 	return true
@@ -380,16 +389,26 @@ func presentation(dt: float,position: Vector3,quality: String,reduce: bool) -> v
 	if light_budget_clock>=0.5 or not is_instance_valid(shadow_fixture):
 		light_budget_clock=0.0
 		var candidate: OmniLight3D
+		var runner_up: OmniLight3D
 		var best: float=INF
+		var second: float=INF
 		for fixture in fixtures:
 			var lamp: OmniLight3D=fixture["node"]
 			if not is_instance_valid(lamp): continue
 			var distance: float=lamp.global_position.distance_to(position)+(0.0 if fixture["fire"] else 0.6)
-			if distance<best: best=distance;candidate=lamp
+			if distance<best:
+				second=best;runner_up=candidate
+				best=distance;candidate=lamp
+			elif distance<second:
+				second=distance;runner_up=lamp
 		if candidate!=shadow_fixture:
 			if is_instance_valid(shadow_fixture): shadow_fixture.shadow_enabled=false
 			shadow_fixture=candidate
+		if runner_up!=secondary_shadow:
+			if is_instance_valid(secondary_shadow): secondary_shadow.shadow_enabled=false
+			secondary_shadow=runner_up
 	if is_instance_valid(shadow_fixture): shadow_fixture.shadow_enabled=shadows
+	if is_instance_valid(secondary_shadow): secondary_shadow.shadow_enabled=quality in ["ultra","cinematic"]
 	for fixture in fixtures:
 		var lamp: OmniLight3D=fixture["node"]
 		if not is_instance_valid(lamp): continue

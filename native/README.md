@@ -42,3 +42,6 @@ HD2: the native compiler refines the original licensed head and exports browser-
 HD3 candidate: articulated finger poses, bounded two-bone secondary weapon grip/foot corrections, phase-preserving walk/run transitions and cape-body collision with live wind. No new controls. Verify sword grip, heavy weapon off-hand, bow attack, slopes/bridges/stairs and combat recovery on the native build before marking HD3 accepted.
 
 Routine CI validates imports, rules, smoke tests and Windows packaging; graphical screenshots are optional via Actions → Native Godot validation → Run workflow → visual_review. Manual RTX testing remains required for visual acceptance. Generated asset publication no longer depends on software screenshot rendering on routine pushes.
+
+HD4: original interior layouts now receive shared photographic materials where semantic matching is reliable; room types have distinct light profiles, with a second shadow-capable fixture on Ultra/Cinematic. Exterior weathering and varied window glow use existing architecture IDs. No geometry/collision replacement; inspect Alderwick indoors and outdoors manually.
+Alderwick HD4 adds individual carved trade signs at existing building facades; inspect their placement and readability during visual acceptance.

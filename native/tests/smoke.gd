@@ -9,6 +9,13 @@ func _require(condition: bool,message: String) -> bool:
 	return condition
 
 func _test() -> void:
+	var hd=preload("res://architecture_hd.gd")
+	if not _require(hd.classify(Color("#9a7958"),"furniture","",0.0)=="timber" and hd.classify(Color("#af9579"),"floor","",0.0)=="floorboards" and hd.classify(Color("#9d5a4f"),"furniture","book",0.0)=="","Interior material classification invalid"): return
+	if not _require(hd.room_profile("forge")["fire"]>hd.room_profile("library")["fire"],"Profession lighting profiles not distinct"): return
+	var sign_rules=preload("res://alderwick_signs.gd")
+	for shape in ["shield","arch","hearth","octagon"]:
+		var sign_mesh: ArrayMesh=sign_rules.plaque(shape)
+		if not _require(sign_mesh!=null and sign_mesh.get_surface_count()==1 and sign_mesh.get_aabb().size.z>0.1,"Invalid carved sign mesh"): return
 	var solver=preload("res://avatar_pose.gd")
 	var test_root:=Vector3.ZERO
 	var test_elbow:=Vector3(0.3,0.4,0)
@@ -194,6 +201,9 @@ func _test() -> void:
 	invalid_position["x"]=500.0
 	if not _require(not position_rules.valid(invalid_position,position_source) and not position_rules.save_for("fixture",true,position_source,position_record) and position_rules.load_for("fixture",true,position_source).is_empty(),"Position validation or practice isolation failed"): return
 	var resident_count: int=0
+	var hd_dressed_floors: int=0
+	var signs: Node3D=source.get("trade_signs")
+	if not _require(is_instance_valid(signs) and signs.get("signs").size()>=10,"Alderwick trade signs missing"): return
 	for entry in world.get("entrances"):
 		world.call("_enter_interior",entry)
 		await process_frame
@@ -221,6 +231,7 @@ func _test() -> void:
 			if not _require(room.call("load_floor",floor_index),"Original floor geometry failed to load"): return
 			var spawn: Vector3=room.to_global(room.get("spawn_point"))
 			if not _require(room.call("walkable",Vector2(spawn.x,spawn.z)),"Original floor spawn obstructed"): return
+			if int(room.get("hd_surface_count"))>0: hd_dressed_floors+=1
 			if not _require(room.get("plan").get("spots",[]).size()>0,"Missing interior interaction points"): return
 			if not _require(room.get("plan")["validation"]["unreachable"].is_empty(),"Source interior has inaccessible details"): return
 			var resident: Node3D=room.get("resident")
@@ -229,6 +240,7 @@ func _test() -> void:
 				if not _require(floor_index==0 and room.call("walkable",Vector2(resident.global_position.x,resident.global_position.z)),"Resident not at a valid ground floor point"): return
 				if not _require(not room.call("nearest_resident",Vector2(resident.global_position.x,resident.global_position.z)).is_empty(),"Resident interaction failed"): return
 		world.call("_leave_interior")
+	if source.get("photographic_materials_ready") and not _require(hd_dressed_floors>0,"No imported floor received HD4 materials"): return
 		await process_frame
 		if not _require(world.get("player").position.distance_to(original_position)<0.001,"Interior exit did not restore position"): return
 	if not _require(resident_count>0,"No authored indoor keepers spawned"): return

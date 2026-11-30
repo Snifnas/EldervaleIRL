@@ -16,6 +16,7 @@ var material_ids: Dictionary={}
 var water: ShaderMaterial
 var nature: Node3D
 var features: Node3D
+var trade_signs: Node3D
 var navigation: AStarGrid2D
 var navigation_key: String=""
 const NAV_STEP: float=0.65
@@ -85,6 +86,9 @@ func open(snapshot: Dictionary) -> bool:
 	features=preload("res://source_features.gd").new()
 	add_child(features)
 	features.call("build",self,data)
+	trade_signs=preload("res://alderwick_signs.gd").new()
+	add_child(trade_signs)
+	trade_signs.call("build",self,data.get("rooms",[]))
 	update_state(snapshot)
 	valid=true
 	return true
@@ -335,11 +339,13 @@ func _route_clear(a: Vector2,b: Vector2) -> bool:
 	return true
 
 func presentation(p: Vector3,wet: float,reduce: bool,quality: String,wind: Vector2=Vector2(0.35,0.12),daylight: float=1.0) -> void:
+	if is_instance_valid(trade_signs): trade_signs.call("update_focus",Vector2(p.x,p.z))
 	if material!=null:
 		material.set_shader_parameter("wetness",wet)
 		material.set_shader_parameter("relief_strength",0.0 if quality=="classic" else 0.38 if quality=="balanced" else 0.70)
 		material.set_shader_parameter("daylight",daylight)
 		material.set_shader_parameter("photo_strength",0.0 if quality=="classic" else 0.55 if quality=="balanced" else 0.88 if quality=="high" else 1.0)
+		material.set_shader_parameter("architecture_detail",0.0 if quality=="classic" else 0.55 if quality=="balanced" else 1.0)
 	if water!=null:
 		water.set_shader_parameter("motion_scale",0.0 if reduce else 1.0)
 		water.set_shader_parameter("rain",wet)
