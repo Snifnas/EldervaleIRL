@@ -11,7 +11,7 @@ const catalogOnly=process.argv.includes('--catalog-only');
 const output=path.resolve('native/assets/world');
 await fs.mkdir(output,{recursive:true});
 if(!catalogOnly)for(const f of await fs.readdir(output))if(/^(chunk_|atlas\.|world\.|interior_|nature_)/.test(f))await fs.unlink(path.join(output,f));
-const exportVersion=3;
+const exportVersion=4;
 const revision=execFileSync('git',['-C',source,'rev-parse','HEAD'],{encoding:'utf8'}).trim();
 const original=await fs.readFile(path.join(source,'world-v8.js'),'utf8');
 const anchor='\nconnectGroundLinks();';
@@ -549,17 +549,21 @@ const capture=String.raw`
     floors++;interiorDetails+=p.spots.length;
    }
   }
-  const atlas=document.createElement('canvas');atlas.width=atlas.height=1536;const ctx=atlas.getContext('2d'),img=ctx.createImageData(1536,1536);
-  for(let z=0;z<1536;z++)for(let x=0;x<1536;x++){
-   const u=(x+.5)/1536*WORLD_EDGE*2-WORLD_EDGE,v=(z+.5)/1536*WORLD_EDGE*2-WORLD_EDGE;
+  // HD10: native map image is a source-derived terrain base, not a rescaled screenshot.
+  const atlasSize=2048,atlas=document.createElement('canvas');atlas.width=atlas.height=atlasSize;const ctx=atlas.getContext('2d'),img=ctx.createImageData(atlasSize,atlasSize);
+  const reliefStep=WORLD_EDGE*2/atlasSize;
+  for(let z=0;z<atlasSize;z++)for(let x=0;x<atlasSize;x++){
+   const u=(x+.5)/atlasSize*WORLD_EDGE*2-WORLD_EDGE,v=(z+.5)/atlasSize*WORLD_EDGE*2-WORLD_EDGE;
    const wet=Math.abs(u-riverCenter(v))<riverWidth,road=roadInfo(u,v).distance<0,g=gateFor(u,v),pal=biomeGround[g]||grasses;
-   let c=hex(wet?'#56848e':road?'#b8a17c':pal[0]);const sh=.93+.08*Math.sin(u*.32+v*.19)+.05*terrain(u,v);
-   const i=(z*1536+x)*4;for(let k=0;k<3;k++)img.data[i+k]=Math.round(Math.min(1,c[k]*sh)*255);img.data[i+3]=255;
+   const height=terrain(u,v),slope=terrain(u-reliefStep*2,v-reliefStep*2)-height;
+   const c=hex(wet?'#56848e':road?'#b8a17c':pal[0]);
+   const sh=wet?1.0:Math.max(.74,Math.min(1.18,.94+.045*Math.sin(u*.32+v*.19)+.035*height+Math.max(-.12,Math.min(.12,slope*.9))));
+   const i=(z*atlasSize+x)*4;for(let k=0;k<3;k++)img.data[i+k]=Math.round(Math.max(0,Math.min(1,c[k]*sh))*255);img.data[i+3]=255;
   }
-  ctx.putImageData(img,0,0);const scale=1536/(WORLD_EDGE*2),pix=n=>(n+WORLD_EDGE)*scale;
+  ctx.putImageData(img,0,0);const scale=atlasSize/(WORLD_EDGE*2),pix=n=>(n+WORLD_EDGE)*scale;
   for(const o of mapObjects){ctx.fillStyle=o.c||'#a7a78a';if(o.r!==undefined){ctx.beginPath();ctx.arc(pix(o.x),pix(o.z),Math.max(1,o.r*scale),0,Math.PI*2);ctx.fill()}else{ctx.fillRect(pix(o.x-o.w/2),pix(o.z-o.d/2),o.w*scale,o.d*scale)}}
   // Region outlines are generated from the exact gate function.
-  ctx.strokeStyle='#d5c59a';ctx.globalAlpha=.6;ctx.lineWidth=1.5;ctx.beginPath();
+  ctx.strokeStyle='#d5c59a';ctx.globalAlpha=.66;ctx.lineWidth=2;ctx.beginPath();
   for(let z=-WORLD_EDGE;z<WORLD_EDGE;z+=.5)for(let x=-WORLD_EDGE;x<WORLD_EDGE;x+=.5){
    const g=gateFor(x,z);if(g!==gateFor(x+.5,z)){ctx.moveTo(pix(x+.25),pix(z-.25));ctx.lineTo(pix(x+.25),pix(z+.25))}
    if(g!==gateFor(x,z+.5)){ctx.moveTo(pix(x-.25),pix(z+.25));ctx.lineTo(pix(x+.25),pix(z+.25))}

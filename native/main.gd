@@ -125,6 +125,11 @@ func _package_smoke() -> void:
 			push_error("Packaged raw data missing: "+path)
 			get_tree().quit(1)
 			return
+	var packed_atlas: Texture2D=load("res://assets/world/atlas.png") as Texture2D
+	if packed_atlas==null or packed_atlas.get_width()!=2048 or packed_atlas.get_height()!=2048:
+		push_error("Packaged world atlas missing or undersized")
+		get_tree().quit(1)
+		return
 	var world: Node=preload("res://landscape.tscn").instantiate()
 	var fixture: Dictionary=parsed["base"].duplicate(true)
 	fixture["name"]="package_fixture"

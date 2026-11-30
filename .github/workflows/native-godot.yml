@@ -31,10 +31,10 @@ jobs:
           git fetch origin main --depth=1
           git worktree add --detach /tmp/eldervale-web FETCH_HEAD
           node native/tools/check-source-audit.mjs /tmp/eldervale-web
-          REV=$(git -C /tmp/eldervale-web rev-parse HEAD):3
+          REV=$(git -C /tmp/eldervale-web rev-parse HEAD):4
           OLD=$(node -e "try{const d=require('./native/assets/world/world.json');console.log(d.sourceRevision+':'+d.exportVersion)}catch{}")
           CAT=$(node -e "try{const d=require('./native/data/catalog.json');if(d.version==='browser-authoritative-v13'&&require('fs').existsSync('./native/data/gear-weapon.bin')&&require('fs').existsSync('./native/data/cottage_0_0.glb.gz')&&require('fs').existsSync('./native/data/item-icons.png'))console.log(d.sourceRevision)}catch{}")
-          if [ "$REV" != "$OLD" ] || [ "$CAT" != "${REV%:3}" ] || [ ! -s native/assets/world/surface_materials.png ] || [ ! -s native/assets/world/surface_architecture.png ]; then
+          if [ "$REV" != "$OLD" ] || [ "$CAT" != "${REV%:4}" ] || [ ! -s native/assets/world/surface_materials.png ] || [ ! -s native/assets/world/surface_architecture.png ]; then
             npm install --no-save --package-lock=false playwright@1.51.1 three@0.160.1
             npx playwright install --with-deps chromium
             if [ "$REV" != "$OLD" ] || [ ! -s native/assets/world/surface_materials.png ] || [ ! -s native/assets/world/surface_architecture.png ]; then
@@ -137,6 +137,8 @@ jobs:
           test -s native/previews/character-back.png
           test -s native/previews/alderwick.png
           test -s native/previews/skills-preview.png
+          test -s native/previews/atlas-preview.png
+          test -s native/previews/atlas-detail-preview.png
           test -s native/previews/night-rain.png
           test -s native/previews/snow-preview.png
           test -s native/previews/pbr-material-gallery.png
@@ -156,7 +158,7 @@ jobs:
           sudo apt-get install -y mesa-vulkan-drivers
           G=/tmp/godot/Godot_v4.5.1-stable_linux.x86_64
           timeout 420 xvfb-run -a -s '-screen 0 960x540x24' "$G" --rendering-method forward_plus --rendering-driver vulkan --path native --script res://tests/render_preview.gd -- --hd-quick 2>&1 | tee /tmp/godot-forward.log
-          for name in forward-alderwick forward-dusk forward-character forward-npc-gallery forward-face-detail forward-river forward-night-fog forward-creatures forward-creatures-walk; do test -s "native/previews/$name.png"; done
+          for name in forward-alderwick forward-dusk forward-character forward-npc-gallery forward-face-detail forward-river forward-night-fog forward-creatures forward-creatures-walk forward-atlas forward-atlas-detail; do test -s "native/previews/$name.png"; done
           if grep -Ei 'SHADER ERROR|Shader compilation failed|SCRIPT ERROR|Parse Error' /tmp/godot-forward.log; then exit 1; fi
       - name: Upload visual QA frames
         if: ${{ always() && github.event_name == 'workflow_dispatch' && inputs.visual_review }}

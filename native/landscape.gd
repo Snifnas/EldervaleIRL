@@ -28,7 +28,7 @@ var battle_actor: Node3D
 var battle_ring: MeshInstance3D
 var battle_accumulator: float=0
 var battle_commit_clock: float=0
-var battle_hud: Label
+var battle_hud: Control
 var battle_event_seen: int=-1
 var practice_mode: bool=false
 var practice_serial: int=0
@@ -59,6 +59,7 @@ var modal: Control
 var cloud_status: Label
 var proximity_label: Label
 var waypoint_label: Label
+var tracked_label: Label
 var waypoint: Variant = null
 var marker: Label3D
 var route_marker: Label3D
@@ -614,13 +615,17 @@ func _hud() -> void:
 	waypoint_label=Label.new()
 	waypoint_label.modulate=Color("#e1c781")
 	stack.add_child(waypoint_label)
+	tracked_label=Label.new()
+	tracked_label.add_theme_font_size_override("font_size",13)
+	tracked_label.modulate=Color("#e2cb8c")
+	tracked_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	tracked_label.custom_minimum_size.x=270
+	tracked_label.hide()
+	stack.add_child(tracked_label)
 	combat_hint=Label.new()
 	combat_hint.modulate=Color("#e2c283")
 	stack.add_child(combat_hint)
-	battle_hud=Label.new()
-	battle_hud.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-	battle_hud.custom_minimum_size.x=300
-	battle_hud.modulate=Color("#e2b69a")
+	battle_hud=preload("res://combat_hud.gd").new()
 	battle_hud.hide()
 	stack.add_child(battle_hud)
 	var bottom := PanelContainer.new()
@@ -697,6 +702,10 @@ func _update_snapshot_label() -> void:
 		equipment_label.text=str(character_snapshot.get("username","Adventurer"))+"  •  "+str(st.get("coins",0))+" GP  •  "+str(st.get("qp",0))+" QP"
 	else:
 		equipment_label.text="Guest exploration"
+	if is_instance_valid(tracked_label):
+		var active_quest: String=QUEST_RULES.target(catalog,st) if st is Dictionary and not st.is_empty() and not catalog.is_empty() else ""
+		tracked_label.visible=not active_quest.is_empty() and QUEST_RULES.known(st,active_quest)
+		tracked_label.text="TRACKED  ·  "+active_quest if tracked_label.visible else ""
 
 func apply_snapshot(data: Dictionary,tab: String="Overview",quest: String="") -> void:
 	if practice_mode and not data.get("practice",false):
@@ -778,7 +787,9 @@ func _open_map() -> void:
 	overlay.add_child(modal)
 	var points: Array[Dictionary] = []
 	for entry in npc_entries:
-		points.append({"name":str(entry["data"].get("name","NPC")),"point":entry["point"]})
+		var person: Dictionary=entry["data"]
+		if person.has("loreAct") and (int(person["loreAct"])!=QUEST_RULES.chapter(catalog,character_snapshot.get("state",{})) or not LORE.visible(catalog,character_snapshot.get("state",{}),str(person.get("gate","alderwick")))): continue
+		points.append({"name":str(person.get("name","NPC")),"point":entry["point"]})
 	modal.call("configure",Vector2(player.position.x,player.position.z),spots,points,waypoint,source_map,character_snapshot,inspected)
 	modal.connect("closed",func(): modal=null)
 	modal.connect("waypoint_set",_set_waypoint)
@@ -1793,8 +1804,7 @@ func _render_live(dt: float=0.0) -> void:
 			warning.set_shader_parameter("warning_color",BATTLE_FX.spell_color(str(intent["kind"])))
 			warning.set_shader_parameter("progress",clampf(1.0-float(e["timer"])/maxf(0.01,float(intent["wind"])),0.0,1.0))
 			warning.set_shader_parameter("reduced_motion",reduced)
-	var stats: Dictionary=battle.get("stats")
-	battle_hud.text="%s  %d/%d HP\nYou  %d/%d HP · Stamina %d\nWard %d · Special %d/3\n%s\n%s\nZ Attack · C Heavy · G Guard\nV Dodge · R Special · T Food · Y Ward\nEsc Retreat" % [e["def"]["name"],e["hp"],e["max"],battle.call("hp"),stats["max"],battle.get("stamina"),battle.get("energy"),battle.get("charge"),e.get("intent",{}).get("name","Approaching"),battle.get("note")]
+	battle_hud.call("update_encounter",battle)
 
 func _tick_live(delta: float,p: Vector2) -> void:
 	if battle==null: return

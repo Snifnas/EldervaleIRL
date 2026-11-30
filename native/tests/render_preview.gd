@@ -377,6 +377,13 @@ func _render() -> void:
 		preview_climate.set("weather","fog")
 		for i in range(35): preview_climate.call("update_frame",0.1,"alderwick",false)
 		await _frame("forward-night-fog.png",20)
+		world.call("_open_map")
+		await _frame("forward-atlas.png",3)
+		var forward_atlas: Control=world.get("modal")
+		forward_atlas.call("_search_changed","Alderwick")
+		forward_atlas.call("_focus_search","Alderwick")
+		await _frame("forward-atlas-detail.png",3)
+		world.call("_close_modal")
 		world.queue_free()
 		await process_frame
 		await _npc_gallery(true)
@@ -397,6 +404,10 @@ func _render() -> void:
 	await process_frame
 	world.call("_open_map")
 	await _frame("atlas-preview.png")
+	var atlas_panel: Control=world.get("modal")
+	atlas_panel.call("_search_changed","Alderwick")
+	atlas_panel.call("_focus_search","Alderwick")
+	await _frame("atlas-detail-preview.png")
 	world.call("_close_modal")
 	await process_frame
 	var entries: Array=world.get("entrances")

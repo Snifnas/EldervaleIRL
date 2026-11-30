@@ -9,6 +9,16 @@ func _require(condition: bool,message: String) -> bool:
 	return condition
 
 func _test() -> void:
+	var cart=preload("res://atlas_cartography.gd")
+	for point in [Vector2.ZERO,Vector2(-98,98),Vector2(12.4,-8.7)]:
+		var projected: Vector2=cart.project(point,Vector2(3,-4),Vector2(1024,500),1800.0,98.0)
+		if not _require(cart.unproject(projected,Vector2(3,-4),Vector2(1024,500),1800.0,98.0).distance_to(point)<0.001,"HD10 atlas coordinate round-trip failed"): return
+	var first_rect: Rect2=cart.label_rect(Vector2(100,100),Vector2(85,15),Vector2(350,250),[])
+	var second_rect: Rect2=cart.label_rect(Vector2(100,100),Vector2(85,15),Vector2(350,250),[first_rect])
+	if not _require(first_rect.has_area() and second_rect.has_area() and not first_rect.intersects(second_rect),"HD10 label deconfliction failed"): return
+	if not _require(cart.nice_scale(47.0)==20.0 and absf(cart.nice_scale(0.8)-0.5)<0.00001,"HD10 scale bar invalid"): return
+	var left_rect: Rect2=cart.label_rect(Vector2(160,100),Vector2(85,15),Vector2(350,250),[Rect2(167,0,180,250),Rect2(154,94,12,12)])
+	if not _require(left_rect.has_area() and left_rect.end.x<154.0,"HD10 label cannot use left-side placement"): return
 	var fx: Node3D=preload("res://combat_feedback.gd").new()
 	root.add_child(fx)
 	var fx_event: Dictionary={"kind":"hit","type":"sword","action":"heavy","damage":12,"source":"player","travel":0.0}
@@ -326,6 +336,19 @@ func _test() -> void:
 	world.call("_open_map")
 	await process_frame
 	if not _require(is_instance_valid(world.get("modal")),"Map did not open"): return
+	var hd10_map: Control=world.get("modal")
+	var hd10_atlas: Texture2D=hd10_map.get("atlas")
+	if not _require(hd10_atlas!=null and hd10_atlas.get_width()==2048 and hd10_atlas.get_height()==2048,"HD10 generated atlas unavailable or wrong dimensions"): return
+	# All quest-name markers must be discovered in this exact snapshot.
+	for hd10_entry in hd10_map.get("markers"):
+		if hd10_entry["kind"]=="Quest sites" and not _require(world.get("character_snapshot").get("state",{}).get("discoveredQuests",{}).get(hd10_entry["name"],false)==true,"HD10 undiscovered quest leaked to map"): return
+	hd10_map.call("_search_changed","Alderwick")
+	if not _require(not hd10_map.get("visible_markers").is_empty(),"HD10 atlas search failed"): return
+	for hd10_marker in hd10_map.get("visible_markers"):
+		if not _require(cart.match_marker(hd10_marker,"Alderwick"),"HD10 unrelated map search marker"): return
+	hd10_map.call("_search_changed","__nonexistent_map_fixture__")
+	if not _require(hd10_map.get("visible_markers").is_empty(),"HD10 empty search failed"): return
+	hd10_map.call("_search_changed","")
 	world.call("_set_waypoint",Vector2(1,1))
 	await process_frame
 	if not _require(is_instance_valid(world.get("marker")),"Waypoint was not created"): return
@@ -441,7 +464,14 @@ func _test() -> void:
 	world.call("_start_battle",test_site["id"],"story",true)
 	await process_frame
 	if not _require(world.get("battle_live") and is_instance_valid(world.get("battle_actor")),"Live encounter UI failed"): return
+	var hd10_hud: Control=world.get("battle_hud")
+	var hd10_bars: Dictionary=hd10_hud.get("bars")
+	var hd10_session: RefCounted=world.get("battle")
+	if not _require(hd10_hud.visible and hd10_bars.size()==6,"HD10 encounter meters missing"): return
+	var hd10_hp: ProgressBar=hd10_bars["Enemy HP"]
+	if not _require(int(hd10_hp.value)==int(hd10_session.get("e")["hp"]) and int(hd10_hp.max_value)==int(hd10_session.get("e")["max"]),"HD10 HUD health disagrees with combat state"): return
 	world.call("_stop_live","Fixture retreat")
+	if not _require(not hd10_hud.visible,"HD10 encounter HUD not hidden on retreat"): return
 	if not _require(not world.get("battle_live") and world.get("battle")==null,"Live retreat failed to release actor"): return
 	world.queue_free()
 	await process_frame
