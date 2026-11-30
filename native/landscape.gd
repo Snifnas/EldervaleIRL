@@ -10,6 +10,7 @@ const BATTLE=preload("res://combat_session.gd")
 const BATTLE_PANEL=preload("res://combat_panel.gd")
 const CREATURE=preload("res://combat_creature.gd")
 const BATTLE_FX=preload("res://combat_feedback.gd")
+const HD9_TIMING=preload("res://combat_timing.gd")
 var battle_fx: Node3D
 const PATROL=preload("res://creature_patrol.gd")
 var encounter_refresh: float=1.0
@@ -1713,16 +1714,18 @@ func _live_action(action: String) -> void:
 		if action in ["attack","heavy","special"]:
 			var plan: Dictionary=battle.get("pending")
 			var type: String=plan.get("type","sword")
-			role="bow" if type=="bow" else "cast" if type=="staff" else "heavy" if action!="attack" else "sword"
+			role=HD9_TIMING.attack_role(type,action)
 			duration=float(plan.get("total",0.9))
 		elif action=="prayer": role="ward"
 		elif action=="dodge": duration=0.70
 		elif action=="guard": duration=1.5
-		if role!="food":
+		# A non-cancelling ward must not overwrite an in-flight attack pose.
+		if role!="food" and not (role=="ward" and not battle.get("pending").is_empty()):
 			var direction: Vector2=Vector2(battle.call("enemy_position"))-p
 			heading=atan2(direction.x,direction.y)
 			player.rotation.y=heading
 			modular.call("play_combat",role,duration)
+			if action in ["attack","heavy","special"]: modular.call("sync_attack",battle.get("pending"),0.0)
 	if action=="dodge":
 		var away: Vector2=(p-Vector2(battle.call("enemy_position"))).normalized()
 		for i in range(5):
@@ -1735,18 +1738,12 @@ func _live_action(action: String) -> void:
 
 func _make_battle_ring() -> void:
 	battle_ring=MeshInstance3D.new()
-	var shape:=TorusMesh.new()
-	shape.inner_radius=0.94
-	shape.outer_radius=1.0
-	shape.rings=48
-	shape.ring_segments=8
+	var shape:=PlaneMesh.new()
+	shape.size=Vector2(2.0,2.0)
 	battle_ring.mesh=shape
-	var material:=StandardMaterial3D.new()
-	material.albedo_color=Color(1.0,0.3,0.12,0.82)
-	material.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
-	material.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.emission_enabled=true
-	material.emission=Color("#ed7147")
+	battle_ring.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var material:=ShaderMaterial.new()
+	material.shader=preload("res://shaders/combat_telegraph.gdshader")
 	battle_ring.material_override=material
 	add_child(battle_ring)
 	battle_ring.hide()
@@ -1755,6 +1752,13 @@ func _render_live(dt: float=0.0) -> void:
 	if battle==null: return
 	var e: Dictionary=battle.get("e")
 	var p: Vector2=battle.call("enemy_position")
+	var reduced: bool=bool(atmosphere.get("reduced_motion")) if is_instance_valid(atmosphere) else false
+	var plan: Dictionary=battle.get("pending")
+	if modular!=null:
+		var shown_time: float=float(plan.get("elapsed",0.0))+battle_accumulator
+		if not plan.get("released",false): shown_time=minf(shown_time,float(plan.get("release",0.0)))
+		modular.call("sync_attack",plan,shown_time)
+	if is_instance_valid(battle_fx): battle_fx.call("set_trail",modular,plan,reduced)
 	if is_instance_valid(battle_actor):
 		var target:=Vector3(p.x,_walk_height(p),p.y)
 		var before: Vector3=battle_actor.position
@@ -1765,18 +1769,19 @@ func _render_live(dt: float=0.0) -> void:
 		battle_actor.position.y=_walk_height(visual_point)
 		battle_actor.rotation.y=float(e.get("heading",0)) if snap else lerp_angle(battle_actor.rotation.y,float(e.get("heading",0)),1.0-exp(-dt*13.0))
 		battle_visual_ready=true
-		var reduced: bool=bool(atmosphere.get("reduced_motion")) if is_instance_valid(atmosphere) else false
+		var speed: float=Vector2(shown.x-before.x,shown.z-before.z).length()/maxf(dt,0.001) if not snap else 0.0
 		if e["state"]=="windup":
 			var intent: Dictionary=e.get("intent",{})
 			var rate: float=battle_actor.call("attack_rate",float(intent.get("wind",0.75)))
 			battle_actor.call("pose","attack",rate,int(battle.get("attack_serial")))
 			battle_actor.call("present_motion",dt,reduced)
-		elif e["hit"]>0:
-			battle_actor.call("pose","hit",1.0)
+		elif float(battle_actor.get("reaction_left"))>0.0 and battle_actor.get("clips").has("hit"):
+			battle_actor.call("pose","hit",1.0,int(battle_actor.get("reaction_serial")))
+			battle_actor.call("present_motion",dt,reduced)
+		elif e["state"]=="recover" and speed<0.15 and bool(battle_actor.call("finish_attack",float(e["timer"]))):
 			battle_actor.call("present_motion",dt,reduced)
 		else:
-			var speed: float=Vector2(shown.x-before.x,shown.z-before.z).length()/maxf(dt,0.001) if not snap else 0.0
-			battle_actor.call("locomote",speed if e["state"]=="chase" else 0.0,dt,reduced)
+			battle_actor.call("locomote",speed if e["state"] in ["chase","recover"] else 0.0,dt,reduced)
 	if is_instance_valid(battle_ring):
 		battle_ring.visible=e["state"]=="windup"
 		if battle_ring.visible:
@@ -1784,6 +1789,10 @@ func _render_live(dt: float=0.0) -> void:
 			var center: Vector2=Vector2(intent["x"],intent["z"]) if intent["kind"] in ["charge","bolt","poison","root","stars","tide","frost","core","illusion"] else p
 			battle_ring.position=Vector3(center.x,_walk_height(center)+0.06,center.y)
 			battle_ring.scale=Vector3.ONE*float(intent["radius"])
+			var warning: ShaderMaterial=battle_ring.material_override as ShaderMaterial
+			warning.set_shader_parameter("warning_color",BATTLE_FX.spell_color(str(intent["kind"])))
+			warning.set_shader_parameter("progress",clampf(1.0-float(e["timer"])/maxf(0.01,float(intent["wind"])),0.0,1.0))
+			warning.set_shader_parameter("reduced_motion",reduced)
 	var stats: Dictionary=battle.get("stats")
 	battle_hud.text="%s  %d/%d HP\nYou  %d/%d HP · Stamina %d\nWard %d · Special %d/3\n%s\n%s\nZ Attack · C Heavy · G Guard\nV Dodge · R Special · T Food · Y Ward\nEsc Retreat" % [e["def"]["name"],e["hp"],e["max"],battle.call("hp"),stats["max"],battle.get("stamina"),battle.get("energy"),battle.get("charge"),e.get("intent",{}).get("name","Approaching"),battle.get("note")]
 
@@ -1808,7 +1817,10 @@ func _tick_live(delta: float,p: Vector2) -> void:
 	_play_battle_events()
 	if battle.get("outcome")!="":
 		var outcome: String=battle.get("outcome")
-		_clear_live_visuals()
+		if outcome=="Victory" and is_instance_valid(battle_fx) and is_instance_valid(battle_actor):
+			battle_fx.call("retire_actor",battle_actor)
+			battle_actor=null
+		_clear_live_visuals(outcome=="Victory")
 		if outcome=="Defeat":
 			player.position=Vector3(0,_walk_height(Vector2.ZERO),0)
 		if outcome=="Retreated":
@@ -1827,8 +1839,18 @@ func _play_battle_events() -> void:
 		var point: Vector2=event["enemy"]
 		var contact_height: float=float(battle_actor.get("visual_height"))*0.56+float(battle_actor.get("hover_height")) if is_instance_valid(battle_actor) else 0.85
 		var enemy:=Vector3(point.x,_walk_height(point)+contact_height,point.y)
-		var user:=player.position+Vector3.UP*0.9
-		if is_instance_valid(battle_fx): battle_fx.call("emit_event",event,user,enemy,d["boss"])
+		var user:=player.global_position+Vector3.UP*0.9
+		var muzzle: Vector3=user
+		if modular!=null and is_instance_valid(modular.get("weapon")):
+			var held: Node3D=modular.get("weapon")
+			muzzle=held.global_position
+			var held_mesh: MeshInstance3D=held as MeshInstance3D
+			if event["type"]=="staff" and held_mesh!=null and held_mesh.mesh!=null:
+				var bounds: AABB=held_mesh.mesh.get_aabb()
+				muzzle=held_mesh.to_global(Vector3(bounds.get_center().x,bounds.end.y,bounds.get_center().z))
+		if is_instance_valid(battle_actor) and kind=="hit" and int(event["damage"])>0:
+			battle_actor.call("react",event["action"] in ["heavy","special"],int(event["serial"]))
+		if is_instance_valid(battle_fx): battle_fx.call("emit_event",event,user,enemy,d["boss"],muzzle)
 		var cue: String=""
 		var at: Vector3=enemy
 		match kind:
@@ -1840,8 +1862,12 @@ func _play_battle_events() -> void:
 			"take":
 				cue="damage";at=user
 				if modular!=null and battle.get("pending").is_empty(): modular.call("play_combat","hit",0.45)
-			"block","guard": cue="guard"
-			"miss","dodge": cue="dodge"
+			"block","guard":
+				cue="guard"
+				if kind=="guard" or event.get("source","player")=="enemy": at=user
+			"miss","dodge","evade":
+				cue="dodge"
+				if kind!="miss": at=user
 			"ward": cue="magic"
 			"heal": cue="heal"
 			"windup": cue="windup"
@@ -1850,7 +1876,10 @@ func _play_battle_events() -> void:
 			if not cue.is_empty(): soundscape.call("play_combat",cue,at,0.55 if kind=="windup" else 1.0)
 			if kind=="victory": soundscape.call("play_reward","boss" if d["boss"] else "species" if battle.get("result").get("first",false) else "kill")
 
-func _clear_live_visuals() -> void:
+func _clear_live_visuals(keep_victory: bool=false) -> void:
+	if is_instance_valid(battle_fx):
+		if keep_victory: battle_fx.call("finish_trail")
+		else: battle_fx.call("clear_all")
 	battle_live=false
 	battle_visual_ready=false
 	encounter_refresh=1.0

@@ -19,3 +19,19 @@ static func advance(p: Dictionary,dt: float) -> Array:
 		p["done"]=true
 		events.append("end")
 	return events
+
+# Presentation mapping: the authored contact/release pose is at 45% of
+# the clip, regardless of weapon cooldown, heavy multiplier or travel time.
+static func pose_phase(plan: Dictionary,elapsed: float) -> float:
+	var release: float=maxf(0.001,float(plan.get("release",0.45)))
+	var total: float=maxf(release+0.001,float(plan.get("total",1.0)))
+	var t: float=clampf(elapsed,0.0,total)
+	if t<=release: return 0.45*t/release
+	return 0.45+0.55*(t-release)/(total-release)
+
+# Exact clip choice per weapon/action, with legacy fallback handled by avatar.
+static func attack_role(type: String,action: String) -> String:
+	var family: String={"bow":"bow","staff":"cast","axe":"axe","dagger":"dagger"}.get(type,"sword")
+	if action=="attack": return family
+	if family=="sword" and action=="heavy": return "heavy"
+	return family+("_heavy" if action=="heavy" else "_special")

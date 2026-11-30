@@ -9,6 +9,14 @@ func _require(condition: bool,message: String) -> bool:
 	return condition
 
 func _test() -> void:
+	var fx: Node3D=preload("res://combat_feedback.gd").new()
+	root.add_child(fx)
+	var fx_event: Dictionary={"kind":"hit","type":"sword","action":"heavy","damage":12,"source":"player","travel":0.0}
+	for i in range(25): fx.call("emit_event",fx_event,Vector3.ZERO,Vector3.ONE,true)
+	if not _require(fx.get("effects").size()<=96,"HD9 effects budget exceeded"): return
+	fx.call("clear_all")
+	if not _require(fx.get("effects").is_empty() and fx.get("trail_samples").is_empty(),"HD9 feedback cleanup failed"): return
+	fx.queue_free()
 	var river=preload("res://river_hd.gd")
 	if not _require(river.depth(0.0,5.25,0.0)>0.8 and river.depth(5.25,5.25,0.0)<0.05 and river.depth(-2.0,5.25,0.0)==river.depth(2.0,5.25,0.0),"Riverbed depth profile invalid"): return
 	var test_bed: ArrayMesh=river.bed(PackedVector3Array([Vector3(0,-0.16,0),Vector3(0,-0.16,1),Vector3(1,-0.16,0)]),PackedVector2Array([Vector2.ZERO,Vector2(0,0.35),Vector2(0.35,0)]),5.25)
@@ -50,6 +58,21 @@ func _test() -> void:
 	if not _require(original_parts.has("weapon") and original_parts.has("shield") and original_parts.has("head"),"Original equipped sword/shield/helmet geometry missing"): return
 	for key in ["weapon","shield","cape","helmet"]:
 		if not _require(model.get(key)!=null,"Missing visual: "+key): return
+	var hd9_timing=preload("res://combat_timing.gd")
+	for hd9_type in ["sword","axe","dagger","staff","bow"]:
+		for hd9_action in ["attack","heavy","special"]:
+			var hd9_role: String=hd9_timing.attack_role(hd9_type,hd9_action)
+			if not _require(model.get("clips").has(hd9_role),"Missing HD9 generated combat clip "+hd9_role): return
+			var hd9_plan: Dictionary=hd9_timing.plan(hd9_type,hd9_action,1.3)
+			if not _require(model.call("play_combat",hd9_role,hd9_plan["total"]),"Cannot play HD9 role "+hd9_role): return
+			model.call("sync_attack",hd9_plan,hd9_plan["release"])
+			var hd9_anim: AnimationPlayer=model.get("controller")
+			if not _require(absf(hd9_anim.current_animation_position-hd9_anim.current_animation_length*0.45)<0.001,"HD9 release frame mismatch"): return
+			model.call("sync_attack",{},0.0)
+			if not _require(str(model.get("combat_pose")).is_empty(),"HD9 attack did not unlock"): return
+	await process_frame
+	var blade: PackedVector3Array=model.call("trail_points")
+	if not _require(blade.size()==2 and blade[0].is_finite() and blade[1].is_finite() and blade[0].distance_to(blade[1])>0.05,"HD9 actual sword trail endpoints missing"): return
 	var palm: Vector3=model.call("_palm_point","r",true)
 	var weapon: Node3D=model.get("weapon")
 	if not _require(palm.distance_to(weapon.position)<0.035,"Sword origin is not in the fitted palm"): return

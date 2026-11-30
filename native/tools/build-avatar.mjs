@@ -181,10 +181,21 @@ const poses={
  Guard:{upperarm_l:[-.65,.12,.40],lowerarm_l:[-.55,0,-.25],upperarm_r:[-.5,0,-.30],lowerarm_r:[-.24,.12,.30],spine_01:[-.12,0,.06]},
  Dodge:{spine_01:[.36,0,-.12],spine_03:[.24,0,.15],thigh_l:[-.4,0,0],thigh_r:[-.4,0,0],calf_l:[.54,0,0],calf_r:[.54,0,0],upperarm_r:[-.25,0,-.13],upperarm_l:[-.25,0,.13]},
  Hit:{spine_03:[.24,-.22,.13],Head:[-.13,0,.08],upperarm_r:[.18,.1,-.12],upperarm_l:[.18,-.1,.12]},
- Ward:{upperarm_r:[-.68,.18,-.52],lowerarm_r:[-.6,.18,.18],upperarm_l:[-.55,-.15,.42],lowerarm_l:[-.5,0,-.2],spine_03:[-.1,.04,0]}
+ Ward:{upperarm_r:[-.68,.18,-.52],lowerarm_r:[-.6,.18,.18],upperarm_l:[-.55,-.15,.42],lowerarm_l:[-.5,0,-.2],spine_03:[-.1,.04,0]},
+ Axe:{upperarm_r:[-1.08,.38,-.78],lowerarm_r:[-.55,.16,.66],spine_03:[-.17,.35,.08],upperarm_l:[-.48,-.22,.31],thigh_l:[-.13,0,0],calf_l:[.18,0,0]},
+ Axe_Heavy:{upperarm_r:[-1.53,.56,-.88],lowerarm_r:[-.68,.18,.81],spine_03:[-.24,.54,.07],spine_01:[-.15,0,0],upperarm_l:[-.58,-.26,.36],thigh_l:[-.20,0,0],calf_l:[.25,0,0]},
+ Axe_Special:{upperarm_r:[-1.2,.82,-.86],lowerarm_r:[-.47,.29,.86],spine_03:[-.17,.65,-.13],upperarm_l:[-.45,-.20,.31],thigh_r:[-.14,0,0],calf_r:[.19,0,0]},
+ Dagger:{upperarm_r:[-.58,.37,-.40],lowerarm_r:[-.85,.08,.23],spine_03:[-.14,.22,0],upperarm_l:[-.18,-.12,.14],thigh_r:[-.12,0,0]},
+ Dagger_Heavy:{upperarm_r:[-.83,.47,-.61],lowerarm_r:[-1.02,.16,.31],spine_03:[-.23,.33,.08],upperarm_l:[-.26,-.12,.14],thigh_r:[-.21,0,0],calf_r:[.27,0,0]},
+ Dagger_Special:{upperarm_r:[-.71,.65,-.49],lowerarm_r:[-.98,.22,.33],spine_03:[-.15,.47,-.10],upperarm_l:[-.34,-.14,.20],thigh_l:[-.15,0,0]},
+ Sword_Special:{upperarm_r:[-1.24,.90,-.68],lowerarm_r:[-.47,.29,.77],spine_03:[-.16,.66,-.09],upperarm_l:[-.29,-.20,.26],thigh_l:[-.14,0,0],calf_l:[.17,0,0]},
+ Cast_Heavy:{upperarm_r:[-1.03,.30,-.47],lowerarm_r:[-.80,.25,.49],spine_03:[-.15,.31,0],upperarm_l:[-.40,-.12,.36],lowerarm_l:[-.37,0,-.17]},
+ Cast_Special:{upperarm_r:[-1.16,.41,-.54],lowerarm_r:[-.78,.28,.59],spine_03:[-.13,.40,0],upperarm_l:[-.50,-.16,.44],lowerarm_l:[-.43,0,-.20]},
+ Bow_Heavy:{upperarm_l:[-.85,.22,.39],lowerarm_l:[-.19,0,-.19],upperarm_r:[-.83,-.43,-.65],lowerarm_r:[-.90,.19,.68],spine_03:[-.13,.47,0],thigh_l:[-.12,0,0]},
+ Bow_Special:{upperarm_l:[-.79,.27,.39],lowerarm_l:[-.17,0,-.18],upperarm_r:[-.80,-.48,-.61],lowerarm_r:[-.86,.26,.73],spine_03:[-.08,.49,-.05],thigh_l:[-.10,0,0]}
 };
 for(const [name,pose] of Object.entries(poses)){
- const out={name,samplers:[],channels:[]},frames=[0,.12,.28,.45,.60,.80,1],shape=name==='Guard'?[0,.65,1,1,1,.6,0]:name==='Bow'?[0,.36,.78,1,.37,.09,0]:name==='Sword'||name==='Heavy'?[0,-.22,-.64,1,.72,.24,0]:[0,.35,.76,1,.68,.26,0];
+ const out={name,samplers:[],channels:[]},frames=[0,.12,.28,.45,.60,.80,1],shape=name==='Guard'?[0,.65,1,1,1,.6,0]:name.startsWith('Bow')?[0,.36,.78,1,.37,.09,0]:name.startsWith('Dagger')?[0,-.12,-.38,1,.50,.13,0]:/^(Sword|Heavy|Axe)/.test(name)?[0,-.22,-.64,1,.72,.24,0]:[0,.35,.76,1,.68,.26,0];
  const input=accessor(frames.map(t=>[t]),'SCALAR',5126);
  let matched=0;
  for(const ch of idle.channels){

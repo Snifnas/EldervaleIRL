@@ -2,9 +2,19 @@ extends RefCounted
 const TIMING=preload("res://combat_timing.gd")
 const SESSION=preload("res://combat_session.gd")
 static func run(c: Dictionary) -> String:
+	var attack_roles: Dictionary={}
 	for type in ["sword","bow","staff","axe","dagger"]:
 		for action in ["attack","heavy","special"]:
+			var role: String=TIMING.attack_role(type,action)
+			if attack_roles.has(role): return "HD9 reused attack clip "+role
+			attack_roles[role]=true
 			var plan: Dictionary=TIMING.plan(type,action,1)
+			if absf(TIMING.pose_phase(plan,plan["release"])-0.45)>0.0001 or TIMING.pose_phase(plan,0.0)!=0.0 or absf(TIMING.pose_phase(plan,plan["total"])-1.0)>0.0001: return "HD9 attack pose release alignment "+type+" "+action
+			var last: float=-1.0
+			for i in range(101):
+				var phase: float=TIMING.pose_phase(plan,float(plan["total"])*float(i)/100.0)
+				if phase<last or phase<0.0 or phase>1.00001: return "HD9 non-monotonic pose clock"
+				last=phase
 			var events: Array=[]
 			for i in range(200): events.append_array(TIMING.advance(plan,1.0/30.0))
 			if events!=["release","impact","end"] or not TIMING.advance(plan,1).is_empty(): return "Duplicate / missing contact "+type+" "+action

@@ -47,6 +47,8 @@ var pace: float = 0.0
 var built: bool = false
 var combat_pose: String=""
 var combat_rate: float=1.0
+var timed_attack: bool=false
+const COMBAT_TIMING=preload("res://combat_timing.gd")
 var skin_tint:=Color("#c89c78")
 var hair_tint:=Color("#49352c")
 var face_width: float=1.0
@@ -147,10 +149,11 @@ func _configure_clips() -> void:
 				var anim: Animation = controller.get_animation(clip)
 				if anim!=null:
 					anim.loop_mode=Animation.LOOP_LINEAR
-		for role in ["sword","heavy","cast","bow","guard","dodge","hit","ward"]:
-			if lower==role or lower.ends_with("_"+role):
+		for role in ["sword_special","axe_heavy","axe_special","dagger_heavy","dagger_special","cast_heavy","cast_special","bow_heavy","bow_special","sword","axe","dagger","heavy","cast","bow","guard","dodge","hit","ward"]:
+			if lower==role or (not clips.has(role) and lower.ends_with("_"+role)):
 				clips[role]=clip
 				controller.get_animation(clip).loop_mode=Animation.LOOP_NONE
+				break
 
 func _metal_item(item: String) -> bool:
 	var n: String = item.to_lower()
@@ -741,8 +744,16 @@ func _fit_leg(node: Node3D,knee: Vector3,ankle: Vector3) -> void:
 		node.quaternion=Quaternion(Vector3.UP,axis)
 
 func play_combat(role: String,duration: float) -> bool:
-	if controller==null or not clips.has(role): return false
+	if controller==null: return false
+	if not clips.has(role):
+		# Older local generated avatar remains playable until CI publishes HD9.
+		if role.begins_with("bow"): role="bow"
+		elif role.begins_with("cast"): role="cast"
+		elif role.ends_with("_heavy") or role.ends_with("_special"): role="heavy"
+		elif role in ["axe","dagger"]: role="sword"
+	if not clips.has(role): return false
 	var clip: StringName=clips[role]
+	timed_attack=false
 	combat_pose=role
 	pace=0
 	controller.play(clip,0.07)
@@ -750,7 +761,39 @@ func play_combat(role: String,duration: float) -> bool:
 	controller.speed_scale=controller.get_animation(clip).length/maxf(0.1,duration)
 	return true
 
+# The simulation owns the time of every release. Seek the existing authored
+# clip rather than scaling the whole animation to an unrelated cooldown.
+func sync_attack(plan: Dictionary,elapsed: float) -> void:
+	if controller==null: return
+	if plan.is_empty():
+		if timed_attack: cancel_combat()
+		return
+	if not is_attack_pose(): return
+	var clip: StringName=clips.get(combat_pose,&"")
+	if clip==&"" or controller.current_animation!=clip: return
+	timed_attack=true
+	controller.speed_scale=0.0
+	controller.seek(controller.get_animation(clip).length*COMBAT_TIMING.pose_phase(plan,elapsed),true)
+
+func is_attack_pose() -> bool:
+	return combat_pose=="heavy" or combat_pose.split("_")[0] in ["sword","axe","dagger","bow","cast"]
+
+# Sample the actual equipped mesh in world space after HD3 grip correction.
+# Source gear has its grip at the origin and positive Y toward the blade.
+func trail_points() -> PackedVector3Array:
+	if not is_instance_valid(weapon) or not weapon is MeshInstance3D: return PackedVector3Array()
+	var mesh_node: MeshInstance3D=weapon as MeshInstance3D
+	if mesh_node.mesh==null: return PackedVector3Array()
+	var bounds: AABB=mesh_node.mesh.get_aabb()
+	var length: float=bounds.end.y
+	if length<0.08 or length>3.0: return PackedVector3Array()
+	var center: Vector3=bounds.get_center()
+	var near:=Vector3(center.x,maxf(0.0,length*0.26),center.z)
+	var far:=Vector3(center.x,length*0.96,center.z)
+	return PackedVector3Array([mesh_node.to_global(near),mesh_node.to_global(far)])
+
 func cancel_combat() -> void:
+	timed_attack=false
 	combat_pose=""
 	pace=0.0
 	locomotion_mode="idle"
@@ -761,7 +804,7 @@ func cancel_combat() -> void:
 
 func move_animation(mode: String,speed: float) -> void:
 	if not combat_pose.is_empty():
-		if controller!=null and controller.is_playing(): return
+		if timed_attack or (controller!=null and controller.is_playing()): return
 		combat_pose=""
 	pace=speed
 	if controller==null:

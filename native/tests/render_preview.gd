@@ -213,6 +213,91 @@ func _creature_gallery(catalog: Dictionary,quick: bool=false) -> void:
 		stage.queue_free()
 		await process_frame
 
+
+# Frozen deterministic effects at representative camera scale; no real fight,
+# account, progression, or damage call is made by this fixture.
+func _combat_gallery(catalog: Dictionary,quick: bool) -> void:
+	var stage:=Node3D.new()
+	root.add_child(stage)
+	var env:=WorldEnvironment.new()
+	env.environment=Environment.new()
+	env.environment.background_mode=Environment.BG_COLOR
+	env.environment.background_color=Color("#24302e")
+	env.environment.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
+	env.environment.ambient_light_color=Color("#e4e6dc")
+	env.environment.ambient_light_energy=0.7
+	stage.add_child(env)
+	var light:=DirectionalLight3D.new()
+	light.rotation_degrees=Vector3(-42,-30,0)
+	light.light_energy=1.5
+	stage.add_child(light)
+	var ground:=MeshInstance3D.new()
+	var plane:=PlaneMesh.new()
+	plane.size=Vector2(12,9)
+	ground.mesh=plane
+	var mat:=StandardMaterial3D.new()
+	mat.albedo_color=Color("#35483a")
+	ground.material_override=mat
+	stage.add_child(ground)
+	var camera:=Camera3D.new()
+	camera.projection=Camera3D.PROJECTION_ORTHOGONAL
+	camera.size=4.2
+	stage.add_child(camera)
+	camera.position=Vector3(0,3.8,7.0)
+	camera.look_at(Vector3(0,0.65,0))
+	camera.current=true
+	var hero:=preload("res://modular_avatar.gd").new()
+	stage.add_child(hero)
+	hero.position=Vector3(-1.25,0,0)
+	hero.rotation.y=PI*0.5
+	if not hero.build({"weapon":"Iron sword","body":"Iron platebody","legs":"Iron platelegs","feet":"Iron boots"}):
+		push_error("HD9 gallery hero unavailable")
+		stage.queue_free()
+		quit(1)
+		return
+	var foe:=preload("res://combat_creature.gd").new()
+	stage.add_child(foe)
+	foe.position=Vector3(1.25,0,0)
+	foe.rotation.y=-PI*0.5
+	if not foe.build(preload("res://combat_rules.gd").definition(catalog,"alderwick-0")):
+		push_error("HD9 gallery creature unavailable")
+		stage.queue_free()
+		quit(1)
+		return
+	var mark:=MeshInstance3D.new()
+	var warning_plane:=PlaneMesh.new()
+	warning_plane.size=Vector2(2.4,2.4)
+	mark.mesh=warning_plane
+	mark.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var warning:=ShaderMaterial.new()
+	warning.shader=preload("res://shaders/combat_telegraph.gdshader")
+	warning.set_shader_parameter("warning_color",Color("#ff9768"))
+	warning.set_shader_parameter("progress",0.67)
+	mark.material_override=warning
+	stage.add_child(mark)
+	mark.position=Vector3(0.6,0.045,0)
+	var fx:=preload("res://combat_feedback.gd").new()
+	stage.add_child(fx)
+	fx.set_process(false)
+	var plan: Dictionary=preload("res://combat_timing.gd").plan("sword","heavy",1.2)
+	hero.play_combat("heavy",plan["total"])
+	for i in range(7):
+		var elapsed: float=float(plan["release"])-0.10+float(i)*0.024
+		hero.sync_attack(plan,elapsed)
+		plan["elapsed"]=elapsed
+		await process_frame
+		fx.set_trail(hero,plan,false)
+		fx.call("_process",0.024)
+	var impact:=foe.position+Vector3.UP*float(foe.get("visual_height"))*0.55
+	fx.emit_event({"kind":"hit","type":"sword","action":"heavy","damage":12,"source":"player","travel":0.0},hero.position+Vector3.UP,impact,false)
+	fx.call("_process",0.10)
+	await _frame("forward-combat-melee.png" if quick else "combat-melee.png",2)
+	fx.clear_all()
+	fx.emit_event({"kind":"release","type":"staff","action":"special","travel":0.28},hero.position+Vector3.UP,impact,false)
+	fx.call("_process",0.12)
+	await _frame("forward-combat-magic.png" if quick else "combat-magic.png",2)
+	stage.queue_free()
+
 func _render() -> void:
 	var quick: bool=OS.get_cmdline_user_args().has("--hd-quick")
 	if OS.get_cmdline_user_args().has("--hd-creatures"):
@@ -298,6 +383,8 @@ func _render() -> void:
 		await process_frame
 		var gallery_catalog: Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://data/catalog.json"))
 		await _creature_gallery(gallery_catalog,true)
+		await process_frame
+		await _combat_gallery(gallery_catalog,true)
 		print("Forward+ review frames saved")
 		quit(0)
 		return
@@ -386,5 +473,7 @@ func _render() -> void:
 	await _npc_gallery(false)
 	await process_frame
 	await _creature_gallery(c,false)
+	await process_frame
+	await _combat_gallery(c,false)
 	print("Visual review frames saved")
 	quit(0)

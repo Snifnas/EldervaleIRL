@@ -33,6 +33,11 @@ var contact_bones: Array[int]=[]
 var contact_reference: float=0.0
 var contact_offset: float=0.0
 var model_factor: float=1.0
+var reaction_left: float=0.0
+var reaction_strength: float=0.0
+var reaction_sign: float=1.0
+var reaction_serial: int=-1
+var reaction_duration: float=0.24
 const FOOT_BONES={
 	"wolf":["FrontLowerLeg.L_end","FrontLowerLeg.R_end","BackLowerLeg.L_end","BackLowerLeg.R_end"],
 	"deer":["FrontLowerLeg.L_end","FrontLowerLeg.R_end","BackLowerLeg.L_end","BackLowerLeg.R_end"],
@@ -323,8 +328,21 @@ func _lowest_contact() -> float:
 		y=minf(y,(local*contact_rig.get_bone_global_pose(index).origin).y*model_factor)
 	return y
 
+# Recoil is a presentation layer on the fitted visual root, not world
+# movement. It never interrupts the enemy's authoritative windup.
+func react(heavy: bool,serial: int) -> void:
+	reaction_duration=0.24 if heavy else 0.17
+	reaction_left=reaction_duration
+	reaction_serial=serial
+	reaction_strength=0.085 if heavy else 0.045
+	reaction_sign=1.0 if serial%2==0 else -1.0
+
 func present_motion(dt: float,reduced: bool=false) -> void:
 	if fit==null: return
+	reaction_left=maxf(0.0,reaction_left-maxf(dt,0.0))
+	var recoil: float=sin(PI*clampf(reaction_left/reaction_duration,0.0,1.0))*reaction_strength if not reduced else 0.0
+	fit.rotation.z=recoil*reaction_sign
+	fit.rotation.x=-recoil*0.55
 	if not reduced: motion_clock+=maxf(dt,0.0)
 	var bob: float=sin(motion_clock*2.3)*0.035 if hover_motion and not reduced else 0.0
 	var correction: float=0.0
@@ -407,6 +425,15 @@ func _slice_ranges(info: Dictionary) -> void:
 		lib.add_animation(row["name"],anim)
 	controller.add_animation_library("segments",lib)
 
+# Complete the authored follow-through after contact. A moving or struck
+# opponent may instead transition back to locomotion or its hit role.
+func finish_attack(recovery: float) -> bool:
+	if controller==null or active!="attack" or not clips.has("attack") or not controller.is_playing(): return false
+	var remaining: float=controller.current_animation_length-controller.current_animation_position
+	if remaining<=0.01 or recovery<=0.01: return false
+	controller.speed_scale=clampf(remaining/recovery,0.15,4.0)
+	return true
+
 func attack_rate(wind: float) -> float:
 	if controller==null or not clips.has("attack"): return 1.0
 	return clampf(controller.get_animation(clips["attack"]).length*0.48/maxf(0.15,wind),0.4,2.4)
@@ -415,7 +442,7 @@ func pose(role: String,rate: float=1.0,serial: int=-1) -> void:
 	if controller==null: return
 	var key: StringName=clips.get(role,clips.get("idle",&""))
 	if key==&"": return
-	if active!=role or (role=="attack" and serial!=last_serial):
+	if active!=role or (role in ["attack","hit"] and serial>=0 and serial!=last_serial):
 		var phase: float=0.0
 		var transfer: bool=active in ["walk","run"] and role in ["walk","run"] and controller.current_animation_length>0.001
 		if transfer: phase=controller.current_animation_position/controller.current_animation_length

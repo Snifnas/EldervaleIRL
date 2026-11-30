@@ -213,10 +213,11 @@ func site_position() -> Vector2:
 func cancel_motion() -> void:
 	pending.clear()
 
-func _event(kind: String,damage: int=0) -> void:
+func _event(kind: String,damage: int=0,source: String="player") -> void:
 	event_serial+=1
 	last_event=kind
-	events.append({"serial":event_serial,"kind":kind,"damage":damage,"enemy":enemy_position(),"type":stats.get("type","sword"),"action":pending.get("action",""),"travel":maxf(0.0,float(pending.get("contact",0))-float(pending.get("release",0)))})
+	var intent: Dictionary=e.get("intent",{})
+	events.append({"serial":event_serial,"kind":kind,"damage":damage,"enemy":enemy_position(),"type":stats.get("type","sword"),"action":pending.get("action",""),"travel":maxf(0.0,float(pending.get("contact",0))-float(pending.get("release",0))),"source":source,"intent":str(intent.get("kind","")),"phase":int(e.get("phase",1)),"attack_id":attack_serial})
 	if events.size()>64: events.pop_front()
 
 func drain_events() -> Array:
@@ -356,13 +357,15 @@ func live_step(dt: float,p: Vector2,walkable: Callable,line: Callable,safe: Call
 	if e["state"]=="windup":
 		e["timer"]-=dt
 		if e["timer"]<=0:
-			var impact: Dictionary=RULES.resolve(e,stats,p,guard_time>0,ward_time>0,dodge_time>0 or not line.call(p,enemy_position()))
+			var avoided: bool=dodge_time>0 or not line.call(p,enemy_position())
+			var impact: Dictionary=RULES.resolve(e,stats,p,guard_time>0,ward_time>0,avoided)
 			if impact["status"]!=null:
 				status=impact["status"]
 				status_time=(5.0 if status=="poison" else 3.0)*(1-float(stats["fx"].get("ward",0)))
 			_hurt(impact["hurt"])
 			note="Took "+str(impact["hurt"])+" damage." if impact["hurt"]>0 else "Attack avoided."
-			_event("take" if impact["hurt"]>0 else "block",int(impact["hurt"]))
+			var feedback: String="take" if impact["hurt"]>0 else "block" if not avoided and (guard_time>0 or ward_time>0) else "evade"
+			_event(feedback,int(impact["hurt"]),"enemy")
 			if _check_defeat(): return
 			if impact["heal"]>0: s["combatV56"]["hp"]=minf(stats["max"],hp()+impact["heal"])
 	elif e["state"]=="recover":
@@ -384,4 +387,4 @@ func live_step(dt: float,p: Vector2,walkable: Callable,line: Callable,safe: Call
 			var offset: Vector2=p-enemy_position()
 			e["heading"]=atan2(offset.x,offset.y)
 			enemy_speed=0
-			_event("windup")
+			_event("windup",0,"enemy")

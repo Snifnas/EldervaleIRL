@@ -178,8 +178,8 @@ func _process_modification() -> void:
 	var bow: bool=design=="longbow"
 	var attack: String=str(avatar.get("combat_pose"))
 	finger_count=0
-	if is_instance_valid(avatar.get("weapon")) and (two or (bow and attack=="bow")): _secondary_grip(s,design)
+	if is_instance_valid(avatar.get("weapon")) and (two or (bow and attack.begins_with("bow"))): _secondary_grip(s,design)
 	else: last_grip_error=-1.0
-	if is_instance_valid(avatar.get("weapon")) and (not bow or attack=="bow"): _curl(s,"r",0.9)
+	if is_instance_valid(avatar.get("weapon")) and (not bow or attack.begins_with("bow")): _curl(s,"r",0.9)
 	if (bow and is_instance_valid(avatar.get("weapon"))) or two or is_instance_valid(avatar.get("shield")): _curl(s,"l",0.9)
 	_feet(s)
