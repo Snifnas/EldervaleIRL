@@ -109,9 +109,11 @@ func _test() -> void:
 			model.call("sync_attack",{},0.0)
 			if not _require(str(model.get("combat_pose")).is_empty(),"HD9 attack did not unlock"): return
 	await process_frame
-	pose.set("active_speed",3.0)
-	if not _require(model.call("play_combat","sword",0.9) and float(pose.get("active_speed"))==0.0,"N1 attack retained locomotion IK speed"): return
-	model.call("cancel_combat")
+	var blade: PackedVector3Array=model.call("trail_points")
+	if not _require(blade.size()==2 and blade[0].is_finite() and blade[1].is_finite() and blade[0].distance_to(blade[1])>0.05,"HD9 actual sword trail endpoints missing"): return
+	var palm: Vector3=model.call("_palm_point","r",true)
+	var weapon: Node3D=model.get("weapon")
+	if not _require(palm.distance_to(weapon.position)<0.035,"Sword origin is not in the fitted palm"): return
 	var n1_npc: Node3D=load("res://modular_avatar.gd").new()
 	root.add_child(n1_npc)
 	if not _require(n1_npc.call("build",{"_npc":true,"_identity":"n1-fixture","cape":"Black cape"}),"N1 NPC test rig unavailable"): return
@@ -122,11 +124,6 @@ func _test() -> void:
 	n1_npc.call("cloth_quality","high",false,Vector2.ZERO)
 	if not _require(n1_cape.get_shader_parameter("motion_scale")==1.0 and n1_controller.speed_scale==1.0,"N1 NPC motion did not restore"): return
 	n1_npc.queue_free()
-	var blade: PackedVector3Array=model.call("trail_points")
-	if not _require(blade.size()==2 and blade[0].is_finite() and blade[1].is_finite() and blade[0].distance_to(blade[1])>0.05,"HD9 actual sword trail endpoints missing"): return
-	var palm: Vector3=model.call("_palm_point","r",true)
-	var weapon: Node3D=model.get("weapon")
-	if not _require(palm.distance_to(weapon.position)<0.035,"Sword origin is not in the fitted palm"): return
 	var face_count: int=0
 	for mesh_node in model.find_children("ev_face_*","MeshInstance3D",true,false):
 		if mesh_node.material_override is ShaderMaterial: face_count+=1
@@ -147,7 +144,10 @@ func _test() -> void:
 	for mode in ["idle","walk","run"]:
 		model.call("move_animation",mode,3.0)
 		await process_frame
-	model.call("play_combat","sword",0.8)
+	# Assert N1's speed reset during the existing attack fixture, not between
+	# the process-frame pose update and the original palm/weapon assertion.
+	pose.set("active_speed",3.0)
+	if not _require(model.call("play_combat","sword",0.8) and float(pose.get("active_speed"))==0.0,"N1 attack retained locomotion IK speed"): return
 	var animator: AnimationPlayer=model.get("controller")
 	animator.advance(0.32)
 	model.get("target").force_update_all_bone_transforms()
@@ -157,6 +157,7 @@ func _test() -> void:
 		var expected: Transform3D=t*binding["offset"]
 		if not _require(binding["node"].transform.is_equal_approx(expected),"Rigid item drifted from animated bone"): return
 	model.call("cancel_combat")
+	if not _require(float(pose.get("active_speed"))==0.0,"N1 combat cancellation retained locomotion IK speed"): return
 	model.call("move_animation","idle",0.0)
 	if not _require(str(model.get("combat_pose")).is_empty() and animator.current_animation==model.get("clips")["idle"],"Combat did not restore idle locomotion"): return
 	var manifest: Variant=JSON.parse_string(FileAccess.get_file_as_string("res://assets/generated/avatar_manifest.json"))
