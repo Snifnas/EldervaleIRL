@@ -67,6 +67,10 @@ var waypoint_route:=PackedVector2Array()
 var route_index: int=1
 var route_clock: float=0
 var route_origin:=Vector2(INF,INF)
+var route_checked_from:=Vector2.INF
+var route_checked_index: int=-1
+var route_segment_clear: bool=false
+var route_checks: int=0
 var route_gate_key: String=""
 const POSITION=preload("res://local_position.gd")
 var position_owner: String=""
@@ -184,6 +188,10 @@ var perf_probe=PERFORMANCE_PROBE.new()
 var diagnostic_clock: float=1.0
 var graphics_clock: float=1.0
 var npc_pending: bool=false
+var last_actor_profile: String=""
+var last_actor_reduce: bool=false
+var npc_spawned_frame: int=-1
+var avatar_refresh_pending: bool=false
 var photo_previous: Dictionary={}
 var photo_capturing: bool=false
 
@@ -488,7 +496,7 @@ func _spawn_npcs() -> void:
 	for entry in raw:
 		if not entry is Dictionary: continue
 		var point:=Vector2(float(entry.get("x",0)),float(entry.get("z",0)))
-		npc_entries.append({"data":entry,"point":point,"node":null,"label":null})
+		npc_entries.append({"data":entry,"point":point,"authored_point":point,"node":null,"label":null,"rig":null,"failed":false})
 	_update_people(Vector2(player.position.x,player.position.z),true)
 
 func _update_people(here: Vector2,force: bool=false) -> void:
@@ -509,19 +517,23 @@ func _update_people(here: Vector2,force: bool=false) -> void:
 		var d: float=here.distance_to(point)
 		if is_instance_valid(entry["node"]):
 			if d>26.0 or not allowed:
+				entry["node"].hide()
 				entry["node"].queue_free()
 				entry["node"]=null
 				entry["label"]=null
+				entry["rig"]=null
 			continue
-		if d>19.0 or not allowed: continue
+		if d>26.0: entry["failed"]=false
+		if d>19.0 or not allowed or entry.get("failed",false): continue
 		# Initial/explicit refresh keeps its old synchronous contract.
 		# Ordinary walking constructs at most one new avatar per frame.
 		if not force and spawned>=1:
 			npc_pending=true
 			continue
 		spawned+=1
-		if not force and is_instance_valid(source_map): source_map.set("defer_stream_frame",Engine.get_process_frames())
-		var safe: Vector2=_npc_spot(point)
+		npc_spawned_frame=Engine.get_process_frames()
+		if is_instance_valid(source_map): source_map.set("defer_stream_frame",npc_spawned_frame)
+		var safe: Vector2=_npc_spot(entry.get("authored_point",point))
 		var root:=Node3D.new()
 		add_child(root)
 		root.position=Vector3(safe.x,_height(safe.x,safe.y),safe.y)
@@ -530,8 +542,12 @@ func _update_people(here: Vector2,force: bool=false) -> void:
 		root.add_child(rig)
 		var outfit: Dictionary=preload("res://npc_appearance.gd").equipment(data,catalog)
 		if not bool(rig.call("build",outfit)):
+			entry["failed"]=true
+			root.hide()
 			root.queue_free()
 			continue
+		if is_instance_valid(atmosphere):
+			rig.call("cloth_quality",str(atmosphere.get("profile")),bool(atmosphere.get("reduced_motion")),Vector2.ZERO)
 		var tag:=Label3D.new()
 		tag.text=str(data.get("name",""))+"  ◆"
 		tag.font_size=29
@@ -544,6 +560,14 @@ func _update_people(here: Vector2,force: bool=false) -> void:
 		entry["point"]=safe
 		entry["node"]=root
 		entry["label"]=tag
+		entry["rig"]=rig
+
+func _refresh_npc_quality(quality: String,reduce: bool) -> void:
+	if quality==last_actor_profile and reduce==last_actor_reduce: return
+	last_actor_profile=quality
+	last_actor_reduce=reduce
+	for entry in npc_entries:
+		if is_instance_valid(entry.get("rig")): entry["rig"].call("cloth_quality",quality,reduce,Vector2.ZERO)
 
 func _npc_spot(p: Vector2) -> Vector2:
 	if _walkable(p): return p
@@ -568,6 +592,9 @@ func _nearest_npc() -> Dictionary:
 			distance=d
 			best=entry
 	return best
+
+func _world_panel_available() -> bool:
+	return not battle_live and not photo_active and not is_instance_valid(modal)
 
 func _hud() -> void:
 	overlay=CanvasLayer.new()
@@ -670,7 +697,10 @@ func _hud() -> void:
 	refresh_button.text="Refresh"
 	refresh_button.visible=not practice_mode
 	actions.add_child(refresh_button)
-	refresh_button.pressed.connect(func(): cloud_status.text="Refreshing cloud snapshot..."; refresh_requested.emit())
+	refresh_button.pressed.connect(func():
+		if not _world_panel_available(): return
+		cloud_status.text="Refreshing cloud snapshot..."
+		refresh_requested.emit())
 	audio_button=Button.new()
 	audio_button.text="Audio"
 	actions.add_child(audio_button)
@@ -735,21 +765,37 @@ func apply_snapshot(data: Dictionary,tab: String="Overview",quest: String="") ->
 		if not is_instance_valid(room): _update_people(Vector2(player.position.x,player.position.z),true)
 	_update_snapshot_label()
 	cloud_status.text="PRACTICE • discarded on exit" if practice_mode else ("Cloud snapshot refreshed • read-only" if not data.is_empty() else "Refresh unavailable • character cleared")
-	if before!=character_snapshot.get("equipment",{}):
-		if modular!=null:
-			player.remove_child(modular)
-			modular.queue_free()
-		modular=MODULAR.new()
-		player.add_child(modular)
-		var ok: bool=modular.call("build",character_snapshot.get("equipment",{}))
-		if ok:
-			avatar=modular
-			_bind_gait()
+	if before!=character_snapshot.get("equipment",{}) or (avatar_refresh_pending and not battle_live):
+		avatar_refresh_pending=not _replace_avatar(character_snapshot.get("equipment",{}))
 	if is_instance_valid(modal) and modal.has_method("open_snapshot"):
 		modal.call("open_snapshot",character_snapshot,tab,quest)
 
+# Build and validate the replacement before deleting the currently visible rig.
+func _replace_avatar(equipment: Dictionary) -> bool:
+	var candidate: Node3D=MODULAR.new()
+	player.add_child(candidate)
+	candidate.hide()
+	if not bool(candidate.call("build",equipment)):
+		player.remove_child(candidate)
+		candidate.queue_free()
+		push_warning("Equipment visual refresh failed; retaining last valid avatar")
+		return false
+	var previous: Node3D=avatar
+	modular=candidate
+	avatar=candidate
+	animation=null
+	if is_instance_valid(previous) and previous!=candidate:
+		previous.hide()
+		player.remove_child(previous)
+		previous.queue_free()
+	if is_instance_valid(atmosphere):
+		modular.call("cloth_quality",str(atmosphere.get("profile")),bool(atmosphere.get("reduced_motion")),atmosphere.get("wind_vector"))
+	candidate.show()
+	_bind_gait()
+	return true
+
 func _open_journal(tab: String="Quests",quest: String="") -> void:
-	if is_instance_valid(modal): return
+	if not _world_panel_available(): return
 	modal=JOURNAL.new()
 	overlay.add_child(modal)
 	modal.call("open_snapshot",character_snapshot,tab,quest)
@@ -789,7 +835,8 @@ func _practice_command(command: Dictionary) -> void:
 		modal.call("show_command_result","Practice progress recorded (not synced)."+("  +%d XP · +%d gp" % [earned.get("xp",0),earned.get("gp",0)] if not earned.is_empty() else ""))
 
 func _open_map() -> void:
-	if is_instance_valid(modal): return
+	if not _world_panel_available(): return
+	orbit_drag=false
 	if is_instance_valid(room):
 		var plan: Dictionary=room.get("plan")
 		if plan.is_empty(): return
@@ -816,6 +863,9 @@ func _set_waypoint(point: Variant) -> void:
 	route_index=1
 	route_clock=1.0
 	route_origin=Vector2(INF,INF)
+	route_checked_from=Vector2.INF
+	route_checked_index=-1
+	route_segment_clear=false
 	if is_instance_valid(route_marker): route_marker.queue_free()
 	route_marker=null
 	if is_instance_valid(marker):
@@ -829,7 +879,9 @@ func _set_waypoint(point: Variant) -> void:
 		marker.billboard=BaseMaterial3D.BILLBOARD_ENABLED
 		marker.modulate=Color("#efc76d")
 		add_child(marker)
-		marker.position=Vector3(point.x,_walk_height(point)+1.2,point.y)
+		var altitude: float=0.35 if _on_bridge(point) else _height(point.x,point.y)
+		marker.position=Vector3(point.x,altitude+1.2,point.y)
+		marker.visible=not is_instance_valid(room)
 		if is_instance_valid(source_map) and not is_instance_valid(room): _refresh_world_route(Vector2(player.position.x,player.position.z))
 
 func _refresh_world_route(here: Vector2) -> void:
@@ -839,6 +891,9 @@ func _refresh_world_route(here: Vector2) -> void:
 	route_origin=here
 	route_gate_key=str(source_map.get("navigation_key"))
 	route_clock=0.0
+	route_checked_from=here
+	route_checked_index=route_index
+	route_segment_clear=waypoint_route.size()>1
 
 func _update_waypoint_route(here: Vector2,dt: float) -> void:
 	if not waypoint is Vector2:
@@ -853,11 +908,18 @@ func _update_waypoint_route(here: Vector2,dt: float) -> void:
 		waypoint_label.text="◆ Waypoint · "+str(roundi(distance))+" m"
 		return
 	route_clock+=dt
-	while route_index<waypoint_route.size()-1 and here.distance_to(waypoint_route[route_index])<0.85: route_index+=1
-	var segment_clear: bool=route_index<waypoint_route.size() and source_map.call("_route_clear",here,waypoint_route[route_index])
-	if route_clock>=1.0 and (route_gate_key!=str(source_map.get("navigation_key")) or (not segment_clear and here.distance_to(route_origin)>1.5)):
+	if route_gate_key!=str(source_map.get("navigation_key")):
 		_refresh_world_route(here)
-	if waypoint_route.size()<2 or route_index>=waypoint_route.size():
+	while route_index<waypoint_route.size()-1 and here.distance_to(waypoint_route[route_index])<0.85: route_index+=1
+	# Don't sample a long collision segment every frame while stationary.
+	if route_checked_index!=route_index or not route_checked_from.is_finite() or here.distance_to(route_checked_from)>=0.35:
+		route_checks+=1
+		route_checked_from=here
+		route_checked_index=route_index
+		route_segment_clear=route_index<waypoint_route.size() and bool(source_map.call("_route_clear",here,waypoint_route[route_index]))
+	if route_clock>=1.0 and not route_segment_clear and here.distance_to(route_origin)>1.5:
+		_refresh_world_route(here)
+	if waypoint_route.size()<2 or route_index>=waypoint_route.size() or not route_segment_clear:
 		waypoint_label.text="◆ Waypoint · no accessible route"
 		if is_instance_valid(route_marker): route_marker.hide()
 		return
@@ -877,8 +939,9 @@ func _update_waypoint_route(here: Vector2,dt: float) -> void:
 	route_marker.position=Vector3(next.x,_walk_height(next)+0.8,next.y)
 
 func _talk_to_npc() -> void:
+	if not _world_panel_available(): return
 	var npc: Dictionary = _nearest_npc()
-	if npc.is_empty() or is_instance_valid(modal): return
+	if npc.is_empty(): return
 	var data: Dictionary = npc["data"]
 	var dialog := PanelContainer.new()
 	dialog.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
@@ -1001,6 +1064,7 @@ func _toggle_photo() -> void:
 		return
 	if not is_instance_valid(atmosphere) or not is_instance_valid(camera): return
 	photo_active=true
+	orbit_drag=false
 	photo_previous={"fov":camera.fov,"time":atmosphere.get("time_mode"),"weather":atmosphere.get("weather"),"pitch":pitch,"zoom":zoom_target,"exposure":atmosphere.get("photo_exposure")}
 	velocity_flat=Vector2.ZERO
 	hud_root.hide()
@@ -1118,7 +1182,7 @@ func _open_graphics() -> void:
 	close.pressed.connect(_close_modal)
 
 func _open_audio() -> void:
-	if is_instance_valid(modal) or soundscape==null: return
+	if not _world_panel_available() or soundscape==null: return
 	var dialog := PanelContainer.new()
 	dialog.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	dialog.offset_left=-260
@@ -1169,7 +1233,7 @@ func _open_audio() -> void:
 	close.pressed.connect(_close_modal)
 
 func _open_score_library() -> void:
-	if is_instance_valid(modal) or not is_instance_valid(soundscape): return
+	if not _world_panel_available() or not is_instance_valid(soundscape): return
 	var panel:=PanelContainer.new()
 	panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	overlay.add_child(panel)
@@ -1311,6 +1375,7 @@ func _process(delta: float) -> void:
 		if is_instance_valid(modular):
 			modular.call("cloth_quality",str(atmosphere.get("profile")),bool(atmosphere.get("reduced_motion")),atmosphere.get("wind_vector"))
 			modular.call("set_ground_query",Callable(self,"_walk_height"))
+		_refresh_npc_quality(str(atmosphere.get("profile")),bool(atmosphere.get("reduced_motion")))
 		if is_instance_valid(room): room.call("presentation",delta,player.position,str(atmosphere.get("profile")),bool(atmosphere.get("reduced_motion")))
 		if is_instance_valid(soundscape):
 			var fighting: bool=battle!=null and str(battle.get("outcome")).is_empty()
@@ -1320,6 +1385,7 @@ func _process(delta: float) -> void:
 			soundscape.call("set_context",gate,time_mode,str(atmosphere.call("effective_weather"))=="rain",is_instance_valid(room),is_instance_valid(room) and room.get("room_source").get("type")=="inn",fighting,boss,is_instance_valid(room) and room.get("room_source").get("type") in ["cave","vault"])
 	if is_instance_valid(modal):
 		if battle_live: _stop_live("Encounter interrupted.")
+		orbit_drag=false
 		velocity_flat=Vector2.ZERO
 		if is_instance_valid(gait): gait.call("reset")
 		if modular!=null: modular.call("move_animation","idle",0.0)
@@ -1330,12 +1396,19 @@ func _process(delta: float) -> void:
 	if Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN): movement.y += 1
 	if Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT): movement.x -= 1
 	if Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT): movement.x += 1
-	if Input.is_physical_key_pressed(KEY_Q): yaw -= delta*1.6
-	if Input.is_physical_key_pressed(KEY_E): yaw += delta*1.6
+	if DisplayServer.get_name()=="headless" or DisplayServer.window_is_focused():
+		if Input.is_physical_key_pressed(KEY_Q): yaw -= delta*1.6
+		if Input.is_physical_key_pressed(KEY_E): yaw += delta*1.6
 	var running := Input.is_physical_key_pressed(KEY_SHIFT)
-	var input_active := movement.length_squared()>0.0 and not photo_active
+	var focused: bool=DisplayServer.get_name()=="headless" or DisplayServer.window_is_focused()
+	var input_active := movement.length_squared()>0.0 and not photo_active and focused
 	var desired := Vector2.ZERO
-	if battle_live and battle!=null and not battle.get("pending").is_empty(): input_active=false
+	if not focused:
+		velocity_flat=Vector2.ZERO
+		orbit_drag=false
+	if battle_live and battle!=null and (not battle.get("pending").is_empty() or battle.get("status")=="root"):
+		input_active=false
+		velocity_flat=Vector2.ZERO
 	if input_active:
 		var direction := Vector3(movement.normalized().x,0,movement.normalized().y).rotated(Vector3.UP,yaw)
 		var speed_factor: float=0.55 if battle_live and battle!=null and battle.get("status")=="frost" else 0.0 if battle_live and battle!=null and battle.get("status")=="root" else 1.0
@@ -1387,7 +1460,10 @@ func _process(delta: float) -> void:
 	if is_instance_valid(source_map): source_map.call("stream_at",here)
 	_update_people(here)
 	_update_encounter_markers(here,delta)
-	if battle_live: _tick_live(delta,here)
+	if battle_live:
+		_tick_live(delta,here)
+		if is_instance_valid(modal): return
+		here=Vector2(player.position.x,player.position.z)
 	var entry: Dictionary=_nearest_entrance()
 	door_hint.text="" if entry.is_empty() else "H  •  Enter "+str(entry["name"])
 	var curiosity: Dictionary=_nearest_curiosity()
@@ -1503,7 +1579,9 @@ func _update_encounter_markers(p: Vector2,delta: float=0.0) -> void:
 		if not is_instance_valid(entry["creature"]) and not entry["failed"] and not spawned and requests<3:
 			requests+=1
 			if not CREATURE.prefetch(d): continue
+			if npc_spawned_frame==Engine.get_process_frames(): continue
 			spawned=true
+			if is_instance_valid(source_map): source_map.set("defer_stream_frame",Engine.get_process_frames())
 			var creature:=CREATURE.new()
 			add_child(creature)
 			creature.position=Vector3(site["x"],_walk_height(Vector2(site["x"],site["z"])),site["z"])
@@ -1538,7 +1616,7 @@ func _patrol_creature(entry: Dictionary,dt: float,reduced: bool=false) -> void:
 	actor.call("locomote",float(patrol.get("actual_speed")),dt,reduced)
 
 func _open_encounter() -> void:
-	if is_instance_valid(modal) or battle_live: return
+	if not _world_panel_available(): return
 	var site: Dictionary=_nearest_encounter()
 	if site.is_empty(): return
 	modal=BATTLE_PANEL.new()
@@ -1671,15 +1749,14 @@ func _battle_turn(action: String) -> void:
 		_close_modal()
 		return
 	if battle.get("outcome")=="Defeat":
-		var p: Vector2=source_map.call("snap",Vector2.ZERO) if source_map.has_method("snap") else Vector2.ZERO
-		player.position=Vector3(p.x,_walk_height(p),p.y)
+		_respawn_player()
 	if battle.get("outcome")=="Victory" and is_instance_valid(soundscape):
 		var d: Dictionary=battle.get("e")["def"]
 		soundscape.call("play_reward","boss" if d["boss"] else "species" if battle.get("result").get("first",false) else "kill")
 	modal.call("show_battle",battle)
 
 func _open_recovery() -> void:
-	if battle!=null or is_instance_valid(modal): return
+	if battle!=null or not _world_panel_available(): return
 	var dialog:=PanelContainer.new()
 	dialog.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	dialog.custom_minimum_size=Vector2(420,220)
@@ -1715,19 +1792,23 @@ func _open_recovery() -> void:
 		var locate:=Button.new()
 		locate.text="Find protected settlement"
 		stack.add_child(locate)
+		locate.disabled=not is_instance_valid(source_map)
 		locate.pressed.connect(func():
-			var p:=Vector2(player.position.x,player.position.z)
-			var best: Vector2=Vector2.ZERO
+			if not is_instance_valid(source_map): return
+			var outside: Vector3=return_position if is_instance_valid(room) else player.position
+			var p:=Vector2(outside.x,outside.z)
+			var best: Variant=null
 			var distance: float=INF
 			for a in catalog.get("combat",{}).get("safePoints",[]):
 				var point:=Vector2(a["x"],a["z"])
-				if not source_map.call("unlocked",source_map.call("gate",point)): continue
+				if not source_map.call("walkable",point): continue
 				var d: float=p.distance_to(point)
 				if d<distance:
 					distance=d
 					best=point
-			_set_waypoint(best)
-			_close_modal())
+			if best is Vector2:
+				_set_waypoint(best)
+				_close_modal())
 	var close:=Button.new()
 	close.text="Return"
 	stack.add_child(close)
@@ -1797,6 +1878,7 @@ func _live_action(action: String) -> void:
 			player.rotation.y=heading
 			modular.call("play_combat",role,duration)
 			if action in ["attack","heavy","special"]: modular.call("sync_attack",battle.get("pending"),0.0)
+	if action in ["attack","heavy","special","dodge"]: velocity_flat=Vector2.ZERO
 	if action=="dodge":
 		var away: Vector2=(p-Vector2(battle.call("enemy_position"))).normalized()
 		for i in range(5):
@@ -1892,7 +1974,7 @@ func _tick_live(delta: float,p: Vector2) -> void:
 			battle_actor=null
 		_clear_live_visuals(outcome=="Victory")
 		if outcome=="Defeat":
-			player.position=Vector3(0,_walk_height(Vector2.ZERO),0)
+			_respawn_player()
 		if outcome=="Retreated":
 			battle=null
 			return
@@ -1960,6 +2042,18 @@ func _clear_live_visuals(keep_victory: bool=false) -> void:
 	if is_instance_valid(battle_ring): battle_ring.queue_free()
 	battle_ring=null
 	if is_instance_valid(battle_hud): battle_hud.hide()
+
+func _respawn_player() -> void:
+	var p:=Vector2.ZERO
+	if not _walkable(p): p=_npc_spot(p)
+	player.position=Vector3(p.x,_walk_height(p),p.y)
+	velocity_flat=Vector2.ZERO
+	if is_instance_valid(gait): gait.call("reset")
+	if is_instance_valid(source_map): source_map.call("stream_at",p,true)
+	_update_people(p,true)
+	encounter_refresh=1.0
+	route_checked_from=Vector2.INF
+	_update_camera(1.0)
 
 func _stop_live(reason: String) -> void:
 	if battle!=null:
@@ -2103,6 +2197,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _back() -> void:
 	if perf_probe.active: perf_probe.finish(Time.get_ticks_usec(),"left_world")
+	if battle_live: _stop_live("Left encounter.")
 	_save_position()
 	queue_free()
 
@@ -2129,7 +2224,7 @@ func _restore_position() -> void:
 	_update_camera(1.0)
 
 func _save_position() -> void:
-	if practice_mode or position_owner.is_empty() or not is_instance_valid(player) or not is_instance_valid(source_map) or character_snapshot.get("state",{}).is_empty() or battle!=null: return
+	if practice_mode or photo_active or position_owner.is_empty() or not is_instance_valid(player) or not is_instance_valid(source_map) or character_snapshot.get("state",{}).is_empty() or battle!=null: return
 	var outside: Vector3=return_position if is_instance_valid(room) else player.position
 	var point:=Vector2(outside.x,outside.z)
 	if source_map.call("walkable",point): last_safe_position=point
@@ -2153,6 +2248,7 @@ func _nearest_entrance() -> Dictionary:
 	return best
 
 func _toggle_interior() -> void:
+	if not _world_panel_available(): return
 	if is_instance_valid(room):
 		_leave_interior()
 		return
@@ -2163,8 +2259,10 @@ func _toggle_interior() -> void:
 		else: _enter_interior(entry)
 
 func _enter_interior(entry: Dictionary) -> void:
-	if is_instance_valid(room): return
+	if battle_live or is_instance_valid(room): return
 	if is_instance_valid(source_map): source_map.call("set_outdoor_active",false)
+	if is_instance_valid(marker): marker.hide()
+	if is_instance_valid(route_marker): route_marker.hide()
 	for npc in npc_entries:
 		if is_instance_valid(npc["node"]):
 			npc["node"].hide()
@@ -2210,6 +2308,8 @@ func _leave_interior() -> void:
 	room=null
 	old.queue_free()
 	if is_instance_valid(source_map): source_map.call("set_outdoor_active",true)
+	if is_instance_valid(marker): marker.show()
+	route_checked_from=Vector2.INF
 	for npc in npc_entries:
 		if is_instance_valid(npc["node"]):
 			npc["node"].show()
@@ -2224,6 +2324,7 @@ func _leave_interior() -> void:
 	pitch=return_pitch
 	zoom=return_zoom
 	zoom_target=return_zoom
+	if waypoint is Vector2: _refresh_world_route(Vector2(player.position.x,player.position.z))
 	_update_camera(1.0)
 
 func _nearest_curiosity() -> Dictionary:
@@ -2239,6 +2340,7 @@ func _nearest_curiosity() -> Dictionary:
 	return best
 
 func _inspect_or_exit() -> void:
+	if not _world_panel_available(): return
 	if is_instance_valid(room):
 		var detail: Dictionary=room.call("nearest_detail",Vector2(player.position.x,player.position.z))
 		if detail.is_empty(): return

@@ -109,6 +109,19 @@ func _test() -> void:
 			model.call("sync_attack",{},0.0)
 			if not _require(str(model.get("combat_pose")).is_empty(),"HD9 attack did not unlock"): return
 	await process_frame
+	pose.set("active_speed",3.0)
+	if not _require(model.call("play_combat","sword",0.9) and float(pose.get("active_speed"))==0.0,"N1 attack retained locomotion IK speed"): return
+	model.call("cancel_combat")
+	var n1_npc: Node3D=load("res://modular_avatar.gd").new()
+	root.add_child(n1_npc)
+	if not _require(n1_npc.call("build",{"_npc":true,"_identity":"n1-fixture","cape":"Black cape"}),"N1 NPC test rig unavailable"): return
+	n1_npc.call("cloth_quality","high",true,Vector2.ZERO)
+	var n1_cape: ShaderMaterial=n1_npc.get("cape_mat")
+	var n1_controller: AnimationPlayer=n1_npc.get("controller")
+	if not _require(n1_cape!=null and n1_cape.get_shader_parameter("motion_scale")==0.0 and n1_controller.speed_scale==0.0,"N1 NPC reduced motion not propagated"): return
+	n1_npc.call("cloth_quality","high",false,Vector2.ZERO)
+	if not _require(n1_cape.get_shader_parameter("motion_scale")==1.0 and n1_controller.speed_scale==1.0,"N1 NPC motion did not restore"): return
+	n1_npc.queue_free()
 	var blade: PackedVector3Array=model.call("trail_points")
 	if not _require(blade.size()==2 and blade[0].is_finite() and blade[1].is_finite() and blade[0].distance_to(blade[1])>0.05,"HD9 actual sword trail endpoints missing"): return
 	var palm: Vector3=model.call("_palm_point","r",true)
@@ -218,6 +231,8 @@ func _test() -> void:
 	var weather_rules=preload("res://atmosphere.gd")
 	if not _require(weather_rules.lighting_budget("cinematic")["atlas"]==8192 and weather_rules.lighting_budget("classic")["atlas"]==2048 and weather_rules.lighting_budget("ultra")["ssr"]>weather_rules.lighting_budget("high")["ssr"],"HD6 quality tiers invalid"): return
 	if not _require(weather_rules.sun_angles(0.5,1.0).x>50.0 and weather_rules.sun_angles(0.98,0.12).x<0.0 and weather_rules.fog_budget("clear",0.8,"cinematic",false)==0.0 and weather_rules.fog_budget("fog",0.0,"cinematic",true)==0.0 and weather_rules.fog_budget("fog",0.0,"ultra",false)>0.0,"HD6 solar or fog contract invalid"): return
+	var n1_weather: Dictionary=weather_rules.safe_weather_sample({"weather_code":61,"cloud_cover":180,"temperature_2m":NAN,"wind_speed_10m":-10,"wind_direction_10m":-45,"precipitation":"invalid"})
+	if not _require(n1_weather["cloud_cover"]==100.0 and n1_weather["wind_speed_10m"]==0.0 and n1_weather["wind_direction_10m"]==315.0 and not n1_weather.has("temperature_2m") and not n1_weather.has("precipitation"),"N1 invalid weather payload escaped sanitization"): return
 	var weather_particles=preload("res://weather_volume.gd")
 	if not _require(weather_particles.amount_for("classic",false)==0 and weather_particles.amount_for("cinematic",false)>weather_particles.amount_for("high",false),"HD6 world precipitation budget invalid"): return
 	if not _require(weather_rules.classify_weather(0,5)=="clear" and weather_rules.classify_weather(3,90)=="cloudy" and weather_rules.classify_weather(45,100)=="fog" and weather_rules.classify_weather(61,90)=="rain" and weather_rules.classify_weather(73,95)=="snow","Porto weather mapping incorrect"): return
@@ -324,6 +339,10 @@ func _test() -> void:
 		for hd11_drop in hd11_entry["parts"]:
 			if hd11_drop.visible: hd11_visible+=1
 		if not _require(hd11_root.visible and hd11_visible==8,"HD11 balanced fountain budget failed"): return
+		hd11_features.call("set_focus",Vector2(hd11_root.position.x+30.0,hd11_root.position.z))
+		hd11_features.call("present_effects",0.1,0.8,"balanced",false,false,Vector2(0.3,0.1))
+		if not _require(hd11_root.visible and not hd11_entry["parts"][0].visible,"N1 fountain pool disappeared at particle cutoff"): return
+		hd11_features.call("set_focus",Vector2(hd11_root.position.x,hd11_root.position.z))
 		var hd11_clock: float=hd11_features.get("elapsed")
 		hd11_features.call("present_effects",0.1,0.8,"ultra",false,true,Vector2(0.3,0.1))
 		if not _require(hd11_features.get("elapsed")==hd11_clock and not hd11_entry["parts"][0].visible,"HD11 reduced-motion effect failed"): return
@@ -377,9 +396,12 @@ func _test() -> void:
 			room.call("_refresh_guests",int(Time.get_unix_time_from_datetime_string("2026-11-30T06:00:00")))
 			var visitors: Array=room.get("guests")
 			if not _require(visitors.size()==2,"Original scheduled tavern guests unavailable"): return
+			room.call("presentation",0.016,p,"high",true)
 			for visitor in visitors:
 				var actor: Node3D=visitor["node"]
 				if not _require(room.call("walkable",Vector2(actor.global_position.x,actor.global_position.z)),"Tavern guest obstructed"): return
+				if not _require(visitor["rig"].get("cloth_reduce"),"N1 indoor guest reduced motion not applied"): return
+			room.call("presentation",0.016,p,"high",false)
 		var plans: Array=room.get("source_plans")
 		if not _require(not plans.is_empty(),"Missing source building floor plans"): return
 		for floor_index in range(plans.size()):
@@ -439,6 +461,22 @@ func _test() -> void:
 	nav_source.call("update_state",world.get("character_snapshot"))
 	if not _require(nav_source.get("navigation")==nav_grid,"Unchanged gate state discarded navigation cache"): return
 	world.call("_close_modal")
+	var n1_previous_avatar: Node3D=world.get("avatar")
+	var n1_visual_equipment: Dictionary=world.get("character_snapshot").get("equipment",{})
+	if not _require(world.call("_replace_avatar",n1_visual_equipment),"N1 equipment rig replacement failed"): return
+	if not _require(world.get("avatar")!=n1_previous_avatar and not n1_previous_avatar.is_inside_tree() and world.get("gait").get("animation")==world.get("modular").get("controller"),"N1 replacement left old rig or stale gait binding"): return
+	var n1_route_here:=Vector2(world.get("player").position.x,world.get("player").position.z)
+	world.set("waypoint",Vector2(1000,1000))
+	world.set("waypoint_route",PackedVector2Array([n1_route_here,Vector2(1000,1000)]))
+	world.set("route_index",1)
+	world.set("route_clock",0.0)
+	world.set("route_checked_from",Vector2.INF)
+	world.set("route_origin",n1_route_here)
+	world.call("_update_waypoint_route",n1_route_here,0.016)
+	var n1_route_checks: int=world.get("route_checks")
+	world.call("_update_waypoint_route",n1_route_here,0.016)
+	if not _require(not world.get("route_segment_clear") and world.get("route_checks")==n1_route_checks and "no accessible route" in world.get("waypoint_label").text,"N1 invalid route displayed or repeated stationary collision checks"): return
+	world.call("_set_waypoint",null)
 	# Actual practice UI path: a fresh synthetic adventurer, a daily form and
 	# the command emitted through the journal. Nothing touches cloud transport.
 	var c: Variant=JSON.parse_string(FileAccess.get_file_as_string("res://data/catalog.json"))
@@ -548,9 +586,18 @@ func _test() -> void:
 	if not _require(hd10_hud.visible and hd10_bars.size()==6,"HD10 encounter meters missing"): return
 	var hd10_hp: ProgressBar=hd10_bars["Enemy HP"]
 	if not _require(int(hd10_hp.value)==int(hd10_session.get("e")["hp"]) and int(hd10_hp.max_value)==int(hd10_session.get("e")["max"]),"HD10 HUD health disagrees with combat state"): return
+	world.call("_open_map")
+	world.call("_open_journal","Skills")
+	world.call("_open_audio")
+	world.call("_enter_interior",world.get("entrances")[0])
+	if not _require(world.get("battle_live") and world.get("battle")==hd10_session and not is_instance_valid(world.get("modal")) and not is_instance_valid(world.get("room")),"N1 live encounter interrupted by unrelated panels or interior"): return
 	world.call("_stop_live","Fixture retreat")
 	if not _require(not hd10_hud.visible,"HD10 encounter HUD not hidden on retreat"): return
 	if not _require(not world.get("battle_live") and world.get("battle")==null,"Live retreat failed to release actor"): return
+	world.set("velocity_flat",Vector2(4,4))
+	world.call("_respawn_player")
+	var n1_respawn: Vector3=world.get("player").position
+	if not _require(world.call("_walkable",Vector2(n1_respawn.x,n1_respawn.z)) and world.get("velocity_flat")==Vector2.ZERO and world.get("gait").get("active_speed")==0.0,"N1 respawn retained movement or blocked destination"): return
 	world.queue_free()
 	await process_frame
 	print("Avatar, equipment, journal, village, NPC, map, foot contacts, all room entry and isolated practice UI tests passed")

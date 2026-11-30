@@ -58,6 +58,7 @@ func _sprite(p: Vector3,color: Color,scale_factor: float) -> Sprite3D:
 	sprite.texture=glow
 	sprite.billboard=BaseMaterial3D.BILLBOARD_ENABLED
 	sprite.shaded=false
+	sprite.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	sprite.pixel_size=0.008*scale_factor
 	sprite.modulate=color
 	add_child(sprite)
@@ -79,7 +80,10 @@ func _mesh(p: Vector3,shape: Mesh,tint: Color) -> MeshInstance3D:
 	return node
 
 func _add(node: Node3D,start: Vector3,finish: Vector3,life: float,arc: float=0.0,fade: bool=true,kind: String="plain") -> void:
-	effects.append({"node":node,"from":start,"to":finish,"life":maxf(0.05,life),"age":0.0,"arc":arc,"fade":fade,"kind":kind,"scale":node.scale})
+	var alpha: float=1.0
+	if node is Sprite3D or node is Label3D: alpha=node.modulate.a
+	elif node is MeshInstance3D and node.material_override is StandardMaterial3D: alpha=node.material_override.albedo_color.a
+	effects.append({"node":node,"from":start,"to":finish,"life":maxf(0.05,life),"age":0.0,"arc":arc,"fade":fade,"kind":kind,"scale":node.scale,"alpha":alpha})
 	while effects.size()>MAX_EFFECTS:
 		var old: Dictionary=effects.pop_front()
 		if is_instance_valid(old["node"]):
@@ -187,7 +191,9 @@ func _update_trail(delta: float) -> void:
 
 func retire_actor(actor: Node3D) -> void:
 	if not is_instance_valid(actor): return
-	if is_instance_valid(retired): retired.queue_free()
+	if is_instance_valid(retired):
+		retired.hide()
+		retired.queue_free()
 	retired=actor
 	retired.reparent(self,true)
 	retire_origin=actor.global_position
@@ -202,9 +208,13 @@ func clear_all() -> void:
 	clear_trail()
 	trail_actor=null
 	for e in effects:
-		if is_instance_valid(e["node"]): e["node"].queue_free()
+		if is_instance_valid(e["node"]):
+			e["node"].hide()
+			e["node"].queue_free()
 	effects.clear()
-	if is_instance_valid(retired): retired.queue_free()
+	if is_instance_valid(retired):
+		retired.hide()
+		retired.queue_free()
 	retired=null
 	retire_left=0.0
 
@@ -250,7 +260,9 @@ func _process(delta: float) -> void:
 		e["age"]+=delta
 		var t: float=clampf(e["age"]/e["life"],0,1)
 		if t>=1 or not is_instance_valid(node):
-			if is_instance_valid(node): node.queue_free()
+			if is_instance_valid(node):
+				node.hide()
+				node.queue_free()
 			effects.remove_at(i)
 			continue
 		var displacement: Vector3=e["to"]-e["from"]
@@ -261,14 +273,16 @@ func _process(delta: float) -> void:
 		if e["kind"]=="ring" and not reduced:
 			node.scale=e["scale"]*(1.0+1.25*t)
 		if e["fade"]:
-			if node is Sprite3D or node is Label3D: node.modulate.a=1.0-t
-			elif node is MeshInstance3D:
+			var alpha: float=float(e.get("alpha",1.0))*(1.0-t)
+			if node is Sprite3D or node is Label3D: node.modulate.a=alpha
+			elif node is MeshInstance3D and node.material_override is StandardMaterial3D:
 				var material: StandardMaterial3D=node.material_override
-				material.albedo_color.a=1.0-t
+				material.albedo_color.a=alpha
 	if is_instance_valid(retired):
 		retire_left-=delta
 		if retire_fallback and not reduced:
 			retired.global_position=retire_origin-Vector3.UP*0.30*clampf(1.0-retire_left/0.72,0.0,1.0)
 		if retire_left<=0.0:
+			retired.hide()
 			retired.queue_free()
 			retired=null

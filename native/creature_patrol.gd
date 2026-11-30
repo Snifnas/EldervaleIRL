@@ -30,6 +30,11 @@ func setup(center: Vector2,id: String,pace: float,allowed: Callable,radius: floa
 	max_radius=radius
 	seed_value=posmod(hash(id),2147483647)
 	points.clear()
+	speed=0.0
+	actual_speed=0.0
+	wait=0.0
+	arrivals=0
+	has_target=false
 	var phase: float=float(seed_value%628)*0.01
 	# Ordered perimeter waypoints, with a second smaller ring for tight sites.
 	for i in range(12):

@@ -298,9 +298,24 @@ func _weather_completed(result: int,status: int,_headers: PackedStringArray,body
 	if not (code is int or code is float) or not is_finite(float(code)):
 		weather_error=true
 		return
-	live_weather=sample.duplicate(true)
+	live_weather=safe_weather_sample(sample)
 	live_weather["received"]=Time.get_unix_time_from_system()
 	weather_error=false
+
+# Keep malformed optional forecast fields out of shader and light uniforms.
+static func safe_weather_sample(sample: Dictionary) -> Dictionary:
+	var clean: Dictionary={}
+	for key in ["weather_code","temperature_2m","cloud_cover","wind_speed_10m","wind_direction_10m","precipitation"]:
+		var value: Variant=sample.get(key)
+		if not (value is int or value is float) or not is_finite(float(value)): continue
+		var number: float=float(value)
+		match key:
+			"cloud_cover": number=clampf(number,0.0,100.0)
+			"wind_speed_10m": number=clampf(number,0.0,75.0)
+			"wind_direction_10m": number=fposmod(number,360.0)
+			"precipitation": number=maxf(number,0.0)
+		clean[key]=number
+	return clean
 
 func effective_weather() -> String:
 	if weather!="porto": return weather

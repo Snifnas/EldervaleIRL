@@ -42,6 +42,7 @@ func reset() -> void:
 	p=rest.duplicate()
 	prev=rest.duplicate()
 	acc=0
+	render_acc=0
 	speed=0
 	has_heading=false
 
@@ -64,12 +65,12 @@ func advance(dt: float,pace: float,angle: float,reduce: bool=false,budget: float
 		return true
 	var elapsed: float=clampf(dt,0,0.08)
 	clock+=elapsed
-	var turn: float=wrapf(angle-heading,-PI,PI) if has_heading else 0.0
+	var turn: float=clampf(wrapf(angle-heading,-PI,PI)*STEP/maxf(elapsed,0.001),-0.65,0.65) if has_heading else 0.0
 	heading=angle
 	has_heading=true
 	var target: float=clampf(pace/5.6,0,1)
 	var acceleration: float=target-speed
-	speed+=acceleration*0.18
+	speed+=acceleration*(1.0-pow(0.82,elapsed/STEP))
 	acc=minf(0.09,acc+elapsed)
 	var damping: float=0.86 if heavy else 0.92
 	while acc>=STEP:

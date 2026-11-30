@@ -294,12 +294,21 @@ func present_effects(delta: float,day: float,quality: String,inside: bool,reduce
 	for a in animated:
 		var n: Node3D=a["node"]
 		# Hysteresis prevents effects flashing on/off at the exact budget edge.
-		var threshold: float=distance+(1.0 if n.visible and not quality_changed else 0.0)
-		n.visible=not inside and Vector2(n.position.x,n.position.z).distance_squared_to(focus)<threshold*threshold
-		if not n.visible: continue
-		visible_effects+=1
+		var threshold: float=distance+(1.0 if a.get("active",false) and not quality_changed else 0.0)
+		var squared: float=Vector2(n.position.x,n.position.z).distance_squared_to(focus)
+		var active: bool=not inside and squared<threshold*threshold
+		a["active"]=active
+		var kind: String=str(a["kind"])
+		# The water surface and hanging fabric are scenery, not particles.
+		# Keep them visible across the particle cutoff.
+		n.visible=active or (not inside and kind in ["fountain","awning","bunting"] and squared<48.0*48.0)
 		var pieces: Array=a["parts"]
-		match str(a["kind"]):
+		if not active:
+			if kind in ["fountain","smoke"]:
+				for part in pieces: part.hide()
+			continue
+		visible_effects+=1
+		match kind:
 			"fountain":
 				var count: int=8 if quality in ["classic","balanced"] else 16
 				for i in range(pieces.size()):

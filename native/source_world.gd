@@ -247,6 +247,7 @@ func stream_at(p: Vector2,immediate: bool=false) -> void:
 		var entry: Dictionary=loaded[key]
 		var at: Vector2i=entry["cell"]
 		if maxi(absi(at.x-cell.x),absi(at.y-cell.y))>3:
+			entry["node"].hide()
 			entry["node"].queue_free()
 			if is_instance_valid(entry.get("bed")): riverbed_count-=1
 			loaded.erase(key)

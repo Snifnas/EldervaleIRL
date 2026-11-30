@@ -39,6 +39,7 @@ const RULES=preload("res://game_rules.gd")
 var resident_data: Dictionary={}
 var resident: Node3D
 var resident_tag: Label3D
+var resident_rig: Node3D
 const TAVERN=preload("res://tavern_rules.gd")
 var guest_catalog: Dictionary={}
 var guests: Array=[]
@@ -311,6 +312,7 @@ func load_floor(index: int) -> bool:
 		return false
 	resident=null
 	resident_tag=null
+	resident_rig=null
 	guests.clear()
 	guest_key=""
 	guest_clock=0
@@ -426,9 +428,13 @@ func _update_room_probe(quality: String) -> void:
 
 func presentation(dt: float,position: Vector3,quality: String,reduce: bool) -> void:
 	_update_room_probe(quality)
+	if quality!=local_quality or reduce!=local_reduce:
+		if is_instance_valid(resident_rig): resident_rig.call("cloth_quality",quality,reduce,Vector2.ZERO)
+		for visitor in guests:
+			if is_instance_valid(visitor.get("rig")): visitor["rig"].call("cloth_quality",quality,reduce,Vector2.ZERO)
 	local_quality=quality
 	local_reduce=reduce
-	light_clock+=minf(dt,0.08)
+	if not reduce: light_clock+=minf(dt,0.08)
 	light_budget_clock+=dt
 	var shadows: bool=quality in ["high","ultra","cinematic"]
 	if light_budget_clock>=0.5 or not is_instance_valid(shadow_fixture):
@@ -482,6 +488,8 @@ func _spawn_resident() -> void:
 		actor.queue_free()
 		return
 	resident=actor
+	resident_rig=rig
+	rig.call("cloth_quality",local_quality,local_reduce,Vector2.ZERO)
 	resident_tag=Label3D.new()
 	resident_tag.text=str(resident_data["name"])+"  ◆"
 	resident_tag.font_size=29
@@ -590,7 +598,8 @@ func _refresh_guests(unix: int) -> void:
 		tag.position=Vector3(0,2.1,0)
 		var guest: Dictionary=data.duplicate(true)
 		guest["tavern_guest"]=true
-		guests.append({"data":guest,"node":actor,"label":tag})
+		rig.call("cloth_quality",local_quality,local_reduce,Vector2.ZERO)
+		guests.append({"data":guest,"node":actor,"label":tag,"rig":rig})
 
 func _refresh_trophies() -> void:
 	if room_source.get("type")!="player-home" or plan.is_empty(): return

@@ -103,6 +103,12 @@ func build(data: Dictionary) -> bool:
 			remove_child(model)
 			model.queue_free()
 			model=null
+			target=null
+			controller=null
+			clips.clear()
+			fitted_slots.clear()
+			face_materials.clear()
+			blink_materials.clear()
 	if model==null:
 		model=LEGACY.instantiate() as Node3D
 		add_child(model)
@@ -756,6 +762,9 @@ func play_combat(role: String,duration: float) -> bool:
 	timed_attack=false
 	combat_pose=role
 	pace=0
+	if is_instance_valid(pose_modifier):
+		pose_modifier.set("active_speed",0.0)
+		pose_modifier.call("reset_feet")
 	controller.play(clip,0.07)
 	controller.seek(0,true)
 	controller.speed_scale=controller.get_animation(clip).length/maxf(0.1,duration)
@@ -798,6 +807,9 @@ func cancel_combat() -> void:
 	pace=0.0
 	locomotion_mode="idle"
 	locomotion_rate=1.0
+	if is_instance_valid(pose_modifier):
+		pose_modifier.set("active_speed",0.0)
+		pose_modifier.call("reset_feet")
 	if controller!=null:
 		controller.speed_scale=1.0
 		if clips.has("idle"): controller.play(clips["idle"],0.12)
@@ -858,10 +870,18 @@ func _cape_colliders() -> Array:
 
 func cloth_quality(quality: String,reduce: bool,wind: Vector2=Vector2.ZERO) -> void:
 	visual_wind=wind
+	var next_reduce: bool=reduce or quality=="classic"
 	if is_instance_valid(pose_modifier):
-		pose_modifier.set("corrections_enabled",quality!="classic")
-		if quality=="classic": pose_modifier.call("reset_feet")
-	cloth_reduce=reduce or quality=="classic"
+		var enabled: bool=quality!="classic"
+		if bool(pose_modifier.get("corrections_enabled"))!=enabled:
+			pose_modifier.set("corrections_enabled",enabled)
+			pose_modifier.call("reset_feet")
+	if cloth_reduce!=next_reduce:
+		for mat in blink_materials: mat.set_shader_parameter("blink",0.0)
+		if cape_mat!=null: cape_mat.set_shader_parameter("motion_scale",0.0 if next_reduce else 1.0)
+	cloth_reduce=next_reduce
+	if bool(gear.get("_npc",false)) and controller!=null and locomotion_mode=="idle":
+		controller.speed_scale=0.0 if reduce else 1.0
 	cloth_budget=24.0 if quality=="balanced" else 48.0 if quality=="cinematic" else 40.0 if quality=="ultra" else 30.0
 
 func _make_cape(name: String) -> void:

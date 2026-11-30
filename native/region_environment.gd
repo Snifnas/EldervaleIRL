@@ -254,6 +254,7 @@ func stream_at(p: Vector2,immediate: bool=false) -> void:
 			for node in cells[key].get_children():
 				var id: String=str(node.get_meta("region"))
 				region_coverage[id]=maxi(0,int(region_coverage.get(id,0))-int(node.get_meta("count")))
+			cells[key].hide()
 			cells[key].queue_free()
 			cells.erase(key)
 	for r in range(3):

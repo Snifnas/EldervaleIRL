@@ -45,6 +45,7 @@ func stream_at(cell: Vector2i,immediate: bool=false) -> void:
 	pending.clear()
 	for k in live.keys():
 		if maxi(absi(k.x-cell.x),absi(k.y-cell.y))>2:
+			live[k].hide()
 			live[k].queue_free()
 			live.erase(k)
 	for r in range(3):
