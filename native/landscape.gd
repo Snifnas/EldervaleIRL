@@ -155,6 +155,12 @@ func _material(hex: String) -> StandardMaterial3D:
 
 var atmosphere: Node3D
 var graphics_label: Label
+var precipitation: Control
+var photo_active: bool=false
+var photo_panel: Control
+var hud_root: Control
+var photo_previous: Dictionary={}
+var photo_clean: bool=true
 
 func _setup_environment() -> void:
 	atmosphere=preload("res://atmosphere.gd").new()
@@ -566,7 +572,10 @@ func _nearest_npc() -> Dictionary:
 func _hud() -> void:
 	overlay=CanvasLayer.new()
 	add_child(overlay)
+	precipitation=preload("res://precipitation.gd").new()
+	overlay.add_child(precipitation)
 	var hud := Control.new()
+	hud_root=hud
 	hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	hud.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	overlay.add_child(hud)
@@ -869,6 +878,81 @@ func _talk_to_npc() -> void:
 	stack.add_child(close)
 	close.pressed.connect(_close_modal)
 
+func _toggle_photo() -> void:
+	if battle!=null or is_instance_valid(modal): return
+	if photo_active:
+		photo_active=false
+		if is_instance_valid(photo_panel): photo_panel.queue_free()
+		photo_panel=null
+		hud_root.show()
+		camera.fov=float(photo_previous.get("fov",camera.fov))
+		atmosphere.set("time_mode",photo_previous.get("time","day"))
+		atmosphere.set("weather",photo_previous.get("weather","clear"))
+		pitch=float(photo_previous.get("pitch",pitch))
+		zoom_target=float(photo_previous.get("zoom",zoom_target))
+		return
+	if not is_instance_valid(atmosphere) or not is_instance_valid(camera): return
+	photo_active=true
+	photo_previous={"fov":camera.fov,"time":atmosphere.get("time_mode"),"weather":atmosphere.get("weather"),"pitch":pitch,"zoom":zoom_target}
+	velocity_flat=Vector2.ZERO
+	hud_root.hide()
+	var panel:=PanelContainer.new()
+	panel.position=Vector2(16,16)
+	overlay.add_child(panel)
+	photo_panel=panel
+	var stack:=VBoxContainer.new()
+	panel.add_child(stack)
+	var caption:=Label.new()
+	caption.text="PHOTO MODE · F9 / Esc to exit"
+	stack.add_child(caption)
+	for row in [["FOV",32.0,82.0,camera.fov],["Height",0.26,1.15,pitch],["Distance",3.1,18.0,zoom_target]]:
+		var l:=Label.new()
+		l.text=row[0]
+		stack.add_child(l)
+		var slider:=HSlider.new()
+		slider.min_value=row[1];slider.max_value=row[2];slider.step=0.01;slider.value=row[3]
+		slider.custom_minimum_size.x=260
+		stack.add_child(slider)
+		slider.value_changed.connect(func(value: float):
+			match row[0]:
+				"FOV": camera.fov=value
+				"Height": pitch=value
+				"Distance": zoom_target=value)
+	for row in [["time_mode",["day","dawn","dusk","night","live"]],["weather",["clear","cloudy","rain","fog"]]]:
+		var choice:=OptionButton.new()
+		for value in row[1]:
+			choice.add_item(value.capitalize())
+			choice.set_item_metadata(choice.item_count-1,value)
+			if atmosphere.get(row[0])==value: choice.select(choice.item_count-1)
+		stack.add_child(choice)
+		choice.item_selected.connect(func(i: int): atmosphere.set(row[0],choice.get_item_metadata(i)))
+	var take:=Button.new()
+	take.text="Capture clean PNG · F10"
+	stack.add_child(take)
+	take.pressed.connect(_capture_photo)
+	var close:=Button.new()
+	close.text="Return"
+	stack.add_child(close)
+	close.pressed.connect(_toggle_photo)
+
+func _capture_photo() -> void:
+	if not photo_active or not is_instance_valid(photo_panel): return
+	var panel: Control=photo_panel
+	panel.hide()
+	await RenderingServer.frame_post_draw
+	if not photo_active or not is_instance_valid(panel): return
+	var image: Image=get_viewport().get_texture().get_image()
+	var dir: String=ProjectSettings.globalize_path("user://photos")
+	DirAccess.make_dir_recursive_absolute(dir)
+	var filename: String="eldervale-"+Time.get_datetime_string_from_system().replace(":","-")+"-"+str(Time.get_ticks_msec())+".png"
+	var saved: int=image.save_png(dir.path_join(filename))
+	panel.show()
+	var status:=Label.new()
+	status.text="Saved to "+dir.path_join(filename) if saved==OK else "PNG capture failed"
+	status.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	status.custom_minimum_size.x=260
+	panel.get_child(0).add_child(status)
+
 func _open_graphics() -> void:
 	if is_instance_valid(modal) or battle_live or not is_instance_valid(atmosphere): return
 	var dialog:=PanelContainer.new()
@@ -978,6 +1062,7 @@ func _process(delta: float) -> void:
 		atmosphere.call("update_frame",delta,gate,is_instance_valid(room))
 		if is_instance_valid(graphics_label): graphics_label.text=str(atmosphere.get("label"))+" · %d FPS · F8 Graphics" % Engine.get_frames_per_second()
 		if is_instance_valid(source_map): source_map.call("presentation",outdoors,float(atmosphere.get("wetness")),bool(atmosphere.get("reduced_motion")),str(atmosphere.get("profile")))
+		if is_instance_valid(precipitation): precipitation.call("update_weather",delta,float(atmosphere.get("wetness")),bool(atmosphere.get("reduced_motion")),is_instance_valid(room),str(atmosphere.get("profile")))
 	if is_instance_valid(modal):
 		if battle_live: _stop_live("Encounter interrupted.")
 		velocity_flat=Vector2.ZERO
@@ -993,7 +1078,7 @@ func _process(delta: float) -> void:
 	if Input.is_physical_key_pressed(KEY_Q): yaw -= delta*1.6
 	if Input.is_physical_key_pressed(KEY_E): yaw += delta*1.6
 	var running := Input.is_physical_key_pressed(KEY_SHIFT)
-	var input_active := movement.length_squared()>0.0
+	var input_active := movement.length_squared()>0.0 and not photo_active
 	var desired := Vector2.ZERO
 	if battle_live and battle!=null and not battle.get("pending").is_empty(): input_active=false
 	if input_active:
@@ -1604,6 +1689,16 @@ func _update_camera(weight: float) -> void:
 	camera.look_at(target)
 
 func _unhandled_input(event: InputEvent) -> void:
+	if photo_active:
+		if event.is_action_pressed("ui_cancel") or (event is InputEventKey and event.pressed and not event.echo and event.physical_keycode==KEY_F9):
+			_toggle_photo()
+			get_viewport().set_input_as_handled()
+			return
+		if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode==KEY_F10:
+			_capture_photo()
+			get_viewport().set_input_as_handled()
+			return
+		if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode not in [KEY_Q,KEY_E]: return
 	if battle_live and battle!=null:
 		if event.is_action_pressed("ui_cancel"):
 			_stop_live("Retreated.")
@@ -1639,11 +1734,12 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_B: _open_encounter()
 			KEY_U: _open_recovery()
 			KEY_F8: _open_graphics()
+			KEY_F9: _toggle_photo()
 	if event is InputEventMouseButton:
 		if event.button_index == MOUSE_BUTTON_RIGHT:
 			orbit_drag=event.pressed
 		if event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_UP:
-			zoom_target=maxf(4.5,zoom_target-1.0)
+			zoom_target=maxf(3.1 if photo_active else 4.5,zoom_target-1.0)
 		if event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			zoom_target=minf(18.0,zoom_target+1.0)
 	if event is InputEventMouseMotion and orbit_drag:

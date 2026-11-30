@@ -3,8 +3,8 @@ extends SceneTree
 func _initialize() -> void:
 	call_deferred("_render")
 
-func _frame(path: String) -> void:
-	for i in range(10):
+func _frame(path: String,settle: int=10) -> void:
+	for i in range(settle):
 		await process_frame
 	await RenderingServer.frame_post_draw
 	var image: Image = root.get_texture().get_image()
@@ -42,5 +42,35 @@ func _render() -> void:
 		world.call("_enter_interior",entries[0])
 		await _frame("interior-preview.png")
 		world.call("_leave_interior")
+	var c: Dictionary=world.get("catalog")
+	var source: Node3D=world.get("source_map")
+	var climate: Node3D=world.get("atmosphere")
+	climate.set("adaptive",false)
+	climate.set("profile","high")
+	climate.call("apply_quality")
+	var synthetic: Dictionary=c["base"].duplicate(true)
+	for skill in synthetic["xp"]: synthetic["xp"][skill]=200000000
+	synthetic["qp"]=999
+	synthetic["worldUnlocks"]={}
+	for r in c["regions"]: synthetic["worldUnlocks"][r["id"]]=true
+	world.call("apply_snapshot",{"username":"Preview adventurer","equipment":gear,"state":synthetic,"revision":"fixture"})
+	for region in c["regions"]:
+		var id: String=region["id"]
+		var site: Dictionary={}
+		for candidate in c["combat"]["sites"]:
+			if candidate["gate"]==id and not candidate.get("rare",false): site=candidate; break
+		if site.is_empty(): continue
+		var point:=Vector2(site["x"],site["z"])
+		world.get("player").position=Vector3(point.x,world.call("_walk_height",point),point.y)
+		source.call("stream_at",point,true)
+		world.call("_update_camera",1.0)
+		climate.set("time_mode","day")
+		climate.set("weather","clear")
+		for i in range(30): climate.call("update_frame",0.1,id,false)
+		await _frame("region-"+id+".png",36)
+	climate.set("time_mode","night")
+	climate.set("weather","rain")
+	for i in range(40): climate.call("update_frame",0.1,"crown",false)
+	await _frame("night-rain.png",30)
 	print("Visual review frames saved")
 	quit(0)

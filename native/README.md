@@ -1,20 +1,25 @@
-# Eldervale Native v0.1
+# Eldervale Native — migration test client
 
-Open native/project.godot in Godot 4 Standard and press F5. Sign in using the same cloud email and password as the web game. This client only calls the password authentication endpoint and reads your own adventurers row. No character creation, mutation, reset, reward migration or local save. Access token is held in memory; disconnect clears local credentials without revoking your browser session. Refresh manually; sign in again when expired. The offline landscape preview ends the native session and is an early terrain renderer experiment, not yet Alderwick or a playable world.
+Open **native/project.godot** in **Godot 4.5.1 Standard**, press F5, then sign in with your existing browser account. Pull the latest validated generated-assets commit after the linked native CI run finishes. Do not copy native files onto main.
 
-## Save safety
-- Reuse existing Supabase; no new hosted project.
-- RLS live policies checked: authenticated owners can select their own row; the existing browser retains its insert/update privileges. Native read-only is enforced by client behavior, not a separately scoped database role.
-- Browser writes full JSON state with updated_at optimistic concurrency. Preserve unknown fields and migrations; never overwrite a stale or partial state.
-- Before enabling native progression writes: backup, schema validation, conflict and reward-idempotency tests, and server-side authorization review.
-- Keep native-godot isolated from web main.
+## What to test
 
-## Manual smoke test
-1. F5; confirm login screen appears.
-2. Wrong password: show error, no character created.
-3. Correct existing credentials: compare XP, coins, equipment with browser.
-4. Complete a quest in browser, wait for Cloud saved, refresh native; compare values.
-5. Disconnect, confirm no character data displayed; test landscape preview and return.
-6. Confirm browser progress remains intact.
+The signed-in world reads your real character. Practice progression copies a snapshot in memory, and **discards every change when you exit**. It is not a second cloud save. Do not use practice for actual real-life quest completions you want to keep. Keep using the browser/mobile companion for real progress until live-save acceptance is complete.
 
-No local Godot runtime or authenticated user credentials available in the authoring environment; runtime acceptance is pending.
+- Sign in and compare existing XP, coins, quests, equipment and bestiary. Refresh after completing a browser quest.
+- Start Practice progression. Try discovering a quest, tracking it, completing a partial objective, a daily commission and a habit. Verify equipment and rewards.
+- Visit the map, buildings and curiosities. Test cottage furnishing changes, indoor doors/floors and lore evidence board.
+- Approach a habitat and press B. Try tactical and real-time combat, including retreat, food, and movement after combat. Check the boar and cursed merchant when unlocked.
+- Press U for recovery; try the free settlement rest. Verify the journal, bounties, and one-time rewards.
+- Press F8 for graphics. Start on High; compare Balanced if performance is poor. Try dusk, night, rain and fog. F9 opens photo mode; F10 captures a clean PNG in the Godot user data photos directory.
+- Report actual FPS, visual defects, crashes, missing assets and the error text. Headless checks cannot certify appearance or feel on your hardware.
+
+## Controls
+
+WASD / arrows — movement; Shift — run; Q/E or right drag — camera; wheel — zoom. J quests, K skills, I inventory, L daily, M map, F talk, G inspect, H interior, B encounter, U recovery, F8 graphics, F9 photo, Esc return/retreat.
+
+Real-time combat: Z attack, C heavy, G guard, V dodge, R special, T food, Y ward.
+
+## Safety and remaining work
+
+Production PATCH is hard-blocked. Cloud reads and per-owner encrypted local pending drafts have automated regression coverage; hosted disposable-account write acceptance is outstanding. Native-only release, complete visual acceptance, remaining gameplay parity and performance profiling are not done. This branch is a test client, not the finished release. No browser changes or production character writes are required to test it.

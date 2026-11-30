@@ -118,8 +118,15 @@ func clock() -> Dictionary:
 		var decl: float=0.409*sin(TAU*(n-80)/365.0)
 		var half: float=acos(clampf(-tan(deg_to_rad(41.1579))*tan(decl),-1,1))*12/PI
 		var hour: float=float(d["hour"])+float(d["minute"])/60.0
-		var rise: float=12.575-half
-		var setting: float=12.575+half
+		# Source Lisbon summer-time rules (UTC+1 between final March/October Sundays).
+		var march: int=int(Time.get_unix_time_from_datetime_string(str(year)+"-03-31T01:00:00"))
+		var october: int=int(Time.get_unix_time_from_datetime_string(str(year)+"-10-31T01:00:00"))
+		march-=int(Time.get_datetime_dict_from_unix_time(march)["weekday"])*86400
+		october-=int(Time.get_datetime_dict_from_unix_time(october)["weekday"])*86400
+		if now>=march and now<october: hour=fposmod(hour+1.0,24.0)
+		var midpoint: float=13.575 if now>=march and now<october else 12.575
+		var rise: float=midpoint-half
+		var setting: float=midpoint+half
 		var light: float=clampf(minf((hour-rise+0.6)/1.2,(setting+0.6-hour)/1.2),0,1)
 		var progress: float=clampf((hour-rise)/(setting-rise),0,1)
 		return {"day":light,"gold":light*maxf(0,1-sin(progress*PI)*2.7),"progress":progress}

@@ -89,6 +89,9 @@ jobs:
           test -s native/previews/character-front.png
           test -s native/previews/character-back.png
           test -s native/previews/alderwick.png
+          test -s native/previews/night-rain.png
+          test "$(find native/previews -name 'region-*.png' | wc -l)" -eq 13
+          if grep -E 'SHADER ERROR|Shader compilation failed|SCRIPT ERROR' /tmp/godot-preview.log; then exit 1; fi
       - name: Publish validated generated avatar to native branch
         run: |
           git fetch origin native-godot --depth=1
