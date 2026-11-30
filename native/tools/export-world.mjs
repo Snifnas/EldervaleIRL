@@ -394,13 +394,23 @@ const capture=String.raw`
   // Preserve source-authored per-item geometry instead of recolouring generic props.
   {
    const slots={weapon:'weapon',shield:'shield',head:'headgear',neck:'neck',ring:'ring',tool:'tool',ammo:'ammo'};
-   const ground=terrain(0,0),saved={dest,walkBlend,sceneTick,seed};
+   const ground=terrain(0,0),saved={dest,seed};
+   // The world capture intentionally runs before the live render loop's
+   // lexical variables are initialized. Supply an explicit frozen pose to
+   // the original renderer, including its original head-size adjustment.
+   const captureItem=(i,parts)=>{
+    let partStart=0;
+    const mesh={projectedShadow:true,h:terrain,tri,quad,cub,roundedTaper,beam,roundLimb,gem,roundMesh,walkBlend:0,sceneTick:0,
+     beginPart:()=>{partStart=dest.length},endPart:id=>{parts[id]=dest.slice(partStart)},capturePart:(id,a,b)=>{parts[id]=dest.slice(a,b)},beginHead:()=>dest.length,
+     endHead:(start,p,pivot)=>{for(let k=start;k<dest.length;k+=6){dest[k]=p.x+(dest[k]-p.x)*.78;dest[k+1]=pivot+(dest[k+1]-pivot)*.79;dest[k+2]=p.z+(dest[k+2]-p.z)*.78}}};
+    drawEldervaleAdventurer(mesh,{x:0,z:0},0,0,false,false,{equip:{[i.slot]:i.n}});
+   };
    const coverage={},missing=[],packets={};
    try{
     for(const i of Object.values(items)){
      if(!slots[i.slot])continue;
-     const parts={};dest=[];walkBlend=0;sceneTick=0;seed=saved.seed;
-     appendHuman({x:0,z:0},0,0,false,false,{equip:{[i.slot]:i.n}},null,true,parts);
+     const parts={};dest=[];seed=267;
+     captureItem(i,parts);
      const data=parts[slots[i.slot]];
      if(!data?.length){missing.push(i.n);continue}
      if(data.length%18||data.some(v=>!Number.isFinite(v)))throw Error('Invalid original gear mesh '+i.n);
@@ -422,7 +432,7 @@ const capture=String.raw`
      (packets[i.slot]??=[]).push({name:i.n,encoded,count:data.length/6,design:i.design});
      coverage[i.n]=i.slot;
     }
-   }finally{dest=saved.dest;walkBlend=saved.walkBlend;sceneTick=saved.sceneTick;seed=saved.seed}
+   }finally{dest=saved.dest;seed=saved.seed}
    catalogue.sourceGear={};
    for(const [slot,records] of Object.entries(packets))Object.assign(catalogue.sourceGear,await window.__nativeGearPack(slot,records));
    catalogue.sourceGearMissing=missing;
