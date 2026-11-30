@@ -13,7 +13,8 @@
         "focus"
       ],
       "kind": "world",
-      "gate": null
+      "gate": null,
+      "unlock": null
     },
     {
       "id": "morning",
@@ -27,7 +28,8 @@
         "morning"
       ],
       "kind": "world",
-      "gate": null
+      "gate": null,
+      "unlock": null
     },
     {
       "id": "asleep",
@@ -41,7 +43,8 @@
         "focus"
       ],
       "kind": "world",
-      "gate": null
+      "gate": null,
+      "unlock": null
     },
     {
       "id": "willow",
@@ -56,7 +59,8 @@
         "day"
       ],
       "kind": "world",
-      "gate": null
+      "gate": null,
+      "unlock": null
     },
     {
       "id": "things",
@@ -70,7 +74,8 @@
         "focus"
       ],
       "kind": "world",
-      "gate": null
+      "gate": null,
+      "unlock": null
     },
     {
       "id": "victories",
@@ -85,7 +90,8 @@
         "focus"
       ],
       "kind": "world",
-      "gate": null
+      "gate": null,
+      "unlock": null
     },
     {
       "id": "amber-fields",
@@ -99,7 +105,8 @@
         "day"
       ],
       "kind": "world",
-      "gate": null
+      "gate": null,
+      "unlock": null
     },
     {
       "id": "forgotten-road",
@@ -114,7 +121,8 @@
         "day"
       ],
       "kind": "world",
-      "gate": null
+      "gate": null,
+      "unlock": null
     },
     {
       "id": "lanterns",
@@ -129,7 +137,8 @@
         "focus"
       ],
       "kind": "world",
-      "gate": null
+      "gate": null,
+      "unlock": null
     },
     {
       "id": "hills",
@@ -143,7 +152,8 @@
         "day"
       ],
       "kind": "world",
-      "gate": null
+      "gate": null,
+      "unlock": null
     },
     {
       "id": "observatory",
@@ -158,7 +168,8 @@
         "focus"
       ],
       "kind": "world",
-      "gate": null
+      "gate": null,
+      "unlock": null
     },
     {
       "id": "no-hurry",
@@ -173,7 +184,8 @@
         "day"
       ],
       "kind": "world",
-      "gate": null
+      "gate": null,
+      "unlock": null
     },
     {
       "id": "beneath",
@@ -187,7 +199,8 @@
         "ruins"
       ],
       "kind": "world",
-      "gate": null
+      "gate": null,
+      "unlock": null
     },
     {
       "id": "hearth",
@@ -202,7 +215,8 @@
         "day"
       ],
       "kind": "world",
-      "gate": null
+      "gate": null,
+      "unlock": null
     },
     {
       "id": "unwritten",
@@ -217,7 +231,8 @@
         "story"
       ],
       "kind": "world",
-      "gate": null
+      "gate": null,
+      "unlock": null
     },
     {
       "id": "stars",
@@ -231,7 +246,8 @@
         "focus"
       ],
       "kind": "world",
-      "gate": null
+      "gate": null,
+      "unlock": null
     },
     {
       "id": "memories",
@@ -246,7 +262,8 @@
         "focus"
       ],
       "kind": "world",
-      "gate": null
+      "gate": null,
+      "unlock": null
     },
     {
       "id": "day-spent",
@@ -260,7 +277,8 @@
         "home"
       ],
       "kind": "world",
-      "gate": null
+      "gate": null,
+      "unlock": null
     },
     {
       "id": "hollow",
@@ -275,7 +293,8 @@
         "ruins"
       ],
       "kind": "world",
-      "gate": null
+      "gate": null,
+      "unlock": null
     },
     {
       "id": "river",
@@ -290,7 +309,8 @@
         "focus"
       ],
       "kind": "world",
-      "gate": null
+      "gate": null,
+      "unlock": null
     },
     {
       "id": "little-things",
@@ -305,7 +325,8 @@
         "day"
       ],
       "kind": "world",
-      "gate": null
+      "gate": null,
+      "unlock": null
     },
     {
       "id": "giant",
@@ -320,7 +341,8 @@
         "night"
       ],
       "kind": "world",
-      "gate": null
+      "gate": null,
+      "unlock": null
     },
     {
       "id": "tomorrow",
@@ -335,7 +357,8 @@
         "fields"
       ],
       "kind": "world",
-      "gate": null
+      "gate": null,
+      "unlock": null
     },
     {
       "id": "homeward",
@@ -350,7 +373,154 @@
         "focus"
       ],
       "kind": "world",
-      "gate": null
+      "gate": null,
+      "unlock": null
+    },
+    {
+      "id": "secret-dawn",
+      "title": "The First Light",
+      "file": "secret-dawn.mp3",
+      "duration": 190.80645161290323,
+      "credit": "Eldervale · original score",
+      "license": "Original",
+      "tags": [
+        "morning"
+      ],
+      "kind": "rare",
+      "gate": null,
+      "unlock": "morning"
+    },
+    {
+      "id": "secret-rain",
+      "title": "Silver Rain",
+      "file": "secret-rain.mp3",
+      "duration": 182.23076923076923,
+      "credit": "Eldervale · original score",
+      "license": "Original",
+      "tags": [
+        "rain"
+      ],
+      "kind": "rare",
+      "gate": null,
+      "unlock": "rain"
+    },
+    {
+      "id": "secret-midnight",
+      "title": "Midnight Atlas",
+      "file": "secret-midnight.mp3",
+      "duration": 197,
+      "credit": "Eldervale · original score",
+      "license": "Original",
+      "tags": [
+        "night"
+      ],
+      "kind": "rare",
+      "gate": null,
+      "unlock": "midnight"
+    },
+    {
+      "id": "secret-hollow",
+      "title": "Whispers Below",
+      "file": "secret-hollow.mp3",
+      "duration": 210.71428571428572,
+      "credit": "Eldervale · original score",
+      "license": "Original",
+      "tags": [
+        "cave",
+        "ruins"
+      ],
+      "kind": "rare",
+      "gate": null,
+      "unlock": "cave"
+    },
+    {
+      "id": "secret-hearth",
+      "title": "A Seat by the Fire",
+      "file": "secret-hearth.mp3",
+      "duration": 160.67567567567568,
+      "credit": "Eldervale · original score",
+      "license": "Original",
+      "tags": [
+        "tavern"
+      ],
+      "kind": "rare",
+      "gate": null,
+      "unlock": "tavern"
+    },
+    {
+      "id": "secret-road",
+      "title": "The Far Horizon",
+      "file": "secret-road.mp3",
+      "duration": 165,
+      "credit": "Eldervale · original score",
+      "license": "Original",
+      "tags": [
+        "fields",
+        "day"
+      ],
+      "kind": "rare",
+      "gate": null,
+      "unlock": "travel"
+    },
+    {
+      "id": "story-oath",
+      "title": "The First Oath",
+      "file": "story-oath.mp3",
+      "duration": 179.54545454545453,
+      "credit": "Eldervale · original score",
+      "license": "Original",
+      "tags": [
+        "story",
+        "focus"
+      ],
+      "kind": "story",
+      "gate": null,
+      "unlock": "quest"
+    },
+    {
+      "id": "story-frontier",
+      "title": "Beyond the Border",
+      "file": "story-frontier.mp3",
+      "duration": 165,
+      "credit": "Eldervale · original score",
+      "license": "Original",
+      "tags": [
+        "story",
+        "day"
+      ],
+      "kind": "story",
+      "gate": null,
+      "unlock": "unlock"
+    },
+    {
+      "id": "story-legend",
+      "title": "A Name Remembered",
+      "file": "story-legend.mp3",
+      "duration": 197,
+      "credit": "Eldervale · original score",
+      "license": "Original",
+      "tags": [
+        "story",
+        "evening"
+      ],
+      "kind": "story",
+      "gate": null,
+      "unlock": "legend"
+    },
+    {
+      "id": "story-ending",
+      "title": "The Kingdom Remembers",
+      "file": "story-ending.mp3",
+      "duration": 185,
+      "credit": "Eldervale · original score",
+      "license": "Original",
+      "tags": [
+        "story",
+        "focus"
+      ],
+      "kind": "story",
+      "gate": null,
+      "unlock": "major"
     },
     {
       "id": "battle-road",
@@ -363,7 +533,8 @@
         "combat"
       ],
       "kind": "combat",
-      "gate": null
+      "gate": null,
+      "unlock": null
     },
     {
       "id": "battle-shadow",
@@ -376,7 +547,8 @@
         "combat"
       ],
       "kind": "combat",
-      "gate": null
+      "gate": null,
+      "unlock": null
     },
     {
       "id": "boss-alderwick",
@@ -389,7 +561,8 @@
         "combat"
       ],
       "kind": "boss",
-      "gate": "alderwick"
+      "gate": "alderwick",
+      "unlock": null
     },
     {
       "id": "boss-barleyfield",
@@ -402,7 +575,8 @@
         "combat"
       ],
       "kind": "boss",
-      "gate": "barleyfield"
+      "gate": "barleyfield",
+      "unlock": null
     },
     {
       "id": "boss-market",
@@ -415,7 +589,8 @@
         "combat"
       ],
       "kind": "boss",
-      "gate": "market"
+      "gate": "market",
+      "unlock": null
     },
     {
       "id": "boss-briarwood",
@@ -428,7 +603,8 @@
         "combat"
       ],
       "kind": "boss",
-      "gate": "briarwood"
+      "gate": "briarwood",
+      "unlock": null
     },
     {
       "id": "boss-eastmere",
@@ -441,7 +617,8 @@
         "combat"
       ],
       "kind": "boss",
-      "gate": "eastmere"
+      "gate": "eastmere",
+      "unlock": null
     },
     {
       "id": "boss-mossfen",
@@ -454,7 +631,8 @@
         "combat"
       ],
       "kind": "boss",
-      "gate": "mossfen"
+      "gate": "mossfen",
+      "unlock": null
     },
     {
       "id": "boss-frostpine",
@@ -467,7 +645,8 @@
         "combat"
       ],
       "kind": "boss",
-      "gate": "frostpine"
+      "gate": "frostpine",
+      "unlock": null
     },
     {
       "id": "boss-greywatch",
@@ -480,7 +659,8 @@
         "combat"
       ],
       "kind": "boss",
-      "gate": "greywatch"
+      "gate": "greywatch",
+      "unlock": null
     },
     {
       "id": "boss-brickwright",
@@ -493,7 +673,8 @@
         "combat"
       ],
       "kind": "boss",
-      "gate": "brickwright"
+      "gate": "brickwright",
+      "unlock": null
     },
     {
       "id": "boss-amber",
@@ -506,7 +687,8 @@
         "combat"
       ],
       "kind": "boss",
-      "gate": "amber"
+      "gate": "amber",
+      "unlock": null
     },
     {
       "id": "boss-crown",
@@ -519,7 +701,8 @@
         "combat"
       ],
       "kind": "boss",
-      "gate": "crown"
+      "gate": "crown",
+      "unlock": null
     },
     {
       "id": "boss-tide",
@@ -532,7 +715,8 @@
         "combat"
       ],
       "kind": "boss",
-      "gate": "tide"
+      "gate": "tide",
+      "unlock": null
     },
     {
       "id": "boss-verdant",
@@ -545,7 +729,8 @@
         "combat"
       ],
       "kind": "boss",
-      "gate": "verdant"
+      "gate": "verdant",
+      "unlock": null
     }
   ],
   "combat": {
