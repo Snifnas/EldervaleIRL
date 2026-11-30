@@ -1,0 +1,69 @@
+{
+  "tracks": [
+    {
+      "id": "morning",
+      "title": "Morning in Alderwick",
+      "file": "morning.mp3",
+      "duration": 207.10526315789474,
+      "credit": "Eldervale · original score",
+      "license": "Original"
+    },
+    {
+      "id": "home",
+      "title": "A Place to Return",
+      "file": "home.mp3",
+      "duration": 230.88235294117646,
+      "credit": "Eldervale · original score",
+      "license": "Original"
+    },
+    {
+      "id": "willow",
+      "title": "Beneath the Willow",
+      "file": "willow.mp3",
+      "duration": 241.30769230769232,
+      "credit": "Eldervale · original score",
+      "license": "Original"
+    },
+    {
+      "id": "amber-fields",
+      "title": "Fields of Amber",
+      "file": "amber-fields.mp3",
+      "duration": 215.41095890410958,
+      "credit": "Eldervale · original score",
+      "license": "Original"
+    },
+    {
+      "id": "hearth",
+      "title": "The Last Hearth",
+      "file": "hearth.mp3",
+      "duration": 201.92307692307693,
+      "credit": "Eldervale · original score",
+      "license": "Original"
+    },
+    {
+      "id": "river",
+      "title": "Where the River Ends",
+      "file": "river.mp3",
+      "duration": 218.33333333333334,
+      "credit": "Eldervale · original score",
+      "license": "Original"
+    },
+    {
+      "id": "forgotten-road",
+      "title": "The Forgotten Road",
+      "file": "forgotten-road.mp3",
+      "duration": 237.72727272727272,
+      "credit": "Eldervale · original score",
+      "license": "Original"
+    },
+    {
+      "id": "homeward",
+      "title": "Homeward",
+      "file": "homeward.mp3",
+      "duration": 245,
+      "credit": "Eldervale · original score",
+      "license": "Original"
+    }
+  ],
+  "foley": "Original native synthesized footsteps"
+}
