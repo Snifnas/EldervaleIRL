@@ -45,7 +45,19 @@ func reset() -> void:
 	speed=0
 	has_heading=false
 
-func advance(dt: float,pace: float,angle: float,reduce: bool=false,budget: float=30.0) -> bool:
+static func push_behind_capsule(point: Vector3,a: Vector3,b: Vector3,radius: float) -> Vector3:
+	var segment: Vector3=b-a
+	var center: Vector3=a+segment*clampf((point-a).dot(segment)/maxf(segment.length_squared(),0.000001),0.0,1.0)
+	var d: Vector3=point-center
+	# Backward-only collision projection avoids pushing cloth through the body.
+	var horizontal: float=d.x*d.x+d.y*d.y
+	if horizontal<radius*radius:
+		var back: float=sqrt(maxf(0.0,radius*radius-horizontal))
+		if d.z> -back and d.z<radius:
+			point.z=center.z-back
+	return point
+
+func advance(dt: float,pace: float,angle: float,reduce: bool=false,budget: float=30.0,colliders: Array=[],wind_vector: Vector2=Vector2.ZERO) -> bool:
 	if reduce:
 		if p==rest: return false
 		reset()
@@ -68,7 +80,7 @@ func advance(dt: float,pace: float,angle: float,reduce: bool=false,budget: float
 			var v: float=float(y)/(NY-1)
 			var wind: float=(0.26*sin(clock*2.7+x*0.48+y*0.28)+0.17*sin(clock*4.3+y*0.46))*v
 			var old: Vector3=p[i]
-			var force:=Vector3(turn*18*v+wind*0.8,-2.2+speed*0.7,-speed*3.5-acceleration*4+wind*(0.65 if heavy else 1.0))
+			var force:=Vector3(turn*18*v+wind*0.8+wind_vector.x*0.75*v,-2.2+speed*0.7,-speed*3.5-acceleration*4+wind*(0.65 if heavy else 1.0)+wind_vector.y*0.65*v)
 			p[i]=old+(old-prev[i])*damping+force*STEP*STEP
 			prev[i]=old
 			p[i]=p[i].lerp(rest[i],0.018+v*0.003)
@@ -91,6 +103,8 @@ func advance(dt: float,pace: float,angle: float,reduce: bool=false,budget: float
 				q.x=clampf(q.x,rest[i].x-0.24*v,rest[i].x+0.24*v)
 				q.y=clampf(q.y,rest[i].y-0.12*v,rest[i].y+0.20*v)
 				q.z=clampf(q.z,rest[i].z-0.42*v,minf(rest[i].z+0.025*v,-0.025-0.10*v))
+				for collider in colliders:
+					q=push_behind_capsule(q,collider[0],collider[1],float(collider[2]))
 				p[i]=q
 	render_acc+=elapsed
 	if render_acc>=1.0/maxf(1,budget):

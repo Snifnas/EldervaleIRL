@@ -1,5 +1,11 @@
 name: Native Godot validation
 on:
+  workflow_dispatch:
+    inputs:
+      visual_review:
+        description: 'Render full software visual QA (optional; local RTX review preferred)'
+        type: boolean
+        default: false
   push:
     branches: [native-godot]
     paths:
@@ -8,7 +14,7 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: native-godot
+  group: native-godot-${{ github.event_name == 'workflow_dispatch' && inputs.visual_review && 'visual' || 'standard' }}
   cancel-in-progress: false
 jobs:
   build:
@@ -17,6 +23,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
       - name: Remove stale review frames
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.visual_review }}
         run: rm -f native/previews/*.png
       - name: Export production browser world
         shell: bash
@@ -119,12 +126,13 @@ jobs:
           if-no-files-found: error
           retention-days: 14
       - name: Render offline review frames (software OpenGL)
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.visual_review }}
         shell: bash
         run: |
           set -o pipefail
           mkdir -p native/previews
           G=/tmp/godot/Godot_v4.5.1-stable_linux.x86_64
-          xvfb-run -a -s '-screen 0 1280x720x24' "$G" --rendering-method gl_compatibility --path native --script res://tests/render_preview.gd 2>&1 | tee /tmp/godot-preview.log
+          timeout 900 xvfb-run -a -s '-screen 0 1280x720x24' "$G" --rendering-method gl_compatibility --path native --script res://tests/render_preview.gd 2>&1 | tee /tmp/godot-preview.log
           test -s native/previews/character-front.png
           test -s native/previews/character-back.png
           test -s native/previews/alderwick.png
@@ -137,6 +145,7 @@ jobs:
           test "$(find native/previews -name 'region-*.png' | wc -l)" -eq 13
           if grep -E 'SHADER ERROR|Shader compilation failed|SCRIPT ERROR' /tmp/godot-preview.log; then exit 1; fi
       - name: Render actual Forward+ review (software Vulkan, bounded scene)
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.visual_review }}
         shell: bash
         run: |
           set -o pipefail
@@ -147,7 +156,7 @@ jobs:
           for name in forward-alderwick forward-dusk forward-character forward-npc-gallery forward-face-detail; do test -s "native/previews/$name.png"; done
           if grep -Ei 'SHADER ERROR|Shader compilation failed|SCRIPT ERROR|Parse Error' /tmp/godot-forward.log; then exit 1; fi
       - name: Upload visual QA frames
-        if: always()
+        if: ${{ always() && github.event_name == 'workflow_dispatch' && inputs.visual_review }}
         uses: actions/upload-artifact@v4
         with:
           name: Eldervale-Visual-QA
@@ -158,7 +167,7 @@ jobs:
           git fetch origin native-godot --depth=1
           if [ "$(git rev-parse FETCH_HEAD)" != "$GITHUB_SHA" ]; then echo "Newer branch head; skip stale generated outputs"; exit 0; fi
           git add native/assets/generated/avatar.glb native/assets/generated/avatar_manifest.json native/assets/generated/npc_wardrobe.json native/assets/audio native/assets/world native/assets/combat native/assets/pbr native/data
-          if test -s native/previews/character-front.png; then git add native/previews/*.png; fi
+          if [ '${{ github.event_name == 'workflow_dispatch' && inputs.visual_review }}' = 'true' ] && test -s native/previews/character-front.png; then git add native/previews/*.png; fi
           if ! git diff --cached --quiet; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

@@ -9,12 +9,27 @@ func _require(condition: bool,message: String) -> bool:
 	return condition
 
 func _test() -> void:
+	var solver=preload("res://avatar_pose.gd")
+	var test_root:=Vector3.ZERO
+	var test_elbow:=Vector3(0.3,0.4,0)
+	var test_tip:=Vector3(0.6,0.0,0)
+	for goal in [Vector3(0.5,0.2,0),Vector3(8,0,0),Vector3(0,0.001,0)]:
+		var solution: Dictionary=solver.joint_solution(test_root,test_elbow,test_tip,goal)
+		if not _require(not solution.is_empty() and solution["end"].is_finite(),"Invalid analytic limb solve"): return
+		if not _require(absf(test_root.distance_to(solution["middle"])-test_root.distance_to(test_elbow))<0.001 and absf(solution["middle"].distance_to(solution["end"])-test_elbow.distance_to(test_tip))<0.001,"Limb solver stretched a bone"): return
+	var cape_rules=preload("res://cape_cloth.gd")
+	var projected: Vector3=cape_rules.push_behind_capsule(Vector3(0,0.5,0),Vector3.ZERO,Vector3.UP,0.15)
+	if not _require(projected.z<=-0.149,"Cape did not clear body capsule"): return
 	var model: Node3D = load("res://modular_avatar.gd").new()
 	root.add_child(model)
 	var equipment: Dictionary = {"head":"Iron full helm","body":"Iron platebody","legs":"Iron platelegs","feet":"Iron boots","weapon":"Iron sword","shield":"Iron kiteshield","cape":"Black cape","tool":"Moonpaper quill"}
 	var ok: bool = model.call("build",equipment)
 	await process_frame
 	if not _require(ok and str(model.get("model_status")).begins_with("Modular"),"Converted modular avatar failed to initialise"): return
+	var pose: SkeletonModifier3D=model.get("pose_modifier")
+	if not _require(is_instance_valid(pose),"Native pose modifier missing"): return
+	await process_frame
+	if not _require(int(pose.get("finger_count"))>=20,"Missing articulated finger joints"): return
 	var original_parts: Dictionary=model.get("source_parts")
 	if not _require(original_parts.has("weapon") and original_parts.has("shield") and original_parts.has("head"),"Original equipped sword/shield/helmet geometry missing"): return
 	for key in ["weapon","shield","cape","helmet"]:
@@ -51,6 +66,9 @@ func _test() -> void:
 		var t: Transform3D=model.call("_bone_transform",binding["bone"])
 		var expected: Transform3D=t*binding["offset"]
 		if not _require(binding["node"].transform.is_equal_approx(expected),"Rigid item drifted from animated bone"): return
+	model.call("cancel_combat")
+	model.call("move_animation","idle",0.0)
+	if not _require(str(model.get("combat_pose")).is_empty() and animator.current_animation==model.get("clips")["idle"],"Combat did not restore idle locomotion"): return
 	var manifest: Variant=JSON.parse_string(FileAccess.get_file_as_string("res://assets/generated/avatar_manifest.json"))
 	if not _require(manifest is Dictionary and int(manifest.get("schema",0))==2 and not manifest.get("head",[]).is_empty(),"HD2 mesh provenance missing"): return
 	for entry in manifest["head"]:
@@ -63,6 +81,25 @@ func _test() -> void:
 	if not _require(cook_gear.get("head")=="Chef's hat" and cook_gear.get("tool")=="Copperleaf mixing spoon" and cook_gear==npc.equipment(cook,{"items":fixture_items}),"NPC wardrobe identity not stable"): return
 	var alternate: Dictionary=npc.profile({"id":"original-4","name":"Doric","role":"Toolsmith"},fixture_items)
 	if not _require(alternate["width"]>1.0 and alternate["hash"]!=cook_gear["_look"]["hash"],"NPC proportions or identity lost"): return
+	# Verify a real two-handed source item, not an invented model or slot.
+	var source_gear: Dictionary=model.get("source_index")
+	var heavy_name: String=""
+	for item_name in source_gear:
+		if source_gear[item_name].get("slot")=="weapon" and source_gear[item_name].get("design")=="greatsword":
+			heavy_name=str(item_name)
+			break
+	if not _require(not heavy_name.is_empty(),"No original greatsword in source catalogue"): return
+	var heavy_avatar: Node3D=load("res://modular_avatar.gd").new()
+	root.add_child(heavy_avatar)
+	if not _require(heavy_avatar.call("build",{"weapon":heavy_name}),"Two-hand avatar failed"): return
+	await process_frame
+	await process_frame
+	var heavy_pose: SkeletonModifier3D=heavy_avatar.get("pose_modifier")
+	if not _require(float(heavy_pose.get("last_grip_error"))>=0.0 and is_finite(float(heavy_pose.get("last_grip_error"))),"Two-hand constraint never evaluated"): return
+	heavy_avatar.call("set_ground_query",func(_p: Vector2): return heavy_avatar.global_position.y+0.07)
+	for i in range(6): await process_frame
+	if not _require(int(heavy_pose.get("solved_feet"))>0,"Terrain foot correction did not evaluate"): return
+	heavy_avatar.queue_free()
 	model.queue_free()
 	await process_frame
 	var state: Dictionary = {"xp":{"Attack":120,"Strength":450,"Magic":0},"coins":111,"qp":3,"equip":equipment,"inventory":{"Iron sword":1},"quests":{"Cook's Assistant":1},"discoveredQuests":{"Cook's Assistant":true},"questCompletions":{},"milestones":{},"log":[{"name":"Cook","k":"Cooking","m":15,"xp":45,"t":"2026-11-29T12:00:00Z"}],"daily66":{"days":{"2026-11-29":[{"id":1,"name":"Read a chapter","k":"Magic","min":10}]}},"daily":{},"habitCompletions":{},"worldUnlocks":{}}

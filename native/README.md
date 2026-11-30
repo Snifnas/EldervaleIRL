@@ -38,3 +38,7 @@ Powered by Poly Haven (CC0 assets; https://polyhaven.com/license). The game uses
 For new models, see [HD asset authoring contract](HD_ASSET_GUIDE.md). CI also produces a labelled `pbr-material-gallery.png` showing every imported material, including those reserved for later assets.
 
 HD2: the native compiler refines the original licensed head and exports browser-authored NPC wardrobe data. CI generates `avatar_manifest.json` and `npc_wardrobe.json` alongside the GLB and requires NPC gallery and face close-up review frames on both renderers. Character equipment compatibility remains the same. Actual model quality and attachment fit require visual acceptance; full IK is HD3.
+
+HD3 candidate: articulated finger poses, bounded two-bone secondary weapon grip/foot corrections, phase-preserving walk/run transitions and cape-body collision with live wind. No new controls. Verify sword grip, heavy weapon off-hand, bow attack, slopes/bridges/stairs and combat recovery on the native build before marking HD3 accepted.
+
+Routine CI validates imports, rules, smoke tests and Windows packaging; graphical screenshots are optional via Actions → Native Godot validation → Run workflow → visual_review. Manual RTX testing remains required for visual acceptance. Generated asset publication no longer depends on software screenshot rendering on routine pushes.

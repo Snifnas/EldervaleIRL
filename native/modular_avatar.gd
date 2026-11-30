@@ -30,6 +30,11 @@ var cape_mat: ShaderMaterial
 var cloth_solver: RefCounted
 var cloth_reduce: bool=false
 var cloth_budget: float=30.0
+var pose_modifier: SkeletonModifier3D
+var visual_wind:=Vector2.ZERO
+var locomotion_rate: float=1.0
+var locomotion_mode: String="idle"
+var cape_colliders_cached: Array=[]
 var tool: Node3D
 var leg_plates: Array[Node3D] = []
 var shoulder_plates: Array[Node3D] = []
@@ -120,6 +125,12 @@ func build(data: Dictionary) -> bool:
 			target.force_update_all_bone_transforms()
 	_update_attachments()
 	_bind_rigid_parts()
+	if model_status.begins_with("Modular"):
+		pose_modifier=preload("res://avatar_pose.gd").new()
+		target.add_child(pose_modifier)
+		pose_modifier.call("configure",self)
+		# Read the modified pose while Godot exposes it; do not overwrite with the raw pose afterward.
+		pose_modifier.modification_processed.connect(_apply_modified_attachments)
 	return true
 
 func _configure_clips() -> void:
@@ -617,7 +628,12 @@ func _palm_point(side: String,grip: bool=false) -> Vector3:
 	if grip: center+=wrist.basis.x.normalized()*(0.019 if side=="l" else -0.019)
 	return center
 
+func _apply_modified_attachments() -> void:
+	_update_attachments()
+	if cloth_solver!=null: cape_colliders_cached=_cape_colliders()
+
 func _update_attachments() -> void:
+	if not is_instance_valid(target): return
 	var head: Vector3 = _bone_position(["Head","head"],Vector3(0,1.58,0))
 	var neck: Vector3 = _bone_position(["neck_01","Neck"],Vector3(0,1.45,0))
 	var hip: Vector3 = _bone_position(["pelvis","Hips","Body"],Vector3(0,0.9,0))
@@ -736,7 +752,12 @@ func play_combat(role: String,duration: float) -> bool:
 
 func cancel_combat() -> void:
 	combat_pose=""
-	if controller!=null: controller.speed_scale=1
+	pace=0.0
+	locomotion_mode="idle"
+	locomotion_rate=1.0
+	if controller!=null:
+		controller.speed_scale=1.0
+		if clips.has("idle"): controller.play(clips["idle"],0.12)
 
 func move_animation(mode: String,speed: float) -> void:
 	if not combat_pose.is_empty():
@@ -749,8 +770,18 @@ func move_animation(mode: String,speed: float) -> void:
 	if clip==&"":
 		return
 	if controller.current_animation!=clip or not controller.is_playing():
-		controller.play(clip,0.18)
-	controller.speed_scale=1.0 if mode=="idle" else clampf(speed/(5.6 if mode=="run" else 3.0),0.55,1.4)
+		var phase: float=0.0
+		var preserve: bool=locomotion_mode in ["walk","run"] and mode in ["walk","run"] and controller.is_playing()
+		if preserve:
+			phase=fposmod(controller.current_animation_position/maxf(controller.current_animation_length,0.001),1.0)
+		controller.play(clip,0.14 if mode=="idle" else 0.20)
+		if preserve: controller.seek(phase*controller.get_animation(clip).length,false)
+		locomotion_rate=1.0 if mode=="idle" else clampf(speed/(5.6 if mode=="run" else 3.0),0.55,1.4)
+	locomotion_mode=mode
+	var wanted: float=1.0 if mode=="idle" else clampf(speed/(5.6 if mode=="run" else 3.0),0.55,1.4)
+	locomotion_rate=lerpf(locomotion_rate,wanted,1.0-exp(-clampf(get_process_delta_time(),0.0,0.05)*12.0))
+	controller.speed_scale=locomotion_rate
+	if is_instance_valid(pose_modifier): pose_modifier.set("active_speed",speed)
 
 func _process(delta: float) -> void:
 	if built:
@@ -760,12 +791,33 @@ func _process(delta: float) -> void:
 			var t: float=fposmod(appearance_clock,interval)
 			var blink: float=smoothstep(0.0,0.075,t)*(1.0-smoothstep(0.075,0.18,t))
 			for mat in blink_materials: mat.set_shader_parameter("blink",blink)
-		_update_attachments()
+		if not is_instance_valid(pose_modifier):
+			_update_attachments()
+			if cloth_solver!=null: cape_colliders_cached=_cape_colliders()
 		if cloth_solver!=null and is_instance_valid(cape):
 			var h: float=global_rotation.y
-			if cloth_solver.call("advance",delta,pace,h,cloth_reduce,cloth_budget): cape.mesh=cloth_solver.call("mesh")
+			if cloth_solver.call("advance",delta,pace,h,cloth_reduce,cloth_budget,cape_colliders_cached,visual_wind.rotated(-h)): cape.mesh=cloth_solver.call("mesh")
 
-func cloth_quality(quality: String,reduce: bool) -> void:
+func set_ground_query(query: Callable) -> void:
+	if is_instance_valid(pose_modifier): pose_modifier.set("floor_query",query)
+
+func _cape_colliders() -> Array:
+	var result: Array=[]
+	if not is_instance_valid(cape) or not is_instance_valid(target): return result
+	# Convert animated body segments into cape-local capsules. Projection is
+	# toward the back, preserving the original fixed shoulder anchors.
+	for row in [["neck_01","spine_01",0.17],["spine_01","pelvis",0.15],["thigh_l","calf_l",0.095],["thigh_r","calf_r",0.095]]:
+		var a: int=target.find_bone(row[0])
+		var b: int=target.find_bone(row[1])
+		if a>=0 and b>=0:
+			result.append([cape.to_local(target.to_global(target.get_bone_global_pose(a).origin)),cape.to_local(target.to_global(target.get_bone_global_pose(b).origin)),float(row[2])])
+	return result
+
+func cloth_quality(quality: String,reduce: bool,wind: Vector2=Vector2.ZERO) -> void:
+	visual_wind=wind
+	if is_instance_valid(pose_modifier):
+		pose_modifier.set("corrections_enabled",quality!="classic")
+		if quality=="classic": pose_modifier.call("reset_feet")
 	cloth_reduce=reduce or quality=="classic"
 	cloth_budget=24.0 if quality=="balanced" else 48.0 if quality=="cinematic" else 40.0 if quality=="ultra" else 30.0
 
