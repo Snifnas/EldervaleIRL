@@ -1,5 +1,16 @@
 extends Node3D
 signal refresh_requested
+signal live_session_refresh_requested
+const LIVE=preload("res://realtime_world.gd")
+const REMOTE_ACTORS=preload("res://remote_adventurers.gd")
+var live_context: Callable
+var live_world: Node
+var live_actors: Node3D
+var live_button: Button
+var live_status: Label
+var live_roster_button: Button
+var live_auth_clock: float=0.0
+var live_status_clock: float=1.0
 const JOURNAL = preload("res://journal.gd")
 const QUEST_RULES=preload("res://quest_rules.gd")
 const PROGRESSION=preload("res://progress_commands.gd")
@@ -174,6 +185,7 @@ func _ready() -> void:
 	add_child(gait)
 	gait.connect("contact",_foot_contact)
 	_bind_gait()
+	_setup_live_world()
 
 func _bind_gait() -> void:
 	if not is_instance_valid(gait): return
@@ -708,6 +720,13 @@ func _update_minimap(dt: float,force: bool=false) -> void:
 			if p.distance_squared_to(q)>float(minimap_radius*minimap_radius*3): continue
 			if is_instance_valid(source_map) and not source_map.call("unlocked",str(entry.get("room",{}).get("gate","alderwick"))): continue
 			markers.append({"point":q,"color":Color("#e9ac82")})
+		if is_instance_valid(live_world) and live_world.get("mode")=="Connected":
+			for peer in live_world.get("peers"):
+				if peer.get("room")!=null: continue
+				var remote_point: Vector2=peer["display"]
+				if p.distance_squared_to(remote_point)>float(minimap_radius*minimap_radius*3): continue
+				if is_instance_valid(source_map) and source_map.call("unlocked",source_map.call("gate",remote_point)):
+					markers.append({"point":remote_point,"color":Color("#76e0cc")})
 		if route_segment_clear and route_index<waypoint_route.size():
 			path.append(p)
 			for i in range(route_index,waypoint_route.size()): path.append(waypoint_route[i])
@@ -772,6 +791,100 @@ func _open_controls() -> void:
 	close.text="Return"
 	stack.add_child(close)
 	close.pressed.connect(_close_modal)
+
+func _setup_live_world() -> void:
+	if practice_mode or position_owner.is_empty() or not live_context.is_valid() or not is_instance_valid(source_map): return
+	if character_snapshot.get("state",{}).is_empty(): return
+	live_world=LIVE.new()
+	add_child(live_world)
+	if not bool(live_world.call("configure",position_owner,str(character_snapshot.get("username","")),catalog,source_map.get("data"),live_context)):
+		live_world.queue_free()
+		live_world=null
+		return
+	live_actors=REMOTE_ACTORS.new()
+	add_child(live_actors)
+	live_button.show()
+	live_status.show()
+
+func _toggle_live() -> void:
+	if not _world_panel_available() or not is_instance_valid(live_world): return
+	if live_world.get("enabled"):
+		live_world.call("stop")
+		live_actors.call("clear")
+		_notice("Shared world disconnected.")
+	else:
+		if not bool(live_world.call("start")):
+			live_session_refresh_requested.emit()
+			_notice("Session unavailable. Refresh your account, then retry.")
+			return
+		_notice("Joining shared world.")
+	live_status_clock=1.0
+	_refresh_live_status()
+
+func _room_live_key() -> Variant:
+	if not is_instance_valid(room): return null
+	var data: Dictionary=room.get("room_source")
+	if data.get("type")=="player-home" or str(data.get("id","")).is_empty() or room.get("plan").is_empty(): return "private-home"
+	return str(data["id"])+"#"+str(int(room.get("floor_index")))
+
+func _refresh_live_status() -> void:
+	if not is_instance_valid(live_world): return
+	var enabled: bool=bool(live_world.get("enabled"))
+	var mode: String=str(live_world.get("mode"))
+	var names: Array=live_world.get("presence").online_names()
+	live_status.text="World 1 · %d online" % (names.size()+1) if mode=="Connected" else "Shared world · "+mode
+	live_button.text="Leave shared world" if enabled else "Join shared world"
+	live_roster_button.visible=mode=="Connected"
+	live_roster_button.text="Players ("+str(names.size())+")"
+
+func _open_live_roster() -> void:
+	if not _world_panel_available() or not is_instance_valid(live_world): return
+	var panel:=PanelContainer.new()
+	panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	panel.offset_left=-220
+	panel.offset_right=220
+	panel.offset_top=-210
+	panel.offset_bottom=210
+	overlay.add_child(panel)
+	modal=panel
+	var stack:=VBoxContainer.new()
+	panel.add_child(stack)
+	UI_STYLE.heading(stack,"World 1","Shared presence · Names are client-advertised.")
+	var list:=ItemList.new()
+	list.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	stack.add_child(list)
+	for name in live_world.get("presence").online_names(): list.add_item(str(name))
+	if list.item_count==0: list.add_item("No other players currently listed")
+	var close:=Button.new()
+	close.text="Return"
+	stack.add_child(close)
+	close.pressed.connect(_close_modal)
+
+func _update_live(dt: float,moving: bool=false,running: bool=false) -> void:
+	if not is_instance_valid(live_world): return
+	live_status_clock+=dt
+	if live_status_clock>=0.5:
+		live_status_clock=0.0
+		_refresh_live_status()
+	if not live_world.get("enabled"): return
+	live_auth_clock+=dt
+	if live_auth_clock>=10.0:
+		live_auth_clock=0.0
+		live_session_refresh_requested.emit()
+	var key: Variant=_room_live_key()
+	var origin: Vector3=room.global_position if is_instance_valid(room) else Vector3.ZERO
+	var p:=Vector2(player.position.x-origin.x,player.position.z-origin.z)
+	live_world.call("publish",p,heading,moving,running,character_snapshot.get("equipment",{}),key)
+	if live_world.get("mode")!="Connected":
+		if not live_actors.get("actors").is_empty(): live_actors.call("clear")
+		return
+	var quality: String=str(atmosphere.get("profile")) if is_instance_valid(atmosphere) else "balanced"
+	var reduce: bool=bool(atmosphere.get("reduced_motion")) if is_instance_valid(atmosphere) else false
+	var wind: Vector2=atmosphere.get("wind_vector") if is_instance_valid(atmosphere) else Vector2.ZERO
+	var frame: int=Engine.get_process_frames()
+	var can_build: bool=not is_instance_valid(modal) and not photo_active and npc_spawned_frame!=frame and (not is_instance_valid(source_map) or source_map.get("defer_stream_frame")!=frame)
+	live_actors.call("sync",live_world.get("peers"),key,origin,p,Callable(self,"_walkable"),Callable(self,"_walk_height"),quality,reduce,wind,dt,can_build,Time.get_ticks_msec())
+	if live_actors.get("built_this_frame") and is_instance_valid(source_map): source_map.set("defer_stream_frame",frame)
 
 func _hud() -> void:
 	overlay=CanvasLayer.new()
@@ -856,6 +969,19 @@ func _hud() -> void:
 	cloud_status.text="PRACTICE • discarded on exit" if practice_mode else "Read-only cloud snapshot"
 	cloud_status.modulate=Color("#b2c4ac")
 	stack.add_child(cloud_status)
+	live_status=UI_STYLE.label(stack,"Shared world · Offline",12,UI_STYLE.MUTED)
+	live_status.hide()
+	live_button=Button.new()
+	live_button.text="Join shared world"
+	live_button.tooltip_text="Shares username, in-game location and equipped appearance with signed-in players. No quest records or real-life activities."
+	stack.add_child(live_button)
+	live_button.hide()
+	live_button.pressed.connect(_toggle_live)
+	live_roster_button=Button.new()
+	live_roster_button.text="Players"
+	stack.add_child(live_roster_button)
+	live_roster_button.hide()
+	live_roster_button.pressed.connect(_open_live_roster)
 	waypoint_label=Label.new()
 	waypoint_label.modulate=Color("#e1c781")
 	waypoint_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
@@ -996,6 +1122,11 @@ func apply_snapshot(data: Dictionary,tab: String="Overview",quest: String="") ->
 		return
 	var before: Variant = character_snapshot.get("equipment",{})
 	character_snapshot=data.duplicate(true)
+	if character_snapshot.get("state",{}).is_empty() and is_instance_valid(live_world):
+		live_world.call("stop")
+		live_actors.call("clear")
+		live_button.disabled=true
+	elif is_instance_valid(live_world): live_button.disabled=false
 	encounter_refresh=1.0
 	if is_instance_valid(room): room.call("refresh_home",character_snapshot.get("state",{}))
 	if is_instance_valid(source_map):
@@ -1651,6 +1782,7 @@ func _process(delta: float) -> void:
 		if is_instance_valid(gait): gait.call("reset")
 		if modular!=null: modular.call("move_animation","idle",0.0)
 		else: _play_animation("idle",0.0)
+		_update_live(delta)
 		return
 	var movement := Vector2.ZERO
 	if Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP): movement.y -= 1
@@ -1717,6 +1849,7 @@ func _process(delta: float) -> void:
 		waypoint_label.text=""
 		room.call("update_cutaway",camera.global_position)
 		_update_minimap(delta)
+		_update_live(delta,moving,mode=="run")
 		return
 	var here:=Vector2(player.position.x,player.position.z)
 	if is_instance_valid(source_map): source_map.call("stream_at",here)
@@ -1724,7 +1857,9 @@ func _process(delta: float) -> void:
 	_update_encounter_markers(here,delta)
 	if battle_live:
 		_tick_live(delta,here)
-		if is_instance_valid(modal): return
+		if is_instance_valid(modal):
+			_update_live(delta)
+			return
 		here=Vector2(player.position.x,player.position.z)
 	var entry: Dictionary=_nearest_entrance()
 	door_hint.text="" if entry.is_empty() or battle_live else _key("Enter")+"  •  "+("View cottage deed" if entry.get("room",{}).get("type")=="player-home" and not HOME.state(catalog,character_snapshot.get("state",{}))["claimed"] else "Enter "+str(entry["name"]))
@@ -1748,6 +1883,7 @@ func _process(delta: float) -> void:
 	proximity_label.text="" if npc.is_empty() or battle_live else _key("Talk")+"  •  Talk to "+str(npc["data"].get("name","Villager"))
 	_update_waypoint_route(here,delta)
 	_update_minimap(delta)
+	_update_live(delta,moving,mode=="run")
 
 func _build_encounter_markers() -> void:
 	if not is_instance_valid(source_map): return
@@ -2471,12 +2607,14 @@ func _unhandled_input(event: InputEvent) -> void:
 func _back() -> void:
 	if perf_probe.active: perf_probe.finish(Time.get_ticks_usec(),"left_world")
 	if battle_live: _stop_live("Left encounter.")
+	if is_instance_valid(live_world): live_world.call("stop")
 	_save_position()
 	queue_free()
 
 func _notification(what: int) -> void:
 	if what==NOTIFICATION_WM_CLOSE_REQUEST:
 		if perf_probe.active: perf_probe.finish(Time.get_ticks_usec(),"window_closed")
+		if is_instance_valid(live_world): live_world.call("stop")
 		_save_position()
 
 func _restore_position() -> void:
@@ -2569,6 +2707,8 @@ func _enter_interior(entry: Dictionary) -> void:
 			break
 	room.call("build",str(entry["name"]),entry.get("room",{}))
 	player.position=room.to_global(room.get("spawn_point"))
+	if is_instance_valid(live_actors): live_actors.call("clear")
+	_update_live(0.0)
 	yaw=0.0
 	pitch=0.90
 	zoom=7.6
@@ -2588,6 +2728,8 @@ func _leave_interior() -> void:
 			npc["node"].show()
 			npc["node"].process_mode=Node.PROCESS_MODE_INHERIT
 	player.position=return_position
+	if is_instance_valid(live_actors): live_actors.call("clear")
+	_update_live(0.0)
 	# Reevaluate eligibility after any indoor progression changes.
 	_update_people(Vector2(player.position.x,player.position.z),true)
 	encounter_refresh=1.0

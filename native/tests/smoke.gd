@@ -236,6 +236,31 @@ func _test() -> void:
 	root.add_child(world)
 	await process_frame
 	if not _require(world.get("player")!=null,"World did not initialise"): return
+	if not _require(world.get("live_world")==null and not world.get("live_button").visible,"N5 guest presence was enabled"): return
+	var n5_layer: Node3D=preload("res://remote_adventurers.gd").new()
+	root.add_child(n5_layer)
+	var n5_fixture: Dictionary={"id":"peer_1","name":"fixture_remote","room":null,"display":Vector2(1,1),"angle":0.0,"seen":1000,"walk":false,"run":false,"equip":{"weapon":"Iron sword"}}
+	var n5_allowed:=func(_p: Vector2): return true
+	var n5_height:=func(_p: Vector2): return 0.0
+	n5_layer.call("sync",[n5_fixture],null,Vector3.ZERO,Vector2.ZERO,n5_allowed,n5_height,"high",false,Vector2.ZERO,0.016,true,1000)
+	if not _require(n5_layer.get("actors").size()==1 and n5_layer.get("built_this_frame"),"N5 remote native equipment rig did not build"): return
+	var n5_first: Node3D=n5_layer.get("actors")["peer_1"]["node"]
+	n5_fixture["display"]=Vector2(1.05,1)
+	n5_fixture["run"]=true
+	n5_fixture["walk"]=true
+	n5_layer.call("sync",[n5_fixture],null,Vector3.ZERO,Vector2.ZERO,n5_allowed,n5_height,"high",false,Vector2.ZERO,0.016,true,1100)
+	if not _require(n5_first.position.is_equal_approx(Vector3(1.05,0,1)) and n5_layer.get("actors")["peer_1"]["node"]==n5_first,"N5 remote movement rebuilt or misplaced rig"): return
+	n5_fixture["equip"]={"weapon":"Bronze sword"}
+	n5_layer.call("sync",[n5_fixture],null,Vector3.ZERO,Vector2.ZERO,n5_allowed,n5_height,"high",false,Vector2.ZERO,0.016,true,1500)
+	if not _require(n5_layer.get("actors")["peer_1"]["node"]!=n5_first and not n5_first.visible,"N5 remote equipment refresh left duplicate actor"): return
+	n5_layer.call("sync",[n5_fixture],"private-home",Vector3.ZERO,Vector2.ZERO,n5_allowed,n5_height,"high",false,Vector2.ZERO,0.016,true,2000)
+	if not _require(n5_layer.get("actors").is_empty(),"N5 private cottage leaked remote actor"): return
+	n5_fixture["room"]="fixture-public#1"
+	n5_layer.call("sync",[n5_fixture],"fixture-public#0",Vector3(500,0,500),Vector2.ZERO,n5_allowed,n5_height,"high",false,Vector2.ZERO,0.016,true,2500)
+	if not _require(n5_layer.get("actors").is_empty(),"N5 public floor isolation failed"): return
+	n5_layer.call("sync",[n5_fixture],"fixture-public#1",Vector3(500,0,500),Vector2.ZERO,n5_allowed,n5_height,"high",false,Vector2.ZERO,0.016,true,3000)
+	if not _require(n5_layer.get("actors").size()==1 and n5_layer.get("actors")["peer_1"]["node"].position.x>500.0,"N5 public floor coordinate transform failed"): return
+	n5_layer.queue_free()
 	var score: Node=world.get("soundscape")
 	var playlist: Array=score.get("playlist")
 	if not _require(playlist.size()==49,"Original base soundtrack coverage mismatch"): return

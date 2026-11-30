@@ -162,6 +162,19 @@ func _pending_command() -> bool:
 func _session_context() -> Dictionary:
 	return {"owner": user_id, "token": token}
 
+func _live_context() -> Dictionary:
+	return {"owner":user_id,"token":token,"expires_at":expires_at}
+
+func _refresh_live_session(world: Node) -> void:
+	# Session renewal is serialized with the existing auth/refresh path.
+	if busy or refresh_token.is_empty() or Time.get_unix_time_from_system()<expires_at-60.0: return
+	busy=true
+	_controls()
+	var renewed: bool=await _renew_session()
+	busy=false
+	_controls()
+	if not renewed and token.is_empty() and is_instance_valid(world): world.call("apply_snapshot",{})
+
 func _invalidate_preview() -> void:
 	cloud_loaded = false
 	character_snapshot.clear()
@@ -438,8 +451,10 @@ func _open_world() -> void:
 	var world := preload("res://landscape.tscn").instantiate()
 	world.set("character_snapshot", character_snapshot.duplicate(true))
 	world.set("position_owner",user_id)
+	if cloud_loaded and not token.is_empty(): world.set("live_context",Callable(self,"_live_context"))
 	add_child(world)
 	world.connect("refresh_requested", Callable(self,"_refresh_world").bind(world))
+	world.connect("live_session_refresh_requested",Callable(self,"_refresh_live_session").bind(world))
 	hide()
 	world.tree_exited.connect(func(): show())
 

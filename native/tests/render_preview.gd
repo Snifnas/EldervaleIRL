@@ -85,6 +85,34 @@ func _navigation_review(world: Node3D,prefix: String) -> void:
 	world.call("_set_waypoint",null)
 	await process_frame
 
+func _multiplayer_review(world: Node3D,prefix: String) -> void:
+	# Two offline synthetic appearances; no sockets or account data.
+	var layer: Node3D=preload("res://remote_adventurers.gd").new()
+	world.add_child(layer)
+	var player: Node3D=world.get("player")
+	var point:=Vector2(player.position.x,player.position.z)
+	var left: Vector2=world.call("_npc_spot",point+Vector2(-1.6,1.3))
+	var right: Vector2=world.call("_npc_spot",point+Vector2(1.6,1.3))
+	var now: int=Time.get_ticks_msec()
+	var remote: Array=[{"id":"fixture_a","name":"riverwarden","room":null,"display":left,"angle":0.0,"seen":now,"walk":false,"run":false,"equip":{"weapon":"Iron sword","body":"Iron platebody","cape":"Black cape"}},{"id":"fixture_b","name":"copperleaf","room":null,"display":right,"angle":0.0,"seen":now,"walk":false,"run":false,"equip":{"weapon":"Bronze sword","body":"Bronze platebody"}}]
+	layer.call("sync",remote,null,Vector3.ZERO,point,Callable(world,"_walkable"),Callable(world,"_walk_height"),"high",false,Vector2.ZERO,0.016,true,now)
+	layer.call("sync",remote,null,Vector3.ZERO,point,Callable(world,"_walkable"),Callable(world,"_walk_height"),"high",false,Vector2.ZERO,0.016,true,now+400)
+	if layer.get("actors").size()!=2: push_error("N5 review remote models missing")
+	var old_yaw: float=world.get("yaw")
+	var old_zoom: float=world.get("zoom_target")
+	world.set("yaw",0.0)
+	world.set("zoom",6.2)
+	world.set("zoom_target",6.2)
+	world.call("_update_camera",1.0)
+	await _frame(prefix+"multiplayer-fixture.png",10)
+	layer.call("clear")
+	layer.queue_free()
+	world.set("yaw",old_yaw)
+	world.set("zoom",old_zoom)
+	world.set("zoom_target",old_zoom)
+	world.call("_update_camera",1.0)
+	await process_frame
+
 func _material_gallery() -> void:
 	var pbr=preload("res://pbr_library.gd")
 	var bundle: Dictionary=pbr.get_bundle()
@@ -501,6 +529,7 @@ func _render() -> void:
 		world.call("apply_snapshot",{"username":"Preview adventurer","equipment":gear,"state":forward_state,"revision":"fixture"})
 		await _interface_review(world,"forward-")
 		await _navigation_review(world,"forward-")
+		await _multiplayer_review(world,"forward-")
 		world.queue_free()
 		await process_frame
 		await _npc_gallery(true)
@@ -521,6 +550,7 @@ func _render() -> void:
 	await process_frame
 	await _interface_review(world,"")
 	await _navigation_review(world,"")
+	await _multiplayer_review(world,"")
 	world.call("_open_map")
 	await _frame("atlas-preview.png")
 	var atlas_panel: Control=world.get("modal")
