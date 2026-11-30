@@ -26,7 +26,7 @@ func phase() -> String:
 	return "busy" if _busy else (_blocked if not _blocked.is_empty() else store.phase())
 
 func snapshot() -> Dictionary:
-	return store.snapshot() if _ready and not _busy and _blocked.is_empty() else {}
+	return store.snapshot() if _ready and not _busy and _blocked.is_empty() and store.phase() in ["confirmed", "pending"] else {}
 
 func _clear(id: String) -> bool:
 	return _journal.clear(_owner, id)

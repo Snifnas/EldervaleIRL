@@ -86,6 +86,9 @@ func _test() -> void:
 	if not store_failure.is_empty():
 		_fail("P1 state store: "+store_failure)
 		return
+	if not SAVE.same_json({"a": [1, {"b": 2.5}]}, {"a": [1.0, {"b": 2.5}]}) or SAVE.same_json({"a": true}, {"a": 1}) or SAVE.valid_json({"bad": Vector3.ZERO}):
+		_fail("JSON semantic or type guard failed")
+		return
 	print("P1 state lifecycle fixtures passed")
 	print("Browser oracle parity: ",count," checks, ",c["quests"].size()," quests, ",c["items"].size()," items, 720 daily commissions")
 	quit(0)

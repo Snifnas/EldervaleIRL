@@ -47,7 +47,7 @@ func adopt(owner: String, row: Dictionary, skills: Array) -> bool:
 # Domain reducers must construct candidates from snapshot(), never from a UI DTO.
 # durable_save receives the entire immutable draft; false means no command accepted.
 func stage(candidate: Dictionary, durable_save: Callable) -> bool:
-	if _phase != "confirmed" or not _pending.is_empty() or candidate == _state or not durable_save.is_valid():
+	if _phase != "confirmed" or not _pending.is_empty() or CONTRACT.same_json(candidate, _state) or not durable_save.is_valid():
 		return false
 	var draft: Dictionary = CONTRACT.prepare(_owner, _revision, _state, candidate, _skills)
 	if draft.is_empty():
@@ -69,7 +69,7 @@ func restore(draft: Dictionary) -> bool:
 		return false
 	if CONTRACT.prepare(_owner, draft["revision"], draft["previous"], draft["state"], _skills).is_empty():
 		return false
-	if draft["previous"].get("name") != _username or draft["previous"] == draft["state"]:
+	if draft["previous"].get("name") != _username or CONTRACT.same_json(draft["previous"], draft["state"]):
 		return false
 	_pending = draft.duplicate(true)
 	_phase = "reconcile"
@@ -108,7 +108,7 @@ func acknowledge(attempt_id: String, rows: Variant, durable_clear: Callable) -> 
 	if not rows is Array or rows.size() != 1 or not rows[0] is Dictionary:
 		return false
 	var row: Dictionary = rows[0]
-	if not _valid_row(_owner, row, _skills) or row["state"] != _pending["state"] or row["updated_at"] == _pending["revision"]:
+	if not _valid_row(_owner, row, _skills) or not CONTRACT.same_json(row["state"], _pending["state"]) or row["updated_at"] == _pending["revision"]:
 		return false
 	return _confirm(row, durable_clear)
 

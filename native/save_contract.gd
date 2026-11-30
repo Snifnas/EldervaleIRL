@@ -2,8 +2,54 @@ extends RefCounted
 # Pure transport contract. Not connected to production write endpoints.
 # An accepted command must preserve the complete original JSON, including unknown fields.
 const MAX_BYTES=524288
+# JSON numbers are semantically equal across an integer-valued reducer and a
+# Godot JSON parser (which represents JSON numbers as floats).
+static func same_json(a: Variant, b: Variant, depth: int = 0) -> bool:
+	if depth > 64:
+		return false
+	if (a is int or a is float) and (b is int or b is float):
+		return is_finite(float(a)) and is_finite(float(b)) and float(a) == float(b)
+	if typeof(a) != typeof(b):
+		return false
+	if a is Dictionary:
+		if a.size() != b.size():
+			return false
+		for k in a:
+			if not k is String or not b.has(k) or not same_json(a[k], b[k], depth + 1):
+				return false
+		return true
+	if a is Array:
+		if a.size() != b.size():
+			return false
+		for i in range(a.size()):
+			if not same_json(a[i], b[i], depth + 1):
+				return false
+		return true
+	if a == null or a is String or a is bool:
+		return a == b
+	return false
+
+static func valid_json(v: Variant, depth: int = 0) -> bool:
+	if depth > 64:
+		return false
+	if v is Dictionary:
+		for k in v:
+			if not k is String or not valid_json(v[k], depth + 1):
+				return false
+		return true
+	if v is Array:
+		for x in v:
+			if not valid_json(x, depth + 1):
+				return false
+		return true
+	if v is int:
+		return v >= -9007199254740991 and v <= 9007199254740991
+	if v is float:
+		return is_finite(v)
+	return v == null or v is String or v is bool
+
 static func valid_state(s: Variant,skills: Array) -> bool:
-	if not s is Dictionary or s.get("version")!=1 or s.get("season")!=15: return false
+	if not s is Dictionary or s.get("version")!=1 or s.get("season")!=15 or not valid_json(s): return false
 	for key in ["xp","inventory","equip","quests","daily"]:
 		if not s.get(key) is Dictionary: return false
 	for key in ["log","messages","collection"]:
@@ -25,7 +71,7 @@ static func prepare(owner: String,revision: String,previous: Dictionary,next: Di
 
 static func classify(draft: Dictionary,remote: Dictionary) -> String:
 	if draft.is_empty() or remote.is_empty() or draft.get("owner")!=remote.get("owner"): return "invalid"
-	if remote.get("state")==draft.get("state"): return "already_applied"
+	if same_json(remote.get("state"),draft.get("state")): return "already_applied"
 	if remote.get("revision")!=draft.get("revision"): return "conflict"
-	if remote.get("state")!=draft.get("previous"): return "conflict"
+	if not same_json(remote.get("state"),draft.get("previous")): return "conflict"
 	return "retry_same_revision"
