@@ -94,6 +94,7 @@ func open_snapshot(data: Dictionary,tab: String="Overview",quest: String="") -> 
 	_lore()
 	_world()
 	_home()
+	_bestiary()
 	for i in range(tabs.get_tab_count()):
 		if tabs.get_tab_title(i)==tab:
 			tabs.current_tab=i
@@ -541,6 +542,25 @@ func _evidence_network(body: Control,evidence: Array) -> void:
 			if label=="Reset": board.reset_view()
 			else: board.change_zoom(1.2 if label=="+" else 1.0/1.2,board.size*0.5))
 	reset.call()
+
+func _bestiary() -> void:
+	var body:=_scroll_tab("Bestiary")
+	_heading(body,"Bestiary & regional security")
+	if state.is_empty(): return
+	var combat: Dictionary=state.get("combatV56",{})
+	for r in catalog.get("combat",{}).get("catalog",{}).get("regions",[]):
+		if not RULES.region(catalog,state,r["gate"]): continue
+		var clearance: Dictionary=preload("res://combat_progress.gd").secure(catalog,state,r["gate"])
+		_heading(body,str(r["lair"])+" · "+str(clearance["done"])+"/4")
+		for d in r["enemies"]+[r["boss"]]:
+			var kills: int=int(combat.get("kills",{}).get(d["id"],0))
+			_label(body,str(d["name"])+" · level "+str(int(d["lv"]))+" · "+str(kills)+" victories"+(" · Mastered" if combat.get("mastery",{}).get(d["id"],false) else ""))
+			if kills>0:
+				var desc: Dictionary=catalog["combat"]["progression"].get(d["id"],{})
+				_label(body,str(desc.get("lore","")),true)
+	_heading(body,"Recent encounters")
+	for entry in combat.get("ledger",[]).slice(0,50):
+		_label(body,str(entry["name"])+" · "+str(entry["mode"])+" · "+str(int(entry["coins"]))+" gp · "+str(entry["t"]),true)
 
 func _home() -> void:
 	var body:=_scroll_tab("Cottage")

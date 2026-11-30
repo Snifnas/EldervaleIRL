@@ -51,7 +51,7 @@ func _ready() -> void:
 	header.add_child(region_select)
 	region_select.item_selected.connect(_region_selected)
 	filter=OptionButton.new()
-	for kind in ["Landmarks","Buildings","Quest keepers","Quest sites","Curiosities","Regional gates","All markers"]: filter.add_item(kind)
+	for kind in ["Landmarks","Buildings","Quest keepers","Quest sites","Curiosities","Regional gates","Encounters","All markers"]: filter.add_item(kind)
 	header.add_child(filter)
 	filter.item_selected.connect(func(i: int): category=filter.get_item_text(i); _redraw())
 	for text in ["−","+","Center","Clear","Close [Esc]"]:
@@ -165,6 +165,12 @@ func _draw_map() -> void:
 		for q in data.get("questSites",[]):
 			if not bool(q.get("placed",false)): continue
 			_marker(Vector2(q["x"],q["z"]),str(q["q"]),Color("#9eb9df"),zoom>=7.0)
+	if category=="Encounters" or category=="All markers":
+		if is_instance_valid(world):
+			var c: Dictionary=world.get("gameplay_catalog")
+			for site in c.get("combat",{}).get("sites",[]):
+				if not world.call("unlocked",site["gate"]) or preload("res://combat_progress.gd").status(c,snapshot.get("state",{}),site["id"],int(Time.get_unix_time_from_system()*1000))=="hidden": continue
+				_marker(Vector2(site["x"],site["z"]),site["name"],Color("#d18e73"),zoom>2.0)
 	if category=="Regional gates" or category=="All markers":
 		for g in data.get("accessGates",[]):
 			var id: String=str(g[0])

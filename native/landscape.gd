@@ -6,6 +6,14 @@ const PROGRESSION=preload("res://progress_commands.gd")
 const ECONOMY=preload("res://economy_commands.gd")
 const HOME=preload("res://home_rules.gd")
 const LORE=preload("res://lore_rules.gd")
+const BATTLE=preload("res://combat_session.gd")
+const BATTLE_PANEL=preload("res://combat_panel.gd")
+const COMBAT_RULES=preload("res://combat_rules.gd")
+const COMBAT_LEDGER=preload("res://combat_progress.gd")
+const SAVE_CONTRACT=preload("res://save_contract.gd")
+var battle: RefCounted
+var combat_hint: Label
+var encounter_markers: Array=[]
 var practice_mode: bool=false
 var practice_serial: int=0
 var practice_rng:=RandomNumberGenerator.new()
@@ -98,6 +106,7 @@ func _ready() -> void:
 	_create_player()
 	_spawn_npcs()
 	_hud()
+	_build_encounter_markers()
 	soundscape=SOUND.new()
 	add_child(soundscape)
 	soundscape.connect("track_changed",_audio_caption)
@@ -577,6 +586,9 @@ func _hud() -> void:
 	waypoint_label=Label.new()
 	waypoint_label.modulate=Color("#e1c781")
 	stack.add_child(waypoint_label)
+	combat_hint=Label.new()
+	combat_hint.modulate=Color("#e2c283")
+	stack.add_child(combat_hint)
 	var bottom := PanelContainer.new()
 	bottom.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	bottom.offset_left=-380
@@ -870,6 +882,10 @@ func _open_audio() -> void:
 	close.pressed.connect(_close_modal)
 
 func _close_modal() -> void:
+	if battle!=null:
+		battle.call("retreat")
+		_accept_battle_snapshot()
+		battle=null
 	if not is_instance_valid(modal):
 		return
 	var node: Control = modal
@@ -930,6 +946,7 @@ func _process(delta: float) -> void:
 	_update_camera(1.0-exp(-delta*9.0))
 	if is_instance_valid(room):
 		curiosity_hint.text=""
+		combat_hint.text=""
 		location.text=str(room.get("room_title"))+"  •  Floor "+str(int(room.get("floor_index"))+1)
 		var detail: Dictionary=room.call("nearest_detail",Vector2(player.position.x,player.position.z))
 		proximity_label.text="Indoor exploration • no rewards claimed" if detail.is_empty() else "G  •  "+str(detail["label"])
@@ -940,6 +957,7 @@ func _process(delta: float) -> void:
 	var here:=Vector2(player.position.x,player.position.z)
 	if is_instance_valid(source_map): source_map.call("stream_at",here)
 	_update_people(here)
+	_update_encounter_markers(here)
 	var entry: Dictionary=_nearest_entrance()
 	door_hint.text="" if entry.is_empty() else "H  •  Enter "+str(entry["name"])
 	var curiosity: Dictionary=_nearest_curiosity()
@@ -960,6 +978,98 @@ func _process(delta: float) -> void:
 		if distance_left<0.7: _set_waypoint(null)
 	else:
 		waypoint_label.text=""
+
+func _build_encounter_markers() -> void:
+	if not is_instance_valid(source_map): return
+	for site in catalog.get("combat",{}).get("sites",[]):
+		var tag:=Label3D.new()
+		tag.text=str(site["name"])
+		tag.billboard=BaseMaterial3D.BILLBOARD_ENABLED
+		tag.font_size=28
+		tag.pixel_size=0.009
+		tag.modulate=Color("#e0c58e")
+		tag.outline_size=5
+		tag.position=Vector3(site["x"],source_map.call("height",site["x"],site["z"])+1.4,site["z"])
+		tag.hide()
+		add_child(tag)
+		encounter_markers.append({"site":site,"node":tag})
+
+func _encounter_visible(site: Dictionary) -> bool:
+	if not is_instance_valid(source_map) or not source_map.call("unlocked",site["gate"]): return false
+	return COMBAT_LEDGER.status(catalog,character_snapshot.get("state",{}),site["id"],int(Time.get_unix_time_from_system()*1000))!="hidden"
+
+func _nearest_encounter() -> Dictionary:
+	if is_instance_valid(room) or not is_instance_valid(player): return {}
+	var p:=Vector2(player.position.x,player.position.z)
+	var distance: float=3.5
+	var best: Dictionary={}
+	for entry in encounter_markers:
+		var site: Dictionary=entry["site"]
+		if not _encounter_visible(site): continue
+		var d: float=p.distance_to(Vector2(site["x"],site["z"]))
+		if d<distance:
+			distance=d
+			best=site
+	return best
+
+func _update_encounter_markers(p: Vector2) -> void:
+	for entry in encounter_markers:
+		var site: Dictionary=entry["site"]
+		entry["node"].visible=_encounter_visible(site) and p.distance_to(Vector2(site["x"],site["z"]))<14
+	var nearest: Dictionary=_nearest_encounter()
+	combat_hint.text="" if nearest.is_empty() else "B  •  "+str(nearest["name"])
+
+func _open_encounter() -> void:
+	if is_instance_valid(modal): return
+	var site: Dictionary=_nearest_encounter()
+	if site.is_empty(): return
+	modal=BATTLE_PANEL.new()
+	overlay.add_child(modal)
+	modal.call("offer",catalog,character_snapshot.get("state",{}),site,practice_mode)
+	modal.connect("closed",func(): _close_modal())
+	modal.connect("start_requested",func(id: String,mode: String): _start_battle(id,mode))
+	modal.connect("action_requested",func(action: String): _battle_turn(action))
+	modal.connect("retreat_requested",func(): _close_modal())
+
+func _start_battle(id: String,mode: String) -> void:
+	if not practice_mode or battle!=null or not is_instance_valid(modal): return
+	var site: Dictionary=_nearest_encounter()
+	if site.get("id")!=id: return
+	var session: RefCounted=BATTLE.new()
+	if not session.call("start",catalog,character_snapshot.get("state",{}),id,mode,int(Time.get_unix_time_from_system()*1000),str(character_snapshot["revision"]),practice_rng.randi()):
+		modal.call("offer",catalog,character_snapshot.get("state",{}),site,practice_mode)
+		return
+	battle=session
+	_accept_battle_snapshot()
+	modal.call("show_battle",battle)
+
+func _accept_battle_snapshot() -> bool:
+	if not practice_mode or battle==null or battle.get("base_revision")!=character_snapshot.get("revision"): return false
+	var previous: Dictionary=character_snapshot["state"]
+	var next_state: Dictionary=battle.call("snapshot")
+	if next_state.is_empty() or SAVE_CONTRACT.prepare("practice-owner","practice-revision",previous,next_state,catalog["skills"]).is_empty(): return false
+	if SAVE_CONTRACT.same_json(previous,next_state): return true
+	practice_serial+=1
+	var next: Dictionary=character_snapshot.duplicate(true)
+	next["state"]=next_state
+	next["equipment"]=ECONOMY.visual(catalog,next_state)
+	next["revision"]="practice:"+str(practice_serial)
+	battle.set("base_revision",next["revision"])
+	apply_snapshot(next)
+	return true
+
+func _battle_turn(action: String) -> void:
+	if not practice_mode or battle==null or not is_instance_valid(modal): return
+	if battle.get("base_revision")!=character_snapshot.get("revision"): return
+	if not battle.call("turn",action,int(Time.get_unix_time_from_system()*1000)): return
+	if not _accept_battle_snapshot():
+		battle=null
+		_close_modal()
+		return
+	if battle.get("outcome")=="Defeat":
+		var p: Vector2=source_map.call("snap",Vector2.ZERO) if source_map.has_method("snap") else Vector2.ZERO
+		player.position=Vector3(p.x,_walk_height(p),p.y)
+	modal.call("show_battle",battle)
 
 func _on_bridge(p: Vector2) -> bool:
 	if is_instance_valid(source_map): return bool(source_map.call("bridge",p))
@@ -1051,6 +1161,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_F: _talk_to_npc()
 			KEY_G: _inspect_or_exit()
 			KEY_H: _toggle_interior()
+			KEY_B: _open_encounter()
 	if event is InputEventMouseButton:
 		if event.button_index == MOUSE_BUTTON_RIGHT:
 			orbit_drag=event.pressed
