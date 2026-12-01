@@ -4,6 +4,9 @@ extends RefCounted
 const MODES=["off","clouds","water","trees","terrain","window","fog","ssil","ssr","gi"]
 const LABELS={"off":"Off (stable)","clouds":"3D clouds","water":"Water refraction","trees":"Detailed trees","terrain":"Extra terrain textures","window":"Isolated window interiors","fog":"Volumetric fog and smoke","ssil":"Screen-space indirect light","ssr":"Screen-space reflections","gi":"SDFGI (high GPU cost)"}
 const WAIT_SECONDS: float=1.5
+const HERO_INSTANCES: int=12
+static func hero_allowed(count: int,remaining: int) -> bool:
+	return count>0 and count<=4 and count<=remaining
 static func mode(value: Variant) -> String:
 	var name: String=str(value)
 	return name if name in MODES else "off"

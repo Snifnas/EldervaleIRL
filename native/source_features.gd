@@ -321,13 +321,14 @@ func _process(delta: float) -> void:
 	var quality: String="high"
 	var reduced: bool=false
 	var inside: bool=false
+	var effect: String="off"
 	var wind:=Vector2(0.35,0.12)
 	var landscape: Node=world.get_parent() if is_instance_valid(world) else null
 	if is_instance_valid(landscape) and landscape.get("atmosphere")!=null:
 		var climate: Node=landscape.get("atmosphere")
 		day=float(climate.get("daylight"))
 		quality=str(climate.get("profile"))
-		var effect: String=str(climate.get("effect_mode"))
+		effect=str(climate.get("effect_mode"))
 		if effect not in ["fog","water"] and quality!="classic": quality="balanced"
 		reduced=bool(climate.get("reduced_motion"))
 		inside=is_instance_valid(landscape.get("room"))
@@ -335,7 +336,7 @@ func _process(delta: float) -> void:
 		var source_mat: ShaderMaterial=world.get("transparent_water")
 		if source_mat!=null:
 			for key in ["sky_zenith","sky_horizon","sun_dir","cloud_cover"]: fountain_sky[key]=source_mat.get_shader_parameter(key)
-	present_effects(delta,day,quality,inside,reduced,wind,str(landscape.get("atmosphere").get("effect_mode")) if is_instance_valid(landscape) and is_instance_valid(landscape.get("atmosphere")) else "off")
+	present_effects(delta,day,quality,inside,reduced,wind,effect)
 
 # Explicit arguments keep the weather/presentation contract independently testable.
 func _present_smoke(delta: float,day: float,quality: String,inside: bool,reduced: bool,wind: Vector2) -> void:

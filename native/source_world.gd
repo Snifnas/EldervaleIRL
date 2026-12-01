@@ -21,7 +21,11 @@ var collision_grid: Dictionary={}
 var loaded: Dictionary={}
 var queue: Array[Dictionary]=[]
 const FRAME_BUDGET=preload("res://frame_budget.gd")
+const AAA13=preload("res://aaa13_budget.gd")
 var stream_lane: int=-1
+var stream_resume_frame: int=-1
+var last_effect_mode: String="off"
+var last_uniform_ms: int=-1000
 var defer_stream_frame: int=-1
 var stream_jobs: int=0
 var last_stream_ms: float=0.0
@@ -332,7 +336,7 @@ func stream_at(p: Vector2,immediate: bool=false) -> void:
 	for key in loaded.keys():
 		var entry: Dictionary=loaded[key]
 		var at: Vector2i=entry["cell"]
-		if maxi(absi(at.x-cell.x),absi(at.y-cell.y))>3:
+		if maxi(absi(at.x-cell.x),absi(at.y-cell.y))>2:
 			entry["node"].hide()
 			entry["node"].queue_free()
 			if is_instance_valid(entry.get("bed")): riverbed_count-=1
@@ -370,6 +374,7 @@ func _process(_delta: float) -> void:
 		var cell:=Vector2i(int(queue[0]["x"]),int(queue[0]["z"]))
 		urgent=maxi(absi(cell.x-last_cell.x),absi(cell.y-last_cell.y))<=1
 	var available: Array=[not queue.is_empty(),is_instance_valid(nature) and not nature.get("pending").is_empty(),is_instance_valid(regional_environment) and not regional_environment.get("pending").is_empty()]
+	if not urgent and Engine.get_process_frames()<stream_resume_frame: return
 	var lane: int=FRAME_BUDGET.next_lane(available,stream_lane,urgent)
 	if lane<0: return
 	var began: int=Time.get_ticks_usec()
@@ -382,6 +387,7 @@ func _process(_delta: float) -> void:
 	stream_completed[lane]+=1
 	last_stream_ms=float(Time.get_ticks_usec()-began)/1000.0
 	last_stream_frame=Engine.get_process_frames()
+	stream_resume_frame=last_stream_frame+1+AAA13.stream_pause(last_stream_ms)
 	peak_stream_ms=maxf(peak_stream_ms,last_stream_ms)
 
 func _load_chunk(chunk: Dictionary) -> void:
@@ -638,51 +644,36 @@ func presentation(p: Vector3,wet: float,reduce: bool,quality: String,wind: Vecto
 	if window_material!=null and not reduce and wet>0.01:
 		glass_clock=fmod(glass_clock+minf(get_process_delta_time(),0.1),3600.0)
 		window_material.set_shader_parameter("glass_clock",glass_clock)
-	if is_instance_valid(planar_capture) and is_instance_valid(window_environment):
-		planar_capture.call("set_climate",climate)
-		window_environment.call("set_climate",climate)
-		var now: int=Time.get_ticks_msec()
-		var real_renderer: bool=window_captures_enabled and effect=="window" and quality!="classic" and DisplayServer.get_name()!="headless"
-		var portal_due: bool=real_renderer and is_instance_valid(window_interior) and not bool(window_interior.get("paused")) and not bool(window_interior.get("pending")) and now>=int(window_interior.get("next_capture")) and int(window_material.get_shader_parameter("reflection_debug")) in [0,11]
-		if portal_due and not bool(planar_capture.get("pending")) and not bool(window_environment.get("pending")):
+	# Shared-world capture paths are quarantined. Stop only on transition,
+	# not every frame: stopping an environment cache rewrites its uniforms.
+	if last_effect_mode!=effect:
+		if is_instance_valid(planar_capture): planar_capture.call("stop")
+		if is_instance_valid(window_environment): window_environment.call("stop")
+		if is_instance_valid(window_interior): window_interior.call("stop")
+		last_effect_mode=effect
+	var now: int=Time.get_ticks_msec()
+	if is_instance_valid(window_interior):
+		var allowed: bool=window_captures_enabled and effect=="window" and not reduce and quality!="classic" and DisplayServer.get_name()!="headless"
+		if not allowed:
+			if bool(window_interior.get("active")) or bool(window_interior.get("pending")): window_interior.call("stop")
+		elif not bool(window_interior.get("paused")) and not bool(window_interior.get("pending")) and now>=int(window_interior.get("next_capture")) and Engine.get_process_frames()!=last_stream_frame:
 			var room_samples: Array=[]
 			for entry in loaded.values():
 				if entry.has("window_samples"): room_samples.append_array(entry["window_samples"])
 			window_interior.call("tick",room_samples,get_viewport().get_camera_3d(),p,self,quality,daylight)
-		window_environment.call("stop")
-		if not real_renderer:
-			if is_instance_valid(window_interior) and (bool(window_interior.get("active")) or bool(window_interior.get("pending"))): window_interior.call("stop")
-			window_environment.call("stop")
-		var portal_busy: bool=is_instance_valid(window_interior) and (bool(window_interior.get("active")) or bool(window_interior.get("pending")))
-		if portal_busy:
-			planar_capture.call("stop")
-			window_environment.call("stop")
-		var planar_allowed: bool=false # Shared-world secondary rendering quarantined.
-		if not planar_allowed: planar_capture.call("stop")
-		# One secondary render at a time across BOTH systems. Local views
-		# fill first when due; their 320 ms cadence leaves planar time slots.
-		var environment_due: bool=false # Only the isolated interior viewport is allowed.
-		var planar_due: bool=planar_allowed and not bool(window_environment.get("pending")) and bool(planar_capture.call("ready",now))
-		if environment_due or planar_due:
-			var samples: Array=[]
-			for entry in loaded.values():
-				if entry.has("window_samples"): samples.append_array(entry["window_samples"])
-			var eye: Camera3D=get_viewport().get_camera_3d()
-			if environment_due:
-				window_environment.call("tick",samples,eye,p,quality,daylight)
-			if planar_due and not bool(window_environment.get("pending")):
-				planar_capture.call("tick",samples,eye,p,quality)
 	if is_instance_valid(archive_exterior): archive_exterior.call("presentation",p,daylight,quality,reduce,get_process_delta_time())
 	if is_instance_valid(trade_signs): trade_signs.call("update_focus",Vector2(p.x,p.z))
 	if is_instance_valid(regional_environment): regional_environment.call("presentation",p,quality,wind,reduce,wet,float(sky.get("snow",0.0)))
-	if ground_art!=null: ground_art.call("set_premium_maps",effect=="terrain" and quality in ["high","ultra","cinematic"])
+	if ground_art!=null: ground_art.call("set_premium_maps",effect=="terrain" and quality in ["high","ultra","cinematic"],false,Engine.get_process_frames()!=last_stream_frame)
 	if ground_art!=null and ground_art.call("presentation",p,quality,wind,reduce,wet,float(sky.get("snow",0.0))):
 		for entry in loaded.values():
 			if is_instance_valid(entry.get("ground_details")): ground_art.call("quality_detail",entry["ground_details"],entry["cell"])
 	var signature: Array=[quality,effect,reduce,roundi(wet*100.0),roundi(daylight*100.0),roundi(rain_amount*100.0),roundi(float(sky.get("snow",0.0))*100.0),wind.snapped(Vector2.ONE*0.02),sky.get("sun_dir",Vector3.UP),roundi(float(sky.get("cloud",0.1))*100.0),Color(sky.get("zenith",Color("#397cb9"))).to_html(),Color(sky.get("horizon",Color("#b8d7e9"))).to_html(),sky.get("moon_dir",Vector3.UP),Color(sky.get("sun_color",Color.WHITE)).to_html(),Color(sky.get("moon_color",Color.WHITE)).to_html(),roundi(float(sky.get("fog",0.0))*10000.0)]
-	var changed: bool=signature!=previous_uniforms
+	var urgent_uniforms: bool=previous_uniforms.size()<3 or previous_uniforms.slice(0,3)!=signature.slice(0,3)
+	var changed: bool=signature!=previous_uniforms and (urgent_uniforms or now-last_uniform_ms>=100)
 	if changed:
 		previous_uniforms=signature
+		last_uniform_ms=now
 		uniform_updates+=1
 		var cast_terrain: bool=quality in ["high","ultra","cinematic"]
 		if cast_terrain!=terrain_shadows:

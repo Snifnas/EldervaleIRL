@@ -31,6 +31,8 @@ var regional_edge: float=98.0
 const PBR=preload("res://pbr_library.gd")
 const AAA3=preload("res://aaa3_trees.gd")
 const AAA9=preload("res://aaa9_lighting.gd")
+const AAA13=preload("res://aaa13_budget.gd")
+var last_lod_ms: int=-1000
 var bark_cache: Dictionary={}
 
 func _json(file: String) -> Variant:
@@ -307,7 +309,7 @@ func presentation(p: Vector3,reduce: bool,quality: String,wind: Vector2=Vector2(
 	# Avoid repeating hundreds of identical uniform writes while stationary.
 	var immediate: bool=uniforms_dirty or not last_uniform_pos.is_finite() or last_uniform_quality!=quality or last_uniform_reduce!=reduce
 	var moving: bool=last_uniform_pos.distance_to(p)>0.10 or last_uniform_wind.distance_to(wind)>0.018 or absf(last_uniform_wet-wet)>0.015 or absf(last_uniform_snow-snow)>0.015
-	if immediate or (uniform_clock>=0.033 and moving):
+	if immediate or (uniform_clock>=0.10 and moving):
 		uniform_clock=0.0
 		for key in meshes:
 			for mesh in meshes[key]:
@@ -326,13 +328,20 @@ func presentation(p: Vector3,reduce: bool,quality: String,wind: Vector2=Vector2(
 		last_uniform_quality=quality
 		last_uniform_reduce=reduce
 	if last_lod_pos.is_finite() and last_lod_pos.distance_to(p)<2.0 and last_quality==quality: return
+	var now: int=Time.get_ticks_msec()
+	if last_quality==quality and now-last_lod_ms<120: return
+	last_lod_ms=now
 	last_lod_pos=p
 	last_quality=quality
 	lod_updates+=1
 	var radius: int=1 if quality=="classic" else 2
 	var new_templates: int=0
 	var deferred_templates: bool=false
-	for cell in live:
+	var hero_remaining: int=AAA13.HERO_INSTANCES
+	var ordered: Array=live.keys()
+	var origin:=Vector2(p.x,p.z)
+	ordered.sort_custom(func(a: Vector2i,b: Vector2i): return (Vector2(a)+Vector2(0.5,0.5)).distance_squared_to(origin/16.0)<(Vector2(b)+Vector2(0.5,0.5)).distance_squared_to(origin/16.0))
+	for cell in ordered:
 		var distance: int=maxi(absi(cell.x-focus.x),absi(cell.y-focus.y))
 		live[cell].visible=distance<=radius
 		if distance>radius: continue
@@ -349,7 +358,12 @@ func presentation(p: Vector3,reduce: bool,quality: String,wind: Vector2=Vector2(
 			var was_far: bool=bool(group.get_meta("using_far",false))
 			var near_key: String=str(group.get_meta("near_key"))
 			var current: String=str(group.get_meta("current_lod",near_key))
-			var hero: bool=AAA3.lod(near_key,quality,meters,current.begins_with("aaa3:"))
+			var count: int=0
+			if group.get_child_count()>0:
+				var first: MultiMeshInstance3D=group.get_child(0) as MultiMeshInstance3D
+				if first!=null and first.multimesh!=null: count=first.multimesh.instance_count
+			var hero: bool=AAA3.lod(near_key,quality,meters,current.begins_with("aaa3:")) and AAA13.hero_allowed(count,hero_remaining)
+			if hero: hero_remaining-=count
 			var use_far: bool=not hero and not far_key.is_empty() and distance>0 and meters>threshold+(2.0 if not was_far else -2.0)
 			var lod_key: String=("aaa3:"+near_key) if hero else far_key if use_far else near_key
 			if lod_key!=current and hero and not AAA3.is_cached(near_key) and new_templates>=1:

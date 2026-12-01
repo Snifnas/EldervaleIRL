@@ -256,7 +256,7 @@ func set_option(key: String,value: Variant) -> void:
 	var cfg:=ConfigFile.new()
 	cfg.set_value("graphics","visual_version",2)
 	cfg.set_value("graphics","stability_version",1)
-	cfg.set_value("graphics","experimental_effects",experimental_effects)
+	cfg.set_value("graphics","experimental_effects",false)
 	cfg.set_value("graphics","profile",profile)
 	cfg.set_value("graphics","time",time_mode)
 	cfg.set_value("graphics","weather",weather)
@@ -294,6 +294,9 @@ func _apply_effect_flags() -> void:
 	sky_update_clock=2.0
 
 func _effect_tick(dt: float) -> void:
+	if AAA13.permitted(requested_effect,profile,forward_plus)!=requested_effect:
+		_request_effect("off")
+		return
 	if requested_effect==effect_mode: return
 	effect_wait=maxf(0.0,effect_wait-minf(maxf(dt,0.0),0.10))
 	if effect_wait>0.0: return
@@ -497,7 +500,7 @@ func update_frame(dt: float,gate: String,inside: bool) -> void:
 		diagnostic_clock+=maxf(0.0,dt)
 		if diagnostic_clock>=5.0:
 			diagnostic_clock=0.0
-			print("AAA_RENDER: preset=",profile," experimental=",experimental_effects," inside=",inside," scale=",render_scale," fps=",Engine.get_frames_per_second()," video_mb=",int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED)/1048576)," texture_mb=",int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED)/1048576))
+			print("AAA_RENDER: preset=",profile," effect=",effect_mode," inside=",inside," scale=",render_scale," fps=",Engine.get_frames_per_second()," video_mb=",int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED)/1048576)," texture_mb=",int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED)/1048576))
 	if weather=="porto":
 		weather_poll+=dt
 		if weather_poll>=weather_interval: _poll_weather()
@@ -549,7 +552,7 @@ func update_frame(dt: float,gate: String,inside: bool) -> void:
 	sky_update_clock+=minf(dt,0.2)
 	sky_frames+=1
 	var signature: String="%s|%s|%s|%s|%d|%d|%d|%d|%d" % [profile,time_mode,actual,gate,roundi(daylight*40.0),roundi(cloud*30.0),roundi(angles.x*2.0),roundi(angles.y*2.0),int(reduced_motion)]
-	var update_interval: float=2.0 if forward_plus else 2.5
+	var update_interval: float=3.0 if forward_plus else 2.5
 	if last_sky_signature.is_empty() or (sky_update_clock>=update_interval and sky_frames>=12 and (not reduced_motion or signature!=last_sky_signature)):
 		sky_update_clock=0.0
 		sky_frames=0
@@ -624,7 +627,7 @@ func update_frame(dt: float,gate: String,inside: bool) -> void:
 		slow_windows=0
 		fast_windows=0
 		frame_avg=1.0/float(target_fps)
-	if dt>0 and dt<0.25 and not adaptive_paused and adaptive and forward_plus and profile!="cinematic":
+	if dt>0 and dt<0.25 and not adaptive_paused and adaptive and forward_plus and profile!="cinematic" and requested_effect=="off":
 		frame_avg=lerpf(frame_avg,dt,1.0-exp(-dt*1.4))
 		scale_clock+=dt
 		if adaptive and forward_plus and profile!="cinematic" and scale_clock>=10.0:

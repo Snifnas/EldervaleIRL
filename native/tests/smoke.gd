@@ -469,6 +469,18 @@ func _test() -> void:
 	climate.call("apply_quality")
 	if not _require(not climate.get("env").sdfgi_enabled and not climate.get("env").ssr_enabled and not climate.get("env").volumetric_fog_enabled and not climate.get("env").ssil_enabled,"Stability mode left expensive environment effects active"): return
 	if not _require(climate.get("sun").shadow_enabled and int(climate.get("lighting_tier")["atlas"])==4096,"High quality shadows not enabled"): return
+	# Exercise the state machine without invoking risky GPU features in headless CI.
+	var aaa13_real_renderer: bool=bool(climate.get("forward_plus"))
+	climate.set("forward_plus",true)
+	climate.call("set_option","effect_mode","trees")
+	if not _require(climate.get("effect_mode")=="off" and climate.get("requested_effect")=="trees","AAA13 cooldown did not begin"): return
+	for i in range(16): climate.call("_effect_tick",0.1)
+	if not _require(climate.get("effect_mode")=="trees" and not climate.get("env").sdfgi_enabled and not climate.get("env").ssr_enabled,"AAA13 isolated tree activation failed"): return
+	climate.call("set_option","effect_mode","terrain")
+	if not _require(climate.get("effect_mode")=="off","AAA13 previous effect remained active"): return
+	climate.call("set_option","experimental_effects",true)
+	climate.set("forward_plus",aaa13_real_renderer)
+	if not _require(climate.get("effect_mode")=="off" and climate.get("requested_effect")=="off","AAA13 legacy switch enabled effects"): return
 	var source: Node3D=world.get("source_map")
 	if not _require(is_instance_valid(source),"Full source map missing"): return
 	var glass_batches: Array=source.find_children("ArchitecturalGlass","MeshInstance3D",true,false)
@@ -490,7 +502,7 @@ func _test() -> void:
 	if not _require(terrain_failure.is_empty(),terrain_failure): return
 	if OS.get_environment("ELDERVALE_REQUIRE_AAA4")=="1" or FileAccess.file_exists("res://assets/terrain_aaa/manifest.json"):
 		var art: RefCounted=source.get("ground_art")
-		art.call("set_premium_maps",true)
+		art.call("set_premium_maps",true,true)
 		if not _require(art.get("terrain_maps").size()==3 and bool(art.get("land_material").get_shader_parameter("has_aaa")),"AAA4 premium terrain bank failed to load"): return
 	var ground_art_failure: String=preload("res://tests/ground_art_cases.gd").run(source)
 	if not _require(ground_art_failure.is_empty(),ground_art_failure): return

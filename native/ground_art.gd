@@ -14,6 +14,8 @@ var field_image: Image
 var land_material: ShaderMaterial
 var terrain_maps: Array[TextureLayered]=[]
 var terrain_maps_attempted: bool=false
+var terrain_staging: Array[TextureLayered]=[]
+var terrain_step_ms: int=-1000
 var plant_material: ShaderMaterial
 var rigid_material: ShaderMaterial
 var meshes: Dictionary={}
@@ -100,33 +102,45 @@ func open(source: Node3D,biome: Texture2D,bundle: Dictionary) -> void:
 	ready=true
 	build_ms=float(Time.get_ticks_msec()-began)
 
-func set_premium_maps(enabled: bool) -> void:
+func set_premium_maps(enabled: bool,immediate: bool=false,can_load: bool=true) -> void:
 	if not enabled:
 		if not terrain_maps.is_empty():
 			land_material.set_shader_parameter("has_aaa",false)
 			for key in ["aaa_albedo","aaa_normal","aaa_surface"]: land_material.set_shader_parameter(key,null)
-			terrain_maps.clear()
-			terrain_maps_attempted=false
+		terrain_maps.clear()
+		terrain_staging.clear()
+		terrain_maps_attempted=false
 		return
-	if terrain_maps_attempted: return
-	terrain_maps_attempted=true
-	_load_terrain_maps()
-
-func _load_terrain_maps() -> void:
+	if terrain_maps_attempted or not can_load: return
+	var now: int=Time.get_ticks_msec()
+	if not immediate and now-terrain_step_ms<180: return
+	terrain_step_ms=now
 	var prefix: String="res://assets/terrain_aaa/"
-	if not FileAccess.file_exists(prefix+"manifest.json"): return
-	var manifest: Variant=JSON.parse_string(FileAccess.get_file_as_string(prefix+"manifest.json"))
-	if not manifest is Dictionary or manifest.get("layers",[])!=["rock_wall_05","forest_sand_01","brown_mud_rocks_01","cobblestone_floor_07"] or int(manifest.get("resolution",0))!=2048: return
-	var maps: Array[TextureLayered]=[]
-	for name in ["albedo.png","normal.png","surface.png"]:
-		if not ResourceLoader.exists(prefix+name): return
-		var texture: TextureLayered=load(prefix+name) as TextureLayered
-		if texture==null or texture.get_layers()!=4 or texture.get_width()!=2048 or texture.get_height()!=2048 or not texture.has_mipmaps(): return
-		maps.append(texture)
-	terrain_maps=maps
-	land_material.set_shader_parameter("aaa_albedo",maps[0])
-	land_material.set_shader_parameter("aaa_normal",maps[1])
-	land_material.set_shader_parameter("aaa_surface",maps[2])
+	if terrain_staging.is_empty():
+		if not FileAccess.file_exists(prefix+"manifest.json"):
+			terrain_maps_attempted=true
+			return
+		var manifest: Variant=JSON.parse_string(FileAccess.get_file_as_string(prefix+"manifest.json"))
+		if not manifest is Dictionary or manifest.get("layers",[])!=["rock_wall_05","forest_sand_01","brown_mud_rocks_01","cobblestone_floor_07"] or int(manifest.get("resolution",0))!=2048:
+			terrain_maps_attempted=true
+			return
+	var names: Array=["albedo.png","normal.png","surface.png"]
+	var stop: int=3 if immediate else mini(3,terrain_staging.size()+1)
+	while terrain_staging.size()<stop:
+		var file: String=prefix+str(names[terrain_staging.size()])
+		var texture: TextureLayered=ResourceLoader.load(file,"",ResourceLoader.CACHE_MODE_IGNORE) as TextureLayered if ResourceLoader.exists(file) else null
+		if texture==null or texture.get_layers()!=4 or texture.get_width()!=2048 or texture.get_height()!=2048 or not texture.has_mipmaps():
+			terrain_maps_attempted=true
+			terrain_staging.clear()
+			return
+		terrain_staging.append(texture)
+	if terrain_staging.size()!=3: return
+	terrain_maps.assign(terrain_staging)
+	terrain_staging.clear()
+	terrain_maps_attempted=true
+	land_material.set_shader_parameter("aaa_albedo",terrain_maps[0])
+	land_material.set_shader_parameter("aaa_normal",terrain_maps[1])
+	land_material.set_shader_parameter("aaa_surface",terrain_maps[2])
 	land_material.set_shader_parameter("has_aaa",true)
 
 func field_at(p: Vector2) -> Color:
