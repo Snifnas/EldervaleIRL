@@ -17,7 +17,8 @@ static func smoke() -> ImageTexture:
 			var p:=Vector2((float(x)+0.5)/64.0-1.0,(float(y)+0.5)/64.0-1.0)
 			var n: float=0.5+noise.get_noise_2d(float(x),float(y))*0.5
 			var edge: float=1.0-smoothstep(0.12,0.96,p.length()+0.16*(n-0.5))
-			var a: float=edge*edge*smoothstep(0.20,0.78,n)
+			var wisps: float=0.5+noise.get_noise_2d(float(x)*1.8+33.0,float(y)*1.8-18.0)*0.5
+			var a: float=edge*edge*smoothstep(0.19,0.75,n+0.12*(wisps-0.5))
 			image.set_pixel(x,y,Color(1.0,1.0,1.0,a))
 	smoke_texture=ImageTexture.create_from_image(image)
 	return smoke_texture
@@ -69,7 +70,7 @@ static func smoke_position(phase: float,wind: Vector2) -> Vector3:
 	return Vector3(flow.x*t*t*1.8+sin(t*5.0)*t*0.13,0.06+t*2.15,flow.y*t*t*1.8+sin(t*7.0)*t*0.12)
 
 static func smoke_alpha(phase: float) -> float:
-	return smoothstep(0.0,0.13,phase)*(1.0-smoothstep(0.48,1.0,phase))*0.24
+	return smoothstep(0.0,0.13,phase)*(1.0-smoothstep(0.38,1.0,phase))*0.19
 
 static func fountain_position(phase: float,angle: float) -> Vector3:
 	var t: float=clampf(phase,0.0,1.0)

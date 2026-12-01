@@ -15,6 +15,13 @@ var fabric_materials: Array[ShaderMaterial]=[]
 var water_drop_material: StandardMaterial3D
 var visible_effects: int=0
 var previous_effect_quality: String=""
+const AAA8=preload("res://aaa8_atmosphere.gd")
+var smoke_pool: Array[FogVolume]=[]
+var smoke_anchors: Array[Node3D]=[]
+var smoke_assignments: Dictionary={}
+var smoke_clock: float=1.0
+var smoke_focus:=Vector2(INF,INF)
+var smoke_quality: String=""
 var animated: Array=[]
 var elapsed: float=0.0
 var mats: Dictionary={}
@@ -205,6 +212,22 @@ func build(source: Node3D,data: Dictionary) -> void:
 			n.add_child(puff)
 			pieces.append(puff)
 		animated.append({"kind":"smoke","node":n,"parts":pieces})
+		smoke_anchors.append(n)
+	if not smoke_anchors.is_empty() and RenderingServer.get_current_rendering_method()=="forward_plus" and DisplayServer.get_name()!="headless":
+		var noise: ImageTexture3D=AAA8.texture()
+		if noise!=null:
+			for i in range(AAA8.smoke_budget("cinematic")):
+				var volume:=FogVolume.new()
+				volume.name="AAA8ChimneyVolume"+str(i)
+				volume.shape=RenderingServer.FOG_VOLUME_SHAPE_BOX
+				volume.size=Vector3(5.2,2.9,5.2)
+				var material:=ShaderMaterial.new()
+				material.shader=preload("res://shaders/aaa8_chimney.gdshader")
+				material.set_shader_parameter("density_tex",noise)
+				volume.material=material
+				add_child(volume)
+				volume.hide()
+				smoke_pool.append(volume)
 	for lamp in data.get("lanterns",[]):
 		if not lamp is Dictionary or not lamp.has("x") or not lamp.has("y") or not lamp.has("z"): continue
 		var point:=Vector3(float(lamp["x"]),float(lamp["y"]),float(lamp["z"]))
@@ -309,10 +332,49 @@ func _process(delta: float) -> void:
 	present_effects(delta,day,quality,inside,reduced,wind)
 
 # Explicit arguments keep the weather/presentation contract independently testable.
+func _present_smoke(delta: float,day: float,quality: String,inside: bool,reduced: bool,wind: Vector2) -> void:
+	var budget: int=mini(smoke_pool.size(),AAA8.smoke_budget(quality))
+	if inside or reduced or budget==0:
+		for volume in smoke_pool: volume.hide()
+		smoke_assignments.clear()
+		smoke_clock=1.0
+		return
+	smoke_clock+=delta
+	if smoke_clock>=0.35 or not smoke_focus.is_finite() or smoke_focus.distance_to(focus)>2.0 or smoke_quality!=quality:
+		smoke_clock=0.0
+		smoke_focus=focus
+		smoke_quality=quality
+		var ranked: Array=[]
+		for anchor in smoke_anchors:
+			if not is_instance_valid(anchor): continue
+			var distance: float=Vector2(anchor.position.x,anchor.position.z).distance_to(focus)
+			if distance>22.0: continue
+			# Retain a selected source unless another is meaningfully closer.
+			ranked.append({"anchor":anchor,"distance":distance-(1.4 if smoke_assignments.has(anchor) else 0.0)})
+		ranked.sort_custom(func(a: Dictionary,b: Dictionary): return float(a["distance"])<float(b["distance"]))
+		smoke_assignments.clear()
+		for i in range(smoke_pool.size()):
+			var volume: FogVolume=smoke_pool[i]
+			if i>=mini(budget,ranked.size()):
+				volume.hide()
+				continue
+			var anchor: Node3D=ranked[i]["anchor"]
+			volume.global_position=anchor.global_position+Vector3.UP*1.4
+			volume.show()
+			smoke_assignments[anchor]=i
+	var flow: Vector2=wind.limit_length(1.7)
+	for volume in smoke_pool:
+		if not volume.visible: continue
+		var material: ShaderMaterial=volume.material
+		material.set_shader_parameter("clock",elapsed)
+		material.set_shader_parameter("wind",flow)
+		material.set_shader_parameter("tint",Color("#b9b6ad").lerp(Color("#84919f"),1.0-day))
+
 func present_effects(delta: float,day: float,quality: String,inside: bool,reduced: bool,wind: Vector2) -> void:
 	if pool_material==null: return
 	if not reduced: elapsed+=maxf(0.0,delta)
 	_update_lanterns(delta,day,quality,inside,reduced)
+	_present_smoke(delta,day,quality,inside,reduced,wind)
 	jet_material.set_shader_parameter("clock",elapsed)
 	jet_material.set_shader_parameter("motion",0.0 if reduced else 1.0)
 	jet_material.set_shader_parameter("daylight",day)
@@ -386,13 +448,14 @@ func present_effects(delta: float,day: float,quality: String,inside: bool,reduce
 				for i in range(pieces.size()): pieces[i].position.x=sin(float(i+1)*0.62+elapsed*2.0)*float(i+1)*0.052
 			"smoke":
 				var count: int=4 if quality in ["classic","balanced"] else 8
+				var volumetric: bool=smoke_assignments.has(n)
 				for i in range(pieces.size()):
 					var puff: Sprite3D=pieces[i]
-					puff.visible=not reduced and i<count
+					puff.visible=not reduced and not volumetric and i<count
 					if not puff.visible: continue
 					var f: float=fposmod(elapsed*0.21+float(i)/float(count),1.0)
 					puff.position=DETAIL.smoke_position(f,wind)
-					puff.scale=Vector3.ONE*(0.34+f*2.15)
+					puff.scale=Vector3(0.30+f*1.75,0.44+f*2.05,0.30+f*1.75)
 					puff.rotation.z=sin(float(i)*2.399+f*1.9)*0.7
 					var tint: Color=Color("#d3d0c7").lerp(Color("#79838b"),1.0-day)
 					tint.a=DETAIL.smoke_alpha(f)

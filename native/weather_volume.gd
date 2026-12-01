@@ -38,7 +38,7 @@ func _make(snowing: bool) -> GPUParticles3D:
 	process.scale_max=1.35
 	node.process_material=process
 	var quad:=QuadMesh.new()
-	quad.size=Vector2(0.095,0.095) if snowing else Vector2(0.024,0.36)
+	quad.size=Vector2(0.072,0.072) if snowing else Vector2(0.018,0.29)
 	var mat:=ShaderMaterial.new()
 	mat.shader=preload("res://weather_particle.gdshader")
 	mat.set_shader_parameter("snow",snowing)
@@ -49,7 +49,7 @@ func _make(snowing: bool) -> GPUParticles3D:
 	node.hide()
 	return node
 
-func present(position: Vector3,amount: float,kind: String,wind: Vector2,quality: String,reduced: bool,inside: bool) -> bool:
+func present(position: Vector3,amount: float,kind: String,wind: Vector2,quality: String,reduced: bool,inside: bool,daylight: float=1.0) -> bool:
 	var enabled: bool=amount_for(quality,kind=="snow")>0 and not reduced and not inside and kind in ["rain","snow"]
 	var next_kind: String=kind if enabled and amount>0.02 else ""
 	var teleported: bool=last_position.is_finite() and last_position.distance_to(position)>20.0
@@ -78,4 +78,5 @@ func present(position: Vector3,amount: float,kind: String,wind: Vector2,quality:
 		var mat: ShaderMaterial=quad.material as ShaderMaterial
 		mat.set_shader_parameter("wind",wind)
 		mat.set_shader_parameter("strength",amount)
+		mat.set_shader_parameter("daylight",daylight)
 	return enabled
