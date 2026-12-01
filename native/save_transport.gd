@@ -52,6 +52,9 @@ func patch(command: Dictionary) -> Dictionary:
 	return await _send(HTTPClient.METHOD_PATCH, path, encoded, true)
 
 func _send(method: HTTPClient.Method, path: String, body: String, represent: bool) -> Dictionary:
+	# Defence in depth: even a future direct caller cannot bypass patch().
+	if method != HTTPClient.METHOD_GET and not (method == HTTPClient.METHOD_PATCH and _endpoint == LOCAL_FIXTURE_ENDPOINT):
+		return {"ok": false, "code": 0, "blocked": true}
 	var session: Dictionary = _authorized()
 	if session.is_empty() or not is_inside_tree():
 		return {"ok": false, "code": 0}

@@ -145,10 +145,20 @@ func _test() -> void:
 	var prod = TRANSPORT.new()
 	root.add_child(prod)
 	prod.configure(TRANSPORT.PRODUCTION_ENDPOINT, "", OWNER, func(): return session)
-	var blocked: Dictionary = await prod.patch({"owner": OWNER})
+	var blocked: Dictionary = await prod.patch(attack)
 	if blocked.get("blocked") != true:
 		_fail("production write gate missing")
 		return
+	# Use an unconfigured adapter to test the low-level gate without any network.
+	var unopened = TRANSPORT.new()
+	for method in [HTTPClient.METHOD_PATCH, HTTPClient.METHOD_POST, HTTPClient.METHOD_DELETE, HTTPClient.METHOD_PUT]:
+		var denied: Dictionary = await unopened._send(method, "/rest/v1/adventurers", "{}", true)
+		if denied.get("blocked") != true:
+			unopened.free()
+			_fail("N8 low-level mutation gate missing")
+			return
+	unopened.free()
+	print("N8_MUTATION_GATE_OK: production command and unconfigured low-level writes blocked")
 	# Production endpoint must not even configure the domain command session.
 	var disabled=COMMAND_SESSION.new()
 	if disabled.configure_fixture(OWNER,c,MemoryJournal.new(),prod) or (await disabled.submit({"kind":"daily"},"")).get("status")!="disabled":

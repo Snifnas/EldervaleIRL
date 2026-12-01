@@ -99,16 +99,18 @@ jobs:
           G=/tmp/godot/Godot_v4.5.1-stable_linux.x86_64
           "$G" --headless --path native --editor --import 2>&1 | tee /tmp/godot-import.log
           if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed to load script' /tmp/godot-import.log; then exit 1; fi
-          "$G" --headless --path native --script res://tests/rules.gd 2>&1 | tee /tmp/godot-rules.log
+          timeout 180 "$G" --headless --path native --script res://tests/rules.gd 2>&1 | tee /tmp/godot-rules.log
           if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed to load script' /tmp/godot-rules.log; then exit 1; fi
+          grep -q '^Browser oracle parity:' /tmp/godot-rules.log
           timeout 45 "$G" --headless --path native --script res://tests/realtime_fixture.gd 2>&1 | tee /tmp/godot-realtime.log
           if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed to load script' /tmp/godot-realtime.log; then exit 1; fi
           grep -q '^N5_REALTIME_OK:' /tmp/godot-realtime.log
           timeout 90 "$G" --headless --path native --script res://tests/launcher_fixture.gd -- --native-launcher-fixture 2>&1 | tee /tmp/godot-launcher.log
           if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed to load script' /tmp/godot-launcher.log; then exit 1; fi
           grep -q '^N7_LAUNCHER_OK:' /tmp/godot-launcher.log
-          ELDERVALE_REQUIRE_PBR=1 "$G" --headless --path native --script res://tests/smoke.gd 2>&1 | tee /tmp/godot-smoke.log
+          ELDERVALE_REQUIRE_PBR=1 timeout 300 "$G" --headless --path native --script res://tests/smoke.gd 2>&1 | tee /tmp/godot-smoke.log
           if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed to load script' /tmp/godot-smoke.log; then exit 1; fi
+          grep -q '^Avatar, equipment, journal, village, NPC, map, foot contacts, all room entry and isolated practice UI tests passed' /tmp/godot-smoke.log
       - name: Export standalone Windows preview
         shell: bash
         run: |
@@ -238,6 +240,7 @@ jobs:
           ELDERVALE_FIXTURE_JWT="$(cat /tmp/eldervale-fixture.jwt)" "$G" --headless --path native --script res://tests/save_transport.gd 2>&1 | tee /tmp/save-transport.log
           if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed to load script' /tmp/save-transport.log; then exit 1; fi
           grep -q '^N2_DOMAIN_SAVE_OK:' /tmp/save-transport.log
+          grep -q '^N8_MUTATION_GATE_OK:' /tmp/save-transport.log
       - name: Verify database postconditions
         run: |
           PGPASSWORD=fixture-db psql -h 127.0.0.1 -U postgres -d eldervale_fixture -v ON_ERROR_STOP=1 -tA -c "select username||':'||(state->>'coins') from public.adventurers order by username"
@@ -248,6 +251,12 @@ jobs:
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Parse installer before expensive packaging
+        shell: pwsh
+        run: |
+          $tokens = $null; $errors = $null
+          $null = [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $PWD 'native/tools/Install-Preview.ps1'), [ref]$tokens, [ref]$errors)
+          if ($errors.Count -gt 0) { $errors | Out-String | Write-Host; throw 'Installer syntax invalid' }
       - name: Verify Windows remembered-session storage
         shell: pwsh
         run: |
