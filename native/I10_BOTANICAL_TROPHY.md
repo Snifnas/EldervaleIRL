@@ -1,0 +1,5 @@
+# I10 — Japanese Maple Bonsai exhibit
+
+The existing account-specific Brickwright quest variant and completion counter are the authority. A claimed cottage receives the display automatically when the saved quest is complete, including pre-existing completions. No save mutation, extra GP/XP, inventory item, new mount or browser/mobile change. The display is visible on the ground-floor cabinet; the journal explains it. The model is original procedural geometry inspired by the Japanese Maple botanical set, not an official scanned LEGO model.
+
+Four instanced batches: bevelled pot/stand bricks, round studs and pebble plates, segmented branch cylinders, and 189 individual moulded maple leaves. Deterministic warm autumn foliage, plastic roughness, connector collars, slatted stand. Cabinet style changes invalidate the display cache. Manual validation: enter an already-completed account's cottage, inspect all cabinet styles and other mounts, compare unfinished account, floor transitions, and lighting at night. No new collision or save dependency.

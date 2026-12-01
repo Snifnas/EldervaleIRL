@@ -3,6 +3,7 @@ extends Node3D
 const ART=preload("res://world_art.gd")
 const HD=preload("res://architecture_hd.gd")
 const HEARTH=preload("res://hearth_art.gd")
+const BOTANICAL=preload("res://botanical_trophy.gd")
 var hearths: Array[Node3D]=[]
 var hd_surface_count: int=0
 var room_lighting: Dictionary={}
@@ -282,7 +283,9 @@ func _register_home_groups(root: Node3D,tier: int) -> void:
 func refresh_home(s: Dictionary) -> void:
 	home_state=s.duplicate(true)
 	var files: Array=_home_files(floor_index)
-	if files.size()!=4 or home_groups.is_empty(): return
+	if files.size()!=4 or home_groups.is_empty():
+		_refresh_trophies()
+		return
 	var h: Dictionary=HOME.state(home_catalog,home_state)
 	for slot in home_groups.keys():
 		var tier: int=clampi(int(h["equipped"].get(slot,0)),0,3)
@@ -304,7 +307,9 @@ func refresh_home(s: Dictionary) -> void:
 			var shown: bool=int(n)==tier
 			if home_groups[slot][n].visible!=shown: reflection_changed=true
 			home_groups[slot][n].visible=shown
-	if reflection_changed: _clear_room_probe()
+	if reflection_changed:
+		_clear_room_probe()
+		trophy_key=""
 	_refresh_trophies()
 
 func load_floor(index: int) -> bool:
@@ -373,6 +378,7 @@ func load_floor(index: int) -> bool:
 	if room_source.get("type") in ["home","player-home"]:
 		# Broad, gentle fill rather than competing bright point sources.
 		_lamp(Vector3(0,2.7,0),Color("#e2d4bc"),0.42,maxf(half.x,half.y)*1.6)
+	_refresh_trophies()
 	_spawn_resident()
 	_refresh_guests(int(Time.get_unix_time_from_system()))
 	return true
@@ -717,10 +723,13 @@ func _refresh_guests(unix: int) -> void:
 func _refresh_trophies() -> void:
 	if room_source.get("type")!="player-home" or plan.is_empty(): return
 	var displays: Array=HOME.displays(home_catalog,home_state)
-	var key: String=str(displays)
+	var botanical: Dictionary=HOME.botanical_exhibit(home_catalog,home_state) if floor_index==0 else {}
+	var key: String=str(displays)+str(botanical)
 	if trophy_key==key: return
 	trophy_key=key
-	if is_instance_valid(trophy_root): trophy_root.queue_free()
+	if is_instance_valid(trophy_root):
+		trophy_root.hide()
+		trophy_root.queue_free()
 	trophy_root=Node3D.new()
 	add_child(trophy_root)
 	# Original cabinet, shelf heights, and earned item meshes as scaled replicas.
@@ -731,6 +740,7 @@ func _refresh_trophies() -> void:
 			break
 	if cabinet.is_empty(): return
 	var turn: float=PI/2 if cabinet.get("turn",false) else 0.0
+	if not botanical.is_empty(): _place_botanical(cabinet,turn)
 	for j in range(displays.size()):
 		var row: Dictionary=displays[j]
 		var trophy: Dictionary=row["trophy"]
@@ -758,3 +768,31 @@ func _refresh_trophies() -> void:
 		plaque.billboard=BaseMaterial3D.BILLBOARD_ENABLED
 		trophy_root.add_child(plaque)
 		plaque.position=p+Vector3(0,0.30,0)
+
+# Measure the visible furniture group in room coordinates. Exclude animated
+# or unrelated geometry and clamp to the authored cabinet footprint.
+func _cabinet_top(cabinet: Dictionary) -> float:
+	var cx: float=float(cabinet["x"])
+	var cz: float=float(cabinet["z"])
+	var w: float=float(cabinet.get("w",1.52))
+	var d: float=float(cabinet.get("d",0.52))
+	var top: float=0.0
+	for slot in home_groups:
+		if not "trophy" in str(slot).to_lower() and not "cabinet" in str(slot).to_lower(): continue
+		for group in home_groups[slot].values():
+			if not is_instance_valid(group) or not group.is_visible_in_tree(): continue
+			for mesh in group.find_children("*","MeshInstance3D",true,false):
+				if not mesh.is_visible_in_tree() or mesh.mesh==null: continue
+				var bounds: AABB=(global_transform.affine_inverse()*mesh.global_transform)*mesh.get_aabb()
+				if bounds.position.x>cx+w*0.5 or bounds.end.x<cx-w*0.5 or bounds.position.z>cz+d*0.5 or bounds.end.z<cz-d*0.5: continue
+				if bounds.end.y>=1.55 and bounds.end.y<=2.15: top=maxf(top,bounds.end.y)
+	# Default source shelves use the existing 0.20 + j*0.41 layout.
+	return top if top>0.0 else 1.87
+
+func _place_botanical(cabinet: Dictionary,turn: float) -> void:
+	var model: Node3D=BOTANICAL.build()
+	trophy_root.add_child(model)
+	model.name="JapaneseMapleBonsai"
+	model.position=Vector3(float(cabinet["x"]),_cabinet_top(cabinet)+0.006,float(cabinet["z"]))
+	model.rotation.y=turn
+	model.scale=Vector3.ONE*0.93

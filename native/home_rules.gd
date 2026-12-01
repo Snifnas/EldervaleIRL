@@ -106,6 +106,19 @@ static func mutate(c: Dictionary,s: Dictionary,cmd: Dictionary,stamp: String) ->
 		return ""
 	return "unknown_furnishing"
 
+# Dedicated cosmetic exhibit. Derive from existing progress, including old
+# saves; never mint a second reward, mutate state or occupy a saved mount.
+static func botanical_exhibit(c: Dictionary,s: Dictionary) -> Dictionary:
+	if not state(c,s)["claimed"]: return {}
+	var quest_name: String=str(c.get("brickwrightQuest",""))
+	if quest_name.is_empty(): return {}
+	var account: String=str(s.get("name","")).to_lower()
+	var variants: Dictionary=c.get("questVariants",{}).get(account,{})
+	if not variants.has(quest_name): return {}
+	var q: Dictionary=variants[quest_name]
+	if q.get("steps",[]).is_empty() or not RULES.done(c,s,quest_name): return {}
+	return {"id":"botanical:"+quest_name,"name":"Japanese Maple Bonsai","quest":quest_name}
+
 # Display only trophies actually earned, at unlocked mounts.
 static func displays(c: Dictionary,s: Dictionary) -> Array:
 	var h: Dictionary=state(c,s)

@@ -1176,6 +1176,10 @@ func _home() -> void:
 			if not current:
 				_command_button(line,"Use style" if owned else "Buy & furnish",{"kind":"home_equip" if owned else "home_purchase","id":id,"tier":tier},"Cottage",owned or (state["coins"]>=f[1] and RULES.level(float(state["xp"].get("Construction",0)))>=int(f[2])))
 	_heading(body,"Trophy gallery")
+	var botanical: Dictionary=HOME.botanical_exhibit(catalog,state)
+	if not botanical.is_empty():
+		UI.label(body,"Japanese Maple Bonsai · permanent exhibit",16,UI.GOLD)
+		_label(body,"Earned from "+str(botanical["quest"])+". Displayed on your ground-floor trophy cabinet; no mount required.")
 	var trophies: Array=HOME.trophies(catalog,state)
 	for mount in catalog.get("home",{}).get("mounts",[]):
 		_heading(body,mount[1])

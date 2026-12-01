@@ -315,6 +315,16 @@ func _test() -> void:
 	var score_script=preload("res://world_audio.gd")
 	if not _require(score_script.arrangement_weight({"family":"warm","form":"arc"},{"family":"warm","form":"arc"})<score_script.arrangement_weight({"family":"glass","form":"drone"},{"family":"warm","form":"arc"}),"I2 arrangement variety weighting missing"): return
 	var n6_policy=preload("res://audio_policy.gd")
+	var botanical_home=preload("res://home_rules.gd")
+	var botanical_catalog: Dictionary={"brickwrightQuest":"Maple","questVariants":{"builder":{"Maple":{"steps":[["build"]]}}},"home":{}}
+	var botanical_state: Dictionary={"name":"builder","home":{"claimed":true},"quests":{"Maple":1}}
+	var botanical_before: Dictionary=botanical_state.duplicate(true)
+	if not _require(not botanical_home.botanical_exhibit(botanical_catalog,botanical_state).is_empty() and botanical_state==botanical_before,"Retroactive botanical trophy mutated save or missing"): return
+	botanical_state["quests"]["Maple"]=0
+	if not _require(botanical_home.botanical_exhibit(botanical_catalog,botanical_state).is_empty(),"Unfinished botanical quest awarded trophy"): return
+	var botanical_model: Node3D=preload("res://botanical_trophy.gd").build()
+	if not _require(botanical_model.get_child_count()==4 and botanical_model.get_node("MouldedMapleLeaves").multimesh.instance_count==189,"Botanical instancing geometry missing"): return
+	botanical_model.free()
 	var hearth_points:=PackedVector3Array([Vector3(2,0,0),Vector3(5,0,0)])
 	if not _require(n6_policy.nearest_hearth(Vector3(3.6,0,0),hearth_points,Vector3(2,0,0))==Vector3(2,0,0) and not n6_policy.nearest_hearth(Vector3.ZERO,PackedVector3Array()).is_finite(),"Hearth audio anchor hysteresis"): return
 	var hearth_parent:=Node3D.new()
