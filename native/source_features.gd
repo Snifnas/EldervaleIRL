@@ -108,7 +108,9 @@ func build(source: Node3D,data: Dictionary) -> void:
 			disc.radial_segments=96
 			var surface:=_mesh(n,disc,Vector3(0,pair[0],0),pool_material)
 			surface.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			surface.set_instance_shader_parameter("basin_radius",float(pair[1]))
+			var basin: ShaderMaterial=pool_material.duplicate() as ShaderMaterial
+			basin.set_shader_parameter("basin_radius",float(pair[1]))
+			surface.material_override=basin
 		var drops: Array=[]
 		for i in range(24):
 			var drop:=_mesh(n,DETAIL.droplet(),Vector3.ZERO,water_drop_material)
@@ -285,6 +287,14 @@ func present_effects(delta: float,day: float,quality: String,inside: bool,reduce
 	pool_material.set_shader_parameter("clock",elapsed)
 	pool_material.set_shader_parameter("daylight",day)
 	pool_material.set_shader_parameter("motion",0.0 if reduced else 1.0)
+	for entry in animated:
+		if entry["kind"]!="fountain": continue
+		for child in entry["node"].get_children():
+			if child is MeshInstance3D and child.material_override is ShaderMaterial:
+				var basin: ShaderMaterial=child.material_override
+				basin.set_shader_parameter("clock",elapsed)
+				basin.set_shader_parameter("daylight",day)
+				basin.set_shader_parameter("motion",0.0 if reduced else 1.0)
 	for mat in fabric_materials:
 		mat.set_shader_parameter("wind",wind)
 		mat.set_shader_parameter("clock",elapsed)
@@ -317,7 +327,7 @@ func present_effects(delta: float,day: float,quality: String,inside: bool,reduce
 					var drop: MeshInstance3D=pieces[i]
 					drop.visible=not reduced and i<count
 					if not drop.visible: continue
-					var f: float=fposmod(elapsed*0.91+float(i/6)/float(maxi(1,count/6))+float(i%6)*0.137,1.0)
+					var f: float=fposmod(elapsed*0.91+floorf(float(i)/6.0)/maxf(1.0,float(count)/6.0)+float(i%6)*0.137,1.0)
 					var angle: float=float(i%6)*TAU/6
 					drop.position=DETAIL.fountain_position(f,angle)
 					var tangent:=Vector3(cos(angle)*0.40,0.53-1.60*f,sin(angle)*0.40)

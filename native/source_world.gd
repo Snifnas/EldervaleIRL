@@ -38,6 +38,8 @@ const PLANAR=preload("res://planar_window_capture.gd")
 var planar_capture: Node
 const LOCAL_ENV=preload("res://window_environment_cache.gd")
 var window_environment: Node
+const INTERIOR_CAPTURE=preload("res://window_interior_capture.gd")
+var window_interior: Node
 const GLASS_CLIMATE=preload("res://window_climate.gd")
 var glass_clock: float=0.0
 var window_captures_enabled: bool=true
@@ -123,11 +125,14 @@ func open(snapshot: Dictionary) -> bool:
 	window_environment=LOCAL_ENV.new()
 	add_child(window_environment)
 	window_environment.call("setup",window_material)
+	window_interior=INTERIOR_CAPTURE.new()
+	add_child(window_interior)
+	window_interior.call("setup",window_material)
 	# Explicit launch argument only. No recurring work or settings changes.
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--window-reflection-debug="):
 			var mode: String=arg.trim_prefix("--window-reflection-debug=")
-			var modes: Dictionary={"normal":1,"coverage":2,"atlas":3,"direction":4,"scenery":5,"faces":6,"planar":7,"environment":8,"wet":9,"glow":10}
+			var modes: Dictionary={"normal":1,"coverage":2,"atlas":3,"direction":4,"scenery":5,"faces":6,"planar":7,"environment":8,"wet":9,"glow":10,"interior":11}
 			if modes.has(mode):
 				window_material.set_shader_parameter("reflection_debug",int(modes[mode]))
 				print("R1_GLASS_DEBUG: ",mode)
@@ -343,6 +348,7 @@ func set_outdoor_active(active: bool) -> void:
 	elif is_instance_valid(planar_capture):
 		planar_capture.call("stop")
 	if not active and is_instance_valid(window_environment): window_environment.call("stop")
+	if not active and is_instance_valid(window_interior): window_interior.call("stop")
 	if is_instance_valid(features): features.set_process(active)
 	if is_instance_valid(nature): nature.set_process(active)
 	if is_instance_valid(regional_environment): regional_environment.set_process(active)
@@ -548,6 +554,9 @@ func configure_window_budget(delta: float,target: int,blocked: bool) -> void:
 		urgent=maxi(absi(cell.x-last_cell.x),absi(cell.y-last_cell.y))<=1
 	var recent_heavy: bool=Engine.get_process_frames()-last_stream_frame<=1 and last_stream_ms>3.0
 	planar_capture.call("configure",delta,target,blocked or not outdoor_active,urgent or recent_heavy)
+	if is_instance_valid(window_interior):
+		window_interior.set("paused",blocked or not outdoor_active or urgent or recent_heavy)
+		if blocked: window_interior.call("stop")
 	if is_instance_valid(window_environment):
 		window_environment.call("set_paused",blocked or not outdoor_active)
 		if urgent or recent_heavy: window_environment.call("defer_streaming",Time.get_ticks_msec())
@@ -568,11 +577,21 @@ func presentation(p: Vector3,wet: float,reduce: bool,quality: String,wind: Vecto
 		window_environment.call("set_climate",climate)
 		var now: int=Time.get_ticks_msec()
 		var real_renderer: bool=window_captures_enabled and DisplayServer.get_name()!="headless"
-		var planar_allowed: bool=real_renderer and not reduce and quality in ["high","ultra","cinematic"] and RenderingServer.get_current_rendering_method()=="forward_plus"
+		var portal_due: bool=real_renderer and is_instance_valid(window_interior) and not bool(window_interior.get("paused")) and not bool(window_interior.get("pending")) and now>=int(window_interior.get("next_capture")) and int(window_material.get_shader_parameter("reflection_debug")) in [0,11]
+		if portal_due and not bool(planar_capture.get("pending")) and not bool(window_environment.get("pending")):
+			var room_samples: Array=[]
+			for entry in loaded.values():
+				if entry.has("window_samples"): room_samples.append_array(entry["window_samples"])
+			window_interior.call("tick",room_samples,get_viewport().get_camera_3d(),p,self,quality,daylight)
+		var portal_busy: bool=is_instance_valid(window_interior) and (bool(window_interior.get("active")) or bool(window_interior.get("pending")))
+		if portal_busy:
+			planar_capture.call("stop")
+			window_environment.call("stop")
+		var planar_allowed: bool=real_renderer and not portal_busy and not reduce and quality in ["high","ultra","cinematic"] and RenderingServer.get_current_rendering_method()=="forward_plus"
 		if not planar_allowed: planar_capture.call("stop")
 		# One secondary render at a time across BOTH systems. Local views
 		# fill first when due; their 320 ms cadence leaves planar time slots.
-		var environment_due: bool=real_renderer and not bool(planar_capture.get("pending")) and bool(window_environment.call("ready",now))
+		var environment_due: bool=real_renderer and not portal_busy and not bool(planar_capture.get("pending")) and bool(window_environment.call("ready",now))
 		var planar_due: bool=planar_allowed and not bool(window_environment.get("pending")) and bool(planar_capture.call("ready",now))
 		if environment_due or planar_due:
 			var samples: Array=[]

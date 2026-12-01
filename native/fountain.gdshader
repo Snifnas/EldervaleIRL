@@ -3,7 +3,7 @@ render_mode cull_back;
 uniform float clock=0.0;
 uniform float motion=1.0;
 uniform float daylight=1.0;
-instance uniform float basin_radius=1.0;
+uniform float basin_radius=1.0;
 varying vec3 pool_p;
 void vertex(){pool_p=VERTEX;}
 float hash2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}

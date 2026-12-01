@@ -23,6 +23,15 @@ uniform float env_climate_1=1.0;
 uniform float env_climate_2=1.0;
 uniform float env_climate_3=1.0;
 uniform int reflection_debug=0;
+uniform sampler2D interior_image : filter_linear, repeat_disable;
+uniform bool interior_active=false;
+uniform vec3 interior_point;
+uniform vec3 interior_normal;
+uniform vec3 interior_right;
+uniform vec3 interior_eye;
+uniform vec2 interior_uv;
+uniform vec2 interior_uv_right;
+uniform vec2 interior_uv_up;
 // R1.3: linear HDR secondary view, restricted to the captured plane.
 uniform sampler2D planar_image : filter_linear, repeat_disable;
 uniform bool planar_active=false;
@@ -216,7 +225,7 @@ void fragment() {
 	// Schlick dielectric reflectance (IOR approximately 1.5); a modest
 	// artistic floor makes tiny stylised windows readable at gameplay zoom.
 	float dielectric=0.04+0.96*pow(1.0-facing,5.0);
-	float reflectance=mix(0.055+0.025*wetness,0.86,dielectric);
+	float reflectance=mix(0.018+0.018*wetness,0.76,dielectric);
 	float light_level=mix(0.075,1.0,clamp(daylight,0.0,1.0));
 	// Stable world-space glass variations: tiny, low-contrast ripples and
 	// mottling, not moving noise or a painted checkerboard.
@@ -309,7 +318,20 @@ void fragment() {
 	// the legacy fallback, never reapplied to already fogged captures.
 	float legacy_weight=(1.0-environment_weight)*(1.0-live_weight);
 	incident=mix(incident,horizon*light_level,clamp(fog_density*14.0,0.0,0.20)*legacy_weight);
-	vec3 composed=(room+glow)*(1.0-reflectance)*vec3(0.90,0.96,0.98)
+	float transmission_weight=0.0;
+	vec3 transmission=room+glow;
+	if (interior_active && UV2.y>=0.5 && dot(n,interior_normal)>0.97) {
+		vec3 relative=world_p-interior_point;
+		if (abs(dot(relative,interior_normal))<0.045 && length(relative)<4.0) {
+			vec2 coords=interior_uv+dot(relative,interior_right)*interior_uv_right+relative.y*interior_uv_up;
+			float edge=min(min(coords.x,coords.y),min(1.0-coords.x,1.0-coords.y));
+			float freshness=1.0-smoothstep(0.18,1.25,distance(CAMERA_POSITION_WORLD,interior_eye));
+			transmission_weight=smoothstep(0.0,0.045,edge)*freshness;
+			vec3 actual=linear_colour(texture(interior_image,coords).rgb,OUTPUT_IS_SRGB);
+			transmission=mix(transmission,actual,transmission_weight);
+		}
+	}
+	vec3 composed=transmission*(1.0-reflectance)*vec3(0.96,0.98,1.0)
 		+incident*reflectance*mix(0.95,1.05,antique)+vec3(0.65,0.82,1.0)*sheen;
 	composed+=vec3(0.45,0.60,0.75)*(water.z*wetness*0.035+streaks*0.012)*light_level;
 	composed=mix(composed,vec3(0.31,0.39,0.45)*light_level,frost);
@@ -337,5 +359,7 @@ void fragment() {
 		ALBEDO=vec3(streaks,droplets,water.z*wetness);
 	} else if (reflection_debug==10) {
 		ALBEDO=output_colour(glow,OUTPUT_IS_SRGB);
+	} else if (reflection_debug==11) {
+		ALBEDO=vec3(transmission_weight);
 	}
 }

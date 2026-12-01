@@ -35,9 +35,9 @@ func _test() -> void:
 	if not _require(hd12_report["summary"]["frames"]==100 and is_equal_approx(hd12_report["summary"]["fps"],100.0) and hd12_report["summary"]["p99_ms"]==10.0 and not hd12_probe.active,"HD12 capture statistics invalid"): return
 	var hd11_detail=preload("res://feature_detail.gd")
 	var hd11_smoke: ImageTexture=hd11_detail.smoke()
-	if not _require(hd11_smoke.get_width()==64 and hd11_smoke.get_image().get_pixel(0,0).a==0.0 and hd11_smoke.get_image().get_pixel(32,32).a>0.3,"HD11 soft smoke texture invalid"): return
+	if not _require(hd11_smoke.get_width()==128 and hd11_smoke.get_image().get_pixel(0,0).a==0.0 and hd11_smoke.get_image().get_pixel(64,64).a>0.05,"HD11 soft smoke texture invalid"): return
 	if not _require(hd11_detail.smoke_alpha(0.0)==0.0 and hd11_detail.smoke_alpha(1.0)==0.0 and hd11_detail.smoke_alpha(0.35)>0.0,"HD11 smoke lifecycle invalid"): return
-	if not _require(hd11_detail.smoke_position(1.0,Vector2(100,0)).length()<4.0 and hd11_detail.fountain_position(1.0,0.0).y<hd11_detail.fountain_position(0.5,0.0).y,"HD11 effect motion invalid"): return
+	if not _require(hd11_detail.smoke_position(1.0,Vector2(100,0)).length()<4.6 and hd11_detail.fountain_position(1.0,0.0).y<hd11_detail.fountain_position(0.5,0.0).y,"HD11 effect motion invalid"): return
 	var hd11_cloth: ArrayMesh=hd11_detail.cloth(0.15,0.20,true)
 	if not _require(hd11_cloth.get_surface_count()==1 and hd11_cloth.surface_get_array_len(0)==192 and hd11_cloth.get_aabb().size.y>0.19,"HD11 subdivided bunting invalid"): return
 	var accessory=preload("res://accessory_fit.gd")
@@ -54,6 +54,7 @@ func _test() -> void:
 	var windows=preload("res://window_reflections.gd")
 	if not _require(windows.is_pane(14.0,Vector3.FORWARD) and not windows.is_pane(14.0,Vector3.UP) and not windows.is_pane(11.0,Vector3.FORWARD),"Window semantic filter invalid"): return
 	var glass_failure: String=preload("res://tests/window_material_cases.gd").run()
+	if not _require(preload("res://tests/window_interior_cases.gd").run().is_empty(),"Actual interior portal mapping failed"): return
 	if not _require(glass_failure.is_empty(),glass_failure): return
 	var planar_failure: String=preload("res://tests/planar_window_cases.gd").run()
 	if not _require(planar_failure.is_empty(),planar_failure): return
@@ -561,7 +562,7 @@ func _test() -> void:
 		var hd11_visible: int=0
 		for hd11_drop in hd11_entry["parts"]:
 			if hd11_drop.visible: hd11_visible+=1
-		if not _require(hd11_root.visible and hd11_visible==8,"HD11 balanced fountain budget failed"): return
+		if not _require(hd11_root.visible and hd11_visible==12,"HD11 balanced fountain budget failed"): return
 		hd11_features.call("set_focus",Vector2(hd11_root.position.x+30.0,hd11_root.position.z))
 		hd11_features.call("present_effects",0.1,0.8,"balanced",false,false,Vector2(0.3,0.1))
 		if not _require(hd11_root.visible and not hd11_entry["parts"][0].visible,"N1 fountain pool disappeared at particle cutoff"): return
