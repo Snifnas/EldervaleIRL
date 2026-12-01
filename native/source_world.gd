@@ -26,12 +26,14 @@ var uniform_updates: int=0
 var stream_completed: Array[int]=[0,0,0]
 var chunks_by_cell: Dictionary={}
 var material: ShaderMaterial
+var window_material: ShaderMaterial
 const WINDOWS=preload("res://window_reflections.gd")
-var window_probe: ReflectionProbe
-var window_probe_target:=Vector3.INF
+var window_view: SubViewport
+var window_camera: Camera3D
 var window_next_check: int=0
-var window_last_capture: int=0
-var window_last_daylight: float=-1.0
+var window_plane: Dictionary={}
+var window_capture_pending: bool=false
+var window_capture_generation: int=0
 var material_atlas_ready: bool=false
 var photographic_materials_ready: bool=false
 const PBR=preload("res://pbr_library.gd")
@@ -105,6 +107,8 @@ func open(snapshot: Dictionary) -> bool:
 		chunks_by_cell[cell].append(chunk)
 	material=ShaderMaterial.new()
 	material.shader=preload("res://source_world.gdshader")
+	window_material=ShaderMaterial.new()
+	window_material.shader=preload("res://architectural_glass.gdshader")
 	var basic: Texture2D=_surface_texture("surface_materials.png")
 	var architecture: Texture2D=_surface_texture("surface_architecture.png")
 	material_atlas_ready=basic!=null and architecture!=null
@@ -406,7 +410,7 @@ func _load_chunk(chunk: Dictionary) -> void:
 		var glass_node:=MeshInstance3D.new()
 		glass_node.name="ArchitecturalGlass"
 		glass_node.mesh=glass_mesh
-		glass_node.material_override=material
+		glass_node.material_override=window_material
 		glass_node.layers=WINDOWS.GLASS_LAYER
 		glass_node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		node.add_child(glass_node)
@@ -502,37 +506,67 @@ func _route_clear(a: Vector2,b: Vector2) -> bool:
 	return true
 
 func _hide_window_probe() -> void:
-	if is_instance_valid(window_probe): window_probe.hide()
-	window_probe_target=Vector3.INF
+	window_capture_generation+=1
+	window_capture_pending=false
+	window_plane.clear()
+	if is_instance_valid(window_view): window_view.render_target_update_mode=SubViewport.UPDATE_DISABLED
+	if window_material!=null: window_material.set_shader_parameter("window_live",false)
 
-func _update_window_probe(p: Vector3,quality: String,daylight: float) -> void:
-	if quality not in ["high","ultra","cinematic"] or RenderingServer.get_current_rendering_method()!="forward_plus" or DisplayServer.get_name()=="headless":
+func _create_window_view() -> void:
+	window_view=SubViewport.new()
+	window_view.name="LiveWindowReflection"
+	window_view.size=Vector2i(384,288)
+	window_view.world_3d=get_world_3d()
+	window_view.disable_3d=false
+	window_view.transparent_bg=false
+	window_view.render_target_update_mode=SubViewport.UPDATE_DISABLED
+	add_child(window_view)
+	window_camera=Camera3D.new()
+	window_camera.cull_mask=WINDOWS.WORLD_MASK & ~WINDOWS.GLASS_LAYER
+	window_camera.keep_aspect=Camera3D.KEEP_HEIGHT
+	window_view.add_child(window_camera)
+	window_camera.make_current()
+	window_material.set_shader_parameter("window_image",window_view.get_texture())
+
+func _update_window_probe(p: Vector3,quality: String,_daylight: float) -> void:
+	if quality not in ["high","ultra","cinematic"] or DisplayServer.get_name()=="headless" or RenderingServer.get_current_rendering_method()!="forward_plus":
 		_hide_window_probe()
 		return
+	var eye: Camera3D=get_viewport().get_camera_3d()
+	if not is_instance_valid(eye): return
 	var now: int=Time.get_ticks_msec()
-	if now<window_next_check: return
-	window_next_check=now+500
+	if now<window_next_check or window_capture_pending: return
+	window_next_check=now+100
 	var samples: Array=[]
 	for entry in loaded.values():
 		if entry.has("window_samples"): samples.append_array(entry["window_samples"])
-	var sample: Dictionary=WINDOWS.nearest(samples,p)
+	var sample: Dictionary=WINDOWS.visible_nearest(samples,p,eye)
 	if sample.is_empty():
 		_hide_window_probe()
 		return
-	var target_point: Vector3=WINDOWS.probe_position(sample,p)
-	# Hysteresis keeps a row of adjacent panes from constantly recapturing.
-	var moved: bool=not window_probe_target.is_finite() or window_probe_target.distance_to(target_point)>2.0
-	if not is_instance_valid(window_probe):
-		window_probe=WINDOWS.make_probe()
-		add_child(window_probe)
-		moved=true
-	var refresh: bool=now-window_last_capture>12000 and queue.is_empty()
-	if moved or refresh or (absf(daylight-window_last_daylight)>0.12 and now-window_last_capture>2500):
-		if moved: window_probe_target=target_point
-		window_probe.position=window_probe_target+Vector3(0,0.001 if now%2==0 else -0.001,0)
-		window_last_capture=now
-		window_last_daylight=daylight
-	window_probe.show()
+	var plane: Dictionary=WINDOWS.planar_view(sample,eye.global_position)
+	if plane.is_empty():
+		_hide_window_probe()
+		return
+	if not is_instance_valid(window_view): _create_window_view()
+	var same: bool=not window_plane.is_empty() and window_plane["normal"].dot(plane["normal"])>0.99 and window_plane["point"].distance_to(plane["point"])<0.20
+	if not same: window_material.set_shader_parameter("window_live",false)
+	window_camera.global_transform=plane["transform"]
+	window_camera.set_frustum(plane["height"],plane["offset"],plane["near"],plane["near"]+45.0)
+	window_camera.environment=eye.environment
+	window_plane=plane
+	window_capture_pending=true
+	window_capture_generation+=1
+	var generation: int=window_capture_generation
+	window_view.render_target_update_mode=SubViewport.UPDATE_ONCE
+	# Publish only after the new image was rendered; prevent stale plane/image pairings.
+	await RenderingServer.frame_post_draw
+	if generation!=window_capture_generation or not is_inside_tree() or not outdoor_active: return
+	window_capture_pending=false
+	window_material.set_shader_parameter("window_origin",plane["point"])
+	window_material.set_shader_parameter("window_normal",plane["normal"])
+	window_material.set_shader_parameter("window_right",plane["right"])
+	window_material.set_shader_parameter("window_live",true)
 
 func presentation(p: Vector3,wet: float,reduce: bool,quality: String,wind: Vector2=Vector2(0.35,0.12),daylight: float=1.0,rain_amount: float=-1.0,sky: Dictionary={}) -> void:
 	if not outdoor_active: return
@@ -552,6 +586,9 @@ func presentation(p: Vector3,wet: float,reduce: bool,quality: String,wind: Vecto
 			terrain_shadows=cast_terrain
 			for entry in loaded.values():
 				if entry.get("kind")=="ground": entry["node"].cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON if terrain_shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if window_material!=null and changed:
+		window_material.set_shader_parameter("daylight",daylight)
+		window_material.set_shader_parameter("wetness",wet)
 	if material!=null and changed:
 		material.set_shader_parameter("wetness",wet)
 		material.set_shader_parameter("relief_strength",0.0 if quality=="classic" else 0.38 if quality=="balanced" else 0.70)

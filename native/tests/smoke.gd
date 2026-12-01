@@ -41,6 +41,9 @@ func _test() -> void:
 	var window_sample: Dictionary={"point":Vector3(1,2,0),"normal":Vector3.FORWARD}
 	if not _require(windows.is_pane(14.0,Vector3.FORWARD) and not windows.is_pane(14.0,Vector3.UP) and not windows.is_pane(11.0,Vector3.FORWARD),"Window semantic filter invalid"): return
 	if not _require(windows.nearest([window_sample],Vector3(1,2,3))==window_sample and windows.nearest([window_sample],Vector3(1,2,20)).is_empty() and windows.probe_position(window_sample,Vector3(1,2,3)).z>0.0,"Window probe placement invalid"): return
+	var mirror: Dictionary=windows.planar_view(window_sample,Vector3(2,3,4))
+	if not _require(not mirror.is_empty() and mirror["transform"].origin.is_equal_approx(Vector3(2,3,-4)) and is_equal_approx(mirror["near"],4.1) and mirror["transform"].basis.determinant()>0.99,"Planar window reflected eye or clipping invalid"): return
+	if not _require(windows.planar_view(window_sample,Vector3(1,2,0.01)).is_empty(),"Planar window near-plane guard"): return
 	var hd11_gear=preload("res://source_gear.gd")
 	if not _require(hd11_gear.finish_profile("Iron sword","sword")["metal"] and not hd11_gear.finish_profile("Wooden sword","sword")["metal"] and hd11_gear.finish_profile("Crystal staff","crystalstaff")["crystal"],"HD11 equipment finish classifications invalid"): return
 	var cart=preload("res://atlas_cartography.gd")

@@ -165,6 +165,11 @@ var plaster: StandardMaterial3D
 var glass: StandardMaterial3D
 var paths: Array[Vector2] = [Vector2(0, -19), Vector2(0, 0), Vector2(0, 17), Vector2(15, -1.5)]
 var spots := {"Alderwick square": Vector2.ZERO, "Copperleaf Market": Vector2(0,-13), "Barleyfield": Vector2(7,8), "Silverbrook Crossing": Vector2(15,-1.5), "Brickwright Workshop": Vector2(-11.5,10.5)}
+var defer_initial_music: bool=false
+
+func start_initial_music() -> void:
+	if is_instance_valid(soundscape): soundscape.call("start_music")
+
 func _ready() -> void:
 	rng.seed = 51239
 	practice_rng.randomize()
@@ -205,10 +210,11 @@ func _ready() -> void:
 	audio_listener.global_rotation=Vector3(0,yaw,0)
 	audio_listener.make_current()
 	soundscape=SOUND.new()
+	soundscape.set("initial_music_held",defer_initial_music)
 	add_child(soundscape)
 	soundscape.connect("track_changed",_audio_caption)
 	soundscape.call("configure_score",str(character_snapshot.get("username","")),practice_mode)
-	soundscape.call("start_music")
+	if not defer_initial_music: start_initial_music()
 	gait=GAIT.new()
 	add_child(gait)
 	gait.connect("contact",_foot_contact)

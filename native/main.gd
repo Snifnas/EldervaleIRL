@@ -711,9 +711,9 @@ func _launch(data: Dictionary,practice: bool) -> void:
 	# Render the real loading stage before synchronous scene construction.
 	await get_tree().process_frame
 	await get_tree().process_frame
-	# The title track must finish fading before world audio is created.
-	await title_music.call("leave_title")
+	# Keep title playback alive while the world is constructed.
 	var world: Node=preload("res://landscape.tscn").instantiate()
+	world.set("defer_initial_music",true)
 	world.set("practice_mode",practice)
 	world.set("character_snapshot",data)
 	if not practice:
@@ -737,6 +737,16 @@ func _launch(data: Dictionary,practice: bool) -> void:
 		_controls()
 		return
 	loading_progress.value=100
+	# The world score remains gated until the title fade has completed.
+	await title_music.call("leave_title")
+	if not is_instance_valid(world):
+		loading_panel.hide()
+		launcher_shell.show()
+		launch_busy=false
+		title_music.call("enter_title")
+		_controls()
+		return
+	world.call("start_initial_music")
 	loading_panel.hide()
 	hide()
 	launch_busy=false

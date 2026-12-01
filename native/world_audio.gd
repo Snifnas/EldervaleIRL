@@ -215,7 +215,10 @@ func _track_ended(voice: AudioStreamPlayer) -> void:
 		return
 	next_track()
 
+var initial_music_held: bool=false
+
 func start_music() -> void:
+	initial_music_held=false
 	music_context_key="world"
 	if not playlist.is_empty(): next_track()
 
@@ -270,6 +273,7 @@ static func arrangement_weight(track: Dictionary,previous: Dictionary) -> float:
 	return factor
 
 func next_track() -> void:
+	if initial_music_held: return
 	if playlist.is_empty() or score_paused or score_mode=="ambient": return
 	silence_remaining=0.0
 	var options: Array=candidates(playlist,context,recent)

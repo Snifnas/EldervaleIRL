@@ -78,3 +78,34 @@ static func make_probe() -> ReflectionProbe:
 	probe.reflection_mask=GLASS_LAYER
 	probe.cull_mask=WORLD_MASK & ~GLASS_LAYER
 	return probe
+
+# A bounded off-axis mirror frustum: camera is the reflected eye, aimed
+# perpendicular to the pane. Its near plane clips the building behind the glass.
+static func planar_view(sample: Dictionary,eye: Vector3) -> Dictionary:
+	var point: Vector3=sample["point"]
+	var normal: Vector3=sample["normal"]
+	var distance: float=(eye-point).dot(normal)
+	if distance<0.0:
+		normal=-normal
+		distance=-distance
+	if distance<0.25: return {}
+	var mirrored: Vector3=eye-normal*2.0*distance
+	var right: Vector3=normal.cross(Vector3.UP).normalized()
+	var basis:=Basis(right,Vector3.UP,-normal)
+	var near: float=distance+0.10
+	var scale: float=near/distance
+	var offset: Vector2=Vector2((point-mirrored).dot(right),point.y-mirrored.y)*scale
+	return {"point":point,"normal":normal,"right":right,"transform":Transform3D(basis,mirrored),"near":near,"height":3.0*scale,"offset":offset}
+
+static func visible_nearest(samples: Array,player: Vector3,eye: Camera3D) -> Dictionary:
+	var best: Dictionary={}
+	var distance: float=RANGE*RANGE
+	for sample in samples:
+		var point: Vector3=sample["point"]
+		var dist: float=player.distance_squared_to(point)
+		if dist>=distance or not eye.is_position_in_frustum(point): continue
+		var normal: Vector3=sample["normal"]
+		if absf((eye.global_position-point).normalized().dot(normal))<0.22: continue
+		distance=dist
+		best=sample
+	return best

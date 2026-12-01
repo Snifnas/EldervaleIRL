@@ -1,0 +1,5 @@
+# I8 — Live window reflections and title loading handoff
+
+- One 384×288 shared-world SubViewport, updated at most ten times per second, renders the nearest visible plane on Forward+ High/Ultra/Cinematic. Reflected-eye off-axis frustum clips the building behind the pane. Shader projects the rendered scenery into nearby coplanar glass, not a generic cubemap. Glass excluded from capture to prevent feedback. Other windows use existing PBR/SSR fallback; interiors/headless/low presets disable capture.
+- Title score continues through construction and the first-view loading stage, fading at 100%; initial world score selection is held until the fade finishes. Standalone world startup is unchanged.
+- Manual check: inspect a window while moving laterally; scenery and character should shift with perspective, including off-screen scenery. Compare perpendicular windows; check night/rain and F3 performance, Classic fallback, entering interiors, returning from world, mute, and no overlapping scores. The live reflection is deliberately limited to one nearby plane, not every window simultaneously.

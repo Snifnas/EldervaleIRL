@@ -36,6 +36,7 @@ func _test() -> void:
 	title.call("set_enabled",true)
 	launcher.call("_open_practice")
 	if not _require(launcher.get("launch_busy") and launcher.get("loading_panel").visible and launcher.get("practice_button").disabled,"loading stage missing"): return
+	if not _require(title.get("on_title"),"title must remain active during loading"): return
 	launcher.call("_open_world")
 	for i in range(10): await process_frame
 	var worlds: Array=[]
@@ -43,6 +44,7 @@ func _test() -> void:
 		if child is Node3D: worlds.append(child)
 	if not _require(worlds.size()==1 and worlds[0].get("practice_mode") and not launcher.visible and not launcher.get("launch_busy"),"duplicate launch or practice isolation"): return
 	if not _require(not title.get("on_title") and not title.playing,"title music leaked into world"): return
+	if not _require(not worlds[0].get("soundscape").get("initial_music_held"),"world score not released"): return
 	worlds[0].queue_free()
 	await process_frame
 	await process_frame
