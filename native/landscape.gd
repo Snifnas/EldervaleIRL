@@ -2048,13 +2048,17 @@ func _add_graphics_quality(parent: Control) -> void:
 	description.name="GraphicsQualityDescription"
 	description.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	description.add_theme_font_size_override("font_size",12)
-	description.text=policy.description(current,bool(atmosphere.get("forward_plus")))+"\nExperimental effects are "+("on." if bool(atmosphere.get("experimental_effects")) else "off (stability mode).")
+	description.text=policy.description(current,bool(atmosphere.get("forward_plus")))+"\nExperimental effects are individually selected in Advanced graphics."
 	parent.add_child(description)
 	chooser.item_selected.connect(func(i: int):
 		var id: String=str(chooser.get_item_metadata(i))
 		atmosphere.call("set_option","profile",id)
-		description.text=policy.description(str(atmosphere.get("profile")),bool(atmosphere.get("forward_plus")))+"\nExperimental effects are "+("on." if bool(atmosphere.get("experimental_effects")) else "off (stability mode).")
-		graphics_clock=1.0)
+		description.text=policy.description(str(atmosphere.get("profile")),bool(atmosphere.get("forward_plus")))+"\nExperimental effects are individually selected in Advanced graphics."
+		graphics_clock=1.0
+		var effects: OptionButton=parent.find_child("ExperimentalEffect",true,false) as OptionButton
+		if effects!=null:
+			effects.select(0)
+			effects.disabled=not bool(atmosphere.get("forward_plus")) or str(atmosphere.get("profile")) not in ["high","ultra","cinematic"])
 
 func _add_look_choice(parent: Control,preview: bool=false) -> void:
 	var caption:=Label.new()
@@ -2125,17 +2129,31 @@ func _open_graphics(return_to: Callable=Callable()) -> void:
 	target_chooser.disabled=not bool(atmosphere.get("forward_plus"))
 	target_chooser.tooltip_text="Adaptive resolution is not used in Cinematic mode."
 	target_chooser.item_selected.connect(func(i: int): atmosphere.call("set_option","target_fps",target_chooser.get_item_metadata(i)))
-	for pair in [["Reduce motion","reduce","reduced_motion"],["Camera look-ahead","camera_lead","camera_lead"],["Adaptive resolution","adaptive","adaptive"],["Experimental effects (GI, volumetrics, reflections)","experimental_effects","experimental_effects"]]:
+	for pair in [["Reduce motion","reduce","reduced_motion"],["Camera look-ahead","camera_lead","camera_lead"],["Adaptive resolution","adaptive","adaptive"]]:
 		var check:=CheckButton.new()
 		check.text=pair[0]
 		check.button_pressed=bool(atmosphere.get(pair[2]))
-		if pair[1]=="experimental_effects":
-			check.tooltip_text="Keep off if the game crashes. Enables expensive secondary captures, SDFGI, volumetrics and premium vegetation."
 		if pair[1]=="adaptive":
 			check.disabled=not bool(atmosphere.get("forward_plus"))
 			check.tooltip_text="Cinematic uses a fixed resolution; other Forward+ presets can adapt."
 		stack.add_child(check)
 		check.toggled.connect(func(value: bool): atmosphere.call("set_option",pair[1],value))
+	var lab=preload("res://aaa13_budget.gd")
+	UI_STYLE.section(stack,"Experimental rendering (session only)")
+	var effects:=OptionButton.new()
+	effects.name="ExperimentalEffect"
+	for id in lab.MODES:
+		effects.add_item(lab.LABELS[id])
+		effects.set_item_metadata(effects.item_count-1,id)
+		if id==str(atmosphere.get("requested_effect")): effects.select(effects.item_count-1)
+	effects.disabled=not bool(atmosphere.get("forward_plus")) or str(atmosphere.get("profile")) not in ["high","ultra","cinematic"]
+	stack.add_child(effects)
+	var lab_note:=Label.new()
+	lab_note.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	lab_note.text="One effect at a time. High or above required. Changes activate after a short cooldown; all effects reset to Off on restart or preset change. Shared-world window reflections and temporal upscaling are disabled."
+	stack.add_child(lab_note)
+	effects.item_selected.connect(func(i: int):
+		atmosphere.call("set_option","effect_mode",effects.get_item_metadata(i)))
 	var celebration_caption:=Label.new()
 	celebration_caption.text="Level-up effects"
 	stack.add_child(celebration_caption)

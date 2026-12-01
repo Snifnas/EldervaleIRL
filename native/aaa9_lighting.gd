@@ -6,9 +6,9 @@ const NAMES={"classic":"Low (Classic)","balanced":"Medium (Balanced)","high":"Hi
 const DESCRIPTION={
 	"classic":"Lightweight materials, reduced vegetation, no expensive global illumination or dynamic shadows.",
 	"balanced":"Moderate detail and dynamic shadows, reduced render resolution.",
-	"high":"Detailed materials and contact occlusion. Experimental effects add premium water, vegetation and indirect lighting on Forward+.",
-	"ultra":"High detail and longer shadows. Experimental effects enable SDFGI and richer atmospheric volumes on Forward+.",
-	"cinematic":"Maximum visual detail, large shadow atlas and increased render resolution. Most demanding preset."
+	"high":"Detailed materials and contact occlusion. Select one experimental effect on Forward+; all start disabled.",
+	"ultra":"High detail and longer shadows. Select one experimental effect on Forward+; all start disabled.",
+	"cinematic":"Maximum stable detail, capped shadow atlas and native rendering resolution."
 }
 static func description(quality: String,forward: bool) -> String:
 	return str(DESCRIPTION.get(quality,DESCRIPTION["high"])) + ("" if forward else " Compatibility renderer: advanced GI, water and fog features unavailable.")

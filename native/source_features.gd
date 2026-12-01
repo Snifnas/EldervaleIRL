@@ -327,14 +327,15 @@ func _process(delta: float) -> void:
 		var climate: Node=landscape.get("atmosphere")
 		day=float(climate.get("daylight"))
 		quality=str(climate.get("profile"))
-		if not bool(climate.get("experimental_effects")) and quality!="classic": quality="balanced"
+		var effect: String=str(climate.get("effect_mode"))
+		if effect not in ["fog","water"] and quality!="classic": quality="balanced"
 		reduced=bool(climate.get("reduced_motion"))
 		inside=is_instance_valid(landscape.get("room"))
 		wind=climate.get("wind_vector")
 		var source_mat: ShaderMaterial=world.get("transparent_water")
 		if source_mat!=null:
 			for key in ["sky_zenith","sky_horizon","sun_dir","cloud_cover"]: fountain_sky[key]=source_mat.get_shader_parameter(key)
-	present_effects(delta,day,quality,inside,reduced,wind)
+	present_effects(delta,day,quality,inside,reduced,wind,str(landscape.get("atmosphere").get("effect_mode")) if is_instance_valid(landscape) and is_instance_valid(landscape.get("atmosphere")) else "off")
 
 # Explicit arguments keep the weather/presentation contract independently testable.
 func _present_smoke(delta: float,day: float,quality: String,inside: bool,reduced: bool,wind: Vector2) -> void:
@@ -390,15 +391,15 @@ func _present_smoke(delta: float,day: float,quality: String,inside: bool,reduced
 		material.set_shader_parameter("wind",flow)
 		material.set_shader_parameter("tint",Color("#b9b6ad").lerp(Color("#84919f"),1.0-day))
 
-func present_effects(delta: float,day: float,quality: String,inside: bool,reduced: bool,wind: Vector2) -> void:
+func present_effects(delta: float,day: float,quality: String,inside: bool,reduced: bool,wind: Vector2,effect: String="off") -> void:
 	if pool_material==null: return
 	if not reduced: elapsed+=maxf(0.0,delta)
 	_update_lanterns(delta,day,quality,inside,reduced)
-	_present_smoke(delta,day,quality,inside,reduced,wind)
+	_present_smoke(delta,day,quality if effect=="fog" else "balanced",inside,reduced,wind)
 	jet_material.set_shader_parameter("clock",elapsed)
 	jet_material.set_shader_parameter("motion",0.0 if reduced else 1.0)
 	jet_material.set_shader_parameter("daylight",day)
-	var premium_enabled: bool=quality in ["high","ultra","cinematic"] and RenderingServer.get_current_rendering_method()=="forward_plus" and DisplayServer.get_name()!="headless"
+	var premium_enabled: bool=effect=="water" and quality in ["high","ultra","cinematic"] and RenderingServer.get_current_rendering_method()=="forward_plus" and DisplayServer.get_name()!="headless"
 	for entry in animated:
 		if entry["kind"]!="fountain": continue
 		for pair in entry["basins"]:
