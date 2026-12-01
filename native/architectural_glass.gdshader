@@ -1,7 +1,6 @@
 shader_type spatial;
-// An opaque, depth-writing optical proxy: exported houses have solid walls,
-// not a continuous interior behind their windows. One composed light term
-// works on both renderers without RADIANCE/EMISSION double counting.
+// Depth-writing optical composite: solid exported shells hide separately loaded rooms.
+// A perspective-correct virtual room supplies transmitted light without extra cameras.
 render_mode unshaded, cull_back;
 uniform sampler2D street_atlas : source_color, filter_linear, repeat_disable;
 uniform vec3 sky_horizon : source_color=vec3(0.72,0.84,0.91);
@@ -145,6 +144,37 @@ vec3 water_detail(vec2 p,float t,float rain_amount,float wind) {
 	return vec3(streak,drop,edge)*detail;
 }
 
+// Ray-project a shallow virtual timber room onto floor, ceiling and rear wall.
+// UV2.x supplies the pane centre height; the two triangles agree.
+vec3 transmitted_room(vec3 p,vec3 ray,vec3 n,vec3 tangent,float centre,float seed) {
+	float y=p.y-centre;
+	float depth=max(0.10,-dot(ray,n));
+	float back=2.65/depth;
+	float floor_t=ray.y< -0.001 ? max(0.0,(-1.05-y)/ray.y) : 1000.0;
+	float ceiling_t=ray.y>0.001 ? max(0.0,(1.05-y)/ray.y) : 1000.0;
+	float t=min(back,min(floor_t,ceiling_t));
+	vec3 hit=p+ray*t;
+	float x=dot(hit,tangent);
+	float h=hit.y-centre;
+	float z=t*depth;
+	vec3 wood=vec3(0.34,0.22,0.13);
+	if (t<back) {
+		float plank=abs(fract(x*2.7+seed)-0.5);
+		float seam=smoothstep(0.44,0.49,plank);
+		float grain=0.85+0.15*sin(x*43.0+sin(z*8.0));
+		return wood*grain*(1.0-seam*0.55)*(floor_t<ceiling_t ? 0.75 : 0.48);
+	}
+	float beam=smoothstep(0.43,0.48,abs(fract(x*0.63+seed)-0.5));
+	float dado=1.0-smoothstep(-0.49,-0.43,h);
+	float rail=1.0-smoothstep(0.025,0.055,abs(h+0.45));
+	vec3 plaster=vec3(0.50,0.43,0.33)*(0.91+0.09*sin(x*5.0+h*4.0));
+	vec3 wall=mix(plaster,wood,max(beam,max(dado,rail)));
+	float cabinet=1.0-smoothstep(0.31,0.36,abs(fract(x*0.41+seed*0.67)-0.5));
+	float shelves=max(1.0-smoothstep(0.025,0.055,abs(h+0.14)),1.0-smoothstep(0.025,0.055,abs(h-0.32)));
+	wall=mix(wall,wood*0.48,cabinet*(1.0-smoothstep(0.68,0.75,abs(h)))*0.82);
+	return mix(wall,wood*1.1,cabinet*shelves);
+}
+
 void fragment() {
 	vec3 n=normalize(world_n);
 	vec3 to_eye=normalize(CAMERA_POSITION_WORLD-world_p);
@@ -186,22 +216,23 @@ void fragment() {
 	// Schlick dielectric reflectance (IOR approximately 1.5); a modest
 	// artistic floor makes tiny stylised windows readable at gameplay zoom.
 	float dielectric=0.04+0.96*pow(1.0-facing,5.0);
-	float reflectance=mix(0.20+0.035*wetness,0.88,dielectric);
+	float reflectance=mix(0.055+0.025*wetness,0.86,dielectric);
 	float light_level=mix(0.075,1.0,clamp(daylight,0.0,1.0));
 	// Stable world-space glass variations: tiny, low-contrast ripples and
 	// mottling, not moving noise or a painted checkerboard.
 	float haze=0.5+0.5*sin(u*5.2+sin(v*7.1))*cos(v*5.4);
 	float grain=1.0-smoothstep(0.018,0.055,max(length(dFdx(surface)),length(dFdy(surface))));
 	float antique=mix(0.825,0.65+0.35*glass_hash(floor(surface*26.0)),grain);
-	vec3 room=vec3(0.012,0.022,0.026)*(0.7+0.3*haze);
-	// No true interior transmission: an inexpensive dark backing with
-	// quiet variation, and a warm glow only as daylight falls.
+	// Interior illumination and exterior reflection compete in linear light.
 	float room_seed=fract(sin(dot(floor(world_p.xz/4.0),vec2(12.9898,78.233)))*43758.5453);
 	// Warm virtual room illumination varies softly across the pane, not
 	// with camera angle. A subset of rooms is deliberately unlit.
 	float lit=smoothstep(0.14,0.40,room_seed);
 	float amber=0.80+0.20*sin(u*3.0+v*1.3+room_seed*6.28);
-	vec3 glow=vec3(0.34,0.145,0.042)*night*night*lit*amber;
+	vec3 room_surface=transmitted_room(world_p,-to_eye,n,tangent,UV2.x,room_seed);
+	float room_light=0.025+0.025*daylight+0.75*night*night*lit;
+	vec3 room=room_surface*room_light*mix(vec3(0.82,0.94,1.0),vec3(1.0,0.67,0.34),night*lit)*(0.86+0.14*haze);
+	vec3 glow=vec3(0.12,0.052,0.014)*night*night*lit*amber;
 	float sheen=(0.010+0.014*wetness)*(0.5+0.5*ripples)*light_level;
 	float frost=snow*smoothstep(0.55,0.93,glass_hash(floor(surface*14.0)))*0.12;
 	vec3 incident=reflected*light_level+celestial*(1.0-coverage);
@@ -278,7 +309,7 @@ void fragment() {
 	// the legacy fallback, never reapplied to already fogged captures.
 	float legacy_weight=(1.0-environment_weight)*(1.0-live_weight);
 	incident=mix(incident,horizon*light_level,clamp(fog_density*14.0,0.0,0.20)*legacy_weight);
-	vec3 composed=(room+glow)*(1.0-reflectance)
+	vec3 composed=(room+glow)*(1.0-reflectance)*vec3(0.90,0.96,0.98)
 		+incident*reflectance*mix(0.95,1.05,antique)+vec3(0.65,0.82,1.0)*sheen;
 	composed+=vec3(0.45,0.60,0.75)*(water.z*wetness*0.035+streaks*0.012)*light_level;
 	composed=mix(composed,vec3(0.31,0.39,0.45)*light_level,frost);

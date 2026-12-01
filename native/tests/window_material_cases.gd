@@ -33,7 +33,7 @@ static func run() -> String:
 	if pane[Mesh.ARRAY_VERTEX]!=points.slice(0,9): return "R1.2 pane geometry moved"
 	var flags: PackedVector2Array=pane[Mesh.ARRAY_TEX_UV2]
 	for i in range(9):
-		if flags[i]!=Vector2(14,1 if i<6 else 0): return "R1.2 optical face flag invalid"
+		if flags[i]!=Vector2(0.5,1 if i<6 else 0): return "R1.2 optical face flag invalid"
 	var uv: PackedVector2Array=pane[Mesh.ARRAY_TEX_UV]
 	for i in range(6):
 		if uv[i]!=Vector2.ZERO: return "R1.2 atlas coordinates changed"

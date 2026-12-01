@@ -32,7 +32,7 @@ func _render() -> void:
 	for i in range(6):
 		normals.append(Vector3.BACK)
 		uv.append(Vector2.ZERO)
-		flags.append(Vector2(14,1))
+		flags.append(Vector2(0,1))
 	var arrays: Array=[]
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX]=points
@@ -70,7 +70,7 @@ func _render() -> void:
 		return
 	material.set_shader_parameter("reflection_debug",6)
 	var face: Color=await _sample()
-	if not (raw.b>raw.r+0.15 and day.b>day.r+0.03 and night.r>night.b and face.g>face.r+0.2):
+	if not (raw.b>raw.r+0.15 and day.b>day.r+0.03 and night.r>night.b and night.r>day.r+0.04 and face.g>face.r+0.2):
 		push_error("R1.2 material render mismatch: raw=%s day=%s night=%s face=%s" % [raw,day,night,face])
 		quit(1)
 		return

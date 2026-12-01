@@ -54,6 +54,7 @@ static func partition(arrays: Array,tiles: Dictionary) -> Dictionary:
 		var cell: Array=tiles.get(key,[-1,-1])
 		var tile:=Vector2(cell[0],cell[1])*TILE_SIZE
 		var face: float=1.0 if optical_face(a,b,d) else 0.0
+		var centre_y: float=(minf(a.y,minf(b.y,d.y))+maxf(a.y,maxf(b.y,d.y)))*0.5
 		if face>0.5:
 			var normal: Vector3=n[i].normalized()
 			var point: Vector3=(a+b+d)/3.0
@@ -68,8 +69,8 @@ static func partition(arrays: Array,tiles: Dictionary) -> Dictionary:
 			gn.append(n[j])
 			gc.append(c[j])
 			guv.append(tile)
-			# UV2.x retains tag 14; y distinguishes optical surface from rim.
-			gt.append(Vector2(tags[j].x,face))
+			# Glass-only UV2: room centre height and optical face flag.
+			gt.append(Vector2(centre_y,face))
 	if gp.is_empty(): return {}
 	var glass: Array=[]
 	glass.resize(Mesh.ARRAY_MAX)
