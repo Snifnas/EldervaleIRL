@@ -7,6 +7,8 @@ const RULES=preload("res://game_rules.gd")
 const QUEST=preload("res://quest_rules.gd")
 const MEDIA=preload("res://media_quest.gd")
 const MEDIA_RECAPS=preload("res://media_recaps.gd")
+const INVESTIGATION=preload("res://media_investigation.gd")
+var media_section: String="Viewing"
 const GEAR=preload("res://reward_gear.gd")
 const ECONOMY_PANEL=preload("res://economy_panel.gd")
 const HOME=preload("res://home_rules.gd")
@@ -1245,6 +1247,21 @@ func _media_dossier() -> void:
 		quest_detail.text="The archive record is invalid. No progress will be overwritten."
 		return
 	quest_detail.text="The Mentalist · Elias Voss · Lantern Archive\n%d / %d covered · %d newly watched · %d archived" % [int(quest_progress.value),view["total"],view["viewed"],view["archived"]]
+	var section_bar:=HBoxContainer.new()
+	quest_actions.add_child(section_bar)
+	for section in ["Viewing","Evidence","Theories"]:
+		var tab_button:=Button.new()
+		tab_button.text=section
+		tab_button.disabled=section==media_section or command_pending
+		section_bar.add_child(tab_button)
+		var chosen: String=section
+		tab_button.pressed.connect(func(): media_section=chosen; _media_dossier())
+	if media_section=="Evidence":
+		_media_evidence(view)
+		return
+	if media_section=="Theories":
+		_media_theories(view)
+		return
 	var current: Dictionary=view["current"]
 	if view["finished"]:
 		quest_detail.text+="\nSeries complete."
@@ -1285,6 +1302,165 @@ func _media_dossier() -> void:
 	for row in history:
 		var line: String="S%dE%02d · %s · %s" % [row["season"],row["episode"],row["title"],"Archived / covered" if row["status"]=="archived" else str(row.get("at","")).replace("T"," ").left(19)]
 		_label(quest_rewards,line,true)
+
+func _media_evidence(view: Dictionary) -> void:
+	var cards: Array=INVESTIGATION.evidence(view)
+	UI.section(quest_objectives,"Investigation board")
+	_label(quest_objectives,"Only covered episodes are shown. Shared topics are references, not proof of anyone’s guilt.",true)
+	if cards.is_empty():
+		_label(quest_objectives,"Complete your first episode to start the board.")
+		return
+	var selector:=OptionButton.new()
+	selector.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	quest_objectives.add_child(selector)
+	var ordered: Array=cards.duplicate()
+	ordered.reverse()
+	for row in ordered: selector.add_item(str(row["id"]).to_upper()+" · "+str(row["title"]))
+	var body:=VBoxContainer.new()
+	quest_objectives.add_child(body)
+	var show_card: Callable=func(index: int):
+		_clear_content(body)
+		if index<0 or index>=ordered.size(): return
+		var row: Dictionary=ordered[index]
+		var card: VBoxContainer=UI.card(body,UI.GOLD,true)
+		UI.section(card,str(row["id"]).to_upper()+" · "+str(row["title"]))
+		_label(card,"Archived / covered" if row["status"]=="archived" else "Confirmed viewing",true)
+		_label(card,str(row["text"]) if not str(row["text"]).is_empty() else "Historical episode reference; no detailed continuity note has been authored.")
+		if not row["topics"].is_empty(): _label(card,"Topics: "+", ".join(row["topics"]),true)
+		var related: Array=INVESTIGATION.related(cards,row["id"])
+		if not related.is_empty():
+			UI.section(body,"Related covered episodes")
+			for link in related:
+				var jump:=Button.new()
+				jump.text=str(link["id"]).to_upper()+" · "+str(link["title"])
+				jump.tooltip_text="Shared topics: "+", ".join(link["topics"])
+				body.add_child(jump)
+				var target: int=-1
+				for j in range(ordered.size()):
+					if ordered[j]["id"]==link["id"]: target=j
+				if target<0: continue
+				jump.pressed.connect(func(): selector.select(target); selector.item_selected.emit(target))
+	selector.item_selected.connect(show_card)
+	selector.select(0)
+	show_card.call(0)
+
+func _media_theories(view: Dictionary) -> void:
+	UI.section(quest_objectives,"Private theory journal")
+	_label(quest_objectives,"Saved to your own character record in cloud play. Practice entries are discarded. Nothing here is posted to the shared world or awards XP.",true)
+	var book: Dictionary=INVESTIGATION.read(MEDIA.record(state),view)
+	if not book["ok"]:
+		_label(quest_objectives,"This journal record is invalid. It will not be overwritten.")
+		return
+	var cards: Array=INVESTIGATION.evidence(view)
+	var picker:=OptionButton.new()
+	quest_objectives.add_child(picker)
+	picker.add_item("New theory")
+	for note in book["notes"]: picker.add_item(str(note["title"]))
+	var editor:=VBoxContainer.new()
+	quest_objectives.add_child(editor)
+	var render: Callable=func(index: int):
+		_clear_content(editor)
+		var note: Dictionary={} if index==0 else book["notes"][index-1]
+		_theory_editor(editor,view,cards,note,book["notes"].size())
+	picker.item_selected.connect(render)
+	picker.select(0)
+	render.call(0)
+
+func _theory_editor(parent: Control,view: Dictionary,cards: Array,note: Dictionary,count: int) -> void:
+	var editing: bool=not note.is_empty()
+	if not editing and count>=INVESTIGATION.MAX_NOTES:
+		_label(parent,"Journal limit reached. Edit or delete an existing theory.")
+		return
+	var card: VBoxContainer=UI.card(parent,UI.GOLD,true)
+	if editing:
+		_label(card,"First recorded: "+str(note["created"]).replace("T"," ").left(19)+" · after "+(str(note["frontier"]).to_upper() if not str(note["frontier"]).is_empty() else "acceptance"),true)
+		_label(card,"Last edited: "+str(note["updated"]).replace("T"," ").left(19),true)
+		if int(note["edit_count"])>1:
+			var original_button:=Button.new()
+			original_button.text="Show original prediction"
+			card.add_child(original_button)
+			var original_panel:=VBoxContainer.new()
+			original_panel.hide()
+			card.add_child(original_panel)
+			var original: Dictionary=note["original"]
+			UI.section(original_panel,str(original["title"]))
+			_label(original_panel,str(original["body"]))
+			_label(original_panel,"Original confidence: "+["Unspecified","Low","Medium","High"][int(original["confidence"])],true)
+			original_button.pressed.connect(func(): original_panel.visible=not original_panel.visible; original_button.text="Hide original prediction" if original_panel.visible else "Show original prediction")
+	else:
+		_label(card,"Recorded after "+(INVESTIGATION.frontier(view).to_upper() if not INVESTIGATION.frontier(view).is_empty() else "quest acceptance"),true)
+	var title_edit:=LineEdit.new()
+	title_edit.placeholder_text="Theory title"
+	title_edit.max_length=INVESTIGATION.MAX_TITLE
+	title_edit.text=str(note.get("title",""))
+	title_edit.editable=practice_mode
+	card.add_child(title_edit)
+	var body_edit:=TextEdit.new()
+	body_edit.placeholder_text="What do you think happened? What would change your mind?"
+	body_edit.custom_minimum_size.y=160
+	body_edit.wrap_mode=TextEdit.LINE_WRAPPING_BOUNDARY
+	body_edit.text=str(note.get("body",""))
+	body_edit.editable=practice_mode
+	card.add_child(body_edit)
+	var confidence:=OptionButton.new()
+	for option in ["Confidence: unspecified","Low confidence","Medium confidence","High confidence"]: confidence.add_item(option)
+	confidence.select(int(note.get("confidence",0)))
+	confidence.disabled=not practice_mode
+	card.add_child(confidence)
+	UI.section(card,"Linked evidence (optional, up to 4)")
+	var link_select:=OptionButton.new()
+	card.add_child(link_select)
+	link_select.add_item("Choose a covered episode")
+	var ordered: Array=cards.duplicate()
+	ordered.reverse()
+	for row in ordered: link_select.add_item(str(row["id"]).to_upper()+" · "+str(row["title"]))
+	var links: Array=note.get("links",[]).duplicate()
+	var link_list:=VBoxContainer.new()
+	card.add_child(link_list)
+	var update_links: Callable=func():
+		_clear_content(link_list)
+		for id in links:
+			var remove:=Button.new()
+			remove.text="Remove "+str(id).to_upper()
+			remove.disabled=not practice_mode
+			link_list.add_child(remove)
+			var selected_id: String=id
+			remove.pressed.connect(func(): links.erase(selected_id); link_list.remove_child(remove); remove.queue_free(); link_select.disabled=not practice_mode or links.size()>=INVESTIGATION.MAX_LINKS or ordered.is_empty())
+		link_select.disabled=not practice_mode or links.size()>=INVESTIGATION.MAX_LINKS or ordered.is_empty()
+	link_select.item_selected.connect(func(i: int):
+		if i>0 and links.size()<INVESTIGATION.MAX_LINKS and not links.has(ordered[i-1]["id"]):
+			links.append(ordered[i-1]["id"])
+			update_links.call()
+		link_select.select(0))
+	update_links.call()
+	var count_label:=Label.new()
+	card.add_child(count_label)
+	var save:=Button.new()
+	save.text="Save changes" if editing else "Save theory"
+	card.add_child(save)
+	var validate: Callable=func():
+		count_label.text="%d / %d characters" % [body_edit.text.length(),INVESTIGATION.MAX_BODY]
+		save.disabled=not practice_mode or command_pending or title_edit.text.strip_edges().is_empty() or body_edit.text.strip_edges().is_empty() or body_edit.text.length()>INVESTIGATION.MAX_BODY
+	title_edit.text_changed.connect(func(_value: String): validate.call())
+	body_edit.text_changed.connect(validate)
+	validate.call()
+	save.pressed.connect(func():
+		var command: Dictionary={"kind":"media_theory_edit" if editing else "media_theory_add","route":MEDIA.ROUTE,"title":title_edit.text,"body":body_edit.text,"confidence":confidence.selected,"links":links.duplicate()}
+		if editing:
+			command["id"]=note["id"]
+			command["revision"]=note["revision"]
+		_submit(command,"Quests",MEDIA.NAME,save))
+	if editing:
+		var confirm:=CheckBox.new()
+		confirm.text="Confirm deletion of this theory"
+		confirm.disabled=not practice_mode
+		card.add_child(confirm)
+		var delete:=Button.new()
+		delete.text="Delete theory"
+		delete.disabled=true
+		card.add_child(delete)
+		confirm.toggled.connect(func(value: bool): delete.disabled=not value or not practice_mode)
+		delete.pressed.connect(func(): _submit({"kind":"media_theory_delete","route":MEDIA.ROUTE,"id":note["id"],"revision":note["revision"]},"Quests",MEDIA.NAME,delete))
 
 func _clear_quest_actions() -> void:
 	if not is_instance_valid(quest_actions):

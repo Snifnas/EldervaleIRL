@@ -460,15 +460,15 @@ static func floor_plan() -> Dictionary:
 				"x": 4.15,
 				"z": 2.8,
 				"label": "Investigation desk",
-				"action": "inspect",
-				"text": "A quiet place for observations and theories. The personal theory journal will be added in a later pass."
+				"action": "archive_theories",
+				"text": "Open your private theory journal."
 			},
 			{
 				"x": 4.88,
 				"z": 3.25,
 				"label": "Evidence board",
-				"action": "inspect",
-				"text": "Blank cards and brass pins await your discoveries. Nothing is revealed ahead of your viewing progress."
+				"action": "archive_evidence",
+				"text": "Inspect evidence from covered episodes."
 			}
 		],
 		"lights": [],

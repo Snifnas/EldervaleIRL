@@ -19,6 +19,10 @@ var projector_anchor:=Vector3(-2.15,1.36,3.36)
 var active: bool=true
 var clock: float=0.0
 var reel_angle: float=0.0
+var evidence_surface: Node3D
+var evidence_cards: Node3D
+var evidence_key: String=""
+var evidence_count: int=0
 
 func _finish(id: String,tint: String,rough: float) -> Material:
 	var color:=Color(tint)
@@ -241,11 +245,66 @@ func _board(p: Vector3) -> void:
 	static_groups[root.get_instance_id()]=true
 	_box(root,Vector3.ZERO,Vector3(1.94,1.30,0.12),"walnut")
 	_box(root,Vector3(0,0,0.07),Vector3(1.81,1.17,0.035),"oak")
-	for i in range(5):
-		var at:=Vector3(-0.67+float(i%3)*0.57,0.30-float(floori(float(i)/3.0))*0.47,0.10)
-		_box(root,at,Vector3(0.33,0.26,0.012),"paper",Vector3(0,0,(float(i)-2.0)*0.055))
-		_rounded(root,at+Vector3(0,0.09,0.025),Vector3(0.028,0.028,0.026),"brass")
-	# Blank cards, no actual case facts until the evidence feature lands.
+	evidence_surface=root
+	refresh_evidence([])
+
+func refresh_evidence(cards: Array) -> void:
+	if not is_instance_valid(evidence_surface): return
+	# Latest eight covered entries, oldest to newest across the display.
+	# Public room art never shows personal theory text.
+	var display: Array=cards.slice(maxi(0,cards.size()-8))
+	var key: String=str(display.map(func(row: Dictionary): return row["id"]))
+	if is_instance_valid(evidence_cards) and evidence_key==key and evidence_count==cards.size(): return
+	evidence_key=key
+	evidence_count=cards.size()
+	if is_instance_valid(evidence_cards):
+		evidence_surface.remove_child(evidence_cards)
+		evidence_cards.queue_free()
+	evidence_cards=Node3D.new()
+	evidence_cards.name="CoveredEpisodeCards"
+	evidence_surface.add_child(evidence_cards)
+	var thread:=StandardMaterial3D.new()
+	thread.albedo_color=Color("#802e36")
+	thread.roughness=0.87
+	var links: Array=[]
+	var positions: Array[Vector3]=[]
+	for i in range(display.size()):
+		var x: float=-0.65+float(i%4)*0.43
+		var y: float=0.29-float(floori(float(i)/4.0))*0.54
+		var at:=Vector3(x,y,0.12)
+		positions.append(at)
+		_box(evidence_cards,at,Vector3(0.35,0.43,0.013),"paper",Vector3(0,0,float(i%3-1)*0.05))
+		_rounded(evidence_cards,at+Vector3(0,0.18,0.022),Vector3(0.035,0.035,0.027),"brass")
+		var tag:=Label3D.new()
+		tag.text=str(display[i]["id"]).to_upper()
+		tag.font_size=32
+		tag.pixel_size=0.00155
+		tag.modulate=Color("#382820")
+		tag.outline_size=0
+		evidence_cards.add_child(tag)
+		tag.position=at+Vector3(0,0.10,0.022)
+		for j in range(3):
+			_box(evidence_cards,at+Vector3(0,-0.01-float(j)*0.043,0.018),Vector3(0.23-float(j)*0.035,0.008,0.003),"walnut")
+		# Thread indicates a shared explicitly mentioned topic, not guilt.
+		for prev in range(i-1,-1,-1):
+			var shared: bool=false
+			for topic in display[i]["topics"]:
+				if topic!="Jane" and display[prev]["topics"].has(topic): shared=true
+			if shared:
+				var p: Vector3=positions[prev]+Vector3(0,0.18,0.035)
+				var q: Vector3=at+Vector3(0,0.18,0.035)
+				links.append(PackedVector3Array([p,p.lerp(q,0.5)+Vector3(0,-0.035,0.015),q]))
+				break
+	if not links.is_empty(): _shape(evidence_cards,FIT.tube(links,0.006,5),thread,Vector3.ZERO)
+	if display.is_empty():
+		var label:=Label3D.new()
+		label.text="THE SCARLET ARCHIVE\nAwaiting observations"
+		label.font_size=32
+		label.pixel_size=0.002
+		label.modulate=Color("#ead4a6")
+		label.outline_size=0
+		evidence_cards.add_child(label)
+		label.position=Vector3(0,0,0.14)
 
 func _wall(row: Dictionary) -> void:
 	var group:=Node3D.new()

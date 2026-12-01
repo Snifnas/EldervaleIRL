@@ -284,6 +284,9 @@ func _register_home_groups(root: Node3D,tier: int) -> void:
 
 func refresh_home(s: Dictionary) -> void:
 	home_state=s.duplicate(true)
+	if room_source.get("native_archive",false):
+		_refresh_archive_evidence()
+		return
 	var files: Array=_home_files(floor_index)
 	if files.size()!=4 or home_groups.is_empty():
 		_refresh_trophies()
@@ -421,6 +424,7 @@ func _load_archive_interior(index: int,next: Dictionary) -> bool:
 	archive_art=ARCHIVE_ART.new()
 	add_child(archive_art)
 	archive_art.call("build",plan)
+	_refresh_archive_evidence()
 	_mark_reflection_geometry(archive_art)
 	# Warm, restrained room-specific lights; the existing shadow budget applies.
 	_lamp(Vector3(-2.15,2.65,-2.4),Color("#ffe3c3"),0.62,5.3)
@@ -432,6 +436,12 @@ func _load_archive_interior(index: int,next: Dictionary) -> bool:
 
 	_spawn_resident()
 	return true
+
+func _refresh_archive_evidence() -> void:
+	if not is_instance_valid(archive_art): return
+	var projection: Dictionary=preload("res://media_quest.gd").projection(home_state)
+	var cards: Array=preload("res://media_investigation.gd").evidence(projection)
+	archive_art.call("refresh_evidence",cards)
 
 func archive_projector_anchor() -> Vector3:
 	return archive_art.call("sound_anchor") if is_instance_valid(archive_art) else Vector3.INF

@@ -1391,10 +1391,11 @@ func _replace_avatar(equipment: Dictionary) -> bool:
 	_bind_gait()
 	return true
 
-func _open_journal(tab: String="Quests",quest: String="",skill: String="") -> void:
+func _open_journal(tab: String="Quests",quest: String="",skill: String="",media_section: String="Viewing") -> void:
 	if not _world_panel_available(): return
 	modal=JOURNAL.new()
 	modal.set("world_dock",true)
+	modal.set("media_section",media_section)
 	if not skill.is_empty(): modal.set("selected_skill",skill)
 	_add_overlay_child(modal)
 	modal.call("open_snapshot",character_snapshot,tab,quest)
@@ -3476,9 +3477,10 @@ func _inspect_or_exit() -> void:
 func _show_interior_detail(detail: Dictionary) -> void:
 	var action: String=str(detail.get("action",""))
 	var source: Dictionary=room.get("room_source")
-	if action=="archive_catalogue" and source.get("native_archive",false):
+	if action in ["archive_catalogue","archive_evidence","archive_theories"] and source.get("native_archive",false):
 		var media=preload("res://media_quest.gd")
-		if media.present(character_snapshot.get("state",{})): _open_journal("Quests",media.NAME)
+		if media.present(character_snapshot.get("state",{})):
+			_open_journal("Quests",media.NAME,"","Evidence" if action=="archive_evidence" else "Theories" if action=="archive_theories" else "Viewing")
 		else: _notice("Speak to Elias Voss to accept The Scarlet Archive.")
 		return
 	if action=="archive_projector" and source.get("native_archive",false):

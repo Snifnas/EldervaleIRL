@@ -11,7 +11,8 @@ const FIELD="nativeMediaV1"
 const SKILL="Thieving"
 const XP: int=32
 const GP: int=10
-const KINDS=["media_accept","media_complete"]
+const INVESTIGATION=preload("res://media_investigation.gd")
+const KINDS=["media_accept","media_complete","media_theory_add","media_theory_edit","media_theory_delete"]
 
 static func present(s: Dictionary) -> bool:
 	return s.has(FIELD) and (not s[FIELD] is Dictionary or s[FIELD].has(ROUTE))
@@ -55,6 +56,10 @@ static func mutate(c: Dictionary,s: Dictionary,command: Dictionary,stamp: String
 		REWARD.obj(s,FIELD)[ROUTE]=r
 		QUEST.message(s,"Quest accepted: "+NAME+".","system",stamp)
 		return {"ok":true,"reward":{}}
+	if kind in INVESTIGATION.KINDS:
+		if not valid_record(s): return {"ok":false,"reason":"archive_not_available"}
+		var reason: String=INVESTIGATION.mutate(record(s),projection(s),command,stamp)
+		return {"ok":true,"reward":{}} if reason.is_empty() else {"ok":false,"reason":reason}
 	if kind!="media_complete" or not valid_record(s): return {"ok":false,"reason":"archive_not_available"}
 	if SKILL not in c.get("skills",[]): return {"ok":false,"reason":"unknown_skill"}
 	var before: Dictionary=record(s)

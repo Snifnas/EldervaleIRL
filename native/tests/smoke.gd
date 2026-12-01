@@ -600,6 +600,16 @@ func _test() -> void:
 		if entry.get("room",{}).get("native_archive",false):
 			var archive_inside: Node3D=room.get("archive_art")
 			if not _require(is_instance_valid(archive_inside) and archive_inside.get("reels").size()==2 and room.call("archive_projector_anchor").is_finite(),"Archive projector missing"): return
+			var evidence_fixture: Array=[]
+			for evidence_index in range(10):
+				evidence_fixture.append({"id":"fixture-%d" % evidence_index,"topics":["Darcy"]})
+			archive_inside.call("refresh_evidence",evidence_fixture)
+			var evidence_nodes: Node3D=archive_inside.get("evidence_cards")
+			if not _require(archive_inside.get("evidence_count")==10 and is_instance_valid(evidence_nodes),"Archive evidence display missing"): return
+			archive_inside.call("refresh_evidence",evidence_fixture)
+			if not _require(archive_inside.get("evidence_cards")==evidence_nodes,"Archive evidence unnecessarily rebuilt"): return
+			archive_inside.call("refresh_evidence",[])
+			if not _require(archive_inside.get("evidence_count")==0 and archive_inside.get("evidence_cards")!=evidence_nodes,"Archive evidence failed to clear"): return
 			var reel_clock: float=archive_inside.get("clock")
 			room.call("presentation",0.05,p,"high",true)
 			if not _require(archive_inside.get("clock")==reel_clock,"Archive reduced motion ignored"): return
@@ -771,6 +781,8 @@ func _test() -> void:
 	if not _require(icon_sheet!=null and icon_sheet.get_width()==2048,"Missing source item artwork atlas"): return
 	var media_quest_error: String=preload("res://tests/media_quest_cases.gd").run(c)
 	if not _require(media_quest_error.is_empty(),media_quest_error): return
+	var media_investigation_error: String=preload("res://tests/media_investigation_cases.gd").run(c)
+	if not _require(media_investigation_error.is_empty(),media_investigation_error): return
 	var fixture: Dictionary=c["base"].duplicate(true)
 	fixture["name"]="practice_adventurer"
 	fixture["discoveredQuests"]={}
