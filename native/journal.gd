@@ -135,6 +135,7 @@ func _ready() -> void:
 			var divider:=VSeparator.new()
 			divider.custom_minimum_size=Vector2(8,28)
 			dock_nav.add_child(divider)
+	if not world_dock: dock_nav.free()
 	tabs=TabContainer.new()
 	tabs.tabs_visible=false
 	tabs.size_flags_vertical=Control.SIZE_EXPAND_FILL

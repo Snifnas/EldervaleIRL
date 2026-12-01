@@ -25,5 +25,18 @@ static func run(journal: Control) -> String:
 	var valid: bool=button.text.is_empty() and button.tooltip_text=="Quest journal" and button.icon!=null and button.get_theme_stylebox("focus")!=null and button.get_theme_stylebox("pressed")!=null
 	button.free()
 	if not valid: return "I5 compact icon control contract"
+	var dock: Control=load("res://journal.gd").new()
+	dock.set("world_dock",true)
+	journal.get_parent().add_child(dock)
+	dock.call("open_snapshot",journal.get("snapshot"),"Quests")
+	var dock_buttons: Dictionary=dock.get("navigation")
+	var valid_dock: bool=dock_buttons.size()==11
+	for key in dock_buttons:
+		var b: Button=dock_buttons[key]
+		valid_dock=valid_dock and b.text.is_empty() and b.icon!=null and b.tooltip_text.length()>0
+	dock.call("select_page","Habits")
+	valid_dock=valid_dock and dock_buttons["Habits"].button_pressed and not dock_buttons["Quests"].button_pressed
+	dock.queue_free()
+	if not valid_dock: return "I5 dock navigation state contract"
 	print("I5_INTERFACE_OK: bundled typography, ",seen.size()," distinct journal icons, shared HUD controls and keyboard focus")
 	return ""

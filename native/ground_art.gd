@@ -7,6 +7,7 @@ const MAX_ROOT_TREES: int=12
 const KINDS=["gravel","leaves","moss","grass","twigs","shale"]
 const WOODLAND=["briarwood","amber","verdant","mossfen","frostpine"]
 const ROCKY=["greywatch","crown","tide","brickwright"]
+const SETTLED=["alderwick","barleyfield","market","brickwright"]
 var world: Node3D
 var field: ImageTexture
 var field_image: Image
@@ -19,6 +20,8 @@ var quality: String="high"
 var uniform_signature: Array=[]
 var focus_cell:=Vector2i(999,999)
 var build_ms: float=0.0
+var decorative_exclusions: Dictionary={}
+const EXCLUSION_STEP: float=4.0
 static var cached_field: ImageTexture
 static var cached_image: Image
 static var cached_key: String=""
@@ -39,6 +42,7 @@ static func density_factor(p: Vector2,region: String) -> float:
 
 func open(source: Node3D,biome: Texture2D,bundle: Dictionary) -> void:
 	world=source
+	_build_exclusions()
 	var began: int=Time.get_ticks_msec()
 	var edge: float=float(world.get("edge"))
 	var data: Dictionary=world.get("data")
@@ -106,6 +110,31 @@ func grass_height(p: Vector2) -> float:
 	var distance: float=(field_at(p).r-0.5)*4.0
 	return clampf(height*lerpf(0.62,1.0,smoothstep(0.0,1.6,distance)),0.48,1.60)
 
+func _build_exclusions() -> void:
+	decorative_exclusions.clear()
+	var data: Dictionary=world.get("data")
+	for key in ["mapObjects","rooms","questSites","people","curiosities","fountains","artisanSites","hubStructures","frontierLandmarks"]:
+		for row in data.get(key,[]):
+			if not row.has("x") or not row.has("z") or (key=="questSites" and not row.get("placed",true)): continue
+			var p:=Vector2(float(row["x"]),float(row["z"]))
+			if key=="artisanSites" and row.get("pre",false): p*=float(world.get("scale_factor"))
+			var radius: float=float(row.get("r",0.0))
+			var margin: float=0.65 if key in ["questSites","people","curiosities"] else 0.30
+			var half:=Vector2(maxf(radius,float(row.get("w",0.0))*0.5),maxf(radius,float(row.get("d",0.0))*0.5))+Vector2.ONE*margin
+			var lo:=Vector2i(((p-half)/EXCLUSION_STEP).floor())
+			var hi:=Vector2i(((p+half)/EXCLUSION_STEP).floor())
+			for z in range(lo.y,hi.y+1):
+				for x in range(lo.x,hi.x+1):
+					var cell:=Vector2i(x,z)
+					if not decorative_exclusions.has(cell): decorative_exclusions[cell]=[]
+					decorative_exclusions[cell].append(Rect2(p-half,half*2.0))
+
+func _clear_decor(p: Vector2) -> bool:
+	var cell:=Vector2i((p/EXCLUSION_STEP).floor())
+	for area in decorative_exclusions.get(cell,[]):
+		if area.has_point(p): return false
+	return true
+
 func safe(p: Vector2,kind: String,root: bool=false) -> bool:
 	var edge: float=float(world.get("play_edge"))
 	if maxf(absf(p.x),absf(p.y))>edge-0.7 or world.call("bridge",p): return false
@@ -118,9 +147,13 @@ func safe(p: Vector2,kind: String,root: bool=false) -> bool:
 	var bound: float=terrain.get("edge")
 	var index:=Vector2i(((p+Vector2.ONE*bound)/spacing).round())
 	if index.x<0 or index.y<0 or index.x>=size or index.y>=size: return false
-	if not root and mask[index.y*size+index.x]<0.84: return false
+	if not root and mask[index.y*size+index.x]<0.84:
+		# Elevation protection is not a blanket ban on small visual accents.
+		var region: String=world.call("gate",p)
+		if region not in SETTLED or kind not in ["gravel","grass","leaves","shale"]: return false
+		if not _clear_decor(p): return false
 	var road: float=float(world.call("road_distance",p.x,p.y))
-	if road<(0.16 if kind=="gravel" else 0.72): return false
+	if road<(0.08 if kind=="gravel" else 0.55): return false
 	for offset in [Vector2.ZERO,Vector2(0.23,0),Vector2(-0.23,0),Vector2(0,0.23),Vector2(0,-0.23)]:
 		if world.call("blocked",p+offset): return false
 	var normal: Vector3=terrain.call("normal_at",p.x,p.y)
@@ -129,11 +162,13 @@ func safe(p: Vector2,kind: String,root: bool=false) -> bool:
 func plan(cell: Vector2i) -> Array:
 	var result: Array=[]
 	var size: float=float(world.get("chunk_size"))
-	for z in range(12):
-		for x in range(12):
-			var gx: int=cell.x*12+x
-			var gz: int=cell.y*12+z
-			var p: Vector2=Vector2(cell)*size+Vector2(float(x)+0.18+0.64*fraction(gx,gz,3),float(z)+0.18+0.64*fraction(gx,gz,7))*size/12.0
+	# Finer candidate sampling in the town centre; same hard output cap.
+	var resolution: int=20 if Vector2(cell).length()<3.8 else 12
+	for z in range(resolution):
+		for x in range(resolution):
+			var gx: int=cell.x*32+x
+			var gz: int=cell.y*32+z
+			var p: Vector2=Vector2(cell)*size+Vector2(float(x)+0.18+0.64*fraction(gx,gz,3),float(z)+0.18+0.64*fraction(gx,gz,7))*size/float(resolution)
 			var region: String=world.call("gate",p)
 			var road: float=float(world.call("road_distance",p.x,p.y))
 			var near_bank: bool=field_at(p).b>0.26
@@ -145,6 +180,7 @@ func plan(cell: Vector2i) -> Array:
 			else: kind="grass" if roll<0.52 else "gravel" if roll<0.74 else "leaves" if roll<0.88 else "twigs"
 			var chance: float=clampf(density_factor(p,region)*0.32,0.15,0.54)
 			if road<0.8: chance*=0.85
+			if region in SETTLED: chance*=0.80
 			if fraction(gx,gz,17)>chance or not safe(p,kind): continue
 			result.append({"kind":kind,"point":p,"scale":lerpf(0.70,1.22,fraction(gx,gz,23)),"yaw":fraction(gx,gz,29)*TAU,"rank":hash_point(gx,gz,31),"region":region})
 	result.sort_custom(func(a: Dictionary,b: Dictionary): return int(a["rank"])<int(b["rank"]))

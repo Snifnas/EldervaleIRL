@@ -158,6 +158,8 @@ jobs:
           test -s dist/Eldervale.pck
           cp native/README.md dist/README.md
           cp native/assets/pbr/manifest.json dist/PBR-ASSET-CREDITS.json
+          mkdir -p dist/licenses
+          cp native/assets/fonts/*-OFL.txt native/assets/fonts/CREDITS.md dist/licenses/
           printf '%s\n' "$GITHUB_SHA" > dist/SOURCE_COMMIT.txt
           cp native/release_info.json dist/release_info.json
           cp native/tools/Install-Preview.ps1 dist/Install-Preview.ps1
