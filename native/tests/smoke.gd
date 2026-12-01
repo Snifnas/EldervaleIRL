@@ -446,6 +446,8 @@ func _test() -> void:
 	if not _require(not climate.get("env").fog_enabled and climate.get("env").fog_density==0.0,"Clear weather still has fog"): return
 	var aaa8_failure: String=preload("res://tests/aaa8_cases.gd").run()
 	if not _require(aaa8_failure.is_empty(),aaa8_failure): return
+	var aaa12_failure: String=preload("res://tests/aaa12_cases.gd").run()
+	if not _require(aaa12_failure.is_empty(),aaa12_failure): return
 	var aaa11_failure: String=preload("res://tests/aaa11_cases.gd").run()
 	if not _require(aaa11_failure.is_empty(),aaa11_failure): return
 	var aaa10_failure: String=preload("res://tests/aaa10_cases.gd").run()
@@ -828,6 +830,8 @@ func _test() -> void:
 	advanced.pressed.emit()
 	var detailed: OptionButton=world.get("modal").find_child("GraphicsQuality",true,false) as OptionButton
 	if not _require(detailed!=null and detailed.get_item_metadata(detailed.selected)==original_quality,"AAA9 advanced quality synchronization"): return
+	var grade_choice: OptionButton=world.get("modal").find_child("ColourGrading",true,false) as OptionButton
+	if not _require(grade_choice!=null and grade_choice.item_count==3,"AAA12 colour grading selector"): return
 	world.call("_close_modal")
 	world.call("_open_controls")
 	var mixer_link: Button

@@ -678,6 +678,13 @@ func _render() -> void:
 	world.call("_update_camera",1.0)
 	await _frame("forward-alderwick.png" if quick else "alderwick.png",24)
 	if quick:
+		var previous_look: String=str(preview_climate.get("colour_look"))
+		preview_climate.set("colour_look","filmic")
+		for i in range(20): preview_climate.call("update_frame",0.1,"alderwick",false)
+		await _frame("forward-aaa12-filmic.png",10)
+		preview_climate.set("colour_look",previous_look)
+		for i in range(20): preview_climate.call("update_frame",0.1,"alderwick",false)
+	if quick:
 		preview_climate.set("profile","classic")
 		preview_climate.call("apply_quality")
 		for i in range(10): preview_climate.call("update_frame",0.1,"alderwick",false)

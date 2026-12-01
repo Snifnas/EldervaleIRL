@@ -160,6 +160,11 @@ var character_snapshot: Dictionary = {}
 var velocity_flat := Vector2.ZERO
 var visual_gait: String="idle"
 const AAA11=preload("res://aaa11_motion.gd")
+const AAA12=preload("res://aaa12_camera.gd")
+var camera_focus:=Vector3.INF
+var photo_pan:=Vector2.ZERO
+var photo_height: float=0.90
+var photo_guides: Control
 var zoom_target := 10.0
 var pitch := 0.63
 var orbit_drag := false
@@ -1899,6 +1904,13 @@ func _toggle_photo() -> void:
 		photo_active=false
 		if is_instance_valid(photo_panel): photo_panel.queue_free()
 		photo_panel=null
+		if is_instance_valid(photo_guides):
+			photo_guides.hide()
+			photo_guides.queue_free()
+		photo_guides=null
+		photo_pan=Vector2.ZERO
+		photo_height=0.90
+		atmosphere.set("photo_look","")
 		hud_root.show()
 		camera.fov=float(photo_previous.get("fov",camera.fov))
 		atmosphere.set("photo_exposure",float(photo_previous.get("exposure",1.0)))
@@ -1906,24 +1918,45 @@ func _toggle_photo() -> void:
 		atmosphere.set("weather",photo_previous.get("weather","clear"))
 		pitch=float(photo_previous.get("pitch",pitch))
 		zoom_target=float(photo_previous.get("zoom",zoom_target))
+		yaw=float(photo_previous.get("yaw",yaw))
+		zoom=zoom_target
+		_update_camera(1.0)
 		return
 	if not is_instance_valid(atmosphere) or not is_instance_valid(camera): return
 	photo_active=true
 	if is_instance_valid(level_up_fx): level_up_fx.call("cancel")
 	orbit_drag=false
-	photo_previous={"fov":camera.fov,"time":atmosphere.get("time_mode"),"weather":atmosphere.get("weather"),"pitch":pitch,"zoom":zoom_target,"exposure":atmosphere.get("photo_exposure")}
+	photo_previous={"fov":camera.fov,"time":atmosphere.get("time_mode"),"weather":atmosphere.get("weather"),"pitch":pitch,"zoom":zoom_target,"yaw":yaw,"exposure":atmosphere.get("photo_exposure")}
 	velocity_flat=Vector2.ZERO
 	hud_root.hide()
+	photo_pan=Vector2.ZERO
+	photo_height=0.90
+	photo_guides=preload("res://photo_guides.gd").new()
+	_add_overlay_child(photo_guides)
+	photo_guides.hide()
 	var panel:=PanelContainer.new()
 	panel.position=Vector2(16,16)
+	panel.size=Vector2(306,minf(630.0,get_viewport().get_visible_rect().size.y-32.0))
 	_add_overlay_child(panel)
 	photo_panel=panel
+	var scroll:=ScrollContainer.new()
+	scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	panel.add_child(scroll)
 	var stack:=VBoxContainer.new()
-	panel.add_child(stack)
+	stack.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	scroll.add_child(stack)
 	var caption:=Label.new()
 	caption.text="PHOTO MODE · F9 / Esc to exit"
 	stack.add_child(caption)
-	for row in [["FOV",32.0,82.0,camera.fov],["Height",0.26,1.15,pitch],["Distance",3.1,18.0,zoom_target],["Exposure",0.65,1.45,float(atmosphere.get("photo_exposure"))]]:
+	var shot:=OptionButton.new()
+	shot.name="PhotoShot"
+	shot.add_item("Custom framing")
+	for id in AAA12.SHOTS:
+		shot.add_item(str(id).capitalize())
+		shot.set_item_metadata(shot.item_count-1,id)
+	stack.add_child(shot)
+	var photo_sliders: Dictionary={}
+	for row in [["FOV",32.0,82.0,camera.fov],["Height",0.26,1.15,pitch],["Distance",3.1,18.0,zoom_target],["Subject height",0.4,1.8,photo_height],["Pan",-1.2,1.2,photo_pan.x],["Vertical framing",-0.5,0.8,photo_pan.y],["Exposure",0.65,1.45,float(atmosphere.get("photo_exposure"))]]:
 		var l:=Label.new()
 		l.text=row[0]
 		stack.add_child(l)
@@ -1931,12 +1964,37 @@ func _toggle_photo() -> void:
 		slider.min_value=row[1];slider.max_value=row[2];slider.step=0.01;slider.value=row[3]
 		slider.custom_minimum_size.x=260
 		stack.add_child(slider)
+		photo_sliders[row[0]]=slider
 		slider.value_changed.connect(func(value: float):
+			shot.select(0)
 			if row[0]=="FOV": camera.fov=value
 			elif row[0]=="Height": pitch=value
 			elif row[0]=="Distance": zoom_target=value
+			elif row[0]=="Subject height": photo_height=value
+			elif row[0]=="Pan": photo_pan.x=value
+			elif row[0]=="Vertical framing": photo_pan.y=value
 			elif row[0]=="Exposure": atmosphere.set("photo_exposure",value)
 		)
+	shot.item_selected.connect(func(i: int):
+		if i==0: return
+		var preset: Dictionary=AAA12.SHOTS[str(shot.get_item_metadata(i))]
+		camera.fov=float(preset["fov"])
+		pitch=float(preset["pitch"])
+		zoom_target=float(preset["zoom"])
+		photo_height=float(preset["height"])
+		photo_pan=Vector2.ZERO
+		for key in ["FOV","Height","Distance","Subject height","Pan","Vertical framing"]:
+			photo_sliders[key].set_value_no_signal({"FOV":camera.fov,"Height":pitch,"Distance":zoom_target,"Subject height":photo_height,"Pan":0.0,"Vertical framing":0.0}[key]))
+	var grid:=CheckButton.new()
+	grid.text="Composition grid"
+	stack.add_child(grid)
+	grid.toggled.connect(func(value: bool):
+		if is_instance_valid(photo_guides): photo_guides.visible=value)
+	_add_look_choice(stack,true)
+	var status:=Label.new()
+	status.name="PhotoStatus"
+	status.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	stack.add_child(status)
 	for row in [["time_mode",["day","dawn","dusk","night","live"]],["weather",["porto","clear","cloudy","rain","fog","snow"]]]:
 		var choice:=OptionButton.new()
 		for value in row[1]:
@@ -1958,6 +2016,8 @@ func _capture_photo() -> void:
 	if not photo_active or not is_instance_valid(photo_panel) or photo_capturing: return
 	photo_capturing=true
 	var panel: Control=photo_panel
+	var guides_were_visible: bool=is_instance_valid(photo_guides) and photo_guides.visible
+	if is_instance_valid(photo_guides): photo_guides.hide()
 	panel.hide()
 	await RenderingServer.frame_post_draw
 	photo_capturing=false
@@ -1968,11 +2028,9 @@ func _capture_photo() -> void:
 	var filename: String="eldervale-"+Time.get_datetime_string_from_system().replace(":","-")+"-"+str(Time.get_ticks_msec())+".png"
 	var saved: int=image.save_png(dir.path_join(filename))
 	panel.show()
-	var status:=Label.new()
-	status.text="Saved to "+dir.path_join(filename) if saved==OK else "PNG capture failed"
-	status.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-	status.custom_minimum_size.x=260
-	panel.get_child(0).add_child(status)
+	if is_instance_valid(photo_guides): photo_guides.visible=guides_were_visible
+	var status: Label=panel.find_child("PhotoStatus",true,false) as Label
+	if status!=null: status.text="Saved to "+dir.path_join(filename) if saved==OK else "PNG capture failed"
 
 func _add_graphics_quality(parent: Control) -> void:
 	var policy=preload("res://aaa9_lighting.gd")
@@ -1998,6 +2056,24 @@ func _add_graphics_quality(parent: Control) -> void:
 		description.text=policy.description(str(atmosphere.get("profile")),bool(atmosphere.get("forward_plus")))+"\nExperimental effects are "+("on." if bool(atmosphere.get("experimental_effects")) else "off (stability mode).")
 		graphics_clock=1.0)
 
+func _add_look_choice(parent: Control,preview: bool=false) -> void:
+	var caption:=Label.new()
+	caption.text="Colour grading"
+	parent.add_child(caption)
+	var chooser:=OptionButton.new()
+	chooser.name="PhotoLook" if preview else "ColourGrading"
+	var current: String=str(atmosphere.get("photo_look")) if preview else str(atmosphere.get("colour_look"))
+	if current.is_empty(): current=str(atmosphere.get("colour_look"))
+	for id in AAA12.LOOKS:
+		chooser.add_item(AAA12.LOOK_NAMES[id])
+		chooser.set_item_metadata(chooser.item_count-1,id)
+		if id==current: chooser.select(chooser.item_count-1)
+	parent.add_child(chooser)
+	chooser.item_selected.connect(func(i: int):
+		var value: String=str(chooser.get_item_metadata(i))
+		if preview: atmosphere.set("photo_look",value)
+		else: atmosphere.call("set_option","colour_look",value))
+
 func _open_graphics(return_to: Callable=Callable()) -> void:
 	if not _world_panel_available() or not is_instance_valid(atmosphere): return
 	var dialog:=PanelContainer.new()
@@ -2022,6 +2098,7 @@ func _open_graphics(return_to: Callable=Callable()) -> void:
 	label.add_theme_font_size_override("font_size",24)
 	stack.add_child(label)
 	_add_graphics_quality(stack)
+	_add_look_choice(stack)
 	_mixer_link(stack,_open_graphics)
 	for row in [["Time preview","time",["day","dawn","dusk","night","live"]],["Weather","weather",["porto","clear","cloudy","rain","fog","snow"]]]:
 		var caption:=Label.new()
@@ -2048,7 +2125,7 @@ func _open_graphics(return_to: Callable=Callable()) -> void:
 	target_chooser.disabled=not bool(atmosphere.get("forward_plus"))
 	target_chooser.tooltip_text="Adaptive resolution is not used in Cinematic mode."
 	target_chooser.item_selected.connect(func(i: int): atmosphere.call("set_option","target_fps",target_chooser.get_item_metadata(i)))
-	for pair in [["Reduce motion","reduce","reduced_motion"],["Adaptive resolution","adaptive","adaptive"],["Experimental effects (GI, volumetrics, reflections)","experimental_effects","experimental_effects"]]:
+	for pair in [["Reduce motion","reduce","reduced_motion"],["Camera look-ahead","camera_lead","camera_lead"],["Adaptive resolution","adaptive","adaptive"],["Experimental effects (GI, volumetrics, reflections)","experimental_effects","experimental_effects"]]:
 		var check:=CheckButton.new()
 		check.text=pair[0]
 		check.button_pressed=bool(atmosphere.get(pair[2]))
@@ -3341,11 +3418,18 @@ func _apply_equipment_tints() -> void:
 
 func _update_camera(weight: float) -> void:
 	var offset := Vector3(0,zoom*pitch,zoom).rotated(Vector3.UP,yaw)
-	var target := player.position+Vector3.UP*0.9
-	camera.position = camera.position.lerp(target+offset,weight)
-	if is_instance_valid(source_map) and not is_instance_valid(room):
-		camera.position.y=maxf(camera.position.y,_height(camera.position.x,camera.position.z)+1.2)
-	camera.look_at(target)
+	var reduced: bool=is_instance_valid(atmosphere) and bool(atmosphere.get("reduced_motion"))
+	var lead_enabled: bool=is_instance_valid(atmosphere) and bool(atmosphere.get("camera_lead")) and not reduced
+	var inside: bool=is_instance_valid(room)
+	var target: Vector3=player.position+Vector3.UP*(photo_height if photo_active else 0.9)
+	if photo_active: target+=AAA12.photo_offset(yaw,photo_pan)
+	else: target+=AAA12.lead(velocity_flat,inside,battle_live or orbit_drag,lead_enabled)
+	var snap: bool=weight>=0.999 or reduced or not camera_focus.is_finite() or camera_focus.distance_to(target)>6.0
+	camera_focus=AAA12.approach(camera_focus,target,weight,snap)
+	camera.position=AAA12.approach(camera.position,camera_focus+offset,weight,snap)
+	if is_instance_valid(source_map) and not inside:
+		camera.position.y=AAA12.terrain_clearance(camera.position.y,_height(camera.position.x,camera.position.z))
+	if camera.position.distance_squared_to(camera_focus)>0.001: camera.look_at(camera_focus)
 	if is_instance_valid(audio_listener):
 		audio_listener.global_position=player.global_position+Vector3.UP*1.55
 		audio_listener.global_rotation=Vector3(0,yaw,0)

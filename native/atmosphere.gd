@@ -10,6 +10,10 @@ var forward_plus: bool=false
 var wind_vector:=Vector2(0.35,0.12)
 var precipitation_amount: float=0.0
 var photo_exposure: float=1.0
+const AAA12=preload("res://aaa12_camera.gd")
+var colour_look: String="natural"
+var photo_look: String=""
+var camera_lead: bool=true
 var last_inside: bool=false
 var time_mode: String="live"
 var weather: String="porto"
@@ -104,6 +108,8 @@ func _ready() -> void:
 		weather=str(cfg.get_value("graphics","weather","porto"))
 		if int(cfg.get_value("graphics","visual_version",0))<1 and weather=="clear": weather="porto"
 		reduced_motion=bool(cfg.get_value("graphics","reduce",false))
+		colour_look=AAA12.look_name(cfg.get_value("graphics","colour_look","natural"))
+		camera_lead=bool(cfg.get_value("graphics","camera_lead",true))
 		level_up_effects=preload("res://level_up_presentation.gd").mode(cfg.get_value("graphics","level_up_effects","full"))
 		adaptive=bool(cfg.get_value("graphics","adaptive",false))
 		experimental_effects=bool(cfg.get_value("graphics","experimental_effects",false))
@@ -218,6 +224,8 @@ func set_option(key: String,value: Variant) -> void:
 			weather=value
 			if weather=="porto": _poll_weather()
 		"reduce": reduced_motion=bool(value)
+		"colour_look": colour_look=AAA12.look_name(value)
+		"camera_lead": camera_lead=bool(value)
 		"level_up_effects": level_up_effects=preload("res://level_up_presentation.gd").mode(value)
 		"experimental_effects":
 			experimental_effects=bool(value)
@@ -240,6 +248,8 @@ func set_option(key: String,value: Variant) -> void:
 	cfg.set_value("graphics","time",time_mode)
 	cfg.set_value("graphics","weather",weather)
 	cfg.set_value("graphics","reduce",reduced_motion)
+	cfg.set_value("graphics","colour_look",colour_look)
+	cfg.set_value("graphics","camera_lead",camera_lead)
 	cfg.set_value("graphics","level_up_effects",level_up_effects)
 	cfg.set_value("graphics","adaptive",adaptive)
 	cfg.set_value("graphics","target_fps",target_fps)
@@ -538,7 +548,10 @@ func update_frame(dt: float,gate: String,inside: bool) -> void:
 	env.fog_sun_scatter=gold*0.14
 	env.fog_height=1.2
 	env.fog_height_density=0.012 if env.fog_enabled and actual=="fog" else 0.0
-	env.adjustment_saturation=clampf(float(p.get("saturation",1.04))*(1.0-cloud*0.035),0.90,1.14)
+	var grade: Vector3=AAA12.grade(colour_look if photo_look.is_empty() else photo_look,daylight,cloud,inside,float(p.get("saturation",1.04)))
+	env.adjustment_brightness=lerpf(env.adjustment_brightness,grade.x,t)
+	env.adjustment_contrast=lerpf(env.adjustment_contrast,grade.y,t)
+	env.adjustment_saturation=lerpf(env.adjustment_saturation,grade.z,t)
 	sun.light_color=Color("#fff4e5").lerp(current_sun,0.30).lerp(Color("#ffb078"),gold*0.55)
 	sun.light_angular_distance=AAA9.sun_radius(cloud)
 	sun.light_energy=0.0 if inside else AAA9.sun_energy(daylight,cloud,angles.x)
