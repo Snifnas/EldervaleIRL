@@ -454,6 +454,12 @@ func _test() -> void:
 		for tile in origins:
 			if not _require(tile.x>=0 and tile.y>=0 and tile.x+windows.TILE_SIZE.x<=atlas.get_width() and tile.y+windows.TILE_SIZE.y<=atlas.get_height(),"Window missing its baked street view"): return
 	var map_data: Dictionary=source.get("data")
+	if not map_data.get("aaa2Owners",{}).is_empty():
+		var rebuilt: Node3D=source.get("aaa2_architecture")
+		var buildings: Dictionary=rebuilt.get("buildings")
+		if not _require(buildings.has("player-home"),"AAA2 cottage failed to instantiate from fresh export"): return
+		var cottage: Node3D=buildings["player-home"]
+		if not _require(cottage.find_children("AAA2_TransparentPane*","MeshInstance3D",true,false).size()>=5 and cottage.find_child("AAA2_ActualRoom",true,false)!=null,"AAA2 real glazing or interior missing"): return
 	var terrain_failure: String=preload("res://tests/terrain_geometry_cases.gd").run(source)
 	if not _require(terrain_failure.is_empty(),terrain_failure): return
 	var ground_art_failure: String=preload("res://tests/ground_art_cases.gd").run(source)

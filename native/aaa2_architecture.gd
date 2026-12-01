@@ -7,8 +7,7 @@ var buildings: Dictionary={}
 var materials: Dictionary={}
 var batches: Dictionary={}
 var glass: StandardMaterial3D
-var lights: Array[OmniLight3D]=[]
-var last_day: float=-1.0
+var building_lights: Dictionary={}
 
 static func valid_spans(data: Dictionary) -> Dictionary:
 	var declared: Dictionary=data.get("aaa2Owners",{})
@@ -270,7 +269,7 @@ func _room(root: Node3D,row: Dictionary,catalog: Dictionary,state: Dictionary,w:
 	lamp.omni_range=maxf(w,d)*0.85
 	lamp.shadow_enabled=true
 	root.add_child(lamp)
-	lights.append(lamp)
+	building_lights[str(row["id"])]=lamp
 	return true
 
 func build(world: Node3D,data: Dictionary,catalog: Dictionary,state: Dictionary) -> void:
@@ -305,6 +304,9 @@ func build(world: Node3D,data: Dictionary,catalog: Dictionary,state: Dictionary)
 			var angle: float=float(face)*PI*0.5
 			_face(root,w if face%2==0 else d,d if face%2==0 else w,h,angle,face==0,rng)
 		_roof(root,w,d,h,1.13,rng)
+		if row.get("type")=="player-home":
+			_batch("oak",Vector3(0,2.24,d*0.5+0.16),Vector3(0.82,0.22,0.065))
+			_batch("iron",Vector3(0,2.24,d*0.5+0.20),Vector3(0.13,0.13,0.025))
 		# Keep chimney under the original smoke anchor when available.
 		for ch in data.get("chimneys",[]):
 			var rel:=Vector3(float(ch["x"]),float(ch["y"]),float(ch["z"]))-root.position
@@ -321,6 +323,7 @@ func presentation(player: Vector3,day: float) -> void:
 		var node: Node3D=buildings[id]
 		var distance: float=Vector2(node.position.x,node.position.z).distance_to(Vector2(player.x,player.z))
 		node.visible=distance<52.0
-		for lamp in node.find_children("*","OmniLight3D",true,false):
+		var lamp: OmniLight3D=building_lights.get(id)
+		if is_instance_valid(lamp):
 			lamp.visible=distance<15.0
 			lamp.light_energy=lerpf(1.35,0.22,day)

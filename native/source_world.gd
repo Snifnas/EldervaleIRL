@@ -437,7 +437,7 @@ func _load_chunk(chunk: Dictionary) -> void:
 		if not mask.is_empty():
 			var keep: int=0
 			for i in range(0,positions.size(),3):
-				if mask[i/3]!=0: continue
+				if mask[int(i/3)]!=0: continue
 				for j in range(i,i+3):
 					positions[keep]=positions[j]
 					normals[keep]=normals[j]

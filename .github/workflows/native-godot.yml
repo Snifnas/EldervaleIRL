@@ -273,10 +273,16 @@ jobs:
           git add native/assets/audio/wildlife native/assets/audio/foley native/assets/audio/manifest.json native/assets/audio/{dirt,grass,wood,stone,snow,mud,gravel,water}[0-7].wav
           git add native/assets/audio/ambience-{wind,rain,river,fountain,hearth,cave}.wav
           git add native/assets/audio/*.mp3
+          # Publish the new exact building ownership metadata together with its
+          # matching world chunks and room files, once, only after validation.
+          if ! git show HEAD:native/assets/world/world.json | node -e "let s='';process.stdin.on('data',x=>s+=x);process.stdin.on('end',()=>{try{process.exit(Object.keys(JSON.parse(s).aaa2Owners||{}).length?0:1)}catch{process.exit(1)}})"; then
+            node -e "const w=require('./native/assets/world/world.json');if(!w.aaa2Owners||!w.aaa2Owners['player-home'])throw Error('Missing AAA2 cottage ownership')"
+            git add native/assets/world native/data
+          fi
           if ! git diff --cached --quiet; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git commit -m "Publish validated I1 and I2 audio assets and available title render"
+            git commit -m "Publish validated native audio and available AAA2 world export"
             git push origin HEAD:main
           fi
       - name: Publish validated generated avatar to native branch
