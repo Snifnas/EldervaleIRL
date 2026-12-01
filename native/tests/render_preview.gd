@@ -84,6 +84,40 @@ func _navigation_review(world: Node3D,prefix: String) -> void:
 		world.call("_update_minimap",0.0,true)
 		await _frame(prefix+"navigation-interior.png",5)
 		world.call("_leave_interior")
+	for entry in entries:
+		if entry.get("room",{}).get("id")!="player-home": continue
+		var climate: Node3D=world.get("atmosphere")
+		var prior_time: String=str(climate.get("time_mode"))
+		var prior_weather: String=str(climate.get("weather"))
+		climate.set("time_mode","day")
+		climate.set("weather","clear")
+		world.call("_enter_interior",entry)
+		var cottage: Node3D=world.get("room")
+		if not is_instance_valid(cottage): break
+		for i in range(24): climate.call("update_frame",0.1,"alderwick",true)
+		await _frame(prefix+"aaa10-cottage-day.png",16)
+		climate.set("time_mode","night")
+		for i in range(30): climate.call("update_frame",0.1,"alderwick",true)
+		await _frame(prefix+"aaa10-cottage-night.png",16)
+		var fires: Array=cottage.get("hearths")
+		if not fires.is_empty():
+			var camera: Camera3D=world.get("camera")
+			var prior_pose: Transform3D=camera.global_transform
+			var processing: bool=world.is_processing()
+			world.set_process(false)
+			var center: Vector3=fires[0].global_position+Vector3.UP*0.24
+			# Face the hearth from the room centre rather than through a wall.
+			var toward: Vector3=cottage.global_position-center
+			toward.y=0.0
+			camera.global_position=center+toward.normalized()*1.7+Vector3.UP*0.55
+			camera.look_at(center)
+			await _frame(prefix+"aaa10-hearth-close.png",12)
+			camera.global_transform=prior_pose
+			world.set_process(processing)
+		world.call("_leave_interior")
+		climate.set("time_mode",prior_time)
+		climate.set("weather",prior_weather)
+		break
 	world.call("_open_controls")
 	await _frame(prefix+"navigation-controls.png",5)
 	world.call("_close_modal")

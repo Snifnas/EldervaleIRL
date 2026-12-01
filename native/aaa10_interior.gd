@@ -58,7 +58,7 @@ static func lathe(kind: String) -> ArrayMesh:
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for j in range(profile.size()-1):
 		for i in range(32):
-			for pair in [Vector2i(i,j),Vector2i(i+1,j+1),Vector2i(i+1,j),Vector2i(i,j),Vector2i(i,j+1),Vector2i(i+1,j+1)]:
+			for pair in [Vector2i(i,j),Vector2i(i+1,j),Vector2i(i+1,j+1),Vector2i(i,j),Vector2i(i+1,j+1),Vector2i(i,j+1)]:
 				var p: Vector2=profile[pair.y]
 				var delta: Vector2=profile[mini(pair.y+1,profile.size()-1)]-profile[maxi(pair.y-1,0)]
 				var angle: float=TAU*float(pair.x)/32.0
@@ -106,7 +106,7 @@ static func top_at(p: Vector2,a: Vector3,b: Vector3,c: Vector3) -> float:
 	if s< -0.0001 or t< -0.0001 or s+t>1.0001: return -INF
 	return a.y+s*(b.y-a.y)+t*(c.y-a.y)
 
-static func samples(p: Vector2,r: float=0.095) -> Array[Vector2]:
+static func samples(p: Vector2,r: float=0.12) -> Array[Vector2]:
 	return [p,p+Vector2(r,r),p+Vector2(-r,r),p+Vector2(r,-r),p+Vector2(-r,-r)]
 
 static func supported(heights: Array) -> bool:
@@ -125,8 +125,8 @@ static func _candidates(plan: Dictionary) -> Array:
 		if kind not in ["table","desk","workbench"]: continue
 		var w: float=float(row.get("w",0))
 		var d: float=float(row.get("d",0))
-		if minf(w,d)<0.42: continue
-		for fraction in [-0.27,0.27]:
+		if minf(w,d)<0.42 or maxf(w,d)<0.55: continue
+		for fraction in [-0.21,0.21]:
 			var center:=Vector2(float(row["x"]),float(row["z"]))
 			center+=Vector2(w*float(fraction),0) if w>=d else Vector2(0,d*float(fraction))
 			result.append({"item":count,"kind":kind,"points":samples(center),"heights":[-INF,-INF,-INF,-INF,-INF]})
@@ -137,6 +137,7 @@ static func _candidates(plan: Dictionary) -> Array:
 static func decorate(room: Node3D,roots: Array,plan: Dictionary,kind: String) -> Node3D:
 	var result:=Node3D.new()
 	result.name="AAA10RoomDetails"
+	result.set_meta("props",0)
 	room.add_child(result)
 	var candidates: Array=_candidates(plan)
 	if candidates.is_empty(): return result
@@ -153,10 +154,10 @@ static func decorate(room: Node3D,roots: Array,plan: Dictionary,kind: String) ->
 			var relevant: Array=[]
 			for candidate in candidates:
 				var point: Vector2=candidate["points"][0]
-				if point.x+0.1>=bounds.position.x and point.x-0.1<=bounds.end.x and point.y+0.1>=bounds.position.z and point.y-0.1<=bounds.end.z: relevant.append(candidate)
+				if point.x+0.12>=bounds.position.x and point.x-0.12<=bounds.end.x and point.y+0.12>=bounds.position.z and point.y-0.12<=bounds.end.z: relevant.append(candidate)
 			if relevant.is_empty(): continue
 			var faces: PackedVector3Array=mesh.mesh.get_faces()
-			total+=faces.size()/3
+			total+=int(faces.size()/3)
 			# Fail closed on very large imports; never decorate using a partial scan.
 			if total>MAX_TRIANGLES: return result
 			for i in range(0,faces.size()-2,3):
@@ -170,7 +171,7 @@ static func decorate(room: Node3D,roots: Array,plan: Dictionary,kind: String) ->
 				var max_z: float=maxf(a.z,maxf(b.z,c.z))
 				for candidate in relevant:
 					var center: Vector2=candidate["points"][0]
-					if center.x+0.1<min_x or center.x-0.1>max_x or center.y+0.1<min_z or center.y-0.1>max_z: continue
+					if center.x+0.12<min_x or center.x-0.12>max_x or center.y+0.12<min_z or center.y-0.12>max_z: continue
 					for j in range(5):
 						var point: Vector2=candidate["points"][j]
 						var height: float=top_at(point,a,b,c)

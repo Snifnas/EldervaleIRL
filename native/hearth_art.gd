@@ -21,15 +21,15 @@ static func build(parent: Node3D,base: Vector3,size: Vector3) -> Node3D:
 	bed.position.y=0.035
 	bed.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(bed)
-	var bark:=StandardMaterial3D.new()
-	bark.albedo_color=Color("#35251d")
-	bark.roughness=0.96
+	var bark:=ShaderMaterial.new()
+	bark.shader=preload("res://hearth_log.gdshader")
 	for i in range(3):
 		var log_mesh:=CylinderMesh.new()
 		log_mesh.top_radius=0.044
 		log_mesh.bottom_radius=0.052
 		log_mesh.height=size.x*0.72
-		log_mesh.radial_segments=9
+		log_mesh.radial_segments=16
+		log_mesh.rings=2
 		var log_node:=MeshInstance3D.new()
 		log_node.mesh=log_mesh
 		log_node.material_override=bark
@@ -40,6 +40,7 @@ static func build(parent: Node3D,base: Vector3,size: Vector3) -> Node3D:
 	flame.shader=FIRE_SHADER
 	root.set_meta("flame",flame)
 	root.set_meta("ember",ember)
+	var layers: Array[MeshInstance3D]=[]
 	for i in range(3):
 		var plane:=QuadMesh.new()
 		plane.size=Vector2(maxf(size.x,size.z)*1.08,size.y*1.12)
@@ -51,6 +52,21 @@ static func build(parent: Node3D,base: Vector3,size: Vector3) -> Node3D:
 		layer.position.y=size.y*0.56+0.025
 		layer.rotation.y=float(i)*PI/3.0
 		layer.set_instance_shader_parameter("phase",float(i)*2.17)
+		layers.append(layer)
+	root.set_meta("fallback_layers",layers)
+	var volume_material:=ShaderMaterial.new()
+	volume_material.shader=preload("res://hearth_volume.gdshader")
+	var volume:=MeshInstance3D.new()
+	volume.name="AAA10FlameVolume"
+	var proxy:=BoxMesh.new()
+	proxy.size=Vector3.ONE
+	volume.mesh=proxy
+	volume.material_override=volume_material
+	volume.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(volume)
+	volume.position=Vector3(0,size.y*0.58+0.025,0)
+	volume.scale=Vector3(size.x*1.08,size.y*1.12,size.z*1.12)
+	volume.hide()
 	var sparks:=GPUParticles3D.new()
 	sparks.name="Sparks"
 	sparks.amount=9
@@ -90,6 +106,13 @@ static func presentation(root: Node3D,quality: String,reduce: bool) -> void:
 	var ember: ShaderMaterial=root.get_meta("ember")
 	flame.set_shader_parameter("animate",not reduce)
 	ember.set_shader_parameter("animate",not reduce)
+	var volume: MeshInstance3D=root.get_node("AAA10FlameVolume")
+	var premium: bool=quality in ["high","ultra","cinematic"] and RenderingServer.get_current_rendering_method()=="forward_plus" and DisplayServer.get_name()!="headless"
+	volume.visible=premium
+	for layer in root.get_meta("fallback_layers"): layer.visible=not premium
+	var volume_mat: ShaderMaterial=volume.material_override
+	volume_mat.set_shader_parameter("animate",not reduce)
+	volume_mat.set_shader_parameter("detail",0.65 if quality=="high" else 1.0)
 	var sparks: GPUParticles3D=root.get_node("Sparks")
 	var wanted: bool=not reduce and quality in ["high","ultra","cinematic"] and root.is_visible_in_tree() and DisplayServer.get_name()!="headless"
 	if sparks.emitting!=wanted: sparks.emitting=wanted

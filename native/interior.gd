@@ -662,6 +662,7 @@ func presentation(dt: float,position: Vector3,quality: String,reduce: bool,day: 
 		for fixture in fixtures:
 			var lamp: OmniLight3D=fixture["node"]
 			if not is_instance_valid(lamp): continue
+			if fixture.get("kind")=="window" and day<0.15: continue
 			var distance: float=lamp.global_position.distance_to(position)+(0.0 if fixture["fire"] else 0.6)-(0.55 if lamp==shadow_fixture else 0.25 if lamp==secondary_shadow else 0.0)
 			if distance<best:
 				second=best;runner_up=candidate

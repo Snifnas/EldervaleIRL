@@ -367,7 +367,7 @@ func _test() -> void:
 	var hearth_parent:=Node3D.new()
 	var hearth_art=preload("res://hearth_art.gd")
 	var hearth_node: Node3D=hearth_art.build(hearth_parent,Vector3.ZERO,Vector3(0.55,0.55,0.38))
-	if not _require(hearth_node.get_child_count()==8 and not hearth_node.get_node("Sparks").emitting,"Layered hearth geometry or initial particle state"): return
+	if not _require(hearth_node.get_child_count()==9 and not hearth_node.get_node("Sparks").emitting and not hearth_node.get_node("AAA10FlameVolume").visible,"Layered hearth geometry or initial particle state"): return
 	hearth_parent.free()
 	var n6_day: Dictionary=n6_policy.ambience("briarwood",1.0,0.0,0.2,"")
 	var n6_night: Dictionary=n6_policy.ambience("mossfen",0.0,0.0,0.2,"")
@@ -651,6 +651,7 @@ func _test() -> void:
 			room.call("refresh_home",furnished)
 			if not _require(room.find_children("JapaneseMapleBonsai","",true,false).size()==1,"Completed botanical exhibit missing from furnished cottage"): return
 			if not _require(home_groups["rug"].has(3) and home_groups["rug"][3].visible and not home_groups["rug"][0].visible and home_groups["lamp"][2].visible,"Independent cottage furniture swap failed"): return
+			if not _require(int(room.get("room_details").get_meta("props",0))<=8,"AAA10 furniture detail budget"): return
 		if entry.get("room",{}).get("native_archive",false):
 			var archive_inside: Node3D=room.get("archive_art")
 			if not _require(is_instance_valid(archive_inside) and archive_inside.get("reels").size()==2 and room.call("archive_projector_anchor").is_finite(),"Archive projector missing"): return
