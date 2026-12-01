@@ -18,6 +18,8 @@ const LEVEL_UP=preload("res://level_up_director.gd")
 var level_up_director=LEVEL_UP.new()
 const LEVEL_UP_FX=preload("res://level_up_fireworks.gd")
 var level_up_fx: Node3D
+const LEVEL_UP_TOAST=preload("res://level_up_notification.gd")
+var level_up_toast: Control
 const ECONOMY=preload("res://economy_commands.gd")
 const HOME=preload("res://home_rules.gd")
 const LORE=preload("res://lore_rules.gd")
@@ -213,6 +215,12 @@ func _ready() -> void:
 	level_up_fx=LEVEL_UP_FX.new()
 	add_child(level_up_fx)
 	level_up_director.levels_earned.connect(_on_level_up_fireworks)
+	var celebration_layer:=CanvasLayer.new()
+	celebration_layer.layer=8
+	add_child(celebration_layer)
+	level_up_toast=LEVEL_UP_TOAST.new()
+	celebration_layer.add_child(level_up_toast)
+	level_up_director.levels_earned.connect(_on_level_up_notification)
 	audio_listener=AudioListener3D.new()
 	add_child(audio_listener)
 	audio_listener.global_position=player.global_position+Vector3.UP*1.55
@@ -229,6 +237,11 @@ func _ready() -> void:
 	gait.connect("contact",_foot_contact)
 	_bind_gait()
 	_setup_live_world()
+
+func _on_level_up_notification(events: Array[Dictionary]) -> void:
+	if not is_instance_valid(level_up_toast): return
+	var reduced: bool=bool(atmosphere.get("reduced_motion")) if is_instance_valid(atmosphere) else false
+	level_up_toast.call("enqueue",events,reduced)
 
 func _on_level_up_fireworks(events: Array[Dictionary]) -> void:
 	if not is_instance_valid(level_up_fx) or not is_instance_valid(player): return
@@ -1392,6 +1405,7 @@ func apply_snapshot(data: Dictionary,tab: String="Overview",quest: String="") ->
 		return
 	var before: Variant = character_snapshot.get("equipment",{})
 	character_snapshot=data.duplicate(true)
+	if character_snapshot.get("state",{}).is_empty() and is_instance_valid(level_up_toast): level_up_toast.call("cancel")
 	if data.get("cloud_play",false): cloud_blocked=false
 	if character_snapshot.get("state",{}).is_empty() and is_instance_valid(live_world):
 		live_world.call("stop")
@@ -1460,7 +1474,7 @@ func _commit_cloud(candidate: Dictionary,tab: String="Overview",quest: String=""
 		apply_snapshot(result["snapshot"],tab,quest)
 		# Only the returned authoritative state, never the speculative candidate.
 		if SAVE_CONTRACT.same_json(candidate,character_snapshot.get("state",{})):
-			level_up_director.accept(previous_snapshot,character_snapshot,catalog.get("skills",[]),str(result.get("status","")),source)
+			level_up_director.accept(previous_snapshot,character_snapshot,catalog.get("skills",[]),str(result.get("status","")),source,catalog)
 		_notice("Cloud saved")
 		return true
 	cloud_blocked=true
@@ -1499,7 +1513,7 @@ func _practice_command(command: Dictionary) -> void:
 		next["equipment"]=ECONOMY.visual(catalog,result["state"])
 		next["revision"]="practice:"+str(practice_serial)
 		apply_snapshot(next,tab,quest)
-		level_up_director.accept(previous_snapshot,character_snapshot,catalog.get("skills",[]),"practice",reward_source)
+		level_up_director.accept(previous_snapshot,character_snapshot,catalog.get("skills",[]),"practice",reward_source,catalog)
 	if is_instance_valid(soundscape):
 		var kind: String=str(command.get("kind",""))
 		if kind in ["daily","habit","quest","objective"]:
@@ -2178,6 +2192,8 @@ func _process(delta: float) -> void:
 		return
 	if is_instance_valid(level_up_fx):
 		level_up_fx.call("context",room.get_instance_id() if is_instance_valid(room) else 0,bool(atmosphere.get("reduced_motion")) if is_instance_valid(atmosphere) else false)
+	if is_instance_valid(level_up_toast):
+		level_up_toast.call("set_context",bool(atmosphere.get("reduced_motion")) if is_instance_valid(atmosphere) else false,photo_active)
 	if notice_clock>0.0:
 		notice_clock=maxf(0.0,notice_clock-delta)
 		if notice_clock==0.0 and is_instance_valid(notice_label): notice_label.hide()
@@ -2189,7 +2205,9 @@ func _process(delta: float) -> void:
 	if is_instance_valid(action_dock): action_dock.visible=not is_instance_valid(modal) and not photo_active and not is_instance_valid(room)
 	if is_instance_valid(health_dock): health_dock.visible=not is_instance_valid(modal) and not photo_active
 	if is_instance_valid(target_dock): target_dock.visible=battle_live and not photo_active and not is_instance_valid(modal)
-	if is_instance_valid(notice_label): notice_label.offset_top=196.0 if battle_live else 20.0
+	if is_instance_valid(notice_label):
+		var celebration_visible: bool=is_instance_valid(level_up_toast) and level_up_toast.visible
+		notice_label.offset_top=20.0 if celebration_visible else (196.0 if battle_live else 20.0)
 	var now: int=Time.get_ticks_usec()
 	if perf_probe.active and (is_instance_valid(modal) or photo_active or not DisplayServer.window_is_focused()):
 		perf_probe.finish(now,"interrupted")
@@ -2703,7 +2721,7 @@ func _accept_battle_snapshot() -> bool:
 	next["revision"]="practice:"+str(practice_serial)
 	battle.set("base_revision",next["revision"])
 	apply_snapshot(next)
-	level_up_director.accept(previous_snapshot,character_snapshot,catalog.get("skills",[]),"practice","combat")
+	level_up_director.accept(previous_snapshot,character_snapshot,catalog.get("skills",[]),"practice","combat",catalog)
 	return true
 
 func _battle_turn(action: String) -> void:

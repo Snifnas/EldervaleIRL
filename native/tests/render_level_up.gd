@@ -62,4 +62,33 @@ func _render() -> void:
 	fireworks.call("_process",2.0)
 	if not _require(not fireworks.get("_active") and not fireworks.get("_ring").visible,"natural cleanup failed"): return
 	print("LV2_RENDER_OK: ",RenderingServer.get_current_rendering_method()," ",changed," changed samples")
+	await _notification_fixture()
+
+
+func _notification_fixture() -> void:
+	var layer:=CanvasLayer.new()
+	layer.layer=8
+	root.add_child(layer)
+	var toast=preload("res://level_up_notification.gd").new()
+	layer.add_child(toast)
+	var before: Image=await _frame()
+	var entries: Array[Dictionary]=[{"skill":"Strength","from_level":24,"to_level":25,"xp_gained":1250,"next_level_progress":0.28,"milestones":[25]}]
+	toast.enqueue(entries,false)
+	toast.set_process(false)
+	toast.call("_process",1.6)
+	var after: Image=await _frame()
+	var changed: int=0
+	for y in range(45,285,4):
+		for x in range(125,515,4):
+			var a: Color=before.get_pixel(x,y)
+			var b: Color=after.get_pixel(x,y)
+			if absf(a.r-b.r)+absf(a.g-b.g)+absf(a.b-b.b)>0.08: changed+=1
+	if not _require(changed>100 and toast.mouse_filter==Control.MOUSE_FILTER_IGNORE and toast.focus_mode==Control.FOCUS_NONE,"LV3 notification pixels/input transparency"): return
+	toast.set_context(true,true)
+	if not _require(not toast.visible and toast.active(),"LV3 photo suppression"): return
+	toast.set_context(true,false)
+	if not _require(toast.visible,"LV3 photo resume"): return
+	toast.call("_process",5.0)
+	if not _require(not toast.active() and not toast.visible,"LV3 notification cleanup"): return
+	print("LV3_RENDER_OK: ",RenderingServer.get_current_rendering_method()," ",changed," changed samples")
 	quit()

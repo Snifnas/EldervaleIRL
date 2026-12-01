@@ -47,6 +47,7 @@ var character_snapshot: Dictionary = {}
 const JOURNAL = preload("res://journal.gd")
 const LEVEL_UP=preload("res://level_up_director.gd")
 var level_up_director=LEVEL_UP.new()
+var level_up_toast: Control
 const SAVE_CONTRACT=preload("res://save_contract.gd")
 const COORDINATOR=preload("res://save_coordinator.gd")
 const TRANSPORT=preload("res://save_transport.gd")
@@ -58,6 +59,12 @@ var auth_failure: String = ""
 
 func _ready() -> void:
 	theme=UI.THEME
+	var celebration_layer:=CanvasLayer.new()
+	celebration_layer.layer=8
+	add_child(celebration_layer)
+	level_up_toast=preload("res://level_up_notification.gd").new()
+	celebration_layer.add_child(level_up_toast)
+	level_up_director.levels_earned.connect(_on_launcher_level_up)
 	release_info=RELEASE.read()
 	preview_only="--native-package-smoke" in OS.get_cmdline_user_args() or "--native-launcher-fixture" in OS.get_cmdline_user_args()
 	title_music=preload("res://title_music.gd").new()
@@ -649,6 +656,7 @@ func _load_character() -> void:
 	status.text = ("A local save is pending. Recover it before continuing." if recovery == "retry_same_revision" else "Cloud character loaded successfully")+session_notice
 
 func _disconnect(expired: bool = false) -> void:
+	if is_instance_valid(level_up_toast): level_up_toast.call("cancel")
 	if not expired and _pending_command():
 		status.text = "Resolve the pending command before disconnecting. Its encrypted draft is preserved."
 		return
@@ -702,8 +710,15 @@ func _open_world() -> void:
 		data["cloud_play"]=true
 	await _launch(data,false)
 
+func _on_launcher_level_up(events: Array[Dictionary]) -> void:
+	if not is_instance_valid(level_up_toast): return
+	var cfg:=ConfigFile.new()
+	cfg.load("user://graphics.cfg")
+	level_up_toast.call("enqueue",events,bool(cfg.get_value("graphics","reduce",false)))
+
 func _launch(data: Dictionary,practice: bool) -> void:
 	if launch_busy or busy: return
+	if is_instance_valid(level_up_toast): level_up_toast.call("cancel")
 	launch_busy=true
 	_controls()
 	launcher_shell.hide()
@@ -805,7 +820,7 @@ func _launcher_journal_command(journal: Control,command: Dictionary) -> void:
 	var saved: Dictionary=await _save_world_candidate(result["state"],revision)
 	var confirmed: Dictionary=saved.get("snapshot",{})
 	if preload("res://save_contract.gd").same_json(result["state"],confirmed.get("state",{})):
-		level_up_director.accept(previous_snapshot,confirmed,c.get("skills",[]),str(saved.get("status","")),str(command.get("kind","journal")))
+		level_up_director.accept(previous_snapshot,confirmed,c.get("skills",[]),str(saved.get("status","")),str(command.get("kind","journal")),c)
 	if not is_instance_valid(journal): return
 	if confirmed.is_empty():
 		var data: Dictionary=character_snapshot.duplicate(true)

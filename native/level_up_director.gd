@@ -60,7 +60,7 @@ static func transitions(before: Dictionary,after: Dictionary,skills: Array) -> A
 # Call only after a locally initiated mutation was applied. Cloud callers must
 # first verify the returned confirmed snapshot belongs to their candidate.
 # Ordinary login, remote refresh, recovery and combat rehearsal never call this.
-func accept(before: Dictionary,after: Dictionary,skills: Array,status: String,source: String) -> Array[Dictionary]:
+func accept(before: Dictionary,after: Dictionary,skills: Array,status: String,source: String,catalog: Dictionary={}) -> Array[Dictionary]:
 	var empty: Array[Dictionary]=[]
 	if status not in ["confirmed","already_applied","practice"] or source.is_empty(): return empty
 	var practice: bool=status=="practice"
@@ -81,6 +81,15 @@ func accept(before: Dictionary,after: Dictionary,skills: Array,status: String,so
 	if _order.size()>HISTORY_LIMIT:
 		_seen.erase(_order.pop_front())
 	var events: Array[Dictionary]=transitions(previous,current,skills)
+	# Region labels come only from confirmed newly recorded unlocks; never
+	# infer an equipment grant merely because its level threshold was met.
+	if not events.is_empty():
+		var unlocked: Array[String]=[]
+		for region in catalog.get("regions",[]):
+			var id: String=str(region.get("id",""))
+			if not id.is_empty() and not previous.get("worldUnlocks",{}).get(id,false) and current.get("worldUnlocks",{}).get(id,false):
+				unlocked.append(str(region.get("name",id)))
+		events[0]["unlocked_regions"]=unlocked
 	for event in events:
 		event["event_id"]=JSON.stringify([name,practice,revision,event["skill"]]).sha256_text()
 		event["revision"]=revision

@@ -46,9 +46,11 @@ static func run(c: Dictionary) -> String:
 	if not d.accept(a,b,skills,"already_applied","quest").is_empty() or observed.size()!=1: return "Duplicate revision replayed"
 	var next: Dictionary=after.duplicate(true)
 	next["xp"]["Strength"]=RULES.threshold(27)
+	next["worldUnlocks"]={"lv3_fixture":true}
 	var c_snap: Dictionary=_snapshot(next,"r3")
-	var recovered: Array[Dictionary]=d.accept(b,c_snap,skills,"already_applied","habit")
+	var recovered: Array[Dictionary]=d.accept(b,c_snap,skills,"already_applied","habit",{"regions":[{"id":"lv3_fixture","name":"Fixture Valley"}]})
 	if recovered.size()!=1 or recovered[0]["source"]!="habit" or recovered[0]["event_id"].is_empty() or observed.size()!=2: return "Verified retry or next transaction suppressed"
+	if recovered[0].get("unlocked_regions",[])!=["Fixture Valley"]: return "Confirmed region label missing"
 	var practice= DIRECTOR.new()
 	if not practice.accept(a,b,skills,"practice","combat").is_empty(): return "Cloud snapshot accepted as practice"
 	var pa: Dictionary=_snapshot(before,"practice:0",true)

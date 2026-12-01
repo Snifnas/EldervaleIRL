@@ -167,6 +167,7 @@ jobs:
             timeout 90 xvfb-run -a -s '-screen 0 640x360x24' "$G" --rendering-method "$method" --path native --script res://tests/render_level_up.gd 2>&1 | tee "/tmp/godot-lv2-$method.log"
             if grep -Ei 'SHADER ERROR|Shader compilation failed|SCRIPT ERROR|Parse Error' "/tmp/godot-lv2-$method.log"; then exit 1; fi
             grep -q '^LV2_RENDER_OK:' "/tmp/godot-lv2-$method.log"
+            grep -q '^LV3_RENDER_OK:' "/tmp/godot-lv2-$method.log"
           done
       - name: Capture clean full-HD launcher landscape
         continue-on-error: true
