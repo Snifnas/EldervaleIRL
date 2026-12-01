@@ -45,6 +45,8 @@ var summary: RichTextLabel
 var busy: bool = false
 var character_snapshot: Dictionary = {}
 const JOURNAL = preload("res://journal.gd")
+const LEVEL_UP=preload("res://level_up_director.gd")
+var level_up_director=LEVEL_UP.new()
 const SAVE_CONTRACT=preload("res://save_contract.gd")
 const COORDINATOR=preload("res://save_coordinator.gd")
 const TRANSPORT=preload("res://save_transport.gd")
@@ -799,9 +801,12 @@ func _launcher_journal_command(journal: Control,command: Dictionary) -> void:
 		journal.call("open_snapshot",data,tab,quest)
 		journal.call("show_command_result","Not recorded: "+str(result.get("reason","unavailable")).replace("_"," "))
 		return
+	var previous_snapshot: Dictionary=character_snapshot.duplicate(true)
 	var saved: Dictionary=await _save_world_candidate(result["state"],revision)
-	if not is_instance_valid(journal): return
 	var confirmed: Dictionary=saved.get("snapshot",{})
+	if preload("res://save_contract.gd").same_json(result["state"],confirmed.get("state",{})):
+		level_up_director.accept(previous_snapshot,confirmed,c.get("skills",[]),str(saved.get("status","")),str(command.get("kind","journal")))
+	if not is_instance_valid(journal): return
 	if confirmed.is_empty():
 		var data: Dictionary=character_snapshot.duplicate(true)
 		data["cloud_play"]=false

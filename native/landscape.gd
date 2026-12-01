@@ -14,6 +14,8 @@ var live_status_clock: float=1.0
 const JOURNAL = preload("res://journal.gd")
 const QUEST_RULES=preload("res://quest_rules.gd")
 const PROGRESSION=preload("res://progress_commands.gd")
+const LEVEL_UP=preload("res://level_up_director.gd")
+var level_up_director=LEVEL_UP.new()
 const ECONOMY=preload("res://economy_commands.gd")
 const HOME=preload("res://home_rules.gd")
 const LORE=preload("res://lore_rules.gd")
@@ -1434,8 +1436,9 @@ func _open_journal(tab: String="Quests",quest: String="",skill: String="",media_
 func _can_progress() -> bool:
 	return practice_mode or (cloud_commit.is_valid() and not cloud_busy and not cloud_blocked and character_snapshot.get("cloud_play",false))
 
-func _commit_cloud(candidate: Dictionary,tab: String="Overview",quest: String="") -> bool:
+func _commit_cloud(candidate: Dictionary,tab: String="Overview",quest: String="",source: String="world_command") -> bool:
 	if not _can_progress() or practice_mode or candidate.is_empty(): return false
+	var previous_snapshot: Dictionary=character_snapshot.duplicate(true)
 	cloud_busy=true
 	cloud_status.text="Saving to cloud…"
 	_notice("Saving to cloud…")
@@ -1443,6 +1446,9 @@ func _commit_cloud(candidate: Dictionary,tab: String="Overview",quest: String=""
 	cloud_busy=false
 	if result is Dictionary and result.get("snapshot") is Dictionary and not result["snapshot"].is_empty():
 		apply_snapshot(result["snapshot"],tab,quest)
+		# Only the returned authoritative state, never the speculative candidate.
+		if SAVE_CONTRACT.same_json(candidate,character_snapshot.get("state",{})):
+			level_up_director.accept(previous_snapshot,character_snapshot,catalog.get("skills",[]),str(result.get("status","")),source)
 		_notice("Cloud saved")
 		return true
 	cloud_blocked=true
@@ -1460,7 +1466,8 @@ func _practice_command(command: Dictionary) -> void:
 		return
 	var unix: int=int(Time.get_unix_time_from_system())
 	var stamp: String=Time.get_datetime_string_from_unix_time(unix)+".000Z"
-	var before: Dictionary=character_snapshot.get("state",{}).duplicate(true)
+	var previous_snapshot: Dictionary=character_snapshot.duplicate(true)
+	var before: Dictionary=previous_snapshot.get("state",{})
 	var result: Dictionary=PROGRESSION.apply(catalog,before,command,stamp,unix,practice_rng.randf(),practice_rng.randf())
 	var tab: String=str(command.get("_tab","Overview"))
 	var quest: String=str(command.get("_quest",""))
@@ -1470,8 +1477,9 @@ func _practice_command(command: Dictionary) -> void:
 			modal.call("show_command_result","Not recorded: "+str(result.get("reason","unavailable")).replace("_"," "))
 		_notice("Not recorded: "+str(result.get("reason","unavailable")).replace("_"," "))
 		return
+	var reward_source: String=str(command.get("kind","world_command"))
 	if not practice_mode:
-		if not await _commit_cloud(result["state"],tab,quest): return
+		if not await _commit_cloud(result["state"],tab,quest,reward_source): return
 	else:
 		practice_serial+=1
 		var next: Dictionary=character_snapshot.duplicate(true)
@@ -1479,6 +1487,7 @@ func _practice_command(command: Dictionary) -> void:
 		next["equipment"]=ECONOMY.visual(catalog,result["state"])
 		next["revision"]="practice:"+str(practice_serial)
 		apply_snapshot(next,tab,quest)
+		level_up_director.accept(previous_snapshot,character_snapshot,catalog.get("skills",[]),"practice",reward_source)
 	if is_instance_valid(soundscape):
 		var kind: String=str(command.get("kind",""))
 		if kind in ["daily","habit","quest","objective"]:
@@ -2668,7 +2677,8 @@ func _accept_battle_snapshot() -> bool:
 	# The session owns a deep copy; the rehearsal never touches the cloud character.
 	if battle_rehearsal or (cloud_commit.is_valid() and not practice_mode): return not battle.call("snapshot").is_empty()
 	if not practice_mode: return false
-	var previous: Dictionary=character_snapshot["state"]
+	var previous_snapshot: Dictionary=character_snapshot
+	var previous: Dictionary=previous_snapshot["state"]
 	var next_state: Dictionary=battle.call("snapshot")
 	if next_state.is_empty() or SAVE_CONTRACT.prepare("practice-owner","practice-revision",previous,next_state,catalog["skills"]).is_empty(): return false
 	if SAVE_CONTRACT.same_json(previous,next_state): return true
@@ -2679,6 +2689,7 @@ func _accept_battle_snapshot() -> bool:
 	next["revision"]="practice:"+str(practice_serial)
 	battle.set("base_revision",next["revision"])
 	apply_snapshot(next)
+	level_up_director.accept(previous_snapshot,character_snapshot,catalog.get("skills",[]),"practice","combat")
 	return true
 
 func _battle_turn(action: String) -> void:
@@ -3000,7 +3011,7 @@ func _tick_live(delta: float,p: Vector2) -> void:
 		if not practice_mode and not battle_rehearsal:
 			var candidate: Dictionary=battle.call("snapshot")
 			battle=null
-			var saved: bool=await _commit_cloud(candidate)
+			var saved: bool=await _commit_cloud(candidate,"Overview","","combat")
 			if saved: _notice(outcome+" · cloud saved")
 			_update_snapshot_label()
 			if defeated: _show_death_screen(opponent,"Defeat saved to your account." if saved else "Save not confirmed. Recover the pending save from Account.")
@@ -3143,7 +3154,7 @@ func _stop_live(reason: String) -> void:
 		if not practice_mode and not battle_rehearsal: candidate=battle.call("snapshot")
 	battle=null
 	_clear_live_visuals()
-	if not candidate.is_empty(): await _commit_cloud(candidate)
+	if not candidate.is_empty(): await _commit_cloud(candidate,"Overview","","combat")
 	_update_snapshot_label()
 
 func _on_bridge(p: Vector2) -> bool:

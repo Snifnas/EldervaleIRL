@@ -109,6 +109,10 @@ func _test() -> void:
 		_fail("P2 browser quest parity: "+quest_failure)
 		return
 	print("P2 browser quest eligibility, discovery, tracking and reward gear fixtures passed")
+	var level_up_failure: String=preload("res://tests/level_up_cases.gd").run(c)
+	if not level_up_failure.is_empty():
+		_fail("LV1 level-up events: "+level_up_failure)
+		return
 	var progress_failure: String=preload("res://tests/progress_cases.gd").run(c,f)
 	if not progress_failure.is_empty():
 		_fail("P2 browser action reducer: "+progress_failure)
