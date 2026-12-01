@@ -1,0 +1,3 @@
+# AAA8 — Atmospheric volume foundation
+
+Native-only. Deterministic periodic 32³ density texture, fixed azimuth, curved cloud shell and front-to-back extinction with local sun attenuation. Four radiance samples, eight High, twelve Ultra/Cinematic; photographic fallback at lower quality. Approximate aerial horizon scattering; not a full multiple-scattering atmosphere solver. Forward+ local ground mist uses a bounded camera-near 46×4×46 m FogVolume with world-space noise, weather/dawn-dependent strength and indoor gating. Clear midday global distance fog remains off. The volumetric grid stays enabled outdoors at premium presets to support local chimney volumes. Actual render and GPU validation remain pending.

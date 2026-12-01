@@ -39,6 +39,11 @@ var sky_zenith:=Color("#417fb9")
 var sky_horizon:=Color("#b8d7e9")
 var snow_cover: float=0.0
 var world_weather: Node3D
+const AAA8=preload("res://aaa8_atmosphere.gd")
+var mist: FogVolume
+var mist_material: ShaderMaterial
+var mist_strength: float=0.0
+var mist_position:=Vector3.INF
 var current_cloud: float=0.1
 var solar_dir:=Vector3(0,1,0)
 var moon_dir:=Vector3(0.35,0.65,-0.5).normalized()
@@ -109,6 +114,10 @@ func _ready() -> void:
 	sky_mat=ShaderMaterial.new()
 	sky_mat.shader=preload("res://native_sky.gdshader")
 	sky_mat.set_shader_parameter("cloud_plate",preload("res://assets/atmosphere/highveld-clouds.webp"))
+	var cloud_texture: ImageTexture3D=AAA8.texture()
+	if cloud_texture!=null:
+		sky_mat.set_shader_parameter("cloud_volume",cloud_texture)
+		sky_mat.set_shader_parameter("has_cloud_volume",true)
 	sky_resource.sky_material=sky_mat
 	sky_resource.process_mode=Sky.PROCESS_MODE_INCREMENTAL
 	sky_resource.radiance_size=Sky.RADIANCE_SIZE_128
@@ -158,6 +167,17 @@ func _ready() -> void:
 	if forward_plus:
 		world_weather=preload("res://weather_volume.gd").new()
 		add_child(world_weather)
+		if cloud_texture!=null:
+			mist=FogVolume.new()
+			mist.name="AAA8GroundMist"
+			mist.shape=RenderingServer.FOG_VOLUME_SHAPE_BOX
+			mist.size=Vector3(46,4.0,46)
+			mist_material=ShaderMaterial.new()
+			mist_material.shader=preload("res://shaders/aaa8_local_mist.gdshader")
+			mist_material.set_shader_parameter("density_tex",cloud_texture)
+			mist.material=mist_material
+			add_child(mist)
+			mist.hide()
 	apply_quality()
 	daylight=float(clock()["day"])
 	update_frame(1.0,"alderwick",false)
@@ -246,12 +266,12 @@ func apply_quality() -> void:
 	env.glow_bloom=0.035 if premium else 0.0
 	env.glow_normalized=true
 	env.volumetric_fog_length=56.0 if profile=="cinematic" else 42.0
-	env.volumetric_fog_anisotropy=0.56
+	env.volumetric_fog_anisotropy=0.68
 	env.volumetric_fog_ambient_inject=0.18
 	env.volumetric_fog_gi_inject=0.45
 	env.volumetric_fog_sky_affect=0.18
 	env.volumetric_fog_temporal_reprojection_enabled=true
-	env.volumetric_fog_temporal_reprojection_amount=0.85
+	env.volumetric_fog_temporal_reprojection_amount=0.78
 	# Global renderer budgets apply only to the actual desktop renderer.
 	if forward_plus:
 		RenderingServer.directional_shadow_atlas_set_size(int(lighting_tier["atlas"]),false)
@@ -275,6 +295,16 @@ func apply_quality() -> void:
 	frame_avg=1.0/float(target_fps)
 
 func update_world_weather(position: Vector3) -> bool:
+	if is_instance_valid(mist):
+		mist.visible=not last_inside and mist_strength>0.0001
+		if mist.visible:
+			if not mist_position.is_finite() or mist_position.distance_to(position)>3.0:
+				mist_position=position
+				mist.global_position=position+Vector3(0,0.5,0)
+			mist_material.set_shader_parameter("clock",sky_motion)
+			mist_material.set_shader_parameter("wind",wind_vector)
+			mist_material.set_shader_parameter("strength",mist_strength)
+			mist_material.set_shader_parameter("tint",sky_horizon.lerp(Color("#b9c9c4"),0.40))
 	if not is_instance_valid(world_weather): return false
 	var kind: String=effective_weather()
 	return bool(world_weather.call("present",position,precipitation_amount,kind,wind_vector,profile,reduced_motion,last_inside))
@@ -452,16 +482,19 @@ func update_frame(dt: float,gate: String,inside: bool) -> void:
 	var exposure_target: float=clampf(float(p.get("exposure",1.0))*photo_exposure*(1.0+cloud*0.045+(1.0-daylight)*0.08),0.55,1.65)
 	env.tonemap_exposure=lerpf(env.tonemap_exposure,exposure_target,t)
 	var fog_volume: float=fog_budget(actual,gold,profile,inside) if forward_plus else 0.0
-	var volume: bool=fog_volume>0.0
+	mist_strength=AAA8.mist_density(actual,gold,daylight,profile,inside)
+	# Enable the froxel grid for local smoke even in clear weather, without
+	# adding global haze. The ordinary distance fog stays disabled in clear.
+	var volume: bool=forward_plus and not inside and (fog_volume>0.0 or AAA8.smoke_budget(profile)>0)
 	if env.volumetric_fog_enabled!=volume: env.volumetric_fog_enabled=volume
 	if volume:
 		env.volumetric_fog_density=fog_volume
 		env.volumetric_fog_albedo=hor.lerp(Color("#d5e2dc"),0.54)
 		env.volumetric_fog_emission=Color("#13222c").lerp(Color("#26362f"),daylight)
-		env.volumetric_fog_emission_energy=0.035
+		env.volumetric_fog_emission_energy=0.012
 	env.fog_light_color=hor
 	var target: float=0.0 if actual=="clear" else 0.0005 if actual=="cloudy" else 0.0015 if actual in ["rain","snow"] else 0.005
-	if volume: target*=0.45
+	if fog_volume>0.0: target*=0.45
 	density=lerpf(density,target,t)
 	if actual=="clear" or inside: density=0.0
 	env.fog_enabled=not inside and density>0.0001
@@ -481,7 +514,7 @@ func update_frame(dt: float,gate: String,inside: bool) -> void:
 	var moon_shadows: bool=shadows and not inside and lunar
 	if sun.shadow_enabled!=solar_shadows: sun.shadow_enabled=solar_shadows
 	if moon_light.shadow_enabled!=moon_shadows: moon_light.shadow_enabled=moon_shadows
-	sun.light_volumetric_fog_energy=0.0 if inside else 1.0
+	sun.light_volumetric_fog_energy=0.0 if inside else lerpf(0.85,1.25,gold)*(1.0-cloud*0.26)
 	moon_light.light_volumetric_fog_energy=0.0 if inside else 0.55
 	fill.light_energy=0.10 if inside else (1.0-daylight)*0.35
 	label=(time_mode.capitalize() if time_mode!="live" else ("Night" if float(c["day"])<0.15 else "Twilight" if float(c["gold"])>0.15 else "Day"))+" · "+actual.capitalize()

@@ -444,6 +444,8 @@ func _test() -> void:
 	climate.set("weather","clear")
 	climate.call("update_frame",0.1,"alderwick",false)
 	if not _require(not climate.get("env").fog_enabled and climate.get("env").fog_density==0.0,"Clear weather still has fog"): return
+	var aaa8_failure: String=preload("res://tests/aaa8_cases.gd").run()
+	if not _require(aaa8_failure.is_empty(),aaa8_failure): return
 	var weather_rules=preload("res://atmosphere.gd")
 	if not _require(weather_rules.lighting_budget("cinematic")["atlas"]==8192 and weather_rules.lighting_budget("classic")["atlas"]==2048 and weather_rules.lighting_budget("ultra")["ssr"]>weather_rules.lighting_budget("high")["ssr"],"HD6 quality tiers invalid"): return
 	if not _require(weather_rules.sun_angles(0.5,1.0).x>50.0 and weather_rules.sun_angles(0.98,0.12).x<0.0 and weather_rules.fog_budget("clear",0.8,"cinematic",false)==0.0 and weather_rules.fog_budget("fog",0.0,"cinematic",true)==0.0 and weather_rules.fog_budget("fog",0.0,"ultra",false)>0.0,"HD6 solar or fog contract invalid"): return

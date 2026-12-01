@@ -8,6 +8,8 @@ uniform float motion=0.0;
 uniform vec2 wind=vec2(0.35,0.12);
 uniform float gold=0.0;
 uniform float cloud_detail=0.72;
+uniform bool has_cloud_volume=false;
+uniform sampler3D cloud_volume : filter_linear, repeat_enable;
 uniform sampler2D cloud_plate : filter_linear_mipmap, repeat_enable;
 uniform vec3 sun_dir=vec3(0.4,0.6,-0.5);
 uniform vec3 moon_dir=vec3(0.35,0.65,-0.5);
@@ -22,6 +24,47 @@ float cloud_density(vec2 p,float edge){
  float warp=fbm(p*0.48);
  float body=fbm(p+vec2(warp,-warp)*0.52);
  return smoothstep(edge-0.045,edge+0.14,body);
+}
+float shell_distance(float altitude,float y){
+ // Curved shell approximation, keeping a finite path at the horizon.
+ float r=100.0;
+ return sqrt(max(0.0,r*r*y*y+2.0*r*altitude+altitude*altitude))-r*y;
+}
+float volume_density(vec3 point,float layer){
+ vec3 p=point*0.14+vec3(wind.x,0.0,wind.y)*motion*0.0019;
+ vec3 v=textureLod(cloud_volume,p,0.0).rgb;
+ vec3 detail=textureLod(cloud_volume,p*2.19+vec3(v.b*0.12,0.04,-v.b*0.12),0.0).rgb;
+ float body=v.r+(detail.g-0.5)*0.19;
+ float threshold=mix(0.74,0.31,coverage);
+ float profile=smoothstep(0.0,0.22,layer)*(1.0-smoothstep(0.60,1.0,layer));
+ return smoothstep(threshold,threshold+0.20,body)*profile;
+}
+vec4 clouds(vec3 ray){
+ float near_t=shell_distance(1.65,ray.y);
+ float far_t=shell_distance(3.55,ray.y);
+ int count=AT_CUBEMAP_PASS?4:(cloud_detail>0.9?12:cloud_detail>0.5?8:4);
+ float step_length=(far_t-near_t)/float(count);
+ float trans=1.0;
+ vec3 scatter=vec3(0.0);
+ vec3 light=normalize(sun_dir);
+ float phase=pow(max(dot(ray,light),0.0),7.0);
+ for(int i=0;i<12;i++){
+  if(i>=count||trans<0.015)break;
+  float t=near_t+(float(i)+0.5)*step_length;
+  vec3 p=ray*t;
+  float layer=(float(i)+0.5)/float(count);
+  float den=volume_density(p,layer);
+  if(den>0.005){
+   float next=volume_density(p+light*0.42,clamp(layer+light.y*0.21,0.0,1.0));
+   float shadow=exp(-next*2.1-den*0.85);
+   float rim=phase*(1.0-den)*0.24;
+   vec3 tint=cloud_tint*(0.39+shadow*0.72+rim)*mix(vec3(1.0),vec3(1.20,0.79,0.55),gold*0.54*shadow);
+   float alpha=1.0-exp(-den*step_length*1.35);
+   scatter+=trans*alpha*tint;
+   trans*=1.0-alpha;
+  }
+ }
+ return vec4(scatter,1.0-trans);
 }
 void sky(){
  vec3 ray=normalize(EYEDIR);
@@ -49,41 +92,30 @@ void sky(){
    c+=mix(vec3(0.60,0.76,1.0),vec3(1.0,0.88,0.72),h(floor(stars)+31.0))*star*night*0.74*smoothstep(0.01,0.18,alt);
   }
  }
- if(ray.y>0.012){
-  // Sample a vertically thick cloud deck along the view ray, not flat cards.
-  float steps=AT_CUBEMAP_PASS ? 3.0 : (cloud_detail>0.7 ? 6.0 : 4.0);
-  float travel=1.0/max(alt,0.12);
-  float transmission=1.0;
-  vec3 scatter=vec3(0.0);
-  vec2 light_dir=normalize(sun_dir.xz+vec2(0.001));
-  for(int i=0;i<10;i++){
-   if(float(i)>=steps) break;
-   float layer=(float(i)+0.5)/steps;
-   vec2 p=ray.xz*travel*(1.5+layer*0.68)+wind*motion*0.016;
-   p+=vec2(layer*0.64,-layer*0.45);
-   float shape=fbm(p*1.35+vec2(fbm(p*0.52),fbm(p*0.52+9.0))*0.65);
-   float detail=fbm(p*3.1+vec2(layer*1.6,layer*2.5));
-   float density=smoothstep(0.70-coverage*0.39,0.83-coverage*0.36,shape+(detail-0.5)*0.22);
-   density*=smoothstep(0.0,0.23,layer)*(1.0-smoothstep(0.68,1.0,layer));
-   float shade=fbm((p+light_dir*0.22)*1.35);
-   float relief=clamp(0.72+(shape-shade)*2.4,0.28,1.0);
-   vec3 tint=cloud_tint*mix(0.38,1.12,relief)*mix(vec3(1.0),vec3(1.22,0.78,0.58),gold*0.54);
-   float opacity=1.0-exp(-density*travel*0.65);
-   scatter+=transmission*opacity*tint;
-   transmission*=1.0-opacity;
-  }
-  float horizon_fade=smoothstep(0.015,0.22,alt);
-  // Existing project cloud photograph packs coverage in R and luminance in G.
-  // Use only its data channels, not the false-colour encoded source RGB.
-  float azimuth=atan(ray.z,ray.x)-atan(sun_dir.z,sun_dir.x);
-  vec2 uv=vec2(azimuth/TAU+0.595+sin(motion*0.0007)*0.018,clamp(1.0-asin(clamp(alt,0.0,1.0))*2.0/PI,0.002,0.998));
+ if(ray.y>0.001){
+  // Fixed azimuth: weather does not revolve around the sun.
+  float azimuth=atan(ray.z,ray.x);
+  vec2 uv=vec2(azimuth/TAU+0.595+wind.x*motion*0.00006,clamp(1.0-asin(clamp(alt,0.0,1.0))*2.0/PI,0.002,0.998));
   vec2 plate=texture(cloud_plate,uv).rg;
-  float photo_mask=smoothstep(0.18+(1.0-coverage)*0.35,0.90,plate.r)*smoothstep(0.0,0.075,alt)*mix(0.42,0.96,coverage);
-  vec3 photo_shadow=cloud_tint*mix(0.36,0.56,daylight);
-  vec3 photo_light=cloud_tint*mix(0.84,1.24,daylight)*mix(vec3(1.0),vec3(1.24,0.84,0.64),gold*0.62);
+  float photo_mask=smoothstep(0.27+(1.0-coverage)*0.35,0.90,plate.r)*smoothstep(0.0,0.075,alt)*mix(0.25,0.72,coverage);
+  vec3 photo_shadow=cloud_tint*mix(0.39,0.58,daylight);
+  vec3 photo_light=cloud_tint*mix(0.84,1.18,daylight)*mix(vec3(1.0),vec3(1.24,0.84,0.64),gold*0.62);
   vec3 photo_cloud=mix(photo_shadow,photo_light,smoothstep(0.08,0.88,plate.g));
-  c=mix(c,photo_cloud,photo_mask);
-  c=mix(c,c*transmission+scatter,horizon_fade*mix(0.12,0.70,smoothstep(0.42,0.96,coverage)));
+  if(has_cloud_volume&&cloud_detail>0.5){
+   vec4 volume=clouds(ray);
+   float haze=smoothstep(0.005,0.19,alt);
+   vec3 clouded=c*(1.0-volume.a)+volume.rgb;
+   c=mix(c,clouded,haze);
+   // Distant photo only fills thin horizon haze, not a second cloud deck.
+   c=mix(c,photo_cloud,photo_mask*(1.0-haze)*0.42);
+  }else{
+   c=mix(c,photo_cloud,photo_mask);
+  }
  }
+ // Approximate Rayleigh/Mie horizon scattering, bounded at twilight.
+ float air_mass=1.0/max(0.10,alt+0.10);
+ float haze=1.0-exp(-air_mass*0.065);
+ vec3 air_tint=mix(horizon,vec3(0.74,0.39,0.19),gold*sun_dot*0.32);
+ c=mix(c,air_tint,haze*0.36*daylight);
  COLOR=max(c,vec3(0.0));
 }
