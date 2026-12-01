@@ -62,6 +62,8 @@ var scale_clock: float=0.0
 var render_scale: float=1.0
 var viewport: Viewport
 var label: String="Day · Clear"
+const AAA9=preload("res://aaa9_lighting.gd")
+var illumination_tier: Dictionary={}
 const BUDGET={"classic":[false,false,0.75,0.0],"balanced":[true,false,0.85,0.0],"high":[true,true,1.0,0.18],"ultra":[true,true,1.0,0.24],"cinematic":[true,true,1.10,0.28]}
 # Separate hardware budgets, all verified against Godot 4.5.1.
 const LIGHTING={
@@ -192,7 +194,7 @@ func _ready() -> void:
 func set_option(key: String,value: Variant) -> void:
 	match key:
 		"profile":
-			if not BUDGET.has(value): return
+			if not BUDGET.has(value) or profile==value: return
 			profile=value
 			apply_quality()
 		"time":
@@ -228,6 +230,7 @@ func set_option(key: String,value: Variant) -> void:
 func apply_quality() -> void:
 	var b: Array=BUDGET[profile]
 	lighting_tier=lighting_budget(profile)
+	illumination_tier=AAA9.budget(profile)
 	var premium: bool=profile in ["ultra","cinematic"]
 	sun.shadow_enabled=b[0]
 	sun.directional_shadow_max_distance=float(lighting_tier["distance"])
@@ -237,29 +240,31 @@ func apply_quality() -> void:
 	sun.directional_shadow_split_2=0.24 if premium else 0.30
 	sun.directional_shadow_split_3=0.52 if premium else 0.60
 	sun.directional_shadow_fade_start=0.82
-	sun.shadow_bias=0.035
-	sun.shadow_normal_bias=0.38 if premium else 0.48
+	sun.shadow_bias=float(illumination_tier["bias"])
+	sun.shadow_normal_bias=float(illumination_tier["normal_bias"])
+	moon_light.shadow_bias=sun.shadow_bias
+	moon_light.shadow_normal_bias=sun.shadow_normal_bias
 	env.ssao_enabled=forward_plus and b[1]
-	env.ssao_radius=0.76 if premium else 0.9
-	env.ssao_intensity=1.55 if premium else 1.35
-	env.ssao_light_affect=0.12
-	env.ssao_ao_channel_affect=0.55
-	env.ssao_detail=0.65
+	env.ssao_radius=float(illumination_tier["ao_radius"])
+	env.ssao_intensity=float(illumination_tier["ao"])
+	env.ssao_light_affect=0.08
+	env.ssao_ao_channel_affect=0.40
+	env.ssao_detail=0.78
 	env.ssil_enabled=forward_plus and b[1]
-	env.ssil_radius=2.3 if premium else 1.4
-	env.ssil_intensity=0.76 if premium else 0.58
+	env.ssil_radius=float(illumination_tier["ssil_radius"])
+	env.ssil_intensity=float(illumination_tier["ssil"])
 	env.ssr_enabled=forward_plus and b[1]
 	env.ssr_max_steps=int(lighting_tier["ssr"])
 	env.ssr_depth_tolerance=0.15 if premium else 0.2
 	env.ssr_fade_in=0.10
 	env.ssr_fade_out=2.0
-	env.sdfgi_enabled=forward_plus and premium and not last_inside
+	env.sdfgi_enabled=forward_plus and bool(illumination_tier["gi"]) and not last_inside
 	env.sdfgi_use_occlusion=true
 	env.sdfgi_cascades=4
 	env.sdfgi_min_cell_size=0.30 if profile=="cinematic" else 0.40
 	env.sdfgi_read_sky_light=true
-	env.sdfgi_energy=0.85
-	env.sdfgi_bounce_feedback=0.40
+	env.sdfgi_energy=0.96
+	env.sdfgi_bounce_feedback=0.55
 	env.glow_enabled=forward_plus and float(b[3])>0
 	env.glow_intensity=float(b[3])*0.52
 	env.glow_hdr_threshold=1.15
@@ -413,7 +418,7 @@ func update_frame(dt: float,gate: String,inside: bool) -> void:
 	var actual: String=effective_weather()
 	if inside!=last_inside:
 		last_inside=inside
-		env.sdfgi_enabled=forward_plus and profile in ["ultra","cinematic"] and not inside
+		env.sdfgi_enabled=forward_plus and bool(AAA9.budget(profile)["gi"]) and not inside
 		env.background_mode=Environment.BG_COLOR if inside else Environment.BG_SKY
 		env.background_color=Color("#10141b")
 	var wind_speed: float=9.0
@@ -476,8 +481,8 @@ func update_frame(dt: float,gate: String,inside: bool) -> void:
 		sky_mat.set_shader_parameter("moon_dir",moon_dir)
 		sky_mat.set_shader_parameter("cloud_detail",float(lighting_tier.get("clouds",0.7)))
 	env.ambient_light_color=Color("#9a8b7b") if inside else Color("#a1badc").lerp(Color("#d5e0ec").lerp(current_ground,0.10),daylight)
-	env.ambient_light_sky_contribution=0.25 if inside else 0.42
-	env.ambient_light_energy=0.30 if inside else 0.32+daylight*(0.12+cloud*0.14)
+	env.ambient_light_sky_contribution=0.0 if inside else float(illumination_tier.get("sky",0.49)) if forward_plus else 0.35
+	env.ambient_light_energy=AAA9.ambient_energy(profile,daylight,cloud,inside,forward_plus)
 	# Preserve night readability without making the night a second midday.
 	var exposure_target: float=clampf(float(p.get("exposure",1.0))*photo_exposure*(1.0+cloud*0.045+(1.0-daylight)*0.08),0.55,1.65)
 	env.tonemap_exposure=lerpf(env.tonemap_exposure,exposure_target,t)
@@ -507,8 +512,8 @@ func update_frame(dt: float,gate: String,inside: bool) -> void:
 	env.fog_height_density=0.012 if env.fog_enabled and actual=="fog" else 0.0
 	env.adjustment_saturation=clampf(float(p.get("saturation",1.04))*(1.0-cloud*0.035),0.90,1.14)
 	sun.light_color=Color("#fff4e5").lerp(current_sun,0.30).lerp(Color("#ffb078"),gold*0.55)
-	sun.light_angular_distance=lerpf(0.55,1.35,cloud)
-	sun.light_energy=0.0 if inside else daylight*(1.85-cloud*1.04)*smoothstep(-2.0,6.0,angles.x)
+	sun.light_angular_distance=AAA9.sun_radius(cloud)
+	sun.light_energy=0.0 if inside else AAA9.sun_energy(daylight,cloud,angles.x)
 	moon_light.light_energy=0.0 if inside else (1.0-smoothstep(0.12,0.48,daylight))*(0.18+0.12*(1.0-cloud))
 	# Only one directional light owns shadow cascades; their energies crossfade.
 	var shadows: bool=bool(BUDGET[profile][0])
@@ -518,7 +523,7 @@ func update_frame(dt: float,gate: String,inside: bool) -> void:
 	if moon_light.shadow_enabled!=moon_shadows: moon_light.shadow_enabled=moon_shadows
 	sun.light_volumetric_fog_energy=0.0 if inside else lerpf(0.85,1.25,gold)*(1.0-cloud*0.26)
 	moon_light.light_volumetric_fog_energy=0.0 if inside else 0.55
-	fill.light_energy=0.10 if inside else (1.0-daylight)*0.35
+	fill.light_energy=0.075 if inside else (1.0-daylight)*0.26
 	label=(time_mode.capitalize() if time_mode!="live" else ("Night" if float(c["day"])<0.15 else "Twilight" if float(c["gold"])>0.15 else "Day"))+" · "+actual.capitalize()
 	if weather=="porto":
 		label+=" · Porto"

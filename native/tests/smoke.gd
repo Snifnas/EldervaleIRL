@@ -446,6 +446,8 @@ func _test() -> void:
 	if not _require(not climate.get("env").fog_enabled and climate.get("env").fog_density==0.0,"Clear weather still has fog"): return
 	var aaa8_failure: String=preload("res://tests/aaa8_cases.gd").run()
 	if not _require(aaa8_failure.is_empty(),aaa8_failure): return
+	var aaa9_failure: String=preload("res://tests/aaa9_cases.gd").run()
+	if not _require(aaa9_failure.is_empty(),aaa9_failure): return
 	var weather_rules=preload("res://atmosphere.gd")
 	if not _require(weather_rules.lighting_budget("cinematic")["atlas"]==8192 and weather_rules.lighting_budget("classic")["atlas"]==2048 and weather_rules.lighting_budget("ultra")["ssr"]>weather_rules.lighting_budget("high")["ssr"],"HD6 quality tiers invalid"): return
 	if not _require(weather_rules.sun_angles(0.5,1.0).x>50.0 and weather_rules.sun_angles(0.98,0.12).x<0.0 and weather_rules.fog_budget("clear",0.8,"cinematic",false)==0.0 and weather_rules.fog_budget("fog",0.0,"cinematic",true)==0.0 and weather_rules.fog_budget("fog",0.0,"ultra",false)>0.0,"HD6 solar or fog contract invalid"): return
@@ -799,6 +801,9 @@ func _test() -> void:
 	world.call("_open_controls")
 	world.call("_update_minimap",0.0,true)
 	if not _require(is_instance_valid(world.get("modal")) and not n4_mini.visible,"N4 controls modal did not suppress minimap"): return
+	var quality_choice: OptionButton=world.get("modal").find_child("GraphicsQuality",true,false) as OptionButton
+	if not _require(quality_choice!=null and quality_choice.item_count==5 and quality_choice.get_item_metadata(quality_choice.selected)==climate.get("profile"),"AAA9 Settings quality selector missing or unsynchronized"): return
+	if not _require(world.get("modal").find_child("GraphicsSettings",true,false)!=null,"AAA9 Advanced graphics link missing"): return
 	var mixer_link: Button
 	for button in world.get("modal").find_children("*","Button",true,false):
 		if button.text=="Audio mixer": mixer_link=button

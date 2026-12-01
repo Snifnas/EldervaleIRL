@@ -365,7 +365,7 @@ func presentation(p: Vector3,reduce: bool,quality: String,wind: Vector2=Vector2(
 				var mm: MultiMesh=node.multimesh
 				var visible: int=visible_count(mm.instance_count,kind,quality)
 				if mm.visible_instance_count!=visible: mm.visible_instance_count=visible
-				var casts: bool=bool(node.get_meta("canopy",false)) or (distance==0 and quality in ["ultra","cinematic"] and bool(node.get_meta("near_shadow",false)))
+				var casts: bool=preload("res://aaa9_lighting.gd").tree_shadow(quality,distance,bool(node.get_meta("canopy",false)),hero,bool(node.get_meta("near_shadow",false)))
 				var setting: int=GeometryInstance3D.SHADOW_CASTING_SETTING_ON if casts else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				if node.cast_shadow!=setting: node.cast_shadow=setting
 	if deferred_templates: last_lod_pos=Vector3.INF

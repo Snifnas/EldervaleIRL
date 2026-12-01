@@ -150,7 +150,10 @@ func _lamp(p: Vector3,color: Color,energy: float,radius: float,fire: bool=false)
 	l.omni_range=radius
 	l.shadow_enabled=false
 	l.light_volumetric_fog_energy=0.0
-	l.omni_attenuation=1.6
+	l.omni_attenuation=1.85
+	l.shadow_bias=0.035
+	l.shadow_normal_bias=0.26
+	l.light_indirect_energy=0.75
 	fixtures.append({"node":l,"energy":energy,"fire":fire,"phase":float(fixtures.size())*1.73})
 
 func _prop(id: String,p: Vector3,width: float,angle: float,block: bool=true) -> Node3D:
@@ -641,7 +644,7 @@ func presentation(dt: float,position: Vector3,quality: String,reduce: bool) -> v
 		for fixture in fixtures:
 			var lamp: OmniLight3D=fixture["node"]
 			if not is_instance_valid(lamp): continue
-			var distance: float=lamp.global_position.distance_to(position)+(0.0 if fixture["fire"] else 0.6)
+			var distance: float=lamp.global_position.distance_to(position)+(0.0 if fixture["fire"] else 0.6)-(0.55 if lamp==shadow_fixture else 0.25 if lamp==secondary_shadow else 0.0)
 			if distance<best:
 				second=best;runner_up=candidate
 				best=distance;candidate=lamp

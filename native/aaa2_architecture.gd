@@ -267,7 +267,10 @@ func _room(root: Node3D,row: Dictionary,catalog: Dictionary,state: Dictionary,w:
 	lamp.light_color=Color("#ffd5a1")
 	lamp.light_energy=0.5
 	lamp.omni_range=maxf(w,d)*0.85
-	lamp.shadow_enabled=true
+	lamp.shadow_enabled=false
+	lamp.omni_attenuation=1.9
+	lamp.shadow_bias=0.04
+	lamp.shadow_normal_bias=0.30
 	root.add_child(lamp)
 	building_lights[str(row["id"])]=lamp
 	return true
@@ -318,7 +321,15 @@ func build(world: Node3D,data: Dictionary,catalog: Dictionary,state: Dictionary)
 		add_child(root)
 		buildings[id]=root
 
-func presentation(player: Vector3,day: float) -> void:
+func presentation(player: Vector3,day: float,quality: String="high") -> void:
+	var nearest: String=""
+	var closest: float=14.0
+	for id in buildings:
+		var building: Node3D=buildings[id]
+		var d: float=Vector2(building.position.x,building.position.z).distance_to(Vector2(player.x,player.z))
+		if d<closest:
+			closest=d
+			nearest=id
 	for id in buildings:
 		var node: Node3D=buildings[id]
 		var distance: float=Vector2(node.position.x,node.position.z).distance_to(Vector2(player.x,player.z))
@@ -326,4 +337,5 @@ func presentation(player: Vector3,day: float) -> void:
 		var lamp: OmniLight3D=building_lights.get(id)
 		if is_instance_valid(lamp):
 			lamp.visible=distance<15.0
-			lamp.light_energy=lerpf(1.35,0.22,day)
+			lamp.light_energy=lerpf(1.35,0.18,day)
+			lamp.shadow_enabled=id==nearest and day<0.82 and quality in ["high","ultra","cinematic"]

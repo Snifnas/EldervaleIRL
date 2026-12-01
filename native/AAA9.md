@@ -1,0 +1,5 @@
+# AAA9 — Lighting and accessible quality settings
+
+Native-only. Settings (F2) exposes all five existing profile IDs immediately, with clearer display names, descriptions and an advanced graphics link. F8 opens the scrollable detailed panel. Selection uses the existing persistent graphics.cfg contract and live quality path; HUD shows current preset. No gameplay or browser changes.
+
+Lighting policy separates direct sun intensity and angular size according to weather, reduces uniform fill where SDFGI is available, preserves night readability, improves near contact occlusion and SSIL, and strengthens SDFGI bounce in Ultra/Cinematic only. Refined directional bias, near trunk shadow casting, bounded outdoor lantern and cottage interior shadow budgets, and stable indoor shadow selection. Existing world geometry, gameplay and light positions retained. Godot's SDFGI and SSIL are approximations, not hardware ray tracing; no baked lightmaps or calibrated photometric simulation. Shader/render and GPU verification pending. Added policy and Settings UI smoke assertions.

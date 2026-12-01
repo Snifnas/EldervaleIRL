@@ -615,7 +615,7 @@ func window_budget_metrics() -> Dictionary:
 
 func presentation(p: Vector3,wet: float,reduce: bool,quality: String,wind: Vector2=Vector2(0.35,0.12),daylight: float=1.0,rain_amount: float=-1.0,sky: Dictionary={}) -> void:
 	if not outdoor_active: return
-	if is_instance_valid(aaa2_architecture): aaa2_architecture.call("presentation",p,daylight)
+	if is_instance_valid(aaa2_architecture): aaa2_architecture.call("presentation",p,daylight,quality)
 	var climate: Vector4=GLASS_CLIMATE.state(daylight,wet,rain_amount,sky)
 	if window_material!=null and not reduce and wet>0.01:
 		glass_clock=fmod(glass_clock+minf(get_process_delta_time(),0.1),3600.0)

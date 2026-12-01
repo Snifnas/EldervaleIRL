@@ -839,7 +839,16 @@ func _open_controls() -> void:
 	modal=dialog
 	var stack:=VBoxContainer.new()
 	dialog.add_child(stack)
-	UI_STYLE.heading(stack,"Options")
+	UI_STYLE.heading(stack,"Settings")
+	if is_instance_valid(atmosphere):
+		_add_graphics_quality(stack)
+		var graphics_button:=Button.new()
+		graphics_button.name="GraphicsSettings"
+		graphics_button.text="Advanced graphics & atmosphere (F8)"
+		stack.add_child(graphics_button)
+		graphics_button.pressed.connect(func():
+			_close_modal()
+			_open_graphics(_open_controls))
 	_mixer_link(stack,_open_controls)
 	UI_STYLE.section(stack,"Navigation & controls")
 	var show_map:=CheckButton.new()
@@ -1188,7 +1197,7 @@ func _hud() -> void:
 	actions.add_child(audio_button)
 	audio_button.pressed.connect(_open_audio)
 	var controls_button:=Button.new()
-	controls_button.text="Options (F2)"
+	controls_button.text="Settings (F2)"
 	actions.add_child(controls_button)
 	controls_button.pressed.connect(_open_controls)
 	var back := Button.new()
@@ -1960,21 +1969,56 @@ func _capture_photo() -> void:
 	status.custom_minimum_size.x=260
 	panel.get_child(0).add_child(status)
 
-func _open_graphics() -> void:
-	if is_instance_valid(modal) or battle_live or not is_instance_valid(atmosphere): return
+func _add_graphics_quality(parent: Control) -> void:
+	var policy=preload("res://aaa9_lighting.gd")
+	UI_STYLE.section(parent,"Graphics quality")
+	var chooser:=OptionButton.new()
+	chooser.name="GraphicsQuality"
+	chooser.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	var current: String=str(atmosphere.get("profile"))
+	for id in policy.ORDER:
+		chooser.add_item(policy.NAMES[id])
+		chooser.set_item_metadata(chooser.item_count-1,id)
+		if id==current: chooser.select(chooser.item_count-1)
+	parent.add_child(chooser)
+	var description:=Label.new()
+	description.name="GraphicsQualityDescription"
+	description.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	description.add_theme_font_size_override("font_size",12)
+	description.text=policy.description(current,bool(atmosphere.get("forward_plus")))
+	parent.add_child(description)
+	chooser.item_selected.connect(func(i: int):
+		var id: String=str(chooser.get_item_metadata(i))
+		atmosphere.call("set_option","profile",id)
+		description.text=policy.description(str(atmosphere.get("profile")),bool(atmosphere.get("forward_plus")))
+		graphics_clock=1.0)
+
+func _open_graphics(return_to: Callable=Callable()) -> void:
+	if not _world_panel_available() or not is_instance_valid(atmosphere): return
 	var dialog:=PanelContainer.new()
 	dialog.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	dialog.custom_minimum_size=Vector2(420,340)
+	var bounds: Vector2=get_viewport().get_visible_rect().size
+	var extent:=Vector2(minf(520.0,bounds.x-36.0),minf(580.0,bounds.y-36.0))
+	dialog.offset_left=-extent.x*0.5
+	dialog.offset_right=extent.x*0.5
+	dialog.offset_top=-extent.y*0.5
+	dialog.offset_bottom=extent.y*0.5
 	_add_overlay_child(dialog)
 	modal=dialog
+	var scroll:=ScrollContainer.new()
+	scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	dialog.add_child(scroll)
 	var stack:=VBoxContainer.new()
-	dialog.add_child(stack)
+	stack.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	stack.add_theme_constant_override("separation",7)
+	scroll.add_child(stack)
 	var label:=Label.new()
 	label.text="Graphics & atmosphere"
 	label.add_theme_font_size_override("font_size",24)
 	stack.add_child(label)
+	_add_graphics_quality(stack)
 	_mixer_link(stack,_open_graphics)
-	for row in [["Quality","profile",["classic","balanced","high","ultra","cinematic"]],["Time preview","time",["day","dawn","dusk","night","live"]],["Weather","weather",["porto","clear","cloudy","rain","fog","snow"]]]:
+	for row in [["Time preview","time",["day","dawn","dusk","night","live"]],["Weather","weather",["porto","clear","cloudy","rain","fog","snow"]]]:
 		var caption:=Label.new()
 		caption.text=row[0]
 		stack.add_child(caption)
@@ -2017,12 +2061,14 @@ func _open_graphics() -> void:
 	var note:=Label.new()
 	note.text=("Forward+ · high-end lighting, world precipitation and reflections." if bool(atmosphere.get("forward_plus")) else "Compatibility renderer · simplified lighting and weather.")+"\nPorto uses a fixed public weather feed. Other options are local previews; no account or device-location data is sent."
 	note.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-	note.custom_minimum_size.x=420
+	note.custom_minimum_size.x=0
 	stack.add_child(note)
 	var close:=Button.new()
 	close.text="Return"
 	stack.add_child(close)
-	close.pressed.connect(_close_modal)
+	close.pressed.connect(func():
+		_close_modal()
+		if return_to.is_valid(): return_to.call())
 
 func _mixer_link(parent: Control,return_to: Callable) -> void:
 	var button:=Button.new()
@@ -2266,7 +2312,7 @@ func _process(delta: float) -> void:
 		graphics_clock+=delta
 		if is_instance_valid(graphics_label) and graphics_clock>=0.25:
 			graphics_clock=0.0
-			graphics_label.text=str(atmosphere.get("label"))+" · %d FPS · F8 Graphics" % Engine.get_frames_per_second()
+			graphics_label.text=str(atmosphere.get("label"))+" · "+str(atmosphere.get("profile")).capitalize()+" · %d FPS · F8 Graphics" % Engine.get_frames_per_second()
 			if is_instance_valid(minimap): minimap.tooltip_text=location.text+" · "+graphics_label.text+"\n"+equipment_label.text+"\n"+cloud_status.text+"\nClick terrain to navigate · right-click for atlas · scroll to zoom"
 		if is_instance_valid(source_map): source_map.call("configure_window_budget",delta,int(atmosphere.get("target_fps")),is_instance_valid(modal) or not DisplayServer.window_is_focused())
 		if is_instance_valid(source_map): source_map.call("presentation",outdoors,float(atmosphere.get("wetness")),bool(atmosphere.get("reduced_motion")),str(atmosphere.get("profile")),atmosphere.get("wind_vector"),float(atmosphere.get("daylight")),float(atmosphere.get("precipitation_amount")) if str(atmosphere.call("effective_weather"))=="rain" else 0.0,atmosphere.call("sky_state"))

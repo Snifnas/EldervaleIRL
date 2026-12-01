@@ -237,7 +237,9 @@ func build(source: Node3D,data: Dictionary) -> void:
 		light.light_color=Color("#ffd095")
 		light.light_energy=0.0
 		light.omni_range=6.8
-		light.omni_attenuation=1.45
+		light.omni_attenuation=1.85
+		light.shadow_bias=0.045
+		light.shadow_normal_bias=0.36
 		light.light_volumetric_fog_energy=0.35
 		light.shadow_enabled=false
 		light.hide()
@@ -310,7 +312,7 @@ func _update_lanterns(delta: float,day: float,quality: String,inside: bool,reduc
 		if not active: continue
 		light.position=lamp_selection[i]
 		light.light_energy=night*(1.35+(0.055*sin(elapsed*3.2+i*2.7)+0.025*sin(elapsed*7.7+i) if not reduce else 0.0))
-		light.shadow_enabled=i<(2 if quality=="cinematic" else 1) and quality in ["ultra","cinematic"]
+		light.shadow_enabled=i<int(preload("res://aaa9_lighting.gd").budget(quality)["lamp_shadows"])
 
 func _process(delta: float) -> void:
 	var day: float=1.0
