@@ -31,6 +31,16 @@ var deferrals: int=0
 var last_capture_ms: int=0
 var capture_started: int=0
 var last_size: Vector2i=Vector2i.ZERO
+const CLIMATE=preload("res://window_climate.gd")
+var current_climate: Vector4=Vector4(1,0.1,0,0)
+
+func set_climate(value: Vector4) -> void:
+	if current_climate.is_equal_approx(value): return
+	current_climate=value
+	if not published.is_empty():
+		material.set_shader_parameter("planar_climate_weight",CLIMATE.confidence(published["climate"],value))
+		if CLIMATE.refresh(published["climate"],value):
+			next_capture=mini(next_capture,Time.get_ticks_msec()+100)
 
 func configure(delta: float,target: int,blocked: bool,streaming: bool) -> void:
 	paused=blocked
@@ -165,6 +175,7 @@ func _sync_environment(source: Environment) -> void:
 	capture_env.ambient_light_energy=source.ambient_light_energy
 	capture_env.ambient_light_sky_contribution=source.ambient_light_sky_contribution
 	capture_env.reflected_light_source=source.reflected_light_source
+	CLIMATE.copy_fog(capture_env,source)
 	# SSR, SSAO, SSIL, SDFGI, glow and volumetric fog stay disabled in
 	# the secondary environment. Do not mutate the primary environment.
 
@@ -218,6 +229,7 @@ func tick(samples: Array,eye: Camera3D,player: Vector3,quality: String) -> void:
 	pending=true
 	generation+=1
 	var ticket: int=generation
+	candidate["climate"]=current_climate
 	view.render_target_update_mode=SubViewport.UPDATE_ONCE
 	await RenderingServer.frame_post_draw
 	if ticket!=generation or not enabled or not is_inside_tree(): return
@@ -237,6 +249,7 @@ func tick(samples: Array,eye: Camera3D,player: Vector3,quality: String) -> void:
 	material.set_shader_parameter("planar_uv_origin",candidate["uv_origin"])
 	material.set_shader_parameter("planar_uv_right",candidate["uv_right"])
 	material.set_shader_parameter("planar_uv_up",candidate["uv_up"])
+	material.set_shader_parameter("planar_climate_weight",CLIMATE.confidence(candidate["climate"],current_climate))
 	material.set_shader_parameter("planar_active",true)
 
 func _exit_tree() -> void:

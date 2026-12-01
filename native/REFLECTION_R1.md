@@ -85,3 +85,12 @@ The optional GPU fixture now also checks that a second capture leaves the publis
 - Added pure cache mapping tests and extended the real Forward+ fixture with a known reflected colour target and shutdown check. R1.1 failed at Windows export, R1.2 was cancelled and R1.3/R1.4 were queued/in progress at the start; actual GPU visual quality and frame pacing are still unverified.
 
 Review follow-up: suspend new environment renders during urgent streaming; preserve already published views during a menu/focus pause, but invalidate them when entering an interior. The GPU fixture checks pause preservation in addition to shutdown.
+
+## R1.6 – Atmospheric glass integration
+
+- Use actual sun/moon directions, light colours, cloud, fog, snow, wetness, wind and rain from native atmosphere. Fallback celestial highlights are cloud-masked and suppressed when a real capture supplies light. Secondary captures copy ordinary fog but not volumetric effects; existing exposure remains owned by the main view.
+- World-anchored antique waviness, wet film, anti-aliased droplets and running rivulets bend reflected directions and planar UVs subtly. The animation clock freezes in reduced-motion mode. Snow adds a restrained frost layer. Night windows have stable per-location occupancy variation and amber interior backing, not actual transparent rooms or emitted world lights.
+- Capture climate signatures fade obsolete captures smoothly and request refresh when daylight/weather changes substantially. Avoid duplicate lighting and keep old atlas only as fallback. New `wet` and `glow` debug views.
+- Added climate signature, fog-copy and wet/dry pixel regressions. R1.3 CI failed at Windows export; R1.4 cancelled and R1.5 still running at start. GPU appearance and actual performance have not yet been verified. R1.7 will validate the combined path.
+
+Review follow-up: fine water and antique grain fade with pixel footprint; the night fixture explicitly samples a lit location rather than relying on an arbitrary occupancy hash.

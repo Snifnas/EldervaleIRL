@@ -275,7 +275,7 @@ func update_world_weather(position: Vector3) -> bool:
 	return bool(world_weather.call("present",position,precipitation_amount,kind,wind_vector,profile,reduced_motion,last_inside))
 
 func sky_state() -> Dictionary:
-	return {"zenith":sky_zenith,"horizon":sky_horizon,"sun_dir":solar_dir,"moon_dir":moon_dir,"cloud":current_cloud,"snow":snow_cover}
+	return {"zenith":sky_zenith,"horizon":sky_horizon,"sun_dir":solar_dir,"moon_dir":moon_dir,"cloud":current_cloud,"snow":snow_cover,"sun_color":sun.light_color if is_instance_valid(sun) else Color("#fff4e5"),"moon_color":moon_light.light_color if is_instance_valid(moon_light) else Color("#9eb8ef"),"fog":density}
 
 static func classify_weather(code: int,cloud: float) -> String:
 	if code in [45,48]: return "fog"

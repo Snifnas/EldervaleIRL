@@ -13,10 +13,12 @@ func _render() -> void:
 	root.size=Vector2i(320,240)
 	var stage:=Node3D.new()
 	root.add_child(stage)
+	# Stable lit-room cell, away from the zero hash and cell boundaries.
+	stage.position=Vector3(4.5,0,0.5)
 	var camera:=Camera3D.new()
 	stage.add_child(camera)
 	camera.position=Vector3(0,0,3)
-	camera.look_at(Vector3.ZERO)
+	camera.look_at(stage.global_position)
 	camera.current=true
 	var image:=Image.create_empty(192,96,false,Image.FORMAT_RGBA8)
 	image.fill(Color(0.2,0.55,0.85,1.0))
@@ -49,6 +51,23 @@ func _render() -> void:
 	var day: Color=await _sample()
 	material.set_shader_parameter("daylight",0.0)
 	var night: Color=await _sample()
+	material.set_shader_parameter("daylight",1.0)
+	material.set_shader_parameter("reflection_debug",9)
+	var dry: Color=await _sample()
+	material.set_shader_parameter("wetness",1.0)
+	material.set_shader_parameter("rain",1.0)
+	for i in range(5): await process_frame
+	await RenderingServer.frame_post_draw
+	var wet_frame: Image=root.get_texture().get_image()
+	var wet_pixels: int=0
+	for y in range(80,160,2):
+		for x in range(120,200,2):
+			var pixel: Color=wet_frame.get_pixel(x,y)
+			if maxf(pixel.r,maxf(pixel.g,pixel.b))>0.08: wet_pixels+=1
+	if maxf(dry.r,maxf(dry.g,dry.b))>0.03 or wet_pixels<5:
+		push_error("R1.6 wet glass detail fixture failed: "+str(wet_pixels))
+		quit(1)
+		return
 	material.set_shader_parameter("reflection_debug",6)
 	var face: Color=await _sample()
 	if not (raw.b>raw.r+0.15 and day.b>day.r+0.03 and night.r>night.b and face.g>face.r+0.2):

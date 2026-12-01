@@ -38,6 +38,8 @@ const PLANAR=preload("res://planar_window_capture.gd")
 var planar_capture: Node
 const LOCAL_ENV=preload("res://window_environment_cache.gd")
 var window_environment: Node
+const GLASS_CLIMATE=preload("res://window_climate.gd")
+var glass_clock: float=0.0
 var material_atlas_ready: bool=false
 var photographic_materials_ready: bool=false
 const PBR=preload("res://pbr_library.gd")
@@ -124,7 +126,7 @@ func open(snapshot: Dictionary) -> bool:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--window-reflection-debug="):
 			var mode: String=arg.trim_prefix("--window-reflection-debug=")
-			var modes: Dictionary={"normal":1,"coverage":2,"atlas":3,"direction":4,"scenery":5,"faces":6,"planar":7,"environment":8}
+			var modes: Dictionary={"normal":1,"coverage":2,"atlas":3,"direction":4,"scenery":5,"faces":6,"planar":7,"environment":8,"wet":9,"glow":10}
 			if modes.has(mode):
 				window_material.set_shader_parameter("reflection_debug",int(modes[mode]))
 				print("R1_GLASS_DEBUG: ",mode)
@@ -556,7 +558,13 @@ func window_budget_metrics() -> Dictionary:
 
 func presentation(p: Vector3,wet: float,reduce: bool,quality: String,wind: Vector2=Vector2(0.35,0.12),daylight: float=1.0,rain_amount: float=-1.0,sky: Dictionary={}) -> void:
 	if not outdoor_active: return
+	var climate: Vector4=GLASS_CLIMATE.state(daylight,wet,rain_amount,sky)
+	if window_material!=null and not reduce and wet>0.01:
+		glass_clock=fmod(glass_clock+minf(get_process_delta_time(),0.1),3600.0)
+		window_material.set_shader_parameter("glass_clock",glass_clock)
 	if is_instance_valid(planar_capture) and is_instance_valid(window_environment):
+		planar_capture.call("set_climate",climate)
+		window_environment.call("set_climate",climate)
 		var now: int=Time.get_ticks_msec()
 		var real_renderer: bool=DisplayServer.get_name()!="headless"
 		var planar_allowed: bool=real_renderer and not reduce and quality in ["high","ultra","cinematic"] and RenderingServer.get_current_rendering_method()=="forward_plus"
@@ -580,7 +588,7 @@ func presentation(p: Vector3,wet: float,reduce: bool,quality: String,wind: Vecto
 	if ground_art!=null and ground_art.call("presentation",p,quality,wind,reduce,wet,float(sky.get("snow",0.0))):
 		for entry in loaded.values():
 			if is_instance_valid(entry.get("ground_details")): ground_art.call("quality_detail",entry["ground_details"],entry["cell"])
-	var signature: Array=[quality,reduce,roundi(wet*100.0),roundi(daylight*100.0),roundi(rain_amount*100.0),roundi(float(sky.get("snow",0.0))*100.0),wind.snapped(Vector2.ONE*0.02),sky.get("sun_dir",Vector3.UP),roundi(float(sky.get("cloud",0.1))*100.0),Color(sky.get("zenith",Color("#397cb9"))).to_html(),Color(sky.get("horizon",Color("#b8d7e9"))).to_html()]
+	var signature: Array=[quality,reduce,roundi(wet*100.0),roundi(daylight*100.0),roundi(rain_amount*100.0),roundi(float(sky.get("snow",0.0))*100.0),wind.snapped(Vector2.ONE*0.02),sky.get("sun_dir",Vector3.UP),roundi(float(sky.get("cloud",0.1))*100.0),Color(sky.get("zenith",Color("#397cb9"))).to_html(),Color(sky.get("horizon",Color("#b8d7e9"))).to_html(),sky.get("moon_dir",Vector3.UP),Color(sky.get("sun_color",Color.WHITE)).to_html(),Color(sky.get("moon_color",Color.WHITE)).to_html(),roundi(float(sky.get("fog",0.0))*10000.0)]
 	var changed: bool=signature!=previous_uniforms
 	if changed:
 		previous_uniforms=signature
@@ -595,6 +603,15 @@ func presentation(p: Vector3,wet: float,reduce: bool,quality: String,wind: Vecto
 		window_material.set_shader_parameter("sky_zenith",sky.get("zenith",Color("#397cb9")))
 		window_material.set_shader_parameter("daylight",daylight)
 		window_material.set_shader_parameter("wetness",wet)
+		window_material.set_shader_parameter("rain",maxf(0.0,rain_amount))
+		window_material.set_shader_parameter("snow",float(sky.get("snow",0.0)))
+		window_material.set_shader_parameter("cloud",float(sky.get("cloud",0.1)))
+		window_material.set_shader_parameter("fog_density",float(sky.get("fog",0.0)))
+		window_material.set_shader_parameter("glass_wind",wind)
+		window_material.set_shader_parameter("sun_dir",sky.get("sun_dir",Vector3.UP))
+		window_material.set_shader_parameter("moon_dir",sky.get("moon_dir",Vector3.UP))
+		window_material.set_shader_parameter("sun_color",sky.get("sun_color",Color("#fff4e5")))
+		window_material.set_shader_parameter("moon_color",sky.get("moon_color",Color("#9eb8ef")))
 	if material!=null and changed:
 		material.set_shader_parameter("wetness",wet)
 		material.set_shader_parameter("relief_strength",0.0 if quality=="classic" else 0.38 if quality=="balanced" else 0.70)

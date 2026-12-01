@@ -16,6 +16,16 @@ var next_capture: int=0
 var captures: int=0
 var paused: bool=false
 var stream_block_until: int=0
+const CLIMATE=preload("res://window_climate.gd")
+var current_climate: Vector4=Vector4(1,0.1,0,0)
+
+func set_climate(value: Vector4) -> void:
+	if current_climate.is_equal_approx(value): return
+	current_climate=value
+	for i in range(slots.size()):
+		var slot: Dictionary=slots[i]
+		if not slot["sample"].is_empty():
+			material.set_shader_parameter("env_climate_"+str(i),CLIMATE.confidence(slot["climate"],value))
 
 static func capacity(quality: String) -> int:
 	return 2 if quality=="classic" else 3 if quality=="balanced" else MAX_SLOTS
@@ -122,7 +132,7 @@ func _create_slot(world: World3D) -> void:
 	var env:=Environment.new()
 	env.tonemap_mode=Environment.TONE_MAPPER_LINEAR
 	camera.environment=env
-	slots.append({"view":viewport,"camera":camera,"environment":env,"sample":{},"stamp":0,"size":0,"light":-1.0})
+	slots.append({"view":viewport,"camera":camera,"environment":env,"sample":{},"stamp":0,"size":0,"light":-1.0,"climate":current_climate})
 
 func _copy_environment(target: Environment,source: Environment) -> void:
 	if source==null: return
@@ -134,6 +144,7 @@ func _copy_environment(target: Environment,source: Environment) -> void:
 	target.ambient_light_energy=source.ambient_light_energy
 	target.ambient_light_sky_contribution=source.ambient_light_sky_contribution
 	target.reflected_light_source=source.reflected_light_source
+	CLIMATE.copy_fog(target,source)
 
 func tick(samples: Array,eye: Camera3D,player: Vector3,quality: String,daylight: float) -> void:
 	if not is_instance_valid(eye) or DisplayServer.get_name()=="headless": return
@@ -164,7 +175,7 @@ func tick(samples: Array,eye: Camera3D,player: Vector3,quality: String,daylight:
 		for sample in desired:
 			for i in range(mini(limit,slots.size())):
 				var slot: Dictionary=slots[i]
-				if matches(slot["sample"],sample) and (now-int(slot["stamp"])>MAX_AGE_MS or absf(float(slot["light"])-daylight)>0.12 or int(slot["size"])!=target_size):
+				if matches(slot["sample"],sample) and (now-int(slot["stamp"])>MAX_AGE_MS or CLIMATE.refresh(slot["climate"],current_climate) or int(slot["size"])!=target_size):
 					target=sample
 					target_index=i
 					break
@@ -202,6 +213,7 @@ func tick(samples: Array,eye: Camera3D,player: Vector3,quality: String,daylight:
 	pending=true
 	generation+=1
 	var ticket: int=generation
+	var captured_climate: Vector4=current_climate
 	viewport.render_target_update_mode=SubViewport.UPDATE_ONCE
 	await RenderingServer.frame_post_draw
 	if ticket!=generation or not is_inside_tree() or paused: return
@@ -209,12 +221,14 @@ func tick(samples: Array,eye: Camera3D,player: Vector3,quality: String,daylight:
 	slot["sample"]=capture
 	slot["stamp"]=Time.get_ticks_msec()
 	slot["light"]=daylight
+	slot["climate"]=captured_climate
 	slot["size"]=target_size
 	var suffix: String=str(target_index)
 	material.set_shader_parameter("env_image_"+suffix,viewport.get_texture())
 	material.set_shader_parameter("env_point_"+suffix,capture["point"])
 	material.set_shader_parameter("env_normal_"+suffix,capture["normal"])
 	material.set_shader_parameter("env_origin_"+suffix,capture["origin"])
+	material.set_shader_parameter("env_climate_"+suffix,CLIMATE.confidence(captured_climate,current_climate))
 	_publish_flag(target_index,true)
 	captures+=1
 
