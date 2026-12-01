@@ -53,6 +53,8 @@ func _test() -> void:
 	pendant.free()
 	var windows=preload("res://window_reflections.gd")
 	if not _require(windows.is_pane(14.0,Vector3.FORWARD) and not windows.is_pane(14.0,Vector3.UP) and not windows.is_pane(11.0,Vector3.FORWARD),"Window semantic filter invalid"): return
+	var aaa2_failure: String=preload("res://tests/aaa2_cases.gd").run()
+	if not _require(aaa2_failure.is_empty(),aaa2_failure): return
 	var glass_failure: String=preload("res://tests/window_material_cases.gd").run()
 	if not _require(preload("res://tests/window_interior_cases.gd").run().is_empty(),"Actual interior portal mapping failed"): return
 	if not _require(glass_failure.is_empty(),glass_failure): return

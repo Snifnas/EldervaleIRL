@@ -1,0 +1,7 @@
+# AAA2 — Alderwick architecture pilot
+
+Native-only replacement of the player cottage and up to two nearby original cottage shells. Exact triangle ownership is exported into chunk metadata; old geometry is removed only when a fully constructed replacement exists. Older exports remain intact. Navigation, door positions, collision, room IDs and progression are unchanged.
+
+New architecture has thick segmented walls, individual relief masonry, oak window and door frames, recessed transparent glass, stone sills, iron door fittings, overlapping slate courses, gables and chimney aligned with source smoke anchors. The rendered ground-floor interior uses the original exported room GLB (including equipped cottage variants at world startup), fitted to the exterior footprint. Wall/ceiling groups are hidden in that exterior representation. Glass is ordinary transparent Godot material, not a mirrored capture or virtual image. The separate playable interior remains unchanged; dynamic trophies, NPCs and post-start furniture changes are not represented in the exterior yet. Upper floors are not reconstructed by this pilot. Existing HD photographic materials are used pending AAA1 asset-bank approval.
+
+Batched geometry by material, three-building pilot, bounded visibility and lighting. Requires fresh native world export with aaa2Owners metadata. Existing checkout without that metadata safely retains original shells. CI smoke covers opening partition area and exact source ownership. Manual visual acceptance and performance measurements remain required.

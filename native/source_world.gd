@@ -8,6 +8,8 @@ const TERRAIN=preload("res://terrain_geometry.gd")
 const ARCHIVE_SITE=preload("res://lantern_archive_site.gd")
 const ARCHIVE_ART=preload("res://lantern_archive_exterior.gd")
 var archive_exterior: Node3D
+const AAA2=preload("res://aaa2_architecture.gd")
+var aaa2_architecture: Node3D
 var archive_installed: bool=false
 var terrain_geometry: RefCounted
 static var terrain_cache: RefCounted
@@ -192,6 +194,9 @@ func open(snapshot: Dictionary) -> bool:
 		add_child(archive_exterior)
 		archive_exterior.call("build",self)
 	update_state(snapshot)
+	aaa2_architecture=AAA2.new()
+	add_child(aaa2_architecture)
+	aaa2_architecture.call("build",self,data,gameplay_catalog,state)
 	valid=true
 	return true
 
@@ -426,6 +431,25 @@ func _load_chunk(chunk: Dictionary) -> void:
 		colors=refined["colors"]
 		uvs=refined["uvs"]
 		semantic=refined["semantic"]
+	# Old source geometry is removed only for successfully built replacements.
+	if chunk["kind"]=="objects" and is_instance_valid(aaa2_architecture):
+		var mask: PackedByteArray=AAA2.removal_mask(chunk,aaa2_architecture.get("buildings"))
+		if not mask.is_empty():
+			var keep: int=0
+			for i in range(0,positions.size(),3):
+				if mask[i/3]!=0: continue
+				for j in range(i,i+3):
+					positions[keep]=positions[j]
+					normals[keep]=normals[j]
+					colors[keep]=colors[j]
+					uvs[keep]=uvs[j]
+					semantic[keep]=semantic[j]
+					keep+=1
+			positions.resize(keep)
+			normals.resize(keep)
+			colors.resize(keep)
+			uvs.resize(keep)
+			semantic.resize(keep)
 	var arrays: Array=[]
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX]=positions
@@ -436,7 +460,7 @@ func _load_chunk(chunk: Dictionary) -> void:
 	var panes: Dictionary=WINDOWS.partition(arrays,window_tiles) if chunk["kind"]=="objects" else {}
 	var mesh:=ArrayMesh.new()
 	if panes.is_empty():
-		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+		if not positions.is_empty(): mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
 	elif not panes["opaque"].is_empty():
 		arrays[Mesh.ARRAY_INDEX]=panes["opaque"]
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
@@ -569,6 +593,7 @@ func window_budget_metrics() -> Dictionary:
 
 func presentation(p: Vector3,wet: float,reduce: bool,quality: String,wind: Vector2=Vector2(0.35,0.12),daylight: float=1.0,rain_amount: float=-1.0,sky: Dictionary={}) -> void:
 	if not outdoor_active: return
+	if is_instance_valid(aaa2_architecture): aaa2_architecture.call("presentation",p,daylight)
 	var climate: Vector4=GLASS_CLIMATE.state(daylight,wet,rain_amount,sky)
 	if window_material!=null and not reduce and wet>0.01:
 		glass_clock=fmod(glass_clock+minf(get_process_delta_time(),0.1),3600.0)
