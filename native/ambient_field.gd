@@ -80,7 +80,7 @@ func sample(gate: String,daylight: float,rain: float,wind: float,kind: String,li
 	for cue in KINDS:
 		targets[cue]=float(mix.get(cue,0.0))*volume*0.56
 	targets["river"]=(outside if kind.is_empty() else 0.0)*volume*0.52*(1.0-smoothstep(3.0,28.0,listener.distance_to(river)))
-	targets["fountain"]=outside*volume*0.16*(1.0-smoothstep(1.2,9.0,listener.distance_to(fountain))) if fountain is Vector3 and kind.is_empty() else 0.0
+	targets["fountain"]=outside*volume*0.12*(1.0-smoothstep(1.2,8.0,listener.distance_to(fountain))) if fountain is Vector3 and kind.is_empty() else 0.0
 	var fire: Vector3=POLICY.nearest_hearth(listener,fires,hearth_anchor)
 	if fire.is_finite() and not kind.is_empty() and voices.has("hearth"):
 		targets["hearth"]=0.24*volume*(1.0-smoothstep(4.0,10.0,listener.distance_to(fire)))

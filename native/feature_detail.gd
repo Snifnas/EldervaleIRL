@@ -73,8 +73,7 @@ static func smoke_alpha(phase: float) -> float:
 
 static func fountain_position(phase: float,angle: float) -> Vector3:
 	var t: float=clampf(phase,0.0,1.0)
-	var r: float=0.045+0.40*t
-	return Vector3(cos(angle)*r,1.24+0.53*t-0.80*t*t,sin(angle)*r)
+	return preload("res://aaa7_water.gd").jet_point(t,angle)
 
 static func effect_distance(quality: String) -> float:
 	return 14.0 if quality=="classic" else 19.0 if quality=="balanced" else 28.0 if quality in ["ultra","cinematic"] else 24.0

@@ -486,6 +486,10 @@ func _feature_review(world: Node3D,quick: bool) -> void:
 		camera.look_at(aim)
 		features.call("present_effects",0.1,1.0,"high",false,false,Vector2(0.5,0.2))
 		await _frame(("forward-hd11-" if quick else "hd11-")+kind+".png",5)
+		if kind=="fountain" and quick:
+			camera.global_position=point+Vector3(0.9,1.95,1.65)
+			camera.look_at(point+Vector3.UP*0.62)
+			await _frame("forward-aaa7-fountain-close.png",8)
 	source.call("stream_at",old_focus,true)
 	features.call("set_focus",old_focus)
 	camera.global_transform=previous
@@ -651,6 +655,14 @@ func _render() -> void:
 	world.set("pitch",0.72)
 	world.call("_update_camera",1.0)
 	await _frame("forward-river.png" if quick else "river-preview.png",18)
+	if quick:
+		var river_camera: Camera3D=world.get("camera")
+		var river_pose: Transform3D=river_camera.global_transform
+		var edge_x: float=river_x-float(source_pbr.get("river_width"))
+		river_camera.global_position=Vector3(edge_x-0.8,float(source_pbr.call("height",edge_x-0.8,river_z))+1.35,river_z+1.6)
+		river_camera.look_at(Vector3(edge_x+1.4,-0.16,river_z))
+		await _frame("forward-aaa7-river-close.png",10)
+		river_camera.global_transform=river_pose
 	preview_player.position=saved_position
 	source_pbr.call("stream_at",Vector2(saved_position.x,saved_position.z),true)
 	world.set("yaw",0.28)

@@ -27,9 +27,9 @@ void fragment(){
  NORMAL=normalize((MODELVIEW_MATRIX*vec4(water_normal,0.0)).xyz);
  float fresnel=0.02+0.98*pow(1.0-clamp(dot(NORMAL,VIEW),0.0,1.0),5.0);
  float stone=0.5+0.5*sin(p.x*17.0+sin(p.y*23.0))*cos(p.y*16.0);
- vec3 depth=mix(vec3(0.038,0.079,0.067),vec3(0.18,0.20,0.15),shallow);
+ vec3 depth=mix(vec3(0.065,0.10,0.083),vec3(0.22,0.22,0.17),shallow);
  ALBEDO=depth*(0.91+stone*0.18);
- ROUGHNESS=0.11+0.12*shallow;
+ ROUGHNESS=0.09+0.10*shallow;
  METALLIC=0.0;
  SPECULAR=0.5;
  EMISSION=vec3(0.035,0.055,0.066)*fresnel*daylight;

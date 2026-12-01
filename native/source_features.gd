@@ -7,6 +7,10 @@ var restoration_nodes: Array=[]
 const LORE=preload("res://lore_rules.gd")
 const DETAIL=preload("res://feature_detail.gd")
 var pool_material: ShaderMaterial
+var pool_premium: ShaderMaterial
+var jet_material: ShaderMaterial
+const WATER_AAA=preload("res://aaa7_water.gd")
+var fountain_sky: Dictionary={}
 var fabric_materials: Array[ShaderMaterial]=[]
 var water_drop_material: StandardMaterial3D
 var visible_effects: int=0
@@ -82,8 +86,14 @@ func build(source: Node3D,data: Dictionary) -> void:
 	world=source
 	pool_material=ShaderMaterial.new()
 	pool_material.shader=preload("res://fountain.gdshader")
+	pool_premium=ShaderMaterial.new()
+	pool_premium.shader=preload("res://fountain_optics.gdshader")
+	jet_material=ShaderMaterial.new()
+	jet_material.shader=preload("res://fountain_jet.gdshader")
+	jet_material.render_priority=1
 	water_drop_material=StandardMaterial3D.new()
-	water_drop_material.albedo_color=Color(0.74,0.84,0.86,0.52)
+	water_drop_material.albedo_color=Color(0.74,0.84,0.86,0.30)
+	water_drop_material.render_priority=2
 	water_drop_material.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
 	water_drop_material.roughness=0.18
 	water_drop_material.metallic=0.0
@@ -98,9 +108,11 @@ func build(source: Node3D,data: Dictionary) -> void:
 		_beam(n,Vector3(length*0.47,0.43,0),Vector3(-length*0.47,1.03,0),0.09,"#947044")
 		_box(n,Vector3(0,0.80,0),Vector3(0.24,0.19,0.24),"#514f45")
 		gates.append({"id":str(g[0]),"node":n})
+	var jet_mesh: ArrayMesh=WATER_AAA.jets()
 	for f in data.get("fountains",[]):
 		var n:=_root(f["x"],f["y"],f["z"])
-		for pair in [[0.303,float(f["r"])*0.925],[0.969,0.458]]:
+		var basins: Array=[]
+		for pair in [[0.303,float(f["r"])*0.925,0.18,float(f["r"])*0.76],[0.969,0.458,0.915,0.30]]:
 			var disc:=CylinderMesh.new()
 			disc.top_radius=pair[1]
 			disc.bottom_radius=pair[1]
@@ -109,14 +121,28 @@ func build(source: Node3D,data: Dictionary) -> void:
 			var surface:=_mesh(n,disc,Vector3(0,pair[0],0),pool_material)
 			surface.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			var basin: ShaderMaterial=pool_material.duplicate() as ShaderMaterial
-			basin.set_shader_parameter("basin_radius",float(pair[1]))
+			var premium: ShaderMaterial=pool_premium.duplicate() as ShaderMaterial
+			for mat in [basin,premium]: mat.set_shader_parameter("basin_radius",float(pair[1]))
+			premium.set_shader_parameter("upper",float(pair[0])>0.5)
 			surface.material_override=basin
+			basins.append({"node":surface,"fallback":basin,"premium":premium})
+			# The old flat coloured water disk was removed from the world chunk.
+			# Supply a submerged stone floor within the original vessel profile.
+			var bottom:=CylinderMesh.new()
+			bottom.top_radius=float(pair[3])
+			bottom.bottom_radius=float(pair[3])
+			bottom.height=0.012
+			bottom.radial_segments=64
+			var stone: Material=preload("res://pbr_library.gd").material_for("stone_wall",Color("#a59d89"),Vector2(2,2))
+			_mesh(n,bottom,Vector3(0,float(pair[2]),0),stone)
+		var jets:=_mesh(n,jet_mesh,Vector3.ZERO,jet_material)
+		jets.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var drops: Array=[]
 		for i in range(24):
 			var drop:=_mesh(n,DETAIL.droplet(),Vector3.ZERO,water_drop_material)
 			drop.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			drops.append(drop)
-		animated.append({"kind":"fountain","node":n,"parts":drops})
+		animated.append({"kind":"fountain","node":n,"parts":drops,"basins":basins,"jets":jets})
 	for s in data.get("artisanSites",[]):
 		var factor: float=float(data["scale"]) if s.get("pre",false) else 1.0
 		var n:=_root(float(s["x"])*factor,float(s["y"]),float(s["z"])*factor)
@@ -277,6 +303,9 @@ func _process(delta: float) -> void:
 		reduced=bool(climate.get("reduced_motion"))
 		inside=is_instance_valid(landscape.get("room"))
 		wind=climate.get("wind_vector")
+		var source_mat: ShaderMaterial=world.get("transparent_water")
+		if source_mat!=null:
+			for key in ["sky_zenith","sky_horizon","sun_dir","cloud_cover"]: fountain_sky[key]=source_mat.get_shader_parameter(key)
 	present_effects(delta,day,quality,inside,reduced,wind)
 
 # Explicit arguments keep the weather/presentation contract independently testable.
@@ -284,17 +313,20 @@ func present_effects(delta: float,day: float,quality: String,inside: bool,reduce
 	if pool_material==null: return
 	if not reduced: elapsed+=maxf(0.0,delta)
 	_update_lanterns(delta,day,quality,inside,reduced)
-	pool_material.set_shader_parameter("clock",elapsed)
-	pool_material.set_shader_parameter("daylight",day)
-	pool_material.set_shader_parameter("motion",0.0 if reduced else 1.0)
+	jet_material.set_shader_parameter("clock",elapsed)
+	jet_material.set_shader_parameter("motion",0.0 if reduced else 1.0)
+	jet_material.set_shader_parameter("daylight",day)
+	var premium_enabled: bool=quality in ["high","ultra","cinematic"] and RenderingServer.get_current_rendering_method()=="forward_plus" and DisplayServer.get_name()!="headless"
 	for entry in animated:
 		if entry["kind"]!="fountain": continue
-		for child in entry["node"].get_children():
-			if child is MeshInstance3D and child.material_override is ShaderMaterial:
-				var basin: ShaderMaterial=child.material_override
-				basin.set_shader_parameter("clock",elapsed)
-				basin.set_shader_parameter("daylight",day)
-				basin.set_shader_parameter("motion",0.0 if reduced else 1.0)
+		for pair in entry["basins"]:
+			var basin: ShaderMaterial=pair["premium"] if premium_enabled else pair["fallback"]
+			if pair["node"].material_override!=basin: pair["node"].material_override=basin
+			basin.set_shader_parameter("clock",elapsed)
+			basin.set_shader_parameter("daylight",day)
+			basin.set_shader_parameter("motion",0.0 if reduced else 1.0)
+			if premium_enabled:
+				for key in fountain_sky: basin.set_shader_parameter(key,fountain_sky[key])
 	for mat in fabric_materials:
 		mat.set_shader_parameter("wind",wind)
 		mat.set_shader_parameter("clock",elapsed)
@@ -315,6 +347,7 @@ func present_effects(delta: float,day: float,quality: String,inside: bool,reduce
 		# Keep them visible across the particle cutoff.
 		n.visible=active or (not inside and kind in ["fountain","awning","bunting"] and squared<48.0*48.0)
 		var pieces: Array=a["parts"]
+		if kind=="fountain": a["jets"].visible=active
 		if not active:
 			if kind in ["fountain","smoke"]:
 				for part in pieces: part.hide()
@@ -330,9 +363,9 @@ func present_effects(delta: float,day: float,quality: String,inside: bool,reduce
 					var f: float=fposmod(elapsed*0.91+floorf(float(i)/6.0)/maxf(1.0,float(count)/6.0)+float(i%6)*0.137,1.0)
 					var angle: float=float(i%6)*TAU/6
 					drop.position=DETAIL.fountain_position(f,angle)
-					var tangent:=Vector3(cos(angle)*0.40,0.53-1.60*f,sin(angle)*0.40)
+					var tangent:=Vector3(cos(angle)*0.34,0.33-1.39*f,sin(angle)*0.34)
 					drop.quaternion=Quaternion(Vector3.UP,tangent.normalized())
-					drop.scale=Vector3(0.46,1.0+0.65*f,0.46)
+					drop.scale=Vector3(0.28+0.12*f,0.55+0.58*f,0.28+0.12*f)
 			"awning","bunting":
 				pass # The shared fabric shader bends the subdivided cloth in place.
 			"orrery":

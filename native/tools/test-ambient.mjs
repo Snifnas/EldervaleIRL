@@ -9,6 +9,7 @@ for(const kind of ['wind','rain','river','fountain','hearth','cave']){
   const s=a.samples[i];assert(Number.isFinite(s));assert.equal(s,b.samples[i]);peak=Math.max(peak,Math.abs(s));sum+=s*s;
  }
  assert(peak>.1&&peak<=.501,kind+' peak');assert(Math.sqrt(sum/a.samples.length)>.005,kind+' silence');
+ if(kind==='fountain'){assert(peak<=.211,'AAA7 fountain peak budget');assert(Math.sqrt(sum/a.samples.length)<.060,'AAA7 fountain RMS budget');}
  assert(Math.abs(a.samples[0]-a.samples.at(-1))<.00001,kind+' loop seam');
 }
 for(const kind of ['stone','snow','mud','gravel','water']){
