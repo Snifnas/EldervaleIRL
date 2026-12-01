@@ -88,4 +88,30 @@ func _render() -> void:
 		quit(1)
 		return
 	print("I4_RENDER_OK: ",colors.size()," rendered colors")
+	# Exercise actual world chunks and GPU-backed MultiMesh readback; never use
+	# dummy-renderer values to validate visual geometry.
+	if DisplayServer.get_name()=="headless":
+		push_error("I4 real renderer required")
+		quit(1)
+		return
+	root.remove_child(scene)
+	scene.free()
+	var source: Node3D=preload("res://source_world.gd").new()
+	root.add_child(source)
+	if not bool(source.call("open",{})):
+		push_error("I4 real world fixture failed to open")
+		quit(1)
+		return
+	# Load only the ground chunks in a bounded 5x5 neighbourhood; no NPCs,
+	# full scene streaming or screenshot overhead for this buffer check.
+	for z in range(-2,3):
+		for x in range(-2,3):
+			for chunk in source.get("chunks_by_cell").get(Vector2i(x,z),[]):
+				if chunk["kind"]=="ground": source.call("_load_chunk",chunk)
+	var checked: Dictionary=preload("res://tests/ground_art_cases.gd").check_instances(source)
+	if not str(checked["error"]).is_empty():
+		push_error(str(checked["error"]))
+		quit(1)
+		return
+	print("I4_INSTANCE_RENDER_OK: ",checked["instances"]," instances in ",checked["chunks"]," actual ground chunks")
 	quit(0)

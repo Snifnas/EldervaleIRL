@@ -239,16 +239,23 @@ func populate(parent: Node3D,cell: Vector2i) -> Node3D:
 		mm.transform_format=MultiMesh.TRANSFORM_3D
 		mm.mesh=mesh_for(kind)
 		mm.instance_count=rows.size()
+		# The dummy rendering server does not retain MultiMesh transforms.
+		# Keep the exact submitted values only in headless validation, not in play.
+		var headless: bool=DisplayServer.get_name()=="headless"
+		var submitted: Array[Transform3D]=[]
 		for i in range(rows.size()):
 			var r: Dictionary=rows[i]
 			var p: Vector2=r["point"]
 			var y: float=float(world.call("height",p.x,p.y))
-			mm.set_instance_transform(i,Transform3D(_basis(p,float(r["yaw"]),kind,float(r["scale"])),Vector3(p.x,y+0.007,p.y)))
+			var placement:=Transform3D(_basis(p,float(r["yaw"]),kind,float(r["scale"])),Vector3(p.x,y+0.007,p.y))
+			mm.set_instance_transform(i,placement)
+			if headless: submitted.append(placement)
 		var node:=MultiMeshInstance3D.new()
 		node.multimesh=mm
 		node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		node.extra_cull_margin=0.35
 		node.set_meta("kind",kind)
+		if headless: node.set_meta("headless_submitted_transforms",submitted)
 		holder.add_child(node)
 	quality_detail(holder,cell)
 	return holder
