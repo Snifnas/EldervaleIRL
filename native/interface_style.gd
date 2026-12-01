@@ -130,3 +130,58 @@ static func columns(width: float) -> int:
 static func section(parent: Control,txt: String) -> void:
 	var node: Label=label(parent,txt.to_upper(),13,MUTED)
 	node.theme_type_variation=&"SectionLabel"
+
+# I6 visual primitives, using authored art and domain values.
+static func artwork(parent: Control,texture: Texture2D,extent: int=36) -> TextureRect:
+	var image:=TextureRect.new()
+	image.texture=texture
+	image.custom_minimum_size=Vector2(extent,extent)
+	image.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	image.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	image.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	parent.add_child(image)
+	return image
+
+static func skill_art(skill: String) -> Texture2D:
+	var path: String="res://assets/skills/"+skill.to_lower()+".svg"
+	if ResourceLoader.exists(path): return load(path) as Texture2D
+	return icon("skills")
+
+static func illustrated_title(parent: Control,texture: Texture2D,heading_text: String,caption: String="",extent: int=40) -> VBoxContainer:
+	var row:=HBoxContainer.new()
+	row.add_theme_constant_override("separation",10)
+	parent.add_child(row)
+	artwork(row,texture,extent)
+	var copy:=VBoxContainer.new()
+	copy.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	copy.add_theme_constant_override("separation",2)
+	row.add_child(copy)
+	heading(copy,heading_text,caption)
+	return copy
+
+static func adaptive_grid(parent: Control,viewport: Control,minimum: int=260,maximum: int=3) -> GridContainer:
+	var grid:=GridContainer.new()
+	grid.columns=1
+	grid.add_theme_constant_override("h_separation",8)
+	grid.add_theme_constant_override("v_separation",8)
+	parent.add_child(grid)
+	var resize_grid:=func():
+		if is_instance_valid(grid) and is_instance_valid(viewport):
+			grid.columns=clampi(floori((viewport.size.x-20.0)/float(minimum)),1,maximum)
+	viewport.resized.connect(resize_grid)
+	resize_grid.call()
+	return grid
+
+static func pill(parent: Control,caption: String,tint: Color=MUTED) -> Label:
+	var panel:=PanelContainer.new()
+	panel.size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
+	panel.add_theme_stylebox_override("panel",surface(INK,tint.darkened(0.35),5.0))
+	parent.add_child(panel)
+	return fixed_label(panel,caption,13,tint)
+
+static func stat_line(parent: Control,caption: String,value: String,tint: Color=GOLD) -> void:
+	var row:=HBoxContainer.new()
+	parent.add_child(row)
+	var name_label:=label(row,caption,14,MUTED)
+	name_label.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	fixed_label(row,value,15,tint)

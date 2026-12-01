@@ -26,6 +26,9 @@ var quest_selected_name: String=""
 var quest_counter: Label
 var quest_progress: ProgressBar
 var quest_status: Label
+var quest_objectives: VBoxContainer
+var quest_rewards: VBoxContainer
+var skill_quest_filter: String=""
 var skill_grid: GridContainer
 var command_pending: bool=false
 var lore_page: String="Campaign"
@@ -72,6 +75,7 @@ func _ready() -> void:
 	margins.add_child(stack)
 	var header := HBoxContainer.new()
 	stack.add_child(header)
+	UI.artwork(header,UI.icon("account"),36)
 	title_label=Label.new()
 	title_label.theme_type_variation=&"HeaderLabel"
 	title_label.text="Eldervale  /  Adventurer journal"
@@ -179,6 +183,7 @@ func open_snapshot(data: Dictionary,tab: String="Overview",quest: String="") -> 
 	result_label.hide()
 	state=_dict(snapshot.get("state",{}))
 	requested_quest=quest
+	if not quest.is_empty(): skill_quest_filter=""
 	title_label.text=("Adventurer  /  " if world_dock else "Adventurer Journal  /  ")+str(snapshot.get("username","Guest"))
 	nav_ready=false
 	for child in tabs.get_children():
@@ -265,8 +270,9 @@ func _overview() -> void:
 		return
 	var xp: Dictionary = _dict(state.get("xp"))
 	var total: int = 0
-	for k in xp:
-		total+=_level(float(xp[k]))
+	var skills: Array=catalog.get("skills",xp.keys())
+	for k in skills:
+		total+=_level(float(xp.get(k,0)))
 	var metrics:=GridContainer.new()
 	metrics.columns=UI.columns(maxf(540.0,size.x-240.0))
 	var viewport: ScrollContainer=body.get_parent()
@@ -320,13 +326,13 @@ func _skills() -> void:
 	_label(body,"%d / %d total level · Real-life progress only" % [total,order.size()*99],true)
 	var grid:=GridContainer.new()
 	skill_grid=grid
-	grid.columns=UI.columns(maxf(540.0,size.x-(0.0 if world_dock else 240.0)))
+	grid.columns=4
 	grid.add_theme_constant_override("h_separation",4)
 	grid.add_theme_constant_override("v_separation",4)
 	body.add_child(grid)
 	var viewport: ScrollContainer=body.get_parent()
 	viewport.resized.connect(func():
-		if is_instance_valid(grid): grid.columns=UI.columns(viewport.size.x-18.0))
+		if is_instance_valid(grid): grid.columns=clampi(floori((viewport.size.x-18.0)/135.0),2,5))
 	var group:=ButtonGroup.new()
 	for k in order:
 		var skill: String=str(k)
@@ -343,7 +349,7 @@ func _skills() -> void:
 		tile.add_theme_constant_override("separation",1)
 		card.add_child(tile)
 		var button:=Button.new()
-		button.text="%d/99\n%s" % [lvl,skill]
+		button.text="%s\n%d / 99" % [skill,lvl]
 		button.alignment=HORIZONTAL_ALIGNMENT_LEFT
 		button.toggle_mode=true
 		button.button_group=group
@@ -376,15 +382,56 @@ func _show_skill_detail(skill: String,xp: Dictionary) -> void:
 		child.queue_free()
 	var value: float=float(xp.get(skill,0))
 	var lvl: int=_level(value)
-	UI.heading(skill_detail,skill,"Level %d / 99" % lvl)
+	UI.illustrated_title(skill_detail,UI.skill_art(skill),skill,"Level %d / 99" % lvl,48)
 	UI.meter(skill_detail,1.0 if lvl==99 else value-_threshold(lvl),1.0 if lvl==99 else _threshold(lvl+1)-_threshold(lvl))
-	UI.label(skill_detail,"%d XP · Max level" % roundi(value) if lvl==99 else "%d XP · %d to next level" % [roundi(value),maxi(0,_threshold(lvl+1)-roundi(value))],13,UI.MUTED)
-	UI.label(skill_detail,"Quest opportunities",16,UI.GOLD)
-	UI.label(skill_detail,"Complete real-life objectives from NPC questlines, daily quests and assigned personal habits.",13,UI.MUTED)
-	var quests_button:=Button.new()
-	quests_button.text="Open quest journal"
-	skill_detail.add_child(quests_button)
-	quests_button.pressed.connect(func(): select_page("Quests"))
+	UI.stat_line(skill_detail,"Total XP",str(roundi(value)))
+	UI.stat_line(skill_detail,"Next level","Maxed" if lvl==99 else str(maxi(0,_threshold(lvl+1)-roundi(value)))+" XP")
+	UI.stat_line(skill_detail,"Gear XP bonus","+%.2f%%" % GEAR.bonus(catalog,state,skill),UI.GREEN)
+	UI.section(skill_detail,"Discovered objectives")
+	var available: Array[String]=[]
+	for key in _dict(state.get("discoveredQuests")).keys()+_dict(state.get("quests")).keys():
+		var name: String=str(key)
+		if not _known_quest(name) or _quest_complete(name) or available.has(name): continue
+		if _matches_skill(name,skill): available.append(name)
+	available.sort()
+	UI.label(skill_detail,"%d known quests use this skill" % available.size(),14,UI.MUTED)
+	for name in available.slice(0,5):
+		var quest_button:=Button.new()
+		UI.icon_button(quest_button,"quests",name,false)
+		quest_button.clip_text=true
+		skill_detail.add_child(quest_button)
+		quest_button.pressed.connect(func():
+			if command_pending: return
+			open_snapshot(snapshot,"Quests",name))
+	var browse:=Button.new()
+	browse.text="Show all matching quests"
+	browse.disabled=available.is_empty()
+	skill_detail.add_child(browse)
+	browse.pressed.connect(func(): _open_skill_quests(skill))
+
+func _matches_skill(name: String,skill: String) -> bool:
+	var q: Dictionary=RULES.quest(catalog,name,str(snapshot.get("username","")))
+	var current: int=int(_dict(state.get("quests")).get(name,0))
+	var steps: Array=q.get("steps",[])
+	for i in range(maxi(0,current),steps.size()):
+		var step: Array=_arr(steps[i])
+		if step.size()>=3 and str(step[1])==skill: return true
+	return false
+
+func _open_skill_quests(skill: String) -> void:
+	if command_pending: return
+	skill_quest_filter=skill
+	quest_filter="In progress"
+	lore_quest_gate=""
+	lore_quest_names.clear()
+	requested_quest=""
+	quest_selected_name=""
+	if populated.has("Quests"):
+		for child in pages["Quests"].get_children():
+			pages["Quests"].remove_child(child)
+			child.queue_free()
+		populated.erase("Quests")
+	select_page("Quests")
 
 func _known_quest(name: String) -> bool:
 	return bool(_dict(state.get("discoveredQuests")).get(name,false)) or float(_dict(state.get("quests")).get(name,0))>0 or _dict(state.get("questCompletions")).has(name)
@@ -397,7 +444,7 @@ func _quest_complete(name: String) -> bool:
 
 func _quests() -> void:
 	var root: VBoxContainer=pages["Quests"]
-	UI.heading(root,"Quest journal","Discovered quests, or regional investigation requirements.")
+	UI.illustrated_title(root,UI.icon("quests"),"Quest journal","Discovered adventures and regional investigations")
 	var top := HBoxContainer.new()
 	root.add_child(top)
 	quest_search=LineEdit.new()
@@ -409,9 +456,20 @@ func _quests() -> void:
 		filter.add_item(option)
 		if option==quest_filter: filter.select(filter.item_count-1)
 	top.add_child(filter)
+	var clear_skill:=Button.new()
+	clear_skill.text="Clear "+skill_quest_filter
+	clear_skill.visible=not skill_quest_filter.is_empty()
+	top.add_child(clear_skill)
+	clear_skill.pressed.connect(func():
+		skill_quest_filter=""
+		clear_skill.hide()
+		_filter_quests(quest_search.text))
 	quest_counter=UI.label(root,"",13,UI.MUTED)
 	filter.item_selected.connect(func(i: int):
 		quest_filter=filter.get_item_text(i)
+		if quest_filter!="In progress":
+			skill_quest_filter=""
+			clear_skill.hide()
 		if quest_filter!="Regional investigation":
 			lore_quest_gate=""
 			lore_quest_names.clear()
@@ -421,7 +479,9 @@ func _quests() -> void:
 	root.add_child(split)
 	split.split_offset=-85
 	quest_list=ItemList.new()
-	quest_list.custom_minimum_size.x=235
+	quest_list.custom_minimum_size.x=208
+	quest_list.fixed_icon_size=Vector2i(23,23)
+	quest_list.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
 	quest_list.add_theme_constant_override("v_separation",8)
 	quest_list.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	split.add_child(quest_list)
@@ -432,8 +492,9 @@ func _quests() -> void:
 	var right := VBoxContainer.new()
 	right.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	dossier.add_child(right)
-	quest_status=UI.label(right,"Select a quest",19,UI.GOLD)
-	quest_progress=UI.meter(right,0,1)
+	var summary: VBoxContainer=UI.card(right,UI.GOLD,true)
+	quest_status=UI.label(summary,"Select a quest",21,UI.GOLD)
+	quest_progress=UI.meter(summary,0,1)
 	quest_detail=RichTextLabel.new()
 	quest_detail.fit_content=true
 	quest_detail.scroll_active=false
@@ -441,9 +502,13 @@ func _quests() -> void:
 	quest_detail.selection_enabled=true
 	quest_detail.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	quest_detail.add_theme_font_size_override("normal_font_size",16)
-	right.add_child(quest_detail)
+	summary.add_child(quest_detail)
 	quest_actions=VBoxContainer.new()
 	right.add_child(quest_actions)
+	quest_objectives=VBoxContainer.new()
+	right.add_child(quest_objectives)
+	quest_rewards=VBoxContainer.new()
+	right.add_child(quest_rewards)
 	quest_search.text_changed.connect(_filter_quests)
 	quest_list.item_selected.connect(_quest_selected)
 	if not requested_quest.is_empty():
@@ -477,68 +542,99 @@ func _filter_quests(query: String) -> void:
 		var done: bool=_quest_complete(name)
 		if quest_filter=="Completed" and not done: continue
 		if quest_filter=="In progress" and done: continue
+		if not skill_quest_filter.is_empty() and not _matches_skill(name,skill_quest_filter): continue
 		if quest_filter=="Tracked" and state.get("trackedQuest")!=name: continue
 		quest_keys.append(name)
 		var icon: String="✓  " if done else "◆  " if state.get("trackedQuest")==name else "○  " if _known_quest(name) else "◇  "
-		quest_list.add_item(icon+name)
+		quest_list.add_item(icon+name,UI.icon("quests"))
+		quest_list.set_item_tooltip(quest_list.item_count-1,name)
 		quest_list.set_item_custom_fg_color(quest_list.item_count-1,UI.GREEN if done else UI.GOLD if state.get("trackedQuest")==name else UI.TEXT)
 	quest_counter.text=("%s · %d required quests" % [str(LORE.region(catalog,lore_quest_gate).get("n",lore_quest_gate)),quest_keys.size()]) if quest_filter=="Regional investigation" and not lore_quest_gate.is_empty() else "%d of %d discovered quests" % [quest_keys.size(),known.size()]
+	if not skill_quest_filter.is_empty(): quest_counter.text+=" · "+skill_quest_filter
 	if quest_keys.is_empty():
 		quest_status.text="No matching quests"
 		quest_progress.value=0.0
 		quest_detail.text="No discovered quests match. Speak to NPCs in the world." if practice_mode else "No discovered quests match. Enable account saving to discover quests in the world."
 		_clear_quest_actions()
+		_clear_content(quest_objectives)
+		_clear_content(quest_rewards)
 	else:
 		var index: int=maxi(0,quest_keys.find(quest_selected_name))
 		quest_list.select(index)
 		_quest_selected(index)
 
+func _clear_content(parent: Control) -> void:
+	if not is_instance_valid(parent): return
+	for child in parent.get_children():
+		parent.remove_child(child)
+		child.queue_free()
+
 func _quest_selected(index: int) -> void:
 	if index<0 or index>=quest_keys.size(): return
-	var name: String = quest_keys[index]
+	var name: String=quest_keys[index]
 	quest_selected_name=name
-	var q: Dictionary = RULES.quest(catalog,name,str(snapshot.get("username","")))
-	var progress: int = int(_dict(state.get("quests")).get(name,0))
+	var q: Dictionary=RULES.quest(catalog,name,str(snapshot.get("username","")))
+	var progress: int=int(_dict(state.get("quests")).get(name,0))
 	var total_steps: int=q.get("steps",[]).size()
-	quest_status.text=name+"  ·  "+("Completed" if _quest_complete(name) else "%d / %d objectives" % [progress,total_steps])
-	quest_progress.max_value=maxi(1,total_steps)
-	quest_progress.value=quest_progress.max_value if _quest_complete(name) else progress
+	var done: bool=_quest_complete(name)
 	var known: bool=_known_quest(name)
-	var rows := PackedStringArray(["Completed" if _quest_complete(name) else "In progress / discovered" if known else "Not yet discovered · speak to the quest keeper"])
+	quest_status.text=name+"  ·  "+("Completed" if done else "%d / %d objectives" % [progress,total_steps])
+	quest_progress.max_value=maxi(1,total_steps)
+	quest_progress.value=quest_progress.max_value if done else progress
+	_clear_content(quest_objectives)
+	_clear_content(quest_rewards)
+	_clear_quest_actions()
+	var rows:=PackedStringArray(["Completed" if done else "Discovered" if known else "Not yet discovered · speak to the quest keeper"])
 	if q.is_empty():
 		rows.append("This quest exists in your save but its latest authored definition has not yet been ported.")
 		rows.append("Recorded steps completed: "+str(progress))
-	else:
-		rows.append(str(q.get("difficulty",""))+"  •  "+str(q.get("keeper","")))
-		rows.append(str(q.get("description","")))
-		rows.append("")
-		var steps: Array = _arr(q.get("steps"))
-		for i in range(steps.size()):
-			var step: Array = _arr(steps[i])
-			if step.size()>=3:
-				rows.append(("✓ " if i<progress else "→ " if i==progress else "○ ")+str(i+1)+". "+str(step[0]))
-				rows.append("   "+str(step[1])+"  •  "+str(step[2])+" min")
-		rows.append("")
-		rows.append("Reward: "+str(q.get("reward",""))+" · "+str(int(q.get("qp",0)))+" QP · "+str(int(q.get("gp",0)))+" gp")
-		if q.get("extra")!=null: rows.append("Additional reward: "+str(q["extra"]))
-		var bonus: Dictionary=q.get("bonus",{})
-		for k in bonus: rows.append("Completion bonus: "+str(int(bonus[k]))+" "+str(k)+" XP")
-		var req: Array = _arr(q.get("prerequisites"))
-		if not req.is_empty():
-			rows.append("Prerequisites: "+", ".join(PackedStringArray(req)))
-	rows.append("")
-	if not known and not _quest_complete(name):
-		rows.append("Speak to the quest keeper to accept this assignment. Locked prerequisites still apply.")
-	if not practice_mode:
-		rows.append("Account preview. Enable cloud saving to record objectives.")
+		quest_detail.text="\n".join(rows)
+		return
+	rows.append(str(q.get("difficulty",""))+"  ·  "+str(q.get("keeper","")))
+	rows.append(str(q.get("description","")))
+	if not known and not done: rows.append("Speak to the quest keeper to accept this assignment. Prerequisites still apply.")
+	if not practice_mode: rows.append("Read-only preview")
 	quest_detail.text="\n".join(rows)
-	_clear_quest_actions()
-	if practice_mode and not q.is_empty() and not _quest_complete(name) and QUEST.trackable(catalog,state,name):
-		var tracking := Button.new()
-		tracking.text="Clear tracking" if state.get("trackedQuest")==name else "Track quest"
+	UI.section(quest_objectives,"Objectives")
+	var steps: Array=_arr(q.get("steps"))
+	for i in range(steps.size()):
+		var step: Array=_arr(steps[i])
+		if step.size()<3: continue
+		var completed: bool=done or i<progress
+		var current: bool=not done and i==progress and known
+		var tint: Color=UI.GREEN if completed else UI.GOLD if current else UI.MUTED
+		var objective: VBoxContainer=UI.card(quest_objectives,tint)
+		objective.set_meta("objective_index",i)
+		objective.set_meta("objective_status","done" if completed else "current" if current else "pending")
+		var row:=HBoxContainer.new()
+		objective.add_child(row)
+		UI.artwork(row,UI.skill_art(str(step[1])),30)
+		var copy:=VBoxContainer.new()
+		copy.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		row.add_child(copy)
+		UI.label(copy,("%02d  ·  " % (i+1))+str(step[0]),16,tint)
+		UI.label(copy,str(step[1])+" · "+str(step[2])+" min",13,UI.MUTED)
+		UI.pill(row,"Done" if completed else "Current" if current else "Pending",tint)
+		if current:
+			var credited: float=float(state.get("questMinutes",{}).get(name,{}).get(str(i),0))
+			if credited>0:
+				UI.meter(objective,credited,float(step[2]))
+				UI.label(objective,"%d / %d minutes credited" % [int(credited),int(step[2])],13,UI.MUTED)
+	var reward: VBoxContainer=UI.card(quest_rewards,UI.GOLD,true)
+	UI.section(reward,"Quest rewards")
+	UI.stat_line(reward,"Quest points",str(int(q.get("qp",0))))
+	UI.stat_line(reward,"Coins",str(int(q.get("gp",0)))+" gp")
+	if q.get("reward")!=null and not str(q.get("reward","")).is_empty(): UI.label(reward,str(q.get("reward","")),17,UI.GOLD)
+	if q.get("extra")!=null: UI.label(reward,"Additional reward: "+str(q["extra"]),14,UI.MUTED)
+	var bonus: Dictionary=q.get("bonus",{})
+	for k in bonus: UI.stat_line(reward,str(k),"+%d XP" % int(bonus[k]),UI.GREEN)
+	var req: Array=_arr(q.get("prerequisites"))
+	if not req.is_empty(): UI.label(reward,"Prerequisites: "+", ".join(PackedStringArray(req)),13,UI.MUTED)
+	if practice_mode and not done and QUEST.trackable(catalog,state,name):
+		var tracking:=Button.new()
+		UI.icon_button(tracking,"map","Clear tracking" if state.get("trackedQuest")==name else "Track quest",false)
 		quest_actions.add_child(tracking)
 		tracking.pressed.connect(func(): _submit({"kind":"track","quest":name,"toggle":true},"Quests",name,tracking))
-		var steps: Array=q.get("steps",[])
 		if progress>=0 and progress<steps.size():
 			var step: Array=steps[progress]
 			var credited: float=float(state.get("questMinutes",{}).get(name,{}).get(str(progress),0))
@@ -771,6 +867,7 @@ func _open_lore_requirements(gate: String) -> void:
 	for entry in region.get("q",[]):
 		if entry is Array and not entry.is_empty(): lore_quest_names.append(str(entry[0]))
 	quest_filter="Regional investigation"
+	skill_quest_filter=""
 	requested_quest=""
 	quest_selected_name=""
 	if populated.has("Quests"):
@@ -1145,7 +1242,7 @@ func _action_form(parent: Control,command: Dictionary,skill: String,minimum: int
 			estimate.text="+%d %s XP · +%d gp · %d credited min" % [r["xp"],skill,r["gp"],r["credited"]]
 			if kind=="quest":
 				estimate.text+=" · %d min previously credited" % int(prior)
-			submit.disabled=kind=="quest" and not finish.button_pressed and cap<=0
+			submit.disabled=command_pending or (kind=="quest" and not finish.button_pressed and cap<=0)
 		submit.text="Record completed objective" if kind=="quest" and finish.button_pressed else "Record partial session" if kind=="quest" else ("Record completion" if cloud_play else "Record practice completion")
 	minutes.value_changed.connect(func(_value: float): update.call())
 	effort.item_selected.connect(func(_value: int): update.call())
