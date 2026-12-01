@@ -7,6 +7,7 @@ var voices: Dictionary={}
 var levels: Dictionary={}
 var targets: Dictionary={}
 var room_kind: String=""
+var hearth_anchor:=Vector3.INF
 var bus_name: String=""
 var loaded: bool=false
 var animal: AudioStreamPlayer3D
@@ -34,10 +35,10 @@ func configure(files: Dictionary,bus: String,animal_bus: String="Master") -> voi
 		stream.loop_begin=0
 		stream.loop_end=roundi(stream.get_length()*stream.mix_rate)
 		var voice: Node
-		if kind in ["river","fountain"]:
+		if kind in ["river","fountain","hearth"]:
 			var spatial:=AudioStreamPlayer3D.new()
-			spatial.unit_size=8.0
-			spatial.max_distance=38.0
+			spatial.unit_size=2.8 if kind=="hearth" else 8.0
+			spatial.max_distance=12.0 if kind=="hearth" else 38.0
 			spatial.attenuation_model=AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
 			voice=spatial
 		else: voice=AudioStreamPlayer.new()
@@ -71,14 +72,24 @@ func configure(files: Dictionary,bus: String,animal_bus: String="Master") -> voi
 	add_child(animal)
 	loaded=not voices.is_empty()
 
-func sample(gate: String,daylight: float,rain: float,wind: float,kind: String,listener: Vector3,river: Vector3,fountain: Variant,volume: float,tree_points: PackedVector3Array=PackedVector3Array()) -> void:
+func sample(gate: String,daylight: float,rain: float,wind: float,kind: String,listener: Vector3,river: Vector3,fountain: Variant,volume: float,tree_points: PackedVector3Array=PackedVector3Array(),fires: PackedVector3Array=PackedVector3Array()) -> void:
+	if room_kind!=kind: transition(kind)
 	room_kind=kind
 	var mix: Dictionary=POLICY.ambience(gate,daylight,rain,wind,kind)
 	var outside: float=mix["water"]
 	for cue in KINDS:
 		targets[cue]=float(mix.get(cue,0.0))*volume*0.56
-	targets["river"]=outside*volume*0.52*(1.0-smoothstep(3.0,28.0,listener.distance_to(river)))
-	targets["fountain"]=outside*volume*0.42*(1.0-smoothstep(2.0,19.0,listener.distance_to(fountain))) if fountain is Vector3 else 0.0
+	targets["river"]=(outside if kind.is_empty() else 0.0)*volume*0.52*(1.0-smoothstep(3.0,28.0,listener.distance_to(river)))
+	targets["fountain"]=outside*volume*0.42*(1.0-smoothstep(2.0,19.0,listener.distance_to(fountain))) if fountain is Vector3 and kind.is_empty() else 0.0
+	var fire: Vector3=POLICY.nearest_hearth(listener,fires,hearth_anchor)
+	if fire.is_finite() and not kind.is_empty() and voices.has("hearth"):
+		targets["hearth"]=0.24*volume*(1.0-smoothstep(4.0,10.0,listener.distance_to(fire)))
+		if fire!=hearth_anchor:
+			_silence("hearth")
+			hearth_anchor=fire
+			voices["hearth"].global_position=fire
+	else:
+		targets["hearth"]=0.0
 	# Source position changes only on the 5 Hz environment sample.
 	if voices.has("river"): voices["river"].global_position=river
 	if voices.has("fountain") and fountain is Vector3: voices["fountain"].global_position=fountain
@@ -88,7 +99,28 @@ func sample(gate: String,daylight: float,rain: float,wind: float,kind: String,li
 	activity={"birds":float(mix["birds"])*quiet,"owl":(1.0-smoothstep(0.1,0.4,daylight))*quiet*(0.62 if gate in ["briarwood","verdant","amber"] else 0.25),"insects":float(mix["crickets"])*quiet*0.55}
 	for cue in WILDLIFE: targets[cue]=activity[cue]
 
+func _silence(kind: String) -> void:
+	if not voices.has(kind): return
+	voices[kind].set("volume_db",-100.0)
+	voices[kind].call("stop")
+	levels[kind]=0.0
+
+func transition(kind: String) -> void:
+	room_kind=kind
+	hearth_anchor=Vector3.INF
+	for cue in KINDS: targets[cue]=0.0
+	for cue in ["river","fountain","hearth","cave"]: _silence(cue)
+	if is_instance_valid(animal):
+		animal.stop()
+		animal.volume_db=-100.0
+	animal_gain=0.0
+	active_kind=""
+	anchors.clear()
+	activity.clear()
+	wildlife_clock=8.0
+
 func _start_wildlife() -> void:
+	if not room_kind.is_empty(): return
 	if not is_instance_valid(animal) or animal.playing or anchors.is_empty() or wildlife_volume<=0.001: return
 	var options: Array[String]=[]
 	for kind in WILDLIFE:

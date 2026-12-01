@@ -30,6 +30,17 @@ static func ambience(gate: String,daylight: float,rain: float,wind: float,kind: 
 		"cave":0.30 if kind in ["cave","vault"] else 0.0,
 		"water":exterior}
 
+static func nearest_hearth(listener: Vector3,points: PackedVector3Array,previous: Vector3=Vector3.INF) -> Vector3:
+	var best: Vector3=Vector3.INF
+	var distance: float=INF
+	for point in points:
+		var d: float=listener.distance_to(point)
+		if previous.is_finite() and point.is_equal_approx(previous): d-=0.8
+		if d<distance:
+			distance=d
+			best=point
+	return best
+
 static func surface(inside: String,bridge: bool,road_distance: float,gate: String,wetness: float) -> String:
 	if inside in ["cave","vault"]: return "stone"
 	if not inside.is_empty() or bridge: return "wood"

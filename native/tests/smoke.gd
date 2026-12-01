@@ -315,6 +315,13 @@ func _test() -> void:
 	var score_script=preload("res://world_audio.gd")
 	if not _require(score_script.arrangement_weight({"family":"warm","form":"arc"},{"family":"warm","form":"arc"})<score_script.arrangement_weight({"family":"glass","form":"drone"},{"family":"warm","form":"arc"}),"I2 arrangement variety weighting missing"): return
 	var n6_policy=preload("res://audio_policy.gd")
+	var hearth_points:=PackedVector3Array([Vector3(2,0,0),Vector3(5,0,0)])
+	if not _require(n6_policy.nearest_hearth(Vector3(3.6,0,0),hearth_points,Vector3(2,0,0))==Vector3(2,0,0) and not n6_policy.nearest_hearth(Vector3.ZERO,PackedVector3Array()).is_finite(),"Hearth audio anchor hysteresis"): return
+	var hearth_parent:=Node3D.new()
+	var hearth_art=preload("res://hearth_art.gd")
+	var hearth_node: Node3D=hearth_art.build(hearth_parent,Vector3.ZERO,Vector3(0.55,0.55,0.38))
+	if not _require(hearth_node.get_child_count()==8 and not hearth_node.get_node("Sparks").emitting,"Layered hearth geometry or initial particle state"): return
+	hearth_parent.free()
 	var n6_day: Dictionary=n6_policy.ambience("briarwood",1.0,0.0,0.2,"")
 	var n6_night: Dictionary=n6_policy.ambience("mossfen",0.0,0.0,0.2,"")
 	var n6_cave: Dictionary=n6_policy.ambience("alderwick",1.0,0.7,0.2,"cave")
@@ -339,6 +346,12 @@ func _test() -> void:
 	score.set("environment_clock",1.0)
 	score.call("update_environment",0.2,"briarwood",1.0,0.0,0.3,"cave",Vector3.ZERO,Vector3(2,0,0),null)
 	if not _require(score.get("ambient_field").get("targets")["river"]<n6_targets["river"]*0.1 and score.get("room_target")["wet"]>0.2,"N6 indoor attenuation not applied"): return
+	score.call("transition_room","player-home")
+	if not _require(field.get("room_kind")=="player-home" and field.get("targets")["river"]==0.0 and field.get("anchors").is_empty(),"Room transition left outdoor audio active"): return
+	score.call("update_environment",0.2,"alderwick",1.0,0.0,0.1,"player-home",Vector3.ZERO,Vector3(2,0,0),null,PackedVector3Array(),hearth_points)
+	if not _require(field.get("hearth_anchor")==Vector3(2,0,0) and field.get("targets")["hearth"]>0.0 and field.get("targets")["birds"]==0.0 and field.get("voices")["hearth"] is AudioStreamPlayer3D,"Spatial cottage hearth or wildlife isolation"): return
+	score.call("transition_room","")
+	if not _require(not field.get("hearth_anchor").is_finite() and field.get("targets")["hearth"]==0.0,"Hearth leaked after room exit"): return
 	score.set("score_mode","dynamic")
 	score.set("score_paused",false)
 	score.set("score_silence",true)

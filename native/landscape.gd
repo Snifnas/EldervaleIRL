@@ -2096,7 +2096,9 @@ func _process(delta: float) -> void:
 				if room_kind.is_empty() and is_instance_valid(source_map):
 					var nature: Node3D=source_map.get("nature")
 					if is_instance_valid(nature): wildlife=nature.call("wildlife_anchors",player.position)
-				soundscape.call("update_environment",elapsed,gate,float(atmosphere.get("daylight")),float(atmosphere.get("precipitation_amount")) if weather_kind=="rain" else 0.0,clampf(wind.length()/8.0,0.0,1.0),room_kind,player.position,river,fountain,wildlife)
+				var fires:=PackedVector3Array()
+				if is_instance_valid(room): fires=room.call("hearth_positions")
+				soundscape.call("update_environment",elapsed,gate,float(atmosphere.get("daylight")),float(atmosphere.get("precipitation_amount")) if weather_kind=="rain" else 0.0,clampf(wind.length()/8.0,0.0,1.0),room_kind,player.position,river,fountain,wildlife,fires)
 	if is_instance_valid(modal):
 		if battle_live: _stop_live("Encounter interrupted.")
 		orbit_drag=false
@@ -3266,6 +3268,7 @@ func _enter_interior(entry: Dictionary) -> void:
 			break
 	room.call("build",str(entry["name"]),entry.get("room",{}))
 	player.position=room.to_global(room.get("spawn_point"))
+	_sync_room_audio()
 	if is_instance_valid(live_actors): live_actors.call("clear")
 	_update_live(0.0)
 	yaw=0.0
@@ -3287,6 +3290,7 @@ func _leave_interior() -> void:
 			npc["node"].show()
 			npc["node"].process_mode=Node.PROCESS_MODE_INHERIT
 	player.position=return_position
+	_sync_room_audio()
 	if is_instance_valid(live_actors): live_actors.call("clear")
 	_update_live(0.0)
 	# Reevaluate eligibility after any indoor progression changes.
@@ -3300,6 +3304,13 @@ func _leave_interior() -> void:
 	zoom_target=return_zoom
 	if waypoint is Vector2: _refresh_world_route(Vector2(player.position.x,player.position.z))
 	_update_camera(1.0)
+
+func _sync_room_audio() -> void:
+	if is_instance_valid(audio_listener): audio_listener.global_position=player.global_position+Vector3.UP*1.55
+	if not is_instance_valid(soundscape): return
+	var kind: String=str(room.get("room_source").get("type","room")) if is_instance_valid(room) else ""
+	soundscape.call("transition_room",kind)
+	audio_environment_clock=1.0
 
 func _nearest_curiosity() -> Dictionary:
 	if is_instance_valid(room): return {}
@@ -3322,6 +3333,7 @@ func _inspect_or_exit() -> void:
 			"floor":
 				if room.call("load_floor",int(detail["target"])):
 					player.position=room.to_global(room.get("spawn_point"))
+					_sync_room_audio()
 					velocity_flat=Vector2.ZERO
 					if is_instance_valid(gait): gait.call("reset")
 					_update_camera(1.0)

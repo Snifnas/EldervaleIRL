@@ -17,5 +17,5 @@ void fragment(){
 	vec3 heat=mix(vec3(1.0,0.25,0.025),vec3(1.0,0.81,0.30),smoothstep(0.05,0.8,f));
 	float pulse=0.85+0.15*sin(t*7.0+world_pos.x*9.0);
 	ALBEDO=heat*pulse;
-	EMISSION=heat*1.5*pulse;
+	EMISSION=heat*0.65*pulse;
 }

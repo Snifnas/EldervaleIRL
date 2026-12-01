@@ -11,14 +11,18 @@ const PALETTE=[
 static var materials: Dictionary={}
 static func classify(color: Color,section: String,source_name: String,metal: float) -> String:
 	var name: String=source_name.to_lower()
-	if "glass" in name or "fire" in name or "leaf" in name or "paper" in name or "book" in name or "ceramic" in name: return ""
+	if "glass" in name or "flame" in name or "leaf" in name or "paper" in name or "book" in name or "ceramic" in name: return ""
+	if "fireplace" in name or "chimney" in name or "hearthstone" in name: return "stone_wall"
+	if "fire" in name: return ""
 	if "floorwood" in name: return "floorboards"
 	if "floortile" in name or "floorstone" in name: return "cobble"
 	if "plaster" in name: return "plaster"
 	if "brick" in name: return "clay_roof"
 	if "stone" in name: return "stone_wall"
-	if "wood" in name: return "timber"
-	if "cloth" in name: return "linen"
+	if "wood" in name or "timber" in name or "oak" in name: return "timber"
+	if "mantel" in name: return "timber"
+	if "mortar" in name: return "stone_wall"
+	if "cloth" in name or "linen" in name or "fabric" in name or "rug" in name: return "linen"
 	if metal>0.45: return "iron" if color.b>color.r*0.8 else ""
 	if "furniture" in section and absf(color.r-color.g)<0.065 and absf(color.g-color.b)<0.075 and color.r>0.23 and color.r<0.78: return "stone_wall"
 	var best: float=0.075
@@ -39,7 +43,7 @@ static func classify(color: Color,section: String,source_name: String,metal: flo
 
 static func room_profile(kind: String) -> Dictionary:
 	if kind in ["forge","workshop","brick","salvage","laboratory"]: return {"warm":"#ffad69","fill":"#c7c1af","fire":2.25,"lamp":0.95,"range":5.5}
-	if kind in ["inn","kitchen","home","player-home","clothier"]: return {"warm":"#ffd09b","fill":"#d4c8b3","fire":1.95,"lamp":1.20,"range":6.2}
+	if kind in ["inn","kitchen","home","player-home","clothier"]: return {"warm":"#ffb873","fill":"#e0d4bd","fire":1.65,"lamp":0.95,"range":5.8}
 	if kind in ["library","tower","arcane","maproom","detective","post","museum","observatory"]: return {"warm":"#ffe1b5","fill":"#b9d1e4","fire":1.65,"lamp":1.35,"range":6.5}
 	if kind in ["infirmary","herbal","glasshouse","aviary"]: return {"warm":"#fff0c8","fill":"#c4dec9","fire":1.50,"lamp":1.45,"range":6.8}
 	if kind in ["music","musicroom"]: return {"warm":"#ffc4a0","fill":"#c5b7df","fire":1.85,"lamp":1.25,"range":6.5}
@@ -62,6 +66,7 @@ static func surface_material(id: String,color: Color,rough: float) -> Material:
 	m.set_shader_parameter("repeat_m",float(entry["repeat_m"]))
 	m.set_shader_parameter("original_tint",color)
 	m.set_shader_parameter("original_rough",rough)
+	m.set_shader_parameter("surface_kind",1 if id=="floorboards" else 2 if id=="timber" else 3 if id in ["stone_wall","cobble"] else 4 if id=="plaster" else 0)
 	if materials.size()>=256: materials.erase(materials.keys()[0])
 	materials[key]=m
 	return m

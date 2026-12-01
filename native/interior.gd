@@ -2,6 +2,8 @@ extends Node3D
 # Separate, walkable indoor spaces. Deliberately isolated from cloud writes.
 const ART=preload("res://world_art.gd")
 const HD=preload("res://architecture_hd.gd")
+const HEARTH=preload("res://hearth_art.gd")
+var hearths: Array[Node3D]=[]
 var hd_surface_count: int=0
 var room_lighting: Dictionary={}
 var secondary_shadow: OmniLight3D
@@ -155,8 +157,9 @@ func _prop(id: String,p: Vector3,width: float,angle: float,block: bool=true) -> 
 
 func _hearth(p: Vector3) -> void:
 	_prop("Fireplace",p,1.75,0)
-	_prop("Bonfire_Lit",p+Vector3(0,0.12,0.25),0.60,0,false)
-	_lamp(p+Vector3(0,0.8,0.45),Color("#ff9d47"),2.4,5.0)
+	var fire: Node3D=HEARTH.build(self,p+Vector3(0,0.10,0.25),Vector3(0.55,0.55,0.38))
+	hearths.append(fire)
+	_lamp(p+Vector3(0,0.55,0.55),Color("#ffad67"),1.9,4.8,true)
 
 func _table(p: Vector3) -> void:
 	_prop("Table_RoundLarge",p,1.35,0)
@@ -288,6 +291,7 @@ func refresh_home(s: Dictionary) -> void:
 			if root!=null:
 				add_child(root)
 				hd_surface_count+=HD.dress_interior(root)
+				_dress_fire(root)
 				_mark_reflection_geometry(root)
 				variant_roots[tier]=root
 				_clear_room_probe()
@@ -323,6 +327,7 @@ func load_floor(index: int) -> bool:
 	home_groups.clear()
 	variant_roots.clear()
 	fixtures.clear()
+	hearths.clear()
 	shadow_fixture=null
 	secondary_shadow=null
 	room_probe=null
@@ -337,10 +342,10 @@ func load_floor(index: int) -> bool:
 	for child in imported.find_children("*","Node3D",true,false):
 		var label: String=str(child.name).to_lower().replace("_","-")
 		if label in ["wall-north","wall-south","wall-east","wall-west","ceiling"] or label.begins_with("partition-"): cutaway_nodes.append(child)
+	plan=next.duplicate(true)
 	hd_surface_count=HD.dress_interior(imported)
 	_dress_fire(imported)
 	_mark_reflection_geometry(imported)
-	plan=next.duplicate(true)
 	floor_index=index
 	if files.size()==4:
 		_register_home_groups(imported,0)
@@ -365,22 +370,98 @@ func load_floor(index: int) -> bool:
 	for light in plan["lights"]:
 		var fire: bool=str(light["kind"])=="fire"
 		_lamp(Vector3(float(light["x"]),float(light["y"]),float(light["z"])),Color(room_lighting["warm"]) if fire else Color(room_lighting["fill"]).lerp(Color(room_lighting["warm"]),0.65),float(room_lighting["fire"]) if fire else float(room_lighting["lamp"]),float(room_lighting["range"]),fire)
+	if room_source.get("type") in ["home","player-home"]:
+		# Broad, gentle fill rather than competing bright point sources.
+		_lamp(Vector3(0,2.7,0),Color("#e2d4bc"),0.42,maxf(half.x,half.y)*1.6)
 	_spawn_resident()
 	_refresh_guests(int(Time.get_unix_time_from_system()))
 	return true
 
 func _dress_fire(root: Node3D) -> void:
-	flame_material=ShaderMaterial.new()
-	flame_material.shader=preload("res://interior_fire.gdshader")
+	if flame_material==null:
+		flame_material=ShaderMaterial.new()
+		flame_material.shader=preload("res://interior_fire.gdshader")
+	var hidden:=ShaderMaterial.new()
+	hidden.shader=preload("res://hearth_hidden.gdshader")
+	# Group original emissive geometry by its containing furniture and nearby
+	# authored hearth light. Never alter walls, collision or upgrade visibility.
+	var groups: Dictionary={}
 	for part in root.find_children("*","MeshInstance3D",true,false):
 		var mesh: MeshInstance3D=part as MeshInstance3D
 		if mesh.mesh==null or mesh.material_override!=null: continue
+		var owner_node: Node3D=root
+		var ancestor: Node=mesh.get_parent()
+		while ancestor!=null and ancestor!=root:
+			var label: String=str(ancestor.name).to_lower().replace("_","-")
+			if label.begins_with("home-slot-") or label.begins_with("wall-") or label.begins_with("partition-"):
+				owner_node=ancestor as Node3D
+				break
+			ancestor=ancestor.get_parent()
 		for i in range(mesh.mesh.get_surface_count()):
 			var mat: Material=mesh.get_active_material(i)
 			if not mat is StandardMaterial3D or not mat.emission_enabled: continue
 			var glow: Color=mat.emission
-			if glow.r>glow.b*2.0 and glow.r>glow.g*1.15:
+			if not (glow.r>glow.b*2.0 and glow.r>glow.g*1.15): continue
+			var arrays: Array=mesh.mesh.surface_get_arrays(i)
+			var vertices: PackedVector3Array=arrays[Mesh.ARRAY_VERTEX]
+			if vertices.is_empty(): continue
+			var clusters: Dictionary={}
+			var unmatched: bool=false
+			var local_transform: Transform3D=global_transform.affine_inverse()*mesh.global_transform
+			for vertex in vertices:
+				var point: Vector3=local_transform*vertex
+				var anchor: Vector3=Vector3.INF
+				var best: float=1.45
+				for light in plan.get("lights",[]):
+					if str(light.get("kind",""))!="fire": continue
+					var p:=Vector3(float(light["x"]),float(light["y"]),float(light["z"]))
+					var d: float=point.distance_to(p)
+					if d<best:
+						best=d
+						anchor=p
+				if not anchor.is_finite():
+					unmatched=true
+					break
+				if clusters.has(anchor):
+					var previous: AABB=clusters[anchor]
+					clusters[anchor]=previous.expand(point)
+				else: clusters[anchor]=AABB(point,Vector3.ZERO)
+			# Do not hide a mixed emissive surface unless every cluster is hearth-sized.
+			var valid: bool=not unmatched and not clusters.is_empty()
+			for bounds in clusters.values():
+				if bounds.size.length()>1.9 or bounds.size.y<0.035: valid=false
+			if not valid:
 				mesh.set_surface_override_material(i,flame_material)
+				continue
+			for anchor in clusters:
+				var bounds: AABB=clusters[anchor]
+				var key: String=str(owner_node.get_instance_id())+":"+str(anchor)
+				if not groups.has(key):
+					groups[key]={"owner":owner_node,"bounds":bounds,"surfaces":[]}
+				else:
+					groups[key]["bounds"]=groups[key]["bounds"].merge(bounds)
+				groups[key]["surfaces"].append([mesh,i])
+	for group in groups.values():
+		var bounds: AABB=group["bounds"]
+		var size:=Vector3(clampf(bounds.size.x,0.32,0.85),clampf(bounds.size.y,0.28,0.80),clampf(bounds.size.z,0.22,0.60))
+		var base: Vector3=bounds.get_center()
+		base.y=bounds.position.y
+		var hearth: Node3D=HEARTH.build(group["owner"],Vector3.ZERO,size)
+		# Cancel imported scale/rotation while inheriting its visibility.
+		hearth.global_transform=Transform3D(global_transform.basis.orthonormalized(),to_global(base))
+		hearths.append(hearth)
+		for surface in group["surfaces"]:
+			surface[0].set_surface_override_material(surface[1],hidden)
+
+func hearth_positions() -> PackedVector3Array:
+	var points:=PackedVector3Array()
+	for fire in hearths:
+		if is_instance_valid(fire) and fire.is_visible_in_tree(): points.append(fire.global_position+Vector3.UP*0.18)
+	# Fallback for merged source fires whose original geometry was retained.
+	if points.is_empty():
+		for fixture in fixtures:
+			if fixture["fire"] and is_instance_valid(fixture["node"]): points.append(fixture["node"].global_position)
+	return points
 
 func _plan_allowed(p: Vector2) -> bool:
 	if absf(p.x)>half.x-0.38 or absf(p.y)>half.y-0.38: return false
@@ -464,6 +545,8 @@ func presentation(dt: float,position: Vector3,quality: String,reduce: bool) -> v
 	local_quality=quality
 	local_reduce=reduce
 	if is_instance_valid(flame_material): flame_material.set_shader_parameter("animate",not reduce)
+	for fire in hearths:
+		if is_instance_valid(fire): HEARTH.presentation(fire,quality,reduce)
 	if not reduce: light_clock+=minf(dt,0.08)
 	light_budget_clock+=dt
 	var shadows: bool=quality in ["high","ultra","cinematic"]
@@ -495,7 +578,7 @@ func presentation(dt: float,position: Vector3,quality: String,reduce: bool) -> v
 		if not is_instance_valid(lamp): continue
 		var energy: float=fixture["energy"]
 		var phase: float=fixture["phase"]
-		var variation: float=0.06*sin(light_clock*5.2+phase)+0.04*sin(light_clock*8.6+phase*2) if fixture["fire"] and not reduce else 0.0
+		var variation: float=0.045*sin(light_clock*3.1+phase)+0.035*sin(light_clock*6.7+phase*2)+0.018*sin(light_clock*11.3+phase) if fixture["fire"] and not reduce else 0.0
 		lamp.light_energy=energy*(1.0+variation)
 
 func _spawn_resident() -> void:
