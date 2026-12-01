@@ -43,6 +43,8 @@ func _interface_review(world: Node3D,prefix: String) -> void:
 	await _frame(prefix+"journal-skills.png",5)
 	journal.call("select_page","Inventory")
 	var panel: Control=journal.get("economy_panel")
+	panel.call("_choose_mode","Bank")
+	await _frame(prefix+"journal-bank.png",5)
 	panel.call("_choose_mode","Equipment")
 	await _frame(prefix+"journal-equipment.png",5)
 	for button in panel.find_children("*","Button",true,false):
@@ -56,6 +58,9 @@ func _interface_review(world: Node3D,prefix: String) -> void:
 	await _frame(prefix+"journal-daily.png",5)
 	journal.call("select_page","Bestiary")
 	await _frame(prefix+"journal-bestiary.png",5)
+	for page in ["Habits","Lore","World","Cottage"]:
+		journal.call("select_page",page)
+		await _frame(prefix+"journal-"+page.to_lower()+".png",5)
 	world.call("_close_modal")
 	await process_frame
 

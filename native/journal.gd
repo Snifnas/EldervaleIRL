@@ -184,7 +184,11 @@ func open_snapshot(data: Dictionary,tab: String="Overview",quest: String="") -> 
 	result_label.hide()
 	state=_dict(snapshot.get("state",{}))
 	requested_quest=quest
-	if not quest.is_empty(): skill_quest_filter=""
+	if not quest.is_empty():
+		skill_quest_filter=""
+		quest_filter="All"
+		lore_quest_gate=""
+		lore_quest_names.clear()
 	title_label.text=("Adventurer  /  " if world_dock else "Adventurer Journal  /  ")+str(snapshot.get("username","Guest"))
 	nav_ready=false
 	for child in tabs.get_children():
@@ -334,6 +338,7 @@ func _skills() -> void:
 	var viewport: ScrollContainer=body.get_parent()
 	viewport.resized.connect(func():
 		if is_instance_valid(grid): grid.columns=clampi(floori((viewport.size.x-18.0)/135.0),2,5))
+	if not selected_skill in order: selected_skill=str(order[0])
 	var group:=ButtonGroup.new()
 	for k in order:
 		var skill: String=str(k)
@@ -373,7 +378,6 @@ func _skills() -> void:
 		bar.show_percentage=false
 		tile.add_child(bar)
 	skill_detail=UI.card(body,Color("#9b8052"))
-	if not selected_skill in order: selected_skill=str(order[0])
 	_show_skill_detail(selected_skill,xp)
 
 func _show_skill_detail(skill: String,xp: Dictionary) -> void:
@@ -387,7 +391,7 @@ func _show_skill_detail(skill: String,xp: Dictionary) -> void:
 	UI.meter(skill_detail,1.0 if lvl==99 else value-_threshold(lvl),1.0 if lvl==99 else _threshold(lvl+1)-_threshold(lvl))
 	UI.stat_line(skill_detail,"Total XP",str(roundi(value)))
 	UI.stat_line(skill_detail,"Next level","Maxed" if lvl==99 else str(maxi(0,_threshold(lvl+1)-roundi(value)))+" XP")
-	UI.stat_line(skill_detail,"Gear XP bonus","+%.2f%%" % GEAR.bonus(catalog,state,skill),UI.GREEN)
+	UI.stat_line(skill_detail,"Applied gear XP bonus","+%.2f%%" % minf(10.0,GEAR.bonus(catalog,state,skill)),UI.GREEN)
 	UI.section(skill_detail,"Discovered objectives")
 	var available: Array[String]=[]
 	for key in _dict(state.get("discoveredQuests")).keys()+_dict(state.get("quests")).keys():

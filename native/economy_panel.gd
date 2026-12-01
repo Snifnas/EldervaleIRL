@@ -505,7 +505,7 @@ func _comparison(item: Dictionary,eligibility: Dictionary) -> void:
 		UI.stat_line(box,pair[1],"%+.1f" % delta,UI.GREEN if delta>0.001 else UI.AMBER if delta< -0.001 else UI.MUTED)
 	var skill: String=str(item.get("skill",""))
 	if not skill.is_empty():
-		var delta: float=GEAR.bonus(c,candidate,skill)-GEAR.bonus(c,s,skill)
+		var delta: float=minf(10.0,GEAR.bonus(c,candidate,skill))-minf(10.0,GEAR.bonus(c,s,skill))
 		UI.stat_line(box,skill+" XP bonus","%+.2f%%" % delta,UI.GREEN if delta>0.001 else UI.AMBER if delta< -0.001 else UI.MUTED)
 
 func _tool(skill: String) -> void:
