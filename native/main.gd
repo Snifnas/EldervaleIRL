@@ -13,6 +13,7 @@ var update_run: int=0
 var checking_update: bool=false
 var launch_busy: bool=false
 var launcher_shell: Control
+var title_music: AudioStreamPlayer
 var loading_panel: Control
 var loading_text: Label
 var loading_progress: ProgressBar
@@ -57,6 +58,9 @@ func _ready() -> void:
 	theme=UI.THEME
 	release_info=RELEASE.read()
 	preview_only="--native-package-smoke" in OS.get_cmdline_user_args() or "--native-launcher-fixture" in OS.get_cmdline_user_args()
+	title_music=preload("res://title_music.gd").new()
+	add_child(title_music)
+	title_music.call("configure",not preview_only and DisplayServer.get_name()!="headless")
 	var bg:=ColorRect.new()
 	bg.color=Color("#111d23")
 	bg.mouse_filter=Control.MOUSE_FILTER_IGNORE
@@ -187,6 +191,12 @@ func _ready() -> void:
 	journal_button.text="Adventurer journal"
 	adventure.add_child(journal_button)
 	journal_button.pressed.connect(_open_journal)
+	var music_toggle:=CheckButton.new()
+	music_toggle.text="Title music"
+	music_toggle.tooltip_text="Uses your existing master and music volume. Does not change in-game soundtrack settings."
+	music_toggle.set_pressed_no_signal(bool(title_music.get("enabled")))
+	music_toggle.toggled.connect(func(value: bool): title_music.call("set_enabled",value))
+	stack.add_child(music_toggle)
 	var settings_button:=Button.new()
 	settings_button.text="Build information & updates"
 	stack.add_child(settings_button)
@@ -256,6 +266,7 @@ func _ready() -> void:
 	if "--native-package-smoke" in OS.get_cmdline_user_args():
 		call_deferred("_package_smoke")
 		return
+	title_music.call("enter_title")
 	if not preview_only and VAULT.supported() and VAULT.exists():
 		remember.set_pressed_no_signal(true)
 		call_deferred("_restore_session")
@@ -700,6 +711,8 @@ func _launch(data: Dictionary,practice: bool) -> void:
 	# Render the real loading stage before synchronous scene construction.
 	await get_tree().process_frame
 	await get_tree().process_frame
+	# The title track must finish fading before world audio is created.
+	await title_music.call("leave_title")
 	var world: Node=preload("res://landscape.tscn").instantiate()
 	world.set("practice_mode",practice)
 	world.set("character_snapshot",data)
@@ -720,6 +733,7 @@ func _launch(data: Dictionary,practice: bool) -> void:
 		launcher_shell.show()
 		launch_busy=false
 		status.text="Could not initialize the world. Your character is unchanged."
+		title_music.call("enter_title")
 		_controls()
 		return
 	loading_progress.value=100
@@ -731,6 +745,7 @@ func _launch(data: Dictionary,practice: bool) -> void:
 			if is_instance_valid(transport): transport.disable_cloud_play()
 			launcher_shell.show()
 			show()
+			title_music.call("enter_title")
 			_controls())
 
 func _open_journal() -> void:

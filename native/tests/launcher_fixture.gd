@@ -1,6 +1,7 @@
 extends SceneTree
 # Offline launcher and release metadata fixture.
 const RELEASE=preload("res://release_info.gd")
+const TITLE=preload("res://title_music.gd")
 func _initialize() -> void:
 	call_deferred("_test")
 func _require(ok: bool,reason: String) -> bool:
@@ -27,6 +28,12 @@ func _test() -> void:
 	if not _require(launcher.get("preview_only") and launcher.get("token")=="" and launcher.get("journal_button").disabled and not launcher.get("terrain_button").disabled and not launcher.get("loading_panel").visible,"offline startup state"): return
 	if not _require(not launcher.get("cloud_play").button_pressed and launcher.get("cloud_play").disabled,"Offline launcher enabled production writes"): return
 	if not _require(launcher.get("password").editable and launcher.get("password").focus_mode==Control.FOCUS_ALL,"Password field not editable or focusable"): return
+	var title: AudioStreamPlayer=launcher.get("title_music")
+	if not _require(is_instance_valid(title) and title.get("on_title") and not title.playing and ResourceLoader.exists(TITLE.TRACK),"title score resource or fixture isolation"): return
+	if not _require(is_equal_approx(TITLE.title_gain(0.8,0.45),0.27) and TITLE.title_gain(0.0,1.0)==0.0 and TITLE.title_gain(1.0,0.0)==0.0,"title score gain"): return
+	title.call("set_enabled",false)
+	if not _require(not title.get("enabled") and not title.playing,"title mute"): return
+	title.call("set_enabled",true)
 	launcher.call("_open_practice")
 	if not _require(launcher.get("launch_busy") and launcher.get("loading_panel").visible and launcher.get("practice_button").disabled,"loading stage missing"): return
 	launcher.call("_open_world")
@@ -35,10 +42,12 @@ func _test() -> void:
 	for child in launcher.get_children():
 		if child is Node3D: worlds.append(child)
 	if not _require(worlds.size()==1 and worlds[0].get("practice_mode") and not launcher.visible and not launcher.get("launch_busy"),"duplicate launch or practice isolation"): return
+	if not _require(not title.get("on_title") and not title.playing,"title music leaked into world"): return
 	worlds[0].queue_free()
 	await process_frame
 	await process_frame
 	if not _require(launcher.visible and launcher.get("launcher_shell").visible and not launcher.get("loading_panel").visible and not launcher.get("practice_button").disabled,"return to launcher"): return
+	if not _require(title.get("on_title") and not title.playing,"title state not restored after leaving world"): return
 	launcher.queue_free()
 	await process_frame
 	print("N7_LAUNCHER_OK: release filtering, offline startup, loading, duplicate guard, return")
