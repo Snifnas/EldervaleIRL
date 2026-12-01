@@ -47,6 +47,8 @@ func _test() -> void:
 	pendant.free()
 	var windows=preload("res://window_reflections.gd")
 	if not _require(windows.is_pane(14.0,Vector3.FORWARD) and not windows.is_pane(14.0,Vector3.UP) and not windows.is_pane(11.0,Vector3.FORWARD),"Window semantic filter invalid"): return
+	var glass_failure: String=preload("res://tests/window_material_cases.gd").run()
+	if not _require(glass_failure.is_empty(),glass_failure): return
 	var hd11_gear=preload("res://source_gear.gd")
 	if not _require(hd11_gear.finish_profile("Iron sword","sword")["metal"] and not hd11_gear.finish_profile("Wooden sword","sword")["metal"] and hd11_gear.finish_profile("Crystal staff","crystalstaff")["crystal"],"HD11 equipment finish classifications invalid"): return
 	var cart=preload("res://atlas_cartography.gd")

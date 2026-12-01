@@ -1,11 +1,13 @@
 shader_type spatial;
-render_mode cull_disabled, diffuse_burley;
+// An opaque, depth-writing optical proxy: exported houses have solid walls,
+// not a continuous interior behind their windows. One composed light term
+// works on both renderers without RADIANCE/EMISSION double counting.
+render_mode unshaded, cull_back;
 uniform sampler2D street_atlas : source_color, filter_linear, repeat_disable;
 uniform vec3 sky_horizon : source_color=vec3(0.72,0.84,0.91);
 uniform vec3 sky_zenith : source_color=vec3(0.22,0.49,0.73);
 uniform float daylight=1.0;
 uniform float wetness=0.0;
-// R1.1: opt-in diagnostics only; zero preserves the shipped material.
 uniform int reflection_debug=0;
 varying vec3 world_p;
 varying vec3 world_n;
@@ -15,57 +17,90 @@ void vertex() {
 	world_n=normalize(MODEL_NORMAL_MATRIX*NORMAL);
 }
 
+vec3 linear_colour(vec3 c,bool srgb) {
+	// Compatibility operates on sRGB input/output; Forward+ is linear.
+	return srgb ? pow(max(c,vec3(0.0)),vec3(2.2)) : c;
+}
+
+vec3 output_colour(vec3 c,bool srgb) {
+	return srgb ? pow(max(c,vec3(0.0)),vec3(1.0/2.2)) : c;
+}
+
+vec2 panorama_uv(vec3 d) {
+	return vec2(atan(d.z,d.x)/TAU+0.5,0.5-asin(clamp(d.y,-1.0,1.0))/PI);
+}
+
+// Keep bilinear samples within the current atlas tile; interpolate across
+// the azimuth seam explicitly, never into another building's panorama.
+vec4 sample_street(vec3 d,vec2 origin) {
+	if (origin.x<0.0 || origin.y<0.0) { return vec4(0.0); }
+	vec2 sphere=panorama_uv(d);
+	vec2 dims=vec2(textureSize(street_atlas,0));
+	float px=sphere.x*192.0-0.5;
+	float first=mod(floor(px),192.0);
+	float second=mod(first+1.0,192.0);
+	float py=clamp(sphere.y*96.0,0.5,95.5);
+	vec4 a=texture(street_atlas,(origin+vec2(first+0.5,py))/dims);
+	vec4 b=texture(street_atlas,(origin+vec2(second+0.5,py))/dims);
+	return mix(a,b,fract(px));
+}
+
 void fragment() {
 	vec3 n=normalize(world_n);
 	vec3 to_eye=normalize(CAMERA_POSITION_WORLD-world_p);
+	float facing=clamp(dot(n,to_eye),0.0,1.0);
 	vec3 direction=reflect(-to_eye,n);
-	vec2 sphere=vec2(atan(direction.z,direction.x)/TAU+0.5,
-		0.5-asin(clamp(direction.y,-1.0,1.0))/PI);
-	// Sample inside a single panorama, including at the azimuth seam.
-	vec2 pixel=UV+0.5+sphere*vec2(191.0,95.0);
-	vec4 street=texture(street_atlas,pixel/vec2(textureSize(street_atlas,0)));
-	float coverage=UV.x<0.0 ? 0.0 : street.a;
-	float night=1.0-daylight;
-	float facing=abs(dot(n,to_eye));
-	float fresnel=0.27+0.43*pow(1.0-facing,4.0);
-	vec3 room=vec3(0.026,0.038,0.040);
-	ALBEDO=room*(1.0-fresnel);
-	ROUGHNESS=mix(0.15,0.10,wetness);
-	METALLIC=0.06;
-	SPECULAR=0.65;
-	// Uncovered directions retain Godot's live sky. Forward+ also resolves
-	// visible moving geometry through its normal screen-space reflection pass.
-	RADIANCE=vec4(street.rgb*mix(0.09,1.0,daylight),coverage);
-	vec3 sky=mix(sky_horizon,sky_zenith,sqrt(max(direction.y,0.0)));
-	vec3 scenery=mix(sky,street.rgb,coverage);
-	float weight=fresnel*mix(0.065,0.9,daylight);
-	// Compatibility blends display-space colours. Convert the contribution
-	// weight so that a head-on pane retains the same apparent reflectance.
-	if (OUTPUT_IS_SRGB) {
-		weight=pow(weight,1.0/2.2);
-	}
-	EMISSION=scenery*weight+vec3(0.19,0.076,0.022)*night*night*(1.0-fresnel);
-	// Isolate each stage from direct and environment lighting. The normal
-	// production path remains unchanged; debug outputs are still tonemapped.
-	if (reflection_debug != 0) {
-		vec3 diagnostic=vec3(1.0,0.0,1.0);
-		if (reflection_debug==1) {
-			diagnostic=n*0.5+0.5;
-		} else if (reflection_debug==2) {
-			diagnostic=UV.x<0.0 ? vec3(1.0,0.0,1.0) : vec3(coverage);
-		} else if (reflection_debug==3) {
-			diagnostic=UV.x<0.0 ? vec3(1.0,0.0,1.0) : street.rgb;
-		} else if (reflection_debug==4) {
-			diagnostic=direction*0.5+0.5;
-		} else if (reflection_debug==5) {
-			diagnostic=scenery;
-		}
-		ALBEDO=vec3(0.0);
-		METALLIC=0.0;
-		SPECULAR=0.0;
-		ROUGHNESS=1.0;
-		RADIANCE=vec4(0.0,0.0,0.0,1.0);
-		IRRADIANCE=vec4(0.0,0.0,0.0,1.0);
-		EMISSION=diagnostic;
+	vec4 street=sample_street(direction,UV);
+	float coverage=street.a;
+	float night=1.0-clamp(daylight,0.0,1.0);
+	vec3 horizon=linear_colour(sky_horizon,OUTPUT_IS_SRGB);
+	vec3 zenith=linear_colour(sky_zenith,OUTPUT_IS_SRGB);
+	vec3 sky=mix(horizon,zenith,sqrt(max(direction.y,0.0)));
+	sky=mix(sky,vec3(0.07,0.085,0.08),smoothstep(0.0,0.75,-direction.y));
+	vec3 baked=linear_colour(street.rgb,OUTPUT_IS_SRGB);
+	vec3 raw_scenery=mix(sky,baked,coverage);
+	// The old bake contains flat triangle pigments, not incident radiance.
+	// Neutralise a little of that pigment and retain a restrained sky sheen.
+	// This is an interim optical treatment until the R1.5 textured captures.
+	float luma=dot(baked,vec3(0.2126,0.7152,0.0722));
+	vec3 reflected=mix(baked,vec3(luma),0.28);
+	reflected=mix(reflected,sky,0.20);
+	reflected=mix(sky,reflected,coverage);
+	// Schlick dielectric reflectance (IOR approximately 1.5); a modest
+	// artistic floor makes tiny stylised windows readable at gameplay zoom.
+	float dielectric=0.04+0.96*pow(1.0-facing,5.0);
+	float reflectance=mix(0.16,0.86,dielectric);
+	float light_level=mix(0.075,1.0,clamp(daylight,0.0,1.0));
+	// Stable world-space glass variations: tiny, low-contrast ripples and
+	// mottling, not moving noise or a painted checkerboard.
+	vec3 tangent=normalize(cross(vec3(0.0,1.0,0.0),n));
+	float u=dot(world_p,tangent);
+	float v=world_p.y;
+	float ripples=sin(u*17.0+sin(v*9.0)*0.7)*sin(v*13.0+u*3.0);
+	float haze=0.5+0.5*sin(u*5.2+sin(v*7.1))*cos(v*5.4);
+	vec3 room=vec3(0.012,0.022,0.026)*(0.7+0.3*haze);
+	// No true interior transmission: an inexpensive dark backing with
+	// quiet variation, and a warm glow only as daylight falls.
+	float room_seed=fract(sin(dot(floor(world_p.xz/4.0),vec2(12.9898,78.233)))*43758.5453);
+	vec3 glow=vec3(0.23,0.105,0.035)*night*night*(0.35+0.65*room_seed);
+	float sheen=(0.012+0.018*wetness)*(0.5+0.5*ripples)*light_level;
+	vec3 composed=(room+glow)*(1.0-reflectance)
+		+reflected*reflectance*light_level+vec3(0.65,0.82,1.0)*sheen;
+	// Thin glass-box edges should not look like additional miniature mirrors.
+	if (UV2.y<0.5) { composed=mix(composed,vec3(0.018,0.035,0.036)*light_level+glow*0.2,0.78); }
+	ALBEDO=output_colour(composed,OUTPUT_IS_SRGB);
+	// Keep R1.1 diagnostics independent of the production artistic treatment.
+	if (reflection_debug==1) {
+		ALBEDO=n*0.5+0.5;
+	} else if (reflection_debug==2) {
+		ALBEDO=UV.x<0.0 ? vec3(1.0,0.0,1.0) : vec3(coverage);
+	} else if (reflection_debug==3) {
+		ALBEDO=UV.x<0.0 ? vec3(1.0,0.0,1.0) : street.rgb;
+	} else if (reflection_debug==4) {
+		ALBEDO=direction*0.5+0.5;
+	} else if (reflection_debug==5) {
+		ALBEDO=output_colour(raw_scenery,OUTPUT_IS_SRGB);
+	} else if (reflection_debug==6) {
+		ALBEDO=UV2.y>=0.5 ? vec3(0.1,0.9,0.3) : vec3(0.95,0.3,0.05);
 	}
 }

@@ -45,3 +45,12 @@ If the panes do not change even in normal mode, suspect an opaque mesh covering 
 Record evidence before R1.2: inspect cottage keys, compare atlas RGB against final and scenery views, verify facing surfaces, measure close-hit distances in a future controlled rebake if required. Preserve frame-time baseline (F3 diagnostics) at the same camera position. No live cameras, no asset rebake, no browser changes in R1.1.
 
 The optional CI visual-review workflow now captures all six channels plus an oblique final view at the actual exported cottage in both renderers. Review the PNG artifacts together with the atlas JSON report. These fixtures have not been GPU-validated locally.
+
+## R1.2 – Architectural glass material and geometry
+
+- Preserved exported window positions, mullions, frames, stone shells and collision. The authored window boxes already sit in front of their backing and behind their mullions; cutting openings in solid world chunks would require a separate native geometry redesign. The glass remains an opaque depth-writing optical proxy with a dark virtual backing, not real transparent interiors.
+- Restored the original triangle edge ordering for deterministic baked atlas lookup, including ties. Broad optical faces and thin vertical rims now carry separate flags; rim geometry remains intact and no opaque wall triangles are removed. Back-face culling suppresses the reverse side of the thin boxes.
+- Replaced double lighting with one explicit unshaded composition using a dielectric Schlick term with an artistic visibility floor, stable glass surface variation, neutralised baked pigments, sky sheen, dark backing and restrained night glow. The unshaded proxy deliberately bypasses SSR/PBR lighting until the hybrid planar engine is added. Linear/display-space handling and tile-local seam interpolation are explicit.
+- R1.1 diagnostics remain; extra launch option `-- --window-reflection-debug=faces` shows optical faces green and rims orange. The existing atlas remains a static direction-only approximation and may still contain flat scenery.
+- Added deterministic geometry tests and a tiny real OpenGL fixture that renders raw, day, night and face classification outputs, plus existing optional actual cottage visual frames. No extra production render passes or live cameras are allocated.
+- R1.1 CI was still running when this pass started. Root-cause atlas statistics and actual cottage appearance are not yet verified. R1.3 adds true perspective-correct live reflections; R1.5 replaces the crude bake.

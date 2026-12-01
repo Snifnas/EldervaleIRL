@@ -113,7 +113,7 @@ func open(snapshot: Dictionary) -> bool:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--window-reflection-debug="):
 			var mode: String=arg.trim_prefix("--window-reflection-debug=")
-			var modes: Dictionary={"normal":1,"coverage":2,"atlas":3,"direction":4,"scenery":5}
+			var modes: Dictionary={"normal":1,"coverage":2,"atlas":3,"direction":4,"scenery":5,"faces":6}
 			if modes.has(mode):
 				window_material.set_shader_parameter("reflection_debug",int(modes[mode]))
 				print("R1_GLASS_DEBUG: ",mode)
