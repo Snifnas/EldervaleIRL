@@ -1,4 +1,7 @@
 extends Node3D
+signal sequence_started(events: Array[Dictionary])
+signal spatial_cue(kind: String,position: Vector3,inside: bool,index: int)
+signal sequence_cancelled
 # LV2: bounded, pooled world-space presentation. No gameplay mutations.
 # GPU particles on Forward+/Mobile, CPU fallback on Compatibility.
 const RING_SHADER=preload("res://shaders/level_up_ring.gdshader")
@@ -249,6 +252,7 @@ func _clear_visuals() -> void:
 	_light.hide()
 
 func cancel() -> void:
+	if _active: sequence_cancelled.emit()
 	_pending.clear()
 	_active=false
 	_clear_visuals()
@@ -258,7 +262,7 @@ func cancel() -> void:
 func celebrate(events: Array[Dictionary],actor: Node3D,quality: String,room_id: int,reduced: bool,daylight: float) -> void:
 	if events.is_empty() or not is_instance_valid(actor) or not actor.global_position.is_finite(): return
 	if _headless or not _built: return
-	var request: Dictionary={"actor":actor,"quality":quality,"room_id":room_id,"reduced":reduced,"daylight":daylight}
+	var request: Dictionary={"actor":actor,"quality":quality,"room_id":room_id,"reduced":reduced,"daylight":daylight,"events":events.duplicate(true)}
 	if _active:
 		if _pending.size()<MAX_PENDING: _pending.append(request)
 		return
@@ -287,6 +291,7 @@ func _start(request: Dictionary) -> void:
 		_light.show()
 		_emit(_rising,_origin+Vector3.UP*0.12,int(_plan["rise"]))
 	set_process(true)
+	sequence_started.emit(request["events"])
 
 # Called by the world on live settings and room changes. Do not teleport an
 # existing firework pool from outdoors into a room or keep flashing in low motion.
@@ -312,7 +317,7 @@ func _process(delta: float) -> void:
 	_age+=maxf(delta,0.0)
 	var reduced: bool=bool(_plan["reduced"])
 	var inside: bool=bool(_plan["inside"])
-	var duration: float=2.0 if reduced else DURATION
+	var duration: float=DURATION
 	if _age>=duration:
 		_finish()
 		return
@@ -322,7 +327,9 @@ func _process(delta: float) -> void:
 	_ring.scale=Vector3(radius,1.0,radius)
 	_ring_mat.set_shader_parameter("phase",0.45 if reduced else grow)
 	_ring_mat.set_shader_parameter("strength",smoothstep(0.0,0.26,_age)*fade*(0.32 if reduced else 0.88))
-	if reduced: return
+	if reduced:
+		if _age>=2.0: _ring.hide()
+		return
 	if _age>=0.68: _stop(_rising)
 	else:
 		var spiral: float=_age*TAU*1.6
@@ -338,6 +345,7 @@ func _process(delta: float) -> void:
 				_launched[i]=true
 				_emit(_rockets[i],p,int(_plan["trails"]))
 				_heads[i].show()
+				spatial_cue.emit("launch",p,inside,i)
 			_rockets[i].global_position=p
 			_heads[i].global_position=p
 		if _age>=burst_at and not _burst[i]:
@@ -347,6 +355,7 @@ func _process(delta: float) -> void:
 			var end: Vector3=_origin+rocket_position(i,inside,1.0)
 			_set_speed(_bursts[i],0.40 if inside else 1.1,0.95 if inside else 2.75)
 			_emit(_bursts[i],end,int(_plan["sparks"]))
+			spatial_cue.emit("burst",end,inside,i)
 		if _age>=burst_at:
 			glow+=exp(-(_age-burst_at)*5.5)*0.55
 	if _age>=1.30 and not _ember_started:

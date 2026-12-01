@@ -7,6 +7,9 @@ var enabled: bool=true
 var allow_playback: bool=false
 var on_title: bool=false
 var fade: Tween
+var base_gain: float=0.0
+var level_duck: float=1.0
+var level_duck_target: float=1.0
 
 static func title_gain(master: float,music: float) -> float:
 	if not is_finite(master) or not is_finite(music): return 0.0
@@ -18,6 +21,18 @@ func configure(allow_audio: bool) -> void:
 		var cfg:=ConfigFile.new()
 		if cfg.load(PREFS)==OK: enabled=bool(cfg.get_value("title","enabled",true))
 	bus="Master"
+
+func set_level_duck(value: float) -> void:
+	level_duck_target=clampf(value,0.0,1.0)
+
+func _set_base(value: float) -> void:
+	base_gain=value
+	volume_db=POLICY.gain(base_gain*level_duck)
+
+func _process(delta: float) -> void:
+	if absf(level_duck-level_duck_target)<0.0001: return
+	level_duck=lerpf(level_duck,level_duck_target,POLICY.smooth(delta,0.10 if level_duck_target<level_duck else 0.75))
+	_set_base(base_gain)
 
 func _cancel_fade() -> void:
 	if is_instance_valid(fade): fade.kill()
@@ -42,10 +57,10 @@ func enter_title() -> void:
 		local_stream.loop_offset=0.0
 		stream=local_stream
 	_cancel_fade()
-	volume_db=-80.0
+	_set_base(0.0)
 	play()
 	fade=create_tween()
-	fade.tween_method(func(t: float): volume_db=POLICY.gain(t*gain),0.0,1.0,1.2)
+	fade.tween_method(func(t: float): _set_base(t*gain),0.0,1.0,1.2)
 
 func set_enabled(value: bool) -> void:
 	enabled=value
@@ -62,8 +77,8 @@ func leave_title() -> void:
 	on_title=false
 	_cancel_fade()
 	if playing:
-		var initial: float=db_to_linear(volume_db)
+		var initial: float=base_gain
 		fade=create_tween()
-		fade.tween_method(func(t: float): volume_db=POLICY.gain(initial*(1.0-t)),0.0,1.0,0.55)
+		fade.tween_method(func(t: float): _set_base(initial*(1.0-t)),0.0,1.0,0.55)
 		await fade.finished
 	stop()

@@ -48,6 +48,8 @@ const JOURNAL = preload("res://journal.gd")
 const LEVEL_UP=preload("res://level_up_director.gd")
 var level_up_director=LEVEL_UP.new()
 var level_up_toast: Control
+var launcher_level_voice: AudioStreamPlayer
+const LEVEL_AUDIO=preload("res://level_up_audio.gd")
 const SAVE_CONTRACT=preload("res://save_contract.gd")
 const COORDINATOR=preload("res://save_coordinator.gd")
 const TRANSPORT=preload("res://save_transport.gd")
@@ -70,6 +72,10 @@ func _ready() -> void:
 	title_music=preload("res://title_music.gd").new()
 	add_child(title_music)
 	title_music.call("configure",not preview_only and DisplayServer.get_name()!="headless")
+	launcher_level_voice=AudioStreamPlayer.new()
+	add_child(launcher_level_voice)
+	launcher_level_voice.finished.connect(func(): title_music.call("set_level_duck",1.0))
+	LEVEL_AUDIO.warm()
 	var bg:=ColorRect.new()
 	bg.color=Color("#111d23")
 	bg.mouse_filter=Control.MOUSE_FILTER_IGNORE
@@ -656,6 +662,7 @@ func _load_character() -> void:
 	status.text = ("A local save is pending. Recover it before continuing." if recovery == "retry_same_revision" else "Cloud character loaded successfully")+session_notice
 
 func _disconnect(expired: bool = false) -> void:
+	_stop_launcher_level_audio()
 	if is_instance_valid(level_up_toast): level_up_toast.call("cancel")
 	if not expired and _pending_command():
 		status.text = "Resolve the pending command before disconnecting. Its encrypted draft is preserved."
@@ -710,14 +717,32 @@ func _open_world() -> void:
 		data["cloud_play"]=true
 	await _launch(data,false)
 
+func _stop_launcher_level_audio() -> void:
+	if is_instance_valid(launcher_level_voice): launcher_level_voice.stop()
+	if is_instance_valid(title_music): title_music.call("set_level_duck",1.0)
+
 func _on_launcher_level_up(events: Array[Dictionary]) -> void:
 	if not is_instance_valid(level_up_toast): return
 	var cfg:=ConfigFile.new()
 	cfg.load("user://graphics.cfg")
 	level_up_toast.call("enqueue",events,bool(cfg.get_value("graphics","reduce",false)))
+	if preview_only or DisplayServer.get_name()=="headless" or not is_instance_valid(launcher_level_voice) or launcher_level_voice.playing: return
+	var settings:=ConfigFile.new()
+	settings.load("user://audio.cfg")
+	var intensity: String=str(settings.get_value("audio","intensity","full"))
+	var master: float=clampf(float(settings.get_value("audio","master",0.8)),0.0,1.0)
+	var rewards: float=clampf(float(settings.get_value("audio","rewards",0.6)),0.0,1.0)
+	if master<=0.001 or rewards<=0.001 or intensity=="off": return
+	var clip: AudioStreamWAV=LEVEL_AUDIO.stream(LEVEL_AUDIO.tier(events))
+	if clip==null: return
+	launcher_level_voice.stream=clip
+	launcher_level_voice.volume_db=preload("res://audio_policy.gd").gain(master*rewards*0.82*(0.5 if intensity=="quiet" else 1.0))
+	title_music.call("set_level_duck",LEVEL_AUDIO.duck(true,intensity,master,rewards))
+	launcher_level_voice.play()
 
 func _launch(data: Dictionary,practice: bool) -> void:
 	if launch_busy or busy: return
+	_stop_launcher_level_audio()
 	if is_instance_valid(level_up_toast): level_up_toast.call("cancel")
 	launch_busy=true
 	_controls()

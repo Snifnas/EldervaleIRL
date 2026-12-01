@@ -37,6 +37,10 @@ func _render() -> void:
 	var baseline: Image=await _frame()
 	if not _require(baseline!=null and baseline.get_width()>=320,"baseline capture unavailable"): return
 	var events: Array[Dictionary]=[{"skill":"Strength","tier":"normal"}]
+	var starts: Array=[]
+	var spatial: Array=[]
+	fireworks.sequence_started.connect(func(batch: Array[Dictionary]): starts.append(batch.size()))
+	fireworks.spatial_cue.connect(func(kind: String,_position: Vector3,_inside: bool,index: int): spatial.append([kind,index]))
 	fireworks.celebrate(events,actor,"high",0,false,0.0)
 	fireworks.set_process(false)
 	if not _require(fireworks.get("_active") and fireworks.get("_heads").size()==3 and fireworks.get("_bursts").size()==3,"pool did not initialize"): return
@@ -52,6 +56,7 @@ func _render() -> void:
 	fireworks.call("_process",0.7)
 	await _frame()
 	if not _require(fireworks.get("_burst")[0] and fireworks.get("_burst")[1] and fireworks.get("_bursts")[0].visible,"burst phase missing"): return
+	if not _require(starts==[1] and spatial.has(["launch",0]) and spatial.has(["burst",0]) and spatial.has(["burst",1]),"LV4 audio timing signals missing"): return
 	fireworks.context(1,false)
 	if not _require(not fireworks.get("_active") and not fireworks.get("_light").visible and not fireworks.get("_ring").visible,"room transition retained effect"): return
 	fireworks.celebrate(events,actor,"high",1,true,1.0)
@@ -60,7 +65,10 @@ func _render() -> void:
 	await _frame()
 	if not _require(not fireworks.get("_light").visible and not fireworks.get("_rockets")[0].visible and fireworks.get("_ring").visible,"reduced-motion presentation invalid"): return
 	fireworks.call("_process",2.0)
+	if not _require(not fireworks.get("_ring").visible,"reduced-motion ring did not fade"): return
+	fireworks.call("_process",2.1)
 	if not _require(not fireworks.get("_active") and not fireworks.get("_ring").visible,"natural cleanup failed"): return
+	if not _require(starts==[1,1],"LV4 reduced-motion musical event missing"): return
 	print("LV2_RENDER_OK: ",RenderingServer.get_current_rendering_method()," ",changed," changed samples")
 	await _notification_fixture()
 

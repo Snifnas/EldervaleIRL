@@ -9,6 +9,8 @@ func _require(condition: bool,message: String) -> bool:
 	return condition
 
 func _test() -> void:
+	var lv4_error: String=preload("res://tests/level_up_audio_cases.gd").run()
+	if not _require(lv4_error.is_empty(),lv4_error): return
 	var lv3_error: String=preload("res://tests/level_up_notification_cases.gd").run()
 	if not _require(lv3_error.is_empty(),lv3_error): return
 	var lv2_error: String=preload("res://tests/level_up_fx_cases.gd").run()

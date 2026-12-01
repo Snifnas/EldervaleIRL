@@ -1,0 +1,7 @@
+# LV4 — Original level-up audio
+Native only. No XP or browser changes.
+- Five original, reproducible PCM fanfares (normal, milestone, major, elite and mastery). Layered crystalline notes, warm harmonic voicing, short bass resolution and shimmer; resolution starts at the 0.85 s reveal. Three spatial cues (launch, burst and indoor glimmer). Committed assets work from a normal pull without running the soundtrack builder.
+- The fireworks emit sequence-start and spatial cues at the actual animation events, including queued celebrations. One independent musical voice on the existing reward bus, up to three queued fanfares in exceptional overlap, four pooled spatial voices; quiet mode keeps the softer fanfare and omits spatial effects, off/mute cancels audio. Indoor sounds are softer. Room transitions cancel spatial tails. Master and reward sliders apply without adding global buses.
+- Music ducks smoothly during the fanfare and restores smoothly; ordinary completion cues are represented by the fanfare, while the highest-priority significant overlapping reward is deferred. Launcher journal uses the same musical assets and title-music ducking.
+- Tests verify all eight imported audio clips, durations, PCM levels, tier choice, ducking and reward arbitration; the rendered LV2 fixture verifies timing signals, including reduced-motion musical events. Actual artistic mix quality and audio-device behavior require listening in Godot.
+- Regenerate original samples: node native/tools/level-up-audio.mjs

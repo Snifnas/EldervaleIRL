@@ -229,6 +229,9 @@ func _ready() -> void:
 	soundscape=SOUND.new()
 	soundscape.set("initial_music_held",defer_initial_music)
 	add_child(soundscape)
+	level_up_fx.connect("sequence_started",Callable(soundscape,"play_level_up"))
+	level_up_fx.connect("spatial_cue",Callable(soundscape,"play_level_spatial"))
+	level_up_fx.connect("sequence_cancelled",Callable(soundscape,"stop_level_spatial"))
 	soundscape.connect("track_changed",_audio_caption)
 	soundscape.call("configure_score",str(character_snapshot.get("username","")),practice_mode)
 	if not defer_initial_music: start_initial_music()
@@ -1405,7 +1408,10 @@ func apply_snapshot(data: Dictionary,tab: String="Overview",quest: String="") ->
 		return
 	var before: Variant = character_snapshot.get("equipment",{})
 	character_snapshot=data.duplicate(true)
-	if character_snapshot.get("state",{}).is_empty() and is_instance_valid(level_up_toast): level_up_toast.call("cancel")
+	if character_snapshot.get("state",{}).is_empty():
+		if is_instance_valid(level_up_toast): level_up_toast.call("cancel")
+		if is_instance_valid(level_up_fx): level_up_fx.call("cancel")
+		if is_instance_valid(soundscape): soundscape.call("stop_level_up")
 	if data.get("cloud_play",false): cloud_blocked=false
 	if character_snapshot.get("state",{}).is_empty() and is_instance_valid(live_world):
 		live_world.call("stop")

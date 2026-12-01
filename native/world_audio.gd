@@ -3,6 +3,13 @@ signal track_changed(title: String)
 const ROOT="res://assets/audio/"
 const SETTINGS="user://audio.cfg"
 const POLICY=preload("res://audio_policy.gd")
+const LEVEL_AUDIO=preload("res://level_up_audio.gd")
+var level_voice: AudioStreamPlayer
+var level_spatial: Array[AudioStreamPlayer3D]=[]
+var level_spatial_index: int=0
+var level_deferred: String=""
+var level_pending: Array[String]=[]
+var level_serial: int=0
 const FIELD=preload("res://ambient_field.gd")
 const PROJECTOR_AUDIO=preload("res://archive_projector_audio.gd")
 var projector_voice: AudioStreamPlayer3D
@@ -114,6 +121,17 @@ func _ready() -> void:
 		combat_voices.append(voice)
 	reward_voice=AudioStreamPlayer.new()
 	add_child(reward_voice)
+	level_voice=AudioStreamPlayer.new()
+	add_child(level_voice)
+	level_voice.bus=sound_buses["reward"]
+	for i in range(4):
+		var celebration_voice:=AudioStreamPlayer3D.new()
+		celebration_voice.bus=sound_buses["reward"]
+		celebration_voice.unit_size=4.0
+		celebration_voice.max_distance=18.0
+		add_child(celebration_voice)
+		level_spatial.append(celebration_voice)
+	LEVEL_AUDIO.warm()
 	music.bus=sound_buses["music"]
 	fading_music.bus=sound_buses["music"]
 	reward_voice.bus=sound_buses["reward"]
@@ -194,7 +212,17 @@ func _process(dt: float) -> void:
 			projector_voice.stop()
 			projector_voice.volume_db=-100.0
 	score_context_clock+=dt
-	var duck_target: float=0.34 if reward_voice!=null and reward_voice.playing and reward_priority>=3 and reward_volume>0.001 and reward_intensity=="full" else 0.72 if reward_voice!=null and reward_voice.playing and reward_priority>=3 and reward_volume>0.001 and reward_intensity=="quiet" else 1.0
+	var duck_target: float=0.34 if reward_voice!=null and reward_voice.playing and reward_priority>=3 and reward_volume>0.001 and master_volume>0.001 and reward_intensity=="full" else 0.72 if reward_voice!=null and reward_voice.playing and reward_priority>=3 and reward_volume>0.001 and master_volume>0.001 and reward_intensity=="quiet" else 1.0
+	var level_active: bool=is_instance_valid(level_voice) and level_voice.playing
+	duck_target=minf(duck_target,LEVEL_AUDIO.duck(level_active,reward_intensity,master_volume,reward_volume))
+	if not level_active and not level_pending.is_empty():
+		_start_level_fanfare(level_pending.pop_front())
+		level_active=is_instance_valid(level_voice) and level_voice.playing
+		duck_target=minf(duck_target,LEVEL_AUDIO.duck(level_active,reward_intensity,master_volume,reward_volume))
+	if not level_active and not level_deferred.is_empty():
+		var deferred: String=level_deferred
+		level_deferred=""
+		play_reward(deferred)
 	var old: float=music_duck
 	music_duck=lerpf(music_duck,duck_target,POLICY.smooth(dt,0.10 if duck_target<old else 0.75))
 	if absf(music_duck-old)>0.0001: _bus_gain("music",master_volume*music_volume*music_duck)
@@ -227,6 +255,7 @@ func archive_projector_sample(anchor: Vector3,listener: Vector3) -> void:
 	projector_target=0.20*(1.0-smoothstep(3.0,10.0,listener.distance_to(anchor)))
 
 func transition_room(kind: String) -> void:
+	stop_level_spatial()
 	projector_target=0.0
 	projector_gain=0.0
 	if is_instance_valid(projector_voice):
@@ -399,6 +428,7 @@ func set_level(setting: String,value: float) -> void:
 	elif setting=="wildlife_volume": wildlife_volume=clampf(value,0,1)
 	elif setting=="master_volume": master_volume=clampf(value,0,1)
 	else: return
+	if reward_volume<=0.001 or master_volume<=0.001: stop_level_up()
 	_apply_levels()
 	var cfg:=ConfigFile.new()
 	cfg.set_value("audio","music",music_volume)
@@ -470,8 +500,59 @@ func play_combat(kind: String,position: Vector3,gain: float=1.0,event_key: Strin
 		audio_cue_serial+=1
 		voice.play()
 
+func play_level_up(events: Array[Dictionary]) -> void:
+	if events.is_empty() or reward_volume<=0.001 or master_volume<=0.001 or reward_intensity=="off" or not is_instance_valid(level_voice): return
+	var tier: String=LEVEL_AUDIO.tier(events)
+	if level_voice.playing:
+		if level_pending.size()<3: level_pending.append(tier)
+		return
+	_start_level_fanfare(tier)
+
+func _start_level_fanfare(tier: String) -> void:
+	if reward_volume<=0.001 or master_volume<=0.001 or reward_intensity=="off" or not is_instance_valid(level_voice): return
+	var clip: AudioStreamWAV=LEVEL_AUDIO.stream(tier)
+	if clip==null: return
+	if reward_voice.playing:
+		level_deferred=LEVEL_AUDIO.deferred_reward(level_deferred,reward_kind,POLICY.REWARD_PRIORITY)
+		reward_voice.stop()
+		reward_priority=0
+		reward_kind=""
+	level_voice.stream=clip
+	level_voice.volume_db=POLICY.gain(0.82)
+	level_serial+=1
+	level_voice.play()
+
+func play_level_spatial(kind: String,position: Vector3,inside: bool,index: int) -> void:
+	if reward_volume<=0.001 or master_volume<=0.001 or reward_intensity!="full" or not position.is_finite() or level_spatial.is_empty(): return
+	var clip: AudioStreamWAV=LEVEL_AUDIO.stream("glimmer" if inside else kind)
+	if clip==null: return
+	var voice: AudioStreamPlayer3D=level_spatial[level_spatial_index]
+	for candidate in level_spatial:
+		if not candidate.playing:
+			voice=candidate
+			break
+	level_spatial_index=(level_spatial_index+1)%level_spatial.size()
+	voice.stop()
+	voice.global_position=position
+	voice.stream=clip
+	voice.pitch_scale=1.0+float(index%3)*0.065
+	voice.volume_db=POLICY.gain(0.23 if inside else (0.36 if kind=="burst" else 0.27))
+	voice.play()
+
+func stop_level_spatial() -> void:
+	for voice in level_spatial: voice.stop()
+
+func stop_level_up() -> void:
+	stop_level_spatial()
+	if is_instance_valid(level_voice): level_voice.stop()
+	level_deferred=""
+	level_pending.clear()
+
 func play_reward(kind: String) -> void:
-	if reward_volume<=0.001 or reward_intensity=="off" or not reward_samples.has(kind): return
+	if reward_volume<=0.001 or master_volume<=0.001 or reward_intensity=="off" or not reward_samples.has(kind): return
+	if is_instance_valid(level_voice) and level_voice.playing:
+		level_deferred=LEVEL_AUDIO.deferred_reward(level_deferred,kind,POLICY.REWARD_PRIORITY)
+		return
 	var priority: int=int(POLICY.REWARD_PRIORITY.get(kind,1))
 	if reward_voice.playing and priority<=reward_priority: return
 	var stream: AudioStream=_sample(str(reward_samples[kind]))
@@ -487,7 +568,9 @@ func play_reward(kind: String) -> void:
 func set_reward_intensity(value: String) -> void:
 	if value not in ["full","quiet","off"]: return
 	reward_intensity=value
+	if value=="quiet": stop_level_spatial()
 	if value=="off":
+		stop_level_up()
 		reward_voice.stop()
 		reward_priority=0
 		reward_kind=""
