@@ -77,7 +77,7 @@ void fragment(){
   float upper_lid=smoothstep(lid_y-0.002,lid_y+0.001,p.y)*smoothstep(0.02,0.20,blink);
   float lower_lid=(1.0-smoothstep(1.684+blink*0.006,1.686+blink*0.006,p.y))*blink;
   float lid=max(upper_lid,lower_lid);
-  ALBEDO=mix(eye,mix(skin_tint,shade,0.10),lid);
+  ALBEDO=mix(eye,skin_tint*vec3(0.94,0.89,0.87),lid);
   ROUGHNESS=mix(0.12,0.65,lid);
   SPECULAR=mix(0.50,0.28,lid);
  }else if(kind==3){
@@ -129,13 +129,16 @@ void fragment(){
  }
  // Derivative-based surface gradient: no tangent assumption on the
  // original skin mesh. Micro relief fades before it aliases.
- if(abs(bump_height)>0.0000001 && fine+medium>0.001){
-  vec3 dx=dFdx(VERTEX),dy=dFdy(VERTEX);
+ // Evaluate derivatives before the per-pixel conditional to avoid undefined
+ // gradients at the boundaries of small facial details.
+ float dhx=dFdx(bump_height),dhy=dFdy(bump_height);
+ vec3 dx=dFdx(VERTEX),dy=dFdy(VERTEX);
+ if(kind!=2 && fine+medium>0.001){
   vec3 n=normalize(NORMAL);
   vec3 r1=cross(dy,n),r2=cross(n,dx);
   float determinant=dot(dx,r1);
   if(abs(determinant)>0.0000000001){
-   vec3 gradient=sign(determinant)*(r1*dFdx(bump_height)+r2*dFdy(bump_height));
+   vec3 gradient=sign(determinant)*(r1*dhx+r2*dhy);
    NORMAL=normalize(n*abs(determinant)-gradient);
   }
  }

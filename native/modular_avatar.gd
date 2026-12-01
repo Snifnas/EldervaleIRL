@@ -74,6 +74,7 @@ var appearance_quality: String="high"
 var eye_update_clock: float=0.0
 var previous_blink: float=-1.0
 var previous_gaze:=Vector2(INF,INF)
+var gaze_current:=Vector2.ZERO
 var idle_phase: float=0.0
 var appearance_clock: float=0.0
 var face_materials: Array[ShaderMaterial]=[]
@@ -967,12 +968,13 @@ func _process(delta: float) -> void:
 				var step_index: float=floor(appearance_clock/2.6)
 				var glance:=Vector2(sin(step_index*2.399+idle_phase*18.0)*0.0017,cos(step_index*1.73+idle_phase*12.0)*0.0008)
 				if locomotion_mode!="idle": glance=Vector2.ZERO
-				if absf(previous_blink-blink)>0.007 or previous_gaze.distance_to(glance)>0.0001:
+				gaze_current=gaze_current.lerp(glance,0.42)
+				if absf(previous_blink-blink)>0.007 or previous_gaze.distance_to(gaze_current)>0.0001:
 					previous_blink=blink
-					previous_gaze=glance
+					previous_gaze=gaze_current
 					for mat in blink_materials:
 						mat.set_shader_parameter("blink",blink)
-						mat.set_shader_parameter("gaze",glance)
+						mat.set_shader_parameter("gaze",gaze_current)
 		if not is_instance_valid(pose_modifier):
 			_update_attachments()
 			if cloth_solver!=null: cape_colliders_cached=_cape_colliders()
@@ -1013,6 +1015,7 @@ func cloth_quality(quality: String,reduce: bool,wind: Vector2=Vector2.ZERO) -> v
 			mat.set_shader_parameter("gaze",Vector2.ZERO)
 		previous_blink=-1.0
 		previous_gaze=Vector2(INF,INF)
+		gaze_current=Vector2.ZERO
 		if cape_mat!=null: cape_mat.set_shader_parameter("motion_scale",0.0 if next_reduce else 1.0)
 	cloth_reduce=next_reduce
 	if bool(gear.get("_npc",false)) and controller!=null and locomotion_mode=="idle":

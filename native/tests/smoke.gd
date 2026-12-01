@@ -170,6 +170,8 @@ func _test() -> void:
 	for mesh_node in model.find_children("ev_face_*","MeshInstance3D",true,false):
 		if mesh_node.material_override is ShaderMaterial: face_count+=1
 	if not _require(face_count>0,"Original face shading not applied"): return
+	var appearance_failure: String=preload("res://tests/aaa5_cases.gd").run(model)
+	if not _require(appearance_failure.is_empty(),appearance_failure): return
 	var fitted: Dictionary=model.get("fitted_slots")
 	if not _require(fitted.has("body") and fitted.has("legs") and fitted.has("feet"),"Original skinned armour materials not fitted"): return
 	if not _require(model.get("rigid_binds").size()>=4,"Bone-local equipment bindings missing"): return
