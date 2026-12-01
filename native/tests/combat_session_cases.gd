@@ -24,4 +24,15 @@ static func run(c: Dictionary) -> String:
 	if rematch.get("outcome")!="Victory" or next["coins"]!=s["coins"] or not SAVE.same_json(next["inventory"],s["inventory"]): return "Rematch granted repeated loot"
 	var sealed: RefCounted=SESSION.new()
 	if sealed.call("start",c,before,"alderstone","normal",1796040000000,"practice:0",123): return "Locked boss opened"
+	var unlocked: Dictionary=before.duplicate(true)
+	unlocked["worldUnlocks"]={}
+	for region in c["regions"]: unlocked["worldUnlocks"][region["id"]]=true
+	var checked: int=0
+	for site in c["combat"]["sites"]:
+		var definition: Dictionary=preload("res://combat_rules.gd").definition(c,site["def"])
+		if definition.is_empty() or definition.get("boss",false) or site.get("rare",false) or site.get("observe",false): continue
+		var ordinary: RefCounted=SESSION.new()
+		if not ordinary.call("start",c,unlocked,site["id"],"normal",1796040000000,"fixture",123): return "Ordinary creature incorrectly locked: "+str(site["id"])+" · "+str(ordinary.get("start_error"))
+		checked+=1
+	if checked<13: return "Ordinary creature coverage incomplete"
 	return ""

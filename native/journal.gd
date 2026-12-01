@@ -1,5 +1,5 @@
 extends Control
-# Shared journal UI. Progress controls are enabled only in explicitly isolated practice mode.
+# Shared journal UI. Confirmed cloud play and isolated practice can submit progression commands.
 signal closed
 signal command_requested(command: Dictionary)
 const CATALOG_PATH = "res://data/catalog.json"
@@ -73,6 +73,7 @@ func _ready() -> void:
 	var header := HBoxContainer.new()
 	stack.add_child(header)
 	title_label=Label.new()
+	title_label.theme_type_variation=&"HeaderLabel"
 	title_label.text="Eldervale  /  Adventurer journal"
 	title_label.add_theme_font_size_override("font_size",19 if world_dock else 27)
 	title_label.add_theme_color_override("font_color",Color("#e2c283"))
@@ -438,6 +439,8 @@ func _quests() -> void:
 	quest_list.item_selected.connect(_quest_selected)
 	if not requested_quest.is_empty():
 		quest_filter="All"
+		lore_quest_gate=""
+		lore_quest_names.clear()
 		filter.select(0)
 		quest_selected_name=requested_quest
 	_filter_quests("")
@@ -515,6 +518,8 @@ func _quest_selected(index: int) -> void:
 		if not req.is_empty():
 			rows.append("Prerequisites: "+", ".join(PackedStringArray(req)))
 	rows.append("")
+	if not known and not _quest_complete(name):
+		rows.append("Speak to the quest keeper to accept this assignment. Locked prerequisites still apply.")
 	if not practice_mode:
 		rows.append("Account preview. Enable cloud saving to record objectives.")
 	quest_detail.text="\n".join(rows)
@@ -1080,7 +1085,7 @@ func _submit(command: Dictionary,tab: String,quest: String,button: BaseButton) -
 func _action_form(parent: Control,command: Dictionary,skill: String,minimum: int,prior: float,tab: String,quest: String="") -> void:
 	var kind: String=command["kind"]
 	var card: VBoxContainer=UI.card(parent,Color("#4c6654"))
-	UI.section(card,"Practice objective" if kind=="quest" else "Practice completion")
+	UI.section(card,("Quest objective" if kind=="quest" else "Record activity") if cloud_play else ("Practice objective" if kind=="quest" else "Practice completion"))
 	var input := HFlowContainer.new()
 	card.add_child(input)
 	_label(input,"Minutes:")
@@ -1135,6 +1140,9 @@ func _action_form(parent: Control,command: Dictionary,skill: String,minimum: int
 	update.call()
 
 func close_journal() -> void:
+	if cloud_play and command_pending:
+		show_command_result("Saving progress. Close after the save is confirmed.")
+		return
 	hide()
 	closed.emit()
 	queue_free()

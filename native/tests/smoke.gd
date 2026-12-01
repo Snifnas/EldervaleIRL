@@ -222,7 +222,7 @@ func _test() -> void:
 	await process_frame
 	if not _require(n3_tabs.get_tab_title(n3_tabs.current_tab)=="Skills" and n3_nav["Skills"].button_pressed and not n3_nav["Quests"].button_pressed and journal.get("skill_grid").get_child_count()==24,"N3 skill cards/navigation failed"): return
 	journal.call("_open_lore_requirements","alderwick")
-	if not _require(journal.get("quest_filter")=="Regional investigation" and journal.get("quest_keys").size()==4,"Lore region did not open its four required quests"): return
+	if not _require(journal.get("quest_filter")=="Regional investigation" and journal.get("quest_keys").size()==preload("res://lore_rules.gd").region(journal.get("catalog"),"alderwick").get("q",[]).size(),"Lore region did not open its four required quests"): return
 	journal.call("select_page","Skills")
 	if not _require(journal.anchor_left==0.0 and journal.anchor_right==1.0,"Skills journal collapsed to a sidebar"): return
 	journal.call("select_page","Inventory")
@@ -854,7 +854,9 @@ func _test() -> void:
 	world.set("cloud_blocked",false)
 	world.set("practice_mode",true)
 	world.set("velocity_flat",Vector2(4,4))
-	world.call("_respawn_player")
+	world.call("_show_death_screen","Fixture creature","Fixture defeat")
+	if not _require(is_instance_valid(world.get("modal")) and world.get("modal").has_meta("death_screen"),"Death screen was not displayed"): return
+	world.call("_dismiss_death")
 	var n1_respawn: Vector3=world.get("player").position
 	if not _require(world.call("_walkable",Vector2(n1_respawn.x,n1_respawn.z)) and world.get("velocity_flat")==Vector2.ZERO and world.get("gait").get("active_speed")==0.0,"N1 respawn retained movement or blocked destination"): return
 	world.queue_free()

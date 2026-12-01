@@ -66,8 +66,11 @@ func _ready() -> void:
 	backdrop.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 	backdrop.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	backdrop.mouse_filter=Control.MOUSE_FILTER_IGNORE
-	if ResourceLoader.exists("res://assets/launcher/landscape.png"): backdrop.texture=load("res://assets/launcher/landscape.png") as Texture2D
-	backdrop.modulate=Color(0.76,0.76,0.76,1.0)
+	if ResourceLoader.exists("res://assets/launcher/clean_landscape.png"):
+		backdrop.texture=load("res://assets/launcher/clean_landscape.png") as Texture2D
+	else:
+		backdrop.texture=load("res://assets/launcher/title_fallback.svg") as Texture2D
+	backdrop.modulate=Color(0.90,0.90,0.90,1.0)
 	add_child(backdrop)
 	var margins:=MarginContainer.new()
 	margins.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -86,13 +89,14 @@ func _ready() -> void:
 	stack.add_theme_constant_override("separation",8)
 	center_shell.add_child(stack)
 	var logo:=TextureRect.new()
-	logo.custom_minimum_size=Vector2(350,112)
+	logo.custom_minimum_size=Vector2(410,120)
 	logo.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 	logo.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	logo.texture=load("res://assets/eldervale-logo-hd.webp") as Texture2D
+	logo.texture=load("res://assets/launcher/wordmark.svg") as Texture2D
 	logo.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	stack.add_child(logo)
 	var columns:=VBoxContainer.new()
+	columns.custom_minimum_size.x=350
 	columns.add_theme_constant_override("separation",8)
 	stack.add_child(columns)
 	var login: VBoxContainer=UI.card(columns,Color("#b69a61"),true)
@@ -606,7 +610,7 @@ func _load_character() -> void:
 	character_snapshot["equipment"]=preload("res://economy_commands.gd").visual(catalog,state)
 	var xp: Dictionary = state["xp"]
 	var inventory: Variant=state.get("inventory",{})
-	summary.text = "%s\n%s gp · %s quest points\n%s skills · %s inventory entries\nCloud revision: %s" % [str(row.get("username","Adventurer")),str(state.get("coins",0)),str(state.get("qp",0)),str(xp.size()),str(inventory.size()) if inventory is Dictionary or inventory is Array else "0",str(row.get("updated_at","")).left(19)]
+	summary.text = "%s\n%d gp · %d quest points\n%d skills · %d inventory entries" % [str(row.get("username","Adventurer")),int(state.get("coins",0)),int(state.get("qp",0)),xp.size(),inventory.size() if inventory is Dictionary or inventory is Array else 0]
 	cloud_loaded=true
 	if cloud_preference_owner!=user_id:
 		cloud_preference_owner=user_id
@@ -625,6 +629,8 @@ func _disconnect(expired: bool = false) -> void:
 	session_notice=""
 	token = ""
 	user_id = ""
+	cloud_preference_owner=""
+	cloud_play.set_pressed_no_signal(false)
 	coordinator = null
 	if transport != null:
 		transport.queue_free()
@@ -722,7 +728,7 @@ func _open_journal() -> void:
 	if writable:
 		journal.connect("command_requested",func(command: Dictionary): _launcher_journal_command(journal,command))
 		journal.tree_exited.connect(func():
-			if is_instance_valid(transport): transport.disable_cloud_play())
+			if is_instance_valid(transport) and not busy: transport.disable_cloud_play())
 
 func _launcher_journal_command(journal: Control,command: Dictionary) -> void:
 	if not is_instance_valid(journal) or busy or not cloud_play.button_pressed: return

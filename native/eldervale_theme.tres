@@ -1,4 +1,4 @@
-[gd_resource type="Theme" load_steps=11 format=3]
+[gd_resource type="Theme" load_steps=13 format=3]
 
 [sub_resource type="StyleBoxFlat" id="Panel"]
 bg_color = Color(0.10,0.085,0.065,0.97)
@@ -160,8 +160,19 @@ content_margin_right = 14.0
 content_margin_top = 12.0
 content_margin_bottom = 12.0
 
+[sub_resource type="SystemFont" id="RealmBody"]
+font_names = PackedStringArray("Arial", "Liberation Sans", "DejaVu Sans")
+font_weight = 400
+
+[sub_resource type="SystemFont" id="RealmTitle"]
+font_names = PackedStringArray("Georgia", "Liberation Serif", "DejaVu Serif")
+font_weight = 700
+
 [resource]
+default_font = SubResource("RealmBody")
 default_font_size = 15
+HeaderLabel/base_type = &"Label"
+HeaderLabel/fonts/font = SubResource("RealmTitle")
 Button/colors/font_color = Color(0.91,0.88,0.76,1)
 Button/colors/font_hover_color = Color(1,0.96,0.83,1)
 Button/colors/font_pressed_color = Color(1,0.91,0.66,1)

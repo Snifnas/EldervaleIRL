@@ -57,7 +57,7 @@ func start(catalog: Dictionary,previous: Dictionary,site_id: String,mode_id: Str
 		start_error="Creature or difficulty definition is unavailable."
 		return false
 	if not LEDGER.site_visible(c,s,site,now):
-		start_error="This creature is not currently available in your unlocked regions."
+		start_error="This rare variant unlocks after defeating the standard creature." if site.get("rare",false) and not site.has("legend") and LEDGER.status(c,s,site_id,now)=="hidden" else "This legendary challenge has its own discovery requirements." if site.has("legend") else "This creature is in a region you have not unlocked."
 		return false
 	if site.has("legend") and m["id"]!=RULES.catalog(c)["modes"][2]["id"]:
 		start_error="This legendary challenge requires its authored difficulty."

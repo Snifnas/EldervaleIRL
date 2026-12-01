@@ -1627,15 +1627,24 @@ func _talk_to_npc() -> void:
 	notice.add_theme_font_size_override("font_size",13)
 	stack.add_child(notice)
 	var journal_button := Button.new()
-	journal_button.text="Open quest journal"
+	journal_button.text="Accept quest & open journal" if not visiting and unlocked and not known and not quest.is_empty() else "Open quest journal"
 	stack.add_child(journal_button)
 	journal_button.pressed.connect(func(): await _accept_npc_quest(quest,not visiting and unlocked))
-	if not visiting and _can_progress() and unlocked and not known and QUEST_RULES.active(catalog,state,QUEST_RULES.site(catalog,quest)):
-		var discover := Button.new()
-		discover.text="Discover quest"
-		ui.primary(discover)
-		stack.add_child(discover)
-		discover.pressed.connect(func(): await _accept_npc_quest(quest,true))
+	# A hub may own several independent assignments. Do not trap players in
+	# whichever previously known quest the preferred hub resolver returns.
+	if not visiting:
+		var other_names: Dictionary={}
+		for entry in catalog.get("questSites",[]):
+			var name: String=str(entry.get("q",""))
+			if entry.get("hub")!=hub or name.is_empty() or name==quest or other_names.has(name): continue
+			if not QUEST_RULES.active(catalog,state,entry) or QUEST_RULES.locked(catalog,state,name) or not preload("res://game_rules.gd").region(catalog,state,entry.get("gate","alderwick")): continue
+			if QUEST_RULES.known(state,name): continue
+			other_names[name]=true
+			var assignment_button:=Button.new()
+			assignment_button.text="Accept · "+name
+			assignment_button.disabled=not _can_progress()
+			stack.add_child(assignment_button)
+			assignment_button.pressed.connect(func(): await _accept_npc_quest(name,true))
 	if not str(data.get("merchant","")).is_empty() or hub.begins_with("merchant-"):
 		var trade:=Button.new()
 		trade.text="Browse merchant stock"
@@ -1689,6 +1698,9 @@ func _accept_npc_quest(quest: String,eligible: bool) -> void:
 	_close_modal()
 	var current: Dictionary=character_snapshot.get("state",{})
 	if not quest.is_empty() and eligible and not QUEST_RULES.known(current,quest):
+		if QUEST_RULES.locked(catalog,current,quest):
+			_notice("Complete the quest prerequisites first.")
+			return
 		if not _can_progress():
 			_notice("Enable account saving to discover this quest.")
 			return
@@ -2224,7 +2236,7 @@ func _nearest_encounter() -> Dictionary:
 			var actor_position: Vector3=entry["creature"].position
 			pos=Vector2(actor_position.x,actor_position.z)
 		var d: float=p.distance_to(pos)
-		if d<distance and _encounter_visible(site):
+		if d<distance and _encounter_visible(site) and (site.get("observe",false) or (is_instance_valid(entry["creature"]) and entry["creature"].visible)):
 			distance=d
 			best=site
 	return best
@@ -2440,8 +2452,8 @@ func _start_battle(id: String,mode: String,live: bool=false,direct: bool=false) 
 	if site.get("id")!=id: return
 	var session: RefCounted=BATTLE.new()
 	if not session.call("start",catalog,character_snapshot.get("state",{}),id,mode,int(Time.get_unix_time_from_system()*1000),str(character_snapshot["revision"]),practice_rng.randi()):
-		if is_instance_valid(modal): modal.call("offer",catalog,character_snapshot.get("state",{}),site,practice_mode)
-		else: _notice(str(session.get("start_error")))
+		if is_instance_valid(modal): modal.call("offer",catalog,character_snapshot.get("state",{}),site,practice_mode,not _combat_safe(Vector2(player.position.x,player.position.z)),_can_progress() and not practice_mode)
+		_notice(str(session.get("start_error")))
 		return
 	battle_rehearsal=not _can_progress()
 	direct_battle=direct
@@ -3071,6 +3083,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				return
 	if event.is_action_pressed("ui_cancel"):
 		if is_instance_valid(modal):
+			if cloud_busy: return
 			if modal.has_meta("death_screen"): _dismiss_death()
 			else: _close_modal()
 		elif is_instance_valid(room):

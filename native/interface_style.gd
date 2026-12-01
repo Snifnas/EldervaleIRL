@@ -42,7 +42,8 @@ static func label(parent: Control,value: String,font_size: int=15,tint: Color=TE
 	return node
 
 static func heading(parent: Control,value: String,caption: String="") -> void:
-	label(parent,value,24,GOLD)
+	var title: Label=label(parent,value,24,GOLD)
+	title.theme_type_variation=&"HeaderLabel"
 	if not caption.is_empty(): label(parent,caption,13,MUTED)
 
 static func metric(parent: Control,title: String,value: String,caption: String="") -> void:

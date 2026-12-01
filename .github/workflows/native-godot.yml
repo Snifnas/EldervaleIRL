@@ -112,6 +112,18 @@ jobs:
           ELDERVALE_REQUIRE_PBR=1 timeout 300 "$G" --headless --path native --script res://tests/smoke.gd 2>&1 | tee /tmp/godot-smoke.log
           if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed to load script' /tmp/godot-smoke.log; then exit 1; fi
           grep -q '^Avatar, equipment, journal, village, NPC, map, foot contacts, all room entry and isolated practice UI tests passed' /tmp/godot-smoke.log
+      - name: Capture clean full-HD launcher landscape
+        if: ${{ github.ref_name == 'main' }}
+        shell: bash
+        run: |
+          set -o pipefail
+          G=/tmp/godot/Godot_v4.5.1-stable_linux.x86_64
+          if [ ! -s native/assets/launcher/clean_landscape.png ]; then
+            timeout 180 xvfb-run -a -s '-screen 0 1920x1080x24' "$G" --rendering-method gl_compatibility --path native --script res://tests/capture_launcher.gd 2>&1 | tee /tmp/godot-title.log
+            grep -q '^TITLE_RENDER_OK' /tmp/godot-title.log
+            test -s native/assets/launcher/clean_landscape.png
+            "$G" --headless --path native --editor --import
+          fi
       - name: Export standalone Windows preview
         shell: bash
         run: |
@@ -186,6 +198,20 @@ jobs:
           name: Eldervale-Visual-QA
           path: native/previews/*.png
           if-no-files-found: warn
+      - name: Publish clean title render to main
+        if: ${{ github.ref_name == 'main' }}
+        shell: bash
+        run: |
+          test -s native/assets/launcher/clean_landscape.png
+          git fetch origin main --depth=1
+          if [ "$(git rev-parse FETCH_HEAD)" != "$GITHUB_SHA" ]; then echo "Newer main head; skip stale title render"; exit 0; fi
+          git add native/assets/launcher/clean_landscape.png
+          if ! git diff --cached --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "Publish clean full-HD Eldervale title render"
+            git push origin HEAD:main
+          fi
       - name: Publish validated generated avatar to native branch
         if: ${{ github.ref_name == 'native-godot' }}
         run: |

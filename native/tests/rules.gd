@@ -119,6 +119,25 @@ func _test() -> void:
 		_fail("P3 browser economy parity: "+economy_failure)
 		return
 	print("P3 browser equipment/economy/recipe and relic fixtures passed: ",f["economy"].size())
+	var all_gear: Dictionary=c["base"].duplicate(true)
+	for skill in all_gear["xp"]: all_gear["xp"][skill]=200000000
+	all_gear["worldUnlocks"]={}
+	for region in c["regions"]: all_gear["worldUnlocks"][region["id"]]=true
+	var checked_gear: int=0
+	for name in c["items"]:
+		var item: Dictionary=c["items"][name]
+		if item.get("slot","") not in RULES.WEARABLE or item.get("cosmeticOnly",false): continue
+		all_gear["inventory"][name]=1
+		if not RULES.equip_eligibility(c,all_gear,name).get("ok",false):
+			_fail("Owned, fully qualified gear rejected: "+str(name))
+			return
+		var trial: Dictionary=all_gear.duplicate(true)
+		var failure: String=preload("res://economy_commands.gd").mutate(c,trial,{"kind":"equip","item":name},"2026-12-01T00:00:00.000Z")
+		if not failure.is_empty() or trial["equip"].get(item["slot"])!=name:
+			_fail("Eligible equipment did not equip: "+str(name)+" "+failure)
+			return
+		checked_gear+=1
+	print("Eligible equipment sweep: ",checked_gear)
 	var lore_failure: String=preload("res://tests/home_lore_cases.gd").run(c,f)
 	if not lore_failure.is_empty():
 		_fail("P3/P4 browser home and lore parity: "+lore_failure)

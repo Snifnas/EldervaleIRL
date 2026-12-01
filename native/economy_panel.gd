@@ -368,6 +368,10 @@ func _item(i: Dictionary) -> void:
 	var eligibility: Dictionary=RULES.equip_eligibility(c,s,name)
 	if slot in RULES.WEARABLE:
 		_label(str(eligibility["why"])+(" · %d%% power" % roundi(float(eligibility["scale"])*100) if eligibility.get("earned",false) else ""))
+		var cosmetic: String=str(s.get("relicsV65",{}).get("cosmetics",{}).get(slot,""))
+		if not cosmetic.is_empty():
+			_label("Appearance override: "+cosmetic+" · does not change actual equipment.",true)
+			_action("Show actual equipped item",{"kind":"cosmetic","slot":slot,"item":""})
 		_label("Skill bonus: +"+str(i.get("b",0))+"% · "+str(i.get("set","")),true)
 		for fx in i.get("effects",{}):
 			_label(str(c.get("relics",{}).get("labels",{}).get(fx,fx))+": "+str(i["effects"][fx]),true)
