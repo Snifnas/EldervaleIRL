@@ -148,6 +148,16 @@ jobs:
           timeout 90 xvfb-run -a -s '-screen 0 640x480x24' "$G" --rendering-method gl_compatibility --path native --script res://tests/render_window_material.gd 2>&1 | tee /tmp/godot-r1-glass.log
           if grep -Ei 'SHADER ERROR|Shader compilation failed|SCRIPT ERROR|Parse Error' /tmp/godot-r1-glass.log; then exit 1; fi
           grep -q '^R1_GLASS_RENDER_OK:' /tmp/godot-r1-glass.log
+      - name: Validate R1 planar and environment rendering on software Vulkan
+        shell: bash
+        run: |
+          set -o pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y mesa-vulkan-drivers
+          G=/tmp/godot/Godot_v4.5.1-stable_linux.x86_64
+          timeout 90 xvfb-run -a -s '-screen 0 640x360x24' "$G" --rendering-method forward_plus --rendering-driver vulkan --path native --script res://tests/render_planar_window.gd 2>&1 | tee /tmp/godot-r1-planar.log
+          if grep -Ei 'SHADER ERROR|Shader compilation failed|SCRIPT ERROR|Parse Error' /tmp/godot-r1-planar.log; then exit 1; fi
+          grep -q '^R1_PLANAR_RENDER_OK:' /tmp/godot-r1-planar.log
       - name: Capture clean full-HD launcher landscape
         continue-on-error: true
         if: ${{ github.ref_name == 'main' }}
@@ -161,6 +171,9 @@ jobs:
             test -s native/assets/launcher/clean_landscape.png
             "$G" --headless --path native --editor --import
           fi
+      - name: Test Windows package manifest contract
+        shell: bash
+        run: node native/tools/test-package-manifest.mjs
       - name: Export standalone Windows preview
         shell: bash
         run: |
@@ -176,8 +189,8 @@ jobs:
           test -s dist/Eldervale.pck
           cp native/README.md dist/README.md
           cp native/assets/pbr/manifest.json dist/PBR-ASSET-CREDITS.json
-          mkdir -p dist/licenses
-          cp native/assets/fonts/*-OFL.txt native/assets/fonts/CREDITS.md dist/licenses/
+          cp native/assets/fonts/alegreyasans-OFL.txt native/assets/fonts/alegreyasc-OFL.txt dist/
+          cp native/assets/fonts/CREDITS.md dist/FONT-CREDITS.md
           printf '%s\n' "$GITHUB_SHA" > dist/SOURCE_COMMIT.txt
           cp native/release_info.json dist/release_info.json
           cp native/tools/Install-Preview.ps1 dist/Install-Preview.ps1
@@ -200,7 +213,7 @@ jobs:
           test -s native/previews/character-front.png
           test -s native/previews/character-back.png
           test -s native/previews/alderwick.png
-          for channel in final normal coverage atlas direction scenery oblique; do test -s "native/previews/r1-cottage-$channel.png"; done
+          for channel in final normal coverage atlas direction scenery faces planar environment wet glow oblique rain night; do test -s "native/previews/r1-cottage-$channel.png"; done
           test -s native/previews/skills-preview.png
           for name in overview quests skills equipment fitting merchant daily bestiary; do test -s "native/previews/journal-$name.png"; done
           for name in outdoor bookmarks interior controls; do test -s "native/previews/navigation-$name.png"; done
@@ -225,15 +238,10 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          sudo apt-get update -qq
-          sudo apt-get install -y mesa-vulkan-drivers
           G=/tmp/godot/Godot_v4.5.1-stable_linux.x86_64
-          timeout 90 xvfb-run -a -s '-screen 0 640x360x24' "$G" --rendering-method forward_plus --rendering-driver vulkan --path native --script res://tests/render_planar_window.gd 2>&1 | tee /tmp/godot-r1-planar.log
-          if grep -Ei 'SHADER ERROR|Shader compilation failed|SCRIPT ERROR|Parse Error' /tmp/godot-r1-planar.log; then exit 1; fi
-          grep -q '^R1_PLANAR_RENDER_OK:' /tmp/godot-r1-planar.log
           timeout 420 xvfb-run -a -s '-screen 0 960x540x24' "$G" --rendering-method forward_plus --rendering-driver vulkan --path native --script res://tests/render_preview.gd -- --hd-quick 2>&1 | tee /tmp/godot-forward.log
           for name in forward-alderwick forward-dusk forward-character forward-npc-gallery forward-face-detail forward-river forward-night-fog forward-creatures forward-creatures-walk forward-atlas forward-atlas-detail forward-hd11-fountain forward-hd11-awning forward-hd11-smoke forward-combat-melee forward-combat-magic forward-journal-overview forward-journal-quests forward-journal-skills forward-journal-equipment forward-journal-fitting forward-journal-merchant forward-journal-daily forward-journal-bestiary forward-navigation-outdoor forward-navigation-bookmarks forward-navigation-interior forward-navigation-controls forward-multiplayer-fixture; do test -s "native/previews/$name.png"; done
-          for channel in final normal coverage atlas direction scenery oblique; do test -s "native/previews/forward-r1-cottage-$channel.png"; done
+          for channel in final normal coverage atlas direction scenery faces planar environment wet glow oblique rain night; do test -s "native/previews/forward-r1-cottage-$channel.png"; done
           if grep -Ei 'SHADER ERROR|Shader compilation failed|SCRIPT ERROR|Parse Error' /tmp/godot-forward.log; then exit 1; fi
       - name: Upload visual QA frames
         if: ${{ always() && github.event_name == 'workflow_dispatch' && inputs.visual_review }}

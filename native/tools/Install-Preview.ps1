@@ -24,7 +24,7 @@ function Test-Package([string]$Folder) {
     if ($manifestFile.Length -gt 65536) { throw 'Manifest too large' }
     $m = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
     if ($m.channel -cne 'native-preview' -or $m.architecture -cne 'windows-x86_64' -or $m.progression -cne 'read-only' -or $m.source -cnotmatch '^[a-f0-9]{40}$' -or $m.version -cnotmatch '^\d{1,4}\.\d{1,4}\.\d{1,4}$' -or [string]$m.run_id -cnotmatch '^[1-9][0-9]{0,15}$') { throw 'Invalid preview identity' }
-    $required = @('Eldervale.exe','Eldervale.pck','README.md','PBR-ASSET-CREDITS.json','SOURCE_COMMIT.txt','release_info.json','Install-Preview.ps1')
+    $required = @('Eldervale.exe','Eldervale.pck','README.md','PBR-ASSET-CREDITS.json','SOURCE_COMMIT.txt','release_info.json','Install-Preview.ps1','alegreyasans-OFL.txt','alegreyasc-OFL.txt','FONT-CREDITS.md')
     $allowed = $required + @('Eldervale.console.exe','Eldervale_console.exe','Eldervale-console.exe')
     $seen = @{}
     foreach ($entry in $m.files) {

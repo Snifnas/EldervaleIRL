@@ -5,7 +5,7 @@ const dir=process.argv[2],sha=process.env.GITHUB_SHA,run=Number(process.env.GITH
 if(!dir||! /^[0-9a-f]{40}$/.test(sha||'')||!Number.isSafeInteger(run)||run<=0)throw Error('Missing build identity');
 const info=JSON.parse(await fs.readFile('native/release_info.json','utf8'));
 if(info.source!==sha||info.run_id!==run||info.channel!=='native-preview')throw Error('Packaged identity mismatch');
-const required=['Eldervale.exe','Eldervale.pck','README.md','PBR-ASSET-CREDITS.json','SOURCE_COMMIT.txt','release_info.json','Install-Preview.ps1'];
+const required=['Eldervale.exe','Eldervale.pck','README.md','PBR-ASSET-CREDITS.json','SOURCE_COMMIT.txt','release_info.json','Install-Preview.ps1','alegreyasans-OFL.txt','alegreyasc-OFL.txt','FONT-CREDITS.md'];
 const names=(await fs.readdir(dir)).sort();
 for(const name of required)if(!names.includes(name))throw Error('Missing '+name);
 for(const name of names)if(!required.includes(name)&&! /^Eldervale[._-]console\.exe$/i.test(name))throw Error('Unexpected package entry '+name);

@@ -40,6 +40,7 @@ const LOCAL_ENV=preload("res://window_environment_cache.gd")
 var window_environment: Node
 const GLASS_CLIMATE=preload("res://window_climate.gd")
 var glass_clock: float=0.0
+var window_captures_enabled: bool=true
 var material_atlas_ready: bool=false
 var photographic_materials_ready: bool=false
 const PBR=preload("res://pbr_library.gd")
@@ -566,7 +567,7 @@ func presentation(p: Vector3,wet: float,reduce: bool,quality: String,wind: Vecto
 		planar_capture.call("set_climate",climate)
 		window_environment.call("set_climate",climate)
 		var now: int=Time.get_ticks_msec()
-		var real_renderer: bool=DisplayServer.get_name()!="headless"
+		var real_renderer: bool=window_captures_enabled and DisplayServer.get_name()!="headless"
 		var planar_allowed: bool=real_renderer and not reduce and quality in ["high","ultra","cinematic"] and RenderingServer.get_current_rendering_method()=="forward_plus"
 		if not planar_allowed: planar_capture.call("stop")
 		# One secondary render at a time across BOTH systems. Local views

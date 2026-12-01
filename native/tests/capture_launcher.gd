@@ -15,6 +15,9 @@ func _capture() -> void:
 		push_error("Cannot capture title without native world")
 		quit(1)
 		return
+	# A static title screenshot does not need live reflection refreshes.
+	var source: Node3D=world.get("source_map")
+	source.set("window_captures_enabled",false)
 	var climate: Node3D=world.get("atmosphere")
 	climate.set("time_mode","day")
 	climate.set("weather","clear")

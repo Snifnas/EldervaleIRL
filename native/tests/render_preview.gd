@@ -489,14 +489,49 @@ func _window_review(world: Node3D,prefix: String) -> void:
 		var tangent: Vector3=Vector3.UP.cross(facing)
 		camera.global_position=target+facing*3.0+tangent*0.7+Vector3.UP*0.2
 		camera.look_at(target)
-		for index in range(6):
+		# Drive the capture engines explicitly while gameplay processing is frozen.
+		var climate: Node3D=world.get("atmosphere")
+		var env_cache: Node=source.get("window_environment")
+		var planar: Node=source.get("planar_capture")
+		env_cache.call("stop")
+		env_cache.call("set_paused",false)
+		planar.call("stop")
+		planar.set("paused",false)
+		planar.set("blocked_until",0)
+		var sample: Array=[{"point":target,"normal":facing,"area":best}]
+		env_cache.call("tick",sample,camera,target,"high",1.0)
+		for frame in range(6): await process_frame
+		if RenderingServer.get_current_rendering_method()=="forward_plus":
+			planar.call("tick",sample,camera,target,"high")
+			for frame in range(6): await process_frame
+		for index in range(11):
 			material.set_shader_parameter("reflection_debug",index)
-			var channel: String=["final","normal","coverage","atlas","direction","scenery"][index]
+			var channel: String=["final","normal","coverage","atlas","direction","scenery","faces","planar","environment","wet","glow"][index]
 			await _frame(prefix+"r1-cottage-"+channel+".png",5)
 		camera.global_position=target+facing*2.0+tangent*2.0+Vector3.UP*0.3
 		camera.look_at(target)
 		material.set_shader_parameter("reflection_debug",0)
 		await _frame(prefix+"r1-cottage-oblique.png",5)
+		for conditions in [["day","rain","rain"],["night","clear","night"]]:
+			climate.set("time_mode",conditions[0])
+			climate.set("weather",conditions[1])
+			for frame in range(35): climate.call("update_frame",0.1,"alderwick",false)
+			var sky: Dictionary=climate.call("sky_state")
+			var day: float=float(climate.get("daylight"))
+			var wet: float=float(climate.get("wetness"))
+			var rain: float=float(climate.get("precipitation_amount")) if conditions[1]=="rain" else 0.0
+			planar.call("stop")
+			env_cache.call("stop")
+			source.call("presentation",target,wet,false,"high",climate.get("wind_vector"),day,rain,sky)
+			for frame in range(6): await process_frame
+			source.call("presentation",target,wet,false,"high",climate.get("wind_vector"),day,rain,sky)
+			for frame in range(6): await process_frame
+			await _frame(prefix+"r1-cottage-"+str(conditions[2])+".png",5)
+		planar.call("stop")
+		env_cache.call("stop")
+		climate.set("time_mode","day")
+		climate.set("weather","clear")
+		for frame in range(35): climate.call("update_frame",0.1,"alderwick",false)
 		material.set_shader_parameter("reflection_debug",old_mode)
 	source.call("stream_at",old_focus,true)
 	camera.global_transform=previous

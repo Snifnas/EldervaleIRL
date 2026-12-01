@@ -94,3 +94,9 @@ Review follow-up: suspend new environment renders during urgent streaming; prese
 - Added climate signature, fog-copy and wet/dry pixel regressions. R1.3 CI failed at Windows export; R1.4 cancelled and R1.5 still running at start. GPU appearance and actual performance have not yet been verified. R1.7 will validate the combined path.
 
 Review follow-up: fine water and antique grain fade with pixel footprint; the night fixture explicitly samples a lit location rather than relying on an arbitrary occupancy hash.
+
+## R1.7 – Integration and validation
+
+- Inspected R1.3 CI job 142975156987: import, rules, smoke and actual OpenGL glass test passed. The latter printed R1_GLASS_RENDER_OK. Windows export generated the executable and pack but package-manifest rejected the licenses directory created by its own workflow. Keep both OFL files and credits as explicit flat, required and hashed package entries; update installer allowlist and add synthetic package contract regression. The optional title screenshot separately timed out (124); disable secondary captures for that static render only.
+- Move bounded software Vulkan planar/environment fixture into standard CI before packaging. Optional full scene review now explicitly drives live captures while game process is frozen, and records all debug channels plus rain and night at cottage. Native gameplay captures remain enabled by default.
+- No local Godot GPU/runtime available; final acceptance requires latest CI passing, review actual cottage images and measure F7 frame times on target Windows hardware. Do not equate committed code with validated rendering quality.
