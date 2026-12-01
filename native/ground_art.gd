@@ -2,7 +2,7 @@ extends RefCounted
 # I4 visual layer: no collision or gameplay changes.
 const BOTANY=preload("res://region_botany.gd")
 const FIELD_RES: int=384
-const MAX_DETAILS: int=48
+const MAX_DETAILS: int=64
 const MAX_ROOT_TREES: int=12
 const KINDS=["gravel","leaves","moss","grass","twigs","shale"]
 const WOODLAND=["briarwood","amber","verdant","mossfen","frostpine"]
@@ -163,7 +163,7 @@ func plan(cell: Vector2i) -> Array:
 	var result: Array=[]
 	var size: float=float(world.get("chunk_size"))
 	# Finer candidate sampling in the town centre; same hard output cap.
-	var resolution: int=20 if Vector2(cell).length()<3.8 else 12
+	var resolution: int=20 if Vector2(cell).length()<3.8 else 15
 	for z in range(resolution):
 		for x in range(resolution):
 			var gx: int=cell.x*32+x
@@ -181,10 +181,16 @@ func plan(cell: Vector2i) -> Array:
 			var chance: float=clampf(density_factor(p,region)*0.32,0.15,0.54)
 			if road<0.8: chance*=0.85
 			if region in SETTLED: chance*=0.80
+			if region in WOODLAND:
+				# Small correlated litter and moss clearings, not a uniform scatter.
+				var woodland_patch: float=0.5+0.5*sin(p.x*0.78+p.y*0.29)*cos(p.y*0.69-p.x*0.22)
+				chance*=lerpf(0.75,1.50,woodland_patch)
 			if fraction(gx,gz,17)>chance or not safe(p,kind): continue
 			result.append({"kind":kind,"point":p,"scale":lerpf(0.70,1.22,fraction(gx,gz,23)),"yaw":fraction(gx,gz,29)*TAU,"rank":hash_point(gx,gz,31),"region":region})
 	result.sort_custom(func(a: Dictionary,b: Dictionary): return int(a["rank"])<int(b["rank"]))
-	if result.size()>MAX_DETAILS: result.resize(MAX_DETAILS)
+	var center: Vector2=(Vector2(cell)+Vector2.ONE*0.5)*size
+	var limit: int=MAX_DETAILS if world.call("gate",center) in WOODLAND else 48
+	if result.size()>limit: result.resize(limit)
 	return result
 
 func _grass_mesh() -> ArrayMesh:

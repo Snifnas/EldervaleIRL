@@ -41,11 +41,11 @@ static func _tube(s: SurfaceTool,points: Array[Vector3],radii: Array[float],side
 			var d: Array=rings[j+1][i]
 			for v in [a,b,c,a,c,d]: _vertex(s,v[0],v[1],v[2],v[3])
 
-static func _branch(s: SurfaceTool,a: Vector3,b: Vector3,curve: Vector3,r1: float,r2: float,sides: int,seed: float) -> void:
+static func _branch(s: SurfaceTool,a: Vector3,b: Vector3,curve: Vector3,r1: float,r2: float,sides: int,seed: float,segments: int=4) -> void:
 	var points: Array[Vector3]=[]
 	var radii: Array[float]=[]
-	for i in range(5):
-		var t: float=float(i)/4.0
+	for i in range(segments+1):
+		var t: float=float(i)/float(segments)
 		points.append(a.lerp(b,t)+curve*sin(t*PI))
 		radii.append(lerpf(r1,r2,pow(t,0.82)))
 	_tube(s,points,radii,sides,seed)
@@ -149,9 +149,9 @@ static func _pine(wood: SurfaceTool,foliage: SurfaceTool,variant: int,rng: Rando
 				var start: Vector3=base.lerp(end,0.32+float(twig)*0.18)-Vector3.UP*0.07
 				var direction: Vector3=radial.rotated(Vector3.UP,side*0.63)
 				var tip: Vector3=start+direction*rad*0.43+Vector3.UP*rng.randf_range(0.035,0.16)
-				_branch(wood,start,tip,Vector3.UP*0.025,0.012,0.0025,5,a+side)
-				for k in range(20):
-					var along: float=(float(k)+0.5)/20.0
+				_branch(wood,start,tip,Vector3.UP*0.025,0.012,0.0025,4,a+side,2)
+				for k in range(18):
+					var along: float=(float(k)+0.5)/18.0
 					var around: float=float(k)*2.399963
 					var crosswise: Vector3=direction.cross(Vector3.UP).normalized()
 					var needle_dir: Vector3=(direction*0.48+crosswise*cos(around)*0.85+Vector3.UP*sin(around)*0.67).normalized()
@@ -166,6 +166,9 @@ static func _pine(wood: SurfaceTool,foliage: SurfaceTool,variant: int,rng: Rando
 static func eligible(key: String) -> bool:
 	var kind: String=key.get_slice(":",0)
 	return kind in ["oak","pine"] and key.get_slice(":",1).is_valid_int() and int(key.get_slice(":",1)) in [0,1,2]
+
+static func is_cached(key: String) -> bool:
+	return cached.has(key.get_slice(":",0)+":"+key.get_slice(":",1))
 
 static func geometry(key: String) -> Array:
 	var kind: String=key.get_slice(":",0)

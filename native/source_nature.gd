@@ -327,6 +327,8 @@ func presentation(p: Vector3,reduce: bool,quality: String,wind: Vector2=Vector2(
 	last_quality=quality
 	lod_updates+=1
 	var radius: int=1 if quality=="classic" else 2
+	var new_templates: int=0
+	var deferred_templates: bool=false
 	for cell in live:
 		var distance: int=maxi(absi(cell.x-focus.x),absi(cell.y-focus.y))
 		live[cell].visible=distance<=radius
@@ -347,7 +349,11 @@ func presentation(p: Vector3,reduce: bool,quality: String,wind: Vector2=Vector2(
 			var hero: bool=AAA3.lod(near_key,quality,meters,current.begins_with("aaa3:"))
 			var use_far: bool=not hero and not far_key.is_empty() and distance>0 and meters>threshold+(2.0 if not was_far else -2.0)
 			var lod_key: String=("aaa3:"+near_key) if hero else far_key if use_far else near_key
+			if lod_key!=current and hero and not AAA3.is_cached(near_key) and new_templates>=1:
+				deferred_templates=true
+				lod_key=current
 			if lod_key!=current:
+				if hero and not AAA3.is_cached(near_key): new_templates+=1
 				var defs: Array=_template(lod_key)
 				if defs.size()==group.get_child_count():
 					for i in range(defs.size()):
@@ -362,3 +368,4 @@ func presentation(p: Vector3,reduce: bool,quality: String,wind: Vector2=Vector2(
 				var casts: bool=bool(node.get_meta("canopy",false)) or (distance==0 and quality in ["ultra","cinematic"] and bool(node.get_meta("near_shadow",false)))
 				var setting: int=GeometryInstance3D.SHADOW_CASTING_SETTING_ON if casts else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				if node.cast_shadow!=setting: node.cast_shadow=setting
+	if deferred_templates: last_lod_pos=Vector3.INF
