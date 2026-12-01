@@ -3,6 +3,7 @@ extends Node3D
 const SETTINGS="user://graphics.cfg"
 var profiles: Dictionary={}
 var profile: String="balanced"
+var diagnostic_clock: float=0.0
 # Expensive renderer paths are opt-in after the AAA stability regression.
 var experimental_effects: bool=false
 var forward_plus: bool=false
@@ -317,6 +318,7 @@ func apply_quality() -> void:
 	slow_windows=0
 	fast_windows=0
 	frame_avg=1.0/float(target_fps)
+	print("AAA_RENDER_PROFILE: ",profile," experimental=",experimental_effects," adaptive=",adaptive," renderer=",RenderingServer.get_current_rendering_method())
 
 func update_world_weather(position: Vector3) -> bool:
 	if is_instance_valid(mist):
@@ -431,6 +433,13 @@ func clock() -> Dictionary:
 
 func update_frame(dt: float,gate: String,inside: bool) -> void:
 	elapsed+=minf(dt,0.1)
+	# Short, bounded diagnostic trail in Godot's standard log, without player
+	# names, location, account data or external telemetry.
+	if DisplayServer.get_name()!="headless":
+		diagnostic_clock+=maxf(0.0,dt)
+		if diagnostic_clock>=5.0:
+			diagnostic_clock=0.0
+			print("AAA_RENDER: preset=",profile," experimental=",experimental_effects," inside=",inside," scale=",render_scale," fps=",Engine.get_frames_per_second()," video_mb=",int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED)/1048576)," texture_mb=",int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED)/1048576))
 	if weather=="porto":
 		weather_poll+=dt
 		if weather_poll>=weather_interval: _poll_weather()

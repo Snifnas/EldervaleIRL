@@ -21,4 +21,25 @@ static func run() -> String:
 	if smoothed[2]!=normals[2] or smoothed[3]!=normals[3]: return "AAA6 hard edge or pigment boundary lost"
 	var rest: PackedFloat32Array=FIT.rest_channel(PackedVector3Array([Vector3(-0.2,1.3,0.1),Vector3(0.3,0.4,-0.5)]))
 	if rest.size()!=6 or absf(rest[0]+0.2)>0.00001 or absf(rest[1]-1.3)>0.00001 or absf(rest[5]+0.5)>0.00001: return "Stability: armour rest coordinate packing"
+	var fixture:=ArrayMesh.new()
+	var arrays: Array=[]
+	arrays.resize(Mesh.ARRAY_MAX)
+	var vertices:=PackedVector3Array([Vector3(-0.06,1.12,0.12),Vector3(0.06,1.12,0.12),Vector3(0,1.35,0.12)])
+	arrays[Mesh.ARRAY_VERTEX]=vertices
+	arrays[Mesh.ARRAY_NORMAL]=PackedVector3Array([Vector3.BACK,Vector3.BACK,Vector3.BACK])
+	arrays[Mesh.ARRAY_TEX_UV]=PackedVector2Array([Vector2.ZERO,Vector2.RIGHT,Vector2.UP])
+	arrays[Mesh.ARRAY_BONES]=PackedInt32Array([0,1,0,0,0,1,0,0,0,1,0,0])
+	arrays[Mesh.ARRAY_WEIGHTS]=PackedFloat32Array([0.75,0.25,0,0,0.75,0.25,0,0,0.75,0.25,0,0])
+	arrays[Mesh.ARRAY_INDEX]=PackedInt32Array([0,1,2])
+	fixture.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+	var node:=MeshInstance3D.new()
+	node.mesh=fixture
+	if not FIT.apply(node,"plate",{},Color.GRAY,"Iron platebody"):
+		node.free()
+		return "Stability: fitted armour fixture failed"
+	var baked: Array=node.mesh.surface_get_arrays(0)
+	var material: ShaderMaterial=node.mesh.surface_get_material(0) as ShaderMaterial
+	var valid: bool=material!=null and bool(material.get_shader_parameter("has_rest")) and baked[Mesh.ARRAY_CUSTOM0]==FIT.rest_channel(vertices) and baked[Mesh.ARRAY_BONES]==arrays[Mesh.ARRAY_BONES] and baked[Mesh.ARRAY_INDEX]==arrays[Mesh.ARRAY_INDEX]
+	node.free()
+	if not valid: return "Stability: immutable armour attributes or skin indices changed"
 	return ""

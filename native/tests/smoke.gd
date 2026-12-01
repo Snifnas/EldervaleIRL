@@ -459,7 +459,9 @@ func _test() -> void:
 	if not _require(weather_particles.amount_for("classic",false)==0 and weather_particles.amount_for("cinematic",false)>weather_particles.amount_for("high",false),"HD6 world precipitation budget invalid"): return
 	if not _require(weather_rules.classify_weather(0,5)=="clear" and weather_rules.classify_weather(3,90)=="cloudy" and weather_rules.classify_weather(45,100)=="fog" and weather_rules.classify_weather(61,90)=="rain" and weather_rules.classify_weather(73,95)=="snow","Porto weather mapping incorrect"): return
 	climate.set("profile","high")
+	climate.set("experimental_effects",false)
 	climate.call("apply_quality")
+	if not _require(not climate.get("env").sdfgi_enabled and not climate.get("env").ssr_enabled and not climate.get("env").volumetric_fog_enabled and not climate.get("env").ssil_enabled,"Stability mode left expensive environment effects active"): return
 	if not _require(climate.get("sun").shadow_enabled and int(climate.get("lighting_tier")["atlas"])==4096,"High quality shadows not enabled"): return
 	var source: Node3D=world.get("source_map")
 	if not _require(is_instance_valid(source),"Full source map missing"): return
@@ -482,6 +484,7 @@ func _test() -> void:
 	if not _require(terrain_failure.is_empty(),terrain_failure): return
 	if OS.get_environment("ELDERVALE_REQUIRE_AAA4")=="1" or FileAccess.file_exists("res://assets/terrain_aaa/manifest.json"):
 		var art: RefCounted=source.get("ground_art")
+		art.call("set_premium_maps",true)
 		if not _require(art.get("terrain_maps").size()==3 and bool(art.get("land_material").get_shader_parameter("has_aaa")),"AAA4 premium terrain bank failed to load"): return
 	var ground_art_failure: String=preload("res://tests/ground_art_cases.gd").run(source)
 	if not _require(ground_art_failure.is_empty(),ground_art_failure): return

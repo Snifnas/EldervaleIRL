@@ -657,6 +657,7 @@ func presentation(p: Vector3,wet: float,reduce: bool,quality: String,wind: Vecto
 	if is_instance_valid(archive_exterior): archive_exterior.call("presentation",p,daylight,quality,reduce,get_process_delta_time())
 	if is_instance_valid(trade_signs): trade_signs.call("update_focus",Vector2(p.x,p.z))
 	if is_instance_valid(regional_environment): regional_environment.call("presentation",p,quality,wind,reduce,wet,float(sky.get("snow",0.0)))
+	if ground_art!=null: ground_art.call("set_premium_maps",experimental and quality in ["high","ultra","cinematic"])
 	if ground_art!=null and ground_art.call("presentation",p,quality,wind,reduce,wet,float(sky.get("snow",0.0))):
 		for entry in loaded.values():
 			if is_instance_valid(entry.get("ground_details")): ground_art.call("quality_detail",entry["ground_details"],entry["cell"])

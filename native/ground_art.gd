@@ -13,6 +13,7 @@ var field: ImageTexture
 var field_image: Image
 var land_material: ShaderMaterial
 var terrain_maps: Array[TextureLayered]=[]
+var terrain_maps_attempted: bool=false
 var plant_material: ShaderMaterial
 var rigid_material: ShaderMaterial
 var meshes: Dictionary={}
@@ -90,7 +91,7 @@ func open(source: Node3D,biome: Texture2D,bundle: Dictionary) -> void:
 		land_material.set_shader_parameter("photo_albedo",bundle["textures"][0])
 		land_material.set_shader_parameter("photo_normal",bundle["textures"][1])
 		land_material.set_shader_parameter("photo_surface",bundle["textures"][2])
-	_load_terrain_maps()
+	land_material.set_shader_parameter("has_aaa",false)
 	plant_material=ShaderMaterial.new()
 	plant_material.shader=preload("res://region_detail.gdshader")
 	plant_material.set_shader_parameter("plant",true)
@@ -98,6 +99,18 @@ func open(source: Node3D,biome: Texture2D,bundle: Dictionary) -> void:
 	rigid_material.set_shader_parameter("plant",false)
 	ready=true
 	build_ms=float(Time.get_ticks_msec()-began)
+
+func set_premium_maps(enabled: bool) -> void:
+	if not enabled:
+		if not terrain_maps.is_empty():
+			land_material.set_shader_parameter("has_aaa",false)
+			for key in ["aaa_albedo","aaa_normal","aaa_surface"]: land_material.set_shader_parameter(key,null)
+			terrain_maps.clear()
+			terrain_maps_attempted=false
+		return
+	if terrain_maps_attempted: return
+	terrain_maps_attempted=true
+	_load_terrain_maps()
 
 func _load_terrain_maps() -> void:
 	var prefix: String="res://assets/terrain_aaa/"

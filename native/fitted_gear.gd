@@ -90,7 +90,7 @@ static func rest_channel(values: PackedVector3Array) -> PackedFloat32Array:
 	return result
 
 static func apply(node: MeshInstance3D,kind: String,item: Dictionary,base: Color,item_name: String="") -> bool:
-	var original: Mesh=node.mesh
+	var original: ArrayMesh=node.mesh as ArrayMesh
 	if original==null or original.get_blend_shape_count()>0: return false
 	var grade: float=float(preload("res://source_gear.gd").finish_profile(item_name,"sword")["grade"])
 	var key: String=str(original.get_instance_id())+":"+kind+":"+base.to_html()+":"+str(item.get("accent",""))+":"+str(item.get("relic65",false))+":"+str(grade)
