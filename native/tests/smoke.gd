@@ -93,6 +93,8 @@ func _test() -> void:
 	var test_pebble: ArrayMesh=river.pebble_mesh()
 	if not _require(test_pebble.get_surface_count()==1 and test_pebble.get_aabb().size.is_finite() and test_pebble.surface_get_array_len(0)==180,"Invalid river stone mesh"): return
 	var nature_rules=preload("res://source_nature.gd")
+	var aaa3_failure: String=preload("res://tests/aaa3_cases.gd").run()
+	if not _require(aaa3_failure.is_empty(),aaa3_failure): return
 	var lod_fixture: Array=[{"color":[1,1,1],"texture":"x","alpha":0.5}]
 	if not _require(nature_rules.compatible_templates(lod_fixture,lod_fixture) and not nature_rules.compatible_templates(lod_fixture,[]) and nature_rules.far_distance("grass","ultra")>nature_rules.far_distance("grass","balanced") and nature_rules.visible_count(100,"grass","ultra")==100 and nature_rules.visible_count(100,"grass","balanced")==78,"Nature LOD contract invalid"): return
 	var hd=preload("res://architecture_hd.gd")

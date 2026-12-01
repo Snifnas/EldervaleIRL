@@ -29,6 +29,8 @@ var texture_cache: Dictionary={}
 var regional_field: Texture2D
 var regional_edge: float=98.0
 const PBR=preload("res://pbr_library.gd")
+const AAA3=preload("res://aaa3_trees.gd")
+var bark_cache: Dictionary={}
 
 func _json(file: String) -> Variant:
 	var bytes:=FileAccess.get_file_as_bytes(ROOT+file).decompress_dynamic(64*1024*1024,FileAccess.COMPRESSION_GZIP)
@@ -83,6 +85,7 @@ func set_regional_field(texture: Texture2D,edge: float) -> void:
 
 func _template(key: String) -> Array:
 	if meshes.has(key): return meshes[key]
+	if key.begins_with("aaa3:"): return _hero_template(key)
 	var result: Array=[]
 	for d in templates.get(key,[]):
 		var pos: Array=d["position"]
@@ -143,6 +146,53 @@ func _template(key: String) -> Array:
 		result.append(mesh)
 	meshes[key]=result
 	uniforms_dirty=true
+	return result
+
+func _hero_template(key: String) -> Array:
+	var original: String=key.trim_prefix("aaa3:")
+	var originals: Array=_template(original)
+	var generated: Array=AAA3.geometry(original)
+	if originals.size()!=2 or generated.size()!=2: return originals
+	# Geometry cached independently; duplicate the mesh resource so every
+	# nature system owns its own mutable shader uniform state.
+	var parts: Array=[]
+	for i in range(2):
+		var mesh: ArrayMesh=generated[i].duplicate() as ArrayMesh
+		var mat: ShaderMaterial=originals[i].surface_get_material(0).duplicate() as ShaderMaterial
+		mat.set_shader_parameter("hero_tree",true)
+		mat.set_shader_parameter("hero_leaf",i==1)
+		mat.set_shader_parameter("textured",false)
+		mat.set_shader_parameter("alpha_cut",0.0)
+		mat.set_shader_parameter("foliage",i==1)
+		mat.set_shader_parameter("wind",0.009)
+		if i==0:
+			var species: String=original.get_slice(":",0)
+			var textures: Array=_bark(species)
+			if textures.size()==3:
+				mat.set_shader_parameter("bark_color",textures[0])
+				mat.set_shader_parameter("bark_normal",textures[1])
+				mat.set_shader_parameter("bark_surface",textures[2])
+				mat.set_shader_parameter("has_bark",true)
+		mesh.surface_set_material(0,mat)
+		parts.append(mesh)
+	meshes[key]=parts
+	uniforms_dirty=true
+	return parts
+
+func _bark(species: String) -> Array:
+	if bark_cache.has(species): return bark_cache[species]
+	var root: String="res://assets/forest/"+species+"/"
+	var result: Array=[]
+	for file in ["albedo.png","normal.png","surface.png"]:
+		if not ResourceLoader.exists(root+file):
+			bark_cache[species]=[]
+			return []
+		var tex: Texture2D=load(root+file) as Texture2D
+		if tex==null:
+			bark_cache[species]=[]
+			return []
+		result.append(tex)
+	bark_cache[species]=result
 	return result
 
 func _load_cell(cell: Vector2i) -> void:
@@ -292,15 +342,19 @@ func presentation(p: Vector3,reduce: bool,quality: String,wind: Vector2=Vector2(
 			var threshold: float=far_distance(kind,quality)
 			var far_key: String=str(group.get_meta("far_key",""))
 			var was_far: bool=bool(group.get_meta("using_far",false))
-			var use_far: bool=not far_key.is_empty() and distance>0 and meters>threshold+(2.0 if not was_far else -2.0)
-			if use_far!=was_far:
-				var lod_key: String=far_key if use_far else str(group.get_meta("near_key"))
+			var near_key: String=str(group.get_meta("near_key"))
+			var current: String=str(group.get_meta("current_lod",near_key))
+			var hero: bool=AAA3.lod(near_key,quality,meters,current.begins_with("aaa3:"))
+			var use_far: bool=not hero and not far_key.is_empty() and distance>0 and meters>threshold+(2.0 if not was_far else -2.0)
+			var lod_key: String=("aaa3:"+near_key) if hero else far_key if use_far else near_key
+			if lod_key!=current:
 				var defs: Array=_template(lod_key)
 				if defs.size()==group.get_child_count():
 					for i in range(defs.size()):
 						var batch: MultiMeshInstance3D=group.get_child(i) as MultiMeshInstance3D
 						batch.multimesh.mesh=defs[i]
 					group.set_meta("using_far",use_far)
+					group.set_meta("current_lod",lod_key)
 			for node in group.get_children():
 				var mm: MultiMesh=node.multimesh
 				var visible: int=visible_count(mm.instance_count,kind,quality)

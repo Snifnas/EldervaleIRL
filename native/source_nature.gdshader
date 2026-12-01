@@ -20,6 +20,12 @@ uniform bool has_photos=false;
 uniform sampler2DArray photo_albedo : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2DArray photo_surface : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float photo_layer=0.0;
+uniform bool hero_tree=false;
+uniform bool hero_leaf=false;
+uniform bool has_bark=false;
+uniform sampler2D bark_color : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D bark_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D bark_surface : filter_linear_mipmap_anisotropic, repeat_enable;
 varying vec4 instance_tint;
 varying float height_tint;
 varying vec3 local_p;
@@ -65,15 +71,34 @@ void fragment(){
   ALBEDO=mix(ALBEDO,vec3(0.77,0.84,0.89),settle);
  }
  if(foliage){
+  if(hero_leaf){
+   // Individual curved blades, rib and fine secondary venation.
+   float rib=1.0-smoothstep(0.015,0.075,abs(UV.x-0.5));
+   float vein=1.0-smoothstep(0.02,0.12,abs(sin((UV.y+abs(UV.x-0.5)*0.45)*38.0)));
+   float near_detail=1.0-smoothstep(0.035,0.16,length(fwidth(local_p)));
+   ALBEDO*=0.90+near_detail*(rib*0.16+vein*0.06);
+   ROUGHNESS=mix(0.74,0.42,wetness*0.55);
+   SPECULAR=0.32;
+  }
   float variation_tint=mix(0.78,1.19,variation);
   ALBEDO*=mix(1.0,variation_tint,detail_strength);
   ALBEDO*=mix(vec3(1.0),regional_tint,detail_strength*0.75);
   AO=mix(0.76,1.0,smoothstep(0.0,0.38,height_tint));
   AO_LIGHT_AFFECT=0.25;
-  BACKLIGHT=ALBEDO*mix(0.24,0.48,height_tint);
-  EMISSION=ALBEDO*0.022;
+  BACKLIGHT=ALBEDO*mix(0.24,hero_leaf?0.68:0.48,height_tint);
+  EMISSION=ALBEDO*(hero_leaf?0.008:0.022);
  }
- if(has_photos&&detail_strength>0.01){
+ if(hero_tree&&!hero_leaf&&has_bark){
+  vec3 bark=texture(bark_color,UV).rgb;
+  vec4 surface=texture(bark_surface,UV);
+  ALBEDO=bark*mix(vec3(0.65),instance_tint.rgb,0.36)*(1.0-wetness*0.17);
+  NORMAL_MAP=texture(bark_normal,UV).rgb;
+  NORMAL_MAP_DEPTH=0.85*detail_strength;
+  ROUGHNESS=mix(surface.g,0.48,wetness*0.40);
+  AO=surface.r;
+  float moss=smoothstep(0.44,0.70,sin(local_p.x*12.0+local_p.z*8.0+local_p.y*3.0)*0.5+0.5)*(1.0-smoothstep(0.12,0.65,local_p.y))*0.20;
+  ALBEDO=mix(ALBEDO,ALBEDO*vec3(0.78,1.02,0.56),moss);
+ }else if(has_photos&&detail_strength>0.01){
   vec3 q=local_p*(material_kind==1?1.8:0.9);
   if(material_kind==1)q*=vec3(2.6,0.42,2.6);
   vec3 weights=pow(abs(normalize(local_n)),vec3(4.0));weights/=max(dot(weights,vec3(1.0)),0.001);

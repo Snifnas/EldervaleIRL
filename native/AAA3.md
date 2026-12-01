@@ -1,0 +1,5 @@
+# AAA3 — Botanical geometry and forest realism
+
+Native-only, deterministic near-field oak/pine templates with three variants per species. Curved tapered trunks, flared roots, branched crowns, individual curved leaf blades and pine needle shoots replace the large inherited foliage cards at High/Ultra/Cinematic near distances. Original transforms, scale, placement, wildlife anchors, colliders and quest sites are untouched. Existing source vegetation serves as medium/far LOD and lower-quality fallback. Two MultiMesh batches per template remain in use. Meshes generated lazily and cached; 14k triangles/tree hard ceiling. No imported commercial assets.
+
+Shared nature shader adds leaf rib/vein shading, restrained wetness, backlighting, and support for dedicated bark colour/normal/packed surface maps. Without generated bark maps, original PBR material remains. Near foliage is actual geometry, not an alpha card. This is native authored procedural geometry, not a scan of a whole mature tree. High-detail switching remains cell-group based; individual-tree transitions and GPU profiling are future work.
