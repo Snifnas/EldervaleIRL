@@ -173,6 +173,52 @@ func _material_gallery() -> void:
 	await _frame("pbr-material-gallery.png",20)
 	stage.queue_free()
 
+func _equipment_gallery(quick: bool) -> void:
+	var scene:=Node3D.new()
+	root.add_child(scene)
+	var env:=WorldEnvironment.new()
+	env.environment=Environment.new()
+	env.environment.background_mode=Environment.BG_COLOR
+	env.environment.background_color=Color("#293038")
+	env.environment.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
+	env.environment.ambient_light_color=Color("#d5e0ec")
+	env.environment.ambient_light_energy=0.52
+	scene.add_child(env)
+	var key:=DirectionalLight3D.new()
+	key.rotation_degrees=Vector3(-36,-32,0)
+	key.light_color=Color("#fff0d6")
+	key.light_energy=1.6
+	scene.add_child(key)
+	var rim:=DirectionalLight3D.new()
+	rim.rotation_degrees=Vector3(-20,155,0)
+	rim.light_color=Color("#a8cbea")
+	rim.light_energy=0.85
+	scene.add_child(rim)
+	var camera:=Camera3D.new()
+	scene.add_child(camera)
+	camera.projection=Camera3D.PROJECTION_ORTHOGONAL
+	camera.size=2.15
+	camera.position=Vector3(0,1.08,5)
+	camera.look_at(Vector3(0,1.08,0))
+	camera.current=true
+	for i in range(3):
+		var material_name: String=["Bronze","Iron","Rune"][i]
+		var actor: Node3D=preload("res://modular_avatar.gd").new()
+		scene.add_child(actor)
+		actor.position.x=float(i-1)*1.0
+		actor.rotation.y=0.12
+		if not actor.call("build",{"head":material_name+" full helm","body":material_name+" platebody","legs":material_name+" platelegs","feet":material_name+" boots","weapon":material_name+" sword","shield":material_name+" kiteshield","cape":"Black cape"}):
+			push_error("AAA6 equipment gallery rig failed")
+			quit(1)
+			return
+	await _frame("forward-aaa6-equipment.png" if quick else "aaa6-equipment.png",12)
+	camera.position=Vector3(0.35,1.24,2.7)
+	camera.size=0.76
+	camera.look_at(Vector3(0,1.24,0))
+	await _frame("forward-aaa6-armour-detail.png" if quick else "aaa6-armour-detail.png",10)
+	scene.queue_free()
+	await process_frame
+
 func _npc_gallery(quick: bool) -> void:
 	var scene:=Node3D.new()
 	root.add_child(scene)
@@ -639,6 +685,7 @@ func _render() -> void:
 		world.queue_free()
 		await process_frame
 		await _npc_gallery(true)
+		await _equipment_gallery(true)
 		await process_frame
 		var gallery_catalog: Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://data/catalog.json"))
 		await _creature_gallery(gallery_catalog,true)
@@ -737,6 +784,7 @@ func _render() -> void:
 	await _material_gallery()
 	await process_frame
 	await _npc_gallery(false)
+	await _equipment_gallery(false)
 	await process_frame
 	await _creature_gallery(c,false)
 	await process_frame

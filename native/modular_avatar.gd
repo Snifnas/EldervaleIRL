@@ -244,7 +244,7 @@ func _select_outfit() -> void:
 				item_name=body_name
 				meta=_catalog_colors.get(item_name,{})
 			var kind: String="archivist_sleeve" if bool(gear.get("_archivist",false)) and slot=="hands" else FITTED.classify(meta,slot,item_name)
-			if not kind.is_empty() and FITTED.apply(part,kind,meta,_item_color(item_name)):
+			if not kind.is_empty() and FITTED.apply(part,kind,meta,_item_color(item_name),item_name):
 				fitted_slots[slot]=int(fitted_slots.get(slot,0))+1
 			else:
 				_tint(part,item_name if slot!="hands" or not item_name.is_empty() else body_name,0.75)

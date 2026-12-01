@@ -1,6 +1,6 @@
 extends RefCounted
 # Port v48/v67 fittedSurface: retain mesh topology, skeletal joint weights,
-# normals, UVs and index buffers; only substitute per-vertex material colour.
+# normals, UVs and index buffers; bounded front plate relief and material colour.
 static var cache: Dictionary={}
 static func classify(item: Dictionary,slot: String,name: String) -> String:
 	if name.is_empty(): return ""
@@ -80,10 +80,11 @@ static func armour_relief(p: Vector3,kind: String) -> float:
 	var ridge: float=pow(1.0-smoothstep(0.008,0.045,absf(p.x)),2.0)
 	return front*sides*vertical*(0.002+ridge*0.004)
 
-static func apply(node: MeshInstance3D,kind: String,item: Dictionary,base: Color) -> bool:
+static func apply(node: MeshInstance3D,kind: String,item: Dictionary,base: Color,item_name: String="") -> bool:
 	var original: Mesh=node.mesh
 	if original==null or original.get_blend_shape_count()>0: return false
-	var key: String=str(original.get_instance_id())+":"+kind+":"+base.to_html()+":"+str(item.get("accent",""))+":"+str(item.get("relic65",false))
+	var grade: float=float(preload("res://source_gear.gd").finish_profile(item_name,"sword")["grade"])
+	var key: String=str(original.get_instance_id())+":"+kind+":"+base.to_html()+":"+str(item.get("accent",""))+":"+str(item.get("relic65",false))+":"+str(grade)
 	if cache.has(key):
 		node.mesh=cache[key]
 		return true
@@ -98,20 +99,20 @@ static func apply(node: MeshInstance3D,kind: String,item: Dictionary,base: Color
 		var keep: bool=("belt" in title) or (skin and kind!="glove") or (kind=="glove" and not skin)
 		if not keep:
 			var pos: PackedVector3Array=arrays[Mesh.ARRAY_VERTEX]
-			var normals: Variant=arrays[Mesh.ARRAY_NORMAL]
 			var colors:=PackedColorArray()
 			colors.resize(pos.size())
 			var accent: Color=Color.from_string(str(item.get("accent","#d1b582")),Color("#d1b582"))
 			for j in range(pos.size()):
 				colors[j]=color_at(pos[j],base,accent,kind,bool(item.get("relic65",false)))
-				if normals is PackedVector3Array and normals.size()==pos.size():
-					pos[j]+=normals[j]*armour_relief(pos[j],kind)
+				# Identical positions get identical displacement even at UV seams.
+				pos[j].z+=armour_relief(pos[j],kind)
 			arrays[Mesh.ARRAY_VERTEX]=pos
 			arrays[Mesh.ARRAY_COLOR]=colors
 			var replacement:=ShaderMaterial.new()
 			replacement.shader=preload("res://fitted_gear.gdshader")
 			replacement.set_shader_parameter("metal",kind in ["metal","plate","brigandine"])
 			replacement.set_shader_parameter("construction",construction(kind))
+			replacement.set_shader_parameter("metal_grade",grade)
 			replacement.set_shader_parameter("accent",accent)
 			var photos: Dictionary=preload("res://pbr_library.gd").get_bundle()
 			if not photos.is_empty():

@@ -33,6 +33,33 @@ static func finish(name: String,design: String,dye: String) -> ShaderMaterial:
 	if finishes.size()>=96: finishes.erase(finishes.keys()[0])
 	finishes[key]=mat
 	return mat
+static func smooth_normals(vertices: PackedVector3Array,normals: PackedVector3Array,colors: PackedColorArray) -> PackedVector3Array:
+	# The original exporter supplies triangle soup. Weld only the shading
+	# across identical quantised positions and pigment, not actual geometry.
+	# Preserve hard bevels and material boundaries; cap work on large packs.
+	if vertices.size()!=normals.size() or vertices.size()!=colors.size() or vertices.size()>60000: return normals
+	var groups: Dictionary={}
+	for i in range(vertices.size()):
+		var point:=Vector3i((vertices[i]*8192.0).round())
+		if not groups.has(point): groups[point]=[]
+		groups[point].append(i)
+	var result: PackedVector3Array=normals.duplicate()
+	for group in groups.values():
+		if group.size()<2 or group.size()>32: continue
+		for i in group:
+			var n: Vector3=normals[i]
+			if n.length_squared()<0.5: continue
+			var sum: Vector3=Vector3.ZERO
+			for j in group:
+				# 30 degrees: sharp facets remain sharp, curved surfaces blend.
+				if n.dot(normals[j])<0.866: continue
+				var a: Color=colors[i]
+				var b: Color=colors[j]
+				if absf(a.r-b.r)+absf(a.g-b.g)+absf(a.b-b.b)>0.035: continue
+				sum+=normals[j]
+			if sum.length_squared()>0.1: result[i]=sum.normalized()
+	return result
+
 static func mesh(name: String,index: Dictionary) -> ArrayMesh:
 	if cache.has(name): return cache[name]
 	var entry: Variant=index.get(name)
@@ -57,6 +84,12 @@ static func mesh(name: String,index: Dictionary) -> ArrayMesh:
 			st.add_vertex(Vector3(bytes.decode_s16(o),bytes.decode_s16(o+2),bytes.decode_s16(o+4))/8192.0)
 	st.generate_normals()
 	var result: ArrayMesh=st.commit()
+	if result!=null and count<=60000:
+		var arrays: Array=result.surface_get_arrays(0)
+		arrays[Mesh.ARRAY_NORMAL]=smooth_normals(arrays[Mesh.ARRAY_VERTEX],arrays[Mesh.ARRAY_NORMAL],arrays[Mesh.ARRAY_COLOR])
+		var smoothed:=ArrayMesh.new()
+		smoothed.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+		result=smoothed
 	if cache.size()>=128: cache.erase(cache.keys()[0])
 	cache[name]=result
 	return result

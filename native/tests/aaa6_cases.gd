@@ -13,4 +13,10 @@ static func run() -> String:
 	if float(SOURCE.finish_profile("Steel sword","sword")["grade"])>=float(SOURCE.finish_profile("Iron sword","sword")["grade"]): return "AAA6 metal grade differentiation"
 	var a: ShaderMaterial=SOURCE.finish("Steel sword","sword","")
 	if a!=SOURCE.finish("Steel sword","sword","") or a==SOURCE.finish("Iron sword","sword",""): return "AAA6 finish cache"
+	var points:=PackedVector3Array([Vector3.ZERO,Vector3.ZERO,Vector3.ZERO,Vector3.ZERO])
+	var normals:=PackedVector3Array([Vector3.UP,Vector3(0,0.98,0.20).normalized(),Vector3.RIGHT,Vector3.UP])
+	var colors:=PackedColorArray([Color.WHITE,Color.WHITE,Color.WHITE,Color.BLACK])
+	var smoothed: PackedVector3Array=SOURCE.smooth_normals(points,normals,colors)
+	if smoothed[0].distance_to(normals[0])<0.03 or smoothed[0].distance_to(smoothed[1])>0.001: return "AAA6 curved normal smoothing"
+	if smoothed[2]!=normals[2] or smoothed[3]!=normals[3]: return "AAA6 hard edge or pigment boundary lost"
 	return ""
