@@ -315,6 +315,7 @@ func refresh_home(s: Dictionary) -> void:
 func load_floor(index: int) -> bool:
 	if index<0 or index>=source_plans.size(): return false
 	var next: Dictionary=source_plans[index]
+	if room_source.get("native_archive",false): return _load_archive_foyer(index,next)
 	var files: Array=_home_files(index)
 	var file: String="res://data/"+str(files[0]["file"]) if files.size()==4 else "res://assets/world/"+str(next["file"])
 	var generated: Node3D=_load_glb(file)
@@ -381,6 +382,48 @@ func load_floor(index: int) -> bool:
 	_refresh_trophies()
 	_spawn_resident()
 	_refresh_guests(int(Time.get_unix_time_from_system()))
+	return true
+
+func _load_archive_foyer(index: int,next: Dictionary) -> bool:
+	# Temporary native room, with the same plan API as imported floors.
+	for child in get_children():
+		remove_child(child)
+		child.queue_free()
+	wall_groups.clear()
+	furniture.clear()
+	fixtures.clear()
+	hearths.clear()
+	cutaway_nodes.clear()
+	imported=null
+	resident=null
+	resident_tag=null
+	resident_rig=null
+	room_probe=null
+	shadow_fixture=null
+	secondary_shadow=null
+	hd_surface_count=0
+	floor_index=index
+	plan=next.duplicate(true)
+	half=Vector2(float(plan["w"])*0.5,float(plan["d"])*0.5)
+	spawn_point=Vector3(float(plan["spawn"]["x"]),0.02,float(plan["spawn"]["z"]))
+	wood=HD.surface_material("timber",Color("#49332c"),0.81)
+	plaster=HD.surface_material("plaster",Color("#b7a58d"),0.92)
+	stone=HD.surface_material("stone_wall",Color("#77716a"),0.92)
+	if wood==null: wood=_material("#49332c")
+	if plaster==null: plaster=_material("#b7a58d")
+	if stone==null: stone=_material("#77716a")
+	floor_mat=HD.surface_material("floorboards",Color("#71503c"),0.85)
+	if floor_mat==null: floor_mat=_material("#71503c")
+	_box(self,Vector3(0,-0.09,0),Vector3(half.x*2.0,0.18,half.y*2.0),floor_mat)
+	_walls()
+	for item in plan["items"]:
+		_prop(str(item["asset"]),Vector3(float(item["x"]),0,float(item["z"])),float(item["width"]),float(item["angle"]),false)
+	_prop("Carpet_1",Vector3(0,0.012,1.1),2.2,0,false)
+	_prop("Book1_Closed",Vector3(3.0,0.76,-2.35),0.20,0.15,false)
+	_lamp(Vector3(0,2.9,0.4),Color("#ffe0b0"),1.25,7.0)
+	_lamp(Vector3(-2.9,1.95,-2.0),Color("#ffc58e"),0.60,3.5)
+	_lamp(Vector3(2.9,1.95,-2.0),Color("#ffc58e"),0.60,3.5)
+	_spawn_resident()
 	return true
 
 func _dress_fire(root: Node3D) -> void:

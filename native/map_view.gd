@@ -325,6 +325,7 @@ func _build_markers() -> void:
 	markers.clear()
 	var save: Dictionary=snapshot.get("state",{})
 	for name in landmarks:
+		if data.get("rooms",[]).any(func(r: Variant): return r is Dictionary and r.get("native_archive",false) and r.get("name")==name): continue
 		var p: Vector2=landmarks[name]
 		_add_marker(p,str(name),"Landmarks",_locked(p))
 	for r in data.get("rooms",[]):
@@ -435,7 +436,7 @@ func _draw_map() -> void:
 			var p:=Vector2(room["x"],room["z"])
 			var rect:=Rect2(_map(p-dimensions*0.5),dimensions*unit)
 			if not Rect2(Vector2.ZERO,chart.size).intersects(rect): continue
-			chart.draw_rect(rect,Color("#b7a181") if not _locked(p) else Color("#827e73"))
+			chart.draw_rect(rect,(Color("#a56d76") if room.get("native_archive",false) else Color("#b7a181")) if not _locked(p) else Color("#827e73"))
 			chart.draw_rect(rect,Color("#4b4437"),false,1.3)
 			var door:=Vector2(p.x,p.y+float(room["door"])*dimensions.y*0.5)
 			chart.draw_line(_map(door-Vector2(0.35,0)),_map(door+Vector2(0.35,0)),Color("#f7d8a2"),2.0,true)

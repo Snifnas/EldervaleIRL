@@ -1,0 +1,7 @@
+# I11.3 — The Lantern Archive exterior
+
+Native-only additive site: (-10.5,-17), 5.4 × 4.5 m, south door (-10.5,-14.15), keeper (-11.8,-13.7). Original exported map and browser/mobile unchanged. Runtime validates footprint, existing collision/room/map records and pedestrian path before registering the new room, collision, map footprint, keeper and ground links. Native terrain cache keyed on extension; nature clearance applied when streaming. Existing atlas marker targets the accessible doorway and high-zoom footprint has a distinct colour. Static overview raster remains unchanged; dynamic marker provides navigation at every zoom.
+
+Hand-authored timber-and-plaster facade, stone foundation sampled against terrain, stepped roof courses, brass reel, lit stained glass, burgundy awning, carved doorway, sign and two lamps. Animated reel respects reduced motion; distant exterior visibility and lights bounded. Material library fallback supported; stained glass uses tinted reflective PBR rather than the live planar glass system. Temporary native archive foyer supports entry, exit, map, resident conversation and inspectable notice; I11.4 replaces it with detailed screening room, archive and study. No quest/save changes.
+
+Smoke fixtures validate original plot and approach, duplicate guard, doorway coordinates, vegetation exclusion and plan. Existing world smoke iterates all entrances including archive and checks native collision, actual route and facade fixtures. GPU appearance, nav route on actual runtime and CI require verification.

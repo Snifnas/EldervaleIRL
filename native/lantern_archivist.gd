@@ -46,7 +46,7 @@ static func conversation(owner: String,progress: Dictionary={}) -> Dictionary:
 	var assignment: String="" if current.is_empty() else "S%dE%02d · %s" % [current["season"],current["episode"],current["title"]]
 	var topics: Array=[
 		{"label":"Who are you?","text":"Elias Voss. Once an illusionist; now a keeper of stories. An audience is quite willing to be deceived, provided the deception is elegant."},
-		{"label":"The Lantern Archive","text":"I am assembling a screening room, a library of reels and a little study. Until the doors are ready, you will find me here in Alderwick."},
+		{"label":"The Lantern Archive","text":"The Lantern Archive has a home in Alderwick. The foyer is open while I prepare the screening room, library of reels and study."},
 		{"label":"The Scarlet Archive","text":"A collection of recordings about an unusually observant investigator. Watch the essential episodes in order. The rest can wait; this is entertainment, not an examination."},
 		{"label":"How does viewing work?","text":"Watch the episode outside Eldervale. The archive will record confirmed progress when the viewing system is connected. Earlier covered episodes need not be watched again or rewarded twice."}
 	]

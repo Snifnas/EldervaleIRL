@@ -5,6 +5,10 @@ const DATA=ROOT+"world.json"
 var data: Dictionary={}
 var heights: PackedFloat32Array
 const TERRAIN=preload("res://terrain_geometry.gd")
+const ARCHIVE_SITE=preload("res://lantern_archive_site.gd")
+const ARCHIVE_ART=preload("res://lantern_archive_exterior.gd")
+var archive_exterior: Node3D
+var archive_installed: bool=false
 var terrain_geometry: RefCounted
 static var terrain_cache: RefCounted
 static var terrain_cache_key: String=""
@@ -84,7 +88,8 @@ func open(snapshot: Dictionary) -> bool:
 	var raw:=FileAccess.get_file_as_bytes(ROOT+"world.heights.gz").decompress_dynamic(8*1024*1024,FileAccess.COMPRESSION_GZIP)
 	heights=raw.to_float32_array()
 	if heights.size()!=grid_size*grid_size: return false
-	var terrain_key: String=str(data.get("sourceRevision",""))+":"+str(data.get("exportVersion",0))+":"+str(grid_size)+":"+str(scale_factor)
+	archive_installed=ARCHIVE_SITE.install(data)
+	var terrain_key: String=str(data.get("sourceRevision",""))+":"+str(data.get("exportVersion",0))+":"+str(grid_size)+":"+str(scale_factor)+":archive-i113:"+str(archive_installed)
 	if terrain_cache==null or terrain_cache_key!=terrain_key:
 		var field: RefCounted=TERRAIN.new()
 		if not field.call("build",data,heights,gameplay_catalog): return false
@@ -129,6 +134,7 @@ func open(snapshot: Dictionary) -> bool:
 		nature=preload("res://source_nature.gd").new()
 		add_child(nature)
 		nature.set("ground_offset",Callable(self,"terrain_offset"))
+		if archive_installed: nature.set("native_archive_exclusion",true)
 		nature.call("open",data["natureCells"])
 		nature.set("managed_streaming",true)
 	features=preload("res://source_features.gd").new()
@@ -152,6 +158,10 @@ func open(snapshot: Dictionary) -> bool:
 	if is_instance_valid(nature):
 		nature.set("grass_height_query",Callable(ground_art,"grass_height"))
 		nature.set("root_builder",Callable(ground_art,"build_roots"))
+	if archive_installed:
+		archive_exterior=ARCHIVE_ART.new()
+		add_child(archive_exterior)
+		archive_exterior.call("build",self)
 	update_state(snapshot)
 	valid=true
 	return true
@@ -571,6 +581,7 @@ func _update_window_probe(p: Vector3,quality: String,_daylight: float) -> void:
 func presentation(p: Vector3,wet: float,reduce: bool,quality: String,wind: Vector2=Vector2(0.35,0.12),daylight: float=1.0,rain_amount: float=-1.0,sky: Dictionary={}) -> void:
 	if not outdoor_active: return
 	_update_window_probe(p,quality,daylight)
+	if is_instance_valid(archive_exterior): archive_exterior.call("presentation",p,daylight,quality,reduce,get_process_delta_time())
 	if is_instance_valid(trade_signs): trade_signs.call("update_focus",Vector2(p.x,p.z))
 	if is_instance_valid(regional_environment): regional_environment.call("presentation",p,quality,wind,reduce,wet,float(sky.get("snow",0.0)))
 	if ground_art!=null and ground_art.call("presentation",p,quality,wind,reduce,wet,float(sky.get("snow",0.0))):

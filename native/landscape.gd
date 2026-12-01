@@ -554,6 +554,7 @@ func _setup_source_map() -> void:
 	for item in data["districts"]+data["publicGreens"]:
 		spots[str(item["name"])]=Vector2(float(item["x"]),float(item["z"]))
 	for item in data["rooms"]:
+		if item.get("native_archive",false): spots[str(item["name"])]=Vector2(float(item["x"]),float(item["z"]))
 		var p:=Vector2(float(item["x"]),float(item["z"])+float(item["door"])*(float(item["d"])*0.5+0.6))
 		entrances.append({"name":str(item["name"]),"point":p,"room":item})
 	for item in data["curiosities"]:
@@ -3323,7 +3324,7 @@ func _enter_interior(entry: Dictionary) -> void:
 			guest_data[str(data["id"])]=data
 		room.call("configure_guests",guest_data)
 	for npc in npc_entries:
-		if npc["data"].get("id")==room_id and not room_id.is_empty() and npc["data"].has("quest"):
+		if npc["data"].get("id")==room_id and not room_id.is_empty() and (npc["data"].has("quest") or preload("res://lantern_archivist.gd").identity(npc["data"])):
 			room.call("configure_resident",npc["data"])
 			break
 	room.call("build",str(entry["name"]),entry.get("room",{}))
