@@ -29,7 +29,7 @@ void fragment(){
   slope+=q/max(d,0.012)*cos(d*48.0-t*7.0+float(i)*1.3)*0.065*envelope;
   if(upper)foam+=exp(-d*d*1350.0)*water_noise(p*84.0+vec2(t*1.1))*0.22;
  }
- vec3 n=normalize(mat3(MODELVIEW_MATRIX)*vec3(-slope.x,1.0,-slope.y));
+ vec3 n=normalize(mat3(VIEW_MATRIX)*mat3(MODEL_MATRIX)*vec3(-slope.x,1.0,-slope.y));
  vec3 eye=normalize(VIEW);
  float sd=-VERTEX.z;
  float opaque=water_depth(SCREEN_UV,texture(depth_tex,SCREEN_UV).r,INV_PROJECTION_MATRIX);

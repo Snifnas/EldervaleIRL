@@ -24,7 +24,7 @@ void fragment(){
   grad+=q/max(d,0.02)*cos(d*42.0-t*6.4+float(i)*1.3)*0.048*exp(-d*3.1);
  }
  vec3 water_normal=normalize(vec3(-grad.x,1.0,-grad.y));
- NORMAL=normalize((MODELVIEW_MATRIX*vec4(water_normal,0.0)).xyz);
+ NORMAL=normalize(mat3(VIEW_MATRIX)*mat3(MODEL_MATRIX)*water_normal);
  float fresnel=0.02+0.98*pow(1.0-clamp(dot(NORMAL,VIEW),0.0,1.0),5.0);
  float stone=0.5+0.5*sin(p.x*17.0+sin(p.y*23.0))*cos(p.y*16.0);
  vec3 depth=mix(vec3(0.065,0.10,0.083),vec3(0.22,0.22,0.17),shallow);

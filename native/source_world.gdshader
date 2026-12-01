@@ -191,7 +191,7 @@ void fragment(){
   EMISSION=ALBEDO*caustic*0.17;
   ROUGHNESS=max(ROUGHNESS,0.68);
  }
- if(snow_cover>0.001&&(terrain_surface>0.5||id==12.0||id==13.0)){
+ if(snow_cover>0.001&&(terrain_surface>0.5||id==12.0||id==13.0||id==19.0)){
   float up=max(normalize(world_n).y,0.0);
   float deposit=smoothstep(0.34,0.86,up)*smoothstep(0.20,0.76,n(world_p.xz*1.7)+snow_cover*0.28)*snow_cover;
   if(id==1.0)deposit*=0.47;

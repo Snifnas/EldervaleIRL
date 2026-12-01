@@ -658,11 +658,14 @@ func _render() -> void:
 	if quick:
 		var river_camera: Camera3D=world.get("camera")
 		var river_pose: Transform3D=river_camera.global_transform
+		var river_processing: bool=world.is_processing()
+		world.set_process(false)
 		var edge_x: float=river_x-float(source_pbr.get("river_width"))
 		river_camera.global_position=Vector3(edge_x-0.8,float(source_pbr.call("height",edge_x-0.8,river_z))+1.35,river_z+1.6)
 		river_camera.look_at(Vector3(edge_x+1.4,-0.16,river_z))
 		await _frame("forward-aaa7-river-close.png",10)
 		river_camera.global_transform=river_pose
+		world.set_process(river_processing)
 	preview_player.position=saved_position
 	source_pbr.call("stream_at",Vector2(saved_position.x,saved_position.z),true)
 	world.set("yaw",0.28)

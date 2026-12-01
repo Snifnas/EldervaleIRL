@@ -5,15 +5,18 @@ static func original_fountain_triangle(id: int,a: Vector3,b: Vector3,c: Vector3,
 	for row in sites:
 		var origin:=Vector3(float(row["x"]),float(row["y"]),float(row["z"]))
 		var radius: float=float(row["r"])
+		var lower: bool=true
+		var upper: bool=true
 		var valid: bool=true
 		for point in [a,b,c]:
 			var q: Vector3=point-origin
 			var r: float=Vector2(q.x,q.z).length()
 			if id==21:
-				if not ((absf(q.y-0.30)<0.012 and r<radius*0.95+0.01) or (absf(q.y-0.966)<0.012 and r<0.48)): valid=false
+				lower=lower and absf(q.y-0.30)<0.012 and r<radius*0.95+0.01
+				upper=upper and absf(q.y-0.966)<0.012 and r<0.48
 			else:
 				if q.y<0.93 or q.y>1.41 or r>0.45: valid=false
-		if valid: return true
+		if (id==21 and (lower or upper)) or (id==22 and valid): return true
 	return false
 
 static func jet_point(t: float,angle: float) -> Vector3:
