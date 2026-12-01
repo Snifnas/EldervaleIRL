@@ -84,5 +84,31 @@ func _render() -> void:
 		push_error("R1.3 reflection shutdown failed")
 		quit(1)
 		return
-	print("R1_PLANAR_RENDER_OK: ",sample)
+	var local_cache=preload("res://window_environment_cache.gd").new()
+	stage.add_child(local_cache)
+	local_cache.setup(material)
+	local_cache.tick([{"point":Vector3.ZERO,"normal":Vector3.BACK,"area":1.0}],camera,Vector3.ZERO,"high",1.0)
+	for i in range(6): await process_frame
+	if local_cache.captures!=1 or not bool(material.get_shader_parameter("env_active_0")):
+		push_error("R1.5 environment capture failed to publish")
+		quit(1)
+		return
+	var local_frame: Image=local_cache.slots[0]["view"].get_texture().get_image()
+	var local_pixel: Color=local_frame.get_pixel(local_frame.get_width()/2,local_frame.get_height()/2)
+	if not (local_pixel.b>local_pixel.r+0.15 and local_pixel.b>local_pixel.g+0.15):
+		push_error("R1.5 environment capture did not contain actual scenery: "+str(local_pixel))
+		quit(1)
+		return
+	local_cache.set_paused(true)
+	if not bool(material.get_shader_parameter("env_active_0")) or local_cache.ready(Time.get_ticks_msec()):
+		push_error("R1.5 menu pause discarded a valid environment view")
+		quit(1)
+		return
+	local_cache.set_paused(false)
+	local_cache.stop()
+	if bool(material.get_shader_parameter("env_active_0")):
+		push_error("R1.5 environment cache shutdown failed")
+		quit(1)
+		return
+	print("R1_PLANAR_RENDER_OK: ",sample," environment: ",local_pixel)
 	quit(0)

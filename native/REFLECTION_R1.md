@@ -75,3 +75,13 @@ The optional Forward+ visual workflow additionally checks actual capture pixels 
 - Added pure policy regressions. Prior CI remained pending/cancelled during implementation; renderer and frame-pacing validation are still required. Multiple simultaneous facade captures are deliberately deferred: one active render is the conservative initial budget given prior stutter.
 
 The optional GPU fixture now also checks that a second capture leaves the published texture intact until post-draw, reuses the bounded two-slot pool, and cannot publish after cancellation. Pressure measurement includes clamped long frames rather than silently ignoring them.
+
+## R1.5 – Textured local environment fallback
+
+- Replace the primary distant-window fallback with actual native-world local environment renders: up to four reusable façade views, square 116° perspective, 256/384/512/768/1024 px by quality. Classic and Balanced now receive textured captures too, including Compatibility. No offline asset download or rebake is required.
+- Capture from 0.36 m outside the optical plane and exclude the architectural glass layer. Cache matching uses plane normal, signed distance and local extent; rank visible façades by projected-area proxy, distance and centre weighting. Refresh after lighting change, quality change or 22 seconds. Evict views outside the current desired set.
+- Apply box-projected parallax against a 10 m proxy volume and project into the cached outward-facing camera. Blend near the image and spatial boundaries; choose the best matching cached view; planar capture overrides it where valid. The old atlas remains only for uncached, out-of-cone or distant surfaces. This is a wide-angle environment cache, not a full six-face offline cubemap; geometric proxy parallax is approximate.
+- Coordinate environment and planar updates so only one secondary render is submitted at a time. No gameplay readbacks. Cache slots clear on interior transitions or suspension. New debug mode `environment` displays local environment contribution. Metrics include active slots and capture count.
+- Added pure cache mapping tests and extended the real Forward+ fixture with a known reflected colour target and shutdown check. R1.1 failed at Windows export, R1.2 was cancelled and R1.3/R1.4 were queued/in progress at the start; actual GPU visual quality and frame pacing are still unverified.
+
+Review follow-up: suspend new environment renders during urgent streaming; preserve already published views during a menu/focus pause, but invalidate them when entering an interior. The GPU fixture checks pause preservation in addition to shutdown.

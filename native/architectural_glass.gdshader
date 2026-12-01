@@ -20,6 +20,26 @@ uniform vec3 planar_eye;
 uniform vec2 planar_uv_origin;
 uniform vec2 planar_uv_right;
 uniform vec2 planar_uv_up;
+uniform sampler2D env_image_0 : filter_linear, repeat_disable;
+uniform bool env_active_0=false;
+uniform vec3 env_point_0;
+uniform vec3 env_normal_0;
+uniform vec3 env_origin_0;
+uniform sampler2D env_image_1 : filter_linear, repeat_disable;
+uniform bool env_active_1=false;
+uniform vec3 env_point_1;
+uniform vec3 env_normal_1;
+uniform vec3 env_origin_1;
+uniform sampler2D env_image_2 : filter_linear, repeat_disable;
+uniform bool env_active_2=false;
+uniform vec3 env_point_2;
+uniform vec3 env_normal_2;
+uniform vec3 env_origin_2;
+uniform sampler2D env_image_3 : filter_linear, repeat_disable;
+uniform bool env_active_3=false;
+uniform vec3 env_point_3;
+uniform vec3 env_normal_3;
+uniform vec3 env_origin_3;
 varying vec3 world_p;
 varying vec3 world_n;
 
@@ -54,6 +74,29 @@ vec4 sample_street(vec3 d,vec2 origin) {
 	vec4 a=texture(street_atlas,(origin+vec2(first+0.5,py))/dims);
 	vec4 b=texture(street_atlas,(origin+vec2(second+0.5,py))/dims);
 	return mix(a,b,fract(px));
+}
+
+// Box-project the reflected ray to a local proxy volume. This moves nearby
+// scenery relative to the pane rather than treating the scene as infinitely far.
+vec3 environment_projection(vec3 p,vec3 n,vec3 ray,vec3 centre,vec3 normal,vec3 origin) {
+	vec3 local=p-centre;
+	if (dot(n,normal)<0.997 || abs(dot(local,normal))>0.035 || length(local)>3.0) {
+		return vec3(0.0);
+	}
+	vec3 sign_ray=mix(vec3(-1.0),vec3(1.0),step(vec3(0.0),ray));
+	vec3 safe_ray=sign_ray*max(abs(ray),vec3(0.0001));
+	vec3 bounds=(sign_ray*10.0-local)/safe_ray;
+	float travel=max(0.0,min(bounds.x,min(bounds.y,bounds.z)));
+	vec3 d=normalize(p+ray*travel-origin);
+	vec3 right=normalize(cross(normal,vec3(0.0,1.0,0.0)));
+	vec3 up=normalize(cross(right,normal));
+	float depth=dot(d,normal);
+	if (depth<=0.001) { return vec3(0.0); }
+	// Square 116-degree vertical FOV, top-left viewport coordinates.
+	vec2 coords=vec2(dot(d,right),-dot(d,up))/(2.0*depth*1.6003345)+0.5;
+	float edge=min(min(coords.x,coords.y),min(1.0-coords.x,1.0-coords.y));
+	float weight=smoothstep(0.0,0.09,edge)*(1.0-smoothstep(1.8,3.0,length(local)));
+	return vec3(coords,weight);
 }
 
 void fragment() {
@@ -96,6 +139,51 @@ void fragment() {
 	vec3 glow=vec3(0.23,0.105,0.035)*night*night*(0.35+0.65*room_seed);
 	float sheen=(0.012+0.018*wetness)*(0.5+0.5*ripples)*light_level;
 	vec3 incident=reflected*light_level;
+	float environment_weight=0.0;
+	int selected_env=-1;
+	vec2 environment_uv=vec2(0.0);
+	if (UV2.y>=0.5) {
+		if (env_active_0) {
+			vec3 hit=environment_projection(world_p,n,direction,env_point_0,env_normal_0,env_origin_0);
+			if (hit.z>environment_weight) {
+				environment_weight=hit.z;
+				environment_uv=hit.xy;
+				selected_env=0;
+			}
+		}
+		if (env_active_1) {
+			vec3 hit=environment_projection(world_p,n,direction,env_point_1,env_normal_1,env_origin_1);
+			if (hit.z>environment_weight) {
+				environment_weight=hit.z;
+				environment_uv=hit.xy;
+				selected_env=1;
+			}
+		}
+		if (env_active_2) {
+			vec3 hit=environment_projection(world_p,n,direction,env_point_2,env_normal_2,env_origin_2);
+			if (hit.z>environment_weight) {
+				environment_weight=hit.z;
+				environment_uv=hit.xy;
+				selected_env=2;
+			}
+		}
+		if (env_active_3) {
+			vec3 hit=environment_projection(world_p,n,direction,env_point_3,env_normal_3,env_origin_3);
+			if (hit.z>environment_weight) {
+				environment_weight=hit.z;
+				environment_uv=hit.xy;
+				selected_env=3;
+			}
+		}
+	}
+	if (environment_weight>0.0) {
+		vec3 local_scene=incident;
+		if (selected_env==0) { local_scene=texture(env_image_0,environment_uv).rgb; }
+		else if (selected_env==1) { local_scene=texture(env_image_1,environment_uv).rgb; }
+		else if (selected_env==2) { local_scene=texture(env_image_2,environment_uv).rgb; }
+		else if (selected_env==3) { local_scene=texture(env_image_3,environment_uv).rgb; }
+		incident=mix(incident,linear_colour(local_scene,OUTPUT_IS_SRGB),environment_weight);
+	}
 	float live_weight=0.0;
 	if (planar_active && UV2.y>=0.5 && dot(n,planar_normal)>0.997) {
 		vec3 relative=world_p-planar_point;
@@ -134,5 +222,7 @@ void fragment() {
 		ALBEDO=UV2.y>=0.5 ? vec3(0.1,0.9,0.3) : vec3(0.95,0.3,0.05);
 	} else if (reflection_debug==7) {
 		ALBEDO=vec3(live_weight);
+	} else if (reflection_debug==8) {
+		ALBEDO=vec3(environment_weight);
 	}
 }

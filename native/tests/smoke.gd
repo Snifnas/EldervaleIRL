@@ -53,6 +53,8 @@ func _test() -> void:
 	if not _require(planar_failure.is_empty(),planar_failure): return
 	var scheduler_failure: String=preload("res://tests/window_budget_cases.gd").run()
 	if not _require(scheduler_failure.is_empty(),scheduler_failure): return
+	var environment_failure: String=preload("res://tests/window_environment_cases.gd").run()
+	if not _require(environment_failure.is_empty(),environment_failure): return
 	var hd11_gear=preload("res://source_gear.gd")
 	if not _require(hd11_gear.finish_profile("Iron sword","sword")["metal"] and not hd11_gear.finish_profile("Wooden sword","sword")["metal"] and hd11_gear.finish_profile("Crystal staff","crystalstaff")["crystal"],"HD11 equipment finish classifications invalid"): return
 	var cart=preload("res://atlas_cartography.gd")
