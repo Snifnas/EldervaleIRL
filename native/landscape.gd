@@ -19,6 +19,7 @@ var level_up_director=LEVEL_UP.new()
 const LEVEL_UP_FX=preload("res://level_up_fireworks.gd")
 var level_up_fx: Node3D
 const LEVEL_UP_TOAST=preload("res://level_up_notification.gd")
+const LEVEL_PRESENTATION=preload("res://level_up_presentation.gd")
 var level_up_toast: Control
 const ECONOMY=preload("res://economy_commands.gd")
 const HOME=preload("res://home_rules.gd")
@@ -214,13 +215,13 @@ func _ready() -> void:
 	add_child(battle_fx)
 	level_up_fx=LEVEL_UP_FX.new()
 	add_child(level_up_fx)
-	level_up_director.levels_earned.connect(_on_level_up_fireworks)
 	var celebration_layer:=CanvasLayer.new()
 	celebration_layer.layer=8
 	add_child(celebration_layer)
 	level_up_toast=LEVEL_UP_TOAST.new()
 	celebration_layer.add_child(level_up_toast)
 	level_up_director.levels_earned.connect(_on_level_up_notification)
+	level_up_toast.connect("batch_started",_on_level_up_fireworks)
 	audio_listener=AudioListener3D.new()
 	add_child(audio_listener)
 	audio_listener.global_position=player.global_position+Vector3.UP*1.55
@@ -229,7 +230,6 @@ func _ready() -> void:
 	soundscape=SOUND.new()
 	soundscape.set("initial_music_held",defer_initial_music)
 	add_child(soundscape)
-	level_up_fx.connect("sequence_started",Callable(soundscape,"play_level_up"))
 	level_up_fx.connect("spatial_cue",Callable(soundscape,"play_level_spatial"))
 	level_up_fx.connect("sequence_cancelled",Callable(soundscape,"stop_level_spatial"))
 	soundscape.connect("track_changed",_audio_caption)
@@ -248,10 +248,17 @@ func _on_level_up_notification(events: Array[Dictionary]) -> void:
 
 func _on_level_up_fireworks(events: Array[Dictionary]) -> void:
 	if not is_instance_valid(level_up_fx) or not is_instance_valid(player): return
-	var quality: String=str(atmosphere.get("profile")) if is_instance_valid(atmosphere) else "balanced"
-	var reduced: bool=bool(atmosphere.get("reduced_motion")) if is_instance_valid(atmosphere) else false
-	var daylight: float=float(atmosphere.get("daylight")) if is_instance_valid(atmosphere) else 1.0
-	level_up_fx.call("celebrate",events,player,quality,room.get_instance_id() if is_instance_valid(room) else 0,reduced,daylight)
+	if is_instance_valid(soundscape): soundscape.call("play_level_up",events)
+	var quality: String="balanced"
+	var daylight: float=1.0
+	var visual: String="full"
+	if is_instance_valid(atmosphere):
+		quality=LEVEL_PRESENTATION.quality(str(atmosphere.get("profile")),float(atmosphere.get("render_scale")),int(atmosphere.get("slow_windows")))
+		visual=LEVEL_PRESENTATION.visual(str(atmosphere.get("level_up_effects")),bool(atmosphere.get("reduced_motion")))
+		daylight=float(atmosphere.get("daylight"))
+	level_up_fx.call("cancel")
+	if visual=="off" or photo_active: return
+	level_up_fx.call("celebrate",events,player,quality,room.get_instance_id() if is_instance_valid(room) else 0,visual=="subtle",daylight)
 
 func _bind_gait() -> void:
 	if not is_instance_valid(gait): return
@@ -1530,6 +1537,8 @@ func _practice_command(command: Dictionary) -> void:
 		var completed_quest: bool=kind=="quest" and preload("res://game_rules.gd").done(catalog,result["state"],str(command.get("quest","")))
 		var cue: String=preload("res://audio_policy.gd").reward(before,result["state"],kind,completed_quest)
 		if kind=="media_complete": cue="quest" if preload("res://media_quest.gd").done(result["state"]) else "action"
+		# Confirmed level-up batches own the level cue, even if queued behind another toast.
+		if cue=="level" and not LEVEL_UP.transitions(before,character_snapshot.get("state",{}),catalog.get("skills",[])).is_empty(): cue=""
 		if not cue.is_empty(): soundscape.call("play_reward",cue)
 	if is_instance_valid(modal) and modal.has_method("show_command_result"):
 		var earned: Dictionary=result.get("reward",{})
@@ -1886,6 +1895,7 @@ func _toggle_photo() -> void:
 		return
 	if not is_instance_valid(atmosphere) or not is_instance_valid(camera): return
 	photo_active=true
+	if is_instance_valid(level_up_fx): level_up_fx.call("cancel")
 	orbit_drag=false
 	photo_previous={"fov":camera.fov,"time":atmosphere.get("time_mode"),"weather":atmosphere.get("weather"),"pitch":pitch,"zoom":zoom_target,"exposure":atmosphere.get("photo_exposure")}
 	velocity_flat=Vector2.ZERO
@@ -1994,6 +2004,16 @@ func _open_graphics() -> void:
 		check.button_pressed=bool(atmosphere.get(pair[2]))
 		stack.add_child(check)
 		check.toggled.connect(func(value: bool): atmosphere.call("set_option",pair[1],value))
+	var celebration_caption:=Label.new()
+	celebration_caption.text="Level-up effects"
+	stack.add_child(celebration_caption)
+	var celebration_choice:=OptionButton.new()
+	for mode in LEVEL_PRESENTATION.MODES:
+		celebration_choice.add_item(mode.capitalize())
+		celebration_choice.set_item_metadata(celebration_choice.item_count-1,mode)
+		if mode==atmosphere.get("level_up_effects"): celebration_choice.select(celebration_choice.item_count-1)
+	stack.add_child(celebration_choice)
+	celebration_choice.item_selected.connect(func(i: int): atmosphere.call("set_option","level_up_effects",celebration_choice.get_item_metadata(i)))
 	var note:=Label.new()
 	note.text=("Forward+ · high-end lighting, world precipitation and reflections." if bool(atmosphere.get("forward_plus")) else "Compatibility renderer · simplified lighting and weather.")+"\nPorto uses a fixed public weather feed. Other options are local previews; no account or device-location data is sent."
 	note.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
@@ -2196,8 +2216,10 @@ func _toggle_performance_capture() -> void:
 func _process(delta: float) -> void:
 	if player == null:
 		return
-	if is_instance_valid(level_up_fx):
-		level_up_fx.call("context",room.get_instance_id() if is_instance_valid(room) else 0,bool(atmosphere.get("reduced_motion")) if is_instance_valid(atmosphere) else false)
+	if is_instance_valid(level_up_fx) and bool(level_up_fx.call("active")):
+		var visual: String=LEVEL_PRESENTATION.visual(str(atmosphere.get("level_up_effects")),bool(atmosphere.get("reduced_motion"))) if is_instance_valid(atmosphere) else "full"
+		if photo_active or visual=="off": level_up_fx.call("cancel")
+		else: level_up_fx.call("context",room.get_instance_id() if is_instance_valid(room) else 0,visual=="subtle")
 	if is_instance_valid(level_up_toast):
 		level_up_toast.call("set_context",bool(atmosphere.get("reduced_motion")) if is_instance_valid(atmosphere) else false,photo_active)
 	if notice_clock>0.0:

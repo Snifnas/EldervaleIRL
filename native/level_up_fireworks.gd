@@ -250,9 +250,15 @@ func _build() -> void:
 	_light.hide()
 	_rising=_emitter(1.15,false,38.0,0.6,1.55,Vector3(0,0.20,0),0.38,0.88,Vector3.UP)
 	_embers=_emitter(2.1,true,145.0,0.45,1.05,Vector3(0,-0.6,0),0.25,0.70,Vector3.UP)
+	if _gpu:
+		_rising.set("amount",60)
+		_embers.set("amount",54)
 	for i in range(MAX_ROCKETS):
 		_rockets.append(_emitter(0.48,false,32.0,0.05,0.32,Vector3(0,-0.65,0),0.34,0.85,Vector3.DOWN))
 		_bursts.append(_emitter(1.55,true,180.0,1.1,2.75,Vector3(0,-1.15,0),0.30,1.0,Vector3.UP))
+		if _gpu:
+			_rockets[i].set("amount",32)
+			_bursts[i].set("amount",112)
 		var head:=Sprite3D.new()
 		head.texture=_core
 		head.billboard=BaseMaterial3D.BILLBOARD_ENABLED
@@ -285,7 +291,7 @@ func _apply_signature(events: Array[Dictionary]) -> void:
 		mat.emission=primary
 	for i in range(MAX_ROCKETS):
 		var node: GeometryInstance3D=_bursts[i]
-		var gravity:=Vector3(0,float(_signature["gravity"])*(0.4 if _plan["inside"] else 1.0),0)
+		var gravity:=Vector3(0,minf(float(_signature["gravity"])*0.20,0.0) if _plan["inside"] else float(_signature["gravity"]),0)
 		var spread: float=float(_signature["spread"])
 		if node is GPUParticles3D:
 			var pm: ParticleProcessMaterial=(node as GPUParticles3D).process_material as ParticleProcessMaterial
@@ -310,7 +316,10 @@ func _set_speed(node: GeometryInstance3D,minimum: float,maximum: float) -> void:
 func _emit(node: GeometryInstance3D,p: Vector3,count: int) -> void:
 	if count<=0: return
 	node.global_position=p
-	node.set("amount",count)
+	if node is GPUParticles3D:
+		var gpu: GPUParticles3D=node as GPUParticles3D
+		gpu.amount_ratio=clampf(float(count)/float(gpu.amount),0.0,1.0)
+	elif int(node.get("amount"))!=count: node.set("amount",count)
 	node.show()
 	node.call("restart")
 	node.set("emitting",true)
@@ -334,6 +343,9 @@ func _clear_visuals() -> void:
 	_beam.hide()
 	_light.light_energy=0.0
 	_light.hide()
+
+func active() -> bool:
+	return _active
 
 func cancel() -> void:
 	if _active: sequence_cancelled.emit()
@@ -373,6 +385,8 @@ func _start(request: Dictionary) -> void:
 	_ring_mat.set_shader_parameter("strength",0.0)
 	_ring.show()
 	if not _plan["reduced"]:
+		_set_speed(_rising,0.22 if _plan["inside"] else 0.6,0.55 if _plan["inside"] else 1.55)
+		_set_speed(_embers,0.18 if _plan["inside"] else 0.45,0.40 if _plan["inside"] else 1.05)
 		_light.global_position=_origin+Vector3.UP*0.8
 		_light.omni_range=2.3 if _plan["inside"] else 4.2
 		_light.show()
@@ -450,12 +464,14 @@ func _process(delta: float) -> void:
 			_stop(_rockets[i])
 			_heads[i].hide()
 			var end: Vector3=_origin+rocket_position(i,inside,1.0)
-			_set_speed(_bursts[i],0.40 if inside else 1.1,0.95 if inside else 2.75)
-			_emit(_bursts[i],end,int(_plan["sparks"]))
-			spatial_cue.emit("burst",end,inside,i)
+			_set_speed(_bursts[i],0.22 if inside else 1.1,0.50 if inside else 2.75)
+			# Skip stale explosions after a long frame.
+			if _age-burst_at<0.35:
+				_emit(_bursts[i],end,int(_plan["sparks"]))
+				spatial_cue.emit("burst",end,inside,i)
 		if _age>=burst_at:
 			glow+=exp(-(_age-burst_at)*5.5)*0.55
 	if _age>=1.30 and not _ember_started:
 		_ember_started=true
-		_emit(_embers,_origin+Vector3.UP*(1.12 if inside else 2.70),int(_plan["embers"]))
+		if _age<1.65: _emit(_embers,_origin+Vector3.UP*(0.78 if inside else 2.70),int(_plan["embers"]))
 	_light.light_energy=minf(1.0,glow)*float(_plan["light"])*(1.0-smoothstep(2.8 if mastery else 1.7,4.7 if mastery else 3.0,_age))

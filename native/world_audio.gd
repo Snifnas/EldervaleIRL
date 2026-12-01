@@ -8,7 +8,6 @@ var level_voice: AudioStreamPlayer
 var level_spatial: Array[AudioStreamPlayer3D]=[]
 var level_spatial_index: int=0
 var level_deferred: String=""
-var level_pending: Array[String]=[]
 var level_serial: int=0
 const FIELD=preload("res://ambient_field.gd")
 const PROJECTOR_AUDIO=preload("res://archive_projector_audio.gd")
@@ -215,10 +214,6 @@ func _process(dt: float) -> void:
 	var duck_target: float=0.34 if reward_voice!=null and reward_voice.playing and reward_priority>=3 and reward_volume>0.001 and master_volume>0.001 and reward_intensity=="full" else 0.72 if reward_voice!=null and reward_voice.playing and reward_priority>=3 and reward_volume>0.001 and master_volume>0.001 and reward_intensity=="quiet" else 1.0
 	var level_active: bool=is_instance_valid(level_voice) and level_voice.playing
 	duck_target=minf(duck_target,LEVEL_AUDIO.duck(level_active,reward_intensity,master_volume,reward_volume))
-	if not level_active and not level_pending.is_empty():
-		_start_level_fanfare(level_pending.pop_front())
-		level_active=is_instance_valid(level_voice) and level_voice.playing
-		duck_target=minf(duck_target,LEVEL_AUDIO.duck(level_active,reward_intensity,master_volume,reward_volume))
 	if not level_active and not level_deferred.is_empty():
 		var deferred: String=level_deferred
 		level_deferred=""
@@ -503,9 +498,7 @@ func play_combat(kind: String,position: Vector3,gain: float=1.0,event_key: Strin
 func play_level_up(events: Array[Dictionary]) -> void:
 	if events.is_empty() or reward_volume<=0.001 or master_volume<=0.001 or reward_intensity=="off" or not is_instance_valid(level_voice): return
 	var tier: String=LEVEL_AUDIO.tier(events)
-	if level_voice.playing:
-		if level_pending.size()<3: level_pending.append(tier)
-		return
+	if level_voice.playing: level_voice.stop()
 	_start_level_fanfare(tier)
 
 func _start_level_fanfare(tier: String) -> void:
@@ -546,7 +539,6 @@ func stop_level_up() -> void:
 	stop_level_spatial()
 	if is_instance_valid(level_voice): level_voice.stop()
 	level_deferred=""
-	level_pending.clear()
 
 func play_reward(kind: String) -> void:
 	if reward_volume<=0.001 or master_volume<=0.001 or reward_intensity=="off" or not reward_samples.has(kind): return

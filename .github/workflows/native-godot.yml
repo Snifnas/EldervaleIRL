@@ -169,6 +169,7 @@ jobs:
             grep -q '^LV2_RENDER_OK:' "/tmp/godot-lv2-$method.log"
             grep -q '^LV3_RENDER_OK:' "/tmp/godot-lv2-$method.log"
             grep -q '^LV5_RENDER_OK:' "/tmp/godot-lv2-$method.log"
+            grep -q '^LV6_RENDER_OK:' "/tmp/godot-lv2-$method.log"
           done
       - name: Capture clean full-HD launcher landscape
         continue-on-error: true

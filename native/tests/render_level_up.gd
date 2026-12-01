@@ -73,10 +73,12 @@ func _render() -> void:
 	var mastery: Array[Dictionary]=[{"skill":"Magic","tier":"mastery"}]
 	fireworks.celebrate(mastery,actor,"high",0,false,0.0)
 	fireworks.set_process(false)
-	fireworks.call("_process",1.3)
+	fireworks.call("_process",0.9)
+	fireworks.call("_process",0.4)
 	await _frame()
 	if not _require(fireworks.get("_beam").visible and fireworks.get("_tier")=="mastery","LV5 beam missing"): return
-	fireworks.call("_process",1.8)
+	fireworks.call("_process",1.45)
+	fireworks.call("_process",0.35)
 	await _frame()
 	if not _require(fireworks.get("_burst")[3] and fireworks.get("_burst")[4],"LV5 second wave missing"): return
 	fireworks.call("_process",3.5)
@@ -93,10 +95,17 @@ func _notification_fixture() -> void:
 	layer.add_child(toast)
 	var before: Image=await _frame()
 	var entries: Array[Dictionary]=[{"skill":"Strength","from_level":24,"to_level":25,"xp_gained":1250,"next_level_progress":0.28,"milestones":[25]}]
+	var started: Array=[]
+	toast.batch_started.connect(func(batch: Array[Dictionary]): started.append(batch[0]["skill"]))
 	toast.enqueue(entries,false)
+	var next: Array[Dictionary]=[{"skill":"Magic","from_level":4,"to_level":5}]
+	toast.enqueue(next,false)
+	if not _require(started==["Strength"],"LV6 overlapping batch started early"): return
 	toast.set_process(false)
 	toast.call("_process",1.6)
 	var after: Image=await _frame()
+	var screenshot_dir: String=OS.get_environment("ELDERVALE_LV_PREVIEW")
+	if not screenshot_dir.is_empty(): after.save_png(screenshot_dir.path_join(RenderingServer.get_current_rendering_method()+"-notification.png"))
 	var changed: int=0
 	for y in range(45,285,4):
 		for x in range(125,515,4):
@@ -109,6 +118,16 @@ func _notification_fixture() -> void:
 	toast.set_context(true,false)
 	if not _require(toast.visible,"LV3 photo resume"): return
 	toast.call("_process",5.0)
+	if not _require(started==["Strength","Magic"] and toast.active(),"LV6 queued batch did not synchronize"): return
+	toast.set_process(false)
+	toast.call("_process",5.0)
 	if not _require(not toast.active() and not toast.visible,"LV3 notification cleanup"): return
+	toast.set_context(false,true)
+	toast.enqueue(entries,false)
+	if not _require(started.size()==2 and not toast.visible,"LV6 suppressed batch started"): return
+	toast.set_context(false,false)
+	if not _require(started.size()==3 and toast.visible,"LV6 suppressed batch failed to resume"): return
+	toast.cancel()
 	print("LV3_RENDER_OK: ",RenderingServer.get_current_rendering_method()," ",changed," changed samples")
+	print("LV6_RENDER_OK: synchronized queue and photo mode")
 	quit()

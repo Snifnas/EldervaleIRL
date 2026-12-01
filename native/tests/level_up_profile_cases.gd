@@ -2,8 +2,10 @@ extends RefCounted
 const P=preload("res://level_up_profiles.gd")
 const FX=preload("res://level_up_fireworks.gd")
 const TOAST=preload("res://level_up_notification.gd")
+const POLICY=preload("res://level_up_presentation.gd")
 
 static func run(c: Dictionary) -> String:
+	if POLICY.quality("high",0.70,4)!="classic" or POLICY.quality("ultra",1.0,0)!="ultra" or POLICY.visual("full",true)!="subtle" or POLICY.visual("off",true)!="off" or POLICY.mode("invalid")!="full": return "LV6 adaptive settings policy"
 	var keys: Dictionary={}
 	for skill in c["skills"]:
 		if not P.SKILLS.has(skill): return "Missing skill signature: "+str(skill)

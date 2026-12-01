@@ -1,4 +1,5 @@
 extends Control
+signal batch_started(events: Array[Dictionary])
 # LV3: input-transparent, bounded, resolution-aware HUD. No gameplay writes.
 # One page per three skills; use a larger medallion for the common single case.
 const UI=preload("res://interface_style.gd")
@@ -7,7 +8,7 @@ const GOLD=Color("#e9c989")
 const CREAM=Color("#f3e5c4")
 const MUTED=Color("#b6ac95")
 const DARK=Color("#181d19")
-const MAX_PAGES: int=24
+const MAX_PAGES: int=48
 const PAGE_SIZE: int=3
 const DURATION: float=4.5
 const REVEAL: float=0.85
@@ -36,7 +37,7 @@ static func pages(events: Array[Dictionary]) -> Array[Dictionary]:
 		valid.append(e.duplicate(true))
 	# Mastery takes an individual page; put it first so the initial ceremony
 	# and fanfare reveal the most important achievement together.
-	var groups: Array[Array]=[]
+	var groups: Array=[]
 	var remaining: Array[Dictionary]=[]
 	for e in valid:
 		if str(e.get("tier","normal"))=="mastery": groups.append([e])
@@ -84,6 +85,7 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	theme=UI.THEME
 	_cape_art=preload("res://assets/hud/mastery-cape.svg")
+	resized.connect(queue_redraw)
 	_frame=UI.surface(Color(0.068,0.085,0.067,0.97),Color("#c1a36a"),0.0)
 	_frame.set_border_width_all(2)
 	_frame.shadow_color=Color(0,0,0,0.48)
@@ -102,17 +104,21 @@ func _ready() -> void:
 
 func enqueue(events: Array[Dictionary],reduced: bool=false) -> void:
 	_reduced=reduced
-	for page in pages(events):
-		# Normal maximum transaction = eight pages. Keep bounded even if a
-		# synthetic burst of commands outpaces the display.
-		if _queue.size()>=MAX_PAGES: _queue.pop_front()
-		_queue.append(page)
-	if _page.is_empty(): _next()
+	var incoming: Array[Dictionary]=pages(events)
+	if incoming.is_empty(): return
+	# Only the first page starts world FX and musical audio.
+	while not _queue.is_empty() and _queue.size()+incoming.size()>MAX_PAGES:
+		_queue.pop_front()
+		while not _queue.is_empty() and not _queue[0].has("batch_events"): _queue.pop_front()
+	incoming[0]["batch_events"]=events.duplicate(true)
+	_queue.append_array(incoming)
+	if _page.is_empty() and not _suppressed: _next()
 
 func set_context(reduced: bool,suppressed: bool) -> void:
 	if reduced==_reduced and suppressed==_suppressed: return
 	_reduced=reduced
 	_suppressed=suppressed
+	if not suppressed and _page.is_empty() and not _queue.is_empty(): _next()
 	visible=not suppressed and not _page.is_empty()
 	if visible: _refresh_draw()
 
@@ -146,6 +152,10 @@ func _next() -> void:
 	visible=not _suppressed
 	set_process(true)
 	_refresh_draw()
+	if _page.has("batch_events"):
+		var batch: Array[Dictionary]=[]
+		for event in _page["batch_events"]: batch.append(event)
+		batch_started.emit(batch)
 
 func _process(delta: float) -> void:
 	if _page.is_empty() or _suppressed: return
@@ -153,7 +163,7 @@ func _process(delta: float) -> void:
 	if _age>=_duration:
 		_next()
 		return
-	_refresh_draw()
+	if _age<2.0 or _age-maxf(delta,0.0)<2.0 or _age>=_duration-0.65: _refresh_draw()
 
 func _refresh_draw() -> void:
 	self_modulate=Color(1,1,1,float(phase(_age,_reduced,_duration)["opacity"]))
@@ -198,8 +208,8 @@ func _single(e: Dictionary,r: Rect2,a: Dictionary) -> void:
 	var width: float=r.size.x-32.0
 	_icon(e,Vector2(cx-28.0,y+35.0),56.0,float(a["shine"]))
 	if str(e.get("tier",""))=="mastery" and not str(e.get("earned_cape","")).is_empty():
-		if _cape_art!=null:
-			draw_texture_rect(_cape_art,Rect2(Vector2(cx+40.0,y+40.0),Vector2(37,49)),false)
+		if _cape_art!=null and float(a["count"])>0.0:
+			draw_texture_rect(_cape_art,Rect2(Vector2(cx+40.0,y+40.0),Vector2(37,49)),false,Color(1,1,1,float(a["count"])))
 	_text(str(e["skill"]),Vector2(r.position.x+16.0,y+111.0),width,UI.TITLE,23,CREAM,true)
 	var lv: int=roundi(lerpf(float(e["from_level"]),float(e["to_level"]),float(a["count"])))
 	_text(str(e["from_level"]),Vector2(cx-85.0,y+148.0),58.0,UI.BODY,24,MUTED,true)

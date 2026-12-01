@@ -18,6 +18,7 @@ var weather_error: bool=false
 const PORTO_URL="https://api.open-meteo.com/v1/forecast?latitude=41.1579&longitude=-8.6291&current=temperature_2m,weather_code,cloud_cover,precipitation,wind_speed_10m,wind_direction_10m&hourly=visibility&daily=sunrise,sunset&timezone=Europe%2FLisbon&forecast_days=1"
 const WEATHER_MODES=["porto","clear","cloudy","rain","fog","snow"]
 var reduced_motion: bool=false
+var level_up_effects: String="full"
 var adaptive: bool=true
 const FRAME_BUDGET=preload("res://frame_budget.gd")
 var target_fps: int=60
@@ -93,6 +94,7 @@ func _ready() -> void:
 		weather=str(cfg.get_value("graphics","weather","porto"))
 		if int(cfg.get_value("graphics","visual_version",0))<1 and weather=="clear": weather="porto"
 		reduced_motion=bool(cfg.get_value("graphics","reduce",false))
+		level_up_effects=preload("res://level_up_presentation.gd").mode(cfg.get_value("graphics","level_up_effects","full"))
 		adaptive=bool(cfg.get_value("graphics","adaptive",true))
 		target_fps=int(cfg.get_value("graphics","target_fps",60))
 		if target_fps not in [60,90,120]: target_fps=60
@@ -180,6 +182,7 @@ func set_option(key: String,value: Variant) -> void:
 			weather=value
 			if weather=="porto": _poll_weather()
 		"reduce": reduced_motion=bool(value)
+		"level_up_effects": level_up_effects=preload("res://level_up_presentation.gd").mode(value)
 		"adaptive":
 			adaptive=bool(value)
 			apply_quality()
@@ -196,6 +199,7 @@ func set_option(key: String,value: Variant) -> void:
 	cfg.set_value("graphics","time",time_mode)
 	cfg.set_value("graphics","weather",weather)
 	cfg.set_value("graphics","reduce",reduced_motion)
+	cfg.set_value("graphics","level_up_effects",level_up_effects)
 	cfg.set_value("graphics","adaptive",adaptive)
 	cfg.set_value("graphics","target_fps",target_fps)
 	cfg.save(SETTINGS)

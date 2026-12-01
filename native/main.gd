@@ -67,6 +67,7 @@ func _ready() -> void:
 	level_up_toast=preload("res://level_up_notification.gd").new()
 	celebration_layer.add_child(level_up_toast)
 	level_up_director.levels_earned.connect(_on_launcher_level_up)
+	level_up_toast.connect("batch_started",_on_launcher_fanfare)
 	release_info=RELEASE.read()
 	preview_only="--native-package-smoke" in OS.get_cmdline_user_args() or "--native-launcher-fixture" in OS.get_cmdline_user_args()
 	title_music=preload("res://title_music.gd").new()
@@ -726,6 +727,8 @@ func _on_launcher_level_up(events: Array[Dictionary]) -> void:
 	var cfg:=ConfigFile.new()
 	cfg.load("user://graphics.cfg")
 	level_up_toast.call("enqueue",events,bool(cfg.get_value("graphics","reduce",false)))
+
+func _on_launcher_fanfare(events: Array[Dictionary]) -> void:
 	if preview_only or DisplayServer.get_name()=="headless" or not is_instance_valid(launcher_level_voice) or launcher_level_voice.playing: return
 	var settings:=ConfigFile.new()
 	settings.load("user://audio.cfg")
