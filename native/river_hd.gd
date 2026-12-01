@@ -4,8 +4,14 @@ extends RefCounted
 const LEVEL: float=-0.16
 static func depth(offset: float,width: float,z: float) -> float:
 	var u: float=clampf(absf(offset)/maxf(width,0.01),0.0,1.0)
-	var thalweg: float=0.82+0.18*sin(z*0.17)+0.13*cos(z*0.43)
-	return 0.035+(1.0-smoothstep(0.0,1.0,u))*thalweg
+	# A deeper, meandering channel with shallow shelves; the original
+	# water footprint and collision stay untouched.
+	var thalweg: float=1.30+0.24*sin(z*0.17)+0.16*cos(z*0.43)
+	var drift: float=0.18*sin(z*0.095)+0.07*cos(z*0.21)
+	var center: float=clampf(absf(offset/maxf(width,0.01)-drift),0.0,1.0)
+	var shelf: float=0.20*(1.0-smoothstep(0.60,1.0,u))
+	var channel: float=(1.0-smoothstep(0.08,0.96,center))*(1.0-smoothstep(0.72,1.0,u))
+	return 0.035+shelf+channel*thalweg
 static func bed(positions: PackedVector3Array,uvs: PackedVector2Array,width: float) -> ArrayMesh:
 	var vertices:=PackedVector3Array()
 	var colors:=PackedColorArray()

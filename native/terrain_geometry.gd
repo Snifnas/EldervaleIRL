@@ -92,7 +92,7 @@ func _protect_row(row: Dictionary,half_dimensions: bool,padding: float,minimum: 
 	var half_extent:=Vector2(maxf(minimum,maxf(radius,float(row.get("w",0))*multiplier)),maxf(minimum,maxf(radius,float(row.get("d",0))*multiplier)))
 	_stamp(Vector2(float(row["x"]),float(row["z"]))*factor,half_extent+Vector2.ONE*padding,3.8)
 
-func _protect(data: Dictionary) -> void:
+func _protect(data: Dictionary,catalog: Dictionary) -> void:
 	# Map objects contain full extents; solid colliders contain half extents.
 	# These pads are kept at their original elevation, including their margins.
 	for row in data.get("mapObjects",[]): _protect_row(row,false,0.85,0.38)
@@ -116,6 +116,17 @@ func _protect(data: Dictionary) -> void:
 	for row in data.get("questSites",[]):
 		if row.get("placed",true): _protect_row(row,false,0.25,0.55)
 	for row in data.get("people",[]): _protect_row(row,false,0.15,0.45)
+	# Restored lore monuments use authored world-space vertices rather than
+	# height queries. Protect their actual footprint before they appear.
+	for row in catalog.get("lore",{}).get("restorations",[]):
+		var raw: Array=row.get("vertices",[])
+		var lo:=Vector2(INF,INF)
+		var hi:=Vector2(-INF,-INF)
+		for i in range(0,raw.size()-5,6):
+			var point:=Vector2(float(raw[i]),float(raw[i+2]))
+			lo=lo.min(point)
+			hi=hi.max(point)
+		if lo.is_finite() and hi.is_finite(): _stamp((lo+hi)*0.5,(hi-lo)*0.5+Vector2.ONE*0.85,3.8)
 	var boss: Dictionary=data.get("boss",{})
 	_protect_row(boss,false,0.9,2.5)
 	# Keep the entire bridge and its approaches level with the original deck.
@@ -166,7 +177,7 @@ func _limit_grades() -> void:
 	var limit: float=MAX_ADDED_GRADE*step
 	var diagonal: float=limit*sqrt(2.0)
 	# Bidirectional distance-envelope sweeps. Fixed zero pads remain fixed.
-	for pass_index in range(2):
+	for _pass_index in range(2):
 		for z in range(size):
 			for x in range(size):
 				var k: int=z*size+x
@@ -184,7 +195,7 @@ func _limit_grades() -> void:
 					if x>0: _limit_against(k,k+size-1,diagonal)
 					if x<size-1: _limit_against(k,k+size+1,diagonal)
 
-func build(data: Dictionary,source: PackedFloat32Array) -> bool:
+func build(data: Dictionary,source: PackedFloat32Array,catalog: Dictionary={}) -> bool:
 	var began: int=Time.get_ticks_msec()
 	edge=float(data["edge"])
 	scale_factor=float(data["scale"])
@@ -206,7 +217,7 @@ func build(data: Dictionary,source: PackedFloat32Array) -> bool:
 	foundation_mask.fill(1.0)
 	road_mask.resize(size*size)
 	road_mask.fill(1.0)
-	_protect(data)
+	_protect(data,catalog)
 	_roads(data)
 	for row in HILLS: _add_hill(row)
 	for j in range(size):
@@ -223,7 +234,7 @@ func build(data: Dictionary,source: PackedFloat32Array) -> bool:
 			# Raised flood terraces with a gentle toe at the unchanged waterline.
 			var terrace: float=smoothstep(0.35,3.5,bank)*(1.0-smoothstep(3.5,9.0,bank))*(0.50+0.24*sin(z*0.12))
 			var road_crown: float=(1.0-road_mask[k])*0.028*sin(x*0.83+z*0.66)
-			offsets[k]=(offsets[k]+rolling+micro+terrace+road_crown)*dry*foundation_mask[k]
+			offsets[k]=0.0 if foundation_mask[k]<=0.00001 else (offsets[k]+rolling+micro+terrace+road_crown)*dry*foundation_mask[k]
 	_limit_grades()
 	max_raise=0.0
 	min_raise=0.0

@@ -4,6 +4,9 @@ static func run(source: Node3D) -> String:
 	var field: RefCounted=source.get("terrain_geometry")
 	if field==null or not field.get("ready"): return "I3 height field missing"
 	var data: Dictionary=source.get("data")
+	var river_rules=preload("res://river_hd.gd")
+	for z in [-70.0,0.0,71.0]:
+		if river_rules.depth(0.0,float(data["riverWidth"]),z)<0.9 or river_rules.depth(float(data["riverWidth"]),float(data["riverWidth"]),z)>0.04: return "I3 river channel or shallow shore invalid"
 	var spacing: float=field.get("step")
 	var size: int=field.get("size")
 	if not is_equal_approx(spacing,float(data["scale"])*0.25): return "I3 wrong refinement spacing"
@@ -55,6 +58,16 @@ static func run(source: Node3D) -> String:
 			sample_vertices+=1
 		meshes+=1
 	if meshes==0 or sample_vertices<100: return "I3 no loaded ground mesh sampled"
+	# For regular (unclipped) refined triangles, the actual rendered plane
+	# must also match the query inside the face, not only on its vertices.
+	for chunk in data["chunks"]:
+		if chunk["kind"]!="ground" or not source.get("loaded").has(chunk["key"]): continue
+		var node: MeshInstance3D=source.get("loaded")[chunk["key"]]["node"]
+		var vertices: PackedVector3Array=node.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		for i in range(0,vertices.size()-2,39):
+			var midpoint: Vector3=(vertices[i]+vertices[i+1]+vertices[i+2])/3.0
+			if absf(midpoint.x-float(source.call("river_x",midpoint.z)))<width+1.0: continue
+			if absf(midpoint.y-float(source.call("height",midpoint.x,midpoint.z)))>0.015: return "I3 triangle interior and walk height disagree"
 	var nature: Node3D=source.get("nature")
 	if is_instance_valid(nature):
 		var matrix: Array=[1,0,0,0,0,1,0,0,0,0,1,0,-54.0,0.42,25.0,1]

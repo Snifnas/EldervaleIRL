@@ -77,7 +77,7 @@ func open(snapshot: Dictionary) -> bool:
 	var terrain_key: String=str(data.get("sourceRevision",""))+":"+str(data.get("exportVersion",0))+":"+str(grid_size)+":"+str(scale_factor)
 	if terrain_cache==null or terrain_cache_key!=terrain_key:
 		var field: RefCounted=TERRAIN.new()
-		if not field.call("build",data,heights): return false
+		if not field.call("build",data,heights,gameplay_catalog): return false
 		terrain_cache=field
 		terrain_cache_key=terrain_key
 	terrain_geometry=terrain_cache

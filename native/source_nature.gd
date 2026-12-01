@@ -154,9 +154,9 @@ func _load_cell(cell: Vector2i) -> void:
 	var anchors:=PackedVector3Array()
 	for p in parsed:
 		var key: String=str(p["key"])
+		var point: Vector3=grounded_origin(p["matrix"])
+		p["_terrain_origin"]=point
 		if key.get_slice(":",0) in ["oak","pine","birch","willow","tree"]:
-			var matrix: Array=p["matrix"]
-			var point: Vector3=grounded_origin(matrix)
 			anchors.append(point+Vector3.UP*3.0)
 		if not groups.has(key): groups[key]=[]
 		groups[key].append(p)
@@ -226,7 +226,8 @@ func _build_batch(parent: Node3D,key: String,instances: Array) -> void:
 			var p: Dictionary=instances[i]
 			var a: Array=p["matrix"]
 			var basis:=Basis(Vector3(a[0],a[1],a[2]),Vector3(a[4],a[5],a[6]),Vector3(a[8],a[9],a[10]))
-			mm.set_instance_transform(i,Transform3D(basis,grounded_origin(a)))
+			var origin: Vector3=p["_terrain_origin"] if p.has("_terrain_origin") else grounded_origin(a)
+			mm.set_instance_transform(i,Transform3D(basis,origin))
 			var c: Array=p["colors"][part]
 			mm.set_instance_color(i,Color(c[0],c[1],c[2]))
 		var node:=MultiMeshInstance3D.new()
