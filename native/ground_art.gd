@@ -238,7 +238,7 @@ func build_roots(parent: Node3D,trees: Array) -> void:
 			for i in range(5):
 				var t: float=float(i)/4.0
 				var q: Vector2=p+direction*(0.12+length*t)+crosswise*sin(t*PI)*0.11
-				if i>1 and not safe(q,"twigs",true):
+				if not safe(q,"twigs",true) and (i>1 or float(world.call("road_distance",q.x,q.y))<0.72 or world.call("bridge",q)):
 					okay=false
 					break
 				var y: float=float(world.call("height",q.x,q.y))
@@ -255,6 +255,7 @@ func build_roots(parent: Node3D,trees: Array) -> void:
 	var mesh: ArrayMesh=s.commit()
 	mesh.surface_set_material(0,rigid_material)
 	var node:=MeshInstance3D.new()
+	node.visible=quality!="classic"
 	node.name="I4ExposedRoots"
 	node.mesh=mesh
 	node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

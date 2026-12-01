@@ -1,0 +1,8 @@
+# I4 — Terrain art direction
+I3 remains the geometry and gameplay height authority. I4 replaces the land-only shader with a continuous world-space material field derived from the exact authored trails, link paths, paved districts, riverbanks and biome data. The existing CC0 Poly Haven PBR library supplies grass, dirt, cobble, forest floor, rock, snow and gravel. Height-aware blending softens road/grass and bank transitions, with irregular shoulders, macro-scale anti-tiling, near-camera parallax, normal and AO maps, damp joints, moss, snow and localized rain puddles. Architecture and water retain their existing shaders.
+
+Six deterministic, small geometry families (grass tufts, leaves, moss, pebbles, twigs and shale) are scattered by biome and road distance, aligned to terrain normals and excluded from protected foundations, water, bridge, obstacle footprints and path centres. The ground mesh owns their lifetime. Exposed roots follow the actual tree locations and terrain height; they are capped and excluded from paths. Existing grass gains clustered height variation and subtler region-dependent colouring.
+
+No new texture downloads or runtime requests. Classic disables photographic detail and scatter; Balanced reduces instances; High adds near relief; Ultra/Cinematic increase the detail range and local rigid-detail shadows. Parallax is limited by distance and pixel footprint. Existing three-lane stream ownership remains intact.
+
+Automated tests cover material field, shore/path masks, placement determinism, budgets, biome coverage, mesh validity, grounded instances and land-only shader assignment. Subjective visual quality and Windows performance still require playtesting.

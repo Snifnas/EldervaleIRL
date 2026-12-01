@@ -65,9 +65,11 @@ void fragment(){
   ALBEDO=mix(ALBEDO,vec3(0.77,0.84,0.89),settle);
  }
  if(foliage){
-  float variation_tint=mix(0.86,1.13,variation);
+  float variation_tint=mix(0.78,1.19,variation);
   ALBEDO*=mix(1.0,variation_tint,detail_strength);
-  ALBEDO*=mix(vec3(1.0),regional_tint,detail_strength*0.58);
+  ALBEDO*=mix(vec3(1.0),regional_tint,detail_strength*0.75);
+  AO=mix(0.76,1.0,smoothstep(0.0,0.38,height_tint));
+  AO_LIGHT_AFFECT=0.25;
   BACKLIGHT=ALBEDO*mix(0.24,0.48,height_tint);
   EMISSION=ALBEDO*0.022;
  }

@@ -7,6 +7,8 @@ var cells: Dictionary={}
 var live: Dictionary={}
 var wildlife_by_cell: Dictionary={}
 var ground_offset: Callable
+var grass_height_query: Callable
+var root_builder: Callable
 var pending: Array[Vector2i]=[]
 var managed_streaming: bool=false
 var uniform_clock: float=0.0
@@ -152,12 +154,17 @@ func _load_cell(cell: Vector2i) -> void:
 	live[cell]=holder
 	var groups: Dictionary={}
 	var anchors:=PackedVector3Array()
+	var trees: Array=[]
 	for p in parsed:
 		var key: String=str(p["key"])
 		var point: Vector3=grounded_origin(p["matrix"])
 		p["_terrain_origin"]=point
 		if key.get_slice(":",0) in ["oak","pine","birch","willow","tree"]:
 			anchors.append(point+Vector3.UP*3.0)
+			var a: Array=p["matrix"]
+			if str(p.get("kind",""))!="sapling": trees.append({"point":Vector2(point.x,point.z),"scale":Vector3(a[4],a[5],a[6]).length()})
+		if key.begins_with("grass") and grass_height_query.is_valid():
+			p["_height_factor"]=float(grass_height_query.call(Vector2(point.x,point.z)))
 		if not groups.has(key): groups[key]=[]
 		groups[key].append(p)
 	wildlife_by_cell[cell]=anchors
@@ -177,6 +184,7 @@ func _load_cell(cell: Vector2i) -> void:
 		near_root.set_meta("far_key",far_key if has_far else "")
 		near_root.set_meta("using_far",false)
 		_build_batch(near_root,key,instances)
+	if root_builder.is_valid(): root_builder.call(holder,trees)
 	last_lod_pos=Vector3.INF
 
 func wildlife_anchors(listener: Vector3) -> PackedVector3Array:
@@ -226,6 +234,7 @@ func _build_batch(parent: Node3D,key: String,instances: Array) -> void:
 			var p: Dictionary=instances[i]
 			var a: Array=p["matrix"]
 			var basis:=Basis(Vector3(a[0],a[1],a[2]),Vector3(a[4],a[5],a[6]),Vector3(a[8],a[9],a[10]))
+			if p.has("_height_factor"): basis.y*=float(p["_height_factor"])
 			var origin: Vector3=p["_terrain_origin"] if p.has("_terrain_origin") else grounded_origin(a)
 			mm.set_instance_transform(i,Transform3D(basis,origin))
 			var c: Array=p["colors"][part]
@@ -272,6 +281,10 @@ func presentation(p: Vector3,reduce: bool,quality: String,wind: Vector2=Vector2(
 		var cell_center:=Vector2((cell.x+0.5)*16.0,(cell.y+0.5)*16.0)
 		var meters: float=cell_center.distance_to(Vector2(p.x,p.z))
 		for group in live[cell].get_children():
+			if bool(group.get_meta("i4_roots",false)):
+				group.visible=quality!="classic" and distance<=1
+				group.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON if distance==0 and quality in ["ultra","cinematic"] else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				continue
 			var kind: String=str(group.get_meta("kind",""))
 			var threshold: float=far_distance(kind,quality)
 			var far_key: String=str(group.get_meta("far_key",""))

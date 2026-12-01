@@ -9,6 +9,8 @@ var terrain_geometry: RefCounted
 static var terrain_cache: RefCounted
 static var terrain_cache_key: String=""
 var terrain_shadows: bool=false
+const GROUND_ART=preload("res://ground_art.gd")
+var ground_art: RefCounted
 var collision_grid: Dictionary={}
 var loaded: Dictionary={}
 var queue: Array[Dictionary]=[]
@@ -134,6 +136,12 @@ func open(snapshot: Dictionary) -> bool:
 		material.set_shader_parameter("biome_edge",edge)
 		material.set_shader_parameter("has_biome_field",true)
 		if is_instance_valid(nature): nature.call("set_regional_field",regional_environment.get("canopy_field"),edge)
+	ground_art=GROUND_ART.new()
+	var biome: Texture2D=regional_environment.get("field")
+	ground_art.call("open",self,biome,PBR.get_bundle())
+	if is_instance_valid(nature):
+		nature.set("grass_height_query",Callable(ground_art,"grass_height"))
+		nature.set("root_builder",Callable(ground_art,"build_roots"))
 	update_state(snapshot)
 	valid=true
 	return true
@@ -374,10 +382,12 @@ func _load_chunk(chunk: Dictionary) -> void:
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
 	var node:=MeshInstance3D.new()
 	node.mesh=mesh
-	node.material_override=(transparent_water if water_premium else water) if chunk["kind"]=="water" else material
+	node.material_override=(transparent_water if water_premium else water) if chunk["kind"]=="water" else ground_art.get("land_material") if chunk["kind"]=="ground" and ground_art!=null else material
 	node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED if chunk["kind"]=="objects" else GeometryInstance3D.SHADOW_CASTING_SETTING_ON if chunk["kind"]=="ground" and terrain_shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(node)
 	var entry: Dictionary={"node":node,"cell":Vector2i(int(chunk["x"]),int(chunk["z"])),"kind":chunk["kind"]}
+	if chunk["kind"]=="ground" and ground_art!=null:
+		entry["ground_details"]=ground_art.call("populate",node,entry["cell"])
 	if chunk["kind"]=="water":
 		var bed:=MeshInstance3D.new()
 		bed.name="Riverbed"
@@ -470,6 +480,9 @@ func presentation(p: Vector3,wet: float,reduce: bool,quality: String,wind: Vecto
 	if not outdoor_active: return
 	if is_instance_valid(trade_signs): trade_signs.call("update_focus",Vector2(p.x,p.z))
 	if is_instance_valid(regional_environment): regional_environment.call("presentation",p,quality,wind,reduce,wet,float(sky.get("snow",0.0)))
+	if ground_art!=null and ground_art.call("presentation",p,quality,wind,reduce,wet,float(sky.get("snow",0.0))):
+		for entry in loaded.values():
+			if is_instance_valid(entry.get("ground_details")): ground_art.call("quality_detail",entry["ground_details"],entry["cell"])
 	var signature: Array=[quality,reduce,roundi(wet*100.0),roundi(daylight*100.0),roundi(rain_amount*100.0),roundi(float(sky.get("snow",0.0))*100.0),wind.snapped(Vector2.ONE*0.02),sky.get("sun_dir",Vector3.UP),roundi(float(sky.get("cloud",0.1))*100.0),Color(sky.get("zenith",Color("#397cb9"))).to_html(),Color(sky.get("horizon",Color("#b8d7e9"))).to_html()]
 	var changed: bool=signature!=previous_uniforms
 	if changed:
