@@ -1458,6 +1458,7 @@ func _practice_command(command: Dictionary) -> void:
 		elif kind=="lore_ending": soundscape.call("discover_event",{"major":true})
 		var completed_quest: bool=kind=="quest" and preload("res://game_rules.gd").done(catalog,result["state"],str(command.get("quest","")))
 		var cue: String=preload("res://audio_policy.gd").reward(before,result["state"],kind,completed_quest)
+		if kind=="media_complete": cue="quest" if preload("res://media_quest.gd").done(result["state"]) else "action"
 		if not cue.is_empty(): soundscape.call("play_reward",cue)
 	if is_instance_valid(modal) and modal.has_method("show_command_result"):
 		var earned: Dictionary=result.get("reward",{})
@@ -1707,7 +1708,10 @@ func _talk_to_npc() -> void:
 func _talk_to_archivist(data: Dictionary) -> void:
 	var ui=preload("res://interface_style.gd")
 	var state: Dictionary=character_snapshot.get("state",{})
-	var conversation: Dictionary=preload("res://lantern_archivist.gd").conversation(str(state.get("name","")))
+	var media=preload("res://media_quest.gd")
+	var conversation: Dictionary=preload("res://lantern_archivist.gd").conversation(str(state.get("name","")),media.record(state))
+	if media.present(state) and not media.valid_record(state):
+		conversation={"speech":"The archive record is damaged. I will not overwrite it.","assignment":"","status":"Record unavailable","topics":[]}
 	var dialog:=PanelContainer.new()
 	dialog.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	dialog.offset_left=-320
@@ -1738,10 +1742,28 @@ func _talk_to_archivist(data: Dictionary) -> void:
 	objective.text=str(conversation["assignment"])+"\n"+str(conversation["status"]) if not str(conversation["assignment"]).is_empty() else str(conversation["status"])
 	offer.add_child(objective)
 	var notice:=Label.new()
-	notice.text="Archive in preparation · quest acceptance and progress recording arrive in a later update."
+	notice.text="Progress is recorded in your account." if _can_progress() and not practice_mode else "Practice progress is discarded on exit." if practice_mode else "Enable cloud play to record viewing progress."
 	notice.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	notice.add_theme_color_override("font_color",ui.MUTED)
 	stack.add_child(notice)
+	if media.present(state):
+		var journal_button:=Button.new()
+		journal_button.text="Open The Scarlet Archive"
+		stack.add_child(journal_button)
+		journal_button.pressed.connect(func(): _close_modal(); _open_journal("Quests",media.NAME))
+	else:
+		var checkpoint: String=preload("res://media_catalog.gd").suggested_checkpoint(str(state.get("name","")),media.ROUTE)
+		if not checkpoint.is_empty():
+			var resume:=Button.new()
+			resume.text="Accept · resume after S4E11 (no retrospective rewards)"
+			resume.disabled=not _can_progress()
+			stack.add_child(resume)
+			resume.pressed.connect(func(): await _accept_media(checkpoint))
+		var start:=Button.new()
+		start.text="Accept · begin from episode one"
+		start.disabled=not _can_progress()
+		stack.add_child(start)
+		start.pressed.connect(func(): await _accept_media(""))
 	for topic in conversation["topics"]:
 		var button:=Button.new()
 		button.text=str(topic["label"])
@@ -1752,6 +1774,13 @@ func _talk_to_archivist(data: Dictionary) -> void:
 	close.text="Leave"
 	stack.add_child(close)
 	close.pressed.connect(_close_modal)
+
+func _accept_media(checkpoint: String) -> void:
+	if not _can_progress(): return
+	var media=preload("res://media_quest.gd")
+	_close_modal()
+	await _practice_command({"kind":"media_accept","route":media.ROUTE,"checkpoint":checkpoint,"_revision":character_snapshot.get("revision"),"_tab":"Quests","_quest":media.NAME})
+	if media.present(character_snapshot.get("state",{})): _open_journal("Quests",media.NAME)
 
 func _accept_npc_quest(quest: String,eligible: bool) -> void:
 	if cloud_busy: return
@@ -3447,6 +3476,11 @@ func _inspect_or_exit() -> void:
 func _show_interior_detail(detail: Dictionary) -> void:
 	var action: String=str(detail.get("action",""))
 	var source: Dictionary=room.get("room_source")
+	if action=="archive_catalogue" and source.get("native_archive",false):
+		var media=preload("res://media_quest.gd")
+		if media.present(character_snapshot.get("state",{})): _open_journal("Quests",media.NAME)
+		else: _notice("Speak to Elias Voss to accept The Scarlet Archive.")
+		return
 	if action=="archive_projector" and source.get("native_archive",false):
 		var running: bool=room.call("toggle_archive_projector")
 		if is_instance_valid(soundscape): soundscape.call("archive_projector_sample",room.call("archive_projector_anchor"),player.global_position)

@@ -769,6 +769,8 @@ func _test() -> void:
 	if not _require(c.get("itemIcons",{}).size()==c["items"].size(),"Missing original item artwork mapping"): return
 	var icon_sheet: Texture2D=load("res://data/item-icons.png") as Texture2D
 	if not _require(icon_sheet!=null and icon_sheet.get_width()==2048,"Missing source item artwork atlas"): return
+	var media_quest_error: String=preload("res://tests/media_quest_cases.gd").run(c)
+	if not _require(media_quest_error.is_empty(),media_quest_error): return
 	var fixture: Dictionary=c["base"].duplicate(true)
 	fixture["name"]="practice_adventurer"
 	fixture["discoveredQuests"]={}

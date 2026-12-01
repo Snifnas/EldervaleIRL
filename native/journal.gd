@@ -5,6 +5,8 @@ signal command_requested(command: Dictionary)
 const CATALOG_PATH = "res://data/catalog.json"
 const RULES=preload("res://game_rules.gd")
 const QUEST=preload("res://quest_rules.gd")
+const MEDIA=preload("res://media_quest.gd")
+const MEDIA_RECAPS=preload("res://media_recaps.gd")
 const GEAR=preload("res://reward_gear.gd")
 const ECONOMY_PANEL=preload("res://economy_panel.gd")
 const HOME=preload("res://home_rules.gd")
@@ -415,6 +417,7 @@ func _show_skill_detail(skill: String,xp: Dictionary) -> void:
 	browse.pressed.connect(func(): _open_skill_quests(skill))
 
 func _matches_skill(name: String,skill: String) -> bool:
+	if name==MEDIA.NAME: return MEDIA.present(state) and not MEDIA.done(state) and skill==MEDIA.SKILL
 	var q: Dictionary=RULES.quest(catalog,name,str(snapshot.get("username","")))
 	var current: int=int(_dict(state.get("quests")).get(name,0))
 	var steps: Array=q.get("steps",[])
@@ -439,9 +442,11 @@ func _open_skill_quests(skill: String) -> void:
 	select_page("Quests")
 
 func _known_quest(name: String) -> bool:
+	if name==MEDIA.NAME: return MEDIA.present(state)
 	return bool(_dict(state.get("discoveredQuests")).get(name,false)) or float(_dict(state.get("quests")).get(name,0))>0 or _dict(state.get("questCompletions")).has(name)
 
 func _quest_complete(name: String) -> bool:
+	if name==MEDIA.NAME: return MEDIA.done(state)
 	if _dict(state.get("questCompletions")).has(name): return true
 	var q: Dictionary = RULES.quest(catalog,name,str(snapshot.get("username","")))
 	var steps: Array = _arr(q.get("steps"))
@@ -539,12 +544,14 @@ func _filter_quests(query: String) -> void:
 		if _known_quest(str(name)): known[name]=true
 	for name in _dict(state.get("questCompletions")):
 		known[name]=true
+	if MEDIA.present(state): known[MEDIA.NAME]=true
 	var names: Array = lore_quest_names.duplicate() if quest_filter=="Regional investigation" and not lore_quest_gate.is_empty() else known.keys()
 	if quest_filter!="Regional investigation": names.sort()
 	for key in names:
 		var name: String = str(key)
 		if not query.strip_edges().is_empty() and not name.to_lower().contains(query.strip_edges().to_lower()): continue
 		var done: bool=_quest_complete(name)
+		if name==MEDIA.NAME and quest_filter=="Regional investigation": continue
 		if quest_filter=="Completed" and not done: continue
 		if quest_filter=="In progress" and done: continue
 		if not skill_quest_filter.is_empty() and not _matches_skill(name,skill_quest_filter): continue
@@ -578,6 +585,9 @@ func _quest_selected(index: int) -> void:
 	if index<0 or index>=quest_keys.size(): return
 	var name: String=quest_keys[index]
 	quest_selected_name=name
+	if name==MEDIA.NAME:
+		_media_dossier()
+		return
 	var q: Dictionary=RULES.quest(catalog,name,str(snapshot.get("username","")))
 	var progress: int=int(_dict(state.get("quests")).get(name,0))
 	var total_steps: int=q.get("steps",[]).size()
@@ -1222,6 +1232,59 @@ func _world() -> void:
 	_heading(body,"Cottage")
 	_label(body,"Deed: "+("Owned" if bool(_dict(state.get("home")).get("claimed",false)) else "Not recorded as owned"))
 	_label(body,"Collection entries: "+str(_arr(state.get("collection")).size()))
+
+func _media_dossier() -> void:
+	_clear_content(quest_objectives)
+	_clear_content(quest_rewards)
+	_clear_quest_actions()
+	var view: Dictionary=MEDIA.projection(state)
+	quest_status.text=MEDIA.NAME
+	quest_progress.max_value=maxi(1,int(view.get("total",1)))
+	quest_progress.value=int(view.get("archived",0))+int(view.get("viewed",0))
+	if not view.get("ok"):
+		quest_detail.text="The archive record is invalid. No progress will be overwritten."
+		return
+	quest_detail.text="The Mentalist · Elias Voss · Lantern Archive\n%d / %d covered · %d newly watched · %d archived" % [int(quest_progress.value),view["total"],view["viewed"],view["archived"]]
+	var current: Dictionary=view["current"]
+	if view["finished"]:
+		quest_detail.text+="\nSeries complete."
+	else:
+		var chapter: Dictionary=view["chapters"][int(current["season"])-1]
+		var card: VBoxContainer=UI.card(quest_actions,UI.GOLD,true)
+		UI.section(card,str(chapter["name"]))
+		UI.label(card,"Watch S%dE%02d · %s" % [current["season"],current["episode"],current["title"]],19,UI.GOLD)
+		_label(card,"Watch outside Eldervale, then confirm here. Approximately %d minutes. No required quiz." % int(current["minutes"]))
+		var button:=Button.new()
+		button.text="I have finished this episode"
+		button.disabled=not practice_mode
+		card.add_child(button)
+		button.pressed.connect(func(): _submit({"kind":"media_complete","route":MEDIA.ROUTE,"episode":current["id"]},"Quests",MEDIA.NAME,button))
+		_label(card,"+%d %s XP · +%d gp · fixed reward" % [MEDIA.XP,MEDIA.SKILL,MEDIA.GP],true)
+		_label(card,"Viewing is self-reported; a completion cannot be claimed twice.",true)
+	for recap in MEDIA_RECAPS.covered(view):
+		var recap_card: VBoxContainer=UI.card(quest_objectives)
+		UI.section(recap_card,"Previously covered")
+		_label(recap_card,str(recap["id"]).to_upper()+" · "+str(recap["text"]))
+	var skips: Array=MEDIA_RECAPS.skipped_before_current(view)
+	if not skips.is_empty():
+		var reveal:=Button.new()
+		reveal.text="Show %d skipped episode notes (before current objective)" % skips.size()
+		quest_objectives.add_child(reveal)
+		var notes:=VBoxContainer.new()
+		notes.hide()
+		quest_objectives.add_child(notes)
+		_label(notes,"Optional continuity notes. These describe episodes not required by the route.",true)
+		for recap in skips: _label(notes,str(recap["id"]).to_upper()+" · "+str(recap["text"]))
+		reveal.pressed.connect(func(): notes.visible=not notes.visible)
+	UI.section(quest_objectives,"Chapters")
+	for chapter in view["chapters"]:
+		_label(quest_objectives,"%s · %d/%d · %s" % [chapter["name"],chapter["covered"],chapter["total"],str(chapter["status"]).capitalize()])
+	UI.section(quest_rewards,"Viewing record")
+	var history: Array=view["history"].duplicate()
+	history.reverse()
+	for row in history:
+		var line: String="S%dE%02d · %s · %s" % [row["season"],row["episode"],row["title"],"Archived / covered" if row["status"]=="archived" else str(row.get("at","")).replace("T"," ").left(19)]
+		_label(quest_rewards,line,true)
 
 func _clear_quest_actions() -> void:
 	if not is_instance_valid(quest_actions):

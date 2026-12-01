@@ -10,6 +10,7 @@ const HOME=preload("res://home_rules.gd")
 const LORE=preload("res://lore_rules.gd")
 const COMBAT=preload("res://combat_progress.gd")
 const COMBAT_RULES=preload("res://combat_rules.gd")
+const MEDIA=preload("res://media_quest.gd")
 
 static func reject(reason: String) -> Dictionary:
 	return {"ok":false,"reason":reason}
@@ -48,6 +49,10 @@ static func apply(c: Dictionary,before: Dictionary,command: Dictionary,stamp: St
 	var kind: String=str(command.get("kind",""))
 	var s: Dictionary=before.duplicate(true)
 	var day: String=RULES.lisbon_day(unix)
+	if kind in MEDIA.KINDS:
+		var media_result: Dictionary=MEDIA.mutate(c,s,command,stamp)
+		if not media_result.get("ok"): return reject(str(media_result.get("reason","media_unavailable")))
+		return _result(c,before,s,media_result.get("reward",{}))
 	if kind in ["bounty_accept","bounty_claim","security_claim"]:
 		var id: String=str(command.get("id",""))
 		if kind=="security_claim":

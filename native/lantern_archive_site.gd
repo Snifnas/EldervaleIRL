@@ -453,8 +453,8 @@ static func floor_plan() -> Dictionary:
 				"x": 4.2,
 				"z": -0.85,
 				"label": "Archive catalogue",
-				"action": "inspect",
-				"text": "Elias is indexing The Scarlet Archive. Viewing records will be available when quest progression is connected."
+				"action": "archive_catalogue",
+				"text": "Open your viewing record."
 			},
 			{
 				"x": 4.15,
