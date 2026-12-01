@@ -2,6 +2,7 @@ extends Control
 # LV3: input-transparent, bounded, resolution-aware HUD. No gameplay writes.
 # One page per three skills; use a larger medallion for the common single case.
 const UI=preload("res://interface_style.gd")
+const PROFILE=preload("res://level_up_profiles.gd")
 const GOLD=Color("#e9c989")
 const CREAM=Color("#f3e5c4")
 const MUTED=Color("#b6ac95")
@@ -13,6 +14,9 @@ const REVEAL: float=0.85
 var _queue: Array[Dictionary]=[]
 var _page: Dictionary={}
 var _age: float=0.0
+var _duration: float=4.5
+var _page_tier: String="normal"
+var _cape_art: Texture2D
 var _reduced: bool=false
 var _suppressed: bool=false
 var _art: Dictionary={}
@@ -30,15 +34,23 @@ static func pages(events: Array[Dictionary]) -> Array[Dictionary]:
 		var next: int=int(e.get("to_level",0))
 		if old<1 or next>99 or next<=old: continue
 		valid.append(e.duplicate(true))
+	# Mastery takes an individual page; put it first so the initial ceremony
+	# and fanfare reveal the most important achievement together.
+	var groups: Array[Array]=[]
+	var remaining: Array[Dictionary]=[]
+	for e in valid:
+		if str(e.get("tier","normal"))=="mastery": groups.append([e])
+		else: remaining.append(e)
+	for j in range(0,remaining.size(),PAGE_SIZE): groups.append(remaining.slice(j,mini(remaining.size(),j+PAGE_SIZE)))
 	var out: Array[Dictionary]=[]
-	var total: int=ceili(float(valid.size())/float(PAGE_SIZE))
+	var total: int=groups.size()
 	for i in range(total):
-		out.append({"events":valid.slice(i*PAGE_SIZE,mini(valid.size(),(i+1)*PAGE_SIZE)),"index":i+1,"total":total,"skills":valid.size()})
+		out.append({"events":groups[i],"index":i+1,"total":total,"skills":valid.size()})
 	return out
 
-static func phase(age: float,reduced: bool) -> Dictionary:
-	var t: float=clampf(age,0.0,DURATION)
-	return {"opacity":smoothstep(0.0,0.27,t)*(1.0-smoothstep(3.85,DURATION,t)),
+static func phase(age: float,reduced: bool,duration: float=DURATION) -> Dictionary:
+	var t: float=clampf(age,0.0,duration)
+	return {"opacity":smoothstep(0.0,0.27,t)*(1.0-smoothstep(duration-0.65,duration,t)),
 		"slide":0.0 if reduced else -18.0*(1.0-smoothstep(0.0,0.40,t)),
 		"count":1.0 if reduced else smoothstep(REVEAL,1.30,t),
 		"progress":1.0 if reduced else smoothstep(1.20,1.95,t),
@@ -71,6 +83,7 @@ func _ready() -> void:
 	focus_mode=Control.FOCUS_NONE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	theme=UI.THEME
+	_cape_art=preload("res://assets/hud/mastery-cape.svg")
 	_frame=UI.surface(Color(0.068,0.085,0.067,0.97),Color("#c1a36a"),0.0)
 	_frame.set_border_width_all(2)
 	_frame.shadow_color=Color(0,0,0,0.48)
@@ -119,6 +132,14 @@ func _next() -> void:
 		return
 	_page=_queue.pop_front()
 	_age=0.0
+	var entries: Array[Dictionary]=[]
+	for e in _page["events"]: entries.append(e)
+	_page_tier=PROFILE.tier(entries)
+	_duration=PROFILE.duration(_page_tier)
+	var signature: Dictionary=PROFILE.skill(str(PROFILE.lead(entries).get("skill","")))
+	_frame.border_color=GOLD if _page_tier=="mastery" else GOLD.lerp(signature["primary"],0.45)
+	_medal.border_color=_frame.border_color
+	_fill.bg_color=_frame.border_color
 	for e in _page["events"]:
 		var skill: String=str(e["skill"])
 		if not _art.has(skill): _art[skill]=UI.skill_art(skill)
@@ -129,13 +150,13 @@ func _next() -> void:
 func _process(delta: float) -> void:
 	if _page.is_empty() or _suppressed: return
 	_age+=maxf(0.0,delta)
-	if _age>=DURATION:
+	if _age>=_duration:
 		_next()
 		return
 	_refresh_draw()
 
 func _refresh_draw() -> void:
-	self_modulate=Color(1,1,1,float(phase(_age,_reduced)["opacity"]))
+	self_modulate=Color(1,1,1,float(phase(_age,_reduced,_duration)["opacity"]))
 	queue_redraw()
 
 func _text(value: String,position: Vector2,width: float,font: Font,font_size: int,color: Color,center: bool=false) -> void:
@@ -158,6 +179,9 @@ func _icon(e: Dictionary,p: Vector2,extent: float,shine: float) -> void:
 	if shine>0.0: draw_circle(center,extent*0.56,Color(1.0,0.72,0.30,shine*0.12))
 	draw_style_box(_medal,Rect2(p,Vector2.ONE*extent))
 	draw_arc(center,extent*0.43,0,TAU,48,Color("#76613c"),1.0,true)
+	var signature: Dictionary=PROFILE.skill(str(e["skill"]))
+	var primary: Color=signature["primary"]
+	draw_arc(center,extent*0.47,0,TAU,48,GOLD.lerp(primary,0.65),1.2,true)
 	var art: Texture2D=_art.get(str(e["skill"]))
 	if art!=null: draw_texture_rect(art,Rect2(p+Vector2.ONE*extent*0.19,Vector2.ONE*extent*0.62),false)
 	_diamond(center+Vector2(0,extent*0.47),3.0,GOLD)
@@ -173,6 +197,9 @@ func _single(e: Dictionary,r: Rect2,a: Dictionary) -> void:
 	var y: float=r.position.y
 	var width: float=r.size.x-32.0
 	_icon(e,Vector2(cx-28.0,y+35.0),56.0,float(a["shine"]))
+	if str(e.get("tier",""))=="mastery" and not str(e.get("earned_cape","")).is_empty():
+		if _cape_art!=null:
+			draw_texture_rect(_cape_art,Rect2(Vector2(cx+40.0,y+40.0),Vector2(37,49)),false)
 	_text(str(e["skill"]),Vector2(r.position.x+16.0,y+111.0),width,UI.TITLE,23,CREAM,true)
 	var lv: int=roundi(lerpf(float(e["from_level"]),float(e["to_level"]),float(a["count"])))
 	_text(str(e["from_level"]),Vector2(cx-85.0,y+148.0),58.0,UI.BODY,24,MUTED,true)
@@ -203,7 +230,7 @@ func _multi_row(e: Dictionary,r: Rect2,a: Dictionary) -> void:
 
 func _draw() -> void:
 	if _page.is_empty() or _frame==null: return
-	var a: Dictionary=phase(_age,_reduced)
+	var a: Dictionary=phase(_age,_reduced,_duration)
 	var events: Array=_page["events"]
 	var extent: Vector2=card_size(size,events.size())
 	var top: float=clampf(size.y-extent.y-12.0,8.0,50.0)
@@ -214,7 +241,8 @@ func _draw() -> void:
 		for sign_y in [-1,1]:
 			var corner: Vector2=r.get_center()+Vector2(float(sign_x)*(r.size.x*0.5-9.0),float(sign_y)*(r.size.y*0.5-9.0))
 			_diamond(corner,3.0,GOLD)
-	var heading: String="SKILL LEVEL UP" if int(_page["skills"])==1 else "%d SKILLS LEVELLED UP" % int(_page["skills"])
+	var heading: String=PROFILE.heading(_page_tier) if events.size()==1 else "%d SKILLS LEVELLED UP" % int(_page["skills"])
+	if _page_tier=="mastery" and str(events[0].get("earned_cape","")).is_empty(): heading="SKILL MASTERY"
 	if int(_page["total"])>1: heading+="  %d/%d" % [int(_page["index"]),int(_page["total"])]
 	_text(heading,Vector2(r.position.x+12.0,r.position.y+24.0),r.size.x-24.0,UI.TITLE,15,GOLD,true)
 	_line(Vector2(r.position.x+20.0,r.position.y+31.0),Vector2(r.end.x-20.0,r.position.y+31.0))

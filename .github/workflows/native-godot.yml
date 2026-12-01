@@ -168,6 +168,7 @@ jobs:
             if grep -Ei 'SHADER ERROR|Shader compilation failed|SCRIPT ERROR|Parse Error' "/tmp/godot-lv2-$method.log"; then exit 1; fi
             grep -q '^LV2_RENDER_OK:' "/tmp/godot-lv2-$method.log"
             grep -q '^LV3_RENDER_OK:' "/tmp/godot-lv2-$method.log"
+            grep -q '^LV5_RENDER_OK:' "/tmp/godot-lv2-$method.log"
           done
       - name: Capture clean full-HD launcher landscape
         continue-on-error: true

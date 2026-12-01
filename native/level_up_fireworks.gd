@@ -5,11 +5,13 @@ signal sequence_cancelled
 # LV2: bounded, pooled world-space presentation. No gameplay mutations.
 # GPU particles on Forward+/Mobile, CPU fallback on Compatibility.
 const RING_SHADER=preload("res://shaders/level_up_ring.gdshader")
-const MAX_ROCKETS: int=3
+const PROFILE=preload("res://level_up_profiles.gd")
+const BEAM_SHADER=preload("res://shaders/level_up_mastery.gdshader")
+const MAX_ROCKETS: int=5
 const MAX_PENDING: int=3
 const DURATION: float=4.5
-const LAUNCH_AT: Array[float]=[0.35,0.52,0.69]
-const BURST_AT: Array[float]=[0.88,1.08,1.30]
+const LAUNCH_AT: Array[float]=[0.35,0.52,0.69,2.05,2.31]
+const BURST_AT: Array[float]=[0.88,1.08,1.30,2.65,2.96]
 const GOLD=Color("#ffc96b")
 const PALE=Color("#fff0b0")
 const AMBER=Color("#ff9d3e")
@@ -23,8 +25,15 @@ var _actor: Node3D
 var _room_id: int=0
 var _plan: Dictionary={}
 var _pending: Array[Dictionary]=[]
-var _launched: Array[bool]=[false,false,false]
-var _burst: Array[bool]=[false,false,false]
+var _launched: Array[bool]=[false,false,false,false,false]
+var _burst: Array[bool]=[false,false,false,false,false]
+var _signature: Dictionary={}
+var _tier: String="normal"
+var _beam: Node3D
+var _beam_material: ShaderMaterial
+var _textures: Dictionary={}
+var _ramps: Dictionary={}
+var _emitters: Array[GeometryInstance3D]=[]
 var _ember_started: bool=false
 var _ring: MeshInstance3D
 var _ring_mat: ShaderMaterial
@@ -38,7 +47,7 @@ var _spark: ImageTexture
 var _core: ImageTexture
 var _quad: QuadMesh
 
-static func plan(quality: String,inside: bool,reduced: bool,daylight: float) -> Dictionary:
+static func plan(quality: String,inside: bool,reduced: bool,daylight: float,tier: String="normal") -> Dictionary:
 	var high: bool=quality in ["high","ultra","cinematic"]
 	var n: int=3 if high else 2
 	var sparks: int=84 if high else 52
@@ -47,16 +56,22 @@ static func plan(quality: String,inside: bool,reduced: bool,daylight: float) -> 
 	var embers: int=38 if high else 22
 	if quality=="classic":
 		n=2; sparks=32; trails=12; rise=18; embers=14
+	var rank: int=PROFILE.tier_rank(tier)
+	if rank>0 and quality!="classic":
+		sparks+=rank*7; rise+=rank*3; embers+=rank*4
+	if tier=="mastery" and not inside:
+		n=5 if high else 3
+		sparks=mini(sparks,104); trails=mini(trails,32)
 	if inside:
 		n=2; sparks=mini(sparks,38); trails=mini(trails,12); rise=mini(rise,26); embers=mini(embers,18)
 	if reduced:
 		n=0; sparks=0; trails=0; rise=0; embers=0
 	return {"rockets":n,"sparks":sparks,"trails":trails,"rise":rise,"embers":embers,
 		"inside":inside,"reduced":reduced,"light":0.0 if reduced else (0.62 if inside else lerpf(1.30,0.45,clampf(daylight,0.0,1.0))),
-		"budget":n*(sparks+trails)+rise+embers}
+		"budget":n*(sparks+trails)+rise+embers,"tier":tier,"duration":PROFILE.duration(tier),"beam":tier=="mastery" and not reduced}
 
 static func rocket_points(index: int,inside: bool) -> Array[Vector3]:
-	var angle: float=0.35+float(index)*TAU/3.0
+	var angle: float=0.35+float(index%3)*TAU/3.0+(0.76 if index>=3 else 0.0)
 	var side:=Vector3(cos(angle),0,sin(angle))
 	var start: Vector3=side*(0.24 if inside else 0.38)+Vector3.UP*(0.23 if inside else 0.32)
 	var end: Vector3=side*(0.55 if inside else 1.48)+Vector3.UP*(1.55 if inside else 3.40+float(index%2)*0.38)
@@ -78,7 +93,7 @@ func _ready() -> void:
 	# headless rule tests. No per-level shader or mesh construction.
 	if not _headless: _build()
 
-func _texture(streak: bool) -> ImageTexture:
+func _texture(streak: bool,shape: String="streak") -> ImageTexture:
 	var image:=Image.create_empty(64,64,false,Image.FORMAT_RGBA8)
 	for y in range(64):
 		for x in range(64):
@@ -88,8 +103,24 @@ func _texture(streak: bool) -> ImageTexture:
 			var halo: float=exp(-r*r*5.5)*0.35
 			var ray: float=0.0
 			if streak:
-				ray=exp(-p.x*p.x*145.0-p.y*p.y*5.5)*0.65
-				ray+=exp(-p.y*p.y*170.0-p.x*p.x*13.0)*0.15
+				match shape:
+					"leaf":
+						core=exp(-p.x*p.x*15.0-p.y*p.y*4.5)*0.65
+						ray=exp(-p.x*p.x*125.0-p.y*p.y*4.0)*0.38
+					"crystal":
+						core=maxf(0.0,1.0-(absf(p.x)*1.6+absf(p.y)*0.85))*0.85
+						ray=exp(-p.x*p.x*100.0-p.y*p.y*7.0)*0.25
+					"droplet":
+						core=exp(-p.x*p.x*17.0-p.y*p.y*7.0)*0.85
+						ray=exp(-p.x*p.x*80.0-(p.y+0.20)*(p.y+0.20)*18.0)*0.25
+					"star":
+						ray=exp(-p.x*p.x*140.0-p.y*p.y*4.5)*0.64+exp(-p.y*p.y*140.0-p.x*p.x*4.5)*0.64
+					"ember":
+						ray=exp(-p.x*p.x*55.0-p.y*p.y*9.0)*0.50
+					"mote": ray=0.0
+					_:
+						ray=exp(-p.x*p.x*145.0-p.y*p.y*5.5)*0.65
+						ray+=exp(-p.y*p.y*170.0-p.x*p.x*13.0)*0.15
 			var alpha: float=clampf(core+halo+ray,0.0,1.0)*(1.0-smoothstep(0.72,1.0,r))
 			image.set_pixel(x,y,Color(1.0,1.0,1.0,alpha))
 	return ImageTexture.create_from_image(image)
@@ -170,6 +201,8 @@ func _emitter(life: float,one_shot: bool,spread: float,velocity_min: float,veloc
 	node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	node.material_override=_particle_material()
 	add_child(node)
+	_ramps[node.get_instance_id()]=ramp
+	_emitters.append(node)
 	node.hide()
 	return node
 
@@ -178,6 +211,9 @@ func _build() -> void:
 	_built=true
 	_spark=_texture(true)
 	_core=_texture(false)
+	_textures["streak"]=_spark
+	for shape in ["leaf","crystal","droplet","star","ember","mote"]:
+		_textures[shape]=_texture(true,shape)
 	_quad=QuadMesh.new()
 	_quad.size=Vector2(0.15,0.15)
 	_ring=MeshInstance3D.new()
@@ -190,6 +226,20 @@ func _build() -> void:
 	_ring.material_override=_ring_mat
 	add_child(_ring)
 	_ring.hide()
+	_beam=Node3D.new()
+	add_child(_beam)
+	_beam_material=ShaderMaterial.new()
+	_beam_material.shader=BEAM_SHADER
+	var beam_mesh:=QuadMesh.new()
+	beam_mesh.size=Vector2(1.0,1.0)
+	for i in range(3):
+		var ribbon:=MeshInstance3D.new()
+		ribbon.mesh=beam_mesh
+		ribbon.material_override=_beam_material
+		ribbon.rotation.y=float(i)*PI/3.0
+		ribbon.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_beam.add_child(ribbon)
+	_beam.hide()
 	_light=OmniLight3D.new()
 	_light.light_color=GOLD
 	_light.light_energy=0.0
@@ -213,6 +263,39 @@ func _build() -> void:
 		add_child(head)
 		head.hide()
 		_heads.append(head)
+
+func _apply_signature(events: Array[Dictionary]) -> void:
+	var lead: Dictionary=PROFILE.lead(events)
+	_signature=PROFILE.skill(str(lead.get("skill","")))
+	var primary: Color=_signature["primary"]
+	var accent: Color=_signature["accent"]
+	var mastery: bool=_tier=="mastery"
+	var ring_tint: Color=GOLD if mastery else GOLD.lerp(primary,0.58)
+	_ring_mat.set_shader_parameter("tint",ring_tint)
+	_ring_mat.set_shader_parameter("marks_count",float(_signature["marks"]))
+	_ring_mat.set_shader_parameter("ornament",float(PROFILE.tier_rank(_tier)))
+	_light.light_color=ring_tint
+	_beam_material.set_shader_parameter("tint",GOLD.lerp(primary,0.20))
+	for node in _emitters:
+		var ramp: Gradient=_ramps[node.get_instance_id()]
+		ramp.colors=PackedColorArray([Color(PALE.lerp(primary,0.32),0.85),Color(primary,1.0),Color(accent,0.55),Color(accent,0.0)])
+		var mat: StandardMaterial3D=node.material_override as StandardMaterial3D
+		mat.albedo_texture=_textures.get(_signature["shape"],_spark)
+		mat.emission_texture=mat.albedo_texture
+		mat.emission=primary
+	for i in range(MAX_ROCKETS):
+		var node: GeometryInstance3D=_bursts[i]
+		var gravity:=Vector3(0,float(_signature["gravity"])*(0.4 if _plan["inside"] else 1.0),0)
+		var spread: float=float(_signature["spread"])
+		if node is GPUParticles3D:
+			var pm: ParticleProcessMaterial=(node as GPUParticles3D).process_material as ParticleProcessMaterial
+			pm.spread=spread
+			pm.gravity=gravity
+		elif node is CPUParticles3D:
+			var cpu: CPUParticles3D=node as CPUParticles3D
+			cpu.spread=spread
+			cpu.gravity=gravity
+		_heads[i].modulate=PALE.lerp(primary,0.45)
 
 func _set_speed(node: GeometryInstance3D,minimum: float,maximum: float) -> void:
 	if node is GPUParticles3D:
@@ -248,6 +331,7 @@ func _clear_visuals() -> void:
 		_hide_emitter(_bursts[i])
 		_heads[i].hide()
 	_ring.hide()
+	_beam.hide()
 	_light.light_energy=0.0
 	_light.hide()
 
@@ -275,7 +359,10 @@ func _start(request: Dictionary) -> void:
 	_actor=actor
 	_room_id=int(request["room_id"])
 	_origin=actor.global_position
-	_plan=plan(str(request["quality"]),_room_id!=0,bool(request["reduced"]),float(request["daylight"]))
+	var events: Array[Dictionary]=request["events"]
+	_tier=PROFILE.tier(events)
+	_plan=plan(str(request["quality"]),_room_id!=0,bool(request["reduced"]),float(request["daylight"]),_tier)
+	_apply_signature(events)
 	_age=0.0
 	_launched.fill(false)
 	_burst.fill(false)
@@ -317,22 +404,32 @@ func _process(delta: float) -> void:
 	_age+=maxf(delta,0.0)
 	var reduced: bool=bool(_plan["reduced"])
 	var inside: bool=bool(_plan["inside"])
-	var duration: float=DURATION
+	var duration: float=float(_plan["duration"])
 	if _age>=duration:
 		_finish()
 		return
 	var grow: float=smoothstep(0.0,0.75,_age)
-	var fade: float=1.0-smoothstep(0.70,2.0 if reduced else 2.45,_age)
-	var radius: float=0.85 if reduced else lerpf(0.55,1.15 if inside else 1.70,grow)
+	var mastery: bool=_tier=="mastery"
+	var rank: int=PROFILE.tier_rank(_tier)
+	var fade: float=1.0-smoothstep(0.70,2.0 if reduced else (4.8 if mastery else 2.45),_age)
+	var radius: float=0.85 if reduced else lerpf(0.55,1.15 if inside else 1.70+float(rank)*0.14,grow)
 	_ring.scale=Vector3(radius,1.0,radius)
 	_ring_mat.set_shader_parameter("phase",0.45 if reduced else grow)
 	_ring_mat.set_shader_parameter("strength",smoothstep(0.0,0.26,_age)*fade*(0.32 if reduced else 0.88))
 	if reduced:
 		if _age>=2.0: _ring.hide()
 		return
+	if mastery:
+		var beam_alpha: float=smoothstep(0.72,1.05,_age)*(1.0-smoothstep(3.35,5.25,_age))
+		var height: float=1.55 if inside else 4.4
+		_beam.global_position=_origin+Vector3.UP*height*0.5
+		_beam.scale=Vector3(0.85 if inside else 1.25,height,0.85 if inside else 1.25)
+		_beam_material.set_shader_parameter("strength",beam_alpha*0.82)
+		_beam_material.set_shader_parameter("phase",_age)
+		_beam.visible=beam_alpha>0.001
 	if _age>=0.68: _stop(_rising)
 	else:
-		var spiral: float=_age*TAU*1.6
+		var spiral: float=_age*TAU*float(_signature["twist"])
 		var orbit: float=0.28 if inside else 0.46
 		_rising.global_position=_origin+Vector3(cos(spiral)*orbit,0.12+_age*0.68,sin(spiral)*orbit)
 	var glow: float=0.23*smoothstep(0.0,0.4,_age)
@@ -361,4 +458,4 @@ func _process(delta: float) -> void:
 	if _age>=1.30 and not _ember_started:
 		_ember_started=true
 		_emit(_embers,_origin+Vector3.UP*(1.12 if inside else 2.70),int(_plan["embers"]))
-	_light.light_energy=minf(1.0,glow)*float(_plan["light"])*(1.0-smoothstep(1.7,3.0,_age))
+	_light.light_energy=minf(1.0,glow)*float(_plan["light"])*(1.0-smoothstep(2.8 if mastery else 1.7,4.7 if mastery else 3.0,_age))

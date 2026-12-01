@@ -1,15 +1,13 @@
 extends RefCounted
 # Original, committed WAV assets, reproducible by native/tools/level-up-audio.mjs.
 const ROOT="res://assets/audio/level-up/"
-const TIERS=["normal","milestone","major","elite","mastery"]
+const PROFILE=preload("res://level_up_profiles.gd")
+const TIERS=PROFILE.TIERS
 const SPATIAL=["launch","burst","glimmer"]
 static var _cache: Dictionary={}
 
 static func tier(events: Array[Dictionary]) -> String:
-	var highest: int=0
-	for event in events:
-		highest=maxi(highest,TIERS.find(str(event.get("tier","normal"))))
-	return TIERS[highest]
+	return PROFILE.tier(events)
 
 static func stream(kind: String) -> AudioStreamWAV:
 	if kind not in TIERS and kind not in SPATIAL: return null

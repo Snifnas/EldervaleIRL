@@ -43,7 +43,7 @@ func _render() -> void:
 	fireworks.spatial_cue.connect(func(kind: String,_position: Vector3,_inside: bool,index: int): spatial.append([kind,index]))
 	fireworks.celebrate(events,actor,"high",0,false,0.0)
 	fireworks.set_process(false)
-	if not _require(fireworks.get("_active") and fireworks.get("_heads").size()==3 and fireworks.get("_bursts").size()==3,"pool did not initialize"): return
+	if not _require(fireworks.get("_active") and fireworks.get("_heads").size()==5 and fireworks.get("_bursts").size()==5,"pool did not initialize"): return
 	fireworks.call("_process",0.5)
 	var frame: Image=await _frame()
 	var changed: int=0
@@ -70,6 +70,18 @@ func _render() -> void:
 	if not _require(not fireworks.get("_active") and not fireworks.get("_ring").visible,"natural cleanup failed"): return
 	if not _require(starts==[1,1],"LV4 reduced-motion musical event missing"): return
 	print("LV2_RENDER_OK: ",RenderingServer.get_current_rendering_method()," ",changed," changed samples")
+	var mastery: Array[Dictionary]=[{"skill":"Magic","tier":"mastery"}]
+	fireworks.celebrate(mastery,actor,"high",0,false,0.0)
+	fireworks.set_process(false)
+	fireworks.call("_process",1.3)
+	await _frame()
+	if not _require(fireworks.get("_beam").visible and fireworks.get("_tier")=="mastery","LV5 beam missing"): return
+	fireworks.call("_process",1.8)
+	await _frame()
+	if not _require(fireworks.get("_burst")[3] and fireworks.get("_burst")[4],"LV5 second wave missing"): return
+	fireworks.call("_process",3.5)
+	if not _require(not fireworks.get("_beam").visible and not fireworks.get("_active"),"LV5 mastery cleanup"): return
+	print("LV5_RENDER_OK: ",RenderingServer.get_current_rendering_method())
 	await _notification_fixture()
 
 
