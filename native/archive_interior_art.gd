@@ -23,6 +23,9 @@ var evidence_surface: Node3D
 var evidence_cards: Node3D
 var evidence_key: String=""
 var evidence_count: int=0
+const COLLECTIBLE_ART=preload("res://media_collectible_art.gd")
+var canisters: Node3D
+var canister_key: String=""
 
 func _finish(id: String,tint: String,rough: float) -> Material:
 	var color:=Color(tint)
@@ -366,6 +369,23 @@ func build(plan: Dictionary) -> void:
 	_label(Vector3(4.18,2.75,-4.34),"REEL LIBRARY")
 	_label(Vector3(4.15,2.77,4.78),"INVESTIGATION STUDY",PI)
 	_flush()
+
+func refresh_collectibles(chapters: Array) -> void:
+	var key: String=str(chapters)
+	if is_instance_valid(canisters) and key==canister_key: return
+	canister_key=key
+	if is_instance_valid(canisters):
+		remove_child(canisters)
+		canisters.queue_free()
+	canisters=Node3D.new()
+	canisters.name="CompletedChapterCanisters"
+	add_child(canisters)
+	# On top of the existing side reel cabinet, inside its collision footprint.
+	for i in range(chapters.size()):
+		var model: Node3D=COLLECTIBLE_ART.canister(int(chapters[i]))
+		canisters.add_child(model)
+		model.position=Vector3(5.28,2.735,-3.78+float(i)*0.31)
+		model.rotation.y=-PI*0.5
 
 func set_running(value: bool) -> void:
 	active=value

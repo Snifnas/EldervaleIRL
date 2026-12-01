@@ -4,6 +4,7 @@ const RULES=preload("res://game_rules.gd")
 const QUEST=preload("res://quest_rules.gd")
 const LORE=preload("res://lore_rules.gd")
 const REWARD=preload("res://progress_rewards.gd")
+const MEDIA_COLLECTIBLES=preload("res://media_collectibles.gd")
 const KINDS=["home_claim","home_purchase","home_equip","home_display"]
 const HABIT_TROPHIES=[[1,"Iron Initiate crest"],[5,"First Forging crest"],[10,"Iron Apprentice crest"],[25,"Disciple of Strength crest"],[50,"Steel Resolve crest"],[100,"Iron Vanguard crest"],[250,"Master of the Forge crest"],[500,"Living Legend crest"]]
 
@@ -118,6 +119,10 @@ static func botanical_exhibit(c: Dictionary,s: Dictionary) -> Dictionary:
 	var q: Dictionary=variants[quest_name]
 	if q.get("steps",[]).is_empty() or not RULES.done(c,s,quest_name): return {}
 	return {"id":"botanical:"+quest_name,"name":"Japanese Maple Bonsai","quest":quest_name}
+
+static func media_exhibit(c: Dictionary,s: Dictionary) -> Dictionary:
+	if not state(c,s)["claimed"] or not MEDIA_COLLECTIBLES.trophy(s): return {}
+	return {"id":"media:the-mentalist:projector","name":MEDIA_COLLECTIBLES.TROPHY,"quest":"The Scarlet Archive"}
 
 # Display only trophies actually earned, at unlocked mounts.
 static func displays(c: Dictionary,s: Dictionary) -> Array:

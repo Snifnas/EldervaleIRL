@@ -15,7 +15,7 @@ static func disc(root: Node3D,at: Vector3,radius: float,depth: float,mat: Materi
 	node.rotation.x=PI*0.5
 	return node
 
-static func watch(vertices: PackedVector3Array) -> Node3D:
+static func watch(vertices: PackedVector3Array,plated: bool=false) -> Node3D:
 	var root:=Node3D.new()
 	root.name="VossPocketWatch"
 	var brass: StandardMaterial3D=FIT.metal(Color("#ba985d"))
@@ -31,7 +31,7 @@ static func watch(vertices: PackedVector3Array) -> Node3D:
 		var t: float=float(i)/24.0
 		var x: float=lerpf(-0.035,0.083,t)
 		var y: float=lerpf(1.245,1.105,t)-0.025*sin(t*PI)
-		chain.append(Vector3(x,y,FIT.chest_depth(vertices,x,y,0.11,false)+0.005))
+		chain.append(Vector3(x,y,FIT.chest_depth(vertices,x,y,0.11,plated)+0.005))
 	paths.append(chain)
 	var case_at: Vector3=chain[chain.size()-1]+Vector3(0,-0.019,0.007)
 	var bail:=PackedVector3Array()

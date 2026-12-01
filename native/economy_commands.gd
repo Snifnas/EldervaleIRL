@@ -5,6 +5,7 @@ const RULES=preload("res://game_rules.gd")
 const GEAR=preload("res://reward_gear.gd")
 const REWARD=preload("res://progress_rewards.gd")
 const QUEST=preload("res://quest_rules.gd")
+const MEDIA_COLLECTIBLES=preload("res://media_collectibles.gd")
 const PRESETS=["Adventurer","Guardian","Slayer","Scholar","Artisan","Wayfarer","Custom"]
 const KINDS=["equip","unequip","sell","buy","material","forge","craft","socket","unsocket","salvage","store_preset","apply_preset","outfit","cosmetic","dye"]
 
@@ -129,7 +130,7 @@ static func visual(c: Dictionary,s: Dictionary,with_dyes: bool=true) -> Dictiona
 			var dye: String=str(q["dyes"][slot])
 			if result.get(slot) and c.get("relics",{}).get("dyes",{}).has(dye) and slot in _slots(c):
 				result[slot]="~65:"+dye+":"+str(result[slot])
-	return result
+	return MEDIA_COLLECTIBLES.visual(s,result)
 
 static func _gear_names(gear: Dictionary) -> Dictionary:
 	var result: Dictionary={}

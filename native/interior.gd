@@ -4,6 +4,8 @@ const ART=preload("res://world_art.gd")
 const HD=preload("res://architecture_hd.gd")
 const HEARTH=preload("res://hearth_art.gd")
 const BOTANICAL=preload("res://botanical_trophy.gd")
+const MEDIA_ART=preload("res://media_collectible_art.gd")
+const MEDIA_COLLECTIBLES=preload("res://media_collectibles.gd")
 const ARCHIVE_ART=preload("res://archive_interior_art.gd")
 var archive_art: Node3D
 var hearths: Array[Node3D]=[]
@@ -442,6 +444,7 @@ func _refresh_archive_evidence() -> void:
 	var projection: Dictionary=preload("res://media_quest.gd").projection(home_state)
 	var cards: Array=preload("res://media_investigation.gd").evidence(projection)
 	archive_art.call("refresh_evidence",cards)
+	archive_art.call("refresh_collectibles",MEDIA_COLLECTIBLES.earned_chapters(home_state))
 
 func archive_projector_anchor() -> Vector3:
 	return archive_art.call("sound_anchor") if is_instance_valid(archive_art) else Vector3.INF
@@ -799,7 +802,8 @@ func _refresh_trophies() -> void:
 	if room_source.get("type")!="player-home" or plan.is_empty(): return
 	var displays: Array=HOME.displays(home_catalog,home_state)
 	var botanical: Dictionary=HOME.botanical_exhibit(home_catalog,home_state) if floor_index==0 else {}
-	var key: String=str(displays)+str(botanical)
+	var cinema: Dictionary=HOME.media_exhibit(home_catalog,home_state) if floor_index==0 else {}
+	var key: String=str(displays)+str(botanical)+str(cinema)
 	if trophy_key==key: return
 	trophy_key=key
 	if is_instance_valid(trophy_root):
@@ -815,7 +819,8 @@ func _refresh_trophies() -> void:
 			break
 	if cabinet.is_empty(): return
 	var turn: float=PI/2 if cabinet.get("turn",false) else 0.0
-	if not botanical.is_empty(): _place_botanical(cabinet,turn)
+	if not botanical.is_empty(): _place_botanical(cabinet,turn,-0.35 if not cinema.is_empty() else 0.0)
+	if not cinema.is_empty(): _place_media_trophy(cabinet,turn,0.35 if not botanical.is_empty() else 0.0)
 	for j in range(displays.size()):
 		var row: Dictionary=displays[j]
 		var trophy: Dictionary=row["trophy"]
@@ -864,10 +869,17 @@ func _cabinet_top(cabinet: Dictionary) -> float:
 	# Default source shelves use the existing 0.20 + j*0.41 layout.
 	return top if top>0.0 else 1.87
 
-func _place_botanical(cabinet: Dictionary,turn: float) -> void:
+func _place_botanical(cabinet: Dictionary,turn: float,offset: float=0.0) -> void:
 	var model: Node3D=BOTANICAL.build()
 	trophy_root.add_child(model)
 	model.name="JapaneseMapleBonsai"
-	model.position=Vector3(float(cabinet["x"]),_cabinet_top(cabinet)+0.006,float(cabinet["z"]))
+	model.position=Vector3(float(cabinet["x"]),_cabinet_top(cabinet)+0.006,float(cabinet["z"]))+Vector3(offset,0,0).rotated(Vector3.UP,turn)
 	model.rotation.y=turn
 	model.scale=Vector3.ONE*0.93
+
+func _place_media_trophy(cabinet: Dictionary,turn: float,offset: float) -> void:
+	var model: Node3D=MEDIA_ART.projector()
+	trophy_root.add_child(model)
+	model.position=Vector3(float(cabinet["x"]),_cabinet_top(cabinet)+0.006,float(cabinet["z"]))+Vector3(offset,0,0).rotated(Vector3.UP,turn)
+	model.rotation.y=turn
+	model.scale=Vector3.ONE*0.88

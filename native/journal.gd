@@ -8,6 +8,7 @@ const QUEST=preload("res://quest_rules.gd")
 const MEDIA=preload("res://media_quest.gd")
 const MEDIA_RECAPS=preload("res://media_recaps.gd")
 const INVESTIGATION=preload("res://media_investigation.gd")
+const MEDIA_COLLECTIBLES=preload("res://media_collectibles.gd")
 var media_section: String="Viewing"
 const GEAR=preload("res://reward_gear.gd")
 const ECONOMY_PANEL=preload("res://economy_panel.gd")
@@ -1192,6 +1193,10 @@ func _home() -> void:
 	if not botanical.is_empty():
 		UI.label(body,"Japanese Maple Bonsai · permanent exhibit",16,UI.GOLD)
 		_label(body,"Earned from "+str(botanical["quest"])+". Displayed on your ground-floor trophy cabinet; no mount required.")
+	var cinema: Dictionary=HOME.media_exhibit(catalog,state)
+	if not cinema.is_empty():
+		UI.label(body,"Silver Screen Trophy · permanent exhibit",16,UI.GOLD)
+		_label(body,"Earned from The Scarlet Archive. A miniature projector on the ground-floor cabinet, alongside your bonsai if earned.")
 	var trophies: Array=HOME.trophies(catalog,state)
 	for mount in catalog.get("home",{}).get("mounts",[]):
 		_heading(body,mount[1])
@@ -1249,7 +1254,7 @@ func _media_dossier() -> void:
 	quest_detail.text="The Mentalist · Elias Voss · Lantern Archive\n%d / %d covered · %d newly watched · %d archived" % [int(quest_progress.value),view["total"],view["viewed"],view["archived"]]
 	var section_bar:=HBoxContainer.new()
 	quest_actions.add_child(section_bar)
-	for section in ["Viewing","Evidence","Theories"]:
+	for section in ["Viewing","Evidence","Theories","Rewards"]:
 		var tab_button:=Button.new()
 		tab_button.text=section
 		tab_button.disabled=section==media_section or command_pending
@@ -1261,6 +1266,9 @@ func _media_dossier() -> void:
 		return
 	if media_section=="Theories":
 		_media_theories(view)
+		return
+	if media_section=="Rewards":
+		_media_collectible_page()
 		return
 	var current: Dictionary=view["current"]
 	if view["finished"]:
@@ -1302,6 +1310,36 @@ func _media_dossier() -> void:
 	for row in history:
 		var line: String="S%dE%02d · %s · %s" % [row["season"],row["episode"],row["title"],"Archived / covered" if row["status"]=="archived" else str(row.get("at","")).replace("T"," ").left(19)]
 		_label(quest_rewards,line,true)
+
+func _media_collectible_page() -> void:
+	UI.section(quest_objectives,"Archive collection")
+	var chapters: Array=MEDIA_COLLECTIBLES.earned_chapters(state)
+	_label(quest_objectives,"%d / 7 chapter film canisters · Displayed in the reel library." % chapters.size())
+	_label(quest_objectives,"A chapter must be completed with at least one newly watched episode. Archived-only chapters are not awarded retrospectively.",true)
+	for i in range(1,8):
+		var line: VBoxContainer=UI.card(quest_objectives)
+		UI.label(line,"Chapter %d · Film canister" % i,16,UI.GOLD if chapters.has(i) else UI.MUTED)
+		_label(line,"Collected" if chapters.has(i) else "Not collected",true)
+	UI.section(quest_rewards,"Wearable keepsakes")
+	for def in MEDIA_COLLECTIBLES.DEFS:
+		var row: VBoxContainer=UI.card(quest_rewards)
+		var is_earned: bool=chapters.has(def["chapter"])
+		UI.label(row,str(def["name"])+" · "+str(def["rarity"]),16,UI.GOLD if is_earned else UI.MUTED)
+		if not is_earned:
+			_label(row,"Complete Chapter %d with new viewing progress." % int(def["chapter"]),true)
+			continue
+		_label(row,str(def["description"]))
+		var equipped: bool=MEDIA_COLLECTIBLES.active(state,def["id"])
+		_label(row,"Appearance only. Actual gear and stats are unchanged.",true)
+		var toggle:=Button.new()
+		toggle.text="Remove appearance" if equipped else "Equip appearance"
+		toggle.disabled=not practice_mode
+		row.add_child(toggle)
+		var id: String=def["id"]
+		toggle.pressed.connect(func(): _submit({"kind":"media_cosmetic","route":MEDIA.ROUTE,"id":id,"enabled":not equipped},"Quests",MEDIA.NAME,toggle))
+	UI.section(quest_rewards,"Final exhibit")
+	_label(quest_rewards,"Silver Screen Trophy · "+("Unlocked" if MEDIA_COLLECTIBLES.trophy(state) else "Complete the entire viewing route."))
+	_label(quest_rewards,"Automatically displayed when you own the cottage. No display slot or inventory space required.",true)
 
 func _media_evidence(view: Dictionary) -> void:
 	var cards: Array=INVESTIGATION.evidence(view)

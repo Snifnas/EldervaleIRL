@@ -12,7 +12,8 @@ const SKILL="Thieving"
 const XP: int=32
 const GP: int=10
 const INVESTIGATION=preload("res://media_investigation.gd")
-const KINDS=["media_accept","media_complete","media_theory_add","media_theory_edit","media_theory_delete"]
+const COLLECTIBLES=preload("res://media_collectibles.gd")
+const KINDS=["media_accept","media_complete","media_theory_add","media_theory_edit","media_theory_delete","media_cosmetic"]
 
 static func present(s: Dictionary) -> bool:
 	return s.has(FIELD) and (not s[FIELD] is Dictionary or s[FIELD].has(ROUTE))
@@ -56,6 +57,9 @@ static func mutate(c: Dictionary,s: Dictionary,command: Dictionary,stamp: String
 		REWARD.obj(s,FIELD)[ROUTE]=r
 		QUEST.message(s,"Quest accepted: "+NAME+".","system",stamp)
 		return {"ok":true,"reward":{}}
+	if kind=="media_cosmetic":
+		var cosmetic_reason: String=COLLECTIBLES.toggle(s,command)
+		return {"ok":true,"reward":{}} if cosmetic_reason.is_empty() else {"ok":false,"reason":cosmetic_reason}
 	if kind in INVESTIGATION.KINDS:
 		if not valid_record(s): return {"ok":false,"reason":"archive_not_available"}
 		var reason: String=INVESTIGATION.mutate(record(s),projection(s),command,stamp)
@@ -82,13 +86,16 @@ static func mutate(c: Dictionary,s: Dictionary,command: Dictionary,stamp: String
 	s["actionCount"]=maxi(s["log"].size(),REWARD.num(s.get("actionCount",0))+1)
 	QUEST.message(s,"Viewing recorded: "+label+". +"+str(credited_xp)+" "+SKILL+" XP, +"+str(GP)+" coins.","system",stamp)
 	var after: Dictionary=P.view(route,new_record)
-	# Chapter/series milestones are records only. Physical collectibles and
-	# completion rewards are deliberately reserved for I11.7.
+	# Chapter rewards are deterministic derived entitlements, never repeatable grants.
 	var season: int=int(current["season"])
 	var chapter: Dictionary=after["chapters"][season-1]
 	if chapter["status"]=="complete":
+		QUEST.message(s,"ARCHIVE COLLECTIBLE: Chapter "+str(season)+" film canister.","rare",stamp)
+		for collectible in COLLECTIBLES.earned(s):
+			if collectible["chapter"]==season: QUEST.message(s,"COSMETIC UNLOCKED: "+str(collectible["name"])+".","rare",stamp)
 		REWARD.milestone(c,s,"media:"+ROUTE+":chapter:"+str(season),"media",NAME+" · Chapter "+str(season),"Viewing chapter completed",stamp)
 	if after["finished"]:
+		QUEST.message(s,"COTTAGE EXHIBIT UNLOCKED: "+COLLECTIBLES.TROPHY+".","rare",stamp)
 		REWARD.milestone(c,s,"media:"+ROUTE+":finished","media",NAME,"Series viewing quest complete",stamp)
 	REWARD.unlocks(c,s,stamp)
 	REWARD.diaries(c,s,stamp)

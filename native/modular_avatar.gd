@@ -10,6 +10,8 @@ const FITTED=preload("res://fitted_gear.gd")
 const ACCESSORY=preload("res://accessory_fit.gd")
 const VOSS=preload("res://lantern_archivist.gd")
 const VOSS_ART=preload("res://archivist_accessories.gd")
+const MEDIA_COLLECTIBLES=preload("res://media_collectibles.gd")
+const MEDIA_ART=preload("res://media_collectible_art.gd")
 var archivist_watch: Node3D
 var fitted_eyewear: bool=false
 var fitted_neck: bool=false
@@ -84,6 +86,9 @@ func build(data: Dictionary) -> bool:
 		if parsed is Dictionary:
 			cached_catalog={"items":parsed.get("items",{}),"sourceGear":parsed.get("sourceGear",{}),"dyes":parsed.get("relics",{}).get("dyes",{})}
 	_catalog_colors=cached_catalog.get("items",{})
+	if gear.get("head")==MEDIA_COLLECTIBLES.LENS or gear.get("cape")==MEDIA_COLLECTIBLES.MANTLE:
+		_catalog_colors=_catalog_colors.duplicate()
+		_catalog_colors.merge(MEDIA_COLLECTIBLES.costume(),true)
 	if bool(gear.get("_archivist",false)):
 		_catalog_colors=_catalog_colors.duplicate()
 		_catalog_colors.merge(VOSS.costume(),true)
@@ -595,7 +600,7 @@ func _build_equipment() -> void:
 	if model_status.begins_with("Modular") and head_design in ["spectacles","goggles"]:
 		var face: MeshInstance3D=_accessory_mesh("ev_face_superhero_male")
 		if face!=null:
-			helmet=ACCESSORY.eyewear(face_width,face_depth,nose_depth,head_design=="goggles")
+			helmet=MEDIA_ART.monocle(face_width,face_depth) if head==MEDIA_COLLECTIBLES.LENS else ACCESSORY.eyewear(face_width,face_depth,nose_depth,head_design=="goggles")
 			add_child(helmet)
 			helmet.transform=global_transform.affine_inverse()*face.global_transform
 			fitted_eyewear=true
@@ -603,14 +608,14 @@ func _build_equipment() -> void:
 	if helmet==null and head_design!="hood": helmet=_source_part("head",head)
 	if helmet==null and _metal_item(head):
 		helmet=_helmet_mesh(head)
-	if bool(gear.get("_archivist",false)) and model_status.begins_with("Modular"):
+	if (bool(gear.get("_archivist",false)) or bool(gear.get("_media_watch",false))) and model_status.begins_with("Modular"):
 		var vest: MeshInstance3D=_accessory_mesh("ev_body_")
 		if vest!=null:
 			var vertices:=PackedVector3Array()
 			for surface in range(vest.mesh.get_surface_count()):
 				var arrays: Array=vest.mesh.surface_get_arrays(surface)
 				if arrays[Mesh.ARRAY_VERTEX] is PackedVector3Array: vertices.append_array(arrays[Mesh.ARRAY_VERTEX])
-			archivist_watch=VOSS_ART.watch(vertices)
+			archivist_watch=VOSS_ART.watch(vertices,_metal_item(str(gear.get("body",""))))
 			add_child(archivist_watch)
 			archivist_watch.transform=global_transform.affine_inverse()*vest.global_transform
 	var body: String = str(gear.get("body",""))
@@ -1005,6 +1010,7 @@ func _make_cape(name: String) -> void:
 	cape_mat.shader=preload("res://cape.gdshader")
 	var color: Color = _item_color(name)
 	cape_mat.set_shader_parameter("cloth",Color("#526946") if color==Color.WHITE else color)
+	cape_mat.set_shader_parameter("archive_mantle",name==MEDIA_COLLECTIBLES.MANTLE)
 	cape.material_override=cape_mat
 	if not bool(gear.get("_npc",false)):
 		var lower: String=name.to_lower()
