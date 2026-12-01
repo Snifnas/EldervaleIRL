@@ -35,11 +35,11 @@ void fragment(){
   float B=1.0-smoothstep(seg,seg+0.004,line_segment(q,vec2(0.10,-0.16),vec2(0.10,-0.02)));
   float C=1.0-smoothstep(seg,seg+0.004,line_segment(q,vec2(0.10,0.02),vec2(0.10,0.16)));
   float D=1.0-smoothstep(seg,seg+0.004,line_segment(q,vec2(-0.09,0.18),vec2(0.09,0.18)));
-  float E=1.0-smoothstep(seg,seg+0.004,line_segment(q,vec2(-0.10,0.02),vec2(-0.10,0.16)));
+  float lower_left=1.0-smoothstep(seg,seg+0.004,line_segment(q,vec2(-0.10,0.02),vec2(-0.10,0.16)));
   float F=1.0-smoothstep(seg,seg+0.004,line_segment(q,vec2(-0.10,-0.16),vec2(-0.10,-0.02)));
   float G=1.0-smoothstep(seg,seg+0.004,line_segment(q,vec2(-0.09,0.0),vec2(0.09,0.0)));
   digit=B+C;
-  if(n==2.0)digit=A+B+G+E+D;
+  if(n==2.0)digit=A+B+G+lower_left+D;
   if(n==3.0)digit=A+B+C+D+G;
   if(n==4.0)digit=F+G+B+C;
  }

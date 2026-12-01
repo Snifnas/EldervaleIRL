@@ -11,8 +11,12 @@ for(const t of calm){
  const a=arrangement(t),p=composeAmbient(t);
  assert(a.duration>=240&&a.duration<=540,t.id+' length');
  families.add(a.family);forms.add(a.form);voicings.add(JSON.stringify(a.voicings));
- assert(p.events.length>=12&&p.events.length<=90,t.id+' event count');
- if(['drone','suspended'].includes(a.form))assert(p.events.some(e=>e.voice==='deep'&&e.span>a.duration*.95),t.id+' no continuous pedal');
+ assert(p.events.length>=75,t.id+' missing phrases');
+ assert(p.events.every(e=>e.span<30),t.id+' long stationary voice');
+ for(let s=0;s<a.duration-35;s+=30){
+  const pitches=new Set(p.events.filter(e=>e.span<10&&e.start>=s&&e.start<s+30).map(e=>e.pitch));
+  assert(pitches.size>=2,t.id+' missing melodic movement at '+s);
+ }
  assert(p.events.every(e=>e.start>=0&&e.span>0&&e.start+e.span<=p.duration+1e-8&&e.pitch>=24&&e.pitch<=86&&e.attack>0&&e.release>0),t.id+' event bounds');
  assert(p.events.every(e=>!['piano','drum','pulse'].includes(e.voice)),t.id+' intrusive rhythmic voice');
  assert(p.events.some(e=>e.start>p.duration*.60),t.id+' missing late structure');
@@ -32,4 +36,4 @@ assert.deepEqual(a.samples,b.samples);
 const full=renderAmbient(calm.find(t=>t.id==='no-hurry'),4000);
 assert.equal(full.samples.length,full.duration*4000*2);
 assert(full.samples.every(Number.isFinite));
-console.log('I2_SCORE_OK: 34 distinct arrangements, '+families.size+' timbres, '+forms.size+' forms, stereo/headroom/fades/determinism; full-length drone verified');
+console.log('I2_SCORE_OK: 34 distinct arrangements, '+families.size+' timbres, '+forms.size+' forms, stereo/headroom/fades/determinism; full-length night score verified');

@@ -169,7 +169,9 @@ func _exit_tree() -> void:
 func _bus_gain(kind: String,value: float) -> void:
 	if not sound_buses.has(kind): return
 	var idx: int=AudioServer.get_bus_index(sound_buses[kind])
-	if idx>=0: AudioServer.set_bus_volume_db(idx,POLICY.gain(value))
+	if idx>=0:
+		AudioServer.set_bus_mute(idx,value<=0.0)
+		AudioServer.set_bus_volume_db(idx,POLICY.gain(value))
 
 func _apply_levels() -> void:
 	# Volume sliders never kill crossfades or restart playback.

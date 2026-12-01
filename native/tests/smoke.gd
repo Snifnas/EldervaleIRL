@@ -46,12 +46,7 @@ func _test() -> void:
 	if not _require(pendant.get_child_count()==3 and chain_bounds.size.x<0.19 and chain_bounds.size.x>0.16 and chain_bounds.position.z<0.0 and chain_bounds.end.z>0.16,"Native pendant geometry invalid"): return
 	pendant.free()
 	var windows=preload("res://window_reflections.gd")
-	var window_sample: Dictionary={"point":Vector3(1,2,0),"normal":Vector3.FORWARD}
 	if not _require(windows.is_pane(14.0,Vector3.FORWARD) and not windows.is_pane(14.0,Vector3.UP) and not windows.is_pane(11.0,Vector3.FORWARD),"Window semantic filter invalid"): return
-	if not _require(windows.nearest([window_sample],Vector3(1,2,3))==window_sample and windows.nearest([window_sample],Vector3(1,2,20)).is_empty() and windows.probe_position(window_sample,Vector3(1,2,3)).z>0.0,"Window probe placement invalid"): return
-	var mirror: Dictionary=windows.planar_view(window_sample,Vector3(2,3,4))
-	if not _require(not mirror.is_empty() and mirror["transform"].origin.is_equal_approx(Vector3(2,3,-4)) and is_equal_approx(mirror["near"],4.1) and mirror["transform"].basis.determinant()>0.99,"Planar window reflected eye or clipping invalid"): return
-	if not _require(windows.planar_view(window_sample,Vector3(1,2,0.01)).is_empty(),"Planar window near-plane guard"): return
 	var hd11_gear=preload("res://source_gear.gd")
 	if not _require(hd11_gear.finish_profile("Iron sword","sword")["metal"] and not hd11_gear.finish_profile("Wooden sword","sword")["metal"] and hd11_gear.finish_profile("Crystal staff","crystalstaff")["crystal"],"HD11 equipment finish classifications invalid"): return
 	var cart=preload("res://atlas_cartography.gd")
@@ -332,6 +327,9 @@ func _test() -> void:
 	if not _require(botanical_home.botanical_exhibit(botanical_catalog,botanical_state).is_empty(),"Unfinished botanical quest awarded trophy"): return
 	var botanical_model: Node3D=preload("res://botanical_trophy.gd").build()
 	if not _require(botanical_model.get_child_count()==4 and botanical_model.get_node("MouldedMapleLeaves").multimesh.instance_count==189,"Botanical instancing geometry missing"): return
+	for batch in botanical_model.get_children():
+		var geometry: Mesh=batch.multimesh.mesh
+		if not _require(geometry.get_surface_count()==1 and not geometry.surface_get_arrays(0)[Mesh.ARRAY_VERTEX].is_empty(),"Empty botanical mesh "+str(batch.name)): return
 	botanical_model.free()
 	var hearth_points:=PackedVector3Array([Vector3(2,0,0),Vector3(5,0,0)])
 	if not _require(n6_policy.nearest_hearth(Vector3(3.6,0,0),hearth_points,Vector3(2,0,0))==Vector3(2,0,0) and not n6_policy.nearest_hearth(Vector3.ZERO,PackedVector3Array()).is_finite(),"Hearth audio anchor hysteresis"): return
@@ -428,6 +426,14 @@ func _test() -> void:
 	if not _require(climate.get("sun").shadow_enabled and int(climate.get("lighting_tier")["atlas"])==4096,"High quality shadows not enabled"): return
 	var source: Node3D=world.get("source_map")
 	if not _require(is_instance_valid(source),"Full source map missing"): return
+	var glass_batches: Array=source.find_children("ArchitecturalGlass","MeshInstance3D",true,false)
+	if not _require(not glass_batches.is_empty(),"No streamed exterior windows"): return
+	for pane in glass_batches:
+		var atlas: Texture2D=pane.material_override.get_shader_parameter("street_atlas")
+		if not _require(atlas!=null,"Missing street reflection atlas"): return
+		var origins: PackedVector2Array=pane.mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV]
+		for tile in origins:
+			if not _require(tile.x>=0 and tile.y>=0 and tile.x+96<=atlas.get_width() and tile.y+48<=atlas.get_height(),"Window missing its baked street view"): return
 	var map_data: Dictionary=source.get("data")
 	var terrain_failure: String=preload("res://tests/terrain_geometry_cases.gd").run(source)
 	if not _require(terrain_failure.is_empty(),terrain_failure): return
@@ -594,8 +600,9 @@ func _test() -> void:
 		if entry.get("room",{}).get("type")=="player-home":
 			var home_groups: Dictionary=room.get("home_groups")
 			if not _require(home_groups.has("rug") and home_groups.has("lamp"),"Source cottage variants missing"): return
-			var furnished: Dictionary={"home":{"equipped":{"rug":3,"lamp":2},"owned":{"rug":[0,3],"lamp":[0,2]}}}
+			var furnished: Dictionary={"name":"nuninhooo","quests":{str(world.get("catalog").get("brickwrightQuest")):3},"home":{"claimed":true,"equipped":{"rug":3,"lamp":2},"owned":{"rug":[0,3],"lamp":[0,2]}}}
 			room.call("refresh_home",furnished)
+			if not _require(room.find_children("JapaneseMapleBonsai","",true,false).size()==1,"Completed botanical exhibit missing from furnished cottage"): return
 			if not _require(home_groups["rug"].has(3) and home_groups["rug"][3].visible and not home_groups["rug"][0].visible and home_groups["lamp"][2].visible,"Independent cottage furniture swap failed"): return
 		if entry.get("room",{}).get("native_archive",false):
 			var archive_inside: Node3D=room.get("archive_art")
@@ -750,6 +757,20 @@ func _test() -> void:
 	world.call("_open_controls")
 	world.call("_update_minimap",0.0,true)
 	if not _require(is_instance_valid(world.get("modal")) and not n4_mini.visible,"N4 controls modal did not suppress minimap"): return
+	var mixer_link: Button
+	for button in world.get("modal").find_children("*","Button",true,false):
+		if button.text=="Audio mixer": mixer_link=button
+	if not _require(is_instance_valid(mixer_link),"Options missing audio mixer"): return
+	mixer_link.pressed.emit()
+	var sliders: Array=world.get("modal").find_children("*","HSlider",true,false)
+	if not _require(sliders.size()==7,"Options did not open the seven-channel mixer"): return
+	var music_slider: HSlider=world.get("modal").find_child("music_volume",true,false)
+	var world_score: Node=world.get("soundscape")
+	var old_music: float=world_score.get("music_volume")
+	music_slider.value=0.0
+	var music_bus: int=AudioServer.get_bus_index(world_score.get("sound_buses")["music"])
+	if not _require(AudioServer.is_bus_mute(music_bus),"Music fader did not mute the music bus"): return
+	music_slider.value=100*old_music
 	world.call("_close_modal")
 	var n4_original_keys: Dictionary=world.get("key_bindings").duplicate()
 	var n4_custom_keys: Dictionary=n4_nav.DEFAULTS.duplicate()
@@ -852,6 +873,7 @@ func _test() -> void:
 	if not _require(quest_rules.known(world.get("character_snapshot")["state"],npc_quest) and is_instance_valid(world.get("modal")) and npc_quest in world.get("modal").get("quest_keys"),"Opening eligible NPC quest did not discover and list it"): return
 	world.call("_close_modal")
 	await process_frame
+	if not _require(world.get("tracked_label").is_visible_in_tree() and world.get("tracked_label").text==npc_quest and not world.get("tracked_objective").text.is_empty(),"Tracked quest and current step missing on walking HUD"): return
 	var fighter: Node3D=world.get("modular")
 	for role in ["sword","heavy","cast","bow","guard","dodge","hit","ward"]:
 		if not _require(fighter.call("play_combat",role,0.8),"Missing native combat pose "+role): return

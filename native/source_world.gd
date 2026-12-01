@@ -32,12 +32,7 @@ var chunks_by_cell: Dictionary={}
 var material: ShaderMaterial
 var window_material: ShaderMaterial
 const WINDOWS=preload("res://window_reflections.gd")
-var window_view: SubViewport
-var window_camera: Camera3D
-var window_next_check: int=0
-var window_plane: Dictionary={}
-var window_capture_pending: bool=false
-var window_capture_generation: int=0
+var window_tiles: Dictionary={}
 var material_atlas_ready: bool=false
 var photographic_materials_ready: bool=false
 const PBR=preload("res://pbr_library.gd")
@@ -114,6 +109,10 @@ func open(snapshot: Dictionary) -> bool:
 	material.shader=preload("res://source_world.gdshader")
 	window_material=ShaderMaterial.new()
 	window_material.shader=preload("res://architectural_glass.gdshader")
+	var tiles: Variant=JSON.parse_string(FileAccess.get_file_as_string("res://assets/reflections/tiles.json"))
+	if tiles is Dictionary:
+		window_tiles=tiles
+		window_material.set_shader_parameter("street_atlas",preload("res://assets/reflections/streets.png"))
 	var basic: Texture2D=_surface_texture("surface_materials.png")
 	var architecture: Texture2D=_surface_texture("surface_architecture.png")
 	material_atlas_ready=basic!=null and architecture!=null
@@ -317,8 +316,6 @@ func set_outdoor_active(active: bool) -> void:
 	visible=active
 	if active:
 		previous_uniforms.clear()
-		window_next_check=0
-	else: _hide_window_probe()
 	if is_instance_valid(features): features.set_process(active)
 	if is_instance_valid(nature): nature.set_process(active)
 	if is_instance_valid(regional_environment): regional_environment.set_process(active)
@@ -401,7 +398,7 @@ func _load_chunk(chunk: Dictionary) -> void:
 	arrays[Mesh.ARRAY_COLOR]=colors
 	arrays[Mesh.ARRAY_TEX_UV]=uvs
 	arrays[Mesh.ARRAY_TEX_UV2]=semantic
-	var panes: Dictionary=WINDOWS.partition(arrays) if chunk["kind"]=="objects" else {}
+	var panes: Dictionary=WINDOWS.partition(arrays,window_tiles) if chunk["kind"]=="objects" else {}
 	var mesh:=ArrayMesh.new()
 	if panes.is_empty():
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
@@ -424,7 +421,6 @@ func _load_chunk(chunk: Dictionary) -> void:
 		glass_node.layers=WINDOWS.GLASS_LAYER
 		glass_node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		node.add_child(glass_node)
-		entry["window_samples"]=panes["samples"]
 	if chunk["kind"]=="ground" and ground_art!=null:
 		entry["ground_details"]=ground_art.call("populate",node,entry["cell"])
 	if chunk["kind"]=="water":
@@ -515,72 +511,8 @@ func _route_clear(a: Vector2,b: Vector2) -> bool:
 		if not walkable(a.lerp(b,float(i)/steps)): return false
 	return true
 
-func _hide_window_probe() -> void:
-	window_capture_generation+=1
-	window_capture_pending=false
-	window_plane.clear()
-	if is_instance_valid(window_view): window_view.render_target_update_mode=SubViewport.UPDATE_DISABLED
-	if window_material!=null: window_material.set_shader_parameter("window_live",false)
-
-func _create_window_view() -> void:
-	window_view=SubViewport.new()
-	window_view.name="LiveWindowReflection"
-	window_view.size=Vector2i(384,288)
-	window_view.world_3d=get_world_3d()
-	window_view.disable_3d=false
-	window_view.transparent_bg=false
-	window_view.render_target_update_mode=SubViewport.UPDATE_DISABLED
-	add_child(window_view)
-	window_camera=Camera3D.new()
-	window_camera.cull_mask=WINDOWS.WORLD_MASK & ~WINDOWS.GLASS_LAYER
-	window_camera.keep_aspect=Camera3D.KEEP_HEIGHT
-	window_view.add_child(window_camera)
-	window_camera.make_current()
-	window_material.set_shader_parameter("window_image",window_view.get_texture())
-
-func _update_window_probe(p: Vector3,quality: String,_daylight: float) -> void:
-	if quality not in ["high","ultra","cinematic"] or DisplayServer.get_name()=="headless" or RenderingServer.get_current_rendering_method()!="forward_plus":
-		_hide_window_probe()
-		return
-	var eye: Camera3D=get_viewport().get_camera_3d()
-	if not is_instance_valid(eye): return
-	var now: int=Time.get_ticks_msec()
-	if now<window_next_check or window_capture_pending: return
-	window_next_check=now+100
-	var samples: Array=[]
-	for entry in loaded.values():
-		if entry.has("window_samples"): samples.append_array(entry["window_samples"])
-	var sample: Dictionary=WINDOWS.visible_nearest(samples,p,eye)
-	if sample.is_empty():
-		_hide_window_probe()
-		return
-	var plane: Dictionary=WINDOWS.planar_view(sample,eye.global_position)
-	if plane.is_empty():
-		_hide_window_probe()
-		return
-	if not is_instance_valid(window_view): _create_window_view()
-	var same: bool=not window_plane.is_empty() and window_plane["normal"].dot(plane["normal"])>0.99 and window_plane["point"].distance_to(plane["point"])<0.20
-	if not same: window_material.set_shader_parameter("window_live",false)
-	window_camera.global_transform=plane["transform"]
-	window_camera.set_frustum(plane["height"],plane["offset"],plane["near"],plane["near"]+45.0)
-	window_camera.environment=eye.environment
-	window_plane=plane
-	window_capture_pending=true
-	window_capture_generation+=1
-	var generation: int=window_capture_generation
-	window_view.render_target_update_mode=SubViewport.UPDATE_ONCE
-	# Publish only after the new image was rendered; prevent stale plane/image pairings.
-	await RenderingServer.frame_post_draw
-	if generation!=window_capture_generation or not is_inside_tree() or not outdoor_active: return
-	window_capture_pending=false
-	window_material.set_shader_parameter("window_origin",plane["point"])
-	window_material.set_shader_parameter("window_normal",plane["normal"])
-	window_material.set_shader_parameter("window_right",plane["right"])
-	window_material.set_shader_parameter("window_live",true)
-
 func presentation(p: Vector3,wet: float,reduce: bool,quality: String,wind: Vector2=Vector2(0.35,0.12),daylight: float=1.0,rain_amount: float=-1.0,sky: Dictionary={}) -> void:
 	if not outdoor_active: return
-	_update_window_probe(p,quality,daylight)
 	if is_instance_valid(archive_exterior): archive_exterior.call("presentation",p,daylight,quality,reduce,get_process_delta_time())
 	if is_instance_valid(trade_signs): trade_signs.call("update_focus",Vector2(p.x,p.z))
 	if is_instance_valid(regional_environment): regional_environment.call("presentation",p,quality,wind,reduce,wet,float(sky.get("snow",0.0)))

@@ -711,6 +711,8 @@ func _palm_point(side: String,grip: bool=false) -> Vector3:
 	return center
 
 func _apply_modified_attachments() -> void:
+	# A final skeleton notification can arrive as an interior leaves the tree.
+	if not is_inside_tree() or not is_instance_valid(target) or not target.is_inside_tree(): return
 	_update_attachments()
 	if cloth_solver!=null: cape_colliders_cached=_cape_colliders()
 

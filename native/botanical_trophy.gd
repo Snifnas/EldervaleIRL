@@ -62,10 +62,13 @@ static func _box_mesh() -> Mesh:
 
 static func _triangle(st: SurfaceTool,a: Vector3,b: Vector3,c: Vector3,n: Vector3) -> void:
 	# Godot's front face is clockwise.
-	var vertices: Array[Vector3]=[a,b,c] if (c-a).cross(b-a).dot(n)>0.0 else [a,c,b]
-	for vertex in vertices:
-		st.set_normal(n)
-		st.add_vertex(vertex)
+	var clockwise: bool=(c-a).cross(b-a).dot(n)>0.0
+	st.set_normal(n)
+	st.add_vertex(a)
+	st.set_normal(n)
+	st.add_vertex(b if clockwise else c)
+	st.set_normal(n)
+	st.add_vertex(c if clockwise else b)
 
 static func _cylinder() -> CylinderMesh:
 	var mesh:=CylinderMesh.new()

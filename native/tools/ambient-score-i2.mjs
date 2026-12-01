@@ -84,51 +84,47 @@ export function composeAmbient(track){
   if(span<.3)return;
   events.push({start,span,pitch,gain,voice,pan,attack:Math.min(attack,span*.48),release:Math.min(release,span*.48),seed:Math.floor(rng()*4294967296)});
  };
- // Unequal, beat-free sections. Overlapping sustained voices enter independently.
- let cursor=0;
- const weights=FORMS[a.form];
- // Pedal-drone and suspended forms hold a single continuous foundation.
- if(a.form==="drone"||a.form==="suspended")add(0,a.duration-2,root-12,.075,"deep",0,24,28);
+ // Each family has a short melodic contour. Chord tones follow the current
+ // harmony, with a different turnaround and register in the answering phrase.
+ const contours={
+  warm:[0,1,3,2], air:[1,3,2,0], deep:[2,1,0,1], bowed:[0,2,1,3,2],
+  tape:[2,0,1,2], organ:[0,1,2,1,3], grain:[3,1,0], water:[0,2,3,1],
+  choir:[1,2,0,3], glass:[3,2,1,2], mist:[1,0,2], muted:[0,3,1,2,1]
+ };
+ const leads={warm:'bowed',air:'muted',deep:'choir',bowed:'air',tape:'organ',
+  organ:'bowed',grain:'muted',water:'glass',choir:'tape',glass:'air',mist:'bowed',muted:'water'};
+ const contour=contours[a.family], weights=FORMS[a.form];
+ let cursor=0,phrase=0;
  for(let section=0;section<weights.length;section++){
-  const length=weights[section]*(a.duration-10),phase=(section+.5)/weights.length;
-  const chord=a.voicings[section%a.voicings.length];
-  const shape={
-   arc:.54+.46*Math.sin(Math.PI*phase),
-   tide:[.70,.96,.58,1,.65,.90,.48][section],
-   drone:.74+.16*Math.sin(Math.PI*phase),
-   mosaic:[.76,.49,1,.60,.90,.52,.86,.54][section],
-   bloom:[.46,.63,.82,1,.78,.55][section],
-   drift:[.77,.52,.89,.54,.75][section],
-   suspended:[.60,.84,.72,.90,.61][section]
-  };
-  const arc=shape[a.form];
-  const sparse=a.form==='drone'||a.form==='suspended';
-  if(!sparse)add(cursor,length+9,root+chord[0]-12,.10*arc,'deep',0,10,15);
-  for(let j=0;j<chord.length;j++){
-   const stagger=j*(sparse?3.7:a.form==="mosaic"?2.8:1.9)+rng()*2;
-   let pitch=root+chord[j]+(j===0?0:12);
-   while(pitch>83)pitch-=12;
-   const pan=(j%2===0?-1:1)*(.18+j*.10)*VOICES[a.family][4];
-   // The quietest mosaic sections use partial voicings and leave air between phrases.
-   if(a.form==='mosaic'&&section%3===1&&j>=2)continue;
-   const overlap=a.form==='drift'&&section%2===1?2:10;
-   const opening=a.family==='bowed'?12:a.family==='mist'?15:6;
-   const ending=a.family==='glass'?18:a.family==='tape'?13:9;
-   add(cursor+stagger,length+overlap-stagger,pitch,(j===0?.12:.082)*arc,a.family,pan,opening+rng()*8,ending+rng()*8);
-   if(!sparse&&section>0&&section<weights.length-1&&j===1){
-    const secondary=a.family==='glass'?'mist':a.family==='deep'?'bowed':'air';
-    add(cursor+length*.40,length*.70,Math.min(83,root+chord[j]+12),.046*arc,secondary,-pan,9,12);
+  const length=weights[section]*(a.duration-5);
+  const phrases=Math.max(2,Math.round(length/(14+6*(1-a.motion))));
+  for(let k=0;k<phrases;k++,phrase++){
+   const span=length/phrases,at=cursor+k*span;
+   const chord=a.voicings[phrase%a.voicings.length];
+   const reply=phrase%2===1;
+   const shape=.67+.30*Math.sin(Math.PI*(at+span/2)/a.duration);
+   // Moving inversions give even the sparse night pieces a bass line.
+   const bass=chord[reply?1:0];
+   add(at,span*.82,root+(bass%12)-12,.080*shape,'deep',0,2.4,4.0);
+   for(let j=0;j<chord.length;j++){
+    if(a.form==='mosaic' && k%2===0 && j===1)continue;
+    const onset=j*.7+rng()*.7;
+    const pitch=root+chord[j]+(j===0?0:12);
+    add(at+onset,span+1.6-onset,pitch>82?pitch-12:pitch,
+     (j===0?.054:.044)*shape,a.family,(j%2?1:-1)*(.22+.08*j),3+rng()*2,4+rng()*2);
    }
-  }
-  if(['drift','mosaic','tide'].includes(a.form)){
-   const voice=a.family==='water'?'mist':a.family;
-   add(cursor+length*.22,length*.48,root+chord[chord.length-1],.045*arc,voice,.52,8,10);
-  }
-  if(a.accent>0&&section>0&&section<weights.length-1&&rng()<a.accent*2.7){
-   // Distant swelling overtone, not a repeating melody.
-   const voice=a.family==='muted'?'muted':a.family==='glass'?'glass':'air';
-   const note=root+chord[(section+1)%chord.length]+12;
-   add(cursor+length*(.45+rng()*.24),Math.min(14,length*.40),Math.min(86,note),.036*arc,voice,(rng()-.5)*1.2,3.8,7);
+   const notes=reply?contour.slice(1).reverse():contour;
+   let t=at+1.0;
+   for(let n=0;n<notes.length;n++){
+    const slot=(span-3)/notes.length;
+    const degree=notes[n]%chord.length;
+    let pitch=root+chord[degree]+12;
+    if(pitch>79)pitch-=12;
+    const duration=slot*(n===notes.length-1?.89:.62+rng()*.16);
+    add(t,duration,pitch,(reply?.088:.105)*shape,leads[a.family],reply?-.23:.20,
+     Math.min(.85,duration*.18),duration*.38);
+    t+=slot;
+   }
   }
   cursor+=length;
  }

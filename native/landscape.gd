@@ -92,6 +92,8 @@ var modal: Control
 var cloud_status: Label
 var proximity_label: Label
 var waypoint_label: Label
+var tracker: PanelContainer
+var tracked_objective: Label
 var tracked_label: Label
 var waypoint: Variant = null
 var marker: Label3D
@@ -246,7 +248,7 @@ func _foot_contact(position: Vector3,speed: float,_foot: String) -> void:
 
 func _audio_caption(title: String) -> void:
 	if is_instance_valid(audio_button):
-		audio_button.tooltip_text="Audio · "+title
+		audio_button.tooltip_text="Audio mixer · "+title
 
 func _material(hex: String) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
@@ -800,7 +802,9 @@ func _open_controls() -> void:
 	modal=dialog
 	var stack:=VBoxContainer.new()
 	dialog.add_child(stack)
-	UI_STYLE.heading(stack,"Navigation & controls","WASD movement · drag left or right mouse to orbit · scroll to zoom.")
+	UI_STYLE.heading(stack,"Options")
+	_mixer_link(stack,_open_controls)
+	UI_STYLE.section(stack,"Navigation & controls")
 	var show_map:=CheckButton.new()
 	show_map.text="Show minimap"
 	show_map.button_pressed=minimap_enabled
@@ -1054,13 +1058,23 @@ func _hud() -> void:
 	waypoint_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	waypoint_label.custom_minimum_size.x=270
 	stack.add_child(waypoint_label)
-	tracked_label=Label.new()
-	tracked_label.add_theme_font_size_override("font_size",13)
-	tracked_label.modulate=Color("#e2cb8c")
+	tracker=PanelContainer.new()
+	tracker.position=Vector2(12,12)
+	tracker.custom_minimum_size.x=292
+	tracker.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	tracker.add_theme_stylebox_override("panel",UI_STYLE.frame(7.0))
+	hud.add_child(tracker)
+	var tracker_copy:=VBoxContainer.new()
+	tracker_copy.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	tracker.add_child(tracker_copy)
+	UI_STYLE.fixed_label(tracker_copy,"Tracked quest",12,UI_STYLE.GOLD)
+	tracked_label=UI_STYLE.label(tracker_copy,"",16)
+	tracked_objective=UI_STYLE.label(tracker_copy,"",14,UI_STYLE.MUTED)
+	tracked_label.custom_minimum_size.x=276
+	tracked_objective.custom_minimum_size.x=276
 	tracked_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-	tracked_label.custom_minimum_size.x=270
-	tracked_label.hide()
-	stack.add_child(tracked_label)
+	tracked_objective.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	tracker.hide()
 	guidance=Button.new()
 	guidance.text="Guide tracked quest"
 	guidance.set_meta("base","Guide")
@@ -1133,11 +1147,11 @@ func _hud() -> void:
 		cloud_status.text="Refreshing cloud snapshot..."
 		refresh_requested.emit())
 	audio_button=Button.new()
-	audio_button.text="Audio"
+	audio_button.text="Audio mixer"
 	actions.add_child(audio_button)
 	audio_button.pressed.connect(_open_audio)
 	var controls_button:=Button.new()
-	controls_button.text="Controls"
+	controls_button.text="Options (F2)"
 	actions.add_child(controls_button)
 	controls_button.pressed.connect(_open_controls)
 	var back := Button.new()
@@ -1340,13 +1354,23 @@ func _update_snapshot_label() -> void:
 		equipment_label.text="Guest exploration"
 	if is_instance_valid(tracked_label):
 		var active_quest: String=QUEST_RULES.target(catalog,st) if st is Dictionary and not st.is_empty() and not catalog.is_empty() else ""
-		tracked_label.visible=not active_quest.is_empty() and QUEST_RULES.known(st,active_quest)
-		tracked_label.text="TRACKED  ·  "+active_quest if tracked_label.visible else ""
-		if active_quest==preload("res://media_collectibles.gd").NAME:
-			var episode: Dictionary=preload("res://media_quest.gd").projection(st).get("current",{})
-			if not episode.is_empty(): tracked_label.text+="  ·  S%dE%02d" % [episode["season"],episode["episode"]]
+		tracker.visible=not active_quest.is_empty() and QUEST_RULES.known(st,active_quest)
+		tracked_label.text=active_quest
+		tracked_objective.text=""
+		if tracker.visible:
+			if active_quest==preload("res://media_collectibles.gd").NAME:
+				var episode: Dictionary=preload("res://media_quest.gd").projection(st).get("current",{})
+				if not episode.is_empty():
+					tracked_objective.text="Watch S%dE%02d · %s" % [episode["season"],episode["episode"],episode["title"]]
+			else:
+				var quest: Dictionary=preload("res://game_rules.gd").quest(catalog,active_quest,str(st.get("name","")))
+				var steps: Array=quest.get("steps",[])
+				var index: int=int(st.get("quests",{}).get(active_quest,0))
+				if index>=0 and index<steps.size() and steps[index] is Array and not steps[index].is_empty():
+					tracked_objective.text="%d/%d · %s" % [index+1,steps.size(),steps[index][0]]
+		tracked_objective.visible=not tracked_objective.text.is_empty()
 		if is_instance_valid(guidance):
-			guidance.visible=tracked_label.visible
+			guidance.visible=tracker.visible
 			guidance.disabled=not (_tracked_destination() is Vector2)
 
 func apply_snapshot(data: Dictionary,tab: String="Overview",quest: String="") -> void:
@@ -1895,9 +1919,10 @@ func _open_graphics() -> void:
 	var stack:=VBoxContainer.new()
 	dialog.add_child(stack)
 	var label:=Label.new()
-	label.text="GRAPHICS & ATMOSPHERE"
+	label.text="Graphics & atmosphere"
 	label.add_theme_font_size_override("font_size",24)
 	stack.add_child(label)
+	_mixer_link(stack,_open_graphics)
 	for row in [["Quality","profile",["classic","balanced","high","ultra","cinematic"]],["Time preview","time",["day","dawn","dusk","night","live"]],["Weather","weather",["porto","clear","cloudy","rain","fog","snow"]]]:
 		var caption:=Label.new()
 		caption.text=row[0]
@@ -1938,7 +1963,16 @@ func _open_graphics() -> void:
 	stack.add_child(close)
 	close.pressed.connect(_close_modal)
 
-func _open_audio() -> void:
+func _mixer_link(parent: Control,return_to: Callable) -> void:
+	var button:=Button.new()
+	button.text="Audio mixer"
+	button.icon=UI_STYLE.icon("audio")
+	parent.add_child(button)
+	button.pressed.connect(func():
+		_close_modal()
+		_open_audio(return_to))
+
+func _open_audio(return_to: Callable=Callable()) -> void:
 	if not _world_panel_available() or soundscape==null: return
 	var dialog := PanelContainer.new()
 	dialog.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
@@ -1956,7 +1990,7 @@ func _open_audio() -> void:
 	stack.add_theme_constant_override("separation",8)
 	scroll.add_child(stack)
 	var label := Label.new()
-	label.text="ECHOES OF THE KINGDOM"
+	label.text="Audio mixer"
 	label.add_theme_font_size_override("font_size",22)
 	stack.add_child(label)
 	var current := Label.new()
@@ -1966,18 +2000,27 @@ func _open_audio() -> void:
 	soundscape.connect("track_changed",update)
 	dialog.tree_exited.connect(func(): 
 		if is_instance_valid(soundscape) and soundscape.is_connected("track_changed",update): soundscape.disconnect("track_changed",update))
-	for pair in [["Master volume","master_volume"],["Music volume","music_volume"],["World ambience","ambient_volume"],["Wildlife / birds","wildlife_volume"],["Footsteps volume","step_volume"],["Combat volume","combat_volume"],["Reward volume","reward_volume"]]:
-		var caption := Label.new()
-		caption.text=str(pair[0])
-		stack.add_child(caption)
-		var slide := HSlider.new()
-		slide.min_value=0.0
-		slide.max_value=1.0
-		slide.step=0.05
-		var setting: String=str(pair[1])
-		slide.value=float(soundscape.get(setting))
-		stack.add_child(slide)
-		slide.value_changed.connect(func(value: float): soundscape.call("set_level",setting,value))
+	for pair in [["Master","master_volume"],["Music","music_volume"],["Ambient effects","ambient_volume"],["Wildlife","wildlife_volume"],["Footsteps","step_volume"],["Combat","combat_volume"],["Rewards","reward_volume"]]:
+		var row:=HBoxContainer.new()
+		stack.add_child(row)
+		var caption:=UI_STYLE.fixed_label(row,pair[0],14)
+		caption.custom_minimum_size.x=116
+		var setting: String=pair[1]
+		var slide:=HSlider.new()
+		slide.name=setting
+		slide.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		slide.size_flags_vertical=Control.SIZE_SHRINK_CENTER
+		slide.max_value=100
+		slide.step=1
+		slide.value=roundf(100*float(soundscape.get(setting)))
+		slide.tooltip_text=pair[0]
+		row.add_child(slide)
+		var percent:=UI_STYLE.fixed_label(row,"%d%%" % int(slide.value),14)
+		percent.custom_minimum_size.x=44
+		percent.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
+		slide.value_changed.connect(func(value: float):
+			percent.text="%d%%" % int(value)
+			soundscape.call("set_level",setting,value/100.0))
 	var intensity:=OptionButton.new()
 	for option in ["full","quiet","off"]:
 		intensity.add_item("Rewards · "+option.capitalize())
@@ -1998,7 +2041,9 @@ func _open_audio() -> void:
 	var close := Button.new()
 	close.text="Return"
 	stack.add_child(close)
-	close.pressed.connect(_close_modal)
+	close.pressed.connect(func():
+		_close_modal()
+		if return_to.is_valid(): return_to.call())
 
 func _open_score_library() -> void:
 	if not _world_panel_available() or not is_instance_valid(soundscape): return
