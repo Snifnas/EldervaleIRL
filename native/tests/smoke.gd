@@ -630,7 +630,7 @@ func _test() -> void:
 	n4_key.physical_keycode=KEY_O
 	n4_key.pressed=true
 	world.call("_unhandled_input",n4_key)
-	if not _require(is_instance_valid(world.get("modal")) and world.get("modal").get_script()==load("res://map_view.gd") and world.get("shortcut_buttons")["Map"].text.ends_with("O"),"N4 remapped shortcut dispatch failed"): return
+	if not _require(is_instance_valid(world.get("modal")) and world.get("modal").get_script()==load("res://map_view.gd") and world.get("shortcut_buttons")["Map"].tooltip_text.ends_with("(O)") and world.get("shortcut_buttons")["Map"].text.is_empty(),"N4 remapped shortcut dispatch failed"): return
 	world.call("_close_modal")
 	world.set("key_bindings",n4_original_keys)
 	world.call("_refresh_shortcut_labels")
@@ -770,7 +770,8 @@ func _test() -> void:
 	await process_frame
 	if not _require(world.get("battle_live") and is_instance_valid(world.get("battle_actor")),"Live encounter UI failed"): return
 	var hd10_hud: Control=world.get("battle_hud")
-	if not _require(hd10_hud.get("action_buttons").size()==8,"Clickable real-time action bar missing"): return
+	if not _require(hd10_hud.get("action_buttons").size()==8 and is_instance_valid(world.get("action_dock")),"Clickable real-time action bar missing"): return
+	if not _require(world.get("vitality_text").autowrap_mode==TextServer.AUTOWRAP_OFF and world.get("health_dock").visible,"Health bar overlay missing or wrapping"): return
 	var hd10_bars: Dictionary=hd10_hud.get("bars")
 	var hd10_session: RefCounted=world.get("battle")
 	if not _require(hd10_hud.visible and hd10_bars.size()==6,"HD10 encounter meters missing"): return
@@ -788,13 +789,35 @@ func _test() -> void:
 	if not _require(not world.get("battle_live") and world.get("battle")==null,"Live retreat failed to release actor"): return
 	var rehearsal_snapshot: Dictionary=world.get("character_snapshot").duplicate(true)
 	world.set("practice_mode",false)
-	world.call("_open_encounter")
-	if is_instance_valid(world.get("modal")):
-		var rehearsal_site: Dictionary=world.call("_nearest_encounter")
-		world.call("_start_battle",rehearsal_site.get("id",""),"story",false)
-		if is_instance_valid(world.get("battle")):
-			if not _require(world.get("battle_rehearsal") and world.call("_accept_battle_snapshot") and preload("res://save_contract.gd").same_json(rehearsal_snapshot,world.get("character_snapshot")),"Read-only rehearsal changed cloud state"): return
-		world.call("_close_modal")
+	# Install one deterministic streamed actor without waiting for asynchronous
+	# asset prefetch. The direct attack still uses the real world selection,
+	# range, line-of-sight, combat session and actor-transfer code.
+	var direct_entry: Dictionary={}
+	for entry in world.get("encounter_markers"):
+		if entry["site"]["id"]==test_site["id"]:
+			direct_entry=entry
+			break
+	if not _require(not direct_entry.is_empty(),"Direct combat habitat absent"): return
+	if is_instance_valid(direct_entry["creature"]):
+		direct_entry["creature"].hide()
+		direct_entry["creature"].queue_free()
+	var direct_actor: Node3D=preload("res://combat_creature.gd").new()
+	world.add_child(direct_actor)
+	if not _require(direct_actor.call("build",direct_entry["def"],false),"Direct combat model missing"): return
+	if not world.call("_walkable",point): point=world.call("_npc_spot",point)
+	direct_actor.position=Vector3(point.x,world.call("_walk_height",point),point.y)
+	direct_entry["creature"]=direct_actor
+	direct_actor.show()
+	world.get("player").position=direct_actor.position
+	world.call("_combat_command","attack",test_site["id"])
+	if not _require(world.get("battle_live") and world.get("battle_rehearsal") and not is_instance_valid(world.get("modal")) and world.get("battle_actor")==direct_actor,"Direct attack failed to start without encounter panel"): return
+	var direct_session: RefCounted=world.get("battle")
+	if not _require(direct_session.get("pending").get("action")=="attack","Direct opening attack was not executed"): return
+	if not _require(world.call("_accept_battle_snapshot") and preload("res://save_contract.gd").same_json(rehearsal_snapshot,world.get("character_snapshot")),"Direct rehearsal changed cloud state"): return
+	world.call("_combat_command","dodge")
+	if not _require(float(world.get("dodge_remaining"))>0.0 and direct_session.get("pending").is_empty(),"Directional dodge did not cancel attack windup"): return
+	world.call("_stop_live","Direct combat fixture retreat")
+	if not _require(preload("res://save_contract.gd").same_json(rehearsal_snapshot,world.get("character_snapshot")),"Direct retreat changed cloud state"): return
 	world.set("practice_mode",true)
 	world.set("velocity_flat",Vector2(4,4))
 	world.call("_respawn_player")

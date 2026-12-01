@@ -8,15 +8,17 @@ var bars: Dictionary={}
 var previous: Dictionary={}
 signal action_requested(action: String)
 var action_buttons: Dictionary={}
+var action_row: GridContainer
 const TINTS={"Enemy HP":Color("#bd6653"),"Your HP":Color("#85b982"),"Stamina":Color("#d6b66f"),"Ward":Color("#87b9d8"),"Special":Color("#b5a0e2"),"Telegraph":Color("#eb936b")}
 
 func _ready() -> void:
 	custom_minimum_size.x=280
 	mouse_filter=Control.MOUSE_FILTER_IGNORE
-	add_theme_constant_override("separation",5)
-	title_label=_label("",19,Color("#edcf99"))
+	add_theme_constant_override("separation",3)
+	title_label=_label("",15,Color("#edcf99"))
 	_meter("Enemy HP")
 	_meter("Your HP")
+	bars["Your HP"].get_parent().hide()
 	_meter("Stamina")
 	_meter("Ward")
 	_meter("Special")
@@ -24,20 +26,25 @@ func _ready() -> void:
 	_meter("Telegraph")
 	note_label=_label("",13,Color("#cfd8c7"))
 	var actions:=GridContainer.new()
-	actions.columns=4
+	action_row=actions
+	actions.columns=8
 	actions.add_theme_constant_override("h_separation",3)
 	actions.add_theme_constant_override("v_separation",3)
 	add_child(actions)
 	for pair in [["attack","Attack Z","attack"],["heavy","Heavy C","strength"],["guard","Guard G","defence"],["dodge","Dodge V","agility"],["special","Special R","magic"],["food","Food T","cooking"],["prayer","Ward Y","prayer"],["retreat","Retreat",""]]:
 		var action: String=pair[0]
 		var button:=Button.new()
-		button.text=pair[1]
-		button.custom_minimum_size.y=34
+		button.text=""
+		button.tooltip_text=str(pair[1])
+		button.focus_mode=Control.FOCUS_NONE
+		button.custom_minimum_size=Vector2(36,34)
 		button.add_theme_font_size_override("font_size",11)
 		var art: String="res://assets/skills/"+str(pair[2])+".svg"
 		if not str(pair[2]).is_empty() and ResourceLoader.exists(art): button.icon=load(art) as Texture2D
+		else: button.icon=load("res://assets/hud/retreat.svg") as Texture2D
+		button.icon_alignment=HORIZONTAL_ALIGNMENT_CENTER
 		button.expand_icon=true
-		button.add_theme_constant_override("icon_max_width",17)
+		button.add_theme_constant_override("icon_max_width",25)
 		actions.add_child(button)
 		action_buttons[action]=button
 		button.pressed.connect(func(): action_requested.emit(action))
@@ -113,5 +120,12 @@ func update_encounter(session: RefCounted) -> void:
 	_set_meter("Telegraph",progress,1.0,true)
 	var note: String=str(session.get("note"))
 	if note_label.text!=note: note_label.text=note
+	update_actions(session,true)
+
+func update_actions(session: RefCounted,available: bool) -> void:
 	for action in action_buttons:
-		action_buttons[action].disabled=not str(session.get("outcome")).is_empty() or (action!="retreat" and not bool(session.call("can_action",action)))
+		var button: Button=action_buttons[action]
+		if session==null:
+			button.disabled=not available or action not in ["attack","heavy"]
+		else:
+			button.disabled=not str(session.get("outcome")).is_empty() or (action!="retreat" and not bool(session.call("can_live_action",action)))

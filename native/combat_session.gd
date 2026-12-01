@@ -225,8 +225,18 @@ func drain_events() -> Array:
 	events.clear()
 	return batch
 
+func can_live_action(action: String) -> bool:
+	if not live or not can_action(action): return false
+	match action:
+		"attack","heavy","special": return cooldown<=0.0 and pending.is_empty()
+		"guard": return guard_time<=0.0
+		"dodge": return dodge_time<=0.0
+		"prayer": return ward_time<=0.0
+		"food": return food_cooldown<=0.0
+	return false
+
 func live_action(action: String,p: Vector2,line: Callable) -> bool:
-	if not live or not outcome.is_empty(): return false
+	if not can_live_action(action): return false
 	match action:
 		"guard":
 			if not can_action(action): return false

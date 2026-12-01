@@ -34,6 +34,7 @@ static func run(c: Dictionary) -> String:
 	if not fight.call("live_action","attack",p,line): return "Live attack rejected"
 	fight.call("live_step",1.0/30.0,p,walk,line,safe,1796040000033)
 	if fight.get("e")["hp"]!=hp: return "Hit before contact"
+	if fight.call("can_live_action","attack") or fight.call("live_action","attack",p,line): return "Attack cooldown not enforced"
 	fight.call("cancel_motion")
 	for i in range(40): fight.call("live_step",1.0/30.0,p,walk,line,safe,1796040000100+i*33)
 	if fight.get("e")["hp"]!=hp: return "Cancelled attack hit"
@@ -49,4 +50,10 @@ static func run(c: Dictionary) -> String:
 	if releases!=1 or victories!=1 or not fight.call("drain_events").is_empty(): return "Presentation events duplicated or lost"
 	for i in range(40): fight.call("live_step",1.0/30.0,p,walk,line,safe,1796040004000+i*33)
 	if fight.get("s")["combatV56"]["ledger"].size()!=1: return "Live victory repeated"
+	var defence: RefCounted=SESSION.new()
+	if not defence.call("start",c,before,"alderwick-0","story",1796040000000,"practice:0",1234): return "Defence fixture unavailable"
+	defence.call("begin_live")
+	if not defence.call("live_action","dodge",p,line) or defence.call("live_action","dodge",p,line): return "Dodge recovery not enforced"
+	if not defence.call("live_action","guard",p,line) or defence.call("live_action","guard",p,line): return "Guard recovery not enforced"
+	if not defence.call("live_action","prayer",p,line) or defence.call("live_action","prayer",p,line): return "Ward duration not enforced"
 	return ""
