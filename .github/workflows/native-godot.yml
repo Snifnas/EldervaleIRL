@@ -31,6 +31,7 @@ jobs:
           git fetch origin main --depth=1
           git worktree add --detach /tmp/eldervale-web FETCH_HEAD
           node native/tools/check-source-audit.mjs /tmp/eldervale-web
+          node native/tools/test-world-export-cleanup.mjs
           REV=$(git -C /tmp/eldervale-web rev-parse HEAD):4
           OLD=$(node -e "try{const d=require('./native/assets/world/world.json');console.log(d.sourceRevision+':'+d.exportVersion)}catch{}")
           CAT=$(node -e "try{const d=require('./native/data/catalog.json');if(d.version==='browser-authoritative-v13'&&require('fs').existsSync('./native/data/gear-weapon.bin')&&require('fs').existsSync('./native/data/cottage_0_0.glb.gz')&&require('fs').existsSync('./native/data/item-icons.png'))console.log(d.sourceRevision)}catch{}")

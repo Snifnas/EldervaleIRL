@@ -6,11 +6,12 @@ import http from 'node:http';
 import {gzipSync} from 'node:zlib';
 import {execFileSync} from 'node:child_process';
 import {chromium} from 'playwright';
+import {clearGeneratedWorld,pruneOrphanImports} from './world-export-cleanup.mjs';
 const source=path.resolve(process.argv[2]||'.');
 const catalogOnly=process.argv.includes('--catalog-only');
 const output=path.resolve('native/assets/world');
 await fs.mkdir(output,{recursive:true});
-if(!catalogOnly)for(const f of await fs.readdir(output))if(/^(chunk_|atlas\.|world\.|interior_|nature_)/.test(f))await fs.unlink(path.join(output,f));
+if(!catalogOnly)await clearGeneratedWorld(output);
 const exportVersion=4;
 const revision=execFileSync('git',['-C',source,'rev-parse','HEAD'],{encoding:'utf8'}).trim();
 const original=await fs.readFile(path.join(source,'world-v8.js'),'utf8');
@@ -630,4 +631,5 @@ try{
  await page.goto(origin,{waitUntil:'domcontentloaded',timeout:120000});
  await page.waitForFunction(()=>window.__nativeDone||window.__nativeError,{},{timeout:420000});
  const err=await page.evaluate(()=>window.__nativeError);if(err)throw Error(err);
+ if(!catalogOnly)await pruneOrphanImports(output);
 }finally{await browser.close();server.close()}
