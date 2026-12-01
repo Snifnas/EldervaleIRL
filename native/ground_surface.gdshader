@@ -49,8 +49,8 @@ void fragment(){
  float distance_to_road=(field.r-0.5)*4.0;
  float broad=noise2(p*0.28+vec2(13.7,8.1));
  float patch=noise2(p*1.35);
- float near_noise=noise2(p*7.0);
  float distance_fade=1.0-smoothstep(0.035,0.20,length(fwidth(p)));
+ float near_noise=mix(0.5,noise2(p*7.0),distance_fade);
  float ragged=(patch-0.5)*0.36+(near_noise-0.5)*0.12*distance_fade;
  float road=1.0-smoothstep(-0.19,0.42,distance_to_road+ragged);
  float cobble=clamp(field.g,0.0,1.0);
@@ -85,7 +85,8 @@ void fragment(){
   float region_weight=0.0;
   for(int i=0;i<4;i++){
    float w=bio[i]*(1.0-road)*(1.0-bank);
-   if(w>0.025){
+   w*=smoothstep(0.02,0.09,w);
+   if(w>0.001){
     float layer=i==0?4.0:i==1?15.0:i==2?1.0:14.0;
     float scale=i==0?1.0/2.4:i==1?1.0/2.2:i==2?0.4:0.5;
     vec3 col,nor;
@@ -112,7 +113,7 @@ void fragment(){
    if(cobble>0.025&&road>0.025){
     vec3 col,nor;vec4 maps;
     layer_sample(2.0,0.5,p,dx,dy,eye,depth*1.15,col,maps,nor);
-    float w=height_blend(cobble*road,path_maps.b,maps.b);
+    float w=height_blend(cobble,path_maps.b,maps.b);
     path_color=mix(path_color,col,w);path_maps=mix(path_maps,maps,w);path_normal=mix(path_normal,nor,w);
    }
    if(bank>0.025){
@@ -142,7 +143,8 @@ void fragment(){
  ROUGHNESS=mix(mix(rough,0.48,wet),0.16,puddle*0.75);
  SPECULAR=0.26+wet*0.13+puddle*0.13;
  vec3 wn=normalize(world_n);
- vec3 perturb=vec3(map_normal.x,0.0,-map_normal.y)/max(map_normal.z,0.35);
+ vec2 bump=clamp(map_normal.xy/max(map_normal.z,0.35),vec2(-1.25),vec2(1.25));
+ vec3 perturb=vec3(bump.x,0.0,-bump.y);
  perturb-=wn*dot(perturb,wn);
  vec3 view_normal=normalize(mat3(VIEW_MATRIX)*normalize(wn+perturb*relief*quality*(1.0-puddle*0.75)));
  if(dot(view_normal,NORMAL)<0.0)view_normal=-view_normal;

@@ -122,6 +122,14 @@ jobs:
           ELDERVALE_REQUIRE_PBR=1 timeout 300 "$G" --headless --path native --script res://tests/smoke.gd 2>&1 | tee /tmp/godot-smoke.log
           if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed to load script' /tmp/godot-smoke.log; then exit 1; fi
           grep -q '^Avatar, equipment, journal, village, NPC, map, foot contacts, all room entry and isolated practice UI tests passed' /tmp/godot-smoke.log
+      - name: Validate I4 land shader on real software OpenGL
+        shell: bash
+        run: |
+          set -o pipefail
+          G=/tmp/godot/Godot_v4.5.1-stable_linux.x86_64
+          timeout 90 xvfb-run -a -s '-screen 0 640x360x24' "$G" --rendering-method gl_compatibility --path native --script res://tests/render_ground_art.gd 2>&1 | tee /tmp/godot-i4-render.log
+          if grep -Ei 'SHADER ERROR|Shader compilation failed|SCRIPT ERROR|Parse Error' /tmp/godot-i4-render.log; then exit 1; fi
+          grep -q '^I4_RENDER_OK:' /tmp/godot-i4-render.log
       - name: Capture clean full-HD launcher landscape
         continue-on-error: true
         if: ${{ github.ref_name == 'main' }}

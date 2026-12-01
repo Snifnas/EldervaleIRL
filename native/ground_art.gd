@@ -19,6 +19,9 @@ var quality: String="high"
 var uniform_signature: Array=[]
 var focus_cell:=Vector2i(999,999)
 var build_ms: float=0.0
+static var cached_field: ImageTexture
+static var cached_image: Image
+static var cached_key: String=""
 
 static func hash_point(x: int,z: int,salt: int) -> int:
 	return posmod((x*73856093)^(z*19349663)^(salt*83492791),2147483647)
@@ -38,30 +41,39 @@ func open(source: Node3D,biome: Texture2D,bundle: Dictionary) -> void:
 	world=source
 	var began: int=Time.get_ticks_msec()
 	var edge: float=float(world.get("edge"))
-	field_image=Image.create_empty(FIELD_RES,FIELD_RES,false,Image.FORMAT_RGBA8)
-	var width: float=float(world.get("river_width"))
-	var scale_factor: float=float(world.get("scale_factor"))
-	var links: Array=world.get("data").get("groundLinks",[]).filter(func(link: Dictionary): return bool(link.get("cobble",0)))
-	for z in range(FIELD_RES):
-		for x in range(FIELD_RES):
-			var p:=Vector2((float(x)+0.5)/FIELD_RES*2.0-1.0,(float(z)+0.5)/FIELD_RES*2.0-1.0)*edge
-			var distance: float=float(world.call("road_distance",p.x,p.y))
-			var region: String=world.call("gate",p)
-			var main_road: bool=absf(p.x)<2.05*scale_factor or absf(p.y+1.5*scale_factor)<1.55*scale_factor
-			var paved: float=1.0 if region in ["market","greywatch","brickwright"] or (region=="alderwick" and main_road) else 0.0
-			for link in links:
-				if p.x<float(link["minX"]) or p.x>float(link["maxX"]) or p.y<float(link["minZ"]) or p.y>float(link["maxZ"]): continue
-				var a:=Vector2(float(link["ax"]),float(link["az"]))
-				var b:=Vector2(float(link["bx"]),float(link["bz"]))
-				var d: float=p.distance_to(Geometry2D.get_closest_point_to_segment(p,a,b))-float(link["width"])
-				paved=maxf(paved,road_strength(d))
-			var bank_distance: float=absf(p.x-float(world.call("river_x",p.y)))-width
-			var bank: float=1.0-smoothstep(0.25,2.4,bank_distance)
-			if world.call("bridge",p): bank=0.0
-			var damp: float=0.82 if region=="mossfen" else 0.48 if region in WOODLAND else 0.18
-			damp=maxf(damp,bank*0.93)
-			field_image.set_pixel(x,z,Color(clampf(distance/4.0+0.5,0.0,1.0),paved,bank,damp))
-	field=ImageTexture.create_from_image(field_image)
+	var data: Dictionary=world.get("data")
+	var key: String=str(data.get("sourceRevision",""))+":"+str(data.get("exportVersion",0))+":"+str(edge)+":"+str(data.get("scale",0))
+	if cached_image!=null and cached_field!=null and cached_key==key and not str(data.get("sourceRevision","")).is_empty():
+		field_image=cached_image
+		field=cached_field
+	else:
+		field_image=Image.create_empty(FIELD_RES,FIELD_RES,false,Image.FORMAT_RGBA8)
+		var width: float=float(world.get("river_width"))
+		var scale_factor: float=float(world.get("scale_factor"))
+		var links: Array=world.get("data").get("groundLinks",[]).filter(func(link: Dictionary): return bool(link.get("cobble",0)))
+		for z in range(FIELD_RES):
+			for x in range(FIELD_RES):
+				var p:=Vector2((float(x)+0.5)/FIELD_RES*2.0-1.0,(float(z)+0.5)/FIELD_RES*2.0-1.0)*edge
+				var distance: float=float(world.call("road_distance",p.x,p.y))
+				var region: String=world.call("gate",p)
+				var main_road: bool=absf(p.x)<2.05*scale_factor or absf(p.y+1.5*scale_factor)<1.55*scale_factor
+				var paved: float=1.0 if region in ["market","greywatch","brickwright"] or (region=="alderwick" and main_road) else 0.0
+				for link in links:
+					if p.x<float(link["minX"]) or p.x>float(link["maxX"]) or p.y<float(link["minZ"]) or p.y>float(link["maxZ"]): continue
+					var a:=Vector2(float(link["ax"]),float(link["az"]))
+					var b:=Vector2(float(link["bx"]),float(link["bz"]))
+					var d: float=p.distance_to(Geometry2D.get_closest_point_to_segment(p,a,b))-float(link["width"])
+					paved=maxf(paved,road_strength(d))
+				var bank_distance: float=absf(p.x-float(world.call("river_x",p.y)))-width
+				var bank: float=1.0-smoothstep(0.25,2.4,bank_distance)
+				if world.call("bridge",p): bank=0.0
+				var damp: float=0.82 if region=="mossfen" else 0.48 if region in WOODLAND else 0.18
+				damp=maxf(damp,bank*0.93)
+				field_image.set_pixel(x,z,Color(clampf(distance/4.0+0.5,0.0,1.0),paved,bank,damp))
+		field=ImageTexture.create_from_image(field_image)
+		cached_key=key
+		cached_image=field_image
+		cached_field=field
 	land_material=ShaderMaterial.new()
 	land_material.shader=preload("res://ground_surface.gdshader")
 	land_material.set_shader_parameter("land_field",field)
@@ -223,6 +235,9 @@ func build_roots(parent: Node3D,trees: Array) -> void:
 	for tree in trees:
 		if used>=MAX_ROOT_TREES: break
 		var p: Vector2=tree["point"]
+		if world.call("bridge",p) or float(world.call("road_distance",p.x,p.y))<1.10: continue
+		var river_gap: float=absf(p.x-float(world.call("river_x",p.y)))-float(world.get("river_width"))
+		if river_gap<1.2: continue
 		var tree_scale: float=clampf(float(tree["scale"]),0.6,1.5)
 		var seed_x: int=roundi(p.x*100.0)
 		var seed_z: int=roundi(p.y*100.0)
@@ -238,7 +253,7 @@ func build_roots(parent: Node3D,trees: Array) -> void:
 			for i in range(5):
 				var t: float=float(i)/4.0
 				var q: Vector2=p+direction*(0.12+length*t)+crosswise*sin(t*PI)*0.11
-				if not safe(q,"twigs",true) and (i>1 or float(world.call("road_distance",q.x,q.y))<0.72 or world.call("bridge",q)):
+				if float(world.call("road_distance",q.x,q.y))<0.90 or world.call("bridge",q) or absf(q.x-float(world.call("river_x",q.y)))-float(world.get("river_width"))<0.7 or (i>1 and not safe(q,"twigs",true)):
 					okay=false
 					break
 				var y: float=float(world.call("height",q.x,q.y))

@@ -17,6 +17,7 @@ static func run(source: Node3D) -> String:
 	var coverage: Dictionary={}
 	var kinds: Dictionary={}
 	var count: int=0
+	var root_fixture: Array=[]
 	for z in range(-5,6):
 		for x in range(-5,6):
 			var cell:=Vector2i(x,z)
@@ -27,6 +28,7 @@ static func run(source: Node3D) -> String:
 				var kind: String=row["kind"]
 				if not art.call("safe",p,kind) or Vector2i(floori(p.x/16.0),floori(p.y/16.0))!=cell: return "I4 unsafe or duplicate cell placement"
 				coverage[row["region"]]=true
+				if row["region"] in rules.WOODLAND and kind=="grass" and root_fixture.size()<80: root_fixture.append({"point":p,"scale":1.0})
 				kinds[kind]=true
 				count+=1
 	if coverage.size()<10 or kinds.size()!=rules.KINDS.size() or count<250: return "I4 insufficient biome or prop coverage: "+str(coverage.keys())+" / "+str(kinds.keys())
@@ -49,5 +51,22 @@ static func run(source: Node3D) -> String:
 		if instances>rules.MAX_DETAILS: return "I4 live budget exceeded"
 		chunks+=1
 	if chunks==0: return "I4 no loaded detail chunks"
+	var roots:=Node3D.new()
+	source.add_child(roots)
+	art.call("build_roots",roots,root_fixture)
+	if roots.get_child_count()!=1:
+		roots.queue_free()
+		return "I4 root fixture produced no geometry"
+	var root_mesh: MeshInstance3D=roots.get_child(0)
+	var root_count: int=int(root_mesh.get_meta("trees",0))
+	var root_segments: int=int(root_mesh.get_meta("segments",0))
+	var valid_roots: bool=root_count>0 and root_count<=rules.MAX_ROOT_TREES and root_segments>0 and root_segments<=rules.MAX_ROOT_TREES*16 and root_mesh.mesh.get_aabb().size.is_finite()
+	roots.queue_free()
+	if not valid_roots: return "I4 root geometry budget"
+	art.call("presentation",Vector3.ZERO,"classic",Vector2.ZERO,true,0.0,0.0)
+	if float(shader.get_shader_parameter("quality"))!=0.0 or float(shader.get_shader_parameter("parallax"))!=0.0: return "I4 classic quality contract"
+	art.call("presentation",Vector3.ZERO,"ultra",Vector2.ZERO,false,0.8,0.0)
+	if float(shader.get_shader_parameter("parallax"))<=0.0 or float(shader.get_shader_parameter("wetness"))<0.79: return "I4 ultra material contract"
+	art.call("presentation",Vector3.ZERO,"high",Vector2(0.35,0.12),false,0.0,0.0)
 	print("I4_GROUND_ART_OK: ",count," deterministic details, ",coverage.size()," regions, ",kinds.size()," mesh families, ",chunks," loaded land chunks")
 	return ""
