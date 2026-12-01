@@ -1,10 +1,11 @@
 {
+  "scoreVersion": "i2",
   "tracks": [
     {
       "id": "home",
       "title": "A Place to Return",
       "file": "home.mp3",
-      "duration": 230.88235294117646,
+      "duration": 348,
       "credit": "Eldervale · original score",
       "license": "Original",
       "tags": [
@@ -14,13 +15,19 @@
       ],
       "kind": "world",
       "gate": null,
-      "unlock": null
+      "unlock": null,
+      "family": "warm",
+      "form": "arc",
+      "channels": 2,
+      "renderKey": "99533099f3df37a8ebf98663cd7df62c748d4e171d0747d3217215723ddad398",
+      "audioSha256": "db6a4fa4c2adac0d02b57ba1f0a2c16beb490b4c1d109936035880fd0b382589",
+      "arrangement": "i2"
     },
     {
       "id": "morning",
       "title": "Morning in Alderwick",
       "file": "morning.mp3",
-      "duration": 207.10526315789474,
+      "duration": 294,
       "credit": "Eldervale · original score",
       "license": "Original",
       "tags": [
@@ -29,13 +36,19 @@
       ],
       "kind": "world",
       "gate": null,
-      "unlock": null
+      "unlock": null,
+      "family": "air",
+      "form": "tide",
+      "channels": 2,
+      "renderKey": "3e91f69894ac6c53343e64d7d2fc08bf53f27228b873fc6c3fbdf7a012c5fa23",
+      "audioSha256": "24c9498bdfc10ab957bdda3a23cedd92c363007b66bc2c8b42c612fe580dfb73",
+      "arrangement": "i2"
     },
     {
       "id": "asleep",
       "title": "A World Still Asleep",
       "file": "asleep.mp3",
-      "duration": 269.82758620689657,
+      "duration": 430,
       "credit": "Eldervale · original score",
       "license": "Original",
       "tags": [
@@ -44,13 +57,19 @@
       ],
       "kind": "world",
       "gate": null,
-      "unlock": null
+      "unlock": null,
+      "family": "deep",
+      "form": "drone",
+      "channels": 2,
+      "renderKey": "3f9e0cdbe47196488e5be9b85fd1d77bd071b56fdd7b1dc910b02e5f9360c747",
+      "audioSha256": "3b3179672d4372cf26e47a1d793dd54cb293db38b135a9ad5fb57b1dfba7063f",
+      "arrangement": "i2"
     },
     {
       "id": "willow",
       "title": "Beneath the Willow",
       "file": "willow.mp3",
-      "duration": 241.30769230769232,
+      "duration": 386,
       "credit": "Eldervale · original score",
       "license": "Original",
       "tags": [
@@ -60,13 +79,19 @@
       ],
       "kind": "world",
       "gate": null,
-      "unlock": null
+      "unlock": null,
+      "family": "bowed",
+      "form": "mosaic",
+      "channels": 2,
+      "renderKey": "692d43eae51cdb2f7ed683da0902065cd27d66020505c795d3174d828e781a65",
+      "audioSha256": "a9d44bf018b5dbf186b29e0062b01c616a8e2d8675aac198c3d13666e9f396bf",
+      "arrangement": "i2"
     },
     {
       "id": "things",
       "title": "The Things We Leave Behind",
       "file": "things.mp3",
-      "duration": 256.8032786885246,
+      "duration": 402,
       "credit": "Eldervale · original score",
       "license": "Original",
       "tags": [
@@ -75,13 +100,19 @@
       ],
       "kind": "world",
       "gate": null,
-      "unlock": null
+      "unlock": null,
+      "family": "tape",
+      "form": "arc",
+      "channels": 2,
+      "renderKey": "09a755e5a2ed548699236586aa7bb4c03eb27e0c7c4c5691d4c0e1803416684a",
+      "audioSha256": "b43bda35bd38184611038ad20e9321ec0b21d1e7978f0539832a49ef32d31cdf",
+      "arrangement": "i2"
     },
     {
       "id": "victories",
       "title": "Small Victories",
       "file": "victories.mp3",
-      "duration": 197,
+      "duration": 278,
       "credit": "Eldervale · original score",
       "license": "Original",
       "tags": [
@@ -91,13 +122,19 @@
       ],
       "kind": "world",
       "gate": null,
-      "unlock": null
+      "unlock": null,
+      "family": "organ",
+      "form": "bloom",
+      "channels": 2,
+      "renderKey": "c95ff7dd3c1c42e7158f9d1d68f3bb89aa9e40df079bf5618a236902fa58d0d9",
+      "audioSha256": "02e86e139bf17cc55c541532e9d4d2bce2c82b291d16298cfc5d295f3d4d676f",
+      "arrangement": "i2"
     },
     {
       "id": "amber-fields",
       "title": "Fields of Amber",
       "file": "amber-fields.mp3",
-      "duration": 215.41095890410958,
+      "duration": 365,
       "credit": "Eldervale · original score",
       "license": "Original",
       "tags": [
@@ -106,13 +143,19 @@
       ],
       "kind": "world",
       "gate": null,
-      "unlock": null
+      "unlock": null,
+      "family": "warm",
+      "form": "tide",
+      "channels": 2,
+      "renderKey": "0f674a91672921a2dba79890e91db0d9be737c58e003d298f30b5016993c3477",
+      "audioSha256": "05a39ba2bab1cf64959138ce9b68c1af7806b48d2f90481f38660c68e641413f",
+      "arrangement": "i2"
     },
     {
       "id": "forgotten-road",
       "title": "The Forgotten Road",
       "file": "forgotten-road.mp3",
-      "duration": 237.72727272727272,
+      "duration": 424,
       "credit": "Eldervale · original score",
       "license": "Original",
       "tags": [
@@ -122,13 +165,19 @@
       ],
       "kind": "world",
       "gate": null,
-      "unlock": null
+      "unlock": null,
+      "family": "grain",
+      "form": "mosaic",
+      "channels": 2,
+      "renderKey": "5c60ab0ee9e6791a0029bed3bb5526df24eecc57e7127803dd181b4429b06513",
+      "audioSha256": "6df87ac731c84a6d1dbb7a63b7f1b75c40a319f9bb5a2049255c9f3be9644e12",
+      "arrangement": "i2"
     },
     {
       "id": "lanterns",
       "title": "Lanterns in the Rain",
       "file": "lanterns.mp3",
-      "duration": 245,
+      "duration": 453,
       "credit": "Eldervale · original score",
       "license": "Original",
       "tags": [
@@ -138,13 +187,19 @@
       ],
       "kind": "world",
       "gate": null,
-      "unlock": null
+      "unlock": null,
+      "family": "water",
+      "form": "drift",
+      "channels": 2,
+      "renderKey": "110c21366cde3c8bb3fe0074ad5e12229a0811298192869cc8c21120e9c699a7",
+      "audioSha256": "c61fbb0d8e7f89b315549e34173531e7b41a17a2fd6fa93c0692eaa239cb36c8",
+      "arrangement": "i2"
     },
     {
       "id": "hills",
       "title": "Somewhere Beyond the Hills",
       "file": "hills.mp3",
-      "duration": 218.33333333333334,
+      "duration": 332,
       "credit": "Eldervale · original score",
       "license": "Original",
       "tags": [
@@ -153,13 +208,19 @@
       ],
       "kind": "world",
       "gate": null,
-      "unlock": null
+      "unlock": null,
+      "family": "choir",
+      "form": "bloom",
+      "channels": 2,
+      "renderKey": "585faebecc12b2fee14d072f7f7bc5ad47b14b669bbe02f196d62149690bdaa4",
+      "audioSha256": "cc2019cd8843032981c800ffe4249ca84ed421e902d442ac0c8a0140a5855459",
+      "arrangement": "i2"
     },
     {
       "id": "observatory",
       "title": "The Old Observatory",
       "file": "observatory.mp3",
-      "duration": 252.74193548387098,
+      "duration": 470,
       "credit": "Eldervale · original score",
       "license": "Original",
       "tags": [
@@ -169,13 +230,19 @@
       ],
       "kind": "world",
       "gate": null,
-      "unlock": null
+      "unlock": null,
+      "family": "glass",
+      "form": "suspended",
+      "channels": 2,
+      "renderKey": "fea15bc83624f381269048a3fe15dd12d3687d6e91a1efa42449fcb68cacb8a3",
+      "audioSha256": "c3a30504c8652b3c8dbc8782649d47a3dcc94ccf7eb9113db17225ffa273d9c2",
+      "arrangement": "i2"
     },
     {
       "id": "no-hurry",
       "title": "No Hurry",
       "file": "no-hurry.mp3",
-      "duration": 261,
+      "duration": 485,
       "credit": "Eldervale · original score",
       "license": "Original",
       "tags": [
@@ -185,13 +252,19 @@
       ],
       "kind": "world",
       "gate": null,
-      "unlock": null
+      "unlock": null,
+      "family": "mist",
+      "form": "drone",
+      "channels": 2,
+      "renderKey": "7c4cbb36c8c6db5903f512436616159c850117c1677ef69e4b00ab0edfb76b68",
+      "audioSha256": "be05198688c77cb5189b02d8de15f3c09ea23c4eb4867da78a2065049aa83842",
+      "arrangement": "i2"
     },
     {
       "id": "beneath",
       "title": "Beneath the Kingdom",
       "file": "beneath.mp3",
-      "duration": 279.2857142857143,
+      "duration": 405,
       "credit": "Eldervale · original score",
       "license": "Original",
       "tags": [
@@ -200,13 +273,19 @@
       ],
       "kind": "world",
       "gate": null,
-      "unlock": null
+      "unlock": null,
+      "family": "deep",
+      "form": "suspended",
+      "channels": 2,
+      "renderKey": "d288215ab7d72d8ff58d295960056bf91b66482fb46831881bd78c11c6da9d3b",
+      "audioSha256": "9a159fa12575c129302fae14efec8dbb69d2d8e6db0e9bade7c57f096f9de165",
+      "arrangement": "i2"
     },
     {
       "id": "hearth",
       "title": "The Last Hearth",
       "file": "hearth.mp3",
-      "duration": 201.92307692307693,
+      "duration": 292,
       "credit": "Eldervale · original score",
       "license": "Original",
       "tags": [
@@ -216,13 +295,19 @@
       ],
       "kind": "world",
       "gate": null,
-      "unlock": null
+      "unlock": null,
+      "family": "organ",
+      "form": "arc",
+      "channels": 2,
+      "renderKey": "e3a8d2dbfed999e94c13633d2ed32672e39ea6d0df50401b76bb9fb80ebb04d9",
+      "audioSha256": "c0bfa3f8671be96afc8ba159b0dc0a6b2e048860227d7e9fbf4d6eb0ba231223",
+      "arrangement": "i2"
     },
     {
       "id": "unwritten",
       "title": "An Unwritten Story",
       "file": "unwritten.mp3",
-      "duration": 224.42857142857142,
+      "duration": 322,
       "credit": "Eldervale · original score",
       "license": "Original",
       "tags": [
@@ -232,13 +317,19 @@
       ],
       "kind": "world",
       "gate": null,
-      "unlock": null
+      "unlock": null,
+      "family": "air",
+      "form": "mosaic",
+      "channels": 2,
+      "renderKey": "a0194378a1e4f64d2746c1cc265c69a3f987d9431b980911c5ab1786ccc6ebc5",
+      "audioSha256": "d275955c4011d913498f3e1e712dd011b9466e9f152529f310e07036a1192e09",
+      "arrangement": "i2"
     },
     {
       "id": "stars",
       "title": "Stars Over Eldervale",
       "file": "stars.mp3",
-      "duration": 261,
+      "duration": 456,
       "credit": "Eldervale · original score",
       "license": "Original",
       "tags": [
@@ -247,13 +338,19 @@
       ],
       "kind": "world",
       "gate": null,
-      "unlock": null
+      "unlock": null,
+      "family": "glass",
+      "form": "bloom",
+      "channels": 2,
+      "renderKey": "9ba6f787a7840c56786c36770ae63ecbd96c2029f93393c52611efe77b5fa2f7",
+      "audioSha256": "edc54607541758f2be1f63ad89e74f02b578a9ba18c3fa5240054ad758a8fd6e",
+      "arrangement": "i2"
     },
     {
       "id": "memories",
       "title": "Distant Memories",
       "file": "memories.mp3",
-      "duration": 248.8095238095238,
+      "duration": 478,
       "credit": "Eldervale · original score",
       "license": "Original",
       "tags": [
@@ -263,13 +360,19 @@
       ],
       "kind": "world",
       "gate": null,
-      "unlock": null
+      "unlock": null,
+      "family": "tape",
+      "form": "drift",
+      "channels": 2,
+      "renderKey": "d313438c0ddb149bb3fd1b8cfaf1afb4744699b2a65190c4de13d83b13c254b8",
+      "audioSha256": "7792f5390095063e17f46734624b1e6b0476d5d69616017a6c0977378a2d4808",
+      "arrangement": "i2"
     },
     {
       "id": "day-spent",
       "title": "A Day Well Spent",
       "file": "day-spent.mp3",
-      "duration": 230.88235294117646,
+      "duration": 306,
       "credit": "Eldervale · original score",
       "license": "Original",
       "tags": [
@@ -278,13 +381,19 @@
       ],
       "kind": "world",
       "gate": null,
-      "unlock": null
+      "unlock": null,
+      "family": "warm",
+      "form": "arc",
+      "channels": 2,
+      "renderKey": "8db06d9c8fed7a688be3393e32b1fde61a71d631dfaa5e5595e03ec193e15f15",
+      "audioSha256": "e0bf515136fe467c65782a07b92dffb1a24add3dbacd8c955dd3268475aab789",
+      "arrangement": "i2"
     },
     {
       "id": "hollow",
       "title": "The Hollow Woods",
       "file": "hollow.mp3",
-      "duration": 252.74193548387098,
+      "duration": 447,
       "credit": "Eldervale · original score",
       "license": "Original",
       "tags": [
@@ -294,13 +403,19 @@
       ],
       "kind": "world",
       "gate": null,
-      "unlock": null
+      "unlock": null,
+      "family": "bowed",
+      "form": "suspended",
+      "channels": 2,
+      "renderKey": "f86a071f3d0904d0f1f4def9690bf2b8f51295c4750562942cd5611cb365fa1e",
+      "audioSha256": "a4a51a15b6ae8819daf37af1065b4ffb08cad1af93f0d1d21ba01376821cd951",
+      "arrangement": "i2"
     },
     {
       "id": "river",
       "title": "Where the River Ends",
       "file": "river.mp3",
-      "duration": 218.33333333333334,
+      "duration": 382,
       "credit": "Eldervale · original score",
       "license": "Original",
       "tags": [
@@ -310,13 +425,19 @@
       ],
       "kind": "world",
       "gate": null,
-      "unlock": null
+      "unlock": null,
+      "family": "water",
+      "form": "tide",
+      "channels": 2,
+      "renderKey": "f116e75d11e5f7f12417cb60a26a6b35110c8eb681760c520a9702dddd6a1aaa",
+      "audioSha256": "70870c63b8a5945c914f2f1c4a341baddfb59a86a5de1585f3c6d134f92de96f",
+      "arrangement": "i2"
     },
     {
       "id": "little-things",
       "title": "A Kingdom of Little Things",
       "file": "little-things.mp3",
-      "duration": 192.3170731707317,
+      "duration": 271,
       "credit": "Eldervale · original score",
       "license": "Original",
       "tags": [
@@ -326,13 +447,19 @@
       ],
       "kind": "world",
       "gate": null,
-      "unlock": null
+      "unlock": null,
+      "family": "muted",
+      "form": "mosaic",
+      "channels": 2,
+      "renderKey": "bab26efbaa12d230d5d0796e80143eedae46f2f526fe6201c56614241ceb8c0e",
+      "audioSha256": "8822f1181a6a0dc605900b8b26496442952ed7a0ed053942da3090be760759b1",
+      "arrangement": "i2"
     },
     {
       "id": "giant",
       "title": "The Sleeping Giant",
       "file": "giant.mp3",
-      "duration": 269.82758620689657,
+      "duration": 506,
       "credit": "Eldervale · original score",
       "license": "Original",
       "tags": [
@@ -342,13 +469,19 @@
       ],
       "kind": "world",
       "gate": null,
-      "unlock": null
+      "unlock": null,
+      "family": "deep",
+      "form": "drone",
+      "channels": 2,
+      "renderKey": "0d34de1e4ac22cece444dc6adc44127cb4ea5fe16e9e5773e7549acf3b78fa58",
+      "audioSha256": "1e54883c17f3a32d571896aeeb514fce42b8c2f2b1f3b2921170d8910e68b35c",
+      "arrangement": "i2"
     },
     {
       "id": "tomorrow",
       "title": "Tomorrow's Adventure",
       "file": "tomorrow.mp3",
-      "duration": 207.10526315789474,
+      "duration": 312,
       "credit": "Eldervale · original score",
       "license": "Original",
       "tags": [
@@ -358,13 +491,19 @@
       ],
       "kind": "world",
       "gate": null,
-      "unlock": null
+      "unlock": null,
+      "family": "air",
+      "form": "bloom",
+      "channels": 2,
+      "renderKey": "69fb3d3e028c5f77b558b43ce793f9060503096ffda37b18f8427e083059cd65",
+      "audioSha256": "b39b6195ec74788487d3a189cce42f015a354b2e500969c45b9d355138d257a7",
+      "arrangement": "i2"
     },
     {
       "id": "homeward",
       "title": "Homeward",
       "file": "homeward.mp3",
-      "duration": 245,
+      "duration": 364,
       "credit": "Eldervale · original score",
       "license": "Original",
       "tags": [
@@ -374,13 +513,19 @@
       ],
       "kind": "world",
       "gate": null,
-      "unlock": null
+      "unlock": null,
+      "family": "tape",
+      "form": "arc",
+      "channels": 2,
+      "renderKey": "4b9b0442598694e499543e96991e53bf20c1a9673bad214a02741affd9866aff",
+      "audioSha256": "ae961781758a66c46ba15802f2353ff29f44aa58392e270ea0bc287477d18576",
+      "arrangement": "i2"
     },
     {
       "id": "secret-dawn",
       "title": "The First Light",
       "file": "secret-dawn.mp3",
-      "duration": 190.80645161290323,
+      "duration": 335,
       "credit": "Eldervale · original score",
       "license": "Original",
       "tags": [
@@ -388,13 +533,19 @@
       ],
       "kind": "rare",
       "gate": null,
-      "unlock": "morning"
+      "unlock": "morning",
+      "family": "choir",
+      "form": "bloom",
+      "channels": 2,
+      "renderKey": "a0dc28e43a058886b156e872ba9c69269c9c812f34effb8b82184346cd072f4a",
+      "audioSha256": "6a96456dcde62ae006f0f922fb090ee291500a1597194ac8dd99f8bbcf74e4f0",
+      "arrangement": "i2"
     },
     {
       "id": "secret-rain",
       "title": "Silver Rain",
       "file": "secret-rain.mp3",
-      "duration": 182.23076923076923,
+      "duration": 419,
       "credit": "Eldervale · original score",
       "license": "Original",
       "tags": [
@@ -402,13 +553,19 @@
       ],
       "kind": "rare",
       "gate": null,
-      "unlock": "rain"
+      "unlock": "rain",
+      "family": "water",
+      "form": "suspended",
+      "channels": 2,
+      "renderKey": "77e1e80ffc294651305063734b43ef5f3f66088f7e3676b8a999d04de65b53d2",
+      "audioSha256": "a95304868ce890cf7410b08c1d9b47920479a96e4a0cdc3a3c640a2116285dcf",
+      "arrangement": "i2"
     },
     {
       "id": "secret-midnight",
       "title": "Midnight Atlas",
       "file": "secret-midnight.mp3",
-      "duration": 197,
+      "duration": 493,
       "credit": "Eldervale · original score",
       "license": "Original",
       "tags": [
@@ -416,13 +573,19 @@
       ],
       "kind": "rare",
       "gate": null,
-      "unlock": "midnight"
+      "unlock": "midnight",
+      "family": "glass",
+      "form": "drone",
+      "channels": 2,
+      "renderKey": "b2b854a8a960fd15b57140d04c1cf7b0728aeae481109d3a6f341fa417f66b58",
+      "audioSha256": "4c20e604d7c41b5f2433d651cb2c7cfb9eb1b6027adf5a7d8cacf41cc9d70769",
+      "arrangement": "i2"
     },
     {
       "id": "secret-hollow",
       "title": "Whispers Below",
       "file": "secret-hollow.mp3",
-      "duration": 210.71428571428572,
+      "duration": 397,
       "credit": "Eldervale · original score",
       "license": "Original",
       "tags": [
@@ -431,13 +594,19 @@
       ],
       "kind": "rare",
       "gate": null,
-      "unlock": "cave"
+      "unlock": "cave",
+      "family": "grain",
+      "form": "drift",
+      "channels": 2,
+      "renderKey": "bb2635aebf92344ba13bd49c822ef168901a67f1e6e4684dd75908d42f30227d",
+      "audioSha256": "c5e28dfdb4b690c9fccf1f2caba19a367abace31c7154589ee82f4f252c42c25",
+      "arrangement": "i2"
     },
     {
       "id": "secret-hearth",
       "title": "A Seat by the Fire",
       "file": "secret-hearth.mp3",
-      "duration": 160.67567567567568,
+      "duration": 282,
       "credit": "Eldervale · original score",
       "license": "Original",
       "tags": [
@@ -445,13 +614,19 @@
       ],
       "kind": "rare",
       "gate": null,
-      "unlock": "tavern"
+      "unlock": "tavern",
+      "family": "muted",
+      "form": "arc",
+      "channels": 2,
+      "renderKey": "98c243767742ce25ea26831a8f375d35184e64a7a3a0728be6d7875e576e214b",
+      "audioSha256": "4fd66999b84539fbd1589ee620b1aae72ca9fa3ab798066883e3541130d0478f",
+      "arrangement": "i2"
     },
     {
       "id": "secret-road",
       "title": "The Far Horizon",
       "file": "secret-road.mp3",
-      "duration": 165,
+      "duration": 354,
       "credit": "Eldervale · original score",
       "license": "Original",
       "tags": [
@@ -460,13 +635,19 @@
       ],
       "kind": "rare",
       "gate": null,
-      "unlock": "travel"
+      "unlock": "travel",
+      "family": "bowed",
+      "form": "tide",
+      "channels": 2,
+      "renderKey": "0cfb3432ceed7b3f18880601111a71e6750551bacc5359a7d8b7169b5326855e",
+      "audioSha256": "7fc55273a2335304fcc6071bface6c82b2dae3465846367c077858a2e3aea184",
+      "arrangement": "i2"
     },
     {
       "id": "story-oath",
       "title": "The First Oath",
       "file": "story-oath.mp3",
-      "duration": 179.54545454545453,
+      "duration": 374,
       "credit": "Eldervale · original score",
       "license": "Original",
       "tags": [
@@ -475,13 +656,19 @@
       ],
       "kind": "story",
       "gate": null,
-      "unlock": "quest"
+      "unlock": "quest",
+      "family": "organ",
+      "form": "suspended",
+      "channels": 2,
+      "renderKey": "46ecbaee953a737771cc6135d7a0bd77dd9cf6914c247f7bff2bbf868b549895",
+      "audioSha256": "aeeb2193c094300414edd30186bd47b9c0fd83839dc1c4c1b7509a81425037e9",
+      "arrangement": "i2"
     },
     {
       "id": "story-frontier",
       "title": "Beyond the Border",
       "file": "story-frontier.mp3",
-      "duration": 165,
+      "duration": 363,
       "credit": "Eldervale · original score",
       "license": "Original",
       "tags": [
@@ -490,13 +677,19 @@
       ],
       "kind": "story",
       "gate": null,
-      "unlock": "unlock"
+      "unlock": "unlock",
+      "family": "grain",
+      "form": "bloom",
+      "channels": 2,
+      "renderKey": "96be41c2212d01023d5071cfde076e571bd33c9777ca1199cfdac2a498a1d143",
+      "audioSha256": "d4658b8fca1dbb009118163575feb199d5c5108c5838168b5ec2c348f6c89117",
+      "arrangement": "i2"
     },
     {
       "id": "story-legend",
       "title": "A Name Remembered",
       "file": "story-legend.mp3",
-      "duration": 197,
+      "duration": 416,
       "credit": "Eldervale · original score",
       "license": "Original",
       "tags": [
@@ -505,13 +698,19 @@
       ],
       "kind": "story",
       "gate": null,
-      "unlock": "legend"
+      "unlock": "legend",
+      "family": "choir",
+      "form": "arc",
+      "channels": 2,
+      "renderKey": "f687f3c8fd5b9494a5c5679142ece714400bec7e823ef49e4f09e846458d8d6c",
+      "audioSha256": "7a42565038546926656665131cd81ea6d979deae06fe6cfeebcef442d9562b77",
+      "arrangement": "i2"
     },
     {
       "id": "story-ending",
       "title": "The Kingdom Remembers",
       "file": "story-ending.mp3",
-      "duration": 185,
+      "duration": 521,
       "credit": "Eldervale · original score",
       "license": "Original",
       "tags": [
@@ -520,7 +719,13 @@
       ],
       "kind": "story",
       "gate": null,
-      "unlock": "major"
+      "unlock": "major",
+      "family": "warm",
+      "form": "bloom",
+      "channels": 2,
+      "renderKey": "9a004b43a3d212a9d06d52ab92ac1649ba8a708433462c9b4d55118ea2ff3421",
+      "audioSha256": "23f58bfc4fb38db9d9a4b01775ea570a990b4f4151aff3e84ef89e00f9d6c39d",
+      "arrangement": "i2"
     },
     {
       "id": "battle-road",
@@ -534,7 +739,13 @@
       ],
       "kind": "combat",
       "gate": null,
-      "unlock": null
+      "unlock": null,
+      "family": "combat",
+      "form": "legacy",
+      "channels": 1,
+      "renderKey": "4c89b470f6a499f273374e5abedc915384038de5bb2eaeb92dfb48e6ea9d384d",
+      "audioSha256": "c9a23b39f6707ec3e6e8e95a082fea6c50035e12bb56428a145b42a560caf177",
+      "arrangement": "legacy"
     },
     {
       "id": "battle-shadow",
@@ -548,7 +759,13 @@
       ],
       "kind": "combat",
       "gate": null,
-      "unlock": null
+      "unlock": null,
+      "family": "combat",
+      "form": "legacy",
+      "channels": 1,
+      "renderKey": "c9b48d8c6cea124f6c18421251c4671698a900c4aeb5c06d9894cfa432b2ab87",
+      "audioSha256": "d2fd1bfc23b9efcb711dcf8c5a59693cab15e1e978db9ecb3621164386feb7f4",
+      "arrangement": "legacy"
     },
     {
       "id": "boss-alderwick",
@@ -562,7 +779,13 @@
       ],
       "kind": "boss",
       "gate": "alderwick",
-      "unlock": null
+      "unlock": null,
+      "family": "combat",
+      "form": "legacy",
+      "channels": 1,
+      "renderKey": "cbecb9fb76ab0d694e2d8da33e53765c8cdd984f8d3ef342169fff7cf3cbd9c4",
+      "audioSha256": "05197f58af327fe4f77ef069cff1ba3de3dd0278adcb6896175e444e9d79e147",
+      "arrangement": "legacy"
     },
     {
       "id": "boss-barleyfield",
@@ -576,7 +799,13 @@
       ],
       "kind": "boss",
       "gate": "barleyfield",
-      "unlock": null
+      "unlock": null,
+      "family": "combat",
+      "form": "legacy",
+      "channels": 1,
+      "renderKey": "f44dd6a16dcf8c605c394bf515ae8e06176437a85cef2ec363c9e53614032ea0",
+      "audioSha256": "98c24dd9c58cbf2d930e8c02cda959ce50a94a564a74822f4dc9baa18451cb2d",
+      "arrangement": "legacy"
     },
     {
       "id": "boss-market",
@@ -590,7 +819,13 @@
       ],
       "kind": "boss",
       "gate": "market",
-      "unlock": null
+      "unlock": null,
+      "family": "combat",
+      "form": "legacy",
+      "channels": 1,
+      "renderKey": "d13a8b27c1e0a3c22e57bda237e343b62c2b9af10d1865056b43eeb4f49351a8",
+      "audioSha256": "9a3aae80fdf9fe5088da3a89e8ed3e587d2ecf178c90316a3e7d15818826de33",
+      "arrangement": "legacy"
     },
     {
       "id": "boss-briarwood",
@@ -604,7 +839,13 @@
       ],
       "kind": "boss",
       "gate": "briarwood",
-      "unlock": null
+      "unlock": null,
+      "family": "combat",
+      "form": "legacy",
+      "channels": 1,
+      "renderKey": "137162d7326929cd8456ef770ed8c75dc42b46bd709af7758a58c37d42e1e224",
+      "audioSha256": "be3b72ced1aef46466d4e78f416f2847ed3c998298eeddbf3e53c39e51ebe05d",
+      "arrangement": "legacy"
     },
     {
       "id": "boss-eastmere",
@@ -618,7 +859,13 @@
       ],
       "kind": "boss",
       "gate": "eastmere",
-      "unlock": null
+      "unlock": null,
+      "family": "combat",
+      "form": "legacy",
+      "channels": 1,
+      "renderKey": "e949fd40c2478c62d4a79bace1cea1e8e12ba45b03d11e347cc760f841125888",
+      "audioSha256": "144bb34389cc970713846079005f610a9ac7e75198b762039756ab5b9be21b8b",
+      "arrangement": "legacy"
     },
     {
       "id": "boss-mossfen",
@@ -632,7 +879,13 @@
       ],
       "kind": "boss",
       "gate": "mossfen",
-      "unlock": null
+      "unlock": null,
+      "family": "combat",
+      "form": "legacy",
+      "channels": 1,
+      "renderKey": "353aa2f03866269ab38fd3e3ad8ca20b5fff41b2d6d71e4e7d3c4163b48b8c29",
+      "audioSha256": "7e7b7a4d349c3cb2b01a425fdaaec89023723744f603b1311bcf23bd2b642fd6",
+      "arrangement": "legacy"
     },
     {
       "id": "boss-frostpine",
@@ -646,7 +899,13 @@
       ],
       "kind": "boss",
       "gate": "frostpine",
-      "unlock": null
+      "unlock": null,
+      "family": "combat",
+      "form": "legacy",
+      "channels": 1,
+      "renderKey": "1c4a3924dd6ac7f8bdb0716a832541f3b49d7ae02b09e42e91046df84807ec2d",
+      "audioSha256": "619e90419f4c86bb9ee10a2760361126534b5002f15414eba8e5002c923ec48e",
+      "arrangement": "legacy"
     },
     {
       "id": "boss-greywatch",
@@ -660,7 +919,13 @@
       ],
       "kind": "boss",
       "gate": "greywatch",
-      "unlock": null
+      "unlock": null,
+      "family": "combat",
+      "form": "legacy",
+      "channels": 1,
+      "renderKey": "fed8b4fc43fef026dda32564871f3ef0294b4bd8e952a0f555ea3681eb34bd01",
+      "audioSha256": "cba3eadc1a876127f50c63773638877b71d04aed933f3ba4ee9866eae1aea245",
+      "arrangement": "legacy"
     },
     {
       "id": "boss-brickwright",
@@ -674,7 +939,13 @@
       ],
       "kind": "boss",
       "gate": "brickwright",
-      "unlock": null
+      "unlock": null,
+      "family": "combat",
+      "form": "legacy",
+      "channels": 1,
+      "renderKey": "0a139f082b3a520cc6ecd2e6d5830ef203fabf5cecce04d58f448488e1eea5bc",
+      "audioSha256": "cc0c45fc6e5e1ca15dd6093bb1bca63a0f840e9fcb07b1242515c59625a527f1",
+      "arrangement": "legacy"
     },
     {
       "id": "boss-amber",
@@ -688,7 +959,13 @@
       ],
       "kind": "boss",
       "gate": "amber",
-      "unlock": null
+      "unlock": null,
+      "family": "combat",
+      "form": "legacy",
+      "channels": 1,
+      "renderKey": "e7d2cdca4ff6b44e665eff52005c6bd4b1d40f6863016756187f92ffaccbda06",
+      "audioSha256": "17a2ba6e8354bdbf2cc748ee122454ce636dab70f41c256b7280a242d0446e35",
+      "arrangement": "legacy"
     },
     {
       "id": "boss-crown",
@@ -702,7 +979,13 @@
       ],
       "kind": "boss",
       "gate": "crown",
-      "unlock": null
+      "unlock": null,
+      "family": "combat",
+      "form": "legacy",
+      "channels": 1,
+      "renderKey": "032ca122735c2994391117449274171f99c27d99c4c8fea2ba0e917832f63a79",
+      "audioSha256": "ab5d8281ff27bbe7ce441685914d4831f323f21a4f066cea5a57f48ee8d557ba",
+      "arrangement": "legacy"
     },
     {
       "id": "boss-tide",
@@ -716,7 +999,13 @@
       ],
       "kind": "boss",
       "gate": "tide",
-      "unlock": null
+      "unlock": null,
+      "family": "combat",
+      "form": "legacy",
+      "channels": 1,
+      "renderKey": "ad07bb43c3e3fab7c0459d10c84b9944aad631eaa78bc68a07132e0f32374b58",
+      "audioSha256": "fc4d10e8d32c1e070674323aba9ed0985c201e665309690952001622d0d02538",
+      "arrangement": "legacy"
     },
     {
       "id": "boss-verdant",
@@ -730,7 +1019,13 @@
       ],
       "kind": "boss",
       "gate": "verdant",
-      "unlock": null
+      "unlock": null,
+      "family": "combat",
+      "form": "legacy",
+      "channels": 1,
+      "renderKey": "4583ce381e989cb6e510b1e594813b74408459be62851732d4ae74ce4ed5f996",
+      "audioSha256": "1c0743357fbc9bfa79a59339a5f6f8659520961d2ab6811357351f6bd2503ddb",
+      "arrangement": "legacy"
     }
   ],
   "combat": {
