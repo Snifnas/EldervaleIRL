@@ -1419,6 +1419,9 @@ func _commit_cloud(candidate: Dictionary,tab: String="Overview",quest: String=""
 
 func _practice_command(command: Dictionary) -> void:
 	if not _can_progress() or command.get("_revision")!=character_snapshot.get("revision"):
+		if is_instance_valid(modal) and modal.has_method("open_snapshot") and not cloud_busy:
+			modal.call("open_snapshot",character_snapshot,str(command.get("_tab","Overview")),str(command.get("_quest","")))
+			modal.call("show_command_result","Progress unavailable or character changed. Please retry.")
 		return
 	var unix: int=int(Time.get_unix_time_from_system())
 	var stamp: String=Time.get_datetime_string_from_unix_time(unix)+".000Z"
@@ -2236,7 +2239,7 @@ func _nearest_encounter() -> Dictionary:
 			var actor_position: Vector3=entry["creature"].position
 			pos=Vector2(actor_position.x,actor_position.z)
 		var d: float=p.distance_to(pos)
-		if d<distance and _encounter_visible(site) and (site.get("observe",false) or (is_instance_valid(entry["creature"]) and entry["creature"].visible)):
+		if d<distance and _encounter_visible(site):
 			distance=d
 			best=site
 	return best
@@ -2364,7 +2367,7 @@ func _update_encounter_markers(p: Vector2,delta: float=0.0) -> void:
 	var nearest: Dictionary=_nearest_encounter()
 	for entry in encounter_markers:
 		var tag: Label3D=entry["node"]
-		tag.visible=not battle_live and not nearest.is_empty() and entry["site"]["id"]==nearest["id"]
+		tag.visible=not battle_live and not nearest.is_empty() and entry["site"]["id"]==nearest["id"] and (entry["site"].get("observe",false) or (is_instance_valid(entry["creature"]) and entry["creature"].visible))
 	var hint: String="" if battle_live or nearest.is_empty() else str(nearest["name"])
 	if combat_hint.text!=hint: combat_hint.text=hint
 	if is_instance_valid(fight_button):

@@ -736,11 +736,18 @@ func _launcher_journal_command(journal: Control,command: Dictionary) -> void:
 	var quest: String=str(command.get("_quest",""))
 	var revision: String=str(character_snapshot.get("revision",""))
 	if command.get("_revision")!=revision:
-		journal.call("open_snapshot",character_snapshot,tab,quest)
+		var data: Dictionary=character_snapshot.duplicate(true)
+		data["cloud_play"]=true
+		journal.call("open_snapshot",data,tab,quest)
 		journal.call("show_command_result","Character changed. Reopen the journal and try again.")
 		return
 	var c: Variant=JSON.parse_string(FileAccess.get_file_as_string("res://data/catalog.json"))
-	if not c is Dictionary: return
+	if not c is Dictionary:
+		var data: Dictionary=character_snapshot.duplicate(true)
+		data["cloud_play"]=true
+		journal.call("open_snapshot",data,tab,quest)
+		journal.call("show_command_result","Gameplay catalogue unavailable. No progress changed.")
+		return
 	var unix: int=int(Time.get_unix_time_from_system())
 	var result: Dictionary=preload("res://progress_commands.gd").apply(c,character_snapshot["state"],command,Time.get_datetime_string_from_unix_time(unix)+".000Z",unix,randf(),randf())
 	if not result.get("ok",false):

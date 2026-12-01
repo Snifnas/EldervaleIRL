@@ -712,6 +712,18 @@ func _test() -> void:
 	if not _require(inv_journal.get("economy_panel").get("mode")=="Equipment" and inv_journal.get("economy_panel").get("selected_key")=="equipped:weapon","N3 gear refresh lost selected page/slot"): return
 	world.call("_close_modal")
 	await process_frame
+	var npc_quest: String=""
+	var quest_rules=preload("res://quest_rules.gd")
+	for site in c["questSites"]:
+		var name: String=str(site["q"])
+		if site.get("gate","alderwick")=="alderwick" and quest_rules.active(c,updated["state"],site) and not quest_rules.locked(c,updated["state"],name) and not quest_rules.known(updated["state"],name):
+			npc_quest=name
+			break
+	if not _require(not npc_quest.is_empty(),"No eligible NPC quest fixture"): return
+	await world.call("_accept_npc_quest",npc_quest,true)
+	if not _require(quest_rules.known(world.get("character_snapshot")["state"],npc_quest) and is_instance_valid(world.get("modal")) and npc_quest in world.get("modal").get("quest_keys"),"Opening eligible NPC quest did not discover and list it"): return
+	world.call("_close_modal")
+	await process_frame
 	var fighter: Node3D=world.get("modular")
 	for role in ["sword","heavy","cast","bow","guard","dodge","hit","ward"]:
 		if not _require(fighter.call("play_combat",role,0.8),"Missing native combat pose "+role): return

@@ -754,6 +754,7 @@ func _render_lore_page(body: VBoxContainer) -> void:
 					confirmation.popup_centered())
 
 func _open_lore_requirements(gate: String) -> void:
+	if command_pending: return
 	var region: Dictionary=LORE.region(catalog,gate)
 	if region.is_empty(): return
 	lore_quest_gate=gate

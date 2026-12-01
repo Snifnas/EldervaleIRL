@@ -32,6 +32,8 @@ func _capture() -> void:
 	world.set_process(false)
 	var layer: CanvasLayer=world.get("overlay")
 	layer.hide()
+	# Freeze the settled game presentation before hiding all labels. No UI
+	# pixels can be introduced between the final frame and the texture read.
 	for label in world.find_children("*","Label3D",true,false): label.hide()
 	for i in range(2): await process_frame
 	await RenderingServer.frame_post_draw
