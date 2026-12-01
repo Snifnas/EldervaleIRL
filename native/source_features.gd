@@ -352,16 +352,31 @@ func _present_smoke(delta: float,day: float,quality: String,inside: bool,reduced
 			# Retain a selected source unless another is meaningfully closer.
 			ranked.append({"anchor":anchor,"distance":distance-(1.4 if smoke_assignments.has(anchor) else 0.0)})
 		ranked.sort_custom(func(a: Dictionary,b: Dictionary): return float(a["distance"])<float(b["distance"]))
+		var previous: Dictionary=smoke_assignments.duplicate()
 		smoke_assignments.clear()
+		var occupied: Dictionary={}
+		var selected: Array=ranked.slice(0,mini(budget,ranked.size()))
+		# Retained sources keep their slot even if their distance ranking changes.
+		for row in selected:
+			var anchor: Node3D=row["anchor"]
+			var slot: int=int(previous.get(anchor,-1))
+			if slot>=0 and slot<smoke_pool.size() and not occupied.has(slot):
+				smoke_assignments[anchor]=slot
+				occupied[slot]=true
+		for row in selected:
+			var anchor: Node3D=row["anchor"]
+			if smoke_assignments.has(anchor): continue
+			for i in range(smoke_pool.size()):
+				if occupied.has(i): continue
+				smoke_assignments[anchor]=i
+				occupied[i]=true
+				break
 		for i in range(smoke_pool.size()):
-			var volume: FogVolume=smoke_pool[i]
-			if i>=mini(budget,ranked.size()):
-				volume.hide()
-				continue
-			var anchor: Node3D=ranked[i]["anchor"]
+			if not occupied.has(i): smoke_pool[i].hide()
+		for anchor in smoke_assignments:
+			var volume: FogVolume=smoke_pool[int(smoke_assignments[anchor])]
 			volume.global_position=anchor.global_position+Vector3.UP*1.4
 			volume.show()
-			smoke_assignments[anchor]=i
 	var flow: Vector2=wind.limit_length(1.7)
 	for volume in smoke_pool:
 		if not volume.visible: continue

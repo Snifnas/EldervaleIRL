@@ -20,18 +20,13 @@ float fbm(vec2 p){
  for(int i=0;i<4;i++){v+=a*n(p);p=mat2(vec2(1.7,1.1),vec2(-1.1,1.7))*p;a*=0.48;}
  return v;
 }
-float cloud_density(vec2 p,float edge){
- float warp=fbm(p*0.48);
- float body=fbm(p+vec2(warp,-warp)*0.52);
- return smoothstep(edge-0.045,edge+0.14,body);
-}
 float shell_distance(float altitude,float y){
  // Curved shell approximation, keeping a finite path at the horizon.
  float r=100.0;
  return sqrt(max(0.0,r*r*y*y+2.0*r*altitude+altitude*altitude))-r*y;
 }
 float volume_density(vec3 point,float layer){
- vec3 p=point*0.14+vec3(wind.x,0.0,wind.y)*motion*0.0019;
+ vec3 p=point*0.14-vec3(wind.x,0.0,wind.y)*motion*0.0019;
  vec3 v=textureLod(cloud_volume,p,0.0).rgb;
  vec3 detail=textureLod(cloud_volume,p*2.19+vec3(v.b*0.12,0.04,-v.b*0.12),0.0).rgb;
  float body=v.r+(detail.g-0.5)*0.19;
@@ -95,7 +90,7 @@ void sky(){
  if(ray.y>0.001){
   // Fixed azimuth: weather does not revolve around the sun.
   float azimuth=atan(ray.z,ray.x);
-  vec2 uv=vec2(azimuth/TAU+0.595+wind.x*motion*0.00006,clamp(1.0-asin(clamp(alt,0.0,1.0))*2.0/PI,0.002,0.998));
+  vec2 uv=vec2(azimuth/TAU+0.595-wind.x*motion*0.00006,clamp(1.0-asin(clamp(alt,0.0,1.0))*2.0/PI,0.002,0.998));
   vec2 plate=texture(cloud_plate,uv).rg;
   float photo_mask=smoothstep(0.27+(1.0-coverage)*0.35,0.90,plate.r)*smoothstep(0.0,0.075,alt)*mix(0.25,0.72,coverage);
   vec3 photo_shadow=cloud_tint*mix(0.39,0.58,daylight);

@@ -680,7 +680,14 @@ func _render() -> void:
 		preview_climate.set("weather","cloudy")
 		preview_climate.set("time_mode","day")
 		for i in range(36): preview_climate.call("update_frame",0.1,"alderwick",false)
+		var sky_camera: Camera3D=world.get("camera")
+		var sky_pose: Transform3D=sky_camera.global_transform
+		var sky_processing: bool=world.is_processing()
+		world.set_process(false)
+		sky_camera.look_at(sky_camera.global_position+Vector3(0,0.35,-1))
 		await _frame("forward-aaa8-cloudscape.png",18)
+		sky_camera.global_transform=sky_pose
+		world.set_process(sky_processing)
 		preview_climate.set("weather","fog")
 		preview_climate.set("time_mode","dawn")
 		for i in range(36): preview_climate.call("update_frame",0.1,"alderwick",false)

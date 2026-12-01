@@ -482,7 +482,9 @@ func update_frame(dt: float,gate: String,inside: bool) -> void:
 	var exposure_target: float=clampf(float(p.get("exposure",1.0))*photo_exposure*(1.0+cloud*0.045+(1.0-daylight)*0.08),0.55,1.65)
 	env.tonemap_exposure=lerpf(env.tonemap_exposure,exposure_target,t)
 	var fog_volume: float=fog_budget(actual,gold,profile,inside) if forward_plus else 0.0
-	mist_strength=AAA8.mist_density(actual,gold,daylight,profile,inside)
+	var mist_target: float=AAA8.mist_density(actual,gold,daylight,profile,inside)
+	mist_strength=0.0 if inside or AAA8.smoke_budget(profile)==0 else lerpf(mist_strength,mist_target,t)
+	if is_instance_valid(mist) and (inside or mist_strength<0.0001): mist.hide()
 	# Enable the froxel grid for local smoke even in clear weather, without
 	# adding global haze. The ordinary distance fog stays disabled in clear.
 	var volume: bool=forward_plus and not inside and (fog_volume>0.0 or AAA8.smoke_budget(profile)>0)
