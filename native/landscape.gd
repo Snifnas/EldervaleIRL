@@ -16,6 +16,8 @@ const QUEST_RULES=preload("res://quest_rules.gd")
 const PROGRESSION=preload("res://progress_commands.gd")
 const LEVEL_UP=preload("res://level_up_director.gd")
 var level_up_director=LEVEL_UP.new()
+const LEVEL_UP_FX=preload("res://level_up_fireworks.gd")
+var level_up_fx: Node3D
 const ECONOMY=preload("res://economy_commands.gd")
 const HOME=preload("res://home_rules.gd")
 const LORE=preload("res://lore_rules.gd")
@@ -208,6 +210,9 @@ func _ready() -> void:
 	_build_encounter_markers()
 	battle_fx=BATTLE_FX.new()
 	add_child(battle_fx)
+	level_up_fx=LEVEL_UP_FX.new()
+	add_child(level_up_fx)
+	level_up_director.levels_earned.connect(_on_level_up_fireworks)
 	audio_listener=AudioListener3D.new()
 	add_child(audio_listener)
 	audio_listener.global_position=player.global_position+Vector3.UP*1.55
@@ -224,6 +229,13 @@ func _ready() -> void:
 	gait.connect("contact",_foot_contact)
 	_bind_gait()
 	_setup_live_world()
+
+func _on_level_up_fireworks(events: Array[Dictionary]) -> void:
+	if not is_instance_valid(level_up_fx) or not is_instance_valid(player): return
+	var quality: String=str(atmosphere.get("profile")) if is_instance_valid(atmosphere) else "balanced"
+	var reduced: bool=bool(atmosphere.get("reduced_motion")) if is_instance_valid(atmosphere) else false
+	var daylight: float=float(atmosphere.get("daylight")) if is_instance_valid(atmosphere) else 1.0
+	level_up_fx.call("celebrate",events,player,quality,room.get_instance_id() if is_instance_valid(room) else 0,reduced,daylight)
 
 func _bind_gait() -> void:
 	if not is_instance_valid(gait): return
@@ -2164,6 +2176,8 @@ func _toggle_performance_capture() -> void:
 func _process(delta: float) -> void:
 	if player == null:
 		return
+	if is_instance_valid(level_up_fx):
+		level_up_fx.call("context",room.get_instance_id() if is_instance_valid(room) else 0,bool(atmosphere.get("reduced_motion")) if is_instance_valid(atmosphere) else false)
 	if notice_clock>0.0:
 		notice_clock=maxf(0.0,notice_clock-delta)
 		if notice_clock==0.0 and is_instance_valid(notice_label): notice_label.hide()
@@ -3391,6 +3405,7 @@ func _toggle_interior() -> void:
 
 func _enter_interior(entry: Dictionary) -> void:
 	if battle_live or is_instance_valid(room): return
+	if is_instance_valid(level_up_fx): level_up_fx.call("cancel")
 	if is_instance_valid(source_map): source_map.call("set_outdoor_active",false)
 	if is_instance_valid(marker): marker.hide()
 	if is_instance_valid(route_marker): route_marker.hide()
@@ -3438,6 +3453,7 @@ func _enter_interior(entry: Dictionary) -> void:
 
 func _leave_interior() -> void:
 	if not is_instance_valid(room): return
+	if is_instance_valid(level_up_fx): level_up_fx.call("cancel")
 	var old: Node3D=room
 	room=null
 	old.queue_free()

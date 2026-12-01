@@ -1,0 +1,65 @@
+extends SceneTree
+# Actual renderer fixture: bounded scene, no streamed world, no external assets.
+const FX=preload("res://level_up_fireworks.gd")
+func _initialize() -> void:
+	call_deferred("_render")
+
+func _require(ok: bool,reason: String) -> bool:
+	if not ok:
+		push_error("LV2 render: "+reason)
+		quit(1)
+	return ok
+
+func _frame() -> Image:
+	for i in range(5): await process_frame
+	await RenderingServer.frame_post_draw
+	return root.get_texture().get_image()
+
+func _render() -> void:
+	root.size=Vector2i(640,360)
+	var stage:=Node3D.new()
+	root.add_child(stage)
+	var environment:=WorldEnvironment.new()
+	var env:=Environment.new()
+	env.background_mode=Environment.BG_COLOR
+	env.background_color=Color("#101820")
+	environment.environment=env
+	stage.add_child(environment)
+	var camera:=Camera3D.new()
+	stage.add_child(camera)
+	camera.position=Vector3(4.5,4.0,7.5)
+	camera.look_at(Vector3(0,1.5,0))
+	camera.current=true
+	var actor:=Node3D.new()
+	stage.add_child(actor)
+	var fireworks=FX.new()
+	stage.add_child(fireworks)
+	var baseline: Image=await _frame()
+	if not _require(baseline!=null and baseline.get_width()>=320,"baseline capture unavailable"): return
+	var events: Array[Dictionary]=[{"skill":"Strength","tier":"normal"}]
+	fireworks.celebrate(events,actor,"high",0,false,0.0)
+	fireworks.set_process(false)
+	if not _require(fireworks.get("_active") and fireworks.get("_heads").size()==3 and fireworks.get("_bursts").size()==3,"pool did not initialize"): return
+	fireworks.call("_process",0.5)
+	var frame: Image=await _frame()
+	var changed: int=0
+	for y in range(0,frame.get_height(),3):
+		for x in range(0,frame.get_width(),3):
+			var a: Color=baseline.get_pixel(x,y)
+			var b: Color=frame.get_pixel(x,y)
+			if absf(a.r-b.r)+absf(a.g-b.g)+absf(a.b-b.b)>0.08: changed+=1
+	if not _require(changed>12,"ground ring and ignition not visibly rendered: "+str(changed)): return
+	fireworks.call("_process",0.7)
+	await _frame()
+	if not _require(fireworks.get("_burst")[0] and fireworks.get("_burst")[1] and fireworks.get("_bursts")[0].visible,"burst phase missing"): return
+	fireworks.context(1,false)
+	if not _require(not fireworks.get("_active") and not fireworks.get("_light").visible and not fireworks.get("_ring").visible,"room transition retained effect"): return
+	fireworks.celebrate(events,actor,"high",1,true,1.0)
+	fireworks.set_process(false)
+	fireworks.call("_process",0.5)
+	await _frame()
+	if not _require(not fireworks.get("_light").visible and not fireworks.get("_rockets")[0].visible and fireworks.get("_ring").visible,"reduced-motion presentation invalid"): return
+	fireworks.call("_process",2.0)
+	if not _require(not fireworks.get("_active") and not fireworks.get("_ring").visible,"natural cleanup failed"): return
+	print("LV2_RENDER_OK: ",RenderingServer.get_current_rendering_method()," ",changed," changed samples")
+	quit()
