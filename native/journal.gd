@@ -29,6 +29,7 @@ var quest_status: Label
 var quest_objectives: VBoxContainer
 var quest_rewards: VBoxContainer
 var skill_quest_filter: String=""
+var creature_inspector: Control
 var skill_grid: GridContainer
 var command_pending: bool=false
 var lore_page: String="Campaign"
@@ -658,7 +659,7 @@ func _inventory() -> void:
 
 func _daily() -> void:
 	var body := _scroll_tab("Daily")
-	_heading(body,"Daily adventures")
+	UI.illustrated_title(body,UI.icon("daily"),"Daily commissions","A new board each Lisbon day")
 	if state.is_empty():
 		_empty(body,"Sign in to view your account's daily board.")
 		return
@@ -676,15 +677,20 @@ func _daily() -> void:
 	var overview: VBoxContainer=UI.card(body,UI.GOLD,true)
 	UI.label(overview,"%d / %d commissions completed" % [completed,board.size()],19,UI.GOLD)
 	UI.meter(overview,completed,board.size())
+	var commissions:=UI.adaptive_grid(body,body.get_parent(),360,3)
+	commissions.name="DailyCommissionGrid"
 	for value in board:
 		var q: Dictionary=_dict(value)
 		var id: String=str(int(q.get("id",0)))
 		var done: bool=bool(_dict(state.get("daily")).get(stamp+":"+id,false))
 		var accent: Color=UI.GREEN if done else UI.rarity(3) if q.get("rare",false) else UI.GOLD
-		var commission: VBoxContainer=UI.card(body,accent,true)
+		var commission: VBoxContainer=UI.card(commissions,accent,true)
 		UI.section(commission,"Completed" if done else "Rare commission" if q.get("rare",false) else "Daily commission")
-		_heading(commission,str(q.get("title",q.get("name","Commission"))))
-		_label(commission,str(q.get("name",""))+"\n"+str(q.get("k",""))+"  •  "+str(int(q.get("min",0)))+" min  •  +15% XP")
+		var title: String=str(q.get("title",q.get("name","Commission")))
+		UI.illustrated_title(commission,UI.skill_art(str(q.get("k",""))),title,"",34)
+		if str(q.get("name",""))!=title: _label(commission,str(q.get("name","")))
+		UI.stat_line(commission,"Duration",str(int(q.get("min",0)))+" min")
+		UI.stat_line(commission,str(q.get("k","")),"+15% XP",UI.GREEN)
 		if not str(q.get("alternative","")).is_empty(): _label(commission,str(q.get("alternative","")),true)
 		if done:
 			UI.label(commission,"✓ Recorded today",14,UI.GREEN)
@@ -704,7 +710,7 @@ func _daily() -> void:
 
 func _habits() -> void:
 	var body := _scroll_tab("Habits")
-	UI.heading(body,"Recurring rituals","Assigned real-life habits, separate from daily commissions.")
+	UI.illustrated_title(body,UI.icon("habits"),"Recurring rituals","Your own habits, not daily commissions")
 	var records: Dictionary = _dict(state.get("habitCompletions"))
 	var stamp: String=RULES.lisbon_day(int(Time.get_unix_time_from_system()))
 	var assigned: int=0
@@ -716,9 +722,11 @@ func _habits() -> void:
 		var done: bool=days.has(stamp)
 		var ritual: VBoxContainer=UI.card(body,UI.GREEN if done else UI.GOLD,true)
 		UI.section(ritual,"Recorded today" if done else "Today's ritual")
-		_heading(ritual,str(h.get("name",id)))
-		_label(ritual,"%s · Minimum %d min · %d XP · %d gp" % [str(h["skill"]),int(h["minimum"]),int(h["xp"]),int(h["gp"])])
-		_label(ritual,"%d recorded completions" % days.size(),true)
+		UI.illustrated_title(ritual,UI.skill_art(str(h["skill"])),str(h.get("name",id)),str(h["skill"]))
+		UI.stat_line(ritual,"Minimum",str(int(h["minimum"]))+" min")
+		UI.stat_line(ritual,"Reward","+%d XP · %d gp" % [int(h["xp"]),int(h["gp"])],UI.GREEN)
+		UI.stat_line(ritual,"Recorded completions",str(days.size()))
+		_habit_week(ritual,days,stamp)
 		if done: UI.label(ritual,"✓ Complete",16,UI.GREEN)
 		elif practice_mode: _action_form(ritual,{"kind":"habit","id":id,"day":stamp},h["skill"],int(h["minimum"]),0,"Habits")
 		else: _label(ritual,"Enable account saving to record this ritual.",true)
@@ -731,9 +739,23 @@ func _habits() -> void:
 		dates.sort()
 		dates.reverse()
 		_label(history,str(dates.size())+" completion records",true)
+		var history_grid:=UI.adaptive_grid(history,body.get_parent(),150,6)
 		for date in dates.slice(0,30):
-			UI.label(history,str(date)+"  ·  Recorded",13,UI.GREEN)
+			UI.pill(history_grid,str(date)+"  ✓",UI.GREEN)
 	if records.is_empty(): _empty(body,"No recurring completion records in this snapshot.")
+
+func _habit_week(parent: Control,days: Dictionary,stamp: String) -> void:
+	var end: int=int(Time.get_unix_time_from_datetime_string(stamp+"T00:00:00"))
+	var row:=HFlowContainer.new()
+	parent.add_child(row)
+	var count: int=0
+	for offset in range(6,-1,-1):
+		var date: String=Time.get_date_string_from_unix_time(end-offset*86400)
+		var done: bool=days.has(date)
+		if done: count+=1
+		var cell: Label=UI.pill(row,date.right(5)+(" ✓" if done else " ·"),UI.GREEN if done else UI.MUTED)
+		cell.tooltip_text=date+(" · Recorded" if done else " · No completion recorded")
+	UI.label(parent,"%d / 7 days recorded" % count,13,UI.MUTED)
 
 func _history() -> void:
 	var body := _scroll_tab("History")
@@ -770,7 +792,7 @@ func _command_button(parent: Control,label: String,cmd: Dictionary,tab: String,e
 
 func _lore() -> void:
 	var body:=_scroll_tab("Lore")
-	_heading(body,"The Unwritten Age")
+	UI.illustrated_title(body,UI.icon("lore"),"The Unwritten Age","The living chronicle of the realm")
 	if state.is_empty():
 		_empty(body,"Sign in to recover your own chronicle.")
 		return
@@ -807,7 +829,11 @@ func _render_lore_page(body: VBoxContainer) -> void:
 	var restored: int=0
 	for r in LORE.regions(catalog):
 		if LORE.resolved(catalog,state,r["g"]): restored+=1
-	_label(body,"%d / %d recovered records · %d / 13 restored regions" % [evidence.size(),catalog.get("lore",{}).get("clues",[]).size(),restored],true)
+	var campaign: VBoxContainer=UI.card(body,UI.GOLD,true)
+	UI.stat_line(campaign,"Recovered records","%d / %d" % [evidence.size(),catalog.get("lore",{}).get("clues",[]).size()])
+	UI.meter(campaign,evidence.size(),catalog.get("lore",{}).get("clues",[]).size())
+	UI.stat_line(campaign,"Restored regions","%d / 13" % restored,UI.GREEN)
+	UI.meter(campaign,restored,13.0)
 	_heading(body,"Regional investigations")
 	for r in LORE.regions(catalog):
 		var gate: String=r["g"]
@@ -1059,7 +1085,7 @@ func _evidence_network(body: Control,evidence: Array) -> void:
 
 func _bestiary() -> void:
 	var body:=_scroll_tab("Bestiary")
-	_heading(body,"Bestiary & regional security")
+	UI.illustrated_title(body,UI.icon("bestiary"),"Bestiary","Regional security, creature records and legends")
 	if state.is_empty(): return
 	var combat: Dictionary=state.get("combatV56",{})
 	for r in catalog.get("combat",{}).get("catalog",{}).get("regions",[]):
@@ -1071,15 +1097,24 @@ func _bestiary() -> void:
 		UI.meter(region,clearance["done"],4.0)
 		if clearance["secured"] and not combat.get("bounties",{}).get("region:"+str(r["gate"]),{}).get("claimed",false):
 			_command_button(region,"Claim Warden seal",{"kind":"security_claim","id":r["gate"]},"Bestiary")
+		var creatures:=UI.adaptive_grid(region,body.get_parent(),270,3)
 		for d in r["enemies"]+[r["boss"]]:
 			var kills: int=int(combat.get("kills",{}).get(d["id"],0))
-			var creature: VBoxContainer=UI.card(region,UI.rarity(3) if d["boss"] else Color("#405349"))
+			var creature: VBoxContainer=UI.card(creatures,UI.rarity(3) if d["boss"] else Color("#405349"))
 			UI.section(creature,"Regional boss" if d["boss"] else "Creature")
-			UI.label(creature,str(d["name"]),18,UI.GOLD)
-			_label(creature,"Level "+str(int(d["lv"]))+" · "+str(kills)+" victories"+(" · Mastered" if combat.get("mastery",{}).get(d["id"],false) else ""))
+			UI.illustrated_title(creature,UI.icon("bestiary"),str(d["name"]),"Level "+str(int(d["lv"])),28)
+			UI.pill(creature,"Mastered" if combat.get("mastery",{}).get(d["id"],false) else "Encounter recorded" if kills>0 else "Unrecorded",UI.GREEN if kills>0 else UI.MUTED)
+			UI.stat_line(creature,"Victories",str(kills))
 			if kills>0:
 				var desc: Dictionary=catalog["combat"]["progression"].get(d["id"],{})
 				_label(creature,str(desc.get("lore","")),true)
+				UI.stat_line(creature,"Health",str(int(d.get("hp",0))))
+				UI.stat_line(creature,"Attack / defence","%d / %d" % [int(d.get("atk",0)),int(d.get("def",0))])
+				UI.stat_line(creature,"Weakness",str(d.get("weak","")).capitalize())
+				var inspect:=Button.new()
+				inspect.text="Inspect creature"
+				creature.add_child(inspect)
+				inspect.pressed.connect(func(): _inspect_creature(d))
 			if not d["boss"]:
 				var bounty: Dictionary=combat.get("bounties",{}).get(d["id"],{})
 				if not bounty.get("accepted",false): _command_button(creature,"Accept one-time bounty",{"kind":"bounty_accept","id":d["id"]},"Bestiary")
@@ -1098,9 +1133,15 @@ func _bestiary() -> void:
 	for entry in combat.get("ledger",[]).slice(0,50):
 		_label(body,str(entry["name"])+" · "+str(entry["mode"])+" · "+str(int(entry["coins"]))+" gp · "+str(entry["t"]),true)
 
+func _inspect_creature(definition: Dictionary) -> void:
+	if not is_instance_valid(creature_inspector):
+		creature_inspector=preload("res://bestiary_inspector.gd").new()
+		add_child(creature_inspector)
+	creature_inspector.call("inspect",definition)
+
 func _home() -> void:
 	var body:=_scroll_tab("Cottage")
-	_heading(body,"A home in Alderwick")
+	UI.illustrated_title(body,UI.icon("cottage"),"A home in Alderwick","Furnishings and trophies")
 	if state.is_empty(): return
 	var h: Dictionary=HOME.state(catalog,state)
 	var count: int=HOME.quest_count(catalog,state)
@@ -1110,21 +1151,24 @@ func _home() -> void:
 		return
 	_label(body,"Owned · "+str(int(state["coins"]))+" gp · Construction "+str(RULES.level(float(state["xp"].get("Construction",0)))),true)
 	_heading(body,"Furnishings")
+	var furnishings:=UI.adaptive_grid(body,body.get_parent(),300,3)
 	for row in catalog.get("home",{}).get("furniture",[]):
 		var id: String=row[0]
-		var furniture: VBoxContainer=UI.card(body)
-		_heading(furniture,row[1])
+		var furniture: VBoxContainer=UI.card(furnishings)
+		UI.illustrated_title(furniture,UI.icon("cottage"),str(row[1]),"",28)
 		for tier in range(row[2].size()):
 			var f: Array=row[2][tier]
 			var owned: bool=h["owned"][id].has(tier)
 			var current: bool=h["equipped"][id]==tier
-			var line:=HFlowContainer.new()
-			furniture.add_child(line)
+			var line: VBoxContainer=UI.card(furniture,UI.GREEN if current else UI.MUTED)
+			var title_row:=HBoxContainer.new()
+			line.add_child(title_row)
 			var swatch:=ColorRect.new()
 			swatch.color=Color.from_string(f[3],Color.WHITE)
 			swatch.custom_minimum_size=Vector2(24,24)
-			line.add_child(swatch)
-			_label(line,str(f[0])+" · "+("Displayed" if current else "Owned" if owned else str(int(f[1]))+" gp · Construction "+str(int(f[2]))))
+			title_row.add_child(swatch)
+			UI.label(title_row,str(f[0]),16,UI.GOLD)
+			_label(line,("Displayed" if current else "Owned" if owned else str(int(f[1]))+" gp · Construction "+str(int(f[2]))))
 			if not current:
 				_command_button(line,"Use style" if owned else "Buy & furnish",{"kind":"home_equip" if owned else "home_purchase","id":id,"tier":tier},"Cottage",owned or (state["coins"]>=f[1] and RULES.level(float(state["xp"].get("Construction",0)))>=int(f[2])))
 	_heading(body,"Trophy gallery")
@@ -1148,13 +1192,17 @@ func _home() -> void:
 
 func _world() -> void:
 	var body := _scroll_tab("World")
-	_heading(body,"Recorded regional unlocks")
+	UI.illustrated_title(body,UI.icon("world"),"Regions","Recorded regional unlocks")
+	var regions:=UI.adaptive_grid(body,body.get_parent(),240,4)
 	for value in _arr(catalog.get("regions")):
 		var region: Dictionary = _dict(value)
 		var unlocked: bool = RULES.region(catalog,state,str(region.get("id","")))
-		var record: VBoxContainer=UI.card(body,UI.GREEN if unlocked else Color("#405349"))
+		var record: VBoxContainer=UI.card(regions,UI.GREEN if unlocked else Color("#405349"))
 		UI.label(record,str(region.get("name","Region")),18,UI.GOLD if unlocked else UI.MUTED)
-		UI.label(record,"✓ Accessible" if unlocked else "○ Locked",13,UI.GREEN if unlocked else UI.MUTED)
+		UI.pill(record,"Accessible" if unlocked else "Locked",UI.GREEN if unlocked else UI.MUTED)
+		if not unlocked:
+			UI.stat_line(record,"Quest points","%d / %d" % [int(state.get("qp",0)),int(region.get("qp",0))])
+			for skill in region.get("levels",{}): UI.stat_line(record,str(skill),"%d / %d" % [RULES.level(float(state.get("xp",{}).get(skill,0))),int(region["levels"][skill])])
 	_heading(body,"Combat records")
 	var combat: Dictionary = _dict(state.get("combatV56"))
 	var kills: Dictionary = _dict(combat.get("kills"))
@@ -1231,6 +1279,8 @@ func _action_form(parent: Control,command: Dictionary,skill: String,minimum: int
 	UI.primary(submit)
 	card.add_child(submit)
 	var cap: float=maxf(0,ceilf(minimum*1.5)-prior) if kind=="quest" else ceilf(minimum*1.5)
+	estimate.add_theme_color_override("font_color",UI.GREEN)
+	submit.custom_minimum_size.y=36
 	var update := func():
 		if kind=="habit":
 			for h in catalog.get("habits",[]):
