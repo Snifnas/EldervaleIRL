@@ -327,6 +327,7 @@ func _process(delta: float) -> void:
 		var climate: Node=landscape.get("atmosphere")
 		day=float(climate.get("daylight"))
 		quality=str(climate.get("profile"))
+		if not bool(climate.get("experimental_effects")) and quality!="classic": quality="balanced"
 		reduced=bool(climate.get("reduced_motion"))
 		inside=is_instance_valid(landscape.get("room"))
 		wind=climate.get("wind_vector")

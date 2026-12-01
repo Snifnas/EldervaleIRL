@@ -19,4 +19,6 @@ static func run() -> String:
 	var smoothed: PackedVector3Array=SOURCE.smooth_normals(points,normals,colors)
 	if smoothed[0].distance_to(normals[0])<0.03 or smoothed[0].distance_to(smoothed[1])>0.001: return "AAA6 curved normal smoothing"
 	if smoothed[2]!=normals[2] or smoothed[3]!=normals[3]: return "AAA6 hard edge or pigment boundary lost"
+	var rest: PackedFloat32Array=FIT.rest_channel(PackedVector3Array([Vector3(-0.2,1.3,0.1),Vector3(0.3,0.4,-0.5)]))
+	if rest.size()!=6 or absf(rest[0]+0.2)>0.00001 or absf(rest[1]-1.3)>0.00001 or absf(rest[5]+0.5)>0.00001: return "Stability: armour rest coordinate packing"
 	return ""

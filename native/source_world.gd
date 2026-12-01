@@ -615,6 +615,7 @@ func window_budget_metrics() -> Dictionary:
 
 func presentation(p: Vector3,wet: float,reduce: bool,quality: String,wind: Vector2=Vector2(0.35,0.12),daylight: float=1.0,rain_amount: float=-1.0,sky: Dictionary={}) -> void:
 	if not outdoor_active: return
+	var experimental: bool=bool(sky.get("experimental_effects",false))
 	if is_instance_valid(aaa2_architecture): aaa2_architecture.call("presentation",p,daylight,quality)
 	var climate: Vector4=GLASS_CLIMATE.state(daylight,wet,rain_amount,sky)
 	if window_material!=null and not reduce and wet>0.01:
@@ -624,7 +625,7 @@ func presentation(p: Vector3,wet: float,reduce: bool,quality: String,wind: Vecto
 		planar_capture.call("set_climate",climate)
 		window_environment.call("set_climate",climate)
 		var now: int=Time.get_ticks_msec()
-		var real_renderer: bool=window_captures_enabled and quality!="classic" and DisplayServer.get_name()!="headless"
+		var real_renderer: bool=window_captures_enabled and experimental and quality!="classic" and DisplayServer.get_name()!="headless"
 		var portal_due: bool=real_renderer and is_instance_valid(window_interior) and not bool(window_interior.get("paused")) and not bool(window_interior.get("pending")) and now>=int(window_interior.get("next_capture")) and int(window_material.get_shader_parameter("reflection_debug")) in [0,11]
 		if portal_due and not bool(planar_capture.get("pending")) and not bool(window_environment.get("pending")):
 			var room_samples: Array=[]
@@ -659,7 +660,7 @@ func presentation(p: Vector3,wet: float,reduce: bool,quality: String,wind: Vecto
 	if ground_art!=null and ground_art.call("presentation",p,quality,wind,reduce,wet,float(sky.get("snow",0.0))):
 		for entry in loaded.values():
 			if is_instance_valid(entry.get("ground_details")): ground_art.call("quality_detail",entry["ground_details"],entry["cell"])
-	var signature: Array=[quality,reduce,roundi(wet*100.0),roundi(daylight*100.0),roundi(rain_amount*100.0),roundi(float(sky.get("snow",0.0))*100.0),wind.snapped(Vector2.ONE*0.02),sky.get("sun_dir",Vector3.UP),roundi(float(sky.get("cloud",0.1))*100.0),Color(sky.get("zenith",Color("#397cb9"))).to_html(),Color(sky.get("horizon",Color("#b8d7e9"))).to_html(),sky.get("moon_dir",Vector3.UP),Color(sky.get("sun_color",Color.WHITE)).to_html(),Color(sky.get("moon_color",Color.WHITE)).to_html(),roundi(float(sky.get("fog",0.0))*10000.0)]
+	var signature: Array=[quality,experimental,reduce,roundi(wet*100.0),roundi(daylight*100.0),roundi(rain_amount*100.0),roundi(float(sky.get("snow",0.0))*100.0),wind.snapped(Vector2.ONE*0.02),sky.get("sun_dir",Vector3.UP),roundi(float(sky.get("cloud",0.1))*100.0),Color(sky.get("zenith",Color("#397cb9"))).to_html(),Color(sky.get("horizon",Color("#b8d7e9"))).to_html(),sky.get("moon_dir",Vector3.UP),Color(sky.get("sun_color",Color.WHITE)).to_html(),Color(sky.get("moon_color",Color.WHITE)).to_html(),roundi(float(sky.get("fog",0.0))*10000.0)]
 	var changed: bool=signature!=previous_uniforms
 	if changed:
 		previous_uniforms=signature
@@ -693,7 +694,7 @@ func presentation(p: Vector3,wet: float,reduce: bool,quality: String,wind: Vecto
 		material.set_shader_parameter("river_motion",0.0 if reduce else 1.0)
 		material.set_shader_parameter("snow_cover",float(sky.get("snow",0.0)))
 	if water!=null and changed:
-		var premium: bool=quality in ["high","ultra","cinematic"] and RenderingServer.get_current_rendering_method()=="forward_plus" and DisplayServer.get_name()!="headless"
+		var premium: bool=experimental and quality in ["high","ultra","cinematic"] and RenderingServer.get_current_rendering_method()=="forward_plus" and DisplayServer.get_name()!="headless"
 		if premium!=water_premium:
 			water_premium=premium
 			for key in loaded:
@@ -709,4 +710,4 @@ func presentation(p: Vector3,wet: float,reduce: bool,quality: String,wind: Vecto
 		transparent_water.set_shader_parameter("sky_horizon",sky.get("horizon",Color("#b8d7e9")))
 		transparent_water.set_shader_parameter("sun_dir",sky.get("sun_dir",Vector3.UP))
 		transparent_water.set_shader_parameter("cloud_cover",float(sky.get("cloud",0.1)))
-	if is_instance_valid(nature): nature.call("presentation",p,reduce,quality,wind,wet,float(sky.get("snow",0.0)))
+	if is_instance_valid(nature): nature.call("presentation",p,reduce,quality if experimental or quality=="classic" else "balanced",wind,wet,float(sky.get("snow",0.0)))

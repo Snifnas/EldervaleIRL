@@ -6,8 +6,8 @@ const NAMES={"classic":"Low (Classic)","balanced":"Medium (Balanced)","high":"Hi
 const DESCRIPTION={
 	"classic":"Lightweight materials, reduced vegetation, no expensive global illumination or dynamic shadows.",
 	"balanced":"Moderate detail and dynamic shadows, reduced render resolution.",
-	"high":"Detailed geometry, water, atmosphere, contact occlusion and screen-space indirect lighting on Forward+.",
-	"ultra":"High detail plus SDFGI colour bounce, longer shadows and richer atmospheric volumes on Forward+.",
+	"high":"Detailed materials and contact occlusion. Experimental effects add premium water, vegetation and indirect lighting on Forward+.",
+	"ultra":"High detail and longer shadows. Experimental effects enable SDFGI and richer atmospheric volumes on Forward+.",
 	"cinematic":"Maximum visual detail, large shadow atlas and increased render resolution. Most demanding preset."
 }
 static func description(quality: String,forward: bool) -> String:

@@ -3,6 +3,7 @@ render_mode diffuse_burley;
 #include "res://shaders/aaa6_finish.gdshaderinc"
 uniform bool metal=false;
 uniform bool has_photos=false;
+uniform bool has_rest=false;
 uniform int construction=0; // 0 textile, 1 brigandine, 2 plate, 3 leather, 4 robe
 uniform vec4 accent : source_color=vec4(0.65,0.47,0.25,1.0);
 uniform float photo_layer=0.0;
@@ -11,21 +12,22 @@ uniform sampler2DArray photo_albedo : source_color, filter_linear_mipmap_anisotr
 uniform sampler2DArray photo_surface : filter_linear_mipmap_anisotropic, repeat_enable;
 varying vec3 local_p;
 varying vec3 local_n;
-void vertex(){local_p=VERTEX;local_n=NORMAL;}
+void vertex(){local_p=CUSTOM0.xyz;local_n=CUSTOM1.xyz;}
 void fragment(){
  vec3 p=local_p;
  vec3 weights=aaa_weights(normalize(local_n+vec3(0.00001)));
  vec3 base=COLOR.rgb;
  if(!OUTPUT_IS_SRGB)base=mix(base/12.92,pow((base+0.055)/1.055,vec3(2.4)),step(vec3(0.04045),base));
- float fine=aaa_aa(p.xy,640.0);
- float medium=aaa_aa(p.xy,140.0);
+ float footprint=max(length(dFdx(p)),length(dFdy(p)));
+ float fine=has_rest?1.0-smoothstep(0.0007,0.0025,footprint):0.0;
+ float medium=has_rest?1.0-smoothstep(0.002,0.012,footprint):0.0;
  float wear=aaa_noise(p.xy*48.0+vec2(p.z*31.0,0.0));
- float brush=sin(p.y*760.0+aaa_noise(p.xz*90.0)*3.0)*fine;
- float scuff=pow(max(0.0,sin(p.x*173.0+p.z*107.0+p.y*33.0+wear*1.7)),22.0)*medium;
+ float brush=(aaa_noise(p.yz*vec2(95.0,12.0))-0.5)*fine;
+ float scuff=smoothstep(0.77,0.96,aaa_noise(p.xy*vec2(32.0,9.0)+p.z*17.0))*medium*0.4;
  float weave=sin(p.x*420.0)*sin(p.y*490.0)*fine;
  float grain=aaa_noise(p.xy*510.0+p.z*83.0)*fine;
  float seam=0.0,rivet=0.0,lip=0.0,stitch=0.0;
- float front=smoothstep(0.01,0.075,p.z);
+ float front=smoothstep(0.01,0.075,p.z)*float(has_rest);
  if(construction==1){
   vec2 grid=vec2(p.x*15.0,p.y*19.0);
   grid.x+=0.5*mod(floor(grid.y),2.0);
@@ -38,8 +40,8 @@ void fragment(){
   float band=fract((p.y+0.02)*13.0);
   float lower=1.0-smoothstep(1.14,1.31,p.y);
   float leg=1.0-smoothstep(0.83,0.97,p.y);
-  seam=aaa_line(band-0.09,0.055)*max(lower,leg)*medium;
-  lip=aaa_line(band-0.18,0.085)*max(lower,leg)*medium;
+  seam=aaa_line(band-0.09,0.095)*max(lower,leg)*medium*0.48;
+  lip=aaa_line(band-0.18,0.11)*max(lower,leg)*medium*0.48;
   float centre=aaa_line(p.x,0.014)*front*smoothstep(0.96,1.18,p.y);
   lip=max(lip,centre*0.55);
   vec2 cell=vec2(fract(abs(p.x)*12.0+0.15)-0.5,band-0.21);
@@ -70,8 +72,10 @@ void fragment(){
   SPECULAR=construction==3?0.38:0.25;
   BACKLIGHT=construction==3?vec3(0.0):ALBEDO*0.075;
  }
- float relief=metal?(lip*0.0011+rivet*0.0019-seam*0.00065+brush*0.000025):(weave*0.00008+grain*0.00010+stitch*0.0007-seam*0.0005);
- if(has_photos){
+ // Preserve actual geometric plate relief; avoid high-frequency procedural
+ // normal ridges which shimmer as the animated surface crosses pixels.
+ float relief=metal?0.0:(weave*0.00004+grain*0.00005+stitch*0.00015);
+ if(has_photos&&has_rest){
   float scale=metal?3.5:construction==3?7.0:10.0;
   vec3 q=p*scale;
   vec3 a=texture(photo_albedo,vec3(q.yz,photo_layer)).rgb*weights.x+texture(photo_albedo,vec3(q.xz,photo_layer)).rgb*weights.y+texture(photo_albedo,vec3(q.xy,photo_layer)).rgb*weights.z;
@@ -80,7 +84,8 @@ void fragment(){
   ALBEDO*=mix(1.0,tone,metal?0.32:0.48);
   ROUGHNESS=mix(ROUGHNESS,clamp(s.g,0.22,0.95),0.28);
   AO=mix(1.0,s.r,0.30);
-  relief+=(s.b-0.5)*(metal?0.00045:0.0007)*medium;
+  relief+=(s.b-0.5)*(metal?0.00004:0.00018)*medium;
  }
- NORMAL=aaa_gradient(normalize(NORMAL),dFdx(VERTEX),dFdy(VERTEX),dFdx(relief),dFdy(relief));
+ vec3 bumped=aaa_gradient(normalize(NORMAL),dFdx(VERTEX),dFdy(VERTEX),dFdx(relief),dFdy(relief));
+ NORMAL=normalize(mix(NORMAL,bumped,metal?0.12:0.40));
 }

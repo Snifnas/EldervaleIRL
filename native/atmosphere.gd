@@ -2,7 +2,9 @@ extends Node3D
 # Original v67 art palettes; local preview modes never change character state.
 const SETTINGS="user://graphics.cfg"
 var profiles: Dictionary={}
-var profile: String="high"
+var profile: String="balanced"
+# Expensive renderer paths are opt-in after the AAA stability regression.
+var experimental_effects: bool=false
 var forward_plus: bool=false
 var wind_vector:=Vector2(0.35,0.12)
 var precipitation_amount: float=0.0
@@ -19,7 +21,7 @@ const PORTO_URL="https://api.open-meteo.com/v1/forecast?latitude=41.1579&longitu
 const WEATHER_MODES=["porto","clear","cloudy","rain","fog","snow"]
 var reduced_motion: bool=false
 var level_up_effects: String="full"
-var adaptive: bool=true
+var adaptive: bool=false
 const FRAME_BUDGET=preload("res://frame_budget.gd")
 var target_fps: int=60
 var slow_windows: int=0
@@ -102,7 +104,17 @@ func _ready() -> void:
 		if int(cfg.get_value("graphics","visual_version",0))<1 and weather=="clear": weather="porto"
 		reduced_motion=bool(cfg.get_value("graphics","reduce",false))
 		level_up_effects=preload("res://level_up_presentation.gd").mode(cfg.get_value("graphics","level_up_effects","full"))
-		adaptive=bool(cfg.get_value("graphics","adaptive",true))
+		adaptive=bool(cfg.get_value("graphics","adaptive",false))
+		experimental_effects=bool(cfg.get_value("graphics","experimental_effects",false))
+		if int(cfg.get_value("graphics","stability_version",0))<1:
+			profile="balanced"
+			adaptive=false
+			experimental_effects=false
+			cfg.set_value("graphics","profile",profile)
+			cfg.set_value("graphics","adaptive",adaptive)
+			cfg.set_value("graphics","experimental_effects",experimental_effects)
+			cfg.set_value("graphics","stability_version",1)
+			cfg.save(SETTINGS)
 		target_fps=int(cfg.get_value("graphics","target_fps",60))
 		if target_fps not in [60,90,120]: target_fps=60
 		if not BUDGET.has(profile): profile="high"
@@ -206,6 +218,9 @@ func set_option(key: String,value: Variant) -> void:
 			if weather=="porto": _poll_weather()
 		"reduce": reduced_motion=bool(value)
 		"level_up_effects": level_up_effects=preload("res://level_up_presentation.gd").mode(value)
+		"experimental_effects":
+			experimental_effects=bool(value)
+			apply_quality()
 		"adaptive":
 			adaptive=bool(value)
 			apply_quality()
@@ -218,6 +233,8 @@ func set_option(key: String,value: Variant) -> void:
 		_: return
 	var cfg:=ConfigFile.new()
 	cfg.set_value("graphics","visual_version",2)
+	cfg.set_value("graphics","stability_version",1)
+	cfg.set_value("graphics","experimental_effects",experimental_effects)
 	cfg.set_value("graphics","profile",profile)
 	cfg.set_value("graphics","time",time_mode)
 	cfg.set_value("graphics","weather",weather)
@@ -250,21 +267,23 @@ func apply_quality() -> void:
 	env.ssao_light_affect=0.08
 	env.ssao_ao_channel_affect=0.40
 	env.ssao_detail=0.78
-	env.ssil_enabled=forward_plus and b[1]
+	env.ssil_enabled=forward_plus and b[1] and experimental_effects
 	env.ssil_radius=float(illumination_tier["ssil_radius"])
 	env.ssil_intensity=float(illumination_tier["ssil"])
-	env.ssr_enabled=forward_plus and b[1]
+	env.ssr_enabled=forward_plus and b[1] and experimental_effects
 	env.ssr_max_steps=int(lighting_tier["ssr"])
 	env.ssr_depth_tolerance=0.15 if premium else 0.2
 	env.ssr_fade_in=0.10
 	env.ssr_fade_out=2.0
-	env.sdfgi_enabled=forward_plus and bool(illumination_tier["gi"]) and not last_inside
+	env.sdfgi_enabled=false
 	env.sdfgi_use_occlusion=true
 	env.sdfgi_cascades=4
 	env.sdfgi_min_cell_size=0.30 if profile=="cinematic" else 0.40
 	env.sdfgi_read_sky_light=true
 	env.sdfgi_energy=0.96
 	env.sdfgi_bounce_feedback=0.55
+	env.sdfgi_enabled=forward_plus and experimental_effects and bool(illumination_tier["gi"]) and not last_inside
+	if not experimental_effects: env.volumetric_fog_enabled=false
 	env.glow_enabled=forward_plus and float(b[3])>0
 	env.glow_intensity=float(b[3])*0.52
 	env.glow_hdr_threshold=1.15
@@ -289,8 +308,8 @@ func apply_quality() -> void:
 	sky_update_clock=1.0
 	sky_frames=20
 	last_sky_signature=""
-	viewport.scaling_3d_mode=Viewport.SCALING_3D_MODE_FSR2 if forward_plus and profile in ["balanced","high","ultra"] else Viewport.SCALING_3D_MODE_BILINEAR
-	viewport.use_taa=forward_plus and profile=="cinematic"
+	viewport.scaling_3d_mode=Viewport.SCALING_3D_MODE_FSR2 if experimental_effects and forward_plus and not adaptive and profile in ["balanced","high","ultra"] else Viewport.SCALING_3D_MODE_BILINEAR
+	viewport.use_taa=forward_plus and experimental_effects and profile=="cinematic"
 	viewport.msaa_3d=Viewport.MSAA_2X if not forward_plus and profile in ["high","ultra","cinematic"] else Viewport.MSAA_DISABLED
 	render_scale=float(b[2]) if forward_plus or profile!="cinematic" else 1.0
 	viewport.scaling_3d_scale=render_scale
@@ -315,7 +334,7 @@ func update_world_weather(position: Vector3) -> bool:
 	return bool(world_weather.call("present",position,precipitation_amount,kind,wind_vector,profile,reduced_motion,last_inside,daylight))
 
 func sky_state() -> Dictionary:
-	return {"zenith":sky_zenith,"horizon":sky_horizon,"sun_dir":solar_dir,"moon_dir":moon_dir,"cloud":current_cloud,"snow":snow_cover,"sun_color":sun.light_color if is_instance_valid(sun) else Color("#fff4e5"),"moon_color":moon_light.light_color if is_instance_valid(moon_light) else Color("#9eb8ef"),"fog":density}
+	return {"zenith":sky_zenith,"horizon":sky_horizon,"sun_dir":solar_dir,"moon_dir":moon_dir,"cloud":current_cloud,"snow":snow_cover,"sun_color":sun.light_color if is_instance_valid(sun) else Color("#fff4e5"),"moon_color":moon_light.light_color if is_instance_valid(moon_light) else Color("#9eb8ef"),"fog":density,"experimental_effects":experimental_effects}
 
 static func classify_weather(code: int,cloud: float) -> String:
 	if code in [45,48]: return "fog"
@@ -418,7 +437,7 @@ func update_frame(dt: float,gate: String,inside: bool) -> void:
 	var actual: String=effective_weather()
 	if inside!=last_inside:
 		last_inside=inside
-		env.sdfgi_enabled=forward_plus and bool(AAA9.budget(profile)["gi"]) and not inside
+		env.sdfgi_enabled=forward_plus and experimental_effects and bool(AAA9.budget(profile)["gi"]) and not inside
 		env.background_mode=Environment.BG_COLOR if inside else Environment.BG_SKY
 		env.background_color=Color("#10141b")
 	var wind_speed: float=9.0
@@ -463,7 +482,7 @@ func update_frame(dt: float,gate: String,inside: bool) -> void:
 	sky_update_clock+=minf(dt,0.2)
 	sky_frames+=1
 	var signature: String="%s|%s|%s|%s|%d|%d|%d|%d|%d" % [profile,time_mode,actual,gate,roundi(daylight*40.0),roundi(cloud*30.0),roundi(angles.x*2.0),roundi(angles.y*2.0),int(reduced_motion)]
-	var update_interval: float=0.60 if forward_plus else 0.90
+	var update_interval: float=2.0 if forward_plus else 2.5
 	if last_sky_signature.is_empty() or (sky_update_clock>=update_interval and sky_frames>=12 and (not reduced_motion or signature!=last_sky_signature)):
 		sky_update_clock=0.0
 		sky_frames=0
@@ -479,20 +498,20 @@ func update_frame(dt: float,gate: String,inside: bool) -> void:
 		sky_mat.set_shader_parameter("gold",gold)
 		sky_mat.set_shader_parameter("sun_dir",solar_dir)
 		sky_mat.set_shader_parameter("moon_dir",moon_dir)
-		sky_mat.set_shader_parameter("cloud_detail",float(lighting_tier.get("clouds",0.7)))
+		sky_mat.set_shader_parameter("cloud_detail",float(lighting_tier.get("clouds",0.7)) if experimental_effects else minf(0.45,float(lighting_tier.get("clouds",0.7))))
 	env.ambient_light_color=Color("#9a8b7b") if inside else Color("#a1badc").lerp(Color("#d5e0ec").lerp(current_ground,0.10),daylight)
 	env.ambient_light_sky_contribution=0.0 if inside else float(illumination_tier.get("sky",0.49)) if forward_plus else 0.35
 	env.ambient_light_energy=AAA9.ambient_energy(profile,daylight,cloud,inside,forward_plus)
 	# Preserve night readability without making the night a second midday.
 	var exposure_target: float=clampf(float(p.get("exposure",1.0))*photo_exposure*(1.0+cloud*0.045+(1.0-daylight)*0.08),0.55,1.65)
 	env.tonemap_exposure=lerpf(env.tonemap_exposure,exposure_target,t)
-	var fog_volume: float=fog_budget(actual,gold,profile,inside) if forward_plus else 0.0
+	var fog_volume: float=fog_budget(actual,gold,profile,inside) if forward_plus and experimental_effects else 0.0
 	var mist_target: float=AAA8.mist_density(actual,gold,daylight,profile,inside)
-	mist_strength=0.0 if inside or AAA8.smoke_budget(profile)==0 else lerpf(mist_strength,mist_target,t)
+	mist_strength=0.0 if inside or not experimental_effects or AAA8.smoke_budget(profile)==0 else lerpf(mist_strength,mist_target,t)
 	if is_instance_valid(mist) and (inside or mist_strength<0.0001): mist.hide()
 	# Enable the froxel grid for local smoke even in clear weather, without
 	# adding global haze. The ordinary distance fog stays disabled in clear.
-	var volume: bool=forward_plus and not inside and (fog_volume>0.0 or AAA8.smoke_budget(profile)>0)
+	var volume: bool=forward_plus and experimental_effects and not inside and (fog_volume>0.0 or AAA8.smoke_budget(profile)>0)
 	if env.volumetric_fog_enabled!=volume: env.volumetric_fog_enabled=volume
 	if volume:
 		env.volumetric_fog_density=fog_volume
@@ -538,7 +557,7 @@ func update_frame(dt: float,gate: String,inside: bool) -> void:
 	if dt>0 and dt<0.25 and not adaptive_paused and adaptive and forward_plus and profile!="cinematic":
 		frame_avg=lerpf(frame_avg,dt,1.0-exp(-dt*1.4))
 		scale_clock+=dt
-		if adaptive and forward_plus and profile!="cinematic" and scale_clock>=3.0:
+		if adaptive and forward_plus and profile!="cinematic" and scale_clock>=10.0:
 			scale_clock=0.0
 			var goal: float=1.0/float(target_fps)
 			slow_windows=slow_windows+1 if frame_avg>goal*1.12 else 0

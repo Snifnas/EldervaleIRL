@@ -80,6 +80,15 @@ static func armour_relief(p: Vector3,kind: String) -> float:
 	var ridge: float=pow(1.0-smoothstep(0.008,0.045,absf(p.x)),2.0)
 	return front*sides*vertical*(0.002+ridge*0.004)
 
+static func rest_channel(values: PackedVector3Array) -> PackedFloat32Array:
+	var result:=PackedFloat32Array()
+	result.resize(values.size()*3)
+	for j in range(values.size()):
+		result[j*3]=values[j].x
+		result[j*3+1]=values[j].y
+		result[j*3+2]=values[j].z
+	return result
+
 static func apply(node: MeshInstance3D,kind: String,item: Dictionary,base: Color,item_name: String="") -> bool:
 	var original: Mesh=node.mesh
 	if original==null or original.get_blend_shape_count()>0: return false
@@ -93,12 +102,24 @@ static func apply(node: MeshInstance3D,kind: String,item: Dictionary,base: Color
 	for i in range(original.get_surface_count()):
 		var arrays: Array=original.surface_get_arrays(i)
 		if arrays.is_empty() or not arrays[Mesh.ARRAY_VERTEX] is PackedVector3Array: return false
+		var format: int=original.surface_get_format(i)
+		var flags: int=0
+		for shift in [Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT,Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT,Mesh.ARRAY_FORMAT_CUSTOM2_SHIFT,Mesh.ARRAY_FORMAT_CUSTOM3_SHIFT]:
+			flags|=format & (Mesh.ARRAY_FORMAT_CUSTOM_MASK<<shift)
+		if (format & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS)!=0: flags|=Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS
 		var mat: Material=node.get_active_material(i)
 		var title: String=str(mat.resource_name).to_lower() if mat!=null else ""
 		var skin: bool="skin" in title or "regular_male" in title
 		var keep: bool=("belt" in title) or (skin and kind!="glove") or (kind=="glove" and not skin)
 		if not keep:
 			var pos: PackedVector3Array=arrays[Mesh.ARRAY_VERTEX]
+			var rest_normals: Variant=arrays[Mesh.ARRAY_NORMAL]
+			var rest_available: bool=arrays[Mesh.ARRAY_CUSTOM0]==null and arrays[Mesh.ARRAY_CUSTOM1]==null and rest_normals is PackedVector3Array and rest_normals.size()==pos.size()
+			if rest_available:
+				arrays[Mesh.ARRAY_CUSTOM0]=rest_channel(pos)
+				arrays[Mesh.ARRAY_CUSTOM1]=rest_channel(rest_normals)
+				flags|=Mesh.ARRAY_CUSTOM_RGB_FLOAT<<Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
+				flags|=Mesh.ARRAY_CUSTOM_RGB_FLOAT<<Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT
 			var colors:=PackedColorArray()
 			colors.resize(pos.size())
 			var accent: Color=Color.from_string(str(item.get("accent","#d1b582")),Color("#d1b582"))
@@ -114,6 +135,7 @@ static func apply(node: MeshInstance3D,kind: String,item: Dictionary,base: Color
 			replacement.set_shader_parameter("construction",construction(kind))
 			replacement.set_shader_parameter("metal_grade",grade)
 			replacement.set_shader_parameter("accent",accent)
+			replacement.set_shader_parameter("has_rest",rest_available)
 			var photos: Dictionary=preload("res://pbr_library.gd").get_bundle()
 			if not photos.is_empty():
 				var material_id: String="iron" if kind in ["metal","plate","brigandine"] else "leather" if kind=="glove" or kind=="coat" else "linen"
@@ -124,7 +146,6 @@ static func apply(node: MeshInstance3D,kind: String,item: Dictionary,base: Color
 				replacement.set_shader_parameter("has_photos",true)
 			mat=replacement
 			fitted+=1
-		var flags: int=Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS if arrays[Mesh.ARRAY_BONES]!=null and arrays[Mesh.ARRAY_BONES].size()==arrays[Mesh.ARRAY_VERTEX].size()*8 else 0
 		result.add_surface_from_arrays(original.surface_get_primitive_type(i),arrays,[],{},flags)
 		result.surface_set_material(i,mat)
 	if fitted==0: return false
