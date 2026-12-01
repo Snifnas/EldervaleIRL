@@ -91,6 +91,22 @@ func _render() -> void:
 		push_error("I4 terrain render lacks material variation")
 		quit(1)
 		return
+	mat.set_shader_parameter("has_aaa",false)
+	for i in range(3): await process_frame
+	await RenderingServer.frame_post_draw
+	var legacy: Image=root.get_texture().get_image()
+	var changed: int=0
+	if legacy!=null:
+		for y in range(90,270,5):
+			for x in range(160,480,5):
+				var a: Color=frame.get_pixel(x,y)
+				var b: Color=legacy.get_pixel(x,y)
+				if absf(a.r-b.r)+absf(a.g-b.g)+absf(a.b-b.b)>0.025: changed+=1
+	if changed<12:
+		push_error("AAA4 premium shader branch has no visible effect")
+		quit(1)
+		return
+	print("AAA4_RENDER_OK: ",changed," changed sample pixels")
 	print("I4_RENDER_OK: ",colors.size()," rendered colors")
 	# Exercise actual world chunks and GPU-backed MultiMesh readback; never use
 	# dummy-renderer values to validate visual geometry.

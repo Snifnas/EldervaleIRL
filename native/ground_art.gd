@@ -1,7 +1,7 @@
 extends RefCounted
 # I4 visual layer: no collision or gameplay changes.
 const BOTANY=preload("res://region_botany.gd")
-const FIELD_RES: int=384
+const FIELD_RES: int=512
 const MAX_DETAILS: int=96
 const MAX_ROOT_TREES: int=12
 const KINDS=["gravel","leaves","moss","grass","twigs","shale"]
@@ -219,7 +219,7 @@ func _grass_mesh() -> ArrayMesh:
 		var angle: float=float(i)*2.399
 		var d:=Vector3(cos(angle),0,sin(angle))
 		var base: Vector3=d*(0.025+float(i%7)*0.021)
-		var height: float=0.045+float(i%9)*0.024+0.095*float(i%5==0)
+		var height: float=0.045+float(i%9)*0.024+(0.095 if i%5==0 else 0.0)
 		var tip: Vector3=base+d*(0.055+float(i%3)*0.017)+Vector3.UP*height
 		var col: Color=Color("#567840").lerp(Color("#91a561"),float(i%5)/4.0)
 		BOTANY.leaf(s,base,tip,0.013+float(i%3)*0.003,col,0.024)

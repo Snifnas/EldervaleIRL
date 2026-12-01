@@ -88,7 +88,7 @@ void fragment(){
  float distance_fade=1.0-smoothstep(0.035,0.20,length(fwidth(p)));
  float near_noise=mix(0.5,noise2(p*7.0),distance_fade);
  float ragged=(patch-0.5)*0.46+(near_noise-0.5)*0.19*distance_fade;
- float edge_growth=smoothstep(-0.22,0.38,distance_to_road+ragged)*smoothstep(0.42,0.78,patch);
+ float edge_growth=smoothstep(-0.22,0.38,distance_to_road+ragged)*(1.0-smoothstep(0.6,1.4,distance_to_road))*smoothstep(0.42,0.78,patch);
  float road=1.0-smoothstep(-0.19,0.42,distance_to_road+ragged);
  float cobble=clamp(field.g,0.0,1.0);
  float bank=field.b*(1.0-road);
@@ -170,13 +170,16 @@ void fragment(){
    float strongest=max(max(rock_weight,forest_weight),max(mud_weight,cobble_weight));
    if(strongest>0.045){
     float layer=0.0;float scale=0.333;
-    if(forest_weight>=strongest){layer=1.0;scale=0.4;}
-    if(mud_weight>=strongest){layer=2.0;scale=0.4;}
-    if(cobble_weight>=strongest){layer=3.0;scale=0.4;}
+    float runner_up=max(forest_weight,max(mud_weight,cobble_weight));
+    if(forest_weight>=strongest){layer=1.0;scale=0.4;runner_up=max(rock_weight,max(mud_weight,cobble_weight));}
+    if(mud_weight>=strongest){layer=2.0;scale=0.4;runner_up=max(rock_weight,max(forest_weight,cobble_weight));}
+    if(cobble_weight>=strongest){layer=3.0;scale=0.4;runner_up=max(rock_weight,max(forest_weight,mud_weight));}
     vec3 col,nor;vec4 maps;
     aaa_sample(layer,scale,p,dx,dy,eye,depth,col,maps,nor);
     float w=height_blend(clamp(strongest*1.12,0.0,1.0),turf_maps.b,maps.b);
-    w*=smoothstep(0.50,0.92,quality);
+    // At a material tie return smoothly to the continuous original blend.
+    // Both sides converge to the same value instead of snapping layers.
+    w*=smoothstep(0.50,0.92,quality)*smoothstep(0.0,0.15,strongest-runner_up);
     turf_color=mix(turf_color,col,w);
     turf_maps=mix(turf_maps,maps,w);
     turf_normal=mix(turf_normal,nor,w);

@@ -464,6 +464,9 @@ func _test() -> void:
 		if not _require(cottage.find_children("AAA2_TransparentPane*","MeshInstance3D",true,false).size()>=5 and cottage.find_child("AAA2_ActualRoom",true,false)!=null,"AAA2 real glazing or interior missing"): return
 	var terrain_failure: String=preload("res://tests/terrain_geometry_cases.gd").run(source)
 	if not _require(terrain_failure.is_empty(),terrain_failure): return
+	if OS.get_environment("ELDERVALE_REQUIRE_AAA4")=="1" or FileAccess.file_exists("res://assets/terrain_aaa/manifest.json"):
+		var art: RefCounted=source.get("ground_art")
+		if not _require(art.get("terrain_maps").size()==3 and bool(art.get("land_material").get_shader_parameter("has_aaa")),"AAA4 premium terrain bank failed to load"): return
 	var ground_art_failure: String=preload("res://tests/ground_art_cases.gd").run(source)
 	if not _require(ground_art_failure.is_empty(),ground_art_failure): return
 	var river_z: float=12.0
