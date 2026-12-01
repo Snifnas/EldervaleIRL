@@ -1,0 +1,157 @@
+{
+  "schema": 1,
+  "provider": "Poly Haven",
+  "license": "CC0-1.0",
+  "license_url": "https://polyhaven.com/license",
+  "credit": "Powered by Poly Haven",
+  "models": [
+    {
+      "id": "moss_rocks",
+      "slug": "rock_moss_set_01",
+      "family": "nature",
+      "pass": "AAA3",
+      "source": "https://polyhaven.com/a/rock_moss_set_01",
+      "max_triangles": 80000,
+      "max_bytes": 64000000,
+      "resolution": 2048,
+      "placement": "unapproved"
+    },
+    {
+      "id": "weathered_stump",
+      "slug": "tree_stump_02",
+      "family": "nature",
+      "pass": "AAA3",
+      "source": "https://polyhaven.com/a/tree_stump_02",
+      "max_triangles": 80000,
+      "max_bytes": 64000000,
+      "resolution": 2048,
+      "placement": "unapproved"
+    },
+    {
+      "id": "ground_moss",
+      "slug": "moss_01",
+      "family": "foliage",
+      "pass": "AAA3",
+      "source": "https://polyhaven.com/a/moss_01",
+      "max_triangles": 110000,
+      "max_bytes": 64000000,
+      "resolution": 2048,
+      "placement": "unapproved"
+    },
+    {
+      "id": "wooden_barrels",
+      "slug": "wooden_barrels_01",
+      "family": "props",
+      "pass": "AAA2",
+      "source": "https://polyhaven.com/a/wooden_barrels_01",
+      "max_triangles": 120000,
+      "max_bytes": 64000000,
+      "resolution": 2048,
+      "placement": "unapproved"
+    },
+    {
+      "id": "gothic_chair",
+      "slug": "WoodenChair_01",
+      "family": "furniture",
+      "pass": "AAA10",
+      "source": "https://polyhaven.com/a/WoodenChair_01",
+      "max_triangles": 100000,
+      "max_bytes": 64000000,
+      "resolution": 2048,
+      "placement": "unapproved"
+    },
+    {
+      "id": "farmhouse_chair",
+      "slug": "painted_wooden_chair_01",
+      "family": "furniture",
+      "pass": "AAA10",
+      "source": "https://polyhaven.com/a/painted_wooden_chair_01",
+      "max_triangles": 90000,
+      "max_bytes": 64000000,
+      "resolution": 2048,
+      "placement": "unapproved"
+    }
+  ],
+  "materials": [
+    {
+      "id": "medieval_timber",
+      "slug": "medieval_wood",
+      "pass": "AAA2",
+      "source": "https://polyhaven.com/a/medieval_wood",
+      "repeat_m": 2,
+      "default_metal": 0,
+      "resolution": 2048,
+      "placement": "unapproved"
+    },
+    {
+      "id": "medieval_masonry",
+      "slug": "medieval_wall_02",
+      "pass": "AAA2",
+      "source": "https://polyhaven.com/a/medieval_wall_02",
+      "repeat_m": 2.5,
+      "default_metal": 0,
+      "resolution": 2048,
+      "placement": "unapproved"
+    },
+    {
+      "id": "castle_masonry",
+      "slug": "castle_brick_01",
+      "pass": "AAA2",
+      "source": "https://polyhaven.com/a/castle_brick_01",
+      "repeat_m": 2.5,
+      "default_metal": 0,
+      "resolution": 2048,
+      "placement": "unapproved"
+    },
+    {
+      "id": "weathered_plaster",
+      "slug": "white_plaster_rough_02",
+      "pass": "AAA2",
+      "source": "https://polyhaven.com/a/white_plaster_rough_02",
+      "repeat_m": 2,
+      "default_metal": 0,
+      "resolution": 2048,
+      "placement": "unapproved"
+    },
+    {
+      "id": "rock_face",
+      "slug": "rock_wall_05",
+      "pass": "AAA4",
+      "source": "https://polyhaven.com/a/rock_wall_05",
+      "repeat_m": 3,
+      "default_metal": 0,
+      "resolution": 2048,
+      "placement": "unapproved"
+    },
+    {
+      "id": "forest_sand",
+      "slug": "forest_sand_01",
+      "pass": "AAA4",
+      "source": "https://polyhaven.com/a/forest_sand_01",
+      "repeat_m": 2.5,
+      "default_metal": 0,
+      "resolution": 2048,
+      "placement": "unapproved"
+    },
+    {
+      "id": "mud_stones",
+      "slug": "brown_mud_rocks_01",
+      "pass": "AAA4",
+      "source": "https://polyhaven.com/a/brown_mud_rocks_01",
+      "repeat_m": 2.5,
+      "default_metal": 0,
+      "resolution": 2048,
+      "placement": "unapproved"
+    },
+    {
+      "id": "cobbled_street",
+      "slug": "cobblestone_floor_07",
+      "pass": "AAA4",
+      "source": "https://polyhaven.com/a/cobblestone_floor_07",
+      "repeat_m": 2.5,
+      "default_metal": 0,
+      "resolution": 2048,
+      "placement": "unapproved"
+    }
+  ]
+}

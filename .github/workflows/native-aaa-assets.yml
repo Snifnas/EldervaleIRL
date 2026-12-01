@@ -1,0 +1,57 @@
+name: Native AAA asset bank
+on:
+  push:
+    branches: [main, native-godot]
+    paths:
+      - 'native/tools/aaa_*'
+      - 'native/tools/test-aaa-assets.py'
+      - 'native/tools/build-pbr.py'
+      - '.github/workflows/native-aaa-assets.yml'
+  workflow_dispatch:
+    inputs:
+      build_bank:
+        description: Download and verify the full AAA1 asset bank
+        type: boolean
+        default: true
+      resolution:
+        description: Texture resolution
+        type: choice
+        options: ['1024', '2048', '4096']
+        default: '2048'
+permissions:
+  contents: read
+jobs:
+  contract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - run: |
+          python -m venv /tmp/aaa
+          /tmp/aaa/bin/pip install --disable-pip-version-check Pillow==11.3.0
+          /tmp/aaa/bin/python native/tools/aaa_assets.py --check-catalog
+          /tmp/aaa/bin/python native/tools/test-aaa-assets.py
+  bank:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.build_bank }}
+    needs: contract
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/cache@v4
+        with:
+          path: .aaa-cache
+          key: aaa1-${{ inputs.resolution }}-${{ hashFiles('native/tools/aaa_catalog.json','native/tools/aaa_assets.py','native/tools/build-pbr.py') }}
+      - env:
+          RESOLUTION: ${{ inputs.resolution }}
+        run: |
+          python -m venv /tmp/aaa
+          /tmp/aaa/bin/pip install --disable-pip-version-check Pillow==11.3.0
+          /tmp/aaa/bin/python native/tools/aaa_assets.py --resolution "$RESOLUTION"
+          /tmp/aaa/bin/python native/tools/aaa_assets.py --verify
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aaa1-asset-bank-${{ inputs.resolution }}
+          path: native/assets/aaa/
+          if-no-files-found: error
+          retention-days: 14
