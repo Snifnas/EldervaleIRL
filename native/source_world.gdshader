@@ -255,6 +255,7 @@ void fragment(){
    }
   }
   ALBEDO=timber*(1.0-fissure*0.19)*(1.0-wet*0.22);
+  EMISSION=vec3(0.0);
   ALBEDO=mix(ALBEDO,timber*(0.78+rings*0.25),endgrain*0.8);
   ROUGHNESS=mix(0.85,0.50,wet);
   METALLIC=0.0; SPECULAR=0.27; AO=1.0-fissure*0.12;
@@ -273,6 +274,7 @@ void fragment(){
   NORMAL=normalize(mat3(VIEW_MATRIX)*wn);
   float fresnel=0.0204+0.9796*pow(1.0-clamp(dot(NORMAL,normalize(VIEW)),0.0,1.0),5.0);
   ALBEDO=mix(vec3(0.012,0.032,0.029),vec3(0.10,0.17,0.17),fresnel)*(0.75+c*0.35);
+  ALBEDO*=0.62+0.38*daylight;
   METALLIC=0.0; ROUGHNESS=0.21; SPECULAR=0.5; AO=0.66;
   EMISSION=vec3(0.001,0.004,0.004);
  }

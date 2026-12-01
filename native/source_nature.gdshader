@@ -142,7 +142,8 @@ void fragment(){
   ALBEDO=mix(bark*(0.91+fine*0.20)*(1.0-cracks*0.40),vec3(0.09,0.13,0.045),moss)*(1.0-wetness*0.18);
   ROUGHNESS=mix(0.92,0.55,wetness);
   SPECULAR=0.24; AO=1.0-cracks*0.32;
-  float h=(grain-cracks*0.45)*0.003+fine*0.00025;
+  float fade=1.0-smoothstep(0.015,0.09,max(length(dFdx(p)),length(dFdy(p))));
+  float h=((grain-cracks*0.45)*0.003+fine*0.00025)*fade;
   NORMAL=aaa_gradient(normalize(NORMAL),dFdx(VERTEX),dFdy(VERTEX),dFdx(h),dFdy(h));
  }
 }

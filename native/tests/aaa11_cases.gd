@@ -14,4 +14,6 @@ static func run() -> String:
 	var b:=a+Vector3(1.12,0,0)
 	var c:=a+Vector3(0,0,1.12)
 	if not W.is_water(14,a,b,c,2.0) or W.is_water(14,a,b,c+Vector3.UP,2.0) or W.is_water(11,a,b,c,2.0): return "AAA11 well classification"
+	var liner: ArrayMesh=W.lining(2.0)
+	if liner==null or liner.surface_get_array_len(0)!=48*6 or absf(liner.get_aabb().size.y-0.405)>0.001: return "AAA11 well lining geometry"
 	return ""

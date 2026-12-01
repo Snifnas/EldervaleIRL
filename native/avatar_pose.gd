@@ -8,6 +8,7 @@ var feet_baseline: Dictionary={}
 var foot_offsets: Dictionary={}
 var last_foot_world: Dictionary={}
 var planted: Dictionary={}
+var stance_latched: Dictionary={}
 const AAA11=preload("res://aaa11_motion.gd")
 var last_root:=Vector3.INF
 var active_speed: float=0.0
@@ -31,6 +32,7 @@ func reset_feet() -> void:
 	last_root=Vector3.INF
 	last_foot_world.clear()
 	planted.clear()
+	stance_latched.clear()
 
 static func joint_solution(a: Vector3,b: Vector3,c: Vector3,goal: Vector3) -> Dictionary:
 	var upper: float=a.distance_to(b)
@@ -162,8 +164,12 @@ func _feet(s: Skeleton3D) -> void:
 		var offset: float=clampf(floor_y-root_pos.y,-0.18,0.18)*stance
 		foot_offsets[side]=lerpf(float(foot_offsets[side]),offset,1.0-exp(-dt*18.0))
 		var weight: float=AAA11.stance_weight(relative,active_speed)
-		if weight>0.75 and not planted.has(side): planted[side]=point
-		elif weight<0.25: planted.erase(side)
+		if weight>0.75 and not stance_latched.has(side):
+			planted[side]=point
+			stance_latched[side]=true
+		elif weight<0.25:
+			planted.erase(side)
+			stance_latched.erase(side)
 		var corrected: Vector3=point+Vector3.UP*float(foot_offsets[side])
 		if planted.has(side):
 			var anchor: Vector3=planted[side]
@@ -174,6 +180,23 @@ func _feet(s: Skeleton3D) -> void:
 			var goal: Vector3=s.to_local(corrected)
 			if _solve(s,upper,lower,foot,goal,1.0): solved_feet+=1
 		last_foot_world[side]=s.to_global(_point(s,foot))
+
+func _idle_head(s: Skeleton3D) -> void:
+	# Bounded ambient NPC movement, in the same post-animation modifier
+	# as accessories. Does not touch combat, locomotion or two-handed grips.
+	if not bool(avatar.get("gear").get("_npc",false)) or bool(avatar.get("cloth_reduce")): return
+	if str(avatar.get("locomotion_mode"))!="idle" or not str(avatar.get("combat_pose")).is_empty(): return
+	var head: int=s.find_bone("head")
+	if head<0: return
+	var t: float=float(avatar.get("appearance_clock"))
+	var phase: float=float(avatar.get("idle_phase"))*TAU
+	var yaw: float=sin(t*0.47+phase)*0.048+sin(t*0.19+phase*2.0)*0.035
+	var tilt: float=sin(t*0.34+phase)*0.021
+	var parent: int=s.get_bone_parent(head)
+	var parent_frame: Quaternion=s.get_bone_global_pose(parent).basis.orthonormalized().get_rotation_quaternion() if parent>=0 else Quaternion.IDENTITY
+	var delta: Quaternion=parent_frame.inverse()*Quaternion(Vector3.UP,yaw)*Quaternion(Vector3.RIGHT,tilt)*parent_frame
+	s.set_bone_pose_rotation(head,(delta*s.get_bone_pose_rotation(head)).normalized())
+	s.force_update_bone_child_transform(head)
 
 func _process_modification() -> void:
 	var s: Skeleton3D=get_skeleton()
@@ -194,4 +217,5 @@ func _process_modification() -> void:
 	else: last_grip_error=-1.0
 	if is_instance_valid(avatar.get("weapon")) and (not bow or attack.begins_with("bow")): _curl(s,"r",0.9)
 	if (bow and is_instance_valid(avatar.get("weapon"))) or two or is_instance_valid(avatar.get("shield")): _curl(s,"l",0.9)
+	_idle_head(s)
 	_feet(s)

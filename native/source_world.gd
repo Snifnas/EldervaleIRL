@@ -398,6 +398,7 @@ func _load_chunk(chunk: Dictionary) -> void:
 	var uvs:=PackedVector2Array()
 	var semantic:=PackedVector2Array()
 	semantic.resize(count)
+	var well_y: float=-INF
 	positions.resize(count)
 	colors.resize(count)
 	normals.resize(count)
@@ -415,7 +416,9 @@ func _load_chunk(chunk: Dictionary) -> void:
 		if n.length_squared()<0.1: n=Vector3.UP
 		var ground: bool=chunk["kind"]=="ground"
 		var id: int=surface_id(int(bytes[i*10+9]),ground,colors[i],absf(n.y))
-		if chunk["kind"]=="objects" and preload("res://aaa11_well.gd").is_water(id,positions[i],positions[i+1],positions[i+2],scale_factor): id=26
+		if chunk["kind"]=="objects" and preload("res://aaa11_well.gd").is_water(id,positions[i],positions[i+1],positions[i+2],scale_factor):
+			id=26
+			well_y=maxf(well_y,positions[i].y)
 		material_ids[id]=true
 		for j in range(i,i+3):
 			var v: Vector3=positions[j]
@@ -492,6 +495,19 @@ func _load_chunk(chunk: Dictionary) -> void:
 	node.material_override=(transparent_water if water_premium else water) if chunk["kind"]=="water" else ground_art.get("land_material") if chunk["kind"]=="ground" and ground_art!=null else material
 	node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED if chunk["kind"]=="objects" else GeometryInstance3D.SHADOW_CASTING_SETTING_ON if chunk["kind"]=="ground" and terrain_shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(node)
+	if is_finite(well_y):
+		var well_center: Vector2=preload("res://aaa11_well.gd").site(scale_factor)
+		# The disk is centred in a single cell; only that cell owns the lining.
+		if Vector2i(floori(well_center.x/chunk_size),floori(well_center.y/chunk_size))==Vector2i(int(chunk["x"]),int(chunk["z"])):
+			var lining:=MeshInstance3D.new()
+			lining.name="AAA11WellLining"
+			lining.mesh=preload("res://aaa11_well.gd").lining(scale_factor)
+			var damp_stone:=ShaderMaterial.new()
+			damp_stone.shader=preload("res://aaa11_well_lining.gdshader")
+			lining.material_override=damp_stone
+			lining.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			node.add_child(lining)
+			lining.position=Vector3(well_center.x,well_y,well_center.y)
 	var entry: Dictionary={"node":node,"cell":Vector2i(int(chunk["x"]),int(chunk["z"])),"kind":chunk["kind"]}
 	if not panes.is_empty():
 		var glass_mesh:=ArrayMesh.new()

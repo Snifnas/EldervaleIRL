@@ -16,3 +16,18 @@ static func is_water(tag: int,a: Vector3,b: Vector3,c: Vector3,scale_value: floa
 	var low: float=minf(a.y,minf(b.y,c.y))
 	var high: float=maxf(a.y,maxf(b.y,c.y))
 	return high-low<0.009
+
+# A continuous inside wall conceals gaps between the original decorative
+# masonry blocks. The actual existing water height anchors the lining.
+static func lining(scale_value: float) -> ArrayMesh:
+	var st:=SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var radius: float=0.595*scale_value
+	for i in range(48):
+		for uv in [Vector2(0,0),Vector2(0,1),Vector2(1,1),Vector2(0,0),Vector2(1,1),Vector2(1,0)]:
+			var a: float=(float(i)+uv.x)*TAU/48.0
+			var radial:=Vector3(cos(a),0,sin(a))
+			st.set_normal(-radial)
+			st.set_uv(Vector2((float(i)+uv.x)/48.0,uv.y))
+			st.add_vertex(radial*radius+Vector3.UP*(-0.025+uv.y*0.405))
+	return st.commit()
