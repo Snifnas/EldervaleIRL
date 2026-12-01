@@ -20,6 +20,12 @@ static func style(kind: String) -> Dictionary:
 		return {"trim":"#896341","cloth":"#697d61","pot":"#b2a183","desk":"writing","wall":true}
 	return {"trim":"#6c5948","cloth":"#776c56","pot":"#968878","desk":"writing","wall":false}
 
+static func window_energy(day: float,cloud: float) -> float:
+	return lerpf(0.035,1.20,clampf(day,0.0,1.0))*lerpf(1.0,0.65,clampf(cloud,0.0,1.0))
+
+static func window_color(day: float,cloud: float) -> Color:
+	return Color("#a6bfe4").lerp(Color("#f1dfbf"),clampf(day,0.0,1.0)*(1.0-clampf(cloud,0.0,1.0)*0.5))
+
 static func material(id: String,tint: Color,rough: float) -> Material:
 	var key: String=id+":"+tint.to_html()+":"+str(rough)
 	if finish_cache.has(key): return finish_cache[key]
@@ -129,6 +135,11 @@ static func _candidates(plan: Dictionary) -> Array:
 		for fraction in [-0.21,0.21]:
 			var center:=Vector2(float(row["x"]),float(row["z"]))
 			center+=Vector2(w*float(fraction),0) if w>=d else Vector2(0,d*float(fraction))
+			var footprint:=Rect2(Vector2(float(row["x"])-w*0.5,float(row["z"])-d*0.5),Vector2(w,d))
+			var safe: bool=true
+			for point in samples(center):
+				if not footprint.has_point(point): safe=false
+			if not safe: continue
 			result.append({"item":count,"kind":kind,"points":samples(center),"heights":[-INF,-INF,-INF,-INF,-INF]})
 			if result.size()>=MAX_CANDIDATES: return result
 		count+=1

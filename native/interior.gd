@@ -374,6 +374,7 @@ func load_floor(index: int) -> bool:
 		refresh_home(home_state)
 	half=Vector2(float(plan["w"])*0.5,float(plan["d"])*0.5)
 	room_trim_count=AAA10.skirting(self,imported,plan,str(room_source.get("type","")))
+	_mark_reflection_geometry(imported)
 	_refresh_room_details()
 	var foundation: Material=HD.surface_material("stone_wall",Color("#72604d"),0.94)
 	if foundation==null: foundation=_material("#51463c")
@@ -682,8 +683,8 @@ func presentation(dt: float,position: Vector3,quality: String,reduce: bool,day: 
 		if not is_instance_valid(lamp): continue
 		var energy: float=fixture["energy"]
 		if fixture.get("kind")=="window":
-			energy*=lerpf(0.035,1.20,day)*lerpf(1.0,0.65,cloud)
-			lamp.light_color=Color("#a6bfe4").lerp(Color("#f1dfbf"),day*(1.0-cloud*0.5))
+			energy*=AAA10.window_energy(day,cloud)
+			lamp.light_color=AAA10.window_color(day,cloud)
 		var phase: float=fixture["phase"]
 		var variation: float=0.045*sin(light_clock*3.1+phase)+0.035*sin(light_clock*6.7+phase*2)+0.018*sin(light_clock*11.3+phase) if fixture["fire"] and not reduce else 0.0
 		lamp.light_energy=energy*(1.0+variation)
