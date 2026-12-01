@@ -60,8 +60,8 @@ func _ready() -> void:
 	backdrop.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 	backdrop.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	backdrop.mouse_filter=Control.MOUSE_FILTER_IGNORE
-	if ResourceLoader.exists("res://assets/world/atlas.png"): backdrop.texture=load("res://assets/world/atlas.png") as Texture2D
-	backdrop.modulate=Color(0.25,0.31,0.27,0.48)
+	if ResourceLoader.exists("res://assets/launcher/landscape.png"): backdrop.texture=load("res://assets/launcher/landscape.png") as Texture2D
+	backdrop.modulate=Color(0.76,0.76,0.76,1.0)
 	add_child(backdrop)
 	var margins:=MarginContainer.new()
 	margins.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -71,22 +71,27 @@ func _ready() -> void:
 	var scroll:=ScrollContainer.new()
 	scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
 	margins.add_child(scroll)
+	var center_shell:=CenterContainer.new()
+	center_shell.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	center_shell.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	scroll.add_child(center_shell)
 	var stack:=VBoxContainer.new()
-	stack.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	stack.add_theme_constant_override("separation",12)
-	scroll.add_child(stack)
-	UI.section(stack,"THE KINGDOM AWAITS  /  NATIVE PREVIEW")
-	UI.label(stack,"ELDERVALE",42,UI.GOLD)
-	UI.label(stack,"An adventure beyond the screen.",18,UI.MUTED)
-	var banner: VBoxContainer=UI.card(stack,UI.GOLD,true)
-	UI.label(banner,"Preview "+str(release_info.get("version","development"))+"  ·  "+str(release_info.get("source","development")).left(12),14,UI.GOLD)
-	UI.label(banner,"Cloud progression is read-only. Practice is local and discarded on exit.",13,UI.MUTED)
-	var columns:=HBoxContainer.new()
-	columns.add_theme_constant_override("separation",14)
+	stack.custom_minimum_size.x=350
+	stack.add_theme_constant_override("separation",8)
+	center_shell.add_child(stack)
+	var logo:=TextureRect.new()
+	logo.custom_minimum_size=Vector2(350,112)
+	logo.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	logo.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	logo.texture=load("res://assets/eldervale-logo-hd.webp") as Texture2D
+	logo.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	stack.add_child(logo)
+	var columns:=VBoxContainer.new()
+	columns.add_theme_constant_override("separation",8)
 	stack.add_child(columns)
-	var login: VBoxContainer=UI.card(columns,Color("#526453"))
-	login.custom_minimum_size.x=270
-	UI.heading(login,"Welcome, adventurer","Use your existing browser account.")
+	var login: VBoxContainer=UI.card(columns,Color("#b69a61"),true)
+	login.custom_minimum_size.x=320
+	UI.section(login,"ADVENTURER LOGIN")
 	email=LineEdit.new()
 	email.placeholder_text="Email address"
 	email.custom_minimum_size.y=40
@@ -132,11 +137,11 @@ func _ready() -> void:
 	clear_saved.pressed.connect(_forget_saved)
 	status=UI.label(login,"Sign in to load your existing character.",14,UI.TEXT)
 	var adventure: VBoxContainer=UI.card(columns,UI.GOLD,true)
-	UI.heading(adventure,"Continue your adventure","Read-only world or isolated practice.")
+	UI.section(adventure,"CONTINUE YOUR ADVENTURE")
 	summary=RichTextLabel.new()
 	summary.bbcode_enabled=false
 	summary.selection_enabled=true
-	summary.custom_minimum_size.y=112
+	summary.custom_minimum_size.y=64
 	summary.size_flags_vertical=Control.SIZE_EXPAND_FILL
 	summary.add_theme_font_size_override("normal_font_size",15)
 	summary.text="No character loaded. Explore as a guest or sign in."
@@ -155,7 +160,12 @@ func _ready() -> void:
 	journal_button.text="Adventurer journal"
 	adventure.add_child(journal_button)
 	journal_button.pressed.connect(_open_journal)
+	var settings_button:=Button.new()
+	settings_button.text="Build information & updates"
+	stack.add_child(settings_button)
 	var version_card: VBoxContainer=UI.card(stack)
+	version_card.get_parent().hide()
+	settings_button.pressed.connect(func(): version_card.get_parent().visible=not version_card.get_parent().visible)
 	UI.section(version_card,"Version & installation")
 	update_status=UI.label(version_card,"Updates are checked only when requested. No automatic executable downloads.",13,UI.MUTED)
 	var update_actions:=HFlowContainer.new()
@@ -170,7 +180,7 @@ func _ready() -> void:
 	update_link.pressed.connect(func(): OS.shell_open(RELEASE.run_url(update_run)))
 	loading_panel=PanelContainer.new()
 	loading_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	loading_panel.add_theme_stylebox_override("panel",UI.surface(Color("#101e26"),UI.GOLD,0.0))
+	loading_panel.add_theme_stylebox_override("panel",UI.surface(Color("#17130e"),UI.GOLD,0.0))
 	add_child(loading_panel)
 	var loading_stage:=Control.new()
 	loading_panel.add_child(loading_stage)
@@ -180,43 +190,40 @@ func _ready() -> void:
 	cartography.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	cartography.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	cartography.texture=backdrop.texture
-	cartography.modulate=Color(0.38,0.45,0.46,0.75)
+	cartography.modulate=Color(0.86,0.86,0.86,1.0)
 	loading_stage.add_child(cartography)
 	var shade:=ColorRect.new()
-	shade.color=Color(0.04,0.08,0.12,0.55)
+	shade.color=Color(0.04,0.035,0.025,0.12)
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	shade.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	loading_stage.add_child(shade)
 	var center:=CenterContainer.new()
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	center.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	center.offset_top=-126
+	center.offset_bottom=-18
 	loading_stage.add_child(center)
+	var top_logo:=TextureRect.new()
+	top_logo.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	top_logo.offset_left=-245
+	top_logo.offset_right=245
+	top_logo.offset_top=24
+	top_logo.offset_bottom=180
+	top_logo.texture=logo.texture
+	top_logo.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	top_logo.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	top_logo.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	loading_stage.add_child(top_logo)
 	var frame:=PanelContainer.new()
 	frame.custom_minimum_size.x=520
-	frame.add_theme_stylebox_override("panel",UI.surface(Color("#14262e"),Color("#bd9d60"),28.0))
+	frame.add_theme_stylebox_override("panel",UI.surface(Color("#231a10"),Color("#bd9d60"),10.0))
 	center.add_child(frame)
 	var loading:=VBoxContainer.new()
 	loading.add_theme_constant_override("separation",12)
 	frame.add_child(loading)
-	var brand:=TextureRect.new()
-	brand.custom_minimum_size=Vector2(300,100)
-	brand.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
-	brand.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	brand.mouse_filter=Control.MOUSE_FILTER_IGNORE
-	if ResourceLoader.exists("res://assets/eldervale-logo-hd.webp"):
-		brand.texture=load("res://assets/eldervale-logo-hd.webp") as Texture2D
-		loading.add_child(brand)
-	else:
-		brand.free()
-		var wordmark: Label=UI.label(loading,"ELDERVALE",42,UI.GOLD)
-		wordmark.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
-	var motto: Label=UI.label(loading,"REAL LIFE  ·  REAL PROGRESSION",13,UI.MUTED)
-	motto.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
-	loading.add_child(HSeparator.new())
-	UI.heading(loading,"Entering the realm","Alderwick and the lands beyond await.")
+	loading_text=UI.label(loading,"Preparing local world resources…",14,UI.TEXT)
+	loading_text.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	loading_progress=UI.meter(loading,0,100,UI.GOLD)
-	loading_progress.custom_minimum_size.y=12
-	loading_text=UI.label(loading,"Preparing local world resources…",15,UI.TEXT)
-	UI.label(loading,"Your adventure grows through real-world quests, daily challenges and habits.",13,UI.MUTED)
+	loading_progress.custom_minimum_size.y=14
 	loading_panel.hide()
 	_controls()
 	if "--native-package-smoke" in OS.get_cmdline_user_args():

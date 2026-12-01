@@ -149,6 +149,12 @@ func _test() -> void:
 	pose.set("active_speed",3.0)
 	if not _require(model.call("play_combat","sword",0.8) and float(pose.get("active_speed"))==0.0,"N1 attack retained locomotion IK speed"): return
 	var animator: AnimationPlayer=model.get("controller")
+	var skeleton: Skeleton3D=model.get("target")
+	var hand_bone: int=skeleton.find_bone("hand_r")
+	var before_swing: Transform3D=skeleton.get_bone_global_pose(hand_bone)
+	var swing_plan: Dictionary=preload("res://combat_timing.gd").plan("sword","attack",0.92)
+	model.call("sync_attack",swing_plan,float(swing_plan["release"]))
+	if not _require(not skeleton.get_bone_global_pose(hand_bone).is_equal_approx(before_swing),"Attack contact pose did not move sword hand"): return
 	animator.advance(0.32)
 	model.get("target").force_update_all_bone_transforms()
 	model.call("_update_attachments")

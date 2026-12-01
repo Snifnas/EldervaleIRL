@@ -2202,7 +2202,7 @@ func _refresh_encounter_visibility(p: Vector2) -> void:
 		var d: Dictionary=entry["def"]
 		var engaged: bool=battle_live and battle!=null and battle.get("e").get("site",{}).get("id")==site["id"]
 		entry["node"].visible=false
-		entry["wanted"]=available and not engaged and status=="active" and distance<(24.0 if existing else 20.0) and (d.get("boss",false) or not site.get("compact",false))
+		entry["wanted"]=available and not engaged and status=="active" and distance<(24.0 if existing else 20.0) and not site.get("observe",false)
 		if distance>=26.0: entry["failed"]=false
 		if entry["wanted"]:
 			entry["distance"]=distance
@@ -2398,7 +2398,9 @@ func _start_battle(id: String,mode: String,live: bool=false,direct: bool=false) 
 	var session: RefCounted=BATTLE.new()
 	if not session.call("start",catalog,character_snapshot.get("state",{}),id,mode,int(Time.get_unix_time_from_system()*1000),str(character_snapshot["revision"]),practice_rng.randi()):
 		if is_instance_valid(modal): modal.call("offer",catalog,character_snapshot.get("state",{}),site,practice_mode)
-		else: _notice("This creature is unavailable or its regional investigation is incomplete.")
+		else:
+			var def: Dictionary=COMBAT_RULES.definition(catalog,site.get("def",""))
+			_notice("Complete the region’s investigation before challenging its boss." if def.get("boss",false) else "Creature unavailable: check region access, respawn or legendary requirements.")
 		return
 	battle_rehearsal=not practice_mode
 	direct_battle=direct

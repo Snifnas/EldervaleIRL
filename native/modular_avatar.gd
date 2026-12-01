@@ -711,7 +711,12 @@ func _update_attachments() -> void:
 			shield.rotation=Vector3(0,left_sign*0.16,0)
 			shield.scale.x=-left_sign
 	if cape!=null:
-		cape.position=neck+Vector3(0,-0.015,-0.205)
+		var shoulder_l: Vector3=_bone_position(["upperarm_l","UpperArm.L"],neck+Vector3(-0.2,0,0))
+		var shoulder_r: Vector3=_bone_position(["upperarm_r","UpperArm.R"],neck+Vector3(0.2,0,0))
+		var shoulder_center: Vector3=(shoulder_l+shoulder_r)*0.5
+		cape.position=shoulder_center+Vector3(0,0.015,-0.105)
+		var axis: Vector3=(neck-hip).normalized()
+		if axis.length_squared()>0.1: cape.quaternion=Quaternion(Vector3.UP,axis)
 		cape_mat.set_shader_parameter("pace",pace)
 	if tool!=null:
 		tool.position=hip+Vector3(0.20,-0.05,0.03)
@@ -781,8 +786,11 @@ func play_combat(role: String,duration: float) -> bool:
 	if is_instance_valid(pose_modifier):
 		pose_modifier.set("active_speed",0.0)
 		pose_modifier.call("reset_feet")
-	controller.play(clip,0.07)
-	controller.seek(0,true)
+	controller.speed_scale=1.0
+	controller.play(clip,0.0)
+	controller.advance(0.0)
+	controller.seek(0.0,true)
+	if is_instance_valid(target): target.force_update_all_bone_transforms()
 	controller.speed_scale=controller.get_animation(clip).length/maxf(0.1,duration)
 	return true
 
@@ -793,12 +801,19 @@ func sync_attack(plan: Dictionary,elapsed: float) -> void:
 	if plan.is_empty():
 		if timed_attack: cancel_combat()
 		return
-	if not is_attack_pose(): return
+	var wanted: String=COMBAT_TIMING.attack_role(str(plan.get("type","sword")),str(plan.get("action","attack")))
+	if not is_attack_pose() or not controller.is_playing():
+		if not play_combat(wanted,float(plan.get("total",0.9))): return
 	var clip: StringName=clips.get(combat_pose,&"")
-	if clip==&"" or controller.current_animation!=clip: return
+	if clip==&"": return
+	if controller.current_animation!=clip:
+		controller.play(clip,0.0)
+		controller.advance(0.0)
 	timed_attack=true
 	controller.speed_scale=0.0
 	controller.seek(controller.get_animation(clip).length*COMBAT_TIMING.pose_phase(plan,elapsed),true)
+	if is_instance_valid(target): target.force_update_all_bone_transforms()
+	_update_attachments()
 
 func is_attack_pose() -> bool:
 	return combat_pose=="heavy" or combat_pose.split("_")[0] in ["sword","axe","dagger","bow","cast"]
@@ -915,7 +930,7 @@ func _make_cape(name: String) -> void:
 			for uv in [a,b,c,b,d,c]:
 				s.set_uv(uv)
 				var fold: float = sin(uv.x*TAU*3.0)*0.027*uv.y
-				s.add_vertex(Vector3((uv.x-0.5)*lerpf(0.43,0.68,uv.y),-uv.y*0.94,-0.035-uv.y*0.09+fold))
+				s.add_vertex(Vector3((uv.x-0.5)*lerpf(0.43,0.68,uv.y),-uv.y*0.94,lerpf(0.015,-0.13,uv.y)+fold))
 	s.generate_normals()
 	cape.mesh=s.commit()
 	cape_mat=ShaderMaterial.new()

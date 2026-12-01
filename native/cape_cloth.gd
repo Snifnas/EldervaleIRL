@@ -22,7 +22,7 @@ func _init(weight: bool=false) -> void:
 		var v: float=float(y)/(NY-1)
 		for x in range(NX):
 			var u: float=float(x)/(NX-1)
-			rest.append(Vector3((u-0.5)*lerpf(0.43,0.68,v),-0.94*v,-0.035-0.15*v+0.018*sin(u*PI*4)*v))
+			rest.append(Vector3((u-0.5)*lerpf(0.43,0.68,v),-0.94*v,lerpf(0.015,-0.185,v)+0.018*sin(u*PI*4)*v))
 	p=rest.duplicate()
 	prev=rest.duplicate()
 	for y in range(NY):
@@ -103,7 +103,7 @@ func advance(dt: float,pace: float,angle: float,reduce: bool=false,budget: float
 				var q: Vector3=p[i]
 				q.x=clampf(q.x,rest[i].x-0.24*v,rest[i].x+0.24*v)
 				q.y=clampf(q.y,rest[i].y-0.12*v,rest[i].y+0.20*v)
-				q.z=clampf(q.z,rest[i].z-0.52*v,minf(rest[i].z+0.025*v,-0.025-0.10*v))
+				q.z=clampf(q.z,rest[i].z-0.52*v,rest[i].z+0.025*v)
 				for collider in colliders:
 					q=push_behind_capsule(q,collider[0],collider[1],float(collider[2]))
 				p[i]=q
