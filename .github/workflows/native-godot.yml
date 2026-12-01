@@ -81,7 +81,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: .pbr-cache
-          key: eldervale-pbr-v2-${{ hashFiles('native/tools/pbr_catalog.json','native/tools/build-pbr.py','native/tools/build-forest.py') }}
+          key: eldervale-pbr-v2-${{ hashFiles('native/tools/pbr_catalog.json','native/tools/build-pbr.py','native/tools/build-forest.py','native/tools/build-terrain-aaa.py') }}
       - name: Build and verify photographic material library
         shell: bash
         run: |
@@ -94,6 +94,8 @@ jobs:
           /tmp/eldervale-pbr/bin/python native/tools/build-pbr.py --verify
           /tmp/eldervale-pbr/bin/python native/tools/build-forest.py
           /tmp/eldervale-pbr/bin/python native/tools/build-forest.py --verify
+          /tmp/eldervale-pbr/bin/python native/tools/build-terrain-aaa.py
+          /tmp/eldervale-pbr/bin/python native/tools/build-terrain-aaa.py --verify
       - name: Upload R1 reflection diagnostic report
         if: ${{ always() }}
         uses: actions/upload-artifact@v4
@@ -276,6 +278,7 @@ jobs:
           git add native/assets/audio/ambience-{wind,rain,river,fountain,hearth,cave}.wav
           git add native/assets/audio/*.mp3
           if test -s native/assets/forest/manifest.json && ! git cat-file -e HEAD:native/assets/forest/manifest.json 2>/dev/null; then git add native/assets/forest; fi
+          if test -s native/assets/terrain_aaa/manifest.json && ! git cat-file -e HEAD:native/assets/terrain_aaa/manifest.json 2>/dev/null; then git add native/assets/terrain_aaa; fi
           # Publish the new exact building ownership metadata together with its
           # matching world chunks and room files, once, only after validation.
           if ! git show HEAD:native/assets/world/world.json | node -e "let s='';process.stdin.on('data',x=>s+=x);process.stdin.on('end',()=>{try{process.exit(Object.keys(JSON.parse(s).aaa2Owners||{}).length?0:1)}catch{process.exit(1)}})"; then
@@ -293,7 +296,7 @@ jobs:
         run: |
           git fetch origin native-godot --depth=1
           if [ "$(git rev-parse FETCH_HEAD)" != "$GITHUB_SHA" ]; then echo "Newer branch head; skip stale generated outputs"; exit 0; fi
-          git add native/assets/generated/avatar.glb native/assets/generated/avatar_manifest.json native/assets/generated/npc_wardrobe.json native/assets/audio native/assets/world native/assets/combat native/assets/pbr native/assets/forest native/data
+          git add native/assets/generated/avatar.glb native/assets/generated/avatar_manifest.json native/assets/generated/npc_wardrobe.json native/assets/audio native/assets/world native/assets/combat native/assets/pbr native/assets/forest native/assets/terrain_aaa native/data
           if [ '${{ github.event_name == 'workflow_dispatch' && inputs.visual_review }}' = 'true' ] && test -s native/previews/character-front.png; then git add native/previews/*.png; fi
           if ! git diff --cached --quiet; then
             git config user.name "github-actions[bot]"

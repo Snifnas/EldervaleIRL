@@ -195,6 +195,19 @@ func _limit_grades() -> void:
 					if x>0: _limit_against(k,k+size-1,diagonal)
 					if x<size-1: _limit_against(k,k+size+1,diagonal)
 
+# Metre-scale ridge and erosion detail, evaluated on the same immutable field
+# as actors and mesh vertices. Domain warping breaks periodic straight lines.
+static func relief_detail(x: float,z: float,road: float) -> float:
+	var u: float=x+1.6*sin(z*0.17)+0.75*cos(x*0.31+z*0.14)
+	var v: float=z+1.3*cos(x*0.13)-0.6*sin(z*0.27-x*0.22)
+	var ridge: float=1.0-absf(sin(u*0.32+v*0.13+0.65*sin(v*0.24)))
+	var strata: float=sin(u*0.64-v*0.28+0.8*sin(u*0.16+v*0.32))
+	var gulley: float=pow(1.0-absf(sin(v*0.23-u*0.11+0.9*sin(u*0.17))),5.0)
+	var erosion: float=(ridge*ridge-0.34)*0.43+strata*0.10-gulley*0.23
+	var grain: float=sin(u*2.35+v*1.07)*cos(v*1.76-u*0.61)*0.042
+	var shoulder: float=sin(road*PI)*0.065
+	return (erosion+grain)*road+shoulder
+
 func build(data: Dictionary,source: PackedFloat32Array,catalog: Dictionary={}) -> bool:
 	var began: int=Time.get_ticks_msec()
 	edge=float(data["edge"])
@@ -234,7 +247,8 @@ func build(data: Dictionary,source: PackedFloat32Array,catalog: Dictionary={}) -
 			# Raised flood terraces with a gentle toe at the unchanged waterline.
 			var terrace: float=smoothstep(0.35,3.5,bank)*(1.0-smoothstep(3.5,9.0,bank))*(0.50+0.24*sin(z*0.12))
 			var road_crown: float=(1.0-road_mask[k])*0.028*sin(x*0.83+z*0.66)
-			offsets[k]=0.0 if foundation_mask[k]<=0.00001 else (offsets[k]+rolling+micro+terrace+road_crown)*dry*foundation_mask[k]
+			var erosion: float=relief_detail(x,z,road_mask[k])
+			offsets[k]=0.0 if foundation_mask[k]<=0.00001 else (offsets[k]+rolling+micro+terrace+road_crown+erosion)*dry*foundation_mask[k]
 	_limit_grades()
 	max_raise=0.0
 	min_raise=0.0

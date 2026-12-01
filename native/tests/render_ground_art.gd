@@ -4,9 +4,9 @@ extends SceneTree
 func _initialize() -> void:
 	call_deferred("_render")
 
-func _array(kind: String) -> Texture2DArray:
+func _array(kind: String,count: int=16) -> Texture2DArray:
 	var images: Array[Image]=[]
-	for i in range(16):
+	for i in range(count):
 		var im:=Image.create_empty(32,32,false,Image.FORMAT_RGBA8)
 		for y in range(32):
 			for x in range(32):
@@ -48,6 +48,10 @@ func _render() -> void:
 	mat.set_shader_parameter("photo_normal",normal)
 	mat.set_shader_parameter("photo_surface",packed)
 	mat.set_shader_parameter("has_photos",true)
+	mat.set_shader_parameter("aaa_albedo",_array("albedo",4))
+	mat.set_shader_parameter("aaa_normal",_array("normal",4))
+	mat.set_shader_parameter("aaa_surface",_array("surface",4))
+	mat.set_shader_parameter("has_aaa",true)
 	mat.set_shader_parameter("quality",1.0)
 	mat.set_shader_parameter("parallax",0.038)
 	mat.set_shader_parameter("wetness",0.85)

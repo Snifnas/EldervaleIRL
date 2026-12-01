@@ -2,7 +2,7 @@ extends RefCounted
 # I4 visual layer: no collision or gameplay changes.
 const BOTANY=preload("res://region_botany.gd")
 const FIELD_RES: int=384
-const MAX_DETAILS: int=64
+const MAX_DETAILS: int=96
 const MAX_ROOT_TREES: int=12
 const KINDS=["gravel","leaves","moss","grass","twigs","shale"]
 const WOODLAND=["briarwood","amber","verdant","mossfen","frostpine"]
@@ -12,6 +12,7 @@ var world: Node3D
 var field: ImageTexture
 var field_image: Image
 var land_material: ShaderMaterial
+var terrain_maps: Array[TextureLayered]=[]
 var plant_material: ShaderMaterial
 var rigid_material: ShaderMaterial
 var meshes: Dictionary={}
@@ -89,6 +90,7 @@ func open(source: Node3D,biome: Texture2D,bundle: Dictionary) -> void:
 		land_material.set_shader_parameter("photo_albedo",bundle["textures"][0])
 		land_material.set_shader_parameter("photo_normal",bundle["textures"][1])
 		land_material.set_shader_parameter("photo_surface",bundle["textures"][2])
+	_load_terrain_maps()
 	plant_material=ShaderMaterial.new()
 	plant_material.shader=preload("res://region_detail.gdshader")
 	plant_material.set_shader_parameter("plant",true)
@@ -96,6 +98,23 @@ func open(source: Node3D,biome: Texture2D,bundle: Dictionary) -> void:
 	rigid_material.set_shader_parameter("plant",false)
 	ready=true
 	build_ms=float(Time.get_ticks_msec()-began)
+
+func _load_terrain_maps() -> void:
+	var prefix: String="res://assets/terrain_aaa/"
+	if not FileAccess.file_exists(prefix+"manifest.json"): return
+	var manifest: Variant=JSON.parse_string(FileAccess.get_file_as_string(prefix+"manifest.json"))
+	if not manifest is Dictionary or manifest.get("layers",[])!=["rock_wall_05","forest_sand_01","brown_mud_rocks_01","cobblestone_floor_07"] or int(manifest.get("resolution",0))!=2048: return
+	var maps: Array[TextureLayered]=[]
+	for name in ["albedo.png","normal.png","surface.png"]:
+		if not ResourceLoader.exists(prefix+name): return
+		var texture: TextureLayered=load(prefix+name) as TextureLayered
+		if texture==null or texture.get_layers()!=4 or texture.get_width()!=2048 or texture.get_height()!=2048 or not texture.has_mipmaps(): return
+		maps.append(texture)
+	terrain_maps=maps
+	land_material.set_shader_parameter("aaa_albedo",maps[0])
+	land_material.set_shader_parameter("aaa_normal",maps[1])
+	land_material.set_shader_parameter("aaa_surface",maps[2])
+	land_material.set_shader_parameter("has_aaa",true)
 
 func field_at(p: Vector2) -> Color:
 	var edge: float=float(world.get("edge"))
@@ -163,7 +182,7 @@ func plan(cell: Vector2i) -> Array:
 	var result: Array=[]
 	var size: float=float(world.get("chunk_size"))
 	# Finer candidate sampling in the town centre; same hard output cap.
-	var resolution: int=20 if Vector2(cell).length()<3.8 else 15
+	var resolution: int=22 if Vector2(cell).length()<3.8 else 18
 	for z in range(resolution):
 		for x in range(resolution):
 			var gx: int=cell.x*32+x
@@ -178,7 +197,7 @@ func plan(cell: Vector2i) -> Array:
 			elif region in WOODLAND: kind="leaves" if roll<0.32 else "moss" if roll<0.51 else "twigs" if roll<0.67 else "grass"
 			elif region in ROCKY: kind="shale" if roll<0.44 else "gravel" if roll<0.75 else "grass"
 			else: kind="grass" if roll<0.52 else "gravel" if roll<0.74 else "leaves" if roll<0.88 else "twigs"
-			var chance: float=clampf(density_factor(p,region)*0.32,0.15,0.54)
+			var chance: float=clampf(density_factor(p,region)*0.39,0.17,0.66)
 			if road<0.8: chance*=0.85
 			if region in SETTLED: chance*=0.80
 			if region in WOODLAND:
@@ -189,21 +208,52 @@ func plan(cell: Vector2i) -> Array:
 			result.append({"kind":kind,"point":p,"scale":lerpf(0.70,1.22,fraction(gx,gz,23)),"yaw":fraction(gx,gz,29)*TAU,"rank":hash_point(gx,gz,31),"region":region})
 	result.sort_custom(func(a: Dictionary,b: Dictionary): return int(a["rank"])<int(b["rank"]))
 	var center: Vector2=(Vector2(cell)+Vector2.ONE*0.5)*size
-	var limit: int=MAX_DETAILS if world.call("gate",center) in WOODLAND else 48
+	var limit: int=MAX_DETAILS if world.call("gate",center) in WOODLAND else 72
 	if result.size()>limit: result.resize(limit)
 	return result
 
 func _grass_mesh() -> ArrayMesh:
 	var s:=SurfaceTool.new()
 	s.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in range(15):
+	for i in range(27):
 		var angle: float=float(i)*2.399
 		var d:=Vector3(cos(angle),0,sin(angle))
-		var base: Vector3=d*(0.025+float(i%5)*0.018)
-		var height: float=0.07+float(i%7)*0.027
+		var base: Vector3=d*(0.025+float(i%7)*0.021)
+		var height: float=0.045+float(i%9)*0.024+0.095*float(i%5==0)
 		var tip: Vector3=base+d*(0.055+float(i%3)*0.017)+Vector3.UP*height
 		var col: Color=Color("#567840").lerp(Color("#91a561"),float(i%5)/4.0)
 		BOTANY.leaf(s,base,tip,0.013+float(i%3)*0.003,col,0.024)
+	return s.commit()
+
+func _stone_patch(shale: bool) -> ArrayMesh:
+	# Several embedded, asymmetric stones per instanced patch. Their low
+	# silhouettes are decorative, not new obstacles on walkable paths.
+	var s:=SurfaceTool.new()
+	s.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rng:=RandomNumberGenerator.new()
+	rng.seed=219773 if shale else 79371
+	for k in range(6 if shale else 11):
+		var angle: float=float(k)*2.399963
+		var radial: float=0.04+sqrt(float(k))*0.065
+		var center:=Vector3(cos(angle)*radial,-0.025,sin(angle)*radial)
+		var radius: float=rng.randf_range(0.055,0.15) if shale else rng.randf_range(0.028,0.075)
+		var rise: float=radius*rng.randf_range(0.60,1.10)
+		var stretch: float=rng.randf_range(0.75,1.55)
+		var rings: Array=[]
+		for j in range(4):
+			var ring: Array[Vector3]=[]
+			var factor: float=[0.78,1.0,0.73,0.30][j]
+			for i in range(7):
+				var t: float=TAU*float(i)/7.0+angle+float(j)*0.13
+				var irregular: float=rng.randf_range(0.87,1.12)
+				ring.append(center+Vector3(cos(t)*radius*factor*irregular*stretch,rise*float(j)/3.0+rng.randf_range(-0.009,0.009),sin(t)*radius*factor*irregular))
+			rings.append(ring)
+		var col: Color=Color("#817e73").lerp(Color("#b3aa95"),rng.randf())
+		for j in range(3):
+			for i in range(7):
+				var next: int=(i+1)%7
+				BOTANY.quad(s,rings[j][i],rings[j][next],rings[j+1][next],rings[j+1][i],col.lightened(float(j)*0.035))
+		for i in range(1,6): BOTANY.tri(s,rings[3][0],rings[3][i],rings[3][i+1],col.lightened(0.12))
 	return s.commit()
 
 func mesh_for(kind: String) -> ArrayMesh:
@@ -214,8 +264,8 @@ func mesh_for(kind: String) -> ArrayMesh:
 		"leaves": mesh=BOTANY.make("autumn",Color("#987047"),1)
 		"moss": mesh=BOTANY.make("moss",Color("#607e48"),1)
 		"twigs": mesh=BOTANY.make("driftwood",Color("#78634a"),1)
-		"shale": mesh=BOTANY.make("shards",Color("#8d9189"),1)
-		_: mesh=BOTANY.make("rubble",Color("#8c8370"),1)
+		"shale": mesh=_stone_patch(true)
+		_: mesh=_stone_patch(false)
 	mesh.surface_set_material(0,plant_material if kind=="grass" else rigid_material)
 	meshes[kind]=mesh
 	return mesh
@@ -338,7 +388,7 @@ func presentation(p: Vector3,profile: String,wind: Vector2,reduce: bool,wet: flo
 		uniform_signature=sig
 		land_material.set_shader_parameter("quality",0.0 if profile=="classic" else 0.55 if profile=="balanced" else 0.92 if profile=="high" else 1.0)
 		land_material.set_shader_parameter("relief",0.0 if profile=="classic" else 0.55 if profile=="balanced" else 0.92)
-		land_material.set_shader_parameter("parallax",0.038 if profile in ["ultra","cinematic"] else 0.018 if profile=="high" else 0.0)
+		land_material.set_shader_parameter("parallax",0.062 if profile in ["ultra","cinematic"] else 0.027 if profile=="high" else 0.0)
 		land_material.set_shader_parameter("wetness",wet)
 		land_material.set_shader_parameter("snow_cover",snow)
 		plant_material.set_shader_parameter("wind",wind)

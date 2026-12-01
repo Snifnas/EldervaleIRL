@@ -7,6 +7,16 @@ static func run(source: Node3D) -> String:
 	var river_rules=preload("res://river_hd.gd")
 	for z in [-70.0,0.0,71.0]:
 		if river_rules.depth(0.0,float(data["riverWidth"]),z)<0.9 or river_rules.depth(float(data["riverWidth"]),float(data["riverWidth"]),z)>0.04: return "I3 river channel or shallow shore invalid"
+	var terrain_rules=preload("res://terrain_geometry.gd")
+	var minimum: float=INF
+	var maximum: float=-INF
+	for z in range(-10,11):
+		for x in range(-10,11):
+			var a: float=terrain_rules.relief_detail(float(x),float(z),1.0)
+			if not is_finite(a) or absf(terrain_rules.relief_detail(float(x),float(z),0.0))>0.00001: return "AAA4 relief entered road core"
+			minimum=minf(minimum,a)
+			maximum=maxf(maximum,a)
+	if maximum-minimum<0.25: return "AAA4 insufficient terrain relief"
 	var spacing: float=field.get("step")
 	var size: int=field.get("size")
 	if not is_equal_approx(spacing,float(data["scale"])*0.25): return "I3 wrong refinement spacing"

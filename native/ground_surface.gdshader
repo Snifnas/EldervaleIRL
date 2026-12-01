@@ -9,6 +9,10 @@ uniform bool has_photos=false;
 uniform sampler2DArray photo_albedo : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2DArray photo_normal : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2DArray photo_surface : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform bool has_aaa=false;
+uniform sampler2DArray aaa_albedo : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2DArray aaa_normal : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2DArray aaa_surface : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float quality=1.0;
 uniform float relief=0.8;
 uniform float parallax=0.0;
@@ -38,6 +42,38 @@ void layer_sample(float layer,float scale,vec2 coord,vec2 dx,vec2 dy,vec2 eye,fl
  packed_maps=textureGrad(photo_surface,vec3(uv,layer),gx,gy);
  normal=textureGrad(photo_normal,vec3(uv,layer),gx,gy).rgb*2.0-1.0;
 }
+// Ray-march only the premium dominant surface. Keep geometry/actor heights
+// unchanged: this is centimetre-scale optical relief, not a second terrain.
+void aaa_sample(float layer,float scale,vec2 coord,vec2 dx,vec2 dy,vec2 eye,float depth,out vec3 albedo,out vec4 packed_maps,out vec3 normal){
+ vec2 uv=coord*scale;
+ vec2 gx=dx*scale,gy=dy*scale;
+ if(depth>0.0001){
+  float steps=quality>0.95?10.0:6.0;
+  vec2 step_uv=eye*depth*scale/steps;
+  float travel=0.0;
+  vec2 current=uv+step_uv*steps*0.5;
+  float prev_depth=1.0-textureGrad(aaa_surface,vec3(current,layer),gx,gy).b;
+  for(int j=0;j<10;j++){
+   if(float(j)>=steps || travel>=prev_depth)break;
+   current-=step_uv; travel+=1.0/steps;
+   prev_depth=1.0-textureGrad(aaa_surface,vec3(current,layer),gx,gy).b;
+  }
+  float residual=clamp((travel-prev_depth)*steps,0.0,1.0);
+  uv=current+step_uv*residual*0.65;
+ }
+ albedo=textureGrad(aaa_albedo,vec3(uv,layer),gx,gy).rgb;
+ packed_maps=textureGrad(aaa_surface,vec3(uv,layer),gx,gy);
+ normal=textureGrad(aaa_normal,vec3(uv,layer),gx,gy).rgb*2.0-1.0;
+ // Rotate a second sample to disrupt repeated ground patterns without
+ // introducing discontinuous cell rotations or incorrect normal directions.
+ vec2 rot=vec2(-coord.y,coord.x)*scale+vec2(0.37,0.61);
+ vec2 rx=vec2(-dx.y,dx.x)*scale,ry=vec2(-dy.y,dy.x)*scale;
+ float blend=smoothstep(0.25,0.78,noise2(coord*0.39+vec2(3.2,9.7)))*0.32;
+ vec3 n2=textureGrad(aaa_normal,vec3(rot,layer),rx,ry).rgb*2.0-1.0;
+ normal=normalize(mix(normal,vec3(n2.y,-n2.x,n2.z),blend));
+ albedo=mix(albedo,textureGrad(aaa_albedo,vec3(rot,layer),rx,ry).rgb,blend);
+ packed_maps=mix(packed_maps,textureGrad(aaa_surface,vec3(rot,layer),rx,ry),blend);
+}
 float height_blend(float weight,float a,float b){
  return smoothstep(0.0,1.0,clamp(weight+(b-a)*0.55*4.0*weight*(1.0-weight),0.0,1.0));
 }
@@ -51,13 +87,14 @@ void fragment(){
  float patch=noise2(p*1.35);
  float distance_fade=1.0-smoothstep(0.035,0.20,length(fwidth(p)));
  float near_noise=mix(0.5,noise2(p*7.0),distance_fade);
- float ragged=(patch-0.5)*0.36+(near_noise-0.5)*0.12*distance_fade;
+ float ragged=(patch-0.5)*0.46+(near_noise-0.5)*0.19*distance_fade;
+ float edge_growth=smoothstep(-0.22,0.38,distance_to_road+ragged)*smoothstep(0.42,0.78,patch);
  float road=1.0-smoothstep(-0.19,0.42,distance_to_road+ragged);
  float cobble=clamp(field.g,0.0,1.0);
  float bank=field.b*(1.0-road);
  float damp=field.a;
  float up=clamp(normalize(world_n).y,0.0,1.0);
- float exposed=smoothstep(0.06,0.25,1.0-up)*smoothstep(0.28,0.75,broad)*(1.0-road)*(1.0-bank);
+ float exposed=smoothstep(0.025,0.16,1.0-up)*smoothstep(0.21,0.69,broad)*(1.0-road)*(1.0-bank);
  vec3 base=COLOR.rgb;
  if(!OUTPUT_IS_SRGB)base=mix(base/12.92,pow((base+0.055)/1.055,vec3(2.4)),step(vec3(0.04045),base));
  vec3 earth=OUTPUT_IS_SRGB?vec3(0.54,0.44,0.31):vec3(0.25,0.16,0.085);
@@ -125,6 +162,26 @@ void fragment(){
    float w=height_blend(path_weight,turf_maps.b,path_maps.b);
    turf_color=mix(turf_color,path_color,w);turf_maps=mix(turf_maps,path_maps,w);turf_normal=mix(turf_normal,path_normal,w);
   }
+  if(has_aaa&&quality>0.50){
+   float rock_weight=exposed;
+   float forest_weight=bio.x*(1.0-road)*(1.0-bank)*smoothstep(0.17,0.76,patch);
+   float mud_weight=max(bank*0.78,road*(1.0-cobble)*smoothstep(0.23,0.70,broad+damp*0.18));
+   float cobble_weight=road*cobble;
+   float strongest=max(max(rock_weight,forest_weight),max(mud_weight,cobble_weight));
+   if(strongest>0.045){
+    float layer=0.0;float scale=0.333;
+    if(forest_weight>=strongest){layer=1.0;scale=0.4;}
+    if(mud_weight>=strongest){layer=2.0;scale=0.4;}
+    if(cobble_weight>=strongest){layer=3.0;scale=0.4;}
+    vec3 col,nor;vec4 maps;
+    aaa_sample(layer,scale,p,dx,dy,eye,depth,col,maps,nor);
+    float w=height_blend(clamp(strongest*1.12,0.0,1.0),turf_maps.b,maps.b);
+    w*=smoothstep(0.50,0.92,quality);
+    turf_color=mix(turf_color,col,w);
+    turf_maps=mix(turf_maps,maps,w);
+    turf_normal=mix(turf_normal,nor,w);
+   }
+  }
   vec3 tint=clamp(base/max(dot(base,vec3(0.2126,0.7152,0.0722)),0.08),vec3(0.60),vec3(1.45));
   soil=mix(soil,turf_color*mix(vec3(1.0),tint,0.24*(1.0-road)),quality*0.90);
   ao=mix(1.0,turf_maps.r,quality*0.92);
@@ -133,7 +190,8 @@ void fragment(){
   map_normal=normalize(turf_normal+vec3(0.0,0.0,0.001));
  }
  float moss=smoothstep(0.55,0.80,broad+0.13*damp)*smoothstep(0.18,0.75,patch)*(1.0-road)*(1.0-exposed)*(1.0-snow_cover);
- soil*=1.0+(broad-0.5)*0.20*quality+(near_noise-0.5)*0.06*distance_fade*quality;
+ soil*=1.0+(broad-0.5)*0.24*quality+(near_noise-0.5)*0.10*distance_fade*quality;
+ soil=mix(soil,soil*vec3(0.83,0.98,0.77),edge_growth*(1.0-bank)*0.23*quality);
  soil=mix(soil,soil*vec3(0.76,1.07,0.64),moss*0.54*quality);
  float puddle=smoothstep(0.66,0.86,wetness)*smoothstep(0.70,0.96,up)*smoothstep(0.50,0.78,patch)*smoothstep(0.30,0.85,road+bank*0.4)*(1.0-smoothstep(0.20,0.64,relief_height));
  float wet=clamp(wetness*(0.47+0.25*damp+0.28*bank),0.0,1.0);
