@@ -9,6 +9,8 @@ const AVATAR=preload("res://modular_avatar.gd")
 const UI=preload("res://interface_style.gd")
 const RARITY=["Common","Uncommon","Rare","Very rare","Ultra rare"]
 const MODES=["Bank","Equipment","Collection","Toolbelt","Merchants","Workshop","Wardrobe"]
+const MODE_ART={"Bank":"gear","Equipment":"gear","Collection":"history","Toolbelt":"skills","Merchants":"account","Workshop":"cottage","Wardrobe":"guide"}
+const COMBAT=preload("res://combat_rules.gd")
 var mode_buttons: Dictionary={}
 var prev_button: Button
 var next_button: Button
@@ -52,12 +54,12 @@ func configure(catalog: Dictionary,state: Dictionary,enabled: bool,view: Diction
 	selected_key=str(view.get("selected",""))
 	size_flags_vertical=Control.SIZE_EXPAND_FILL
 	add_theme_constant_override("separation",8)
-	UI.heading(self,"Inventory & equipment","Original item art, equipped gear, merchants, recipes and wardrobe.")
+	UI.illustrated_title(self,UI.icon("gear"),"Inventory & equipment","Bank, worn gear and the artisan exchange")
 	var mode_rail:=HFlowContainer.new()
 	add_child(mode_rail)
 	for m in MODES:
 		var mode_button:=Button.new()
-		mode_button.text=m
+		UI.icon_button(mode_button,MODE_ART[m],m,false)
 		mode_button.toggle_mode=true
 		mode_rail.add_child(mode_button)
 		mode_buttons[m]=mode_button
@@ -98,12 +100,15 @@ func configure(catalog: Dictionary,state: Dictionary,enabled: bool,view: Diction
 	split.size_flags_vertical=Control.SIZE_EXPAND_FILL
 	add_child(split)
 	var left:=VBoxContainer.new()
-	left.custom_minimum_size.x=245
+	left.custom_minimum_size.x=260
+	left.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	split.add_child(left)
 	list=ItemList.new()
 	list.size_flags_vertical=Control.SIZE_EXPAND_FILL
 	list.custom_minimum_size.x=235
-	list.fixed_icon_size=Vector2i(44,44)
+	list.fixed_icon_size=Vector2i(48,48)
+	list.add_theme_constant_override("h_separation",5)
+	list.add_theme_constant_override("v_separation",5)
 	list.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
 	left.add_child(list)
 	var paging:=HBoxContainer.new()
@@ -194,6 +199,12 @@ func rebuild() -> void:
 	inventory_status.text="%s  ·  %d item types in bank  ·  %d equipped slots" % [mode,s.get("inventory",{}).size(),s.get("equip",{}).size()]
 	merchant_selector.visible=mode=="Merchants"
 	filter_slot.visible=mode in ["Bank","Collection","Merchants"]
+	var grid_mode: bool=mode in ["Bank","Collection","Merchants","Workshop"]
+	list.max_columns=0 if grid_mode else 1
+	list.icon_mode=ItemList.ICON_MODE_TOP if grid_mode else ItemList.ICON_MODE_LEFT
+	list.fixed_column_width=88 if grid_mode else 0
+	list.same_column_width=grid_mode
+	list.max_text_lines=2 if grid_mode else 1
 	var inventory: Dictionary=s.get("inventory",{})
 	match mode:
 		"Bank","Collection","Merchants":
@@ -243,10 +254,15 @@ func rebuild() -> void:
 	for i in range(items.size()):
 		var entry: Dictionary=items[i]
 		var icon_name: String=str(entry["data"].get("n",entry["data"].get("recipe",{}).get("out","")))
-		list.add_item(entry["title"],_icon(icon_name))
+		var texture: Texture2D=_icon(icon_name)
+		if texture==null: texture=UI.icon(MODE_ART[mode])
+		list.add_item(entry["title"],texture)
+		list.set_item_tooltip(i,entry["title"])
 		var item_data: Dictionary=c.get("items",{}).get(icon_name,{})
 		if not item_data.is_empty():
-			list.set_item_custom_fg_color(i,UI.rarity(int(item_data.get("rarity",0))))
+			var tint: Color=UI.rarity(int(item_data.get("rarity",0)))
+			list.set_item_custom_fg_color(i,tint)
+			list.set_item_custom_bg_color(i,Color(tint.r*0.15,tint.g*0.15,tint.b*0.15,0.95))
 			list.set_item_tooltip(i,entry["title"]+" · "+RARITY[clampi(int(item_data.get("rarity",0)),0,4)])
 		if entry["id"]==selected_key: chosen=i
 	prev_button.disabled=page<=0
@@ -367,7 +383,9 @@ func _item(i: Dictionary) -> void:
 	if i.get("rewardOnly",false): _label("Bound reward · not tradeable",true)
 	var eligibility: Dictionary=RULES.equip_eligibility(c,s,name)
 	if slot in RULES.WEARABLE:
-		_label(str(eligibility["why"])+(" · %d%% power" % roundi(float(eligibility["scale"])*100) if eligibility.get("earned",false) else ""))
+		UI.pill(hero,"Eligible" if eligibility["ok"] else "Requirements unmet",UI.GREEN if eligibility["ok"] else UI.AMBER)
+		UI.label(hero,str(eligibility["why"])+(" · %d%% power" % roundi(float(eligibility["scale"])*100) if eligibility.get("earned",false) else ""),14,UI.GREEN if eligibility["ok"] else UI.AMBER)
+		_comparison(i,eligibility)
 		var cosmetic: String=str(s.get("relicsV65",{}).get("cosmetics",{}).get(slot,""))
 		if not cosmetic.is_empty():
 			_label("Appearance override: "+cosmetic+" · does not change actual equipment.",true)
@@ -380,7 +398,7 @@ func _item(i: Dictionary) -> void:
 		_action("Buy · %d gp" % price,{"kind":"buy","merchant":merchant,"item":name},ECONOMY.buyable(c,s,name,merchant))
 		return
 	if slot in RULES.WEARABLE:
-		if s["equip"].get(slot)==name: _action("Unequip",{"kind":"unequip","item":name})
+		if s.get("equip",{}).get(slot)==name: _action("Unequip",{"kind":"unequip","item":name})
 		else: _action("Equip" if slot!="tool" else "Carry visibly",{"kind":"equip","item":name},eligibility["ok"])
 		var v: Dictionary=s.get("relicsV65",{}).get("instances",{}).get(name,{})
 		if i.get("relic65",false):
@@ -407,24 +425,37 @@ func _item(i: Dictionary) -> void:
 
 func _equipped(entry: Dictionary) -> void:
 	if entry["id"]=="studio":
-		UI.heading(detail,"Equipment studio","Inspect the original fitted character and current appearance.")
-		_studio(ECONOMY.visual(c,s))
-		var slots:=GridContainer.new()
-		slots.columns=2
-		detail.add_child(slots)
+		UI.heading(detail,"Equipment studio","Worn gear and native character fitting")
+		var fitting:=HBoxContainer.new()
+		fitting.add_theme_constant_override("separation",4)
+		detail.add_child(fitting)
+		var left_slots:=VBoxContainer.new()
+		var centre:=VBoxContainer.new()
+		centre.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		var right_slots:=VBoxContainer.new()
+		fitting.add_child(left_slots)
+		fitting.add_child(centre)
+		fitting.add_child(right_slots)
+		UI.artwork(centre,UI.icon("gear"),64)
+		_studio(ECONOMY.visual(c,s),centre)
 		for slot in RULES.WEARABLE:
 			var value: Variant=s.get("equip",{}).get(slot)
 			var worn: String=str(value) if value is String else ""
 			var button:=Button.new()
-			button.text=slot.capitalize()+"\n"+("Empty" if worn.is_empty() else worn)
-			button.icon=_icon(worn)
+			button.text=slot.capitalize()
+			button.icon=_icon(worn) if not worn.is_empty() else UI.icon("gear")
+			button.icon_alignment=HORIZONTAL_ALIGNMENT_CENTER
 			button.expand_icon=true
 			button.add_theme_constant_override("icon_max_width",36)
 			button.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 			button.clip_text=true
-			button.custom_minimum_size.y=54
-			button.tooltip_text=button.text
-			slots.add_child(button)
+			button.custom_minimum_size=Vector2(64,46)
+			button.tooltip_text=slot.capitalize()+" · "+("Empty" if worn.is_empty() else worn)
+			button.set_meta("equipment_slot",slot)
+			var tint: Color=UI.rarity(int(c.get("items",{}).get(worn,{}).get("rarity",0))) if not worn.is_empty() else UI.MUTED
+			button.add_theme_stylebox_override("normal",UI.surface(UI.INK,tint,3.0))
+			var side: VBoxContainer=left_slots if slot in ["head","neck","weapon","hands","ring","tool"] else right_slots
+			side.add_child(button)
 			button.pressed.connect(func():
 				for index in range(items.size()):
 					if items[index]["id"]=="equipped:"+slot:
@@ -449,6 +480,34 @@ func _equipped(entry: Dictionary) -> void:
 				if filter_slot.get_item_metadata(i)==slot: filter_slot.select(i)
 			_choose_mode("Bank"))
 
+# Exact combat-rule comparison; never equip or mutate the live snapshot.
+func _comparison(item: Dictionary,eligibility: Dictionary) -> void:
+	var slot: String=str(item.get("slot",""))
+	if not slot in RULES.WEARABLE: return
+	var name: String=str(item.get("n",""))
+	var current: String=str(s.get("equip",{}).get(slot,""))
+	var box: VBoxContainer=UI.card(detail,UI.GOLD)
+	UI.section(box,"Equipment comparison")
+	UI.label(box,"Currently worn: "+("Empty" if current.is_empty() else current),14,UI.MUTED)
+	if current==name:
+		UI.pill(box,"Already equipped",UI.GREEN)
+		return
+	if not eligibility.get("ok",false):
+		UI.label(box,"Stat preview unavailable until requirements are met.",13,UI.MUTED)
+		return
+	var candidate: Dictionary=s.duplicate(true)
+	if not candidate.get("equip") is Dictionary: candidate["equip"]={}
+	candidate["equip"][slot]=name
+	var before: Dictionary=COMBAT.stats(c,s)
+	var after: Dictionary=COMBAT.stats(c,candidate)
+	for pair in [["damage","Base damage"],["accuracy","Accuracy"],["def","Defence"],["max","Combat health"]]:
+		var delta: float=float(after[pair[0]])-float(before[pair[0]])
+		UI.stat_line(box,pair[1],"%+.1f" % delta,UI.GREEN if delta>0.001 else UI.AMBER if delta< -0.001 else UI.MUTED)
+	var skill: String=str(item.get("skill",""))
+	if not skill.is_empty():
+		var delta: float=GEAR.bonus(c,candidate,skill)-GEAR.bonus(c,s,skill)
+		UI.stat_line(box,skill+" XP bonus","%+.2f%%" % delta,UI.GREEN if delta>0.001 else UI.AMBER if delta< -0.001 else UI.MUTED)
+
 func _tool(skill: String) -> void:
 	_heading(skill+" toolbelt")
 	var best: Dictionary=GEAR.best_tool(c,s,skill)
@@ -469,9 +528,17 @@ func _recipe(data: Dictionary) -> void:
 	_label("Price: %d gp" % cost)
 	var ready: bool=s["coins"]>=cost
 	for n in r["materials"]:
-		var owned: int=int(s["inventory"].get(n,0))
+		var owned: int=int(s.get("inventory",{}).get(n,0))
 		var needed: int=int(r["materials"][n])
-		_label("%s · %d / %d" % [n,owned,needed])
+		var material: VBoxContainer=UI.card(detail,UI.GREEN if owned>=needed else UI.AMBER)
+		var row:=HBoxContainer.new()
+		material.add_child(row)
+		UI.artwork(row,_icon(str(n)),28)
+		var info:=VBoxContainer.new()
+		info.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		row.add_child(info)
+		UI.stat_line(info,str(n),"%d / %d" % [owned,needed],UI.GREEN if owned>=needed else UI.AMBER)
+		UI.meter(info,owned,needed,UI.GREEN if owned>=needed else UI.AMBER)
 		ready=ready and owned>=needed
 	if r.get("requires"): _label("Upgrade from "+str(r["requires"])+(" or "+str(r["alternative"]) if r.get("alternative") else ""),true)
 	var reason: String=ECONOMY.craft_reason(c,s,r) if data["kind"]=="craft" else ""
@@ -517,19 +584,22 @@ func _wardrobe(entry: Dictionary) -> void:
 		_choice("Dye · 30 gp and one Artisan Mark",dyes,str(q.get("dyes",{}).get(slot,"")),func(n: String): command_requested.emit({"kind":"dye","slot":slot,"item":n}))
 		_studio(ECONOMY.visual(c,s))
 
-func _studio(equipment: Dictionary) -> void:
+func _studio(equipment: Dictionary,parent: Control=null) -> void:
+	var host: Control=detail if parent==null else parent
 	var open:=Button.new()
 	open.text="Open rotatable 3D fitting preview"
+	open.clip_text=true
+	open.tooltip_text=open.text
 	UI.primary(open)
-	detail.add_child(open)
+	host.add_child(open)
 	open.pressed.connect(func():
 		if is_instance_valid(studio): return
 		open.disabled=true
 		studio=SubViewportContainer.new()
-		studio.custom_minimum_size=Vector2(280,300)
+		studio.custom_minimum_size=Vector2(180,280)
 		studio.stretch=true
-		detail.add_child(studio)
-		detail.move_child(studio,open.get_index()+1)
+		host.add_child(studio)
+		host.move_child(studio,open.get_index()+1)
 		var viewport:=SubViewport.new()
 		viewport.size=Vector2i(420,420)
 		viewport.own_world_3d=true
@@ -591,13 +661,14 @@ func _studio(equipment: Dictionary) -> void:
 		var orbit_label:=Label.new()
 		orbit_label.text="Rotate character  ·  inspect equipment from all sides"
 		orbit_label.modulate=Color("#c4ccb9")
-		detail.add_child(orbit_label)
-		detail.move_child(orbit_label,studio.get_index()+1)
+		orbit_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+		host.add_child(orbit_label)
+		host.move_child(orbit_label,studio.get_index()+1)
 		var rotate:=HSlider.new()
 		rotate.min_value=-180
 		rotate.max_value=180
 		rotate.step=1
-		detail.add_child(rotate)
-		detail.move_child(rotate,orbit_label.get_index()+1)
+		host.add_child(rotate)
+		host.move_child(rotate,orbit_label.get_index()+1)
 		rotate.value_changed.connect(func(angle: float):
 			if is_instance_valid(preview): preview.rotation_degrees.y=angle))
