@@ -10,6 +10,8 @@ const AAA13=preload("res://aaa13_budget.gd")
 var effect_mode: String="off"
 var requested_effect: String="off"
 var effect_wait: float=0.0
+var effect_overload: float=0.0
+var effect_status: String="Off (stable)"
 var forward_plus: bool=false
 var wind_vector:=Vector2(0.35,0.12)
 var precipitation_amount: float=0.0
@@ -276,6 +278,8 @@ func _request_effect(value: String) -> void:
 	if next==requested_effect and next==effect_mode: return
 	requested_effect=next
 	effect_mode="off"
+	effect_overload=0.0
+	effect_status="Off (stable)" if next=="off" else "Preparing "+str(AAA13.LABELS[next])+"…"
 	experimental_effects=false
 	effect_wait=AAA13.WAIT_SECONDS if next!="off" else 0.0
 	_apply_effect_flags()
@@ -303,6 +307,7 @@ func _effect_tick(dt: float) -> void:
 	effect_mode=AAA13.permitted(requested_effect,profile,forward_plus)
 	requested_effect=effect_mode
 	experimental_effects=effect_mode!="off"
+	effect_status="Active: "+str(AAA13.LABELS[effect_mode])
 	print("AAA13_EFFECT_ACTIVATE: ",effect_mode)
 	_apply_effect_flags()
 
@@ -494,6 +499,17 @@ func clock() -> Dictionary:
 func update_frame(dt: float,gate: String,inside: bool) -> void:
 	elapsed+=minf(dt,0.1)
 	_effect_tick(dt)
+	# Only a running main loop can recover from severe stalls; a hard GPU
+	# or driver crash cannot be caught here. Never auto-reenable an effect.
+	if effect_mode!="off" and not adaptive_paused and not OS.get_cmdline_args().has("--script"):
+		effect_overload=AAA13.overload_score(effect_overload,dt)
+		if effect_overload>=AAA13.OVERLOAD_LIMIT:
+			var disabled_effect: String=effect_mode
+			_request_effect("off")
+			effect_status="Disabled after sustained frame stalls: "+str(AAA13.LABELS[disabled_effect])
+			print("AAA13_EFFECT_ROLLBACK: ",disabled_effect)
+	elif adaptive_paused:
+		effect_overload=0.0
 	# Short, bounded diagnostic trail in Godot's standard log, without player
 	# names, location, account data or external telemetry.
 	if DisplayServer.get_name()!="headless":

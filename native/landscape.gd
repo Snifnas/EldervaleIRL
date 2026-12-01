@@ -2152,8 +2152,24 @@ func _open_graphics(return_to: Callable=Callable()) -> void:
 	lab_note.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	lab_note.text="One effect at a time. High or above required. Changes activate after a short cooldown; all effects reset to Off on restart or preset change. Shared-world window reflections and temporal upscaling are disabled."
 	stack.add_child(lab_note)
+	var effect_state:=Label.new()
+	effect_state.name="ExperimentalStatus"
+	effect_state.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	effect_state.text=str(atmosphere.get("effect_status"))
+	stack.add_child(effect_state)
 	effects.item_selected.connect(func(i: int):
 		atmosphere.call("set_option","effect_mode",effects.get_item_metadata(i)))
+	var status_timer:=Timer.new()
+	status_timer.wait_time=0.25
+	status_timer.autostart=true
+	dialog.add_child(status_timer)
+	status_timer.timeout.connect(func():
+		if not is_instance_valid(atmosphere): return
+		effect_state.text=str(atmosphere.get("effect_status"))
+		for i in range(effects.item_count):
+			if str(effects.get_item_metadata(i))==str(atmosphere.get("requested_effect")):
+				if effects.selected!=i: effects.select(i)
+				break)
 	var celebration_caption:=Label.new()
 	celebration_caption.text="Level-up effects"
 	stack.add_child(celebration_caption)
