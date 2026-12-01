@@ -24,6 +24,7 @@ func _test() -> void:
 	var launcher: Control=preload("res://main.tscn").instantiate()
 	root.add_child(launcher)
 	if not _require(launcher.get("preview_only") and launcher.get("token")=="" and launcher.get("journal_button").disabled and not launcher.get("terrain_button").disabled and not launcher.get("loading_panel").visible,"offline startup state"): return
+	if not _require(launcher.get("password").editable and launcher.get("password").focus_mode==Control.FOCUS_ALL,"Password field not editable or focusable"): return
 	launcher.call("_open_practice")
 	if not _require(launcher.get("launch_busy") and launcher.get("loading_panel").visible and launcher.get("practice_button").disabled,"loading stage missing"): return
 	launcher.call("_open_world")

@@ -46,13 +46,17 @@ var quest_search: LineEdit
 var quest_keys: Array[String] = []
 var requested_quest: String = ""
 var skill_icons: Dictionary={}
+var world_dock: bool=false
+var skill_detail: VBoxContainer
+var selected_skill: String="Strength"
 var skill_font: SystemFont
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter=Control.MOUSE_FILTER_STOP
 	var backdrop := ColorRect.new()
-	backdrop.color=Color("#0c1716")
+	backdrop.color=Color("#192b34")
+	backdrop.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(backdrop)
 	var margins := MarginContainer.new()
@@ -101,18 +105,25 @@ func _ready() -> void:
 	nav.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	nav.add_theme_constant_override("separation",4)
 	nav_scroll.add_child(nav)
+	var dock_nav:=HFlowContainer.new()
+	dock_nav.add_theme_constant_override("h_separation",4)
+	dock_nav.add_theme_constant_override("v_separation",4)
+	if world_dock:
+		rail.hide()
+		stack.add_child(dock_nav)
 	for group in NAV_GROUPS:
-		UI.section(nav,group)
+		if not world_dock: UI.section(nav,group)
 		for key in NAV_GROUPS[group]:
 			var button:=Button.new()
-			button.text=NAV_LABELS[key]
+			button.text=key if world_dock else NAV_LABELS[key]
 			button.alignment=HORIZONTAL_ALIGNMENT_LEFT
 			button.toggle_mode=true
 			button.custom_minimum_size.y=33
-			nav.add_child(button)
+			if world_dock: dock_nav.add_child(button)
+			else: nav.add_child(button)
 			navigation[key]=button
 			button.pressed.connect(func(): select_page(key))
-		nav.add_child(HSeparator.new())
+		if not world_dock: nav.add_child(HSeparator.new())
 	tabs=TabContainer.new()
 	tabs.tabs_visible=false
 	tabs.size_flags_vertical=Control.SIZE_EXPAND_FILL
@@ -130,6 +141,12 @@ func _ready() -> void:
 	skill_font.font_names=PackedStringArray(["Segoe UI Emoji","Noto Color Emoji","Apple Color Emoji","DejaVu Sans"])
 
 func select_page(key: String) -> void:
+	if world_dock:
+		if key=="Skills":
+			set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE)
+			offset_left=-minf(490.0,get_viewport_rect().size.x*0.48)
+		else:
+			set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for i in range(tabs.get_tab_count()):
 		if tabs.get_tab_title(i)==key:
 			_populate_page(key)
@@ -282,7 +299,7 @@ func _level(xp: float) -> int:
 
 func _skills() -> void:
 	var body := _scroll_tab("Skills")
-	_heading(body,"Skills & mastery")
+	_heading(body,"Skills")
 	var xp: Dictionary = _dict(state.get("xp"))
 	if xp.is_empty():
 		_empty(body,"No cloud skills loaded.")
@@ -291,61 +308,74 @@ func _skills() -> void:
 	if order.is_empty(): order=xp.keys()
 	var total: int=0
 	for k in order: total+=_level(float(xp.get(k,0)))
-	_label(body,"%d total level · %d skills · Real-life progress only" % [total,order.size()],true)
+	_label(body,"%d / %d total level · Real-life progress only" % [total,order.size()*99],true)
 	var grid:=GridContainer.new()
 	skill_grid=grid
-	grid.columns=UI.columns(maxf(540.0,size.x-240.0))
-	grid.add_theme_constant_override("h_separation",12)
-	grid.add_theme_constant_override("v_separation",10)
+	grid.columns=3 if world_dock else UI.columns(maxf(540.0,size.x-240.0))
+	grid.add_theme_constant_override("h_separation",4)
+	grid.add_theme_constant_override("v_separation",4)
 	body.add_child(grid)
 	var viewport: ScrollContainer=body.get_parent()
 	viewport.resized.connect(func():
-		if is_instance_valid(grid): grid.columns=UI.columns(viewport.size.x-18.0))
+		if is_instance_valid(grid): grid.columns=3 if world_dock and viewport.size.x>=320 else UI.columns(viewport.size.x-18.0))
+	var group:=ButtonGroup.new()
 	for k in order:
+		var skill: String=str(k)
 		var value: float=float(xp.get(k,0))
 		var lvl: int=_level(value)
 		var card:=PanelContainer.new()
 		card.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-		card.custom_minimum_size=Vector2(158,90)
-		card.add_theme_stylebox_override("panel",UI.surface(Color("#172824"),Color("#3b5146"),11.0))
-		card.name="Skill"+str(k).replace(" ","")
-		card.tooltip_text="%s · Level %d · %d XP" % [str(k),lvl,roundi(value)]
+		card.custom_minimum_size=Vector2(96,44)
+		card.add_theme_stylebox_override("panel",UI.surface(Color("#28404b"),Color("#526b74"),3.0))
+		card.name="Skill"+skill.replace(" ","")
+		card.tooltip_text="%s · Level %d · %d XP" % [skill,lvl,roundi(value)]
 		grid.add_child(card)
-		var row:=HBoxContainer.new()
-		row.add_theme_constant_override("separation",10)
-		card.add_child(row)
-		var glyph:=Label.new()
-		glyph.text=str(skill_icons.get(str(k),""))
-		glyph.add_theme_font_override("font",skill_font)
-		glyph.add_theme_font_size_override("font_size",32)
-		glyph.custom_minimum_size.x=43
-		glyph.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
-		glyph.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
-		row.add_child(glyph)
-		var info:=VBoxContainer.new()
-		info.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-		row.add_child(info)
-		var name:=Label.new()
-		name.text=str(k)
-		name.add_theme_color_override("font_color",UI.GOLD)
-		var level_line:=HBoxContainer.new()
-		info.add_child(level_line)
-		var level_text:=UI.label(level_line,"LV "+str(lvl),20,UI.TEXT)
-		level_text.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-		info.add_child(name)
-		info.move_child(name,0)
+		var tile:=VBoxContainer.new()
+		tile.add_theme_constant_override("separation",1)
+		card.add_child(tile)
+		var button:=Button.new()
+		button.text="%d/99\n%s" % [lvl,skill]
+		button.alignment=HORIZONTAL_ALIGNMENT_LEFT
+		button.toggle_mode=true
+		button.button_group=group
+		button.expand_icon=true
+		button.add_theme_constant_override("icon_max_width",27)
+		button.add_theme_font_size_override("font_size",12)
+		button.add_theme_stylebox_override("normal",UI.surface(Color("#28404b"),Color("#28404b"),3.0))
+		button.add_theme_stylebox_override("hover",UI.surface(Color("#36505b"),UI.GOLD,3.0))
+		button.add_theme_stylebox_override("pressed",UI.surface(Color("#435660"),UI.GOLD,3.0))
+		var art_path: String="res://assets/skills/"+skill.to_lower()+".svg"
+		if ResourceLoader.exists(art_path): button.icon=load(art_path) as Texture2D
+		button.custom_minimum_size.y=35
+		button.button_pressed=skill==selected_skill
+		tile.add_child(button)
+		button.pressed.connect(func(): selected_skill=skill; _show_skill_detail(skill,xp))
 		var bar:=ProgressBar.new()
 		bar.max_value=1.0 if lvl==99 else float(_threshold(lvl+1)-_threshold(lvl))
 		bar.value=1.0 if lvl==99 else clampf(value-_threshold(lvl),0,bar.max_value)
-		bar.custom_minimum_size.y=8
+		bar.custom_minimum_size.y=3
 		bar.show_percentage=false
-		info.add_child(bar)
-		var detail:=Label.new()
-		detail.text="%d XP · Max level" % roundi(value) if lvl==99 else "%d XP · %d to next" % [roundi(value),maxi(0,_threshold(lvl+1)-roundi(value))]
-		detail.add_theme_font_size_override("font_size",12)
-		detail.modulate=UI.MUTED
-		detail.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-		info.add_child(detail)
+		tile.add_child(bar)
+	skill_detail=UI.card(body,Color("#627780"))
+	if not selected_skill in order: selected_skill=str(order[0])
+	_show_skill_detail(selected_skill,xp)
+
+func _show_skill_detail(skill: String,xp: Dictionary) -> void:
+	if not is_instance_valid(skill_detail): return
+	for child in skill_detail.get_children():
+		skill_detail.remove_child(child)
+		child.queue_free()
+	var value: float=float(xp.get(skill,0))
+	var lvl: int=_level(value)
+	UI.heading(skill_detail,skill,"Level %d / 99" % lvl)
+	UI.meter(skill_detail,1.0 if lvl==99 else value-_threshold(lvl),1.0 if lvl==99 else _threshold(lvl+1)-_threshold(lvl))
+	UI.label(skill_detail,"%d XP · Max level" % roundi(value) if lvl==99 else "%d XP · %d to next level" % [roundi(value),maxi(0,_threshold(lvl+1)-roundi(value))],13,UI.MUTED)
+	UI.label(skill_detail,"Quest opportunities",16,UI.GOLD)
+	UI.label(skill_detail,"Complete real-life objectives from NPC questlines, daily quests and assigned personal habits.",13,UI.MUTED)
+	var quests_button:=Button.new()
+	quests_button.text="Open quest journal"
+	skill_detail.add_child(quests_button)
+	quests_button.pressed.connect(func(): select_page("Quests"))
 
 func _known_quest(name: String) -> bool:
 	return bool(_dict(state.get("discoveredQuests")).get(name,false)) or float(_dict(state.get("quests")).get(name,0))>0 or _dict(state.get("questCompletions")).has(name)

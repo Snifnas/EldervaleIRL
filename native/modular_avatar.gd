@@ -204,6 +204,10 @@ func _select_outfit() -> void:
 		elif n.begins_with("ev_hood_"):
 			slot="head"
 			show_part=hood
+		elif n.begins_with("ev_face_"):
+			var head_design: String=str(_catalog_colors.get(str(gear.get("head","")),{}).get("design",""))
+			# Enclosed helmets have their own visor. Open helmets retain the visible face.
+			show_part=head_design not in ["fullhelm","greathelm"] and not ("full helm" in head_name or "greathelm" in head_name)
 		elif n.begins_with("ev_hair_"):
 			show_part=not hood and (head_name.is_empty() or _catalog_colors.get(str(gear.get("head","")),{}).get("design") in ["circlet","goggles","spectacles","headphones","antler"])
 		elif n.begins_with("ev_pauldron_"):
@@ -220,7 +224,19 @@ func _select_outfit() -> void:
 				fitted_slots[slot]=int(fitted_slots.get(slot,0))+1
 			else:
 				_tint(part,item_name if slot!="hands" or not item_name.is_empty() else body_name,0.75)
-		if show_part: _apply_appearance(part,n,slot)
+		if show_part:
+			_apply_appearance(part,n,slot)
+			if slot=="body" and _metal_item(body_name) and part.mesh!=null:
+				# Keep skinned geometry at the neck/armholes, but cover exposed torso skin with a fitted undershirt.
+				for surface in range(part.mesh.get_surface_count()):
+					var material: Material=part.get_active_material(surface)
+					if material is StandardMaterial3D and ("skin" in material.resource_name.to_lower() or "regular_male" in material.resource_name.to_lower()):
+						var lining: StandardMaterial3D=material.duplicate() as StandardMaterial3D
+						lining.albedo_texture=null
+						lining.albedo_color=Color("#303940")
+						lining.roughness=0.92
+						lining.subsurf_scatter_enabled=false
+						part.set_surface_override_material(surface,lining)
 
 func _item_color(name: String) -> Color:
 	if _alias_colors.has(name): return Color.from_string(str(_alias_colors[name]),Color.WHITE)
@@ -654,7 +670,7 @@ func _update_attachments() -> void:
 			var design: String=source_index.get(str(gear.get("head","")),{}).get("design","")
 			if design in ["goggles","spectacles"]: helmet.position=head+Vector3(0,0.075,0.105)
 			elif design=="headphones": helmet.position=head+Vector3(0,0.075,0)
-			helmet.scale=Vector3.ONE*0.88
+			helmet.scale=Vector3.ONE*(1.08 if design in ["fullhelm","greathelm","openhelm"] else 0.88)
 	if cuirass!=null:
 		cuirass.position=neck.lerp(hip,0.42)+Vector3(0,0.014,-0.010)
 		var torso_axis: Vector3 = (neck-hip).normalized()

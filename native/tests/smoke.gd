@@ -199,7 +199,9 @@ func _test() -> void:
 	root.add_child(journal)
 	journal.call("open_snapshot",snapshot,"Quests")
 	await process_frame
-	if not _require(journal.get("skill_icons").size()==24,"Original browser skill glyphs missing"): return
+	if not _require(journal.get("skill_icons").size()==24,"Original browser skill metadata missing"): return
+	for skill_name in journal.get("skill_icons"):
+		if not _require(ResourceLoader.exists("res://assets/skills/"+str(skill_name).to_lower()+".svg"),"Original browser skill artwork missing: "+str(skill_name)): return
 	if not _require(journal.get("quest_keys").size()==1,"Known quest was not displayed"): return
 	var n3_nav: Dictionary=journal.get("navigation")
 	var n3_tabs: TabContainer=journal.get("tabs")
@@ -547,6 +549,12 @@ func _test() -> void:
 	# All quest-name markers must be discovered in this exact snapshot.
 	for hd10_entry in hd10_map.get("markers"):
 		if hd10_entry["kind"]=="Quest sites" and not _require(world.get("character_snapshot").get("state",{}).get("discoveredQuests",{}).get(hd10_entry["name"],false)==true,"HD10 undiscovered quest leaked to map"): return
+	var marker_fixture: Array=hd10_map.get("markers")
+	if not marker_fixture.is_empty():
+		var before_hover: Dictionary=marker_fixture[0].duplicate(true)
+		hd10_map.set("hovered",marker_fixture[0])
+		hd10_map.call("_search_changed","")
+		if not _require(marker_fixture[0]==before_hover,"Map hover reset mutated the shared marker record"): return
 	hd10_map.call("_search_changed","Alderwick")
 	if not _require(not hd10_map.get("visible_markers").is_empty(),"HD10 atlas search failed"): return
 	for hd10_marker in hd10_map.get("visible_markers"):

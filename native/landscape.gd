@@ -912,10 +912,10 @@ func _hud() -> void:
 	panel.custom_minimum_size.x=285
 	panel.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	var style := StyleBoxFlat.new()
-	style.bg_color=Color(0.035,0.068,0.055,0.90)
-	style.border_color=Color("#827047")
+	style.bg_color=Color(0.08,0.15,0.19,0.94)
+	style.border_color=Color("#8b9b9b")
 	style.set_border_width_all(1)
-	style.set_corner_radius_all(8)
+	style.set_corner_radius_all(4)
 	style.content_margin_left=14
 	style.content_margin_right=14
 	style.content_margin_top=11
@@ -1177,6 +1177,7 @@ func _replace_avatar(equipment: Dictionary) -> bool:
 func _open_journal(tab: String="Quests",quest: String="") -> void:
 	if not _world_panel_available(): return
 	modal=JOURNAL.new()
+	modal.set("world_dock",true)
 	overlay.add_child(modal)
 	modal.call("open_snapshot",character_snapshot,tab,quest)
 	modal.connect("closed",func(): modal=null)

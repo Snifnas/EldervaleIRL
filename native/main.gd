@@ -15,6 +15,7 @@ var launch_busy: bool=false
 var launcher_shell: Control
 var loading_panel: Control
 var loading_text: Label
+var loading_progress: ProgressBar
 var terrain_button: Button
 var practice_button: Button
 var journal_button: Button
@@ -50,7 +51,8 @@ func _ready() -> void:
 	release_info=RELEASE.read()
 	preview_only="--native-package-smoke" in OS.get_cmdline_user_args() or "--native-launcher-fixture" in OS.get_cmdline_user_args()
 	var bg:=ColorRect.new()
-	bg.color=Color("#101b1a")
+	bg.color=Color("#111d23")
+	bg.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
 	var backdrop:=TextureRect.new()
@@ -88,12 +90,18 @@ func _ready() -> void:
 	email=LineEdit.new()
 	email.placeholder_text="Email address"
 	email.custom_minimum_size.y=40
+	email.focus_mode=Control.FOCUS_ALL
+	email.mouse_filter=Control.MOUSE_FILTER_STOP
 	login.add_child(email)
 	password=LineEdit.new()
 	password.secret=true
 	password.placeholder_text="Password"
 	password.custom_minimum_size.y=40
+	password.focus_mode=Control.FOCUS_ALL
+	password.mouse_filter=Control.MOUSE_FILTER_STOP
 	login.add_child(password)
+	email.focus_next=email.get_path_to(password)
+	password.focus_previous=password.get_path_to(email)
 	sign_in=Button.new()
 	sign_in.text="Sign in"
 	UI.primary(sign_in)
@@ -115,7 +123,7 @@ func _ready() -> void:
 	account_actions.add_child(refresh)
 	refresh.pressed.connect(_refresh)
 	sign_out=Button.new()
-	sign_out.text="Disconnect"
+	sign_out.text="Sign out / use another account"
 	account_actions.add_child(sign_out)
 	sign_out.pressed.connect(_disconnect)
 	clear_saved=Button.new()
@@ -162,16 +170,53 @@ func _ready() -> void:
 	update_link.pressed.connect(func(): OS.shell_open(RELEASE.run_url(update_run)))
 	loading_panel=PanelContainer.new()
 	loading_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	loading_panel.add_theme_stylebox_override("panel",UI.surface(UI.INK,UI.GOLD,40.0))
+	loading_panel.add_theme_stylebox_override("panel",UI.surface(Color("#101e26"),UI.GOLD,0.0))
 	add_child(loading_panel)
+	var loading_stage:=Control.new()
+	loading_panel.add_child(loading_stage)
+	var cartography:=TextureRect.new()
+	cartography.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	cartography.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	cartography.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	cartography.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	cartography.texture=backdrop.texture
+	cartography.modulate=Color(0.38,0.45,0.46,0.75)
+	loading_stage.add_child(cartography)
+	var shade:=ColorRect.new()
+	shade.color=Color(0.04,0.08,0.12,0.55)
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	shade.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	loading_stage.add_child(shade)
 	var center:=CenterContainer.new()
-	loading_panel.add_child(center)
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	loading_stage.add_child(center)
+	var frame:=PanelContainer.new()
+	frame.custom_minimum_size.x=520
+	frame.add_theme_stylebox_override("panel",UI.surface(Color("#14262e"),Color("#bd9d60"),28.0))
+	center.add_child(frame)
 	var loading:=VBoxContainer.new()
-	loading.custom_minimum_size.x=330
-	center.add_child(loading)
-	UI.section(loading,"ELDERVALE / THE JOURNEY BEGINS")
-	UI.heading(loading,"Entering the realm")
-	loading_text=UI.label(loading,"Preparing local world resources…",16,UI.MUTED)
+	loading.add_theme_constant_override("separation",12)
+	frame.add_child(loading)
+	var brand:=TextureRect.new()
+	brand.custom_minimum_size=Vector2(300,100)
+	brand.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	brand.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	brand.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	if ResourceLoader.exists("res://assets/eldervale-logo-hd.webp"):
+		brand.texture=load("res://assets/eldervale-logo-hd.webp") as Texture2D
+		loading.add_child(brand)
+	else:
+		brand.free()
+		var wordmark: Label=UI.label(loading,"ELDERVALE",42,UI.GOLD)
+		wordmark.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	var motto: Label=UI.label(loading,"REAL LIFE  ·  REAL PROGRESSION",13,UI.MUTED)
+	motto.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	loading.add_child(HSeparator.new())
+	UI.heading(loading,"Entering the realm","Alderwick and the lands beyond await.")
+	loading_progress=UI.meter(loading,0,100,UI.GOLD)
+	loading_progress.custom_minimum_size.y=12
+	loading_text=UI.label(loading,"Preparing local world resources…",15,UI.TEXT)
+	UI.label(loading,"Your adventure grows through real-world quests, daily challenges and habits.",13,UI.MUTED)
 	loading_panel.hide()
 	_controls()
 	if "--native-package-smoke" in OS.get_cmdline_user_args():
@@ -180,6 +225,8 @@ func _ready() -> void:
 	if not preview_only and VAULT.supported() and VAULT.exists():
 		remember.set_pressed_no_signal(true)
 		call_deferred("_restore_session")
+	else:
+		email.call_deferred("grab_focus")
 
 func _forget_saved() -> void:
 	if busy or launch_busy or _pending_command(): return
@@ -280,6 +327,7 @@ func _controls() -> void:
 	sign_in.disabled = busy or launch_busy or not token.is_empty() or not refresh_token.is_empty()
 	email.editable = not sign_in.disabled
 	password.editable = email.editable
+	password.placeholder_text="Password" if password.editable else "Sign out to enter new credentials"
 	remember.disabled = busy or launch_busy or not VAULT.supported()
 	refresh.disabled = busy or launch_busy or (token.is_empty() and refresh_token.is_empty())
 	sign_out.disabled = busy or launch_busy or (token.is_empty() and refresh_token.is_empty()) or _pending_command()
@@ -434,7 +482,7 @@ func _renew_session() -> bool:
 		_disconnect(true)
 		status.text=auth_failure if not auth_failure.is_empty() else "Remembered session expired. Sign in again."
 	else:
-		status.text="Session refresh unavailable. Your save is unchanged. Retry when connected."
+		status.text="Session refresh unavailable. Retry, or use Sign out / use another account to enter your password. Your save is unchanged."
 	return false
 
 func _refresh() -> void:
@@ -539,6 +587,7 @@ func _disconnect(expired: bool = false) -> void:
 	summary.text = "No character loaded."
 	status.text = "Disconnected locally. Your browser session and character are unchanged."
 	_controls()
+	email.call_deferred("grab_focus")
 
 func _open_practice() -> void:
 	if busy or launch_busy:
@@ -568,6 +617,7 @@ func _launch(data: Dictionary,practice: bool) -> void:
 	_controls()
 	launcher_shell.hide()
 	loading_panel.show()
+	loading_progress.value=18
 	loading_text.text="Preparing character, terrain and local audio…"
 	# Render the real loading stage before synchronous scene construction.
 	await get_tree().process_frame
@@ -582,6 +632,7 @@ func _launch(data: Dictionary,practice: bool) -> void:
 	if not practice:
 		world.connect("refresh_requested",Callable(self,"_refresh_world").bind(world))
 		world.connect("live_session_refresh_requested",Callable(self,"_refresh_live_session").bind(world))
+	loading_progress.value=88
 	loading_text.text="Preparing the first view…"
 	await get_tree().process_frame
 	if not is_instance_valid(world) or world.get("player")==null:
@@ -592,6 +643,7 @@ func _launch(data: Dictionary,practice: bool) -> void:
 		status.text="Could not initialize the world. Your character is unchanged."
 		_controls()
 		return
+	loading_progress.value=100
 	loading_panel.hide()
 	hide()
 	launch_busy=false

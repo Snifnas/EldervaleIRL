@@ -31,6 +31,8 @@ var drag: bool=false
 var drag_start: Vector2
 var moved: bool=false
 var category: String="Landmarks"
+const MAX_DRAW_MARKERS: int=180
+const MAX_DRAW_LABELS: int=80
 var region_select: OptionButton
 var filter: OptionButton
 var route_points:=PackedVector2Array()
@@ -70,7 +72,7 @@ func _ready() -> void:
 	header.add_theme_constant_override("separation",10)
 	stack.add_child(header)
 	title_label=Label.new()
-	title_label.text="ELDERVALE   /   WORLD ATLAS"
+	title_label.text="Eldervale  ·  World atlas"
 	title_label.add_theme_color_override("font_color",Color("#e8cb92"))
 	title_label.add_theme_font_size_override("font_size",25)
 	title_label.size_flags_horizontal=Control.SIZE_EXPAND_FILL
@@ -147,9 +149,10 @@ func _ready() -> void:
 	_refresh_bookmarks()
 	var map_frame:=PanelContainer.new()
 	map_frame.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	map_frame.custom_minimum_size.y=140
 	var style:=StyleBoxFlat.new()
-	style.bg_color=Color("#182821")
-	style.border_color=Color("#807455")
+	style.bg_color=Color("#182b34")
+	style.border_color=Color("#b09a66")
 	style.set_border_width_all(1)
 	style.content_margin_left=3
 	style.content_margin_right=3
@@ -161,12 +164,12 @@ func _ready() -> void:
 	chart.clip_contents=true
 	chart.size_flags_vertical=Control.SIZE_EXPAND_FILL
 	chart.mouse_filter=Control.MOUSE_FILTER_STOP
-	chart.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR
+	chart.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
 	map_frame.add_child(chart)
 	chart.draw.connect(_draw_map)
 	chart.gui_input.connect(_chart_input)
 	chart.resized.connect(_redraw)
-	chart.mouse_exited.connect(func(): drag=false; hovered.clear(); last_hover_screen=Vector2.INF; _redraw())
+	chart.mouse_exited.connect(func(): drag=false; hovered={}; last_hover_screen=Vector2.INF; _redraw())
 	legend=HFlowContainer.new()
 	legend.add_theme_constant_override("h_separation",12)
 	legend.add_theme_constant_override("v_separation",3)
@@ -201,19 +204,24 @@ func configure(p: Vector2,sites: Dictionary,people: Array[Dictionary],waypoint: 
 	snapshot=save
 	inspected=local_seen
 	if is_instance_valid(world):
-		data=world.get("data")
-		edge=float(data["edge"])
+		var world_data: Variant=world.get("data")
+		data=world_data if world_data is Dictionary else {}
+		edge=clampf(float(data.get("edge",98.0)),1.0,512.0)
 		# Imported resource path works inside the Windows PCK, unlike Image.load_from_file.
 		if ResourceLoader.exists("res://assets/world/atlas.png"):
 			atlas=load("res://assets/world/atlas.png") as Texture2D
-		for r in data["regions"]:
+		for r in data.get("regions",[]):
 			var id: String=str(r["id"])
 			region_select.add_item(str(r["name"])+("" if world.call("unlocked",id) else " (locked)"))
 	else: edge=38.0
 	bookmarks=NAV.valid_bookmarks(saved,float(data.get("playEdge",36.0)))
 	_refresh_bookmarks()
 	_build_markers()
-	if selected is Vector2 and is_instance_valid(world): _calculate_route()
+	center=player_pos.clamp(Vector2.ONE*-edge,Vector2.ONE*edge)
+	zoom=2.5 if is_instance_valid(world) else 1.0
+	if selected is Vector2 and is_instance_valid(world):
+		message.text="Restoring waypoint…"
+		call_deferred("_calculate_route")
 	_refresh_visible()
 
 func _refresh_bookmarks() -> void:
@@ -270,6 +278,7 @@ func _redraw() -> void:
 		else: hover_label.text=""
 
 func _region_selected(i: int) -> void:
+	if not is_instance_valid(world) and i!=0: return
 	if i==0:
 		center=Vector2.ZERO
 		zoom=1.0
@@ -289,7 +298,7 @@ func _region_selected(i: int) -> void:
 			var b: Rect2=region_bounds[id]
 			center=b.get_center()
 			zoom=clampf(edge*2.0/maxf(15.0,maxf(b.size.x,b.size.y)+10.0),1.0,12.0)
-	hovered.clear()
+	hovered={}
 	_redraw()
 
 func _add_marker(p: Vector2,name: String,kind: String,locked: bool=false,tracked: bool=false,unknown: bool=false,goal: Variant=null) -> void:
@@ -338,7 +347,7 @@ func _build_markers() -> void:
 	markers=ART.sorted_markers(markers)
 
 func _refresh_visible() -> void:
-	hovered.clear()
+	hovered={}
 	visible_markers.clear()
 	displayed_markers.clear()
 	label_hits.clear()
@@ -395,6 +404,7 @@ func _text_at(pt: Vector2,name: String,font_size: int=13,tint: Color=Color("#f6e
 	chart.draw_string(font,pt,name,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size,tint)
 
 func _draw_map() -> void:
+	if not is_instance_valid(chart) or chart.size.x<8.0 or chart.size.y<8.0: return
 	if not interior_plan.is_empty():
 		_draw_interior()
 		return
@@ -433,6 +443,8 @@ func _draw_map() -> void:
 	displayed_markers.clear()
 	label_hits.clear()
 	for m in visible_markers:
+		if displayed_markers.size()>=MAX_DRAW_MARKERS: break
+		if not m is Dictionary or not m.get("point") is Vector2 or not m.has("kind"): continue
 		var pt: Vector2=_map(m["point"])
 		if not viewport.has_point(pt) or Rect2(8,8,96,60).has_point(pt) or overview_rect.has_point(pt): continue
 		var too_close: bool=false
@@ -446,6 +458,7 @@ func _draw_map() -> void:
 		_draw_symbol(pt,m["kind"],m["color"],6.2 if m["tracked"] else 4.5)
 		occupied.append(Rect2(pt-Vector2.ONE*6,Vector2.ONE*12))
 	for m in displayed_markers:
+		if label_hits.size()>=MAX_DRAW_LABELS: break
 		var pt: Vector2=_map(m["point"])
 		var show_name: bool=not query.is_empty() or m["tracked"] or (m["kind"]=="Landmarks") or zoom>=3.0
 		if m["kind"]=="Quest sites" and zoom<6.0 and query.is_empty() and not m["tracked"]: show_name=false
@@ -461,7 +474,7 @@ func _draw_map() -> void:
 		chart.draw_rect(r,Color(0.07,0.11,0.09,0.83))
 		# Draw within the measured reservation, including long quest titles.
 		chart.draw_string(font,r.position+Vector2(3,14),label,HORIZONTAL_ALIGNMENT_LEFT,width,13,Color("#e8ddc1") if not m["locked"] else Color("#c2c1b6"))
-	if not hovered.is_empty():
+	if hovered.get("point") is Vector2:
 		var pt: Vector2=_map(hovered["point"])
 		chart.draw_arc(pt,9,0,TAU,32,Color("#fff0bf"),2.0,true)
 	if selected is Vector2:
@@ -515,7 +528,7 @@ func _zoom_at(factor: float,at: Vector2) -> void:
 	zoom=clampf(zoom*factor,1.0,15.0)
 	center+=before-_world(at)
 	center=center.clamp(Vector2(-edge,-edge),Vector2(edge,edge))
-	hovered.clear()
+	hovered={}
 	_redraw()
 
 func _nearest_marker(at: Vector2) -> Dictionary:
@@ -546,7 +559,7 @@ func _chart_input(event: InputEvent) -> void:
 				if was_drag and not moved and interior_plan.is_empty():
 					if overview_rect.has_point(event.position):
 						center=((event.position-overview_rect.position)/overview_rect.size.x)*edge*2.0-Vector2.ONE*edge
-						hovered.clear()
+						hovered={}
 						_redraw()
 						return
 					var near: Dictionary=_nearest_marker(event.position)
@@ -561,7 +574,7 @@ func _chart_input(event: InputEvent) -> void:
 			if moved and not overview_rect.has_point(drag_start):
 				center-=event.relative*(edge*2.0/_size())
 				center=center.clamp(Vector2(-edge,-edge),Vector2(edge,edge))
-				hovered.clear()
+				hovered={}
 				_redraw()
 		elif interior_plan.is_empty():
 			var next: Dictionary=_nearest_marker(event.position)
@@ -601,6 +614,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		_close()
 
 func _calculate_route() -> void:
+	if is_queued_for_deletion() or not is_instance_valid(message): return
 	route_points.clear()
 	if not selected is Vector2: return
 	var name: String=route_name+" · " if not route_name.is_empty() else ""
@@ -614,6 +628,7 @@ func _calculate_route() -> void:
 	var distance: float=0
 	for i in range(1,route_points.size()): distance+=route_points[i-1].distance_to(route_points[i])
 	message.text=name+"Walkable route · "+str(roundi(distance))+" m"
+	_redraw()
 
 func configure_interior(p: Vector2,plan: Dictionary) -> void:
 	interior_plan=plan

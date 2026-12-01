@@ -76,10 +76,10 @@ static func sun_angles(progress: float,day: float) -> Vector2:
 static func fog_budget(kind: String,gold: float,quality: String,inside: bool) -> float:
 	if inside or quality not in ["ultra","cinematic"] or kind=="clear": return 0.0
 	match kind:
-		"fog": return 0.018
-		"rain": return 0.008
-		"snow": return 0.009
-		"cloudy": return 0.0035+gold*0.0025
+		"fog": return 0.0035
+		"rain": return 0.0018
+		"snow": return 0.002
+		"cloudy": return 0.0007+gold*0.0005
 		_: return 0.0
 func _ready() -> void:
 	var parsed: Variant=JSON.parse_string(FileAccess.get_file_as_string("res://data/art_profiles.json"))
@@ -436,16 +436,16 @@ func update_frame(dt: float,gate: String,inside: bool) -> void:
 		env.volumetric_fog_emission=Color("#13222c").lerp(Color("#26362f"),daylight)
 		env.volumetric_fog_emission_energy=0.035
 	env.fog_light_color=hor
-	var target: float=0.0 if actual=="clear" else 0.0016 if actual=="cloudy" else 0.0045 if actual in ["rain","snow"] else 0.022
-	if volume: target*=0.62
+	var target: float=0.0 if actual=="clear" else 0.0005 if actual=="cloudy" else 0.0015 if actual in ["rain","snow"] else 0.005
+	if volume: target*=0.45
 	density=lerpf(density,target,t)
 	if actual=="clear" or inside: density=0.0
 	env.fog_enabled=not inside and density>0.0001
 	env.fog_density=density
-	env.fog_sky_affect=0.22
+	env.fog_sky_affect=0.08
 	env.fog_sun_scatter=gold*0.14
 	env.fog_height=1.2
-	env.fog_height_density=0.12 if env.fog_enabled and actual=="fog" else 0.0
+	env.fog_height_density=0.012 if env.fog_enabled and actual=="fog" else 0.0
 	env.adjustment_saturation=clampf(float(p.get("saturation",1.04))*(1.0-cloud*0.035),0.90,1.14)
 	sun.light_color=Color("#fff4e5").lerp(current_sun,0.30).lerp(Color("#ffb078"),gold*0.55)
 	sun.light_angular_distance=lerpf(0.55,1.35,cloud)

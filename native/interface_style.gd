@@ -1,28 +1,28 @@
 extends RefCounted
 # Shared desktop design tokens; presentation only. No account or game rules.
-const INK=Color("#101b1a")
-const PAPER=Color("#172824")
+const INK=Color("#12212a")
+const PAPER=Color("#21353e")
 const GOLD=Color("#e0c58d")
 const TEXT=Color("#e2e8de")
-const MUTED=Color("#a3b4aa")
+const MUTED=Color("#afc3c4")
 const GREEN=Color("#9ac5a5")
 const AMBER=Color("#e8bf79")
 const RARITY=[Color("#b9c5bd"),Color("#96c997"),Color("#81b9df"),Color("#c1a0e9"),Color("#e7ba6f")]
 
-static func surface(tint: Color=PAPER,edge: Color=Color("#35483d"),padding: float=12.0,accent: bool=false) -> StyleBoxFlat:
+static func surface(tint: Color=PAPER,edge: Color=Color("#526a72"),padding: float=12.0,accent: bool=false) -> StyleBoxFlat:
 	var style:=StyleBoxFlat.new()
 	style.bg_color=tint
 	style.border_color=edge
 	style.set_border_width_all(1)
 	if accent: style.border_width_left=3
-	style.set_corner_radius_all(6)
+	style.set_corner_radius_all(4)
 	style.content_margin_left=padding
 	style.content_margin_right=padding
 	style.content_margin_top=padding*0.75
 	style.content_margin_bottom=padding*0.75
 	return style
 
-static func card(parent: Control,accent: Color=Color("#35483d"),strong: bool=false) -> VBoxContainer:
+static func card(parent: Control,accent: Color=Color("#526a72"),strong: bool=false) -> VBoxContainer:
 	var panel:=PanelContainer.new()
 	panel.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	panel.add_theme_stylebox_override("panel",surface(PAPER,accent,13.0,strong))
