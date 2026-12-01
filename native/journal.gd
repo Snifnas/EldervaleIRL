@@ -52,35 +52,34 @@ var skill_icons: Dictionary={}
 var world_dock: bool=false
 var skill_detail: VBoxContainer
 var selected_skill: String="Strength"
-var skill_font: SystemFont
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter=Control.MOUSE_FILTER_STOP
 	var backdrop := ColorRect.new()
-	backdrop.color=Color("#1f1b15")
+	backdrop.color=Color("#15120e")
 	backdrop.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(backdrop)
 	var margins := MarginContainer.new()
 	margins.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for edge in ["top","bottom","left","right"]:
-		margins.add_theme_constant_override("margin_"+edge,16)
+		margins.add_theme_constant_override("margin_"+edge,12)
 	add_child(margins)
 	var stack := VBoxContainer.new()
-	stack.add_theme_constant_override("separation",10)
+	stack.add_theme_constant_override("separation",6)
 	margins.add_child(stack)
 	var header := HBoxContainer.new()
 	stack.add_child(header)
 	title_label=Label.new()
 	title_label.theme_type_variation=&"HeaderLabel"
 	title_label.text="Eldervale  /  Adventurer journal"
-	title_label.add_theme_font_size_override("font_size",19 if world_dock else 27)
+	title_label.add_theme_font_size_override("font_size",24 if world_dock else 28)
 	title_label.add_theme_color_override("font_color",Color("#e2c283"))
 	title_label.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	header.add_child(title_label)
 	var close := Button.new()
-	close.text="Close [Esc]" if world_dock else "Return to world  [Esc]"
+	UI.icon_button(close,"close","Return to world [Esc]")
 	close.pressed.connect(close_journal)
 	header.add_child(close)
 	subtitle=Label.new()
@@ -99,8 +98,8 @@ func _ready() -> void:
 	shell.add_theme_constant_override("separation",14)
 	stack.add_child(shell)
 	var rail:=PanelContainer.new()
-	rail.custom_minimum_size.x=174
-	rail.add_theme_stylebox_override("panel",UI.surface(Color("#12201e"),Color("#35483d"),9.0))
+	rail.custom_minimum_size.x=152
+	rail.add_theme_stylebox_override("panel",UI.frame(8.0))
 	shell.add_child(rail)
 	var nav_scroll:=ScrollContainer.new()
 	nav_scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
@@ -110,24 +109,32 @@ func _ready() -> void:
 	nav.add_theme_constant_override("separation",4)
 	nav_scroll.add_child(nav)
 	var dock_nav:=HFlowContainer.new()
+	dock_nav.name="JournalNavigation"
 	dock_nav.add_theme_constant_override("h_separation",4)
 	dock_nav.add_theme_constant_override("v_separation",4)
 	if world_dock:
 		rail.hide()
-		stack.add_child(dock_nav)
+		var nav_frame:=PanelContainer.new()
+		nav_frame.add_theme_stylebox_override("panel",UI.frame(7.0))
+		stack.add_child(nav_frame)
+		stack.move_child(nav_frame,shell.get_index())
+		nav_frame.add_child(dock_nav)
 	for group in NAV_GROUPS:
 		if not world_dock: UI.section(nav,group)
 		for key in NAV_GROUPS[group]:
 			var button:=Button.new()
-			button.text=key if world_dock else NAV_LABELS[key]
-			button.alignment=HORIZONTAL_ALIGNMENT_LEFT
+			UI.icon_button(button,UI.page_icon(key),NAV_LABELS[key],world_dock)
+			if not world_dock: button.text=key
 			button.toggle_mode=true
-			button.custom_minimum_size.y=33
 			if world_dock: dock_nav.add_child(button)
 			else: nav.add_child(button)
 			navigation[key]=button
 			button.pressed.connect(func(): select_page(key))
 		if not world_dock: nav.add_child(HSeparator.new())
+		elif group!="THE REALM":
+			var divider:=VSeparator.new()
+			divider.custom_minimum_size=Vector2(8,28)
+			dock_nav.add_child(divider)
 	tabs=TabContainer.new()
 	tabs.tabs_visible=false
 	tabs.size_flags_vertical=Control.SIZE_EXPAND_FILL
@@ -141,8 +148,6 @@ func _ready() -> void:
 		catalog=parsed
 		for row in catalog.get("skillRows",[]):
 			if row is Array and row.size()>1: skill_icons[str(row[0])]=str(row[1])
-	skill_font=SystemFont.new()
-	skill_font.font_names=PackedStringArray(["Segoe UI Emoji","Noto Color Emoji","Apple Color Emoji","DejaVu Sans"])
 
 func select_page(key: String) -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -159,6 +164,7 @@ func _sync_navigation() -> void:
 	_populate_page(selected)
 	for key in navigation:
 		navigation[key].set_pressed_no_signal(key==selected)
+	title_label.text=NAV_LABELS.get(selected,selected)+"  /  "+str(snapshot.get("username","Guest"))
 
 func open_snapshot(data: Dictionary,tab: String="Overview",quest: String="") -> void:
 	if is_instance_valid(economy_panel): economy_view=economy_panel.call("view_state")
@@ -220,7 +226,8 @@ func _heading(parent: Control,txt: String) -> void:
 	var l := Label.new()
 	l.text=txt
 	l.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-	l.add_theme_font_size_override("font_size",22)
+	l.theme_type_variation=&"HeaderLabel"
+	l.add_theme_font_size_override("font_size",23)
 	l.add_theme_color_override("font_color",UI.GOLD)
 	parent.add_child(l)
 
@@ -1089,20 +1096,29 @@ func _action_form(parent: Control,command: Dictionary,skill: String,minimum: int
 	UI.section(card,("Quest objective" if kind=="quest" else "Record activity") if cloud_play else ("Practice objective" if kind=="quest" else "Practice completion"))
 	var input := HFlowContainer.new()
 	card.add_child(input)
-	_label(input,"Minutes:")
+	var time_field:=VBoxContainer.new()
+	time_field.custom_minimum_size.x=108
+	time_field.add_theme_constant_override("separation",2)
+	input.add_child(time_field)
+	UI.fixed_label(time_field,"Minutes",14)
 	var minutes := SpinBox.new()
 	minutes.min_value=1 if kind=="quest" else minimum
 	minutes.max_value=720
 	minutes.step=1
 	minutes.value=maxi(1,minimum-int(prior)) if kind=="quest" else minimum
 	minutes.custom_minimum_size.x=96
-	input.add_child(minutes)
+	time_field.add_child(minutes)
+	var effort_field:=VBoxContainer.new()
+	effort_field.add_theme_constant_override("separation",2)
+	effort_field.visible=kind!="habit"
+	input.add_child(effort_field)
+	UI.fixed_label(effort_field,"Effort",14)
 	var effort := OptionButton.new()
 	for title in ["Easy / routine","Normal / focused","Hard / demanding"]:
 		effort.add_item(title)
 	effort.select(1)
 	effort.visible=kind!="habit"
-	input.add_child(effort)
+	effort_field.add_child(effort)
 	var finish := CheckBox.new()
 	finish.text="Entire objective completed"
 	finish.button_pressed=true

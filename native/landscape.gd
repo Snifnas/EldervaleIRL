@@ -951,15 +951,7 @@ func _hud() -> void:
 	panel.grow_vertical=Control.GROW_DIRECTION_BEGIN
 	panel.custom_minimum_size.x=280
 	panel.mouse_filter=Control.MOUSE_FILTER_IGNORE
-	var style := StyleBoxFlat.new()
-	style.bg_color=Color(0.085,0.075,0.060,0.92)
-	style.border_color=Color("#9b8150")
-	style.set_border_width_all(1)
-	style.set_corner_radius_all(2)
-	style.content_margin_left=8
-	style.content_margin_right=8
-	style.content_margin_top=5
-	style.content_margin_bottom=5
+	var style: StyleBoxTexture=UI_STYLE.frame(7.0)
 	panel.add_theme_stylebox_override("panel",style)
 	hud.add_child(panel)
 	# Legacy status controls keep their references for navigation and presence;
@@ -1143,19 +1135,10 @@ func _hud() -> void:
 			var caption: String=control.text
 			var art: String=str(navigation_icons[icon_index])
 			icon_index+=1
-			control.set_meta("icon_only",true)
-			control.tooltip_text=caption
-			control.text=""
-			control.icon=load("res://assets/hud/"+art+".svg") as Texture2D
-			control.expand_icon=true
-			control.icon_alignment=HORIZONTAL_ALIGNMENT_CENTER
+			UI_STYLE.icon_button(control,art,caption)
 			control.focus_mode=Control.FOCUS_NONE
 			control.custom_minimum_size=Vector2(36,30)
-			control.add_theme_constant_override("icon_max_width",25)
 			control.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-			control.add_theme_font_size_override("font_size",11)
-			control.add_theme_stylebox_override("normal",UI_STYLE.surface(Color("#342a1d"),Color("#796344"),3.0))
-			control.add_theme_stylebox_override("hover",UI_STYLE.surface(Color("#51402a"),UI_STYLE.GOLD,3.0))
 	_build_skill_hud(hud,bottom,style)
 	proximity_label=Label.new()
 	proximity_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
@@ -1205,7 +1188,7 @@ func _hud() -> void:
 	_update_snapshot_label()
 	_update_minimap(0.0,true)
 
-func _build_health_and_actions(hud: Control,style: StyleBoxFlat) -> void:
+func _build_health_and_actions(hud: Control,style: StyleBox) -> void:
 	# A fixed-width overlay prevents the old H/P/4/1 vertical wrapping bug.
 	health_dock=PanelContainer.new()
 	health_dock.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
@@ -1248,7 +1231,8 @@ func _build_health_and_actions(hud: Control,style: StyleBoxFlat) -> void:
 	vitality_text.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	vitality_text.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	vitality_text.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
-	vitality_text.add_theme_font_size_override("font_size",13)
+	vitality_text.add_theme_font_override("font",UI_STYLE.BOLD)
+	vitality_text.add_theme_font_size_override("font_size",15)
 	vitality_text.add_theme_color_override("font_color",Color("#fff4d8"))
 	vitality_text.add_theme_color_override("font_outline_color",Color("#20130d"))
 	vitality_text.add_theme_constant_override("outline_size",4)
@@ -1279,7 +1263,7 @@ func _build_health_and_actions(hud: Control,style: StyleBoxFlat) -> void:
 	battle_hud.hide()
 	battle_hud.call("update_actions",null,false)
 
-func _build_skill_hud(hud: Control,bottom: Control,style: StyleBoxFlat) -> void:
+func _build_skill_hud(hud: Control,bottom: Control,style: StyleBox) -> void:
 	skill_hud=PanelContainer.new()
 	skill_hud.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	skill_hud.offset_left=bottom.offset_left
@@ -1305,7 +1289,7 @@ func _build_skill_hud(hud: Control,bottom: Control,style: StyleBoxFlat) -> void:
 		button.alignment=HORIZONTAL_ALIGNMENT_LEFT
 		button.custom_minimum_size=Vector2(72,22)
 		button.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-		button.add_theme_font_size_override("font_size",11)
+		button.add_theme_font_size_override("font_size",14)
 		button.add_theme_stylebox_override("normal",UI_STYLE.surface(Color("#30291e"),Color("#6b583a"),2.0))
 		button.add_theme_stylebox_override("hover",UI_STYLE.surface(Color("#55412b"),UI_STYLE.GOLD,2.0))
 		var art: String="res://assets/skills/"+skill.to_lower()+".svg"

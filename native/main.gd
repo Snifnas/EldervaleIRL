@@ -101,7 +101,7 @@ func _ready() -> void:
 	stack.add_child(columns)
 	var login: VBoxContainer=UI.card(columns,Color("#b69a61"),true)
 	login.custom_minimum_size.x=320
-	UI.section(login,"ADVENTURER LOGIN")
+	UI.heading(login,"Adventurer login")
 	email=LineEdit.new()
 	email.placeholder_text="Email address"
 	email.custom_minimum_size.y=40

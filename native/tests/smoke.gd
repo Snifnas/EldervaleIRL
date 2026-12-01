@@ -209,6 +209,8 @@ func _test() -> void:
 	for skill_name in journal.get("skill_icons"):
 		if not _require(ResourceLoader.exists("res://assets/skills/"+str(skill_name).to_lower()+".svg"),"Original browser skill artwork missing: "+str(skill_name)): return
 	if not _require(journal.get("quest_keys").size()==1,"Known quest was not displayed"): return
+	var i5_failure: String=preload("res://tests/interface_style_cases.gd").run(journal)
+	if not _require(i5_failure.is_empty(),i5_failure): return
 	var n3_nav: Dictionary=journal.get("navigation")
 	var n3_tabs: TabContainer=journal.get("tabs")
 	if not _require(n3_nav.size()==11 and n3_tabs.get_tab_count()==11 and not n3_tabs.tabs_visible and journal.get("populated").size()==1 and n3_nav["Quests"].button_pressed,"N3 grouped lazy navigation failed"): return
