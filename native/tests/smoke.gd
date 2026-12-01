@@ -824,6 +824,30 @@ func _test() -> void:
 	if not _require(float(world.get("dodge_remaining"))>0.0 and direct_session.get("pending").is_empty(),"Directional dodge did not cancel attack windup"): return
 	world.call("_stop_live","Direct combat fixture retreat")
 	if not _require(preload("res://save_contract.gd").same_json(rehearsal_snapshot,world.get("character_snapshot")),"Direct retreat changed cloud state"): return
+	# Exercise the world/cloud boundary with an offline writer, not a real account.
+	var cloud_before: Dictionary=world.get("character_snapshot").duplicate(true)
+	cloud_before.erase("practice")
+	cloud_before["cloud_play"]=true
+	cloud_before["revision"]="fixture-cloud-revision"
+	world.call("apply_snapshot",cloud_before)
+	var candidate_state: Dictionary=cloud_before["state"].duplicate(true)
+	candidate_state["coins"]=int(candidate_state["coins"])+1
+	var writer_calls: Array=[0]
+	world.set("cloud_commit",func(candidate: Dictionary,revision: String) -> Dictionary:
+		writer_calls[0]+=1
+		if revision!="fixture-cloud-revision" or not preload("res://save_contract.gd").same_json(world.get("character_snapshot")["state"],cloud_before["state"]): return {"status":"invalid"}
+		var confirmed: Dictionary=cloud_before.duplicate(true)
+		confirmed["state"]=candidate.duplicate(true)
+		confirmed["revision"]="fixture-cloud-confirmed"
+		return {"status":"confirmed","snapshot":confirmed})
+	if not _require(await world.call("_commit_cloud",candidate_state),"Cloud confirmation callback rejected"): return
+	if not _require(writer_calls[0]==1 and world.get("character_snapshot")["revision"]=="fixture-cloud-confirmed" and world.get("character_snapshot")["state"]["coins"]==candidate_state["coins"],"Cloud confirmation not applied"): return
+	world.set("cloud_commit",func(_candidate: Dictionary,_revision: String) -> Dictionary: return {"status":"conflict"})
+	var denied_state: Dictionary=candidate_state.duplicate(true)
+	denied_state["coins"]+=100
+	if not _require(not await world.call("_commit_cloud",denied_state) and world.get("cloud_blocked") and world.get("character_snapshot")["state"]["coins"]==candidate_state["coins"],"Cloud conflict exposed unconfirmed progress"): return
+	world.set("cloud_commit",Callable())
+	world.set("cloud_blocked",false)
 	world.set("practice_mode",true)
 	world.set("velocity_flat",Vector2(4,4))
 	world.call("_respawn_player")

@@ -145,7 +145,9 @@ func _test() -> void:
 	var prod = TRANSPORT.new()
 	root.add_child(prod)
 	prod.configure(TRANSPORT.PRODUCTION_ENDPOINT, "", OWNER, func(): return session)
-	var blocked: Dictionary = await prod.patch(attack)
+	var same_owner: Dictionary=attack.duplicate(true)
+	same_owner["owner"]=OWNER
+	var blocked: Dictionary = await prod.patch(same_owner)
 	if blocked.get("blocked") != true:
 		_fail("production write gate missing")
 		return

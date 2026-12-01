@@ -1,5 +1,5 @@
 extends Control
-# P1 authenticated preview. Shared save transport is owner-bound and production PATCH is disabled.
+# Authenticated preview or explicitly selected Windows cloud play.
 const API = "https://tdnyfdtmmlrcbdtbtcez.supabase.co"
 const PUBLIC_KEY = "sb_publishable_CxfW2exErWUHkiaiVdKtvw_pAmT_xXy"
 const VAULT = preload("res://session_vault.gd")
@@ -21,6 +21,11 @@ var practice_button: Button
 var journal_button: Button
 var clear_saved: Button
 var preview_only: bool=false
+var cloud_play: CheckBox
+var retry_save: Button
+var discard_save: Button
+var last_save_us: int=0
+var launcher_account_actions: HFlowContainer
 var token: String = ""
 var refresh_token: String = ""
 var expires_at: float = 0.0
@@ -122,6 +127,7 @@ func _ready() -> void:
 	remember.toggled.connect(_remember_changed)
 	login.add_child(remember)
 	var account_actions:=HFlowContainer.new()
+	launcher_account_actions=account_actions
 	login.add_child(account_actions)
 	refresh=Button.new()
 	refresh.text="Retry / refresh"
@@ -146,6 +152,19 @@ func _ready() -> void:
 	summary.add_theme_font_size_override("normal_font_size",15)
 	summary.text="No character loaded. Explore as a guest or sign in."
 	adventure.add_child(summary)
+	cloud_play=CheckBox.new()
+	cloud_play.text="Save real progress to cloud"
+	cloud_play.tooltip_text="Uses your existing account and revision-checked saves. Do not play the same character on two clients simultaneously. Windows encrypted recovery required."
+	cloud_play.toggled.connect(func(_value: bool): _controls())
+	adventure.add_child(cloud_play)
+	retry_save=Button.new()
+	retry_save.text="Retry pending cloud save"
+	adventure.add_child(retry_save)
+	retry_save.pressed.connect(_retry_cloud_save)
+	discard_save=Button.new()
+	discard_save.text="Review cloud conflict"
+	adventure.add_child(discard_save)
+	discard_save.pressed.connect(_review_cloud_conflict)
 	terrain_button=Button.new()
 	terrain_button.text="Enter Eldervale"
 	UI.primary(terrain_button)
@@ -335,14 +354,29 @@ func _controls() -> void:
 	email.editable = not sign_in.disabled
 	password.editable = email.editable
 	password.placeholder_text="Password" if password.editable else "Sign out to enter new credentials"
+	var authenticated: bool=not token.is_empty() or not refresh_token.is_empty()
+	email.visible=not authenticated
+	password.visible=not authenticated
+	sign_in.visible=not authenticated
+	remember.visible=not authenticated
+	launcher_account_actions.visible=authenticated
+	clear_saved.visible=authenticated or VAULT.exists()
+	summary.visible=cloud_loaded
+	cloud_play.visible=cloud_loaded
+	journal_button.visible=cloud_loaded
 	remember.disabled = busy or launch_busy or not VAULT.supported()
 	refresh.disabled = busy or launch_busy or (token.is_empty() and refresh_token.is_empty())
 	sign_out.disabled = busy or launch_busy or (token.is_empty() and refresh_token.is_empty()) or _pending_command()
-	terrain_button.disabled=busy or launch_busy
+	cloud_play.disabled=busy or launch_busy or not cloud_loaded or not VAULT.supported() or _pending_command()
+	retry_save.visible=_pending_command() and coordinator.phase() in ["pending","reconcile","cleanup_required"]
+	retry_save.disabled=busy or launch_busy
+	discard_save.visible=coordinator!=null and coordinator.phase()=="conflict"
+	discard_save.disabled=busy or launch_busy
+	terrain_button.disabled=busy or launch_busy or _pending_command()
 	practice_button.disabled=busy or launch_busy
 	journal_button.disabled=busy or launch_busy or not cloud_loaded
 	clear_saved.disabled=busy or launch_busy or _pending_command() or (not VAULT.exists() and refresh_token.is_empty())
-	terrain_button.text="Enter Eldervale" if cloud_loaded else "Explore as guest"
+	terrain_button.text=("Enter Eldervale · cloud play" if cloud_play.button_pressed else "Enter Eldervale · preview") if cloud_loaded else "Explore as guest"
 	practice_button.text="Practice with character copy" if cloud_loaded else "Enter practice world"
 
 func _pending_command() -> bool:
@@ -571,7 +605,7 @@ func _load_character() -> void:
 	var inventory: Variant=state.get("inventory",{})
 	summary.text = "%s\n%s gp · %s quest points\n%s skills · %s inventory entries\nCloud revision: %s" % [str(row.get("username","Adventurer")),str(state.get("coins",0)),str(state.get("qp",0)),str(xp.size()),str(inventory.size()) if inventory is Dictionary or inventory is Array else "0",str(row.get("updated_at","")).left(19)]
 	cloud_loaded=true
-	status.text = ("A local command remains pending; no replay attempted • Read-only" if recovery == "retry_same_revision" else "Cloud character loaded successfully • Read-only")+session_notice
+	status.text = ("A local command remains pending; no replay attempted • Read-only" if recovery == "retry_same_revision" else "Cloud character loaded successfully")+session_notice
 
 func _disconnect(expired: bool = false) -> void:
 	if not expired and _pending_command():
@@ -616,7 +650,14 @@ func _open_practice() -> void:
 
 func _open_world() -> void:
 	if busy or launch_busy: return
-	await _launch(character_snapshot.duplicate(true),false)
+	if _pending_command(): return
+	var data: Dictionary=character_snapshot.duplicate(true)
+	if cloud_play.button_pressed and cloud_loaded:
+		if preview_only or not VAULT.supported() or transport==null or coordinator==null or coordinator.phase()!="confirmed" or not transport.enable_cloud_play(user_id):
+			status.text="Cloud play unavailable. Resolve account/save recovery first."
+			return
+		data["cloud_play"]=true
+	await _launch(data,false)
 
 func _launch(data: Dictionary,practice: bool) -> void:
 	if launch_busy or busy: return
@@ -634,6 +675,7 @@ func _launch(data: Dictionary,practice: bool) -> void:
 	world.set("character_snapshot",data)
 	if not practice:
 		world.set("position_owner",user_id if cloud_loaded else "")
+		if data.get("cloud_play",false): world.set("cloud_commit",Callable(self,"_save_world_candidate"))
 		if cloud_loaded and not token.is_empty(): world.set("live_context",Callable(self,"_live_context"))
 	add_child(world)
 	if not practice:
@@ -656,6 +698,7 @@ func _launch(data: Dictionary,practice: bool) -> void:
 	launch_busy=false
 	world.tree_exited.connect(func():
 		if is_inside_tree() and not is_queued_for_deletion() and is_instance_valid(launcher_shell) and is_instance_valid(sign_in):
+			if is_instance_valid(transport): transport.disable_cloud_play()
 			launcher_shell.show()
 			show()
 			_controls())
@@ -667,12 +710,89 @@ func _open_journal() -> void:
 	add_child(journal)
 	journal.call("open_snapshot",character_snapshot,"Overview")
 
+func _save_stamp() -> String:
+	var us: int=maxi(int(Time.get_unix_time_from_system()*1000000.0),last_save_us+1)
+	last_save_us=us
+	return Time.get_datetime_string_from_unix_time(floori(float(us)/1000000.0))+".%06dZ" % (us%1000000)
+
+func _save_world_candidate(candidate: Dictionary,revision: String) -> Dictionary:
+	if busy or coordinator==null or transport==null or not cloud_play.button_pressed or not cloud_loaded or coordinator.phase()!="confirmed": return {"status":"blocked"}
+	var before: Dictionary=coordinator.snapshot()
+	if before.is_empty() or before["revision"]!=revision: return {"status":"stale_snapshot"}
+	busy=true
+	_controls()
+	# Persist the candidate before network I/O; no speculative state is exposed.
+	if not coordinator.stage(candidate):
+		busy=false
+		_controls()
+		return {"status":"durable_stage_failed"}
+	if token.is_empty() or Time.get_unix_time_from_system()>expires_at-60:
+		if not await _renew_session():
+			busy=false
+			_controls()
+			return {"status":"auth_unavailable"}
+	if coordinator==null:
+		busy=false
+		_controls()
+		return {"status":"auth_unavailable"}
+	var result: String=await coordinator.flush(_save_stamp())
+	busy=false
+	var confirmed: Dictionary=coordinator.snapshot() if result in ["confirmed","already_applied"] else {}
+	if not confirmed.is_empty():
+		var c: Variant=JSON.parse_string(FileAccess.get_file_as_string("res://data/catalog.json"))
+		confirmed["equipment"]=preload("res://economy_commands.gd").visual(c,confirmed["state"])
+		character_snapshot=confirmed.duplicate(true)
+		confirmed["cloud_play"]=true
+		status.text="Cloud saved"
+	else:
+		status.text="Save not confirmed: "+result+". Your encrypted draft is retained when staged."
+	_controls()
+	return {"status":result,"snapshot":confirmed}
+
+func _retry_cloud_save() -> void:
+	if busy or coordinator==null or transport==null or not VAULT.supported(): return
+	busy=true
+	_controls()
+	if token.is_empty() or Time.get_unix_time_from_system()>expires_at-60:
+		if not await _renew_session():
+			busy=false
+			_controls()
+			return
+	if coordinator!=null and transport!=null and not preview_only and transport.enable_cloud_play(user_id):
+		var result: String=await coordinator.flush(_save_stamp())
+		transport.disable_cloud_play()
+		await _load_character()
+		status.text="Save recovery: "+result
+	busy=false
+	_controls()
+
+func _review_cloud_conflict() -> void:
+	if busy or coordinator==null or coordinator.phase()!="conflict": return
+	var dialog:=ConfirmationDialog.new()
+	dialog.title="Cloud save conflict"
+	dialog.dialog_text="The server contains a different revision. Keep the current cloud state and discard this device's pending change? Cancel to retain the encrypted draft."
+	add_child(dialog)
+	dialog.confirmed.connect(func():
+		if busy or coordinator==null: return
+		busy=true
+		var result: String=await coordinator.discard_conflict(str(coordinator.pending_info().get("id","")))
+		await _load_character()
+		status.text="Conflict recovery: "+result
+		busy=false
+		_controls()
+		dialog.queue_free())
+	dialog.canceled.connect(dialog.queue_free)
+	dialog.popup_centered(Vector2i(430,190))
+
 func _refresh_world(world: Node) -> void:
 	if busy or (token.is_empty() and refresh_token.is_empty()):
 		return
 	await _refresh()
 	if is_instance_valid(world):
 		if cloud_loaded:
-			world.call("apply_snapshot",character_snapshot.duplicate(true))
+			var data: Dictionary=character_snapshot.duplicate(true)
+			var writer: Callable=world.get("cloud_commit")
+			data["cloud_play"]=writer.is_valid() and coordinator.phase()=="confirmed"
+			world.call("apply_snapshot",data)
 		else:
 			world.call("apply_snapshot",{})

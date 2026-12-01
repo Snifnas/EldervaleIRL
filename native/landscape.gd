@@ -59,6 +59,9 @@ var activity_log: RichTextLabel
 var activity_events: Array[String]=[]
 var battle_event_seen: int=-1
 var practice_mode: bool=false
+var cloud_commit: Callable
+var cloud_busy: bool=false
+var cloud_blocked: bool=false
 var practice_serial: int=0
 var practice_rng:=RandomNumberGenerator.new()
 const MAP = preload("res://map_view.gd")
@@ -658,7 +661,7 @@ func _nearest_npc() -> Dictionary:
 	return best
 
 func _world_panel_available() -> bool:
-	return not battle_live and not photo_active and not is_instance_valid(modal)
+	return not cloud_busy and not battle_live and not photo_active and not is_instance_valid(modal)
 
 func _navigation_edge() -> float:
 	return float(source_map.get("data").get("playEdge",36.0)) if is_instance_valid(source_map) else 36.0
@@ -1014,7 +1017,7 @@ func _hud() -> void:
 	graphics_label.add_theme_font_size_override("font_size",11)
 	stack.add_child(graphics_label)
 	cloud_status=Label.new()
-	cloud_status.text="Practice · local" if practice_mode else "Cloud snapshot · combat rehearsal"
+	cloud_status.text="Practice · local" if practice_mode else "Cloud play" if _can_progress() else "Cloud snapshot · combat rehearsal"
 	cloud_status.add_theme_font_size_override("font_size",11)
 	cloud_status.modulate=Color("#b2c4ac")
 	stack.add_child(cloud_status)
@@ -1341,6 +1344,7 @@ func apply_snapshot(data: Dictionary,tab: String="Overview",quest: String="") ->
 		return
 	var before: Variant = character_snapshot.get("equipment",{})
 	character_snapshot=data.duplicate(true)
+	if data.get("cloud_play",false): cloud_blocked=false
 	if character_snapshot.get("state",{}).is_empty() and is_instance_valid(live_world):
 		live_world.call("stop")
 		live_actors.call("clear")
@@ -1352,7 +1356,7 @@ func apply_snapshot(data: Dictionary,tab: String="Overview",quest: String="") ->
 		source_map.call("update_state",character_snapshot)
 		if not is_instance_valid(room): _update_people(Vector2(player.position.x,player.position.z),true)
 	_update_snapshot_label()
-	cloud_status.text="Practice · local" if practice_mode else ("Cloud snapshot refreshed · read-only" if not data.is_empty() else "Refresh unavailable • character cleared")
+	cloud_status.text="Practice · local" if practice_mode else ("Cloud play · saved" if _can_progress() else "Cloud snapshot refreshed · read-only" if not data.is_empty() else "Refresh unavailable • character cleared")
 	if before!=character_snapshot.get("equipment",{}) or (avatar_refresh_pending and not battle_live):
 		avatar_refresh_pending=not _replace_avatar(character_snapshot.get("equipment",{}))
 	if is_instance_valid(modal) and modal.has_method("open_snapshot"):
@@ -1392,8 +1396,29 @@ func _open_journal(tab: String="Quests",quest: String="",skill: String="") -> vo
 	modal.connect("closed",func(): modal=null)
 	modal.connect("command_requested",func(command: Dictionary): call_deferred("_practice_command",command))
 
+func _can_progress() -> bool:
+	return practice_mode or (cloud_commit.is_valid() and not cloud_busy and not cloud_blocked and character_snapshot.get("cloud_play",false))
+
+func _commit_cloud(candidate: Dictionary,tab: String="Overview",quest: String="") -> bool:
+	if not _can_progress() or practice_mode or candidate.is_empty(): return false
+	cloud_busy=true
+	cloud_status.text="Saving to cloud…"
+	_notice("Saving to cloud…")
+	var result: Variant=await cloud_commit.call(candidate,str(character_snapshot.get("revision","")))
+	cloud_busy=false
+	if result is Dictionary and result.get("snapshot") is Dictionary and not result["snapshot"].is_empty():
+		apply_snapshot(result["snapshot"],tab,quest)
+		_notice("Cloud saved")
+		return true
+	cloud_blocked=true
+	cloud_status.text="Cloud save requires recovery"
+	character_snapshot["cloud_play"]=false
+	if is_instance_valid(modal) and modal.has_method("open_snapshot"): modal.call("open_snapshot",character_snapshot,tab,quest)
+	_notice("Save not confirmed. Return to Account to recover the pending draft before continuing.")
+	return false
+
 func _practice_command(command: Dictionary) -> void:
-	if not practice_mode or command.get("_revision")!=character_snapshot.get("revision"):
+	if not _can_progress() or command.get("_revision")!=character_snapshot.get("revision"):
 		return
 	var unix: int=int(Time.get_unix_time_from_system())
 	var stamp: String=Time.get_datetime_string_from_unix_time(unix)+".000Z"
@@ -1406,12 +1431,15 @@ func _practice_command(command: Dictionary) -> void:
 			modal.call("open_snapshot",character_snapshot,tab,quest)
 			modal.call("show_command_result","Practice command not recorded: "+str(result.get("reason","unavailable")).replace("_"," "))
 		return
-	practice_serial+=1
-	var next: Dictionary=character_snapshot.duplicate(true)
-	next["state"]=result["state"]
-	next["equipment"]=ECONOMY.visual(catalog,result["state"])
-	next["revision"]="practice:"+str(practice_serial)
-	apply_snapshot(next,tab,quest)
+	if not practice_mode:
+		if not await _commit_cloud(result["state"],tab,quest): return
+	else:
+		practice_serial+=1
+		var next: Dictionary=character_snapshot.duplicate(true)
+		next["state"]=result["state"]
+		next["equipment"]=ECONOMY.visual(catalog,result["state"])
+		next["revision"]="practice:"+str(practice_serial)
+		apply_snapshot(next,tab,quest)
 	if is_instance_valid(soundscape):
 		var kind: String=str(command.get("kind",""))
 		if kind in ["daily","habit","quest","objective"]:
@@ -1424,7 +1452,7 @@ func _practice_command(command: Dictionary) -> void:
 		if not cue.is_empty(): soundscape.call("play_reward",cue)
 	if is_instance_valid(modal) and modal.has_method("show_command_result"):
 		var earned: Dictionary=result.get("reward",{})
-		modal.call("show_command_result","Practice progress recorded (not synced)."+("  +%d XP · +%d gp" % [earned.get("xp",0),earned.get("gp",0)] if not earned.is_empty() else ""))
+		modal.call("show_command_result",("Practice progress recorded (not synced)." if practice_mode else "Cloud progress saved.")+("  +%d XP · +%d gp" % [earned.get("xp",0),earned.get("gp",0)] if not earned.is_empty() else ""))
 
 func _open_map() -> void:
 	if not _world_panel_available(): return
@@ -1592,7 +1620,7 @@ func _talk_to_npc() -> void:
 	ui.section(assignment,"Quest offer")
 	assignment.add_child(offer)
 	var notice := Label.new()
-	notice.text="Practice only. No changes will reach the cloud." if practice_mode else "Native conversation preview. Discover and complete the real quest in the browser."
+	notice.text="Practice only. No changes will reach the cloud." if practice_mode else "Progress saved to your cloud account." if _can_progress() else "Preview only. Enable cloud play from Account to record progress."
 	notice.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	notice.add_theme_color_override("font_color",ui.MUTED)
 	notice.add_theme_font_size_override("font_size",13)
@@ -1601,14 +1629,14 @@ func _talk_to_npc() -> void:
 	journal_button.text="Open quest journal"
 	stack.add_child(journal_button)
 	journal_button.pressed.connect(func(): _close_modal(); _open_journal("Quests",quest))
-	if not visiting and practice_mode and unlocked and not known and QUEST_RULES.active(catalog,state,QUEST_RULES.site(catalog,quest)):
+	if not visiting and _can_progress() and unlocked and not known and QUEST_RULES.active(catalog,state,QUEST_RULES.site(catalog,quest)):
 		var discover := Button.new()
 		discover.text="Discover quest"
 		ui.primary(discover)
 		stack.add_child(discover)
 		discover.pressed.connect(func():
 			_close_modal()
-			_practice_command({"kind":"discover","quest":quest,"_revision":character_snapshot.get("revision"),"_tab":"Quests","_quest":quest})
+			await _practice_command({"kind":"discover","quest":quest,"_revision":character_snapshot.get("revision"),"_tab":"Quests","_quest":quest})
 			_open_journal("Quests",quest))
 	if not str(data.get("merchant","")).is_empty() or hub.begins_with("merchant-"):
 		var trade:=Button.new()
@@ -1620,13 +1648,13 @@ func _talk_to_npc() -> void:
 			_open_journal("Inventory")
 			if is_instance_valid(modal):
 				modal.get("economy_panel").call("open_merchant",gate))
-	if data.has("loreAct") and practice_mode:
+	if data.has("loreAct") and _can_progress():
 		var account:=Button.new()
 		account.text="Recover traveller account"
 		stack.add_child(account)
 		account.pressed.connect(func():
 			_close_modal()
-			_practice_command({"kind":"lore_traveller","id":str(int(data["loreAct"])),"_revision":character_snapshot.get("revision")})
+			await _practice_command({"kind":"lore_traveller","id":str(int(data["loreAct"])),"_revision":character_snapshot.get("revision")})
 			_open_journal("Lore"))
 	if hub=="fox-fig" and not visiting and is_instance_valid(room):
 		for errand in tavern.ERRANDS:
@@ -1637,8 +1665,8 @@ func _talk_to_npc() -> void:
 			stack.add_child(task)
 			task.pressed.connect(func():
 				_close_modal()
-				if practice_mode and not QUEST_RULES.known(character_snapshot.get("state",{}),errand):
-					_practice_command({"kind":"discover","quest":errand,"_revision":character_snapshot.get("revision")})
+				if _can_progress() and not QUEST_RULES.known(character_snapshot.get("state",{}),errand):
+					await _practice_command({"kind":"discover","quest":errand,"_revision":character_snapshot.get("revision")})
 				_open_journal("Quests",errand))
 		var daily_board:=Button.new()
 		daily_board.text="Today’s village favours · same daily board"
@@ -2003,7 +2031,7 @@ func _process(delta: float) -> void:
 		if is_instance_valid(graphics_label) and graphics_clock>=0.25:
 			graphics_clock=0.0
 			graphics_label.text=str(atmosphere.get("label"))+" · %d FPS · F8 Graphics" % Engine.get_frames_per_second()
-			if is_instance_valid(minimap): minimap.tooltip_text=location.text+" · "+graphics_label.text+"\n"+equipment_label.text+"\nClick terrain to navigate · right-click for atlas · scroll to zoom"
+			if is_instance_valid(minimap): minimap.tooltip_text=location.text+" · "+graphics_label.text+"\n"+equipment_label.text+"\n"+cloud_status.text+"\nClick terrain to navigate · right-click for atlas · scroll to zoom"
 		if is_instance_valid(source_map): source_map.call("presentation",outdoors,float(atmosphere.get("wetness")),bool(atmosphere.get("reduced_motion")),str(atmosphere.get("profile")),atmosphere.get("wind_vector"),float(atmosphere.get("daylight")),float(atmosphere.get("precipitation_amount")) if str(atmosphere.call("effective_weather"))=="rain" else 0.0,atmosphere.call("sky_state"))
 		var world_precip: bool=bool(atmosphere.call("update_world_weather",outdoors))
 		var weather_kind: String=str(atmosphere.call("effective_weather"))
@@ -2202,7 +2230,7 @@ func _refresh_encounter_visibility(p: Vector2) -> void:
 		var d: Dictionary=entry["def"]
 		var engaged: bool=battle_live and battle!=null and battle.get("e").get("site",{}).get("id")==site["id"]
 		entry["node"].visible=false
-		entry["wanted"]=available and not engaged and status=="active" and distance<(24.0 if existing else 20.0) and not site.get("observe",false)
+		entry["wanted"]=available and not engaged and status=="active" and distance<(24.0 if existing else 20.0) and (not site.get("observe",false) or not site.get("compact",false))
 		if distance>=26.0: entry["failed"]=false
 		if entry["wanted"]:
 			entry["distance"]=distance
@@ -2339,7 +2367,7 @@ func _open_encounter() -> void:
 		return
 	modal=BATTLE_PANEL.new()
 	overlay.add_child(modal)
-	modal.call("offer",catalog,character_snapshot.get("state",{}),site,practice_mode,not _combat_safe(Vector2(player.position.x,player.position.z)))
+	modal.call("offer",catalog,character_snapshot.get("state",{}),site,practice_mode,not _combat_safe(Vector2(player.position.x,player.position.z)),_can_progress() and not practice_mode)
 	modal.connect("closed",func(): _close_modal())
 	modal.connect("start_requested",func(id: String,mode: String,live: bool): _start_battle(id,mode,live))
 	modal.connect("action_requested",func(action: String): _battle_turn(action))
@@ -2347,7 +2375,7 @@ func _open_encounter() -> void:
 	modal.connect("observe_requested",func(id: String,stage: int): _observe_legend(id,stage))
 
 func _observe_legend(id: String,stage: int) -> void:
-	if not practice_mode or battle!=null or not is_instance_valid(modal): return
+	if not _can_progress() or battle!=null or not is_instance_valid(modal): return
 	var site: Dictionary=_nearest_encounter()
 	if site.get("id")!=id or not site.get("observe",false) or int(site.get("stage",-1))!=stage: return
 	var before: Dictionary=character_snapshot["state"]
@@ -2355,12 +2383,15 @@ func _observe_legend(id: String,stage: int) -> void:
 	var stamp: String=Time.get_datetime_string_from_unix_time(int(Time.get_unix_time_from_system()))+".000Z"
 	var result: Dictionary=COMBAT_LEDGER.record_observation(catalog,next_state,site["legend"],stage,stamp)
 	if result.is_empty() or not SAVE_CONTRACT.same_json(before["xp"],next_state["xp"]) or SAVE_CONTRACT.prepare("practice-owner","practice-revision",before,next_state,catalog["skills"]).is_empty(): return
-	practice_serial+=1
-	var next: Dictionary=character_snapshot.duplicate(true)
-	next["state"]=next_state
-	next["revision"]="practice:"+str(practice_serial)
 	_close_modal()
-	apply_snapshot(next)
+	if not practice_mode:
+		if not await _commit_cloud(next_state): return
+	else:
+		practice_serial+=1
+		var next: Dictionary=character_snapshot.duplicate(true)
+		next["state"]=next_state
+		next["revision"]="practice:"+str(practice_serial)
+		apply_snapshot(next)
 	if is_instance_valid(soundscape):
 		soundscape.call("discover_event",{"legend":result["resolved"]})
 		soundscape.call("play_reward","legend" if result["resolved"] else "action")
@@ -2392,7 +2423,7 @@ func _observe_legend(id: String,stage: int) -> void:
 	done.pressed.connect(_close_modal)
 
 func _start_battle(id: String,mode: String,live: bool=false,direct: bool=false) -> void:
-	if battle!=null or (not direct and not is_instance_valid(modal)) or character_snapshot.get("state",{}).is_empty(): return
+	if cloud_busy or cloud_blocked or battle!=null or (not direct and not is_instance_valid(modal)) or character_snapshot.get("state",{}).is_empty(): return
 	var site: Dictionary=_nearest_encounter() if not direct else _direct_target(id)
 	if site.get("id")!=id: return
 	var session: RefCounted=BATTLE.new()
@@ -2402,10 +2433,10 @@ func _start_battle(id: String,mode: String,live: bool=false,direct: bool=false) 
 			var def: Dictionary=COMBAT_RULES.definition(catalog,site.get("def",""))
 			_notice("Complete the region’s investigation before challenging its boss." if def.get("boss",false) else "Creature unavailable: check region access, respawn or legendary requirements.")
 		return
-	battle_rehearsal=not practice_mode
+	battle_rehearsal=not _can_progress()
 	direct_battle=direct
 	voluntary_safe_battle=direct and _combat_safe(Vector2(player.position.x,player.position.z))
-	if live and (direct or not site.get("compact",false)):
+	if (live and (direct or not site.get("compact",false))) or (_can_progress() and not practice_mode):
 		var creature: Node3D
 		# Transfer the actual streamed actor, avoiding a reload and visual snap.
 		for entry in encounter_markers:
@@ -2455,7 +2486,7 @@ func _start_battle(id: String,mode: String,live: bool=false,direct: bool=false) 
 func _accept_battle_snapshot() -> bool:
 	if battle==null or battle.get("base_revision")!=character_snapshot.get("revision"): return false
 	# The session owns a deep copy; the rehearsal never touches the cloud character.
-	if battle_rehearsal: return not battle.call("snapshot").is_empty()
+	if battle_rehearsal or (cloud_commit.is_valid() and not practice_mode): return not battle.call("snapshot").is_empty()
 	if not practice_mode: return false
 	var previous: Dictionary=character_snapshot["state"]
 	var next_state: Dictionary=battle.call("snapshot")
@@ -2509,14 +2540,14 @@ func _open_recovery() -> void:
 		for pair in [["Rest fully","rest","",safe and hp<stats["max"]],["Trail provisions · 12 gp","buy","Trail provisions",safe and s["coins"]>=12],["Restorative draught · 28 gp","buy","Restorative draught",safe and s["coins"]>=28]]:
 			var b:=Button.new()
 			b.text=pair[0]
-			b.disabled=not practice_mode or not pair[3]
+			b.disabled=not _can_progress() or not pair[3]
 			stack.add_child(b)
 			b.pressed.connect(func(): _recovery_action(pair[1],pair[2]))
 		for name in s.get("inventory",{}):
 			if s["inventory"][name]<=0 or catalog.get("items",{}).get(name,{}).get("slot")!="food": continue
 			var b:=Button.new()
 			b.text="Consume "+name+" × "+str(int(s["inventory"][name]))
-			b.disabled=not practice_mode or hp>=stats["max"]
+			b.disabled=not _can_progress() or hp>=stats["max"]
 			stack.add_child(b)
 			b.pressed.connect(func(): _recovery_action("food",name))
 		var locate:=Button.new()
@@ -2545,7 +2576,7 @@ func _open_recovery() -> void:
 	close.pressed.connect(_close_modal)
 
 func _recovery_action(action: String,item: String) -> void:
-	if not practice_mode or battle!=null or not is_instance_valid(modal): return
+	if not _can_progress() or battle!=null or not is_instance_valid(modal): return
 	var safe: bool=is_instance_valid(room) or _combat_safe(Vector2(player.position.x,player.position.z))
 	var before: Dictionary=character_snapshot["state"]
 	var s: Dictionary=before.duplicate(true)
@@ -2566,12 +2597,15 @@ func _recovery_action(action: String,item: String) -> void:
 			if COMBAT_LEDGER.consume(catalog,s,item,stats)<=0: return
 		_: return
 	if not SAVE_CONTRACT.same_json(before["xp"],s["xp"]) or SAVE_CONTRACT.prepare("practice-owner","practice-revision",before,s,catalog["skills"]).is_empty(): return
-	practice_serial+=1
-	var next: Dictionary=character_snapshot.duplicate(true)
-	next["state"]=s
-	next["revision"]="practice:"+str(practice_serial)
 	_close_modal()
-	apply_snapshot(next)
+	if not practice_mode:
+		if not await _commit_cloud(s): return
+	else:
+		practice_serial+=1
+		var next: Dictionary=character_snapshot.duplicate(true)
+		next["state"]=s
+		next["revision"]="practice:"+str(practice_serial)
+		apply_snapshot(next)
 	if is_instance_valid(soundscape): soundscape.call("play_combat","heal" if action!="buy" else "coin",player.position,0.8)
 	_open_recovery()
 
@@ -2608,7 +2642,7 @@ func _direct_target(id: String="") -> Dictionary:
 	return best
 
 func _combat_command(action: String,target_id: String="") -> void:
-	if photo_active or is_instance_valid(room) or is_instance_valid(modal): return
+	if cloud_busy or cloud_blocked or photo_active or is_instance_valid(room) or is_instance_valid(modal): return
 	if action=="retreat":
 		if battle_live: _stop_live("Retreated.")
 		return
@@ -2779,6 +2813,13 @@ func _tick_live(delta: float,p: Vector2) -> void:
 		_clear_live_visuals(outcome=="Victory")
 		if outcome=="Defeat":
 			_respawn_player()
+		if not practice_mode and not battle_rehearsal:
+			var candidate: Dictionary=battle.call("snapshot")
+			battle=null
+			var saved: bool=await _commit_cloud(candidate)
+			if saved: _notice(outcome+" · cloud saved")
+			_update_snapshot_label()
+			return
 		if direct_battle or outcome=="Retreated":
 			var result_note: String=str(battle.get("note"))
 			if battle_rehearsal and outcome=="Victory": result_note="Victory · local rehearsal (no saved rewards)"
@@ -2869,12 +2910,15 @@ func _respawn_player() -> void:
 	_update_camera(1.0)
 
 func _stop_live(reason: String) -> void:
+	var candidate: Dictionary={}
 	if battle!=null:
 		battle.call("retreat")
 		battle.set("note",reason)
 		_accept_battle_snapshot()
+		if not practice_mode and not battle_rehearsal: candidate=battle.call("snapshot")
 	battle=null
 	_clear_live_visuals()
+	if not candidate.is_empty(): await _commit_cloud(candidate)
 	_update_snapshot_label()
 
 func _on_bridge(p: Vector2) -> bool:
@@ -3037,8 +3081,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		pitch=clampf(pitch+event.relative.y*0.003,0.26,1.15)
 
 func _back() -> void:
+	if cloud_busy:
+		_notice("Cloud save in progress. Return to Account once it finishes.")
+		return
 	if perf_probe.active: perf_probe.finish(Time.get_ticks_usec(),"left_world")
-	if battle_live: _stop_live("Left encounter.")
+	if battle_live: await _stop_live("Left encounter.")
 	if is_instance_valid(live_world): live_world.call("stop")
 	_save_position()
 	queue_free()
@@ -3209,8 +3256,8 @@ func _inspect_or_exit() -> void:
 		return
 	var id: String=str(item["id"])
 	inspected[id]=true
-	if practice_mode:
-		_practice_command({"kind":"curiosity","id":id,"_revision":character_snapshot.get("revision")})
+	if _can_progress():
+		await _practice_command({"kind":"curiosity","id":id,"_revision":character_snapshot.get("revision")})
 	var dialog:=PanelContainer.new()
 	dialog.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	dialog.offset_left=-300
@@ -3253,14 +3300,14 @@ func _show_interior_detail(detail: Dictionary) -> void:
 	if action=="quest":
 		var name: String=QUEST_RULES.hub_target(catalog,character_snapshot.get("state",{}),str(source.get("id","")))
 		if not name.is_empty():
-			if practice_mode and not QUEST_RULES.known(character_snapshot.get("state",{}),name):
-				_practice_command({"kind":"discover","quest":name,"_revision":character_snapshot.get("revision")})
+			if _can_progress() and not QUEST_RULES.known(character_snapshot.get("state",{}),name):
+				await _practice_command({"kind":"discover","quest":name,"_revision":character_snapshot.get("revision")})
 			_open_journal("Quests",name)
 			return
 	var recorded: bool=false
-	if action=="secret" and practice_mode:
+	if action=="secret" and _can_progress():
 		var previous_revision: Variant=character_snapshot.get("revision")
-		_practice_command({"kind":"interior_secret","room":source.get("id"),"floor":room.get("floor_index"),"_revision":previous_revision})
+		await _practice_command({"kind":"interior_secret","room":source.get("id"),"floor":room.get("floor_index"),"_revision":previous_revision})
 		recorded=previous_revision!=character_snapshot.get("revision")
 	var dialog:=PanelContainer.new()
 	dialog.set_anchors_and_offsets_preset(Control.PRESET_CENTER)

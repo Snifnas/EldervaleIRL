@@ -131,13 +131,13 @@ func _portrait(def: Dictionary,rare: bool=false,outcome: String="") -> void:
 func _exit_tree() -> void:
 	if is_instance_valid(portrait) and portrait.get_parent()==null: portrait.free()
 
-func offer(catalog: Dictionary,state: Dictionary,entry: Dictionary,practice: bool,allow_live: bool=true) -> void:
-	c=catalog;s=state;site=entry;enabled=practice or (not state.is_empty() and not entry.get("observe",false))
-	rehearsal=not practice
+func offer(catalog: Dictionary,state: Dictionary,entry: Dictionary,practice: bool,allow_live: bool=true,cloud: bool=false) -> void:
+	c=catalog;s=state;site=entry;enabled=practice or cloud or (not state.is_empty() and not entry.get("observe",false))
+	rehearsal=not practice and not cloud
 	_clear()
 	var d: Dictionary=site.get("variant",RULES.definition(c,site["def"]))
 	_label("ENCOUNTER  /  "+str(site["name"]),true)
-	_label("Local combat rehearsal · no loot or character changes are saved" if rehearsal and enabled else "Practice only · no cloud writes" if enabled else "Sign in or enter practice to fight")
+	_label("Cloud play · completed encounters save to your account" if cloud else "Local combat rehearsal · no loot or character changes are saved" if rehearsal and enabled else "Practice only · no cloud writes" if enabled else "Sign in or enter practice to fight")
 	_label(str(d["name"])+" · level "+str(int(d["lv"]))+" · weak to "+str(d["weak"]))
 	_label(str(d["desc"]))
 	_portrait(d,site.get("rare",false))

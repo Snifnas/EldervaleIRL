@@ -32,6 +32,7 @@ var economy_panel: Control
 var economy_view: Dictionary={}
 var requested_merchant: String=""
 var practice_mode: bool=false
+var cloud_play: bool=false
 var subtitle: Label
 var result_label: Label
 var quest_actions: VBoxContainer
@@ -164,9 +165,10 @@ func _sync_navigation() -> void:
 func open_snapshot(data: Dictionary,tab: String="Overview",quest: String="") -> void:
 	if is_instance_valid(economy_panel): economy_view=economy_panel.call("view_state")
 	snapshot=data.duplicate(true)
-	practice_mode=snapshot.get("practice",false)==true and str(snapshot.get("revision","")).begins_with("practice:")
+	cloud_play=snapshot.get("cloud_play",false)==true
+	practice_mode=cloud_play or (snapshot.get("practice",false)==true and str(snapshot.get("revision","")).begins_with("practice:"))
 	command_pending=false
-	subtitle.text="PRACTICE  /  No cloud writes · Progress discarded on exit" if practice_mode else "CLOUD SNAPSHOT  /  Read-only · Complete real activities in browser or mobile, then refresh"
+	subtitle.text="CLOUD PLAY  /  Progress saved after confirmation" if cloud_play else "PRACTICE  /  No cloud writes · Progress discarded on exit" if practice_mode else "CLOUD SNAPSHOT  /  Read-only · Complete real activities in browser or mobile, then refresh"
 	subtitle.add_theme_color_override("font_color",UI.AMBER if practice_mode else UI.MUTED)
 	result_label.hide()
 	state=_dict(snapshot.get("state",{}))
@@ -283,7 +285,7 @@ func _overview() -> void:
 	quest_button.pressed.connect(func(): select_page("Quests"))
 	var account: VBoxContainer=UI.card(body)
 	UI.section(account,"Save status")
-	_label(account,"Practice session" if practice_mode else "Read-only cloud snapshot")
+	_label(account,"Cloud play" if cloud_play else "Practice session" if practice_mode else "Read-only cloud snapshot")
 	_label(account,"Revision: "+str(snapshot.get("revision","Unknown")),true)
 
 func _threshold(lvl: int) -> int:
@@ -735,7 +737,7 @@ func _render_lore_page(body: VBoxContainer) -> void:
 				body.add_child(choose)
 				choose.pressed.connect(func():
 					var confirmation:=ConfirmationDialog.new()
-					confirmation.dialog_text="Record this permanent choice in the isolated practice character?"
+					confirmation.dialog_text="Record this permanent choice in your cloud character?" if cloud_play else "Record this permanent choice in the isolated practice character?"
 					add_child(confirmation)
 					confirmation.confirmed.connect(func(): _submit({"kind":"lore_ending","id":d[0],"confirmed":true},"Lore","",choose))
 					confirmation.popup_centered())
@@ -1081,7 +1083,7 @@ func _action_form(parent: Control,command: Dictionary,skill: String,minimum: int
 	estimate.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	card.add_child(estimate)
 	var submit := Button.new()
-	submit.text="Record practice"
+	submit.text="Record completion" if cloud_play else "Record practice"
 	UI.primary(submit)
 	card.add_child(submit)
 	var cap: float=maxf(0,ceilf(minimum*1.5)-prior) if kind=="quest" else ceilf(minimum*1.5)
@@ -1097,7 +1099,7 @@ func _action_form(parent: Control,command: Dictionary,skill: String,minimum: int
 			if kind=="quest":
 				estimate.text+=" · %d min previously credited" % int(prior)
 			submit.disabled=kind=="quest" and not finish.button_pressed and cap<=0
-		submit.text="Record completed objective" if kind=="quest" and finish.button_pressed else "Record partial session" if kind=="quest" else "Record practice completion"
+		submit.text="Record completed objective" if kind=="quest" and finish.button_pressed else "Record partial session" if kind=="quest" else ("Record completion" if cloud_play else "Record practice completion")
 	minutes.value_changed.connect(func(_value: float): update.call())
 	effort.item_selected.connect(func(_value: int): update.call())
 	finish.toggled.connect(func(_value: bool): update.call())
