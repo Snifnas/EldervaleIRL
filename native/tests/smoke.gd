@@ -374,6 +374,8 @@ func _test() -> void:
 	var source: Node3D=world.get("source_map")
 	if not _require(is_instance_valid(source),"Full source map missing"): return
 	var map_data: Dictionary=source.get("data")
+	var terrain_failure: String=preload("res://tests/terrain_geometry_cases.gd").run(source)
+	if not _require(terrain_failure.is_empty(),terrain_failure): return
 	var river_z: float=12.0
 	var river_x: float=float(source.call("river_x",river_z))
 	var river_point:=Vector2(river_x,river_z)

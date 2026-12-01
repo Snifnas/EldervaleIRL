@@ -608,7 +608,7 @@ func _update_people(here: Vector2,force: bool=false) -> void:
 		var safe: Vector2=_npc_spot(entry.get("authored_point",point))
 		var root:=Node3D.new()
 		add_child(root)
-		root.position=Vector3(safe.x,_height(safe.x,safe.y),safe.y)
+		root.position=Vector3(safe.x,_walk_height(safe),safe.y)
 		root.rotation.y=0.25
 		var rig: Node3D=MODULAR.new()
 		root.add_child(rig)
@@ -1515,7 +1515,7 @@ func _set_waypoint(point: Variant) -> void:
 		marker.billboard=BaseMaterial3D.BILLBOARD_ENABLED
 		marker.modulate=Color("#efc76d")
 		add_child(marker)
-		var altitude: float=0.35 if _on_bridge(point) else _height(point.x,point.y)
+		var altitude: float=_walk_height(point)
 		marker.position=Vector3(point.x,altitude+1.2,point.y)
 		marker.visible=not is_instance_valid(room)
 		if is_instance_valid(source_map) and not is_instance_valid(room): _refresh_world_route(Vector2(player.position.x,player.position.z))
@@ -3011,6 +3011,7 @@ func _walkable(p: Vector2) -> bool:
 
 func _walk_height(p: Vector2) -> float:
 	if is_instance_valid(room): return float(room.call("floor_height",p))
+	if is_instance_valid(source_map): return float(source_map.call("walk_height",p))
 	return 0.35 if _on_bridge(p) else _height(p.x,p.y)
 
 func _configure_animation() -> void:
@@ -3066,6 +3067,8 @@ func _update_camera(weight: float) -> void:
 	var offset := Vector3(0,zoom*pitch,zoom).rotated(Vector3.UP,yaw)
 	var target := player.position+Vector3.UP*0.9
 	camera.position = camera.position.lerp(target+offset,weight)
+	if is_instance_valid(source_map) and not is_instance_valid(room):
+		camera.position.y=maxf(camera.position.y,_height(camera.position.x,camera.position.z)+1.2)
 	camera.look_at(target)
 	if is_instance_valid(audio_listener):
 		audio_listener.global_position=player.global_position+Vector3.UP*1.55

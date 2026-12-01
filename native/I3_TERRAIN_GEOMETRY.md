@@ -1,0 +1,8 @@
+# I3 — physical terrain
+Native-only, deterministic elevation overlay on the original browser export. A 0.4375 m triangulated height grid matches the refined original ground-tile lattice (four triangles for each original triangle). Regional hills, rolling uplands, a shallow basin, irregular ground, low path crown and raised flood terraces are real mesh geometry, not shader-only displacement.
+
+Foundation masks protect source rooms, map objects, collider footprints, fixed quest/NPC locations, curiosities, authored props, gates, the village start and bridge approaches. Delta slopes are limited independently of the original terrain. Water surface, bridge deck, source gates, obstacle predicates and X/Z navigation are retained. The height query used by players, NPCs, enemies, multiplayer actors, markers and route targets reads the same triangulated field. Vegetation and wildlife emitters receive the exact height offset, preserving existing planting offsets. The camera has a minimum terrain clearance. Existing riverbed and water shaders are untouched.
+
+The field is cached per source export; chunk loading still uses the existing streaming budget. Ground detail is four times the original ground triangle count, not four times the entire world. Terrain shadows are enabled on high/ultra/cinematic and disabled on lower presets. No new external assets or runtime network dependencies. The source atlas remains a horizontal layout map; detailed surface art, rocks, roots and material blending belong to I4.
+
+Regression checks cover real world elevation and slopes, protected pads, fixed authored anchors, bridge/water collision, vertex/query alignment, normals and vegetation attachment. Actual Windows rendering and frame-time profiling remain required.

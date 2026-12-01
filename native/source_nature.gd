@@ -6,6 +6,7 @@ var meshes: Dictionary={}
 var cells: Dictionary={}
 var live: Dictionary={}
 var wildlife_by_cell: Dictionary={}
+var ground_offset: Callable
 var pending: Array[Vector2i]=[]
 var managed_streaming: bool=false
 var uniform_clock: float=0.0
@@ -155,7 +156,8 @@ func _load_cell(cell: Vector2i) -> void:
 		var key: String=str(p["key"])
 		if key.get_slice(":",0) in ["oak","pine","birch","willow","tree"]:
 			var matrix: Array=p["matrix"]
-			anchors.append(Vector3(matrix[12],matrix[13]+3.0,matrix[14]))
+			var point: Vector3=grounded_origin(matrix)
+			anchors.append(point+Vector3.UP*3.0)
 		if not groups.has(key): groups[key]=[]
 		groups[key].append(p)
 	wildlife_by_cell[cell]=anchors
@@ -184,6 +186,13 @@ func wildlife_anchors(listener: Vector3) -> PackedVector3Array:
 			var distance: float=listener.distance_squared_to(point)
 			if distance>=81.0 and distance<=1024.0: result.append(point)
 	return result
+
+func grounded_origin(matrix: Array) -> Vector3:
+	var x: float=float(matrix[12])
+	var z: float=float(matrix[14])
+	var y: float=float(matrix[13])
+	if ground_offset.is_valid(): y+=float(ground_offset.call(x,z))
+	return Vector3(x,y,z)
 
 static func point_rank(point: Dictionary) -> int:
 	var matrix: Array=point["matrix"]
@@ -217,7 +226,7 @@ func _build_batch(parent: Node3D,key: String,instances: Array) -> void:
 			var p: Dictionary=instances[i]
 			var a: Array=p["matrix"]
 			var basis:=Basis(Vector3(a[0],a[1],a[2]),Vector3(a[4],a[5],a[6]),Vector3(a[8],a[9],a[10]))
-			mm.set_instance_transform(i,Transform3D(basis,Vector3(a[12],a[13],a[14])))
+			mm.set_instance_transform(i,Transform3D(basis,grounded_origin(a)))
 			var c: Array=p["colors"][part]
 			mm.set_instance_color(i,Color(c[0],c[1],c[2]))
 		var node:=MultiMeshInstance3D.new()

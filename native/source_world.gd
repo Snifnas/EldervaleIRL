@@ -4,6 +4,11 @@ const ROOT="res://assets/world/"
 const DATA=ROOT+"world.json"
 var data: Dictionary={}
 var heights: PackedFloat32Array
+const TERRAIN=preload("res://terrain_geometry.gd")
+var terrain_geometry: RefCounted
+static var terrain_cache: RefCounted
+static var terrain_cache_key: String=""
+var terrain_shadows: bool=false
 var collision_grid: Dictionary={}
 var loaded: Dictionary={}
 var queue: Array[Dictionary]=[]
@@ -69,6 +74,13 @@ func open(snapshot: Dictionary) -> bool:
 	var raw:=FileAccess.get_file_as_bytes(ROOT+"world.heights.gz").decompress_dynamic(8*1024*1024,FileAccess.COMPRESSION_GZIP)
 	heights=raw.to_float32_array()
 	if heights.size()!=grid_size*grid_size: return false
+	var terrain_key: String=str(data.get("sourceRevision",""))+":"+str(data.get("exportVersion",0))+":"+str(grid_size)+":"+str(scale_factor)
+	if terrain_cache==null or terrain_cache_key!=terrain_key:
+		var field: RefCounted=TERRAIN.new()
+		if not field.call("build",data,heights): return false
+		terrain_cache=field
+		terrain_cache_key=terrain_key
+	terrain_geometry=terrain_cache
 	for o in data["colliders"]:
 		var x: float=float(o["x"])
 		var z: float=float(o["z"])
@@ -104,6 +116,7 @@ func open(snapshot: Dictionary) -> bool:
 	if data.has("natureCells"):
 		nature=preload("res://source_nature.gd").new()
 		add_child(nature)
+		nature.set("ground_offset",Callable(self,"terrain_offset"))
 		nature.call("open",data["natureCells"])
 		nature.set("managed_streaming",true)
 	features=preload("res://source_features.gd").new()
@@ -155,6 +168,16 @@ func update_state(snapshot: Dictionary) -> void:
 		features.call("refresh_restorations")
 
 func height(x: float,z: float) -> float:
+	if terrain_geometry!=null: return float(terrain_geometry.call("height",x,z))
+	return base_height(x,z)
+
+func terrain_offset(x: float,z: float) -> float:
+	return height(x,z)-base_height(x,z)
+
+func walk_height(p: Vector2) -> float:
+	return 0.35 if bridge(p) else height(p.x,p.y)
+
+func base_height(x: float,z: float) -> float:
 	var u: float=clampf((x+edge)/grid_step,0,grid_size-1.001)
 	var v: float=clampf((z+edge)/grid_step,0,grid_size-1.001)
 	var i: int=floori(u)
@@ -327,12 +350,19 @@ func _load_chunk(chunk: Dictionary) -> void:
 		for j in range(i,i+3):
 			var v: Vector3=positions[j]
 			var normal: Vector3=n
-			if ground and n.y>0.8 and absf(v.y-height(v.x,v.z))<0.10:
+			if ground and terrain_geometry==null and n.y>0.8 and absf(v.y-height(v.x,v.z))<0.10:
 				var dx: float=height(v.x+0.25,v.z)-height(v.x-0.25,v.z)
 				var dz: float=height(v.x,v.z+0.25)-height(v.x,v.z-0.25)
 				normal=Vector3(-dx,0.5,-dz).normalized()
 			normals[j]=normal
 			semantic[j]=Vector2(float(id),1.0 if ground else 0.0)
+	if chunk["kind"]=="ground" and terrain_geometry!=null:
+		var refined: Dictionary=terrain_geometry.call("refine",positions,colors,semantic)
+		positions=refined["positions"]
+		normals=refined["normals"]
+		colors=refined["colors"]
+		uvs=refined["uvs"]
+		semantic=refined["semantic"]
 	var arrays: Array=[]
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX]=positions
@@ -345,7 +375,7 @@ func _load_chunk(chunk: Dictionary) -> void:
 	var node:=MeshInstance3D.new()
 	node.mesh=mesh
 	node.material_override=(transparent_water if water_premium else water) if chunk["kind"]=="water" else material
-	node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED if chunk["kind"]=="objects" else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED if chunk["kind"]=="objects" else GeometryInstance3D.SHADOW_CASTING_SETTING_ON if chunk["kind"]=="ground" and terrain_shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(node)
 	var entry: Dictionary={"node":node,"cell":Vector2i(int(chunk["x"]),int(chunk["z"])),"kind":chunk["kind"]}
 	if chunk["kind"]=="water":
@@ -445,6 +475,11 @@ func presentation(p: Vector3,wet: float,reduce: bool,quality: String,wind: Vecto
 	if changed:
 		previous_uniforms=signature
 		uniform_updates+=1
+		var cast_terrain: bool=quality in ["high","ultra","cinematic"]
+		if cast_terrain!=terrain_shadows:
+			terrain_shadows=cast_terrain
+			for entry in loaded.values():
+				if entry.get("kind")=="ground": entry["node"].cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON if terrain_shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if material!=null and changed:
 		material.set_shader_parameter("wetness",wet)
 		material.set_shader_parameter("relief_strength",0.0 if quality=="classic" else 0.38 if quality=="balanced" else 0.70)
