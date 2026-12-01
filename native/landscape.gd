@@ -784,7 +784,7 @@ func _open_controls() -> void:
 	dialog.offset_right=290
 	dialog.offset_top=-240
 	dialog.offset_bottom=240
-	overlay.add_child(dialog)
+	_add_overlay_child(dialog)
 	modal=dialog
 	var stack:=VBoxContainer.new()
 	dialog.add_child(stack)
@@ -891,7 +891,7 @@ func _open_live_roster() -> void:
 	panel.offset_right=220
 	panel.offset_top=-210
 	panel.offset_bottom=210
-	overlay.add_child(panel)
+	_add_overlay_child(panel)
 	modal=panel
 	var stack:=VBoxContainer.new()
 	panel.add_child(stack)
@@ -932,16 +932,22 @@ func _update_live(dt: float,moving: bool=false,running: bool=false) -> void:
 	live_actors.call("sync",live_world.get("peers"),key,origin,p,Callable(self,"_walkable"),Callable(self,"_walk_height"),quality,reduce,wind,dt,can_build,Time.get_ticks_msec())
 	if live_actors.get("built_this_frame") and is_instance_valid(source_map): source_map.set("defer_stream_frame",frame)
 
+func _add_overlay_child(child: Node) -> void:
+	# CanvasLayer breaks Control theme inheritance; style each independent overlay root.
+	if child is Control or child is Window:
+		child.set("theme",UI_STYLE.THEME)
+	overlay.add_child(child)
+
 func _hud() -> void:
 	overlay=CanvasLayer.new()
 	add_child(overlay)
 	precipitation=preload("res://precipitation.gd").new()
-	overlay.add_child(precipitation)
+	_add_overlay_child(precipitation)
 	var hud := Control.new()
 	hud_root=hud
 	hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	hud.mouse_filter=Control.MOUSE_FILTER_IGNORE
-	overlay.add_child(hud)
+	_add_overlay_child(hud)
 	var panel := PanelContainer.new()
 	panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	panel.offset_left=8
@@ -1380,7 +1386,7 @@ func _open_journal(tab: String="Quests",quest: String="",skill: String="") -> vo
 	modal=JOURNAL.new()
 	modal.set("world_dock",true)
 	if not skill.is_empty(): modal.set("selected_skill",skill)
-	overlay.add_child(modal)
+	_add_overlay_child(modal)
 	modal.call("open_snapshot",character_snapshot,tab,quest)
 	modal.connect("closed",func(): modal=null)
 	modal.connect("command_requested",func(command: Dictionary): call_deferred("_practice_command",command))
@@ -1454,13 +1460,13 @@ func _open_map() -> void:
 		var plan: Dictionary=room.get("plan")
 		if plan.is_empty(): return
 		modal=MAP.new()
-		overlay.add_child(modal)
+		_add_overlay_child(modal)
 		var p: Vector3=room.to_local(player.position)
 		modal.call("configure_interior",Vector2(p.x,p.z),plan)
 		modal.connect("closed",func(): modal=null)
 		return
 	modal=MAP.new()
-	overlay.add_child(modal)
+	_add_overlay_child(modal)
 	var points: Array[Dictionary] = []
 	for entry in npc_entries:
 		var person: Dictionary=entry["data"]
@@ -1572,7 +1578,7 @@ func _talk_to_npc() -> void:
 	dialog.offset_top=-270
 	dialog.offset_bottom=270
 	dialog.add_theme_stylebox_override("panel",ui.surface(ui.INK,ui.GOLD,18.0,true))
-	overlay.add_child(dialog)
+	_add_overlay_child(dialog)
 	modal=dialog
 	var scroll:=ScrollContainer.new()
 	scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
@@ -1724,7 +1730,7 @@ func _toggle_photo() -> void:
 	hud_root.hide()
 	var panel:=PanelContainer.new()
 	panel.position=Vector2(16,16)
-	overlay.add_child(panel)
+	_add_overlay_child(panel)
 	photo_panel=panel
 	var stack:=VBoxContainer.new()
 	panel.add_child(stack)
@@ -1787,7 +1793,7 @@ func _open_graphics() -> void:
 	var dialog:=PanelContainer.new()
 	dialog.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	dialog.custom_minimum_size=Vector2(420,340)
-	overlay.add_child(dialog)
+	_add_overlay_child(dialog)
 	modal=dialog
 	var stack:=VBoxContainer.new()
 	dialog.add_child(stack)
@@ -1843,7 +1849,7 @@ func _open_audio() -> void:
 	dialog.offset_right=260
 	dialog.offset_top=-245
 	dialog.offset_bottom=245
-	overlay.add_child(dialog)
+	_add_overlay_child(dialog)
 	modal=dialog
 	var scroll:=ScrollContainer.new()
 	scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
@@ -1901,7 +1907,7 @@ func _open_score_library() -> void:
 	if not _world_panel_available() or not is_instance_valid(soundscape): return
 	var panel:=PanelContainer.new()
 	panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	overlay.add_child(panel)
+	_add_overlay_child(panel)
 	modal=panel
 	var stack:=VBoxContainer.new()
 	panel.add_child(stack)
@@ -2386,7 +2392,7 @@ func _open_encounter() -> void:
 		_notice("Approach a creature to engage.")
 		return
 	modal=BATTLE_PANEL.new()
-	overlay.add_child(modal)
+	_add_overlay_child(modal)
 	modal.call("offer",catalog,character_snapshot.get("state",{}),site,practice_mode,not _combat_safe(Vector2(player.position.x,player.position.z)),_can_progress() and not practice_mode)
 	modal.connect("closed",func(): _close_modal())
 	modal.connect("start_requested",func(id: String,mode: String,live: bool): _start_battle(id,mode,live))
@@ -2418,7 +2424,7 @@ func _observe_legend(id: String,stage: int) -> void:
 	var dialog:=PanelContainer.new()
 	dialog.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	dialog.custom_minimum_size=Vector2(420,180)
-	overlay.add_child(dialog)
+	_add_overlay_child(dialog)
 	modal=dialog
 	var stack:=VBoxContainer.new()
 	dialog.add_child(stack)
@@ -2543,7 +2549,7 @@ func _open_recovery() -> void:
 	var dialog:=PanelContainer.new()
 	dialog.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	dialog.custom_minimum_size=Vector2(420,220)
-	overlay.add_child(dialog)
+	_add_overlay_child(dialog)
 	modal=dialog
 	var stack:=VBoxContainer.new()
 	dialog.add_child(stack)
@@ -2856,7 +2862,7 @@ func _tick_live(delta: float,p: Vector2) -> void:
 			_notice(result_note)
 			return
 		modal=BATTLE_PANEL.new()
-		overlay.add_child(modal)
+		_add_overlay_child(modal)
 		modal.connect("closed",func(): _close_modal())
 		modal.set("rehearsal",battle_rehearsal)
 		modal.call("show_battle",battle)
@@ -2932,7 +2938,7 @@ func _show_death_screen(opponent: String,detail: String) -> void:
 	screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	screen.mouse_filter=Control.MOUSE_FILTER_STOP
 	screen.set_meta("death_screen",true)
-	overlay.add_child(screen)
+	_add_overlay_child(screen)
 	modal=screen
 	var center:=CenterContainer.new()
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -3332,7 +3338,7 @@ func _inspect_or_exit() -> void:
 	dialog.offset_right=300
 	dialog.offset_top=-130
 	dialog.offset_bottom=130
-	overlay.add_child(dialog)
+	_add_overlay_child(dialog)
 	modal=dialog
 	var stack:=VBoxContainer.new()
 	stack.add_theme_constant_override("separation",14)
@@ -3383,7 +3389,7 @@ func _show_interior_detail(detail: Dictionary) -> void:
 	dialog.offset_right=300
 	dialog.offset_top=-100
 	dialog.offset_bottom=100
-	overlay.add_child(dialog)
+	_add_overlay_child(dialog)
 	modal=dialog
 	var stack:=VBoxContainer.new()
 	stack.add_theme_constant_override("separation",14)

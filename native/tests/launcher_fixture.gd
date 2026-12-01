@@ -23,6 +23,7 @@ func _test() -> void:
 	if not _require(RELEASE.status({"source":sha,"run_id":123},options[0])=="This source revision is already validated." and RELEASE.run_url(123).ends_with("/actions/runs/123"),"version status"): return
 	var launcher: Control=preload("res://main.tscn").instantiate()
 	root.add_child(launcher)
+	if not _require(launcher.theme==preload("res://interface_style.gd").THEME and launcher.get_theme_default_font()==preload("res://interface_style.gd").BODY,"I5 launcher theme missing"): return
 	if not _require(launcher.get("preview_only") and launcher.get("token")=="" and launcher.get("journal_button").disabled and not launcher.get("terrain_button").disabled and not launcher.get("loading_panel").visible,"offline startup state"): return
 	if not _require(not launcher.get("cloud_play").button_pressed and launcher.get("cloud_play").disabled,"Offline launcher enabled production writes"): return
 	if not _require(launcher.get("password").editable and launcher.get("password").focus_mode==Control.FOCUS_ALL,"Password field not editable or focusable"): return

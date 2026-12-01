@@ -109,7 +109,7 @@ jobs:
           set -o pipefail
           G=/tmp/godot/Godot_v4.5.1-stable_linux.x86_64
           "$G" --headless --path native --editor --import 2>&1 | tee /tmp/godot-import.log
-          if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed to load script' /tmp/godot-import.log; then exit 1; fi
+          if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed to load script|Error loading custom project theme|No loader found for resource: res://assets/(fonts|hud)/' /tmp/godot-import.log; then exit 1; fi
           timeout 180 "$G" --headless --path native --script res://tests/rules.gd 2>&1 | tee /tmp/godot-rules.log
           if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed to load script' /tmp/godot-rules.log; then exit 1; fi
           grep -q '^Browser oracle parity:' /tmp/godot-rules.log
@@ -289,7 +289,7 @@ jobs:
           G=/tmp/godot/Godot_v4.5.1-stable_linux.x86_64
           chmod +x "$G"
           ELDERVALE_FIXTURE_JWT="$(cat /tmp/eldervale-fixture.jwt)" "$G" --headless --path native --script res://tests/save_transport.gd 2>&1 | tee /tmp/save-transport.log
-          if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed to load script' /tmp/save-transport.log; then exit 1; fi
+          if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed to load script|Error loading custom project theme|No loader found for resource: res://assets/(fonts|hud)/' /tmp/save-transport.log; then exit 1; fi
           grep -q '^N2_DOMAIN_SAVE_OK:' /tmp/save-transport.log
           grep -q '^N8_MUTATION_GATE_OK:' /tmp/save-transport.log
       - name: Verify database postconditions

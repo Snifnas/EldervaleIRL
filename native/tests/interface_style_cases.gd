@@ -3,6 +3,7 @@ const UI=preload("res://interface_style.gd")
 static func run(journal: Control) -> String:
 	var theme_resource: Theme=load("res://eldervale_theme.tres") as Theme
 	if theme_resource==null or theme_resource.default_font!=UI.BODY or theme_resource.get_font("font","HeaderLabel")!=UI.TITLE: return "I5 bundled font contract"
+	if journal.theme!=theme_resource or journal.get_theme_default_font()!=UI.BODY: return "I5 journal root theme missing"
 	for font in [UI.BODY,UI.BOLD,UI.TITLE]:
 		if not font is FontFile or not font.has_char(0xE7) or not font.has_char(0xE3) or not font.has_char(0xE9): return "I5 Latin character coverage missing"
 	if theme_resource.get_stylebox("panel","PanelContainer").get_class()!="StyleBoxTexture": return "I5 ornamental frame missing"
@@ -30,7 +31,7 @@ static func run(journal: Control) -> String:
 	journal.get_parent().add_child(dock)
 	dock.call("open_snapshot",journal.get("snapshot"),"Quests")
 	var dock_buttons: Dictionary=dock.get("navigation")
-	var valid_dock: bool=dock_buttons.size()==11
+	var valid_dock: bool=dock_buttons.size()==11 and dock.theme==theme_resource and dock.get_theme_default_font()==UI.BODY
 	for key in dock_buttons:
 		var b: Button=dock_buttons[key]
 		valid_dock=valid_dock and b.text.is_empty() and b.icon!=null and b.tooltip_text.length()>0

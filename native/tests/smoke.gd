@@ -250,6 +250,8 @@ func _test() -> void:
 	root.add_child(world)
 	await process_frame
 	if not _require(world.get("player")!=null,"World did not initialise"): return
+	var i5_hud: Control=world.get("hud_root")
+	if not _require(i5_hud!=null and i5_hud.theme==preload("res://interface_style.gd").THEME and i5_hud.get_theme_default_font()==preload("res://interface_style.gd").BODY,"I5 world HUD theme missing"): return
 	if not _require(world.get("live_world")==null and not world.get("live_button").visible,"N5 guest presence was enabled"): return
 	var n5_layer: Node3D=preload("res://remote_adventurers.gd").new()
 	root.add_child(n5_layer)

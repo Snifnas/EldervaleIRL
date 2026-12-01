@@ -54,6 +54,7 @@ var draft_journal = DRAFT_JOURNAL.new()
 var auth_failure: String = ""
 
 func _ready() -> void:
+	theme=UI.THEME
 	release_info=RELEASE.read()
 	preview_only="--native-package-smoke" in OS.get_cmdline_user_args() or "--native-launcher-fixture" in OS.get_cmdline_user_args()
 	var bg:=ColorRect.new()
