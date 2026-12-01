@@ -15,6 +15,8 @@ func _test() -> void:
 	if not _require(archivist_error.is_empty(),archivist_error): return
 	var archive_error: String=preload("res://tests/archive_site_cases.gd").run()
 	if not _require(archive_error.is_empty(),archive_error): return
+	var archive_interior_error: String=preload("res://tests/archive_interior_cases.gd").run()
+	if not _require(archive_interior_error.is_empty(),archive_interior_error): return
 	var hd12_budget=preload("res://frame_budget.gd")
 	if not _require(hd12_budget.next_lane([true,true,true],0)==1 and hd12_budget.next_lane([true,true,true],1)==2 and hd12_budget.next_lane([true,true,true],2)==0 and hd12_budget.next_lane([true,true,true],2,true)==0 and hd12_budget.next_lane([false,false,false],1)==-1,"HD12 streaming scheduler invalid"): return
 	if not _require(is_equal_approx(hd12_budget.resolution_step(1.0,1.0,0.024,60,2,0),0.95) and hd12_budget.resolution_step(0.7,1.0,0.024,60,3,0)==0.7 and hd12_budget.resolution_step(1.0,1.0,0.008,60,0,3)==1.0,"HD12 scale hysteresis invalid"): return
@@ -595,6 +597,21 @@ func _test() -> void:
 			var furnished: Dictionary={"home":{"equipped":{"rug":3,"lamp":2},"owned":{"rug":[0,3],"lamp":[0,2]}}}
 			room.call("refresh_home",furnished)
 			if not _require(home_groups["rug"].has(3) and home_groups["rug"][3].visible and not home_groups["rug"][0].visible and home_groups["lamp"][2].visible,"Independent cottage furniture swap failed"): return
+		if entry.get("room",{}).get("native_archive",false):
+			var archive_inside: Node3D=room.get("archive_art")
+			if not _require(is_instance_valid(archive_inside) and archive_inside.get("reels").size()==2 and room.call("archive_projector_anchor").is_finite(),"Archive projector missing"): return
+			var reel_clock: float=archive_inside.get("clock")
+			room.call("presentation",0.05,p,"high",true)
+			if not _require(archive_inside.get("clock")==reel_clock,"Archive reduced motion ignored"): return
+			if not _require(not room.call("toggle_archive_projector") and not room.call("archive_projector_anchor").is_finite(),"Projector stop failed"): return
+			if not _require(room.call("toggle_archive_projector") and room.call("archive_projector_anchor").is_finite(),"Projector resume failed"): return
+			var anchor: Vector3=room.call("archive_projector_anchor")
+			score.call("archive_projector_sample",anchor,anchor)
+			var projector_voice: AudioStreamPlayer3D=score.get("projector_voice")
+			score.call("archive_projector_sample",anchor,anchor)
+			if not _require(is_instance_valid(projector_voice) and score.get("projector_voice")==projector_voice and float(score.get("projector_target"))>0.0,"Projector audio voice duplicated or silent"): return
+			score.call("transition_room","")
+			if not _require(not projector_voice.playing and float(score.get("projector_target"))==0.0,"Projector leaked during transition"): return
 		if entry.get("room",{}).get("id")=="fox-fig":
 			room.call("_refresh_guests",int(Time.get_unix_time_from_datetime_string("2026-11-30T06:00:00")))
 			var visitors: Array=room.get("guests")

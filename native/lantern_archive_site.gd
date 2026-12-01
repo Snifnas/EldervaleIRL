@@ -55,15 +55,427 @@ static func room_record() -> Dictionary:
 	return {"id":ID,"name":TITLE,"type":"cinema","gate":"alderwick","x":CENTRE.x,"z":CENTRE.y,"w":SIZE.x,"d":SIZE.y,"door":1,"native_archive":true,"plans":[floor_plan()]}
 
 static func floor_plan() -> Dictionary:
-	# Functional introductory foyer until the dedicated screening room pass.
-	var items: Array=[
-		{"kind":"shelf","asset":"Bookshelf","x":-3.1,"z":-2.65,"w":1.2,"d":0.55,"width":1.2,"angle":0.0},
-		{"kind":"desk","asset":"Table_RoundLarge","x":3.0,"z":-2.35,"w":1.3,"d":1.3,"width":1.3,"angle":0.0},
-		{"kind":"bench","asset":"Bench_1","x":-3.15,"z":1.5,"w":0.65,"d":1.5,"width":1.35,"angle":PI*0.5}
-	]
-	var blocks: Array=[]
-	for item in items: blocks.append({"x":item["x"],"z":item["z"],"w":item["w"],"d":item["d"]})
-	return {"f":0,"w":9.0,"d":7.8,"name":"Archive foyer","theme":TITLE,"material":"wood","blocks":blocks,"walls":[],"doors":[],"items":items,"rooms":[{"name":"Archive foyer","x":0,"z":0}],"spawn":{"x":0,"z":2.95},"npc":{"x":0,"z":-1.6},"spots":[{"x":0,"z":-2.8,"label":"Archive notice","action":"inspect","text":"The screening room and reel library are being prepared. Elias can explain the collection."}],"lights":[],"validation":{"unreachable":[]}}
+	return {
+		"f": 0,
+		"w": 12,
+		"d": 10,
+		"name": "The Lantern Archive",
+		"theme": "The Lantern Archive",
+		"material": "wood",
+		"blocks": [
+			{
+				"x": -2.15,
+				"z": -4.55,
+				"w": 5.5,
+				"d": 0.38
+			},
+			{
+				"x": -4.6,
+				"z": -1.9,
+				"w": 0.76,
+				"d": 0.83
+			},
+			{
+				"x": -3.65,
+				"z": -1.9,
+				"w": 0.76,
+				"d": 0.83
+			},
+			{
+				"x": -0.65,
+				"z": -1.9,
+				"w": 0.76,
+				"d": 0.83
+			},
+			{
+				"x": 0.3,
+				"z": -1.9,
+				"w": 0.76,
+				"d": 0.83
+			},
+			{
+				"x": -4.6,
+				"z": -0.35,
+				"w": 0.76,
+				"d": 0.83
+			},
+			{
+				"x": -3.65,
+				"z": -0.35,
+				"w": 0.76,
+				"d": 0.83
+			},
+			{
+				"x": -0.65,
+				"z": -0.35,
+				"w": 0.76,
+				"d": 0.83
+			},
+			{
+				"x": 0.3,
+				"z": -0.35,
+				"w": 0.76,
+				"d": 0.83
+			},
+			{
+				"x": -4.6,
+				"z": 1.2,
+				"w": 0.76,
+				"d": 0.83
+			},
+			{
+				"x": -3.65,
+				"z": 1.2,
+				"w": 0.76,
+				"d": 0.83
+			},
+			{
+				"x": -0.65,
+				"z": 1.2,
+				"w": 0.76,
+				"d": 0.83
+			},
+			{
+				"x": 0.3,
+				"z": 1.2,
+				"w": 0.76,
+				"d": 0.83
+			},
+			{
+				"x": -2.15,
+				"z": 3.55,
+				"w": 1.15,
+				"d": 0.85
+			},
+			{
+				"x": 5.28,
+				"z": -2.8,
+				"w": 0.82,
+				"d": 2.7
+			},
+			{
+				"x": 3.45,
+				"z": -4.48,
+				"w": 2.3,
+				"d": 0.65
+			},
+			{
+				"x": 4,
+				"z": -1.8,
+				"w": 1.25,
+				"d": 0.68
+			},
+			{
+				"x": 4.15,
+				"z": 3.9,
+				"w": 2.05,
+				"d": 0.78
+			},
+			{
+				"x": 5.05,
+				"z": 1.65,
+				"w": 0.93,
+				"d": 0.95
+			},
+			{
+				"x": 3.35,
+				"z": 1.65,
+				"w": 0.93,
+				"d": 0.95
+			},
+			{
+				"x": 5.52,
+				"z": 3.55,
+				"w": 0.24,
+				"d": 2
+			},
+			{
+				"x": 1.75,
+				"z": -3.9,
+				"w": 0.16,
+				"d": 2.2
+			},
+			{
+				"x": 1.75,
+				"z": 0,
+				"w": 0.16,
+				"d": 2.5
+			},
+			{
+				"x": 1.75,
+				"z": 3.85,
+				"w": 0.16,
+				"d": 2.3
+			},
+			{
+				"x": 2.7,
+				"z": 0,
+				"w": 1.9,
+				"d": 0.16
+			},
+			{
+				"x": 5.6,
+				"z": 0,
+				"w": 0.8,
+				"d": 0.16
+			}
+		],
+		"walls": [
+			{
+				"x": 1.75,
+				"z": -3.9,
+				"w": 0.16,
+				"d": 2.2
+			},
+			{
+				"x": 1.75,
+				"z": 0,
+				"w": 0.16,
+				"d": 2.5
+			},
+			{
+				"x": 1.75,
+				"z": 3.85,
+				"w": 0.16,
+				"d": 2.3
+			},
+			{
+				"x": 2.7,
+				"z": 0,
+				"w": 1.9,
+				"d": 0.16
+			},
+			{
+				"x": 5.6,
+				"z": 0,
+				"w": 0.8,
+				"d": 0.16
+			}
+		],
+		"doors": [],
+		"items": [
+			{
+				"kind": "screen",
+				"x": -2.15,
+				"z": -4.55,
+				"w": 5.5,
+				"d": 0.38
+			},
+			{
+				"kind": "seat",
+				"x": -4.6,
+				"z": -1.9,
+				"w": 0.76,
+				"d": 0.83
+			},
+			{
+				"kind": "seat",
+				"x": -3.65,
+				"z": -1.9,
+				"w": 0.76,
+				"d": 0.83
+			},
+			{
+				"kind": "seat",
+				"x": -0.65,
+				"z": -1.9,
+				"w": 0.76,
+				"d": 0.83
+			},
+			{
+				"kind": "seat",
+				"x": 0.3,
+				"z": -1.9,
+				"w": 0.76,
+				"d": 0.83
+			},
+			{
+				"kind": "seat",
+				"x": -4.6,
+				"z": -0.35,
+				"w": 0.76,
+				"d": 0.83
+			},
+			{
+				"kind": "seat",
+				"x": -3.65,
+				"z": -0.35,
+				"w": 0.76,
+				"d": 0.83
+			},
+			{
+				"kind": "seat",
+				"x": -0.65,
+				"z": -0.35,
+				"w": 0.76,
+				"d": 0.83
+			},
+			{
+				"kind": "seat",
+				"x": 0.3,
+				"z": -0.35,
+				"w": 0.76,
+				"d": 0.83
+			},
+			{
+				"kind": "seat",
+				"x": -4.6,
+				"z": 1.2,
+				"w": 0.76,
+				"d": 0.83
+			},
+			{
+				"kind": "seat",
+				"x": -3.65,
+				"z": 1.2,
+				"w": 0.76,
+				"d": 0.83
+			},
+			{
+				"kind": "seat",
+				"x": -0.65,
+				"z": 1.2,
+				"w": 0.76,
+				"d": 0.83
+			},
+			{
+				"kind": "seat",
+				"x": 0.3,
+				"z": 1.2,
+				"w": 0.76,
+				"d": 0.83
+			},
+			{
+				"kind": "projector",
+				"x": -2.15,
+				"z": 3.55,
+				"w": 1.15,
+				"d": 0.85
+			},
+			{
+				"kind": "reelcase",
+				"x": 5.28,
+				"z": -2.8,
+				"w": 0.82,
+				"d": 2.7
+			},
+			{
+				"kind": "reelcase",
+				"x": 3.45,
+				"z": -4.48,
+				"w": 2.3,
+				"d": 0.65,
+				"turn": true
+			},
+			{
+				"kind": "catalogue",
+				"x": 4,
+				"z": -1.8,
+				"w": 1.25,
+				"d": 0.68
+			},
+			{
+				"kind": "desk",
+				"x": 4.15,
+				"z": 3.9,
+				"w": 2.05,
+				"d": 0.78
+			},
+			{
+				"kind": "armchair",
+				"x": 5.05,
+				"z": 1.65,
+				"w": 0.93,
+				"d": 0.95
+			},
+			{
+				"kind": "armchair",
+				"x": 3.35,
+				"z": 1.65,
+				"w": 0.93,
+				"d": 0.95
+			},
+			{
+				"kind": "board",
+				"x": 5.52,
+				"z": 3.55,
+				"w": 0.24,
+				"d": 2
+			}
+		],
+		"rooms": [
+			{
+				"name": "Screening room",
+				"x": -2.15,
+				"z": 0
+			},
+			{
+				"name": "Reel library",
+				"x": 4,
+				"z": -3.25
+			},
+			{
+				"name": "Investigation study",
+				"x": 4,
+				"z": 2.85
+			}
+		],
+		"spawn": {
+			"x": -2.15,
+			"z": 4.52
+		},
+		"npc": {
+			"x": 0,
+			"z": 3.8
+		},
+		"spots": [
+			{
+				"x": -2.15,
+				"z": -3.25,
+				"label": "Silver screen",
+				"action": "inspect",
+				"text": "A silent, original lantern-film leader. The archive never plays television episodes; watch those outside Eldervale."
+			},
+			{
+				"x": -2.15,
+				"z": 2.6,
+				"label": "Projector · start / stop",
+				"action": "archive_projector"
+			},
+			{
+				"x": 4.25,
+				"z": -2.85,
+				"label": "Reel library",
+				"action": "inspect",
+				"text": "Numbered reels await their catalogue records. No future episode titles are displayed."
+			},
+			{
+				"x": 4.2,
+				"z": -0.85,
+				"label": "Archive catalogue",
+				"action": "inspect",
+				"text": "Elias is indexing The Scarlet Archive. Viewing records will be available when quest progression is connected."
+			},
+			{
+				"x": 4.15,
+				"z": 2.8,
+				"label": "Investigation desk",
+				"action": "inspect",
+				"text": "A quiet place for observations and theories. The personal theory journal will be added in a later pass."
+			},
+			{
+				"x": 4.88,
+				"z": 3.25,
+				"label": "Evidence board",
+				"action": "inspect",
+				"text": "Blank cards and brass pins await your discoveries. Nothing is revealed ahead of your viewing progress."
+			}
+		],
+		"lights": [],
+		"validation": {
+			"unreachable": []
+		}
+	}
 
 static func install(data: Dictionary) -> bool:
 	if not can_install(data): return false

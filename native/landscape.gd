@@ -2154,6 +2154,8 @@ func _process(delta: float) -> void:
 					if is_instance_valid(nature): wildlife=nature.call("wildlife_anchors",player.position)
 				var fires:=PackedVector3Array()
 				if is_instance_valid(room): fires=room.call("hearth_positions")
+				var projector: Vector3=room.call("archive_projector_anchor") if is_instance_valid(room) else Vector3.INF
+				soundscape.call("archive_projector_sample",projector,player.global_position)
 				soundscape.call("update_environment",elapsed,gate,float(atmosphere.get("daylight")),float(atmosphere.get("precipitation_amount")) if weather_kind=="rain" else 0.0,clampf(wind.length()/8.0,0.0,1.0),room_kind,player.position,river,fountain,wildlife,fires)
 	if is_instance_valid(modal):
 		if battle_live: _stop_live("Encounter interrupted.")
@@ -2234,6 +2236,7 @@ func _process(delta: float) -> void:
 		door_hint.text=_key("Enter")+"  •  Return outside"
 		waypoint_label.text=""
 		room.call("update_cutaway",camera.global_position)
+		room.call("archive_cutaway",camera.global_position,player.global_position)
 		_update_minimap(delta)
 		_update_live(delta,moving,mode=="run")
 		return
@@ -3444,6 +3447,11 @@ func _inspect_or_exit() -> void:
 func _show_interior_detail(detail: Dictionary) -> void:
 	var action: String=str(detail.get("action",""))
 	var source: Dictionary=room.get("room_source")
+	if action=="archive_projector" and source.get("native_archive",false):
+		var running: bool=room.call("toggle_archive_projector")
+		if is_instance_valid(soundscape): soundscape.call("archive_projector_sample",room.call("archive_projector_anchor"),player.global_position)
+		_notice("Projector running" if running else "Projector stopped")
+		return
 	if action=="trophies" and source.get("type")=="player-home":
 		_open_journal("Cottage")
 		return

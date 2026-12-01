@@ -4,6 +4,8 @@ const ART=preload("res://world_art.gd")
 const HD=preload("res://architecture_hd.gd")
 const HEARTH=preload("res://hearth_art.gd")
 const BOTANICAL=preload("res://botanical_trophy.gd")
+const ARCHIVE_ART=preload("res://archive_interior_art.gd")
+var archive_art: Node3D
 var hearths: Array[Node3D]=[]
 var hd_surface_count: int=0
 var room_lighting: Dictionary={}
@@ -315,7 +317,7 @@ func refresh_home(s: Dictionary) -> void:
 func load_floor(index: int) -> bool:
 	if index<0 or index>=source_plans.size(): return false
 	var next: Dictionary=source_plans[index]
-	if room_source.get("native_archive",false): return _load_archive_foyer(index,next)
+	if room_source.get("native_archive",false): return _load_archive_interior(index,next)
 	var files: Array=_home_files(index)
 	var file: String="res://data/"+str(files[0]["file"]) if files.size()==4 else "res://assets/world/"+str(next["file"])
 	var generated: Node3D=_load_glb(file)
@@ -384,8 +386,8 @@ func load_floor(index: int) -> bool:
 	_refresh_guests(int(Time.get_unix_time_from_system()))
 	return true
 
-func _load_archive_foyer(index: int,next: Dictionary) -> bool:
-	# Temporary native room, with the same plan API as imported floors.
+func _load_archive_interior(index: int,next: Dictionary) -> bool:
+	# Native interior, with the same plan API as imported floors.
 	for child in get_children():
 		remove_child(child)
 		child.queue_free()
@@ -416,15 +418,32 @@ func _load_archive_foyer(index: int,next: Dictionary) -> bool:
 	if floor_mat==null: floor_mat=_material("#71503c")
 	_box(self,Vector3(0,-0.09,0),Vector3(half.x*2.0,0.18,half.y*2.0),floor_mat)
 	_walls()
-	for item in plan["items"]:
-		_prop(str(item["asset"]),Vector3(float(item["x"]),0,float(item["z"])),float(item["width"]),float(item["angle"]),false)
-	_prop("Carpet_1",Vector3(0,0.012,1.1),2.2,0,false)
-	_prop("Book1_Closed",Vector3(3.0,0.76,-2.35),0.20,0.15,false)
-	_lamp(Vector3(0,2.9,0.4),Color("#ffe0b0"),1.25,7.0)
-	_lamp(Vector3(-2.9,1.95,-2.0),Color("#ffc58e"),0.60,3.5)
-	_lamp(Vector3(2.9,1.95,-2.0),Color("#ffc58e"),0.60,3.5)
+	archive_art=ARCHIVE_ART.new()
+	add_child(archive_art)
+	archive_art.call("build",plan)
+	_mark_reflection_geometry(archive_art)
+	# Warm, restrained room-specific lights; the existing shadow budget applies.
+	_lamp(Vector3(-2.15,2.65,-2.4),Color("#ffe3c3"),0.62,5.3)
+	_lamp(Vector3(-2.15,2.55,2.8),Color("#ffbe91"),0.65,4.5)
+	_lamp(Vector3(4.0,2.65,-2.6),Color("#ffd19a"),1.15,4.2)
+	_lamp(Vector3(4.1,2.55,2.8),Color("#ffc58e"),1.10,4.0)
+	_lamp(Vector3(-5.2,1.95,-0.7),Color("#eeb47c"),0.44,3.0)
+	_lamp(Vector3(-2.15,2.0,4.3),Color("#ffc98d"),0.52,2.8)
+
 	_spawn_resident()
 	return true
+
+func archive_projector_anchor() -> Vector3:
+	return archive_art.call("sound_anchor") if is_instance_valid(archive_art) else Vector3.INF
+
+func toggle_archive_projector() -> bool:
+	if not is_instance_valid(archive_art): return false
+	var running: bool=not bool(archive_art.get("active"))
+	archive_art.call("set_running",running)
+	return running
+
+func archive_cutaway(camera: Vector3,viewer: Vector3) -> void:
+	if is_instance_valid(archive_art): archive_art.call("cutaway",camera,viewer)
 
 func _dress_fire(root: Node3D) -> void:
 	if flame_material==null:
@@ -587,6 +606,7 @@ func _update_room_probe(quality: String) -> void:
 
 func presentation(dt: float,position: Vector3,quality: String,reduce: bool) -> void:
 	_update_room_probe(quality)
+	if is_instance_valid(archive_art): archive_art.call("presentation",dt,quality,reduce)
 	if quality!=local_quality or reduce!=local_reduce:
 		if is_instance_valid(resident_rig): resident_rig.call("cloth_quality",quality,reduce,Vector2.ZERO)
 		for visitor in guests:

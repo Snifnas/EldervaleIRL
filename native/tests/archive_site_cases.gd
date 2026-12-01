@@ -14,5 +14,5 @@ static func run() -> String:
 	if person["id"]!=SITE.ID or Vector2(person["x"],person["z"])!=SITE.KEEPER: return "I11.3 permanent NPC location"
 	if not SITE.exclude_nature(SITE.CENTRE) or not SITE.exclude_nature(SITE.DOOR) or SITE.exclude_nature(Vector2(50,50)): return "I11.3 vegetation clearance"
 	var plan: Dictionary=room["plans"][0]
-	if plan["items"].size()!=3 or plan["spots"].is_empty() or not plan["validation"]["unreachable"].is_empty(): return "I11.3 foyer plan"
+	if plan["items"].size()!=21 or plan["spots"].is_empty() or not plan["validation"]["unreachable"].is_empty(): return "I11.4 interior plan"
 	return ""

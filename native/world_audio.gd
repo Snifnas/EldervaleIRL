@@ -4,6 +4,10 @@ const ROOT="res://assets/audio/"
 const SETTINGS="user://audio.cfg"
 const POLICY=preload("res://audio_policy.gd")
 const FIELD=preload("res://ambient_field.gd")
+const PROJECTOR_AUDIO=preload("res://archive_projector_audio.gd")
+var projector_voice: AudioStreamPlayer3D
+var projector_target: float=0.0
+var projector_gain: float=0.0
 var ambient_volume: float=0.55
 var wildlife_volume: float=0.35
 var last_steps: Dictionary={}
@@ -179,6 +183,14 @@ func _apply_levels() -> void:
 	_bus_gain("combat",combat_volume)
 
 func _process(dt: float) -> void:
+	if is_instance_valid(projector_voice):
+		projector_gain=lerpf(projector_gain,projector_target,POLICY.smooth(dt,0.25))
+		if projector_gain>0.001:
+			if not projector_voice.playing: projector_voice.play()
+			projector_voice.volume_db=POLICY.gain(projector_gain)
+		elif projector_voice.playing:
+			projector_voice.stop()
+			projector_voice.volume_db=-100.0
 	score_context_clock+=dt
 	var duck_target: float=0.34 if reward_voice!=null and reward_voice.playing and reward_priority>=3 and reward_volume>0.001 and reward_intensity=="full" else 0.72 if reward_voice!=null and reward_voice.playing and reward_priority>=3 and reward_volume>0.001 and reward_intensity=="quiet" else 1.0
 	var old: float=music_duck
@@ -196,7 +208,28 @@ func _process(dt: float) -> void:
 		silence_remaining=maxf(0.0,silence_remaining-dt)
 		if silence_remaining==0.0: next_track()
 
+func archive_projector_sample(anchor: Vector3,listener: Vector3) -> void:
+	if not anchor.is_finite():
+		projector_target=0.0
+		return
+	if not is_instance_valid(projector_voice):
+		projector_voice=AudioStreamPlayer3D.new()
+		projector_voice.stream=PROJECTOR_AUDIO.stream()
+		projector_voice.bus=str(sound_buses.get("ambience","Master"))
+		projector_voice.unit_size=2.2
+		projector_voice.max_distance=11.0
+		projector_voice.attenuation_model=AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
+		projector_voice.volume_db=-100.0
+		add_child(projector_voice)
+	projector_voice.global_position=anchor
+	projector_target=0.20*(1.0-smoothstep(3.0,10.0,listener.distance_to(anchor)))
+
 func transition_room(kind: String) -> void:
+	projector_target=0.0
+	projector_gain=0.0
+	if is_instance_valid(projector_voice):
+		projector_voice.stop()
+		projector_voice.volume_db=-100.0
 	room_target=POLICY.room_profile(kind)
 	environment_clock=1.0
 	last_score_context=""

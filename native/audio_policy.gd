@@ -11,6 +11,7 @@ static func smooth(dt: float,seconds: float) -> float:
 static func room_profile(kind: String) -> Dictionary:
 	if kind.is_empty(): return {"wet":0.0,"cutoff":20000.0,"size":0.25,"outdoor":1.0}
 	if kind in ["cave","vault"]: return {"wet":0.26,"cutoff":2600.0,"size":0.83,"outdoor":0.04}
+	if kind=="cinema": return {"wet":0.055,"cutoff":2900.0,"size":0.40,"outdoor":0.035}
 	if kind=="inn": return {"wet":0.10,"cutoff":4200.0,"size":0.40,"outdoor":0.15}
 	return {"wet":0.07,"cutoff":3600.0,"size":0.28,"outdoor":0.12}
 
