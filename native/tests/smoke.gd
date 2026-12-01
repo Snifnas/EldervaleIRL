@@ -583,6 +583,7 @@ func _test() -> void:
 	var n4_goal: Variant=n4_nav.destination(world.get("source_map"),Vector2(1,1),93.1)
 	if not _require(n4_goal is Vector2 and n4_nav.destination(world.get("source_map"),Vector2.INF,93.1)==null,"N4 route target validation failed"): return
 	hd10_map.call("_choose",n4_goal,"Fixture destination")
+	if not _require(hd10_map.get("route_supplied") and hd10_map.get("route_points")==world.get("waypoint_route"),"Atlas must reuse the world route rather than repeat pathfinding"): return
 	hd10_map.get("bookmark_name").text="Fixture bookmark"
 	hd10_map.call("_save_bookmark")
 	if not _require(world.get("bookmarks").size()==1 and world.get("waypoint_title")=="Fixture destination","N4 atlas bookmark or named waypoint failed"): return

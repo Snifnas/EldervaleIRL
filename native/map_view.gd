@@ -8,6 +8,7 @@ var bookmark_name: LineEdit
 var bookmark_picker: OptionButton
 var bookmark_add: Button
 var bookmark_remove: Button
+var bookmark_toggle: Button
 const ART=preload("res://atlas_cartography.gd")
 const LEDGER=preload("res://combat_progress.gd")
 const QUEST=preload("res://quest_rules.gd")
@@ -36,6 +37,7 @@ const MAX_DRAW_LABELS: int=80
 var region_select: OptionButton
 var filter: OptionButton
 var route_points:=PackedVector2Array()
+var route_supplied: bool=false
 var interior_plan: Dictionary={}
 var markers: Array=[]
 var visible_markers: Array=[]
@@ -121,6 +123,12 @@ func _ready() -> void:
 	stack.add_child(search_matches)
 	var bookmark_bar:=HFlowContainer.new()
 	stack.add_child(bookmark_bar)
+	bookmark_bar.hide()
+	bookmark_toggle=Button.new()
+	bookmark_toggle.text="Bookmarks"
+	bookmark_toggle.toggle_mode=true
+	toolbar.add_child(bookmark_toggle)
+	bookmark_toggle.toggled.connect(func(enabled: bool): bookmark_bar.visible=enabled)
 	bookmark_picker=OptionButton.new()
 	bookmark_picker.custom_minimum_size.x=150
 	bookmark_picker.fit_to_longest_item=false
@@ -195,7 +203,7 @@ func _ready() -> void:
 	hover_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
 	foot.add_child(hover_label)
 
-func configure(p: Vector2,sites: Dictionary,people: Array[Dictionary],waypoint: Variant,source: Node3D=null,save: Dictionary={},local_seen: Dictionary={},saved: Array=[]) -> void:
+func configure(p: Vector2,sites: Dictionary,people: Array[Dictionary],waypoint: Variant,source: Node3D=null,save: Dictionary={},local_seen: Dictionary={},saved: Array=[],cached_route: Variant=null,cached_title: String="") -> void:
 	player_pos=p
 	landmarks=sites.duplicate()
 	npcs=people.duplicate()
@@ -220,8 +228,12 @@ func configure(p: Vector2,sites: Dictionary,people: Array[Dictionary],waypoint: 
 	center=player_pos.clamp(Vector2.ONE*-edge,Vector2.ONE*edge)
 	zoom=2.5 if is_instance_valid(world) else 1.0
 	if selected is Vector2 and is_instance_valid(world):
-		message.text="Restoring waypoint…"
-		call_deferred("_calculate_route")
+		route_name=cached_title
+		if cached_route is PackedVector2Array:
+			set_world_route(cached_route)
+		else:
+			message.text="Restoring waypoint…"
+			call_deferred("_calculate_route")
 	_refresh_visible()
 
 func _refresh_bookmarks() -> void:
@@ -599,8 +611,9 @@ func _choose(p: Vector2,name: String="") -> void:
 	selected=p
 	bookmark_add.disabled=bookmarks.size()>=NAV.LIMIT
 	route_name=name
+	route_supplied=false
 	waypoint_set.emit(p)
-	_calculate_route()
+	if not route_supplied: _calculate_route()
 	_redraw()
 
 func _close() -> void:
@@ -615,19 +628,26 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _calculate_route() -> void:
 	if is_queued_for_deletion() or not is_instance_valid(message): return
-	route_points.clear()
 	if not selected is Vector2: return
-	var name: String=route_name+" · " if not route_name.is_empty() else ""
 	if not is_instance_valid(world):
-		message.text=name+"Waypoint placed"
+		message.text="Waypoint placed"
 		return
-	route_points=world.call("route",player_pos,selected)
+	var path: PackedVector2Array=world.call("route",player_pos,selected)
+	set_world_route(path)
+
+# Landscape owns the route. Reopening the atlas must not rebuild its AStar
+# grid or repeat a synchronous route search for an existing waypoint.
+func set_world_route(path: PackedVector2Array) -> void:
+	route_supplied=true
+	route_points=path.duplicate()
+	if not is_instance_valid(message) or not selected is Vector2: return
+	var name: String=route_name+" · " if not route_name.is_empty() else ""
 	if route_points.size()<2:
 		message.text=name+"Waypoint placed · no accessible route"
-		return
-	var distance: float=0
-	for i in range(1,route_points.size()): distance+=route_points[i-1].distance_to(route_points[i])
-	message.text=name+"Walkable route · "+str(roundi(distance))+" m"
+	else:
+		var distance: float=0
+		for i in range(1,route_points.size()): distance+=route_points[i-1].distance_to(route_points[i])
+		message.text=name+"Walkable route · "+str(roundi(distance))+" m"
 	_redraw()
 
 func configure_interior(p: Vector2,plan: Dictionary) -> void:
@@ -642,6 +662,7 @@ func configure_interior(p: Vector2,plan: Dictionary) -> void:
 	search_box.editable=false
 	clear_button.disabled=true
 	bookmark_picker.get_parent().hide()
+	bookmark_toggle.hide()
 	legend.hide()
 	_redraw()
 

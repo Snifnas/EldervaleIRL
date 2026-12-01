@@ -152,8 +152,8 @@ func _test() -> void:
 	# Use an unconfigured adapter to test the low-level gate without any network.
 	var unopened = TRANSPORT.new()
 	for method in [HTTPClient.METHOD_PATCH, HTTPClient.METHOD_POST, HTTPClient.METHOD_DELETE, HTTPClient.METHOD_PUT]:
-		var denied: Dictionary = await unopened._send(method, "/rest/v1/adventurers", "{}", true)
-		if denied.get("blocked") != true:
+		var mutation_denied: Dictionary = await unopened._send(method, "/rest/v1/adventurers", "{}", true)
+		if mutation_denied.get("blocked") != true:
 			unopened.free()
 			_fail("N8 low-level mutation gate missing")
 			return

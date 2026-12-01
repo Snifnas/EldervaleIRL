@@ -1236,12 +1236,13 @@ func _open_map() -> void:
 		var person: Dictionary=entry["data"]
 		if person.has("loreAct") and (int(person["loreAct"])!=QUEST_RULES.chapter(catalog,character_snapshot.get("state",{})) or not LORE.visible(catalog,character_snapshot.get("state",{}),str(person.get("gate","alderwick")))): continue
 		points.append({"name":str(person.get("name","NPC")),"point":entry["point"]})
-	modal.call("configure",Vector2(player.position.x,player.position.z),spots,points,waypoint,source_map,character_snapshot,inspected,bookmarks)
+	modal.call("configure",Vector2(player.position.x,player.position.z),spots,points,waypoint,source_map,character_snapshot,inspected,bookmarks,waypoint_route,waypoint_title)
 	modal.connect("closed",func(): modal=null)
 	var map_panel: Control=modal
 	modal.connect("waypoint_set",func(point: Variant):
 		waypoint_title=str(map_panel.get("route_name")).left(48) if point is Vector2 else ""
-		_set_waypoint(point))
+		_set_waypoint(point)
+		if point is Vector2 and is_instance_valid(map_panel): map_panel.call("set_world_route",waypoint_route))
 	modal.connect("bookmarks_changed",_update_bookmarks)
 
 func _set_waypoint(point: Variant) -> void:

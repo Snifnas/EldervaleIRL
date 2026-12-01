@@ -71,12 +71,12 @@ func _ready() -> void:
 	stack.add_child(header)
 	title_label=Label.new()
 	title_label.text="Eldervale  /  Adventurer journal"
-	title_label.add_theme_font_size_override("font_size",27)
+	title_label.add_theme_font_size_override("font_size",19 if world_dock else 27)
 	title_label.add_theme_color_override("font_color",Color("#e2c283"))
 	title_label.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	header.add_child(title_label)
 	var close := Button.new()
-	close.text="Return to world  [Esc]"
+	close.text="Close [Esc]" if world_dock else "Return to world  [Esc]"
 	close.pressed.connect(close_journal)
 	header.add_child(close)
 	subtitle=Label.new()
@@ -171,7 +171,7 @@ func open_snapshot(data: Dictionary,tab: String="Overview",quest: String="") -> 
 	result_label.hide()
 	state=_dict(snapshot.get("state",{}))
 	requested_quest=quest
-	title_label.text="Adventurer Journal  /  "+str(snapshot.get("username","Guest"))
+	title_label.text=("Adventurer  /  " if world_dock else "Adventurer Journal  /  ")+str(snapshot.get("username","Guest"))
 	nav_ready=false
 	for child in tabs.get_children():
 		tabs.remove_child(child)
