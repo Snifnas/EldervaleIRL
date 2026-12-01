@@ -33,6 +33,8 @@ var material: ShaderMaterial
 var window_material: ShaderMaterial
 const WINDOWS=preload("res://window_reflections.gd")
 var window_tiles: Dictionary={}
+const PLANAR=preload("res://planar_window_capture.gd")
+var planar_capture: Node
 var material_atlas_ready: bool=false
 var photographic_materials_ready: bool=false
 const PBR=preload("res://pbr_library.gd")
@@ -109,11 +111,14 @@ func open(snapshot: Dictionary) -> bool:
 	material.shader=preload("res://source_world.gdshader")
 	window_material=ShaderMaterial.new()
 	window_material.shader=preload("res://architectural_glass.gdshader")
+	planar_capture=PLANAR.new()
+	add_child(planar_capture)
+	planar_capture.call("setup",window_material)
 	# Explicit launch argument only. No recurring work or settings changes.
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--window-reflection-debug="):
 			var mode: String=arg.trim_prefix("--window-reflection-debug=")
-			var modes: Dictionary={"normal":1,"coverage":2,"atlas":3,"direction":4,"scenery":5,"faces":6}
+			var modes: Dictionary={"normal":1,"coverage":2,"atlas":3,"direction":4,"scenery":5,"faces":6,"planar":7}
 			if modes.has(mode):
 				window_material.set_shader_parameter("reflection_debug",int(modes[mode]))
 				print("R1_GLASS_DEBUG: ",mode)
@@ -326,6 +331,8 @@ func set_outdoor_active(active: bool) -> void:
 	visible=active
 	if active:
 		previous_uniforms.clear()
+	elif is_instance_valid(planar_capture):
+		planar_capture.call("stop")
 	if is_instance_valid(features): features.set_process(active)
 	if is_instance_valid(nature): nature.set_process(active)
 	if is_instance_valid(regional_environment): regional_environment.set_process(active)
@@ -431,6 +438,7 @@ func _load_chunk(chunk: Dictionary) -> void:
 		glass_node.layers=WINDOWS.GLASS_LAYER
 		glass_node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		node.add_child(glass_node)
+		entry["window_samples"]=panes["samples"]
 	if chunk["kind"]=="ground" and ground_art!=null:
 		entry["ground_details"]=ground_art.call("populate",node,entry["cell"])
 	if chunk["kind"]=="water":
@@ -523,6 +531,15 @@ func _route_clear(a: Vector2,b: Vector2) -> bool:
 
 func presentation(p: Vector3,wet: float,reduce: bool,quality: String,wind: Vector2=Vector2(0.35,0.12),daylight: float=1.0,rain_amount: float=-1.0,sky: Dictionary={}) -> void:
 	if not outdoor_active: return
+	if is_instance_valid(planar_capture):
+		# Only gather the loaded samples when a capture can actually be due.
+		if reduce or quality not in ["high","ultra","cinematic"] or DisplayServer.get_name()=="headless" or RenderingServer.get_current_rendering_method()!="forward_plus":
+			planar_capture.call("stop")
+		elif not bool(planar_capture.get("pending")) and Time.get_ticks_msec()>=int(planar_capture.get("next_capture")):
+			var samples: Array=[]
+			for entry in loaded.values():
+				if entry.has("window_samples"): samples.append_array(entry["window_samples"])
+			planar_capture.call("tick",samples,get_viewport().get_camera_3d(),p,quality)
 	if is_instance_valid(archive_exterior): archive_exterior.call("presentation",p,daylight,quality,reduce,get_process_delta_time())
 	if is_instance_valid(trade_signs): trade_signs.call("update_focus",Vector2(p.x,p.z))
 	if is_instance_valid(regional_environment): regional_environment.call("presentation",p,quality,wind,reduce,wet,float(sky.get("snow",0.0)))

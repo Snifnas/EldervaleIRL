@@ -40,6 +40,7 @@ static func partition(arrays: Array,tiles: Dictionary) -> Dictionary:
 	var gc:=PackedColorArray()
 	var guv:=PackedVector2Array()
 	var gt:=PackedVector2Array()
+	var samples: Dictionary={}
 	for i in range(0,p.size(),3):
 		if not is_pane(tags[i].x,n[i]):
 			opaque.append(i)
@@ -53,6 +54,15 @@ static func partition(arrays: Array,tiles: Dictionary) -> Dictionary:
 		var cell: Array=tiles.get(key,[-1,-1])
 		var tile:=Vector2(cell[0],cell[1])*TILE_SIZE
 		var face: float=1.0 if optical_face(a,b,d) else 0.0
+		if face>0.5:
+			var normal: Vector3=n[i].normalized()
+			var point: Vector3=(a+b+d)/3.0
+			var area: float=(b-a).cross(d-a).length()*0.5
+			# Deduplicate local coplanar samples without merging opposite
+			# faces. Retain the largest representative per 0.5 m cell.
+			var sample_key: String=str(normal.snapped(Vector3.ONE*0.02))+":"+str(roundi(normal.dot(point)*100.0))+":"+str(point.snapped(Vector3.ONE*0.5))
+			if not samples.has(sample_key) or area>float(samples[sample_key]["area"]):
+				samples[sample_key]={"point":point,"normal":normal,"area":area}
 		for j in range(i,i+3):
 			gp.append(p[j])
 			gn.append(n[j])
@@ -68,4 +78,4 @@ static func partition(arrays: Array,tiles: Dictionary) -> Dictionary:
 	glass[Mesh.ARRAY_COLOR]=gc
 	glass[Mesh.ARRAY_TEX_UV]=guv
 	glass[Mesh.ARRAY_TEX_UV2]=gt
-	return {"opaque":opaque,"glass":glass}
+	return {"opaque":opaque,"glass":glass,"samples":samples.values()}

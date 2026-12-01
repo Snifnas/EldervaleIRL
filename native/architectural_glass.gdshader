@@ -9,6 +9,17 @@ uniform vec3 sky_zenith : source_color=vec3(0.22,0.49,0.73);
 uniform float daylight=1.0;
 uniform float wetness=0.0;
 uniform int reflection_debug=0;
+// R1.3: linear HDR secondary view, restricted to the captured plane.
+uniform sampler2D planar_image : filter_linear, repeat_disable;
+uniform bool planar_active=false;
+uniform vec3 planar_point;
+uniform vec3 planar_normal;
+uniform vec3 planar_right;
+uniform vec3 planar_up;
+uniform vec3 planar_eye;
+uniform vec2 planar_uv_origin;
+uniform vec2 planar_uv_right;
+uniform vec2 planar_uv_up;
 varying vec3 world_p;
 varying vec3 world_n;
 
@@ -84,8 +95,27 @@ void fragment() {
 	float room_seed=fract(sin(dot(floor(world_p.xz/4.0),vec2(12.9898,78.233)))*43758.5453);
 	vec3 glow=vec3(0.23,0.105,0.035)*night*night*(0.35+0.65*room_seed);
 	float sheen=(0.012+0.018*wetness)*(0.5+0.5*ripples)*light_level;
+	vec3 incident=reflected*light_level;
+	float live_weight=0.0;
+	if (planar_active && UV2.y>=0.5 && dot(n,planar_normal)>0.997) {
+		vec3 relative=world_p-planar_point;
+		if (abs(dot(relative,planar_normal))<0.018) {
+			vec2 coords=planar_uv_origin+dot(relative,planar_right)*planar_uv_right
+				+dot(relative,planar_up)*planar_uv_up;
+			float edge=min(min(coords.x,coords.y),min(1.0-coords.x,1.0-coords.y));
+			// A stale capture fades as the real eye moves; never stretch
+			// the frozen image indefinitely while the player is running.
+			float freshness=1.0-smoothstep(0.12,0.75,distance(CAMERA_POSITION_WORLD,planar_eye));
+			live_weight=smoothstep(0.0,0.07,edge)*freshness;
+			if (live_weight>0.0) {
+				vec3 live=texture(planar_image,coords).rgb;
+				// Captured scene already includes current lighting.
+				incident=mix(incident,live,live_weight);
+			}
+		}
+	}
 	vec3 composed=(room+glow)*(1.0-reflectance)
-		+reflected*reflectance*light_level+vec3(0.65,0.82,1.0)*sheen;
+		+incident*reflectance+vec3(0.65,0.82,1.0)*sheen;
 	// Thin glass-box edges should not look like additional miniature mirrors.
 	if (UV2.y<0.5) { composed=mix(composed,vec3(0.018,0.035,0.036)*light_level+glow*0.2,0.78); }
 	ALBEDO=output_colour(composed,OUTPUT_IS_SRGB);
@@ -102,5 +132,7 @@ void fragment() {
 		ALBEDO=output_colour(raw_scenery,OUTPUT_IS_SRGB);
 	} else if (reflection_debug==6) {
 		ALBEDO=UV2.y>=0.5 ? vec3(0.1,0.9,0.3) : vec3(0.95,0.3,0.05);
+	} else if (reflection_debug==7) {
+		ALBEDO=vec3(live_weight);
 	}
 }

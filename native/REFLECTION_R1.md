@@ -54,3 +54,14 @@ The optional CI visual-review workflow now captures all six channels plus an obl
 - R1.1 diagnostics remain; extra launch option `-- --window-reflection-debug=faces` shows optical faces green and rims orange. The existing atlas remains a static direction-only approximation and may still contain flat scenery.
 - Added deterministic geometry tests and a tiny real OpenGL fixture that renders raw, day, night and face classification outputs, plus existing optional actual cottage visual frames. No extra production render passes or live cameras are allocated.
 - R1.1 CI was still running when this pass started. Root-cause atlas statistics and actual cottage appearance are not yet verified. R1.3 adds true perspective-correct live reflections; R1.5 replaces the crude bake.
+
+## R1.3 – Planar reflection engine
+
+- One lazy 384×256 HDR shared-world SubViewport on Forward+ High/Ultra/Cinematic, with a provisional 200 ms cadence. Reduced motion, lower profiles, headless and Compatibility use existing baked fallback. R1.4 owns frame-budget adaptation, prioritisation hysteresis and any multi-slot expansion.
+- Cache optical triangle representatives at chunk load. Select a nearby front-facing visible sample using projected-area proxy, distance and screen-centre score. A capture covers its local coplanar facade; distinct planes never borrow the same image.
+- Reflect the camera eye across the plane; construct a right-handed camera basis and an off-axis frustum. Its near plane lies 2.5 cm beyond the pane, clipping the house behind it. Derive plane-to-texture coordinates from Camera3D.unproject_position to avoid renderer matrix/Y ambiguity. Invalid projection falls back safely.
+- Exclude architectural glass layer from the secondary camera; share live world geometry including actors. Secondary environment disables expensive effects; no main environment mutation. Use a single render target, no CPU readbacks. Publish only after frame_post_draw and invalidate on interior entry, profile change, and teardown. Fade stale captures as the camera moves.
+- Live light replaces the baked incident term (not added, not multiplied by daylight twice). Shader rejects non-coplanar and rim fragments and fades at capture boundaries. Launch option `-- --window-reflection-debug=planar` shows live contribution in grayscale.
+- Added headless reflection math regressions. Real GPU validation remains outstanding; inspect orientation, clipping, capture colour space, frame-time cost and shared-world render target behaviour before claiming visual success. This is intentionally a bounded first engine, not the completed adaptive scheduler or the static atlas replacement.
+
+The optional Forward+ visual workflow additionally checks actual capture pixels against a known blue target, a red behind-plane blocker and excluded yellow glass-layer geometry, then verifies shutdown. Test readbacks are not part of gameplay.
