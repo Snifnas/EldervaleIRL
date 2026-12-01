@@ -23,7 +23,7 @@ for(const t of C.tracks.filter(t=>t.license==='Original')){
  await fs.unlink(wavPath);
  tracks.push({id,title:t.title,file:id+'.mp3',duration:s.duration,credit:t.credit,license:t.license,tags:t.tags,kind:t.kind,gate:t.gate||null,unlock:t.unlock||null});
 }
-for(const type of ['dirt','grass','wood'])for(let k=0;k<4;k++){
+for(const type of ['dirt','grass','wood'])for(let k=0;k<8;k++){
  let seed=1234567+k*31+(type==='grass'?4545:type==='wood'?9898:0),prev=0;
  const rate=22050,n=Math.round(rate*0.19),data=new Float32Array(n);
  for(let i=0;i<n;i++){
@@ -48,10 +48,10 @@ for(const kind of ['action','habit','daily','level','quest','unlock','rare','ach
  await fs.writeFile(new URL(name,root),wav(clip.samples,clip.rate));rewards[kind]=name;
 }
 const ambienceFiles={};
-for(const kind of ['wind','rain','river','fountain','birds','crickets','hearth','cave']){
+for(const kind of ['wind','rain','river','fountain','hearth','cave']){
  const clip=ambience(kind),name='ambience-'+kind+'.wav';
  await fs.writeFile(new URL(name,root),wav(clip.samples,clip.rate));ambienceFiles[kind]=name;
 }
-for(const kind of ['stone','snow','mud'])for(let i=0;i<4;i++){const clip=extraStep(kind,i);await fs.writeFile(new URL(kind+i+'.wav',root),wav(clip.samples,clip.rate))}
-await fs.writeFile(new URL('manifest.json',root),JSON.stringify({tracks,combat,rewards,ambience:ambienceFiles,foley:'Original native synthesized footsteps and original browser Resonance score/effects'},null,2));
-console.log('Native soundtrack:',tracks.length,'original browser compositions, 24 footstep samples, eight original ambience loops');
+for(const kind of ['stone','snow','mud','gravel','water'])for(let i=0;i<8;i++){const clip=extraStep(kind,i);await fs.writeFile(new URL(kind+i+'.wav',root),wav(clip.samples,clip.rate))}
+await fs.writeFile(new URL('manifest.json',root),JSON.stringify({tracks,combat,rewards,ambience:ambienceFiles,foley:'I1: licensed recorded foley where available; original synthesized fallback footsteps and browser Resonance effects'},null,2));
+console.log('Native soundtrack:',tracks.length,'original browser compositions, 64 synthesized fallback footstep samples, six original non-wildlife ambience loops');

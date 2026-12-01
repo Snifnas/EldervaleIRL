@@ -5,6 +5,7 @@ var templates: Dictionary={}
 var meshes: Dictionary={}
 var cells: Dictionary={}
 var live: Dictionary={}
+var wildlife_by_cell: Dictionary={}
 var pending: Array[Vector2i]=[]
 var managed_streaming: bool=false
 var uniform_clock: float=0.0
@@ -48,6 +49,7 @@ func stream_at(cell: Vector2i,immediate: bool=false) -> void:
 			live[k].hide()
 			live[k].queue_free()
 			live.erase(k)
+			wildlife_by_cell.erase(k)
 	for r in range(3):
 		for z in range(-r,r+1):
 			for x in range(-r,r+1):
@@ -148,10 +150,15 @@ func _load_cell(cell: Vector2i) -> void:
 	add_child(holder)
 	live[cell]=holder
 	var groups: Dictionary={}
+	var anchors:=PackedVector3Array()
 	for p in parsed:
 		var key: String=str(p["key"])
+		if key.get_slice(":",0) in ["oak","pine","birch","willow","tree"]:
+			var matrix: Array=p["matrix"]
+			anchors.append(Vector3(matrix[12],matrix[13]+3.0,matrix[14]))
 		if not groups.has(key): groups[key]=[]
 		groups[key].append(p)
+	wildlife_by_cell[cell]=anchors
 	for key in groups:
 		var instances: Array=groups[key]
 		var near_root:=Node3D.new()
@@ -169,6 +176,14 @@ func _load_cell(cell: Vector2i) -> void:
 		near_root.set_meta("using_far",false)
 		_build_batch(near_root,key,instances)
 	last_lod_pos=Vector3.INF
+
+func wildlife_anchors(listener: Vector3) -> PackedVector3Array:
+	var result:=PackedVector3Array()
+	for anchors in wildlife_by_cell.values():
+		for point in anchors:
+			var distance: float=listener.distance_squared_to(point)
+			if distance>=81.0 and distance<=1024.0: result.append(point)
+	return result
 
 static func point_rank(point: Dictionary) -> int:
 	var matrix: Array=point["matrix"]

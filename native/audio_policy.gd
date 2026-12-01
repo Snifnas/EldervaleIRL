@@ -35,8 +35,18 @@ static func surface(inside: String,bridge: bool,road_distance: float,gate: Strin
 	if not inside.is_empty() or bridge: return "wood"
 	if gate=="frostpine" and road_distance>0.4: return "snow"
 	if road_distance<0.7: return "stone" if gate in ["market","brickwright","greywatch","crown"] else "dirt"
+	if road_distance<1.0 and gate in ["greywatch","crown","brickwright"]: return "gravel"
 	if wetness>0.65 and gate in ["mossfen","eastmere","tide"]: return "mud"
 	return "grass"
+
+static func wildlife_interval(kind: String,activity: float,roll: float) -> float:
+	var base: float=lerpf(22.0,65.0,clampf(roll,0.0,1.0))
+	if kind=="owl": base*=2.0
+	if kind=="insects": base*=1.35
+	return base/maxf(0.20,clampf(activity,0.0,1.0))
+
+static func footstep_gain(speed: float,wetness: float,weight: float) -> float:
+	return clampf(0.40+clampf((speed-1.0)/5.0,0.0,1.0)*0.18+clampf(weight,0.0,1.0)*0.05-clampf(wetness,0.0,1.0)*0.04,0.30,0.65)
 
 static func reward(before: Dictionary,after: Dictionary,kind: String,completed: bool=false) -> String:
 	if kind=="lore_ending": return "major"

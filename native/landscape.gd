@@ -231,7 +231,12 @@ func _foot_contact(position: Vector3,speed: float,_foot: String) -> void:
 	var gate: String=str(source_map.call("gate",point)) if is_instance_valid(source_map) and inside.is_empty() else "alderwick"
 	var wetness: float=float(atmosphere.get("wetness")) if is_instance_valid(atmosphere) else 0.0
 	var surface: String=preload("res://audio_policy.gd").surface(inside,_on_bridge(point),_path_distance(point.x,point.y),gate,wetness)
-	soundscape.call("play_contact",surface,speed)
+	var gear: Dictionary=character_snapshot.get("equipment",{})
+	var weight: float=0.0
+	for slot in ["body","legs","shield"]:
+		if str(gear.get(slot,"")).to_lower().contains("plate") or str(gear.get(slot,"")).to_lower().contains("metal"): weight+=0.33
+	if inside.is_empty() and not _on_bridge(point) and absf(point.x-_river_x(point.y))<1.7 and _walk_height(point)<-0.1: surface="water"
+	soundscape.call("play_contact",surface,speed,wetness,weight)
 
 func _audio_caption(title: String) -> void:
 	if is_instance_valid(audio_button):
@@ -1874,7 +1879,7 @@ func _open_audio() -> void:
 	soundscape.connect("track_changed",update)
 	dialog.tree_exited.connect(func(): 
 		if is_instance_valid(soundscape) and soundscape.is_connected("track_changed",update): soundscape.disconnect("track_changed",update))
-	for pair in [["Master volume","master_volume"],["Music volume","music_volume"],["World ambience","ambient_volume"],["Footsteps volume","step_volume"],["Combat volume","combat_volume"],["Reward volume","reward_volume"]]:
+	for pair in [["Master volume","master_volume"],["Music volume","music_volume"],["World ambience","ambient_volume"],["Wildlife / birds","wildlife_volume"],["Footsteps volume","step_volume"],["Combat volume","combat_volume"],["Reward volume","reward_volume"]]:
 		var caption := Label.new()
 		caption.text=str(pair[0])
 		stack.add_child(caption)
@@ -2091,7 +2096,11 @@ func _process(delta: float) -> void:
 							distance=d
 							fountain=p
 				var wind: Vector2=atmosphere.get("wind_vector")
-				soundscape.call("update_environment",elapsed,gate,float(atmosphere.get("daylight")),float(atmosphere.get("precipitation_amount")) if weather_kind=="rain" else 0.0,clampf(wind.length()/8.0,0.0,1.0),room_kind,player.position,river,fountain)
+				var wildlife:=PackedVector3Array()
+				if room_kind.is_empty() and is_instance_valid(source_map):
+					var nature: Node3D=source_map.get("nature")
+					if is_instance_valid(nature): wildlife=nature.call("wildlife_anchors",player.position)
+				soundscape.call("update_environment",elapsed,gate,float(atmosphere.get("daylight")),float(atmosphere.get("precipitation_amount")) if weather_kind=="rain" else 0.0,clampf(wind.length()/8.0,0.0,1.0),room_kind,player.position,river,fountain,wildlife)
 	if is_instance_valid(modal):
 		if battle_live: _stop_live("Encounter interrupted.")
 		orbit_drag=false

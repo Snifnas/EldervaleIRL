@@ -5,6 +5,10 @@ const SETTINGS="user://audio.cfg"
 const POLICY=preload("res://audio_policy.gd")
 const FIELD=preload("res://ambient_field.gd")
 var ambient_volume: float=0.55
+var wildlife_volume: float=0.35
+var last_steps: Dictionary={}
+var step_bags: Dictionary={}
+var wildlife_filter: AudioEffectLowPassFilter
 var master_volume: float=0.8
 var score_silence: bool=true
 var reward_intensity: String="full"
@@ -72,6 +76,7 @@ func _ready() -> void:
 		combat_volume=clampf(float(cfg.get_value("audio","combat",0.60)),0,1)
 		reward_volume=clampf(float(cfg.get_value("audio","rewards",0.60)),0,1)
 		ambient_volume=clampf(float(cfg.get_value("audio","ambience",0.55)),0,1)
+		wildlife_volume=clampf(float(cfg.get_value("audio","wildlife",0.35)),0,1)
 		master_volume=clampf(float(cfg.get_value("audio","master",0.8)),0,1)
 		reward_intensity=str(cfg.get_value("audio","intensity","full"))
 		if reward_intensity not in ["full","quiet","off"]: reward_intensity="full"
@@ -88,11 +93,14 @@ func _ready() -> void:
 		var voice:=AudioStreamPlayer.new()
 		add_child(voice)
 		step_voices.append(voice)
-	for surface in ["grass","dirt","wood","stone","snow","mud"]:
+	for surface in ["grass","dirt","wood","stone","snow","mud","gravel","water"]:
 		var clips: Array[AudioStream]=[]
-		for i in range(4):
+		for i in range(12):
+			var recorded: String=ROOT+"foley/"+surface+"-"+str(i)+".ogg"
+			if ResourceLoader.exists(recorded): clips.append(load(recorded) as AudioStream)
+		for i in range(8):
 			var path: String=ROOT+str(surface)+str(i)+".wav"
-			if ResourceLoader.exists(path): clips.append(load(path) as AudioStream)
+			if clips.size()<8 and ResourceLoader.exists(path): clips.append(load(path) as AudioStream)
 		step_samples[surface]=clips
 	for i in range(8):
 		var voice:=AudioStreamPlayer3D.new()
@@ -116,7 +124,7 @@ func _ready() -> void:
 		reward_samples=parsed.get("rewards",{})
 		ambient_field=FIELD.new()
 		add_child(ambient_field)
-		ambient_field.call("configure",parsed.get("ambience",{}),sound_buses["ambience"])
+		ambient_field.call("configure",parsed.get("ambience",{}),sound_buses["ambience"],sound_buses["wildlife"])
 		for item in parsed.get("tracks",[]):
 			if item is Dictionary and ResourceLoader.exists(ROOT+str(item.get("file",""))):
 				playlist.append(item)
@@ -125,7 +133,7 @@ func _ready() -> void:
 func _create_buses() -> void:
 	# Session-specific buses avoid modifying project/global mixer settings.
 	# Reverse removal on exit leaves other scenes' audio untouched.
-	for kind in ["music","reward","world","ambience","steps","combat"]:
+	for kind in ["music","reward","world","ambience","wildlife","steps","combat"]:
 		var id: String="Eldervale_"+str(get_instance_id())+"_"+kind
 		AudioServer.add_bus()
 		var idx: int=AudioServer.bus_count-1
@@ -142,9 +150,13 @@ func _create_buses() -> void:
 			room_filter=AudioEffectLowPassFilter.new()
 			room_filter.cutoff_hz=20000.0
 			AudioServer.add_bus_effect(idx,room_filter)
+		if kind=="wildlife":
+			wildlife_filter=AudioEffectLowPassFilter.new()
+			wildlife_filter.cutoff_hz=4600.0
+			AudioServer.add_bus_effect(idx,wildlife_filter)
 
 func _exit_tree() -> void:
-	for kind in ["combat","steps","ambience","world","reward","music"]:
+	for kind in ["combat","steps","wildlife","ambience","world","reward","music"]:
 		if not sound_buses.has(kind): continue
 		var idx: int=AudioServer.get_bus_index(sound_buses[kind])
 		if idx>=0: AudioServer.remove_bus(idx)
@@ -161,6 +173,8 @@ func _apply_levels() -> void:
 	_bus_gain("reward",master_volume*reward_volume*(0.50 if reward_intensity=="quiet" else 0.0 if reward_intensity=="off" else 1.0))
 	_bus_gain("world",master_volume)
 	_bus_gain("ambience",master_volume*ambient_volume)
+	_bus_gain("wildlife",master_volume*wildlife_volume)
+	if is_instance_valid(ambient_field): ambient_field.set("wildlife_volume",wildlife_volume*master_volume)
 	_bus_gain("steps",step_volume)
 	_bus_gain("combat",combat_volume)
 
@@ -177,16 +191,17 @@ func _process(dt: float) -> void:
 	if room_filter!=null:
 		current_cutoff=lerpf(current_cutoff,float(room_target["cutoff"]),POLICY.smooth(dt,0.55))
 		room_filter.cutoff_hz=current_cutoff
+	if wildlife_filter!=null: wildlife_filter.cutoff_hz=minf(4600.0,current_cutoff)
 	if silence_remaining>0.0 and not score_paused and score_mode!="ambient":
 		silence_remaining=maxf(0.0,silence_remaining-dt)
 		if silence_remaining==0.0: next_track()
 
-func update_environment(dt: float,gate: String,daylight: float,rain: float,wind: float,kind: String,position: Vector3,river: Vector3,fountain: Variant) -> void:
+func update_environment(dt: float,gate: String,daylight: float,rain: float,wind: float,kind: String,position: Vector3,river: Vector3,fountain: Variant,anchors: PackedVector3Array=PackedVector3Array()) -> void:
 	environment_clock+=dt
 	if environment_clock<0.20: return
 	environment_clock=0.0
 	room_target=POLICY.room_profile(kind)
-	if is_instance_valid(ambient_field): ambient_field.call("sample",gate,daylight,rain,wind,kind,position,river,fountain,1.0)
+	if is_instance_valid(ambient_field): ambient_field.call("sample",gate,daylight,rain,wind,kind,position,river,fountain,1.0,anchors)
 
 func _track_ended(voice: AudioStreamPlayer) -> void:
 	if voice!=music: return
@@ -325,6 +340,7 @@ func set_level(setting: String,value: float) -> void:
 	elif setting=="combat_volume": combat_volume=clampf(value,0,1)
 	elif setting=="reward_volume": reward_volume=clampf(value,0,1)
 	elif setting=="ambient_volume": ambient_volume=clampf(value,0,1)
+	elif setting=="wildlife_volume": wildlife_volume=clampf(value,0,1)
 	elif setting=="master_volume": master_volume=clampf(value,0,1)
 	else: return
 	_apply_levels()
@@ -334,21 +350,38 @@ func set_level(setting: String,value: float) -> void:
 	cfg.set_value("audio","combat",combat_volume)
 	cfg.set_value("audio","rewards",reward_volume)
 	cfg.set_value("audio","ambience",ambient_volume)
+	cfg.set_value("audio","wildlife",wildlife_volume)
 	cfg.set_value("audio","master",master_volume)
 	cfg.set_value("audio","intensity",reward_intensity)
 	cfg.save(SETTINGS)
 
-func play_contact(surface: String, speed: float) -> void:
+func play_contact(surface: String, speed: float, wetness: float=0.0,weight: float=0.0) -> void:
 	if step_volume<=0.001 or speed<0.15: return
 	var clips: Array=step_samples.get(surface,[])
-	if clips.is_empty(): clips=step_samples.get("dirt",[])
+	if clips.is_empty():
+		surface="dirt"
+		clips=step_samples.get(surface,[])
 	if clips.is_empty(): return
-	step_counter=(step_counter+1)%clips.size()
+	var bag: Array=step_bags.get(surface,[])
+	if bag.is_empty():
+		for i in range(clips.size()): bag.append(i)
+		for i in range(bag.size()-1,0,-1):
+			var j: int=rng.randi_range(0,i)
+			var old_index: int=bag[i]
+			bag[i]=bag[j]
+			bag[j]=old_index
+		if bag.size()>1 and bag[-1]==last_steps.get(surface,-1):
+			var first: int=bag[0]
+			bag[0]=bag[-1]
+			bag[-1]=first
+	step_counter=int(bag.pop_back())
+	step_bags[surface]=bag
+	last_steps[surface]=step_counter
 	var voice: AudioStreamPlayer=step_voices[voice_index]
 	voice_index=(voice_index+1)%step_voices.size()
 	voice.stream=clips[step_counter]
-	voice.pitch_scale=rng.randf_range(0.94,1.06)
-	voice.volume_db=POLICY.gain(0.62 if speed>3.7 else 0.49)
+	voice.pitch_scale=rng.randf_range(0.94,1.06)*(1.0-0.045*clampf(weight,0.0,1.0))
+	voice.volume_db=POLICY.gain(POLICY.footstep_gain(speed,wetness,weight))
 	voice.play()
 
 func _sample(file: String) -> AudioStream:

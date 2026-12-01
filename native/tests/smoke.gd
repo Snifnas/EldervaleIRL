@@ -283,15 +283,20 @@ func _test() -> void:
 	if not _require(n6_day["birds"]>0.5 and n6_day["crickets"]==0.0 and n6_night["birds"]==0.0 and n6_night["crickets"]>0.5 and n6_cave["water"]<0.1 and n6_cave["cave"]>0.0,"N6 ambience policy mismatch"): return
 	if not _require(n6_policy.room_profile("cave")["wet"]>n6_policy.room_profile("inn")["wet"] and n6_policy.room_profile("")["wet"]==0.0,"N6 acoustic profile mismatch"): return
 	if not _require(n6_policy.surface("cave",false,2.0,"alderwick",0.0)=="stone" and n6_policy.surface("",true,0.0,"alderwick",0.0)=="wood" and n6_policy.surface("",false,2.0,"frostpine",0.0)=="snow" and n6_policy.surface("",false,2.0,"mossfen",0.9)=="mud","N6 surface selection mismatch"): return
-	if not _require(score.get("ambient_field").get("voices").size()==8 and score.get("sound_buses").size()==6,"N6 generated ambience/mixer assets unavailable"): return
-	for n6_surface in ["grass","dirt","wood","stone","snow","mud"]:
-		if not _require(score.get("step_samples")[n6_surface].size()==4,"N6 missing footstep variants"): return
+	if not _require(score.get("ambient_field").get("voices").size()==6 and score.get("sound_buses").size()==7,"N6 generated ambience/mixer assets unavailable"): return
+	for n6_surface in ["grass","dirt","wood","stone","snow","mud","gravel","water"]:
+		if not _require(score.get("step_samples")[n6_surface].size()>=8,"N6 missing footstep variants"): return
 	for n6_voice in score.get("ambient_field").get("voices").values():
 		var n6_stream: AudioStreamWAV=n6_voice.get("stream")
 		if not _require(n6_stream.loop_mode==AudioStreamWAV.LOOP_FORWARD and n6_stream.loop_end>0 and n6_stream.get_length()>=12.0,"N6 ambience loop not configured"): return
 	score.set("environment_clock",1.0)
 	score.call("update_environment",0.2,"briarwood",1.0,0.0,0.3,"",Vector3.ZERO,Vector3(2,0,0),Vector3(3,0,0))
 	var n6_targets: Dictionary=score.get("ambient_field").get("targets").duplicate()
+	if not _require(not score.get("ambient_field").get("voices").has("birds") and not score.get("ambient_field").get("voices").has("crickets"),"Legacy synthetic wildlife loops still active"): return
+	if not _require(n6_policy.wildlife_interval("birds",1.0,0.0)>=22.0 and n6_policy.wildlife_interval("owl",1.0,0.0)>=44.0,"Wildlife calls too frequent"): return
+	if not _require(n6_policy.footstep_gain(5.0,0.0,1.0)>n6_policy.footstep_gain(1.0,0.0,0.0),"Footstep dynamics absent"): return
+	var field: Node3D=score.get("ambient_field")
+	if not _require(field.get("wildlife_clips").get("birds",[]).size()>=5 and field.get("wildlife_clips").get("owl",[]).size()>=1 and field.get("wildlife_clips").get("insects",[]).size()>=1,"I1 recorded wildlife assets missing"): return
 	if not _require(n6_targets["river"]>0.3 and n6_targets["fountain"]>0.2 and n6_targets["birds"]>0.2,"N6 spatial environment targets missing"): return
 	score.set("environment_clock",1.0)
 	score.call("update_environment",0.2,"briarwood",1.0,0.0,0.3,"cave",Vector3.ZERO,Vector3(2,0,0),null)

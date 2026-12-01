@@ -1,0 +1,6 @@
+# I1 Natural soundscape
+- Replaced continuous electronic bird/cricket loops with occasional recorded wildlife, emitted from actual streamed tree locations. One voice at a time; no chasing the listener. Day/night, rain, wind and room state control activity. Missing recordings are silent.
+- Dedicated persistent wildlife mixer (default 35%) with high frequency attenuation, indoor fade, and master gain. Existing wind, rain, river, fountain, hearth and cave beds retained.
+- Recorded Kenney grass, wood, snow and concrete steps (five variants each), supplemented with original synthesized variants; dirt, mud, gravel and water use eight original fallback variants. All steps use non-repeating shuffled bags and speed, wetness and armour-weight gain/pitch. No new soundtrack work.
+- CI imports the recordings using pinned SHA-1/Git blob identifiers, records credits and derived SHA-256, and publishes validated audio assets to main. Sources are CC0 or public-domain; no audio network requests in the game. The optional previous full-HD capture no longer blocks audio/playtest builds if the software renderer times out.
+- Listening and Windows runtime validation remain outstanding. The terrain itself and the soundtrack are I3/I4 and I2 respectively.

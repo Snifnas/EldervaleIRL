@@ -67,6 +67,7 @@ jobs:
           if ! command -v ffmpeg >/dev/null; then sudo apt-get update -qq && sudo apt-get install -y ffmpeg; fi
           node native/tools/test-ambient.mjs
           node native/tools/build-audio.mjs
+          node native/tools/import-i1-audio.mjs
       - name: Cache original PBR source downloads
         uses: actions/cache@v4
         with:
@@ -113,6 +114,7 @@ jobs:
           if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed to load script' /tmp/godot-smoke.log; then exit 1; fi
           grep -q '^Avatar, equipment, journal, village, NPC, map, foot contacts, all room entry and isolated practice UI tests passed' /tmp/godot-smoke.log
       - name: Capture clean full-HD launcher landscape
+        continue-on-error: true
         if: ${{ github.ref_name == 'main' }}
         shell: bash
         run: |
@@ -202,14 +204,15 @@ jobs:
         if: ${{ github.ref_name == 'main' }}
         shell: bash
         run: |
-          test -s native/assets/launcher/clean_landscape.png
           git fetch origin main --depth=1
           if [ "$(git rev-parse FETCH_HEAD)" != "$GITHUB_SHA" ]; then echo "Newer main head; skip stale title render"; exit 0; fi
-          git add native/assets/launcher/clean_landscape.png
+          if test -s native/assets/launcher/clean_landscape.png; then git add native/assets/launcher/clean_landscape.png; fi
+          git add native/assets/audio/wildlife native/assets/audio/foley native/assets/audio/manifest.json native/assets/audio/{dirt,grass,wood,stone,snow,mud,gravel,water}[0-7].wav
+          git add native/assets/audio/ambience-{wind,rain,river,fountain,hearth,cave}.wav
           if ! git diff --cached --quiet; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git commit -m "Publish clean full-HD Eldervale title render"
+            git commit -m "Publish validated I1 audio assets and available title render"
             git push origin HEAD:main
           fi
       - name: Publish validated generated avatar to native branch

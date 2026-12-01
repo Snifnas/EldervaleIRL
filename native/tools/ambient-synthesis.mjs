@@ -6,9 +6,9 @@ function envelope(t,length){return Math.max(0,Math.sin(Math.PI*Math.min(1,Math.m
 function noiseLoop(n,seed,alpha){const rand=rng(seed),raw=new Float32Array(n);for(let i=0;i<n;i++)raw[i]=rand();let low=0;const out=new Float32Array(n);for(let j=0;j<2;j++)for(let i=0;i<n;i++){low+=alpha*(raw[i]-low);if(j)out[i]=low}return out}
 function normalise(data,peak){let max=0;for(let s of data)max=Math.max(max,Math.abs(s));if(max>0)for(let i=0;i<data.length;i++)data[i]*=peak/max;return data}
 export function ambience(kind){
- const seconds=kind==='birds'||kind==='crickets'?24:12,n=RATE*seconds,out=new Float32Array(n),lo=noiseLoop(n,7123+kind.length*97,.012),mid=noiseLoop(n,9881+kind.length*53,.14),hi=noiseLoop(n,6193+kind.length*13,.72);
+ if(!['wind','rain','river','fountain','hearth','cave'].includes(kind))throw Error('Unsupported environmental loop: '+kind);
+ const seconds=12,n=RATE*seconds,out=new Float32Array(n),lo=noiseLoop(n,7123+kind.length*97,.012),mid=noiseLoop(n,9881+kind.length*53,.14),hi=noiseLoop(n,6193+kind.length*13,.72);
  const rand=rng(8817+kind.length),events=[];
- if(kind==='birds')for(let j=0;j<12;j++)events.push({t:((j*1.91+2+rand()*.45)%seconds+seconds)%seconds,d:.17+(rand()+1)*.14,f:1600+(rand()+1)*1050});
  if(kind==='hearth'||kind==='cave')for(let j=0;j<26;j++)events.push({t:(j*0.47+seconds+rand()*.15)%seconds,d:.025+(rand()+1)*.055,f:140+(rand()+1)*260});
  for(let i=0;i<n;i++){
   const t=i/RATE,phase=TAU*t/seconds;
@@ -16,21 +16,22 @@ export function ambience(kind){
   if(kind==='rain')out[i]=(mid[i]*.35+hi[i]*.30)*(0.9+.08*Math.sin(phase*4));
   if(kind==='river')out[i]=(lo[i]*.6+mid[i]*.31+hi[i]*.11)*(0.8+.13*Math.sin(phase*5)+.07*Math.cos(phase*9));
   if(kind==='fountain')out[i]=mid[i]*.25+hi[i]*.36+lo[i]*.12;
-  if(kind==='crickets'){const pulse=(.5+.5*Math.sin(phase*48))**8;out[i]=Math.sin(TAU*4200*t)*pulse*(.42+.2*Math.sin(phase*5))+.04*hi[i]}
   if(kind==='hearth')out[i]=lo[i]*.23+mid[i]*.07;
   if(kind==='cave')out[i]=lo[i]*.23+Math.sin(phase*24)*.013;
-  for(const e of events){const age=(t-e.t+seconds)%seconds;if(age>=e.d)continue;const env=envelope(age,e.d);out[i]+=kind==='birds'?env*.31*Math.sin(TAU*(e.f*age+850*age*age+12*Math.sin(age*19))):env*(hi[i]*.26+Math.sin(TAU*e.f*age)*.13)}
+  for(const e of events){const age=(t-e.t+seconds)%seconds;if(age>=e.d)continue;const env=envelope(age,e.d);out[i]+=env*(hi[i]*.26+Math.sin(TAU*e.f*age)*.13)}
  }
  // Close the periodic seam by crossfading the final 10 ms into the
  // starting sample, preserving a continuous loop without a silent gap.
  const seam=240,first=out[0];for(let i=0;i<seam;i++){const w=(i+1)/seam;out[n-seam+i]=out[n-seam+i]*(1-w)+first*w}
- return {samples:normalise(out,kind==='birds'?.50:.42),rate:RATE};
+ return {samples:normalise(out,.42),rate:RATE};
 }
 export function extraStep(kind,variant){
  const n=Math.round(RATE*.22),data=new Float32Array(n),rand=rng(27121+kind.length*99+variant*73);let lp=0;
  for(let i=0;i<n;i++){const t=i/RATE,r=rand();lp+=.14*(r-lp);let s=0;
  if(kind==='stone')s=(.30*Math.sin(TAU*131*t)+.18*Math.sin(TAU*329*t))*Math.exp(-t*48)+(r-lp)*.19*Math.exp(-t*27);
  else if(kind==='snow')s=(r-lp)*.22*Math.exp(-t*17)*(0.5+.5*Math.sin(TAU*32*t))+.22*lp*Math.exp(-t*18);
+ else if(kind==='gravel')s=(r-lp)*.32*Math.exp(-t*22)*(0.35+.65*Math.sin(TAU*(19+variant)*t)**2)+lp*.22*Math.exp(-t*29);
+ else if(kind==='water')s=(r-lp)*.23*Math.exp(-t*15)*(0.5+.5*Math.sin(TAU*17*t)**2)+lp*.40*Math.exp(-t*18);
  else s=lp*.6*Math.exp(-t*17)+.18*Math.sin(TAU*(90*t-120*t*t))*Math.exp(-t*18)+r*.08*Math.exp(-t*33);
  data[i]=s*Math.min(1,t/.004)*Math.min(1,(n-i)/300)}
  return {samples:normalise(data,.50),rate:RATE};
