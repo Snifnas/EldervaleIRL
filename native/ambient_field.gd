@@ -37,8 +37,8 @@ func configure(files: Dictionary,bus: String,animal_bus: String="Master") -> voi
 		var voice: Node
 		if kind in ["river","fountain","hearth"]:
 			var spatial:=AudioStreamPlayer3D.new()
-			spatial.unit_size=2.8 if kind=="hearth" else 8.0
-			spatial.max_distance=12.0 if kind=="hearth" else 38.0
+			spatial.unit_size=2.8 if kind=="hearth" else 1.8 if kind=="fountain" else 8.0
+			spatial.max_distance=12.0 if kind=="hearth" else 10.0 if kind=="fountain" else 38.0
 			spatial.attenuation_model=AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
 			voice=spatial
 		else: voice=AudioStreamPlayer.new()
@@ -80,7 +80,7 @@ func sample(gate: String,daylight: float,rain: float,wind: float,kind: String,li
 	for cue in KINDS:
 		targets[cue]=float(mix.get(cue,0.0))*volume*0.56
 	targets["river"]=(outside if kind.is_empty() else 0.0)*volume*0.52*(1.0-smoothstep(3.0,28.0,listener.distance_to(river)))
-	targets["fountain"]=outside*volume*0.42*(1.0-smoothstep(2.0,19.0,listener.distance_to(fountain))) if fountain is Vector3 and kind.is_empty() else 0.0
+	targets["fountain"]=outside*volume*0.16*(1.0-smoothstep(1.2,9.0,listener.distance_to(fountain))) if fountain is Vector3 and kind.is_empty() else 0.0
 	var fire: Vector3=POLICY.nearest_hearth(listener,fires,hearth_anchor)
 	if fire.is_finite() and not kind.is_empty() and voices.has("hearth"):
 		targets["hearth"]=0.24*volume*(1.0-smoothstep(4.0,10.0,listener.distance_to(fire)))

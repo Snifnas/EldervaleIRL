@@ -7,12 +7,17 @@ static var cloth_materials: Dictionary={}
 
 static func smoke() -> ImageTexture:
 	if smoke_texture!=null: return smoke_texture
-	var image:=Image.create_empty(64,64,false,Image.FORMAT_RGBA8)
-	for y in range(64):
-		for x in range(64):
-			var p:=Vector2((float(x)+0.5)/32.0-1.0,(float(y)+0.5)/32.0-1.0)
-			var n: float=0.56+0.20*sin(p.x*11.0+p.y*7.0)+0.14*cos(p.x*19.0-p.y*13.0)+0.10*sin(p.y*26.0+p.x*4.0)
-			var a: float=pow(maxf(0.0,1.0-p.length_squared()),2.0)*clampf(n,0.12,1.0)
+	var image:=Image.create_empty(128,128,false,Image.FORMAT_RGBA8)
+	var noise:=FastNoiseLite.new()
+	noise.seed=62841
+	noise.frequency=0.047
+	noise.fractal_octaves=4
+	for y in range(128):
+		for x in range(128):
+			var p:=Vector2((float(x)+0.5)/64.0-1.0,(float(y)+0.5)/64.0-1.0)
+			var n: float=0.5+noise.get_noise_2d(float(x),float(y))*0.5
+			var edge: float=1.0-smoothstep(0.12,0.96,p.length()+0.16*(n-0.5))
+			var a: float=edge*edge*smoothstep(0.20,0.78,n)
 			image.set_pixel(x,y,Color(1.0,1.0,1.0,a))
 	smoke_texture=ImageTexture.create_from_image(image)
 	return smoke_texture
@@ -61,10 +66,10 @@ static func fabric(tint: Color) -> ShaderMaterial:
 static func smoke_position(phase: float,wind: Vector2) -> Vector3:
 	var t: float=clampf(phase,0.0,1.0)
 	var flow: Vector2=wind.limit_length(2.0)
-	return Vector3(flow.x*t*t*1.6,0.06+t*1.45,flow.y*t*t*1.6)
+	return Vector3(flow.x*t*t*1.8+sin(t*5.0)*t*0.13,0.06+t*2.15,flow.y*t*t*1.8+sin(t*7.0)*t*0.12)
 
 static func smoke_alpha(phase: float) -> float:
-	return smoothstep(0.0,0.13,phase)*(1.0-smoothstep(0.48,1.0,phase))*0.54
+	return smoothstep(0.0,0.13,phase)*(1.0-smoothstep(0.48,1.0,phase))*0.24
 
 static func fountain_position(phase: float,angle: float) -> Vector3:
 	var t: float=clampf(phase,0.0,1.0)

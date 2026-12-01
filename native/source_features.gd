@@ -83,9 +83,10 @@ func build(source: Node3D,data: Dictionary) -> void:
 	pool_material=ShaderMaterial.new()
 	pool_material.shader=preload("res://fountain.gdshader")
 	water_drop_material=StandardMaterial3D.new()
-	water_drop_material.albedo_color=Color("#b4dedc")
+	water_drop_material.albedo_color=Color(0.74,0.84,0.86,0.52)
+	water_drop_material.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
 	water_drop_material.roughness=0.18
-	water_drop_material.metallic=0.10
+	water_drop_material.metallic=0.0
 	for g in data.get("accessGates",[]):
 		var x: float=g[1]
 		var z: float=g[2]
@@ -104,11 +105,12 @@ func build(source: Node3D,data: Dictionary) -> void:
 			disc.top_radius=pair[1]
 			disc.bottom_radius=pair[1]
 			disc.height=0.004
-			disc.radial_segments=48
+			disc.radial_segments=96
 			var surface:=_mesh(n,disc,Vector3(0,pair[0],0),pool_material)
 			surface.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			surface.set_instance_shader_parameter("basin_radius",float(pair[1]))
 		var drops: Array=[]
-		for i in range(16):
+		for i in range(24):
 			var drop:=_mesh(n,DETAIL.droplet(),Vector3.ZERO,water_drop_material)
 			drop.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			drops.append(drop)
@@ -165,12 +167,12 @@ func build(source: Node3D,data: Dictionary) -> void:
 	for ch in data.get("chimneys",[]):
 		var n:=_root(ch["x"],ch["y"],ch["z"])
 		var pieces: Array=[]
-		for i in range(4):
+		for i in range(8):
 			var puff:=Sprite3D.new()
 			puff.texture=DETAIL.smoke()
 			puff.billboard=BaseMaterial3D.BILLBOARD_ENABLED
 			puff.shaded=false
-			puff.pixel_size=0.009
+			puff.pixel_size=0.0065
 			puff.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			n.add_child(puff)
 			pieces.append(puff)
@@ -310,17 +312,17 @@ func present_effects(delta: float,day: float,quality: String,inside: bool,reduce
 		visible_effects+=1
 		match kind:
 			"fountain":
-				var count: int=8 if quality in ["classic","balanced"] else 16
+				var count: int=12 if quality in ["classic","balanced"] else 24
 				for i in range(pieces.size()):
 					var drop: MeshInstance3D=pieces[i]
 					drop.visible=not reduced and i<count
 					if not drop.visible: continue
-					var f: float=fposmod(elapsed*0.73+float(i)/float(count),1.0)
+					var f: float=fposmod(elapsed*0.91+float(i/6)/float(maxi(1,count/6))+float(i%6)*0.137,1.0)
 					var angle: float=float(i%6)*TAU/6
 					drop.position=DETAIL.fountain_position(f,angle)
 					var tangent:=Vector3(cos(angle)*0.40,0.53-1.60*f,sin(angle)*0.40)
 					drop.quaternion=Quaternion(Vector3.UP,tangent.normalized())
-					drop.scale=Vector3(0.65,1.8+0.5*f,0.65)
+					drop.scale=Vector3(0.46,1.0+0.65*f,0.46)
 			"awning","bunting":
 				pass # The shared fabric shader bends the subdivided cloth in place.
 			"orrery":
@@ -340,14 +342,15 @@ func present_effects(delta: float,day: float,quality: String,inside: bool,reduce
 			"kite":
 				for i in range(pieces.size()): pieces[i].position.x=sin(float(i+1)*0.62+elapsed*2.0)*float(i+1)*0.052
 			"smoke":
-				var count: int=2 if quality in ["classic","balanced"] else 4
+				var count: int=4 if quality in ["classic","balanced"] else 8
 				for i in range(pieces.size()):
 					var puff: Sprite3D=pieces[i]
 					puff.visible=not reduced and i<count
 					if not puff.visible: continue
-					var f: float=fposmod(elapsed*0.36+float(i)/float(count),1.0)
+					var f: float=fposmod(elapsed*0.21+float(i)/float(count),1.0)
 					puff.position=DETAIL.smoke_position(f,wind)
-					puff.scale=Vector3.ONE*(0.42+f*1.65)
+					puff.scale=Vector3.ONE*(0.34+f*2.15)
+					puff.rotation.z=sin(float(i)*2.399+f*1.9)*0.7
 					var tint: Color=Color("#d3d0c7").lerp(Color("#79838b"),1.0-day)
 					tint.a=DETAIL.smoke_alpha(f)
 					puff.modulate=tint

@@ -49,28 +49,30 @@ void sky(){
   }
  }
  if(ray.y>0.012){
-  // Two differently advected cloud decks; directional density differences
-  // give rounded lit edges and darker undersides without raymarching.
-  vec2 p=ray.xz/(alt+0.29)*2.25+wind*motion*0.022;
-  float edge=0.80-coverage*0.48;
-  float mass=cloud_density(p,edge);
+  // Sample a vertically thick cloud deck along the view ray, not flat cards.
+  float steps=AT_CUBEMAP_PASS ? 4.0 : (cloud_detail>0.7 ? 10.0 : 6.0);
+  float travel=1.0/max(alt,0.12);
+  float transmission=1.0;
+  vec3 scatter=vec3(0.0);
   vec2 light_dir=normalize(sun_dir.xz+vec2(0.001));
-  float sunward=cloud_density(p+light_dir*0.19,edge);
-  float relief=clamp(0.55+(mass-sunward)*1.5,0.0,1.0);
-  float base_shade=0.42+0.52*relief;
-  if(!AT_CUBEMAP_PASS&&cloud_detail>0.4){
-   float billows=fbm(p*2.7+vec2(4.0,9.0));
-   float shadow=cloud_density(p-light_dir*0.32,edge);
-   base_shade=clamp(base_shade+(billows-0.45)*0.30-shadow*0.12,0.28,1.12);
-   vec2 high_p=ray.xz/(alt+0.5)*4.0+wind*motion*0.009;
-   float veil=smoothstep(0.67-coverage*0.19,0.85-coverage*0.16,fbm(high_p))*0.22*cloud_detail;
-   c=mix(c,cloud_tint*0.96,veil*smoothstep(0.02,0.30,alt));
+  for(int i=0;i<10;i++){
+   if(float(i)>=steps) break;
+   float layer=(float(i)+0.5)/steps;
+   vec2 p=ray.xz*travel*(1.5+layer*0.68)+wind*motion*0.016;
+   p+=vec2(layer*0.64,-layer*0.45);
+   float shape=fbm(p*1.35+vec2(fbm(p*0.52),fbm(p*0.52+9.0))*0.65);
+   float detail=fbm(p*3.1+vec2(layer*1.6,layer*2.5));
+   float density=smoothstep(0.70-coverage*0.39,0.83-coverage*0.36,shape+(detail-0.5)*0.22);
+   density*=smoothstep(0.0,0.23,layer)*(1.0-smoothstep(0.68,1.0,layer));
+   float shade=fbm((p+light_dir*0.22)*1.35);
+   float relief=clamp(0.72+(shape-shade)*2.4,0.28,1.0);
+   vec3 tint=cloud_tint*mix(0.38,1.12,relief)*mix(vec3(1.0),vec3(1.22,0.78,0.58),gold*0.54);
+   float opacity=1.0-exp(-density*travel*0.65);
+   scatter+=transmission*opacity*tint;
+   transmission*=1.0-opacity;
   }
-  float opacity=mass*smoothstep(0.012,0.19,alt)*mix(0.86,0.98,coverage);
-  vec3 lit=cloud_tint*base_shade*mix(vec3(1.0),vec3(1.20,0.76,0.51),gold*0.58);
-  float rim=max(0.0,mass-sunward)*sun_visibility*0.45;
-  lit+=vec3(1.0,0.76,0.45)*rim;
-  c=mix(c,lit,opacity);
+  float horizon_fade=smoothstep(0.015,0.22,alt);
+  c=mix(c,c*transmission+scatter,horizon_fade);
  }
  COLOR=max(c,vec3(0.0));
 }
