@@ -1,9 +1,8 @@
 extends Node
-# R1.3: one bounded capture, no per-pane cameras. R1.4 will add a full
-# frame-budget scheduler. No rendering, allocation or readback in headless.
+# R1.4: two reusable buffers, at most one capture in flight.
+# No rendering, allocation or readback in headless.
 const GLASS_LAYER: int=128
 const SIZE:=Vector2i(384,256)
-const INTERVAL_MS: int=200
 const RANGE: float=10.0
 const PLANE_HEIGHT: float=3.0
 const FAR_DISTANCE: float=36.0
@@ -16,6 +15,55 @@ var generation: int=0
 var next_capture: int=0
 var published: Dictionary={}
 var enabled: bool=false
+const POLICY=preload("res://window_capture_budget.gd")
+var slots: Array[Dictionary]=[]
+var front: int=-1
+var writing: int=-1
+var pressure: int=0
+var frame_ratio: float=1.0
+var budget_clock: float=0.0
+var slow_windows: int=0
+var fast_windows: int=0
+var blocked_until: int=0
+var paused: bool=false
+var captures: int=0
+var deferrals: int=0
+var last_capture_ms: int=0
+var capture_started: int=0
+var last_size: Vector2i=Vector2i.ZERO
+
+func configure(delta: float,target: int,blocked: bool,streaming: bool) -> void:
+	paused=blocked
+	if blocked:
+		stop()
+		return
+	if streaming:
+		var now: int=Time.get_ticks_msec()
+		if not pending and now>=next_capture and now>=blocked_until: deferrals+=1
+		blocked_until=now+120
+	if delta<=0.0 or not is_finite(delta): return
+	delta=minf(delta,0.25)
+	var ratio: float=delta*float(clampi(target,30,144))
+	frame_ratio=lerpf(frame_ratio,ratio,1.0-exp(-delta*3.0))
+	budget_clock+=delta
+	if budget_clock<0.65: return
+	budget_clock=0.0
+	slow_windows=slow_windows+1 if frame_ratio>1.15 else 0
+	fast_windows=fast_windows+1 if frame_ratio<=1.05 else 0
+	var next: int=POLICY.pressure_step(pressure,frame_ratio,slow_windows,fast_windows)
+	if next!=pressure:
+		pressure=next
+		slow_windows=0
+		fast_windows=0
+
+func ready(now: int) -> bool:
+	return not paused and not pending and now>=next_capture and now>=blocked_until
+
+func metrics() -> Dictionary:
+	return {"pressure":pressure,"captures":captures,"deferrals":deferrals,
+		"capture_latency_ms":last_capture_ms,"width":last_size.x,"height":last_size.y,
+		"active":not published.is_empty(),"buffers":slots.size(),"frame_ratio":frame_ratio}
+
 
 static func plan(point: Vector3,normal: Vector3,eye: Vector3) -> Dictionary:
 	var n: Vector3=normal.normalized()
@@ -32,7 +80,7 @@ static func plan(point: Vector3,normal: Vector3,eye: Vector3) -> Dictionary:
 	return {"point":point,"normal":n,"right":right,"up":up,"eye":eye,
 		"transform":Transform3D(basis,origin),"near":near,"height":PLANE_HEIGHT*ratio,"offset":offset}
 
-static func select(samples: Array,eye: Camera3D,player: Vector3) -> Dictionary:
+static func select(samples: Array,eye: Camera3D,player: Vector3,previous: Dictionary={}) -> Dictionary:
 	var best: Dictionary={}
 	var score: float=-1.0
 	var rect: Rect2=eye.get_viewport().get_visible_rect()
@@ -48,6 +96,7 @@ static func select(samples: Array,eye: Camera3D,player: Vector3) -> Dictionary:
 		if not rect.grow(20.0).has_point(screen): continue
 		var center_weight: float=1.0/(1.0+screen.distance_to(rect.get_center())/maxf(1.0,rect.size.y))
 		var value: float=float(sample["area"])*facing*center_weight/maxf(0.25,distance*distance)
+		value=POLICY.selection_weight(sample,previous,value)
 		if value>score:
 			score=value
 			best=sample
@@ -64,7 +113,11 @@ func stop() -> void:
 	pending=false
 	published.clear()
 	next_capture=0
-	if is_instance_valid(view): view.render_target_update_mode=SubViewport.UPDATE_DISABLED
+	for slot in slots:
+		var target: SubViewport=slot["view"]
+		if is_instance_valid(target): target.render_target_update_mode=SubViewport.UPDATE_DISABLED
+	front=-1
+	writing=-1
 	if material!=null: material.set_shader_parameter("planar_active",false)
 
 func _create_view(world: World3D) -> void:
@@ -89,7 +142,18 @@ func _create_view(world: World3D) -> void:
 	capture_env=Environment.new()
 	capture_env.tonemap_mode=Environment.TONE_MAPPER_LINEAR
 	mirror.environment=capture_env
-	material.set_shader_parameter("planar_image",view.get_texture())
+	slots.append({"view":view,"camera":mirror,"environment":capture_env})
+
+func _acquire(world: World3D,size: Vector2i) -> void:
+	writing=1 if front==0 else 0
+	if slots.size()<=writing: _create_view(world)
+	var slot: Dictionary=slots[writing]
+	view=slot["view"]
+	mirror=slot["camera"]
+	capture_env=slot["environment"]
+	# Only resize the unpublished buffer; the old texture stays valid.
+	if view.size!=size: view.size=size
+
 
 func _sync_environment(source: Environment) -> void:
 	if source==null: return
@@ -110,20 +174,25 @@ func tick(samples: Array,eye: Camera3D,player: Vector3,quality: String) -> void:
 		return
 	enabled=true
 	var now: int=Time.get_ticks_msec()
-	if pending or now<next_capture: return
-	next_capture=now+INTERVAL_MS
-	var selected: Dictionary=select(samples,eye,player)
+	if not ready(now):
+		deferrals+=1
+		return
+	var movement: float=1.0 if published.is_empty() else eye.global_position.distance_to(published["eye"])
+	var interval: int=POLICY.interval(quality,pressure,movement)
+	next_capture=now+interval
+	var selected: Dictionary=select(samples,eye,player,published)
 	if selected.is_empty():
 		stop()
 		# Avoid repeating the expensive selection every frame when empty.
-		next_capture=now+INTERVAL_MS
+		next_capture=now+interval
 		return
 	var candidate: Dictionary=plan(selected["point"],selected["normal"],eye.global_position)
 	if candidate.is_empty():
 		stop()
-		next_capture=now+INTERVAL_MS
+		next_capture=now+interval
 		return
-	if not is_instance_valid(view): _create_view(eye.get_world_3d())
+	var size: Vector2i=POLICY.tier(quality,pressure)["size"]
+	_acquire(eye.get_world_3d(),size)
 	var env: Environment=eye.environment
 	if env==null: env=eye.get_world_3d().environment
 	_sync_environment(env)
@@ -132,20 +201,20 @@ func tick(samples: Array,eye: Camera3D,player: Vector3,quality: String) -> void:
 	# Derive the exact world-plane -> texture mapping from Godot itself,
 	# rather than assuming matrix packing, Vulkan Y conventions or offset sign.
 	var point: Vector3=candidate["point"]
-	var origin: Vector2=mirror.unproject_position(point)/Vector2(SIZE)
+	var origin: Vector2=mirror.unproject_position(point)/Vector2(view.size)
 	if not origin.is_finite() or origin.distance_to(Vector2(0.5,0.5))>0.05:
 		mirror.set_frustum(candidate["height"],-Vector2(candidate["offset"]),candidate["near"],candidate["near"]+FAR_DISTANCE)
-		origin=mirror.unproject_position(point)/Vector2(SIZE)
+		origin=mirror.unproject_position(point)/Vector2(view.size)
 	if not origin.is_finite() or origin.distance_to(Vector2(0.5,0.5))>0.05:
 		stop()
-		next_capture=now+INTERVAL_MS
+		next_capture=now+interval
 		return
 	candidate["uv_origin"]=origin
-	candidate["uv_right"]=mirror.unproject_position(point+Vector3(candidate["right"]))/Vector2(SIZE)-origin
-	candidate["uv_up"]=mirror.unproject_position(point+Vector3(candidate["up"]))/Vector2(SIZE)-origin
-	# Keep the old image only until the new render begins. Never display a
-	# texture from one plane with metadata from a different one.
-	material.set_shader_parameter("planar_active",false)
+	candidate["uv_right"]=mirror.unproject_position(point+Vector3(candidate["right"]))/Vector2(view.size)-origin
+	candidate["uv_up"]=mirror.unproject_position(point+Vector3(candidate["up"]))/Vector2(view.size)-origin
+	# Keep the published buffer and its matching transform intact until the
+	# new render completes. The shader handles stale camera/plane fade.
+	capture_started=now
 	pending=true
 	generation+=1
 	var ticket: int=generation
@@ -153,7 +222,13 @@ func tick(samples: Array,eye: Camera3D,player: Vector3,quality: String) -> void:
 	await RenderingServer.frame_post_draw
 	if ticket!=generation or not enabled or not is_inside_tree(): return
 	pending=false
+	front=writing
+	writing=-1
 	published=candidate
+	captures+=1
+	last_size=view.size
+	last_capture_ms=Time.get_ticks_msec()-capture_started
+	material.set_shader_parameter("planar_image",view.get_texture())
 	material.set_shader_parameter("planar_point",candidate["point"])
 	material.set_shader_parameter("planar_normal",candidate["normal"])
 	material.set_shader_parameter("planar_right",candidate["right"])

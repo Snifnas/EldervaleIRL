@@ -54,7 +54,32 @@ func _render() -> void:
 		push_error("R1.3 mirror clipping or layer isolation failed: "+str(sample))
 		quit(1)
 		return
+	# A second capture must keep the first texture/metadata published
+	# while the alternate viewport renders.
+	var first: Texture2D=material.get_shader_parameter("planar_image")
+	engine.next_capture=0
+	engine.tick([{"point":Vector3.ZERO,"normal":Vector3.BACK,"area":1.0}],camera,Vector3.ZERO,"ultra")
+	if not engine.pending or material.get_shader_parameter("planar_image")!=first or engine.slots.size()!=2:
+		push_error("R1.4 published buffer changed before rendering")
+		quit(1)
+		return
+	for i in range(6): await process_frame
+	if engine.captures!=2 or engine.pending or material.get_shader_parameter("planar_image")==first:
+		push_error("R1.4 alternate buffer not published")
+		quit(1)
+		return
+	engine.next_capture=0
+	engine.tick([{"point":Vector3.ZERO,"normal":Vector3.BACK,"area":1.0}],camera,Vector3.ZERO,"high")
+	if not engine.pending or engine.slots.size()!=2:
+		push_error("R1.4 existing capture buffer not reused")
+		quit(1)
+		return
 	engine.stop()
+	for i in range(4): await process_frame
+	if engine.captures!=2 or not engine.published.is_empty():
+		push_error("R1.4 cancelled capture was published")
+		quit(1)
+		return
 	if bool(material.get_shader_parameter("planar_active")) or engine.view.render_target_update_mode!=SubViewport.UPDATE_DISABLED:
 		push_error("R1.3 reflection shutdown failed")
 		quit(1)

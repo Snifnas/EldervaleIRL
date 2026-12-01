@@ -65,3 +65,13 @@ The optional CI visual-review workflow now captures all six channels plus an obl
 - Added headless reflection math regressions. Real GPU validation remains outstanding; inspect orientation, clipping, capture colour space, frame-time cost and shared-world render target behaviour before claiming visual success. This is intentionally a bounded first engine, not the completed adaptive scheduler or the static atlas replacement.
 
 The optional Forward+ visual workflow additionally checks actual capture pixels against a known blue target, a red behind-plane blocker and excluded yellow glass-layer geometry, then verifies shutdown. Test readbacks are not part of gameplay.
+
+## R1.4 – Adaptive capture scheduler
+
+- One in-flight capture, two lazily allocated reusable buffers. The published texture and plane metadata remain paired while the inactive buffer renders. No recurring allocations or gameplay readbacks. Distinct planes still use baked fallback.
+- High/Ultra/Cinematic ceilings of 384/480/576 pixels wide, 3:2 aspect; pressure reduces resolution to 2/3 or 192 pixels. Cadence varies from 180 ms moving to 500 ms idle, rising to 350/850 or 700/1400 ms under sustained pressure. These are starting settings, not measured FPS claims.
+- Frame pressure is measured against the chosen FPS target, with asymmetric slowdown/recovery hysteresis. Avoid competing with urgent geometry or recent heavy streaming; pause for menus, loss of focus, interiors, reduced motion, and unsupported profiles/renderers. Photo mode remains available.
+- Prioritize local coplanar samples with a 35% retention bonus, rejecting opposite normals or different planes. F3/F7 include scheduler metrics; capture latency is wall-clock submission-to-post-draw, not isolated GPU timing.
+- Added pure policy regressions. Prior CI remained pending/cancelled during implementation; renderer and frame-pacing validation are still required. Multiple simultaneous facade captures are deliberately deferred: one active render is the conservative initial budget given prior stutter.
+
+The optional GPU fixture now also checks that a second capture leaves the published texture intact until post-draw, reuses the bounded two-slot pool, and cannot publish after cancellation. Pressure measurement includes clamped long frames rather than silently ignoring them.

@@ -2139,7 +2139,7 @@ func _performance_metrics() -> Dictionary:
 	var active_count: int=0
 	for entry in encounter_markers:
 		if is_instance_valid(entry["creature"]): active_count+=1
-	return {"draw_calls":int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)),"primitives":int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)),"video_mib":Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED)/1048576.0,"texture_mib":Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED)/1048576.0,"static_mib":Performance.get_monitor(Performance.MEMORY_STATIC)/1048576.0,"chunks":source_map.get("loaded").size() if is_instance_valid(source_map) else 0,"stream_pending":int(source_map.call("pending_jobs")) if is_instance_valid(source_map) else 0,"stream_peak_ms":float(source_map.get("peak_stream_ms")) if is_instance_valid(source_map) else 0.0,"stream_jobs":source_map.get("stream_completed").duplicate() if is_instance_valid(source_map) else [0,0,0],"uniform_updates":int(source_map.get("uniform_updates")) if is_instance_valid(source_map) else 0,"creatures":active_count,"render_scale":float(atmosphere.get("render_scale"))}
+	return {"draw_calls":int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)),"primitives":int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)),"video_mib":Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED)/1048576.0,"texture_mib":Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED)/1048576.0,"static_mib":Performance.get_monitor(Performance.MEMORY_STATIC)/1048576.0,"chunks":source_map.get("loaded").size() if is_instance_valid(source_map) else 0,"stream_pending":int(source_map.call("pending_jobs")) if is_instance_valid(source_map) else 0,"stream_peak_ms":float(source_map.get("peak_stream_ms")) if is_instance_valid(source_map) else 0.0,"stream_jobs":source_map.get("stream_completed").duplicate() if is_instance_valid(source_map) else [0,0,0],"uniform_updates":int(source_map.get("uniform_updates")) if is_instance_valid(source_map) else 0,"creatures":active_count,"render_scale":float(atmosphere.get("render_scale")),"window_reflections":source_map.call("window_budget_metrics") if is_instance_valid(source_map) else {}}
 
 func _toggle_performance_capture() -> void:
 	if not is_instance_valid(atmosphere): return
@@ -2182,6 +2182,9 @@ func _process(delta: float) -> void:
 		diagnostic_clock=0.0
 		var stats: Dictionary=perf_probe.rolling_summary()
 		diagnostic_label.text="%.1f FPS · p95 %.1f / p99 %.1f ms\n%d draws · %d chunks · %d queued\n%d creatures · %.0f MiB video · %.0f%% scale\n%s" % [stats["fps"],stats["p95_ms"],stats["p99_ms"],metrics.get("draw_calls",0),metrics.get("chunks",0),metrics.get("stream_pending",0),metrics.get("creatures",0),metrics.get("video_mib",0.0),float(metrics.get("render_scale",1.0))*100.0,perf_probe.notice]
+		var reflections: Dictionary=metrics.get("window_reflections",{})
+		if not reflections.is_empty():
+			diagnostic_label.text+="\nGlass · %dx%d · budget %d · %d captures" % [reflections.get("width",0),reflections.get("height",0),reflections.get("pressure",0),reflections.get("captures",0)]
 	position_clock+=delta
 	if position_clock>=5.0:
 		position_clock=0.0
@@ -2196,6 +2199,7 @@ func _process(delta: float) -> void:
 			graphics_clock=0.0
 			graphics_label.text=str(atmosphere.get("label"))+" · %d FPS · F8 Graphics" % Engine.get_frames_per_second()
 			if is_instance_valid(minimap): minimap.tooltip_text=location.text+" · "+graphics_label.text+"\n"+equipment_label.text+"\n"+cloud_status.text+"\nClick terrain to navigate · right-click for atlas · scroll to zoom"
+		if is_instance_valid(source_map): source_map.call("configure_window_budget",delta,int(atmosphere.get("target_fps")),is_instance_valid(modal) or not DisplayServer.window_is_focused())
 		if is_instance_valid(source_map): source_map.call("presentation",outdoors,float(atmosphere.get("wetness")),bool(atmosphere.get("reduced_motion")),str(atmosphere.get("profile")),atmosphere.get("wind_vector"),float(atmosphere.get("daylight")),float(atmosphere.get("precipitation_amount")) if str(atmosphere.call("effective_weather"))=="rain" else 0.0,atmosphere.call("sky_state"))
 		var world_precip: bool=bool(atmosphere.call("update_world_weather",outdoors))
 		var weather_kind: String=str(atmosphere.call("effective_weather"))

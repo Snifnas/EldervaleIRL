@@ -23,6 +23,7 @@ var stream_lane: int=-1
 var defer_stream_frame: int=-1
 var stream_jobs: int=0
 var last_stream_ms: float=0.0
+var last_stream_frame: int=-100
 var peak_stream_ms: float=0.0
 var outdoor_active: bool=true
 var previous_uniforms: Array=[]
@@ -358,6 +359,7 @@ func _process(_delta: float) -> void:
 	stream_jobs+=1
 	stream_completed[lane]+=1
 	last_stream_ms=float(Time.get_ticks_usec()-began)/1000.0
+	last_stream_frame=Engine.get_process_frames()
 	peak_stream_ms=maxf(peak_stream_ms,last_stream_ms)
 
 func _load_chunk(chunk: Dictionary) -> void:
@@ -529,13 +531,25 @@ func _route_clear(a: Vector2,b: Vector2) -> bool:
 		if not walkable(a.lerp(b,float(i)/steps)): return false
 	return true
 
+func configure_window_budget(delta: float,target: int,blocked: bool) -> void:
+	if not is_instance_valid(planar_capture): return
+	var urgent: bool=false
+	if not queue.is_empty():
+		var cell:=Vector2i(int(queue[0]["x"]),int(queue[0]["z"]))
+		urgent=maxi(absi(cell.x-last_cell.x),absi(cell.y-last_cell.y))<=1
+	var recent_heavy: bool=Engine.get_process_frames()-last_stream_frame<=1 and last_stream_ms>3.0
+	planar_capture.call("configure",delta,target,blocked or not outdoor_active,urgent or recent_heavy)
+
+func window_budget_metrics() -> Dictionary:
+	return planar_capture.call("metrics") if is_instance_valid(planar_capture) else {}
+
 func presentation(p: Vector3,wet: float,reduce: bool,quality: String,wind: Vector2=Vector2(0.35,0.12),daylight: float=1.0,rain_amount: float=-1.0,sky: Dictionary={}) -> void:
 	if not outdoor_active: return
 	if is_instance_valid(planar_capture):
 		# Only gather the loaded samples when a capture can actually be due.
 		if reduce or quality not in ["high","ultra","cinematic"] or DisplayServer.get_name()=="headless" or RenderingServer.get_current_rendering_method()!="forward_plus":
 			planar_capture.call("stop")
-		elif not bool(planar_capture.get("pending")) and Time.get_ticks_msec()>=int(planar_capture.get("next_capture")):
+		elif bool(planar_capture.call("ready",Time.get_ticks_msec())):
 			var samples: Array=[]
 			for entry in loaded.values():
 				if entry.has("window_samples"): samples.append_array(entry["window_samples"])
