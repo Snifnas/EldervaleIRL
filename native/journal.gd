@@ -55,7 +55,7 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter=Control.MOUSE_FILTER_STOP
 	var backdrop := ColorRect.new()
-	backdrop.color=Color("#192b34")
+	backdrop.color=Color("#1f1b15")
 	backdrop.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(backdrop)
@@ -326,7 +326,7 @@ func _skills() -> void:
 		var card:=PanelContainer.new()
 		card.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 		card.custom_minimum_size=Vector2(96,44)
-		card.add_theme_stylebox_override("panel",UI.surface(Color("#28404b"),Color("#526b74"),3.0))
+		card.add_theme_stylebox_override("panel",UI.surface(Color("#352a1d"),Color("#826a45"),3.0))
 		card.name="Skill"+skill.replace(" ","")
 		card.tooltip_text="%s · Level %d · %d XP" % [skill,lvl,roundi(value)]
 		grid.add_child(card)
@@ -341,9 +341,9 @@ func _skills() -> void:
 		button.expand_icon=true
 		button.add_theme_constant_override("icon_max_width",27)
 		button.add_theme_font_size_override("font_size",12)
-		button.add_theme_stylebox_override("normal",UI.surface(Color("#28404b"),Color("#28404b"),3.0))
-		button.add_theme_stylebox_override("hover",UI.surface(Color("#36505b"),UI.GOLD,3.0))
-		button.add_theme_stylebox_override("pressed",UI.surface(Color("#435660"),UI.GOLD,3.0))
+		button.add_theme_stylebox_override("normal",UI.surface(Color("#352a1d"),Color("#352a1d"),3.0))
+		button.add_theme_stylebox_override("hover",UI.surface(Color("#4f3d27"),UI.GOLD,3.0))
+		button.add_theme_stylebox_override("pressed",UI.surface(Color("#634c2e"),UI.GOLD,3.0))
 		var art_path: String="res://assets/skills/"+skill.to_lower()+".svg"
 		if ResourceLoader.exists(art_path): button.icon=load(art_path) as Texture2D
 		button.custom_minimum_size.y=35
@@ -356,7 +356,7 @@ func _skills() -> void:
 		bar.custom_minimum_size.y=3
 		bar.show_percentage=false
 		tile.add_child(bar)
-	skill_detail=UI.card(body,Color("#627780"))
+	skill_detail=UI.card(body,Color("#9b8052"))
 	if not selected_skill in order: selected_skill=str(order[0])
 	_show_skill_detail(selected_skill,xp)
 

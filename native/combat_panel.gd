@@ -13,6 +13,7 @@ var c: Dictionary={}
 var s: Dictionary={}
 var site: Dictionary={}
 var enabled: bool=false
+var rehearsal: bool=false
 var selected_mode: String="normal"
 var portrait: SubViewportContainer
 var portrait_actor: Node3D
@@ -130,12 +131,13 @@ func _portrait(def: Dictionary,rare: bool=false,outcome: String="") -> void:
 func _exit_tree() -> void:
 	if is_instance_valid(portrait) and portrait.get_parent()==null: portrait.free()
 
-func offer(catalog: Dictionary,state: Dictionary,entry: Dictionary,practice: bool) -> void:
-	c=catalog;s=state;site=entry;enabled=practice
+func offer(catalog: Dictionary,state: Dictionary,entry: Dictionary,practice: bool,allow_live: bool=true) -> void:
+	c=catalog;s=state;site=entry;enabled=practice or (not state.is_empty() and not entry.get("observe",false))
+	rehearsal=not practice
 	_clear()
 	var d: Dictionary=site.get("variant",RULES.definition(c,site["def"]))
 	_label("ENCOUNTER  /  "+str(site["name"]),true)
-	_label("Practice only · no cloud writes" if enabled else "Read-only cloud character · combat disabled")
+	_label("Local combat rehearsal · no loot or character changes are saved" if rehearsal and enabled else "Practice only · no cloud writes" if enabled else "Sign in or enter practice to fight")
 	_label(str(d["name"])+" · level "+str(int(d["lv"]))+" · weak to "+str(d["weak"]))
 	_label(str(d["desc"]))
 	_portrait(d,site.get("rare",false))
@@ -169,7 +171,8 @@ func offer(catalog: Dictionary,state: Dictionary,entry: Dictionary,practice: boo
 	stack.add_child(modes)
 	modes.item_selected.connect(func(index: int): selected_mode=str(modes.get_item_metadata(index)))
 	_button("Begin tactical encounter",func(): start_requested.emit(site["id"],selected_mode,false),enabled and eligible)
-	_button("Begin real-time encounter",func(): start_requested.emit(site["id"],selected_mode,true),enabled and eligible and not site.get("compact",false) and status not in ["cleared","recovering"])
+	if not allow_live: _label("Protected settlement: tactical combat is available. Move outside the safe area for real-time encounters.")
+	_button("Begin real-time encounter",func(): start_requested.emit(site["id"],selected_mode,true),enabled and eligible and allow_live and not site.get("compact",false) and status not in ["cleared","recovering"])
 	_button("Leave",func(): closed.emit())
 
 func _meter(label: String,value: float,maximum: float) -> void:
@@ -183,6 +186,7 @@ func show_battle(session: RefCounted) -> void:
 	var stats: Dictionary=session.get("stats")
 	var outcome: String=session.get("outcome")
 	_label(str(e["def"]["name"])+"  /  "+str(e["mode"]["name"]),true)
+	if rehearsal: _label("Rehearsal only · cloud character and rewards unchanged")
 	_portrait(e["def"],e.get("rare",false),outcome)
 	_meter("Enemy health",e["hp"],e["max"])
 	_meter("Your health",session.call("hp"),stats["max"])

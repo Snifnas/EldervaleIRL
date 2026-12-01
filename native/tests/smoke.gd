@@ -578,6 +578,8 @@ func _test() -> void:
 	var n4_isolated: bool=n4_nav.load_bookmarks(n4_other,false,93.1).is_empty() and n4_nav.load_bookmarks(n4_owner,true,93.1).is_empty()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(n4_nav.path(n4_owner)))
 	if not _require(n4_saved and n4_restored==n4_valid and n4_isolated,"N4 account-scoped bookmark persistence failed"): return
+	var circle_clip: PackedVector2Array=n4_mini_script.clip_disk(Vector2(-4,0),Vector2(4,0),Vector2.ZERO,2.0)
+	if not _require(circle_clip.size()==2 and circle_clip[0].is_equal_approx(Vector2(-2,0)) and circle_clip[1].is_equal_approx(Vector2(2,0)),"Circular minimap clipping failed"): return
 	var n4_clip: PackedVector2Array=n4_mini_script.clip_segment(Vector2(-4,5),Vector2(14,5),Rect2(0,0,10,10))
 	if not _require(n4_clip.size()==2 and n4_clip[0].is_equal_approx(Vector2(0,5)) and n4_clip[1].is_equal_approx(Vector2(10,5)) and n4_mini_script.clip_segment(Vector2(-3,-4),Vector2(-1,14),Rect2(0,0,10,10)).is_empty(),"N4 route segment clipping failed"): return
 	var n4_goal: Variant=n4_nav.destination(world.get("source_map"),Vector2(1,1),93.1)
@@ -755,6 +757,11 @@ func _test() -> void:
 		if site["id"]=="alderwick-0": test_site=site; break
 	if not _require(not test_site.is_empty(),"Missing first habitat"): return
 	var point:=Vector2(test_site["x"],test_site["z"])
+	for encounter in world.get("encounter_markers"):
+		if encounter["site"]["id"]==test_site["id"] and is_instance_valid(encounter["creature"]) and encounter["creature"].visible:
+			var habitat_position: Vector3=encounter["creature"].position
+			point=Vector2(habitat_position.x,habitat_position.z)
+			break
 	world.get("player").position=Vector3(point.x,world.call("_walk_height",point),point.y)
 	world.call("_open_encounter")
 	await process_frame
@@ -763,6 +770,7 @@ func _test() -> void:
 	await process_frame
 	if not _require(world.get("battle_live") and is_instance_valid(world.get("battle_actor")),"Live encounter UI failed"): return
 	var hd10_hud: Control=world.get("battle_hud")
+	if not _require(hd10_hud.get("action_buttons").size()==8,"Clickable real-time action bar missing"): return
 	var hd10_bars: Dictionary=hd10_hud.get("bars")
 	var hd10_session: RefCounted=world.get("battle")
 	if not _require(hd10_hud.visible and hd10_bars.size()==6,"HD10 encounter meters missing"): return
@@ -776,7 +784,18 @@ func _test() -> void:
 	if not _require(world.get("battle_live") and world.get("battle")==hd10_session and not is_instance_valid(world.get("modal")) and not is_instance_valid(world.get("room")),"N1 live encounter interrupted by unrelated panels or interior"): return
 	world.call("_stop_live","Fixture retreat")
 	if not _require(not hd10_hud.visible,"HD10 encounter HUD not hidden on retreat"): return
+	if not _require(world.get("skill_buttons").size()==24,"Persistent skill dock missing original skills"): return
 	if not _require(not world.get("battle_live") and world.get("battle")==null,"Live retreat failed to release actor"): return
+	var rehearsal_snapshot: Dictionary=world.get("character_snapshot").duplicate(true)
+	world.set("practice_mode",false)
+	world.call("_open_encounter")
+	if is_instance_valid(world.get("modal")):
+		var rehearsal_site: Dictionary=world.call("_nearest_encounter")
+		world.call("_start_battle",rehearsal_site.get("id",""),"story",false)
+		if is_instance_valid(world.get("battle")):
+			if not _require(world.get("battle_rehearsal") and world.call("_accept_battle_snapshot") and preload("res://save_contract.gd").same_json(rehearsal_snapshot,world.get("character_snapshot")),"Read-only rehearsal changed cloud state"): return
+		world.call("_close_modal")
+	world.set("practice_mode",true)
 	world.set("velocity_flat",Vector2(4,4))
 	world.call("_respawn_player")
 	var n1_respawn: Vector3=world.get("player").position

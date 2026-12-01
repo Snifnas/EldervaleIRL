@@ -7,14 +7,14 @@ on:
         type: boolean
         default: false
   push:
-    branches: [native-godot]
+    branches: [native-godot, main]
     paths:
       - 'native/**'
       - '.github/workflows/native-godot.yml'
 permissions:
   contents: write
 concurrency:
-  group: native-godot-${{ github.event_name == 'workflow_dispatch' && inputs.visual_review && 'visual' || 'standard' }}
+  group: native-godot-${{ github.ref_name }}-${{ github.event_name == 'workflow_dispatch' && inputs.visual_review && 'visual' || 'standard' }}
   cancel-in-progress: false
 jobs:
   build:
@@ -186,6 +186,7 @@ jobs:
           path: native/previews/*.png
           if-no-files-found: warn
       - name: Publish validated generated avatar to native branch
+        if: ${{ github.ref_name == 'native-godot' }}
         run: |
           git fetch origin native-godot --depth=1
           if [ "$(git rev-parse FETCH_HEAD)" != "$GITHUB_SHA" ]; then echo "Newer branch head; skip stale generated outputs"; exit 0; fi

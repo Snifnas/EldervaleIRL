@@ -224,7 +224,7 @@ func _select_outfit() -> void:
 				fitted_slots[slot]=int(fitted_slots.get(slot,0))+1
 			else:
 				_tint(part,item_name if slot!="hands" or not item_name.is_empty() else body_name,0.75)
-		if show_part:
+		if show_part or n.begins_with("ev_face_"):
 			_apply_appearance(part,n,slot)
 			if slot=="body" and _metal_item(body_name) and part.mesh!=null:
 				# Keep skinned geometry at the neck/armholes, but cover exposed torso skin with a fitted undershirt.
@@ -835,6 +835,7 @@ func move_animation(mode: String,speed: float) -> void:
 		if timed_attack or (controller!=null and controller.is_playing()): return
 		combat_pose=""
 	pace=speed
+	if cape_mat!=null: cape_mat.set_shader_parameter("pace",pace)
 	if controller==null:
 		return
 	var clip: StringName = clips.get(mode,clips.get("idle",&""))
@@ -886,7 +887,7 @@ func _cape_colliders() -> Array:
 
 func cloth_quality(quality: String,reduce: bool,wind: Vector2=Vector2.ZERO) -> void:
 	visual_wind=wind
-	var next_reduce: bool=reduce or quality=="classic"
+	var next_reduce: bool=reduce
 	if is_instance_valid(pose_modifier):
 		var enabled: bool=quality!="classic"
 		if bool(pose_modifier.get("corrections_enabled"))!=enabled:
@@ -898,7 +899,7 @@ func cloth_quality(quality: String,reduce: bool,wind: Vector2=Vector2.ZERO) -> v
 	cloth_reduce=next_reduce
 	if bool(gear.get("_npc",false)) and controller!=null and locomotion_mode=="idle":
 		controller.speed_scale=0.0 if reduce else 1.0
-	cloth_budget=24.0 if quality=="balanced" else 48.0 if quality=="cinematic" else 40.0 if quality=="ultra" else 30.0
+	cloth_budget=18.0 if quality=="classic" else 24.0 if quality=="balanced" else 48.0 if quality=="cinematic" else 40.0 if quality=="ultra" else 30.0
 
 func _make_cape(name: String) -> void:
 	cape=MeshInstance3D.new()

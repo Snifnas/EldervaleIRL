@@ -40,6 +40,14 @@ var battle_ring: MeshInstance3D
 var battle_accumulator: float=0
 var battle_commit_clock: float=0
 var battle_hud: Control
+var fight_button: Button
+var vitality_bar: ProgressBar
+var vitality_text: Label
+var skill_hud: PanelContainer
+var skill_buttons: Dictionary={}
+var battle_rehearsal: bool=false
+var activity_log: RichTextLabel
+var activity_events: Array[String]=[]
 var battle_event_seen: int=-1
 var practice_mode: bool=false
 var practice_serial: int=0
@@ -132,6 +140,7 @@ var velocity_flat := Vector2.ZERO
 var zoom_target := 10.0
 var pitch := 0.63
 var orbit_drag := false
+var orbit_button: int=0
 var animation_clips: Dictionary = {}
 var motion_label: Label
 var equipment_label: Label
@@ -600,7 +609,7 @@ func _update_people(here: Vector2,force: bool=false) -> void:
 		tag.pixel_size=0.0075
 		tag.billboard=BaseMaterial3D.BILLBOARD_ENABLED
 		tag.modulate=Color("#e4c88a")
-		tag.outline_size=5
+		tag.outline_size=3
 		root.add_child(tag)
 		tag.position=Vector3(0,2.1,0)
 		entry["point"]=safe
@@ -651,6 +660,11 @@ func _key(action: String) -> String:
 func _notice(message: String) -> void:
 	if not is_instance_valid(notice_label): return
 	notice_label.text=message
+	if is_instance_valid(activity_log):
+		if activity_events.is_empty() or activity_events[-1]!=message:
+			activity_events.append(message)
+			if activity_events.size()>4: activity_events.pop_front()
+			activity_log.text="\n".join(activity_events)
 	notice_label.show()
 	notice_clock=4.0
 
@@ -755,7 +769,7 @@ func _open_controls() -> void:
 	modal=dialog
 	var stack:=VBoxContainer.new()
 	dialog.add_child(stack)
-	UI_STYLE.heading(stack,"Navigation & controls","Local settings · Movement, combat and system keys stay fixed.")
+	UI_STYLE.heading(stack,"Navigation & controls","WASD movement · drag left or right mouse to orbit · scroll to zoom.")
 	var show_map:=CheckButton.new()
 	show_map.text="Show minimap"
 	show_map.button_pressed=minimap_enabled
@@ -908,18 +922,23 @@ func _hud() -> void:
 	hud.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	overlay.add_child(hud)
 	var panel := PanelContainer.new()
-	panel.position=Vector2(18,18)
-	panel.custom_minimum_size.x=285
+	panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	panel.offset_left=8
+	panel.offset_right=322
+	panel.offset_top=-240
+	panel.offset_bottom=-8
+	panel.grow_vertical=Control.GROW_DIRECTION_BEGIN
+	panel.custom_minimum_size.x=280
 	panel.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	var style := StyleBoxFlat.new()
-	style.bg_color=Color(0.08,0.15,0.19,0.94)
-	style.border_color=Color("#8b9b9b")
+	style.bg_color=Color(0.085,0.075,0.060,0.92)
+	style.border_color=Color("#9b8150")
 	style.set_border_width_all(1)
-	style.set_corner_radius_all(4)
-	style.content_margin_left=14
-	style.content_margin_right=14
-	style.content_margin_top=11
-	style.content_margin_bottom=11
+	style.set_corner_radius_all(2)
+	style.content_margin_left=8
+	style.content_margin_right=8
+	style.content_margin_top=5
+	style.content_margin_bottom=5
 	panel.add_theme_stylebox_override("panel",style)
 	hud.add_child(panel)
 	diagnostic_label=Label.new()
@@ -937,10 +956,10 @@ func _hud() -> void:
 	hud.add_child(diagnostic_label)
 	minimap=MINI.new()
 	minimap.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	minimap.offset_left=-214
-	minimap.offset_right=-18
-	minimap.offset_top=18
-	minimap.offset_bottom=226
+	minimap.offset_left=-202
+	minimap.offset_right=-8
+	minimap.offset_top=8
+	minimap.offset_bottom=214
 	minimap.set("radius",minimap_radius)
 	if is_instance_valid(source_map): minimap.set("edge",float(source_map.get("data").get("edge",98.0)))
 	hud.add_child(minimap)
@@ -963,21 +982,24 @@ func _hud() -> void:
 	stack.add_theme_constant_override("separation",4)
 	panel.add_child(stack)
 	location=Label.new()
-	location.add_theme_font_size_override("font_size",22)
+	location.add_theme_font_size_override("font_size",16)
 	location.add_theme_color_override("font_color",Color("#e3c88a"))
 	stack.add_child(location)
 	equipment_label=Label.new()
-	equipment_label.add_theme_font_size_override("font_size",16)
+	equipment_label.add_theme_font_size_override("font_size",13)
 	stack.add_child(equipment_label)
 	motion_label=Label.new()
 	motion_label.add_theme_font_size_override("font_size",12)
 	motion_label.modulate=Color("#b2c4ac")
 	stack.add_child(motion_label)
+	motion_label.hide()
 	graphics_label=Label.new()
 	graphics_label.modulate=Color("#b2c4ac")
+	graphics_label.add_theme_font_size_override("font_size",11)
 	stack.add_child(graphics_label)
 	cloud_status=Label.new()
-	cloud_status.text="PRACTICE • discarded on exit" if practice_mode else "Read-only cloud snapshot"
+	cloud_status.text="Practice · local" if practice_mode else "Cloud snapshot · combat rehearsal"
+	cloud_status.add_theme_font_size_override("font_size",11)
 	cloud_status.modulate=Color("#b2c4ac")
 	stack.add_child(cloud_status)
 	live_status=UI_STYLE.label(stack,"Shared world · Offline",12,UI_STYLE.MUTED)
@@ -1015,26 +1037,54 @@ func _hud() -> void:
 	combat_hint=Label.new()
 	combat_hint.modulate=Color("#e2c283")
 	stack.add_child(combat_hint)
+	combat_hint.add_theme_font_size_override("font_size",12)
+	var vital_row:=HBoxContainer.new()
+	stack.add_child(vital_row)
+	vitality_text=UI_STYLE.label(vital_row,"HP",12,Color("#f1c3ac"))
+	vitality_bar=UI_STYLE.meter(vital_row,0,1,Color("#b65d48"))
+	vitality_bar.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	vitality_bar.custom_minimum_size.y=9
+	fight_button=Button.new()
+	fight_button.text="Attack / encounter"
+	fight_button.icon=load("res://assets/skills/attack.svg") as Texture2D
+	fight_button.expand_icon=true
+	fight_button.add_theme_constant_override("icon_max_width",18)
+	fight_button.disabled=true
+	stack.add_child(fight_button)
+	fight_button.pressed.connect(_open_encounter)
+	activity_log=RichTextLabel.new()
+	activity_log.custom_minimum_size.y=45
+	activity_log.add_theme_font_size_override("normal_font_size",11)
+	activity_log.add_theme_color_override("default_color",Color("#d4c7a6"))
+	activity_log.scroll_following=true
+	activity_log.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	activity_log.text="Welcome to Eldervale."
+	stack.add_child(activity_log)
 	battle_hud=preload("res://combat_hud.gd").new()
 	battle_hud.hide()
 	stack.add_child(battle_hud)
+	battle_hud.connect("action_requested",func(action: String):
+		if action=="retreat": _stop_live("Retreated.")
+		else: _live_action(action))
 	var bottom := PanelContainer.new()
-	bottom.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	bottom.offset_left=14
-	bottom.offset_right=-14
-	bottom.offset_top=-72
-	bottom.offset_bottom=-14
+	bottom.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	bottom.offset_left=-282
+	bottom.offset_right=-8
+	bottom.offset_top=-142
+	bottom.offset_bottom=-8
 	bottom.grow_vertical=Control.GROW_DIRECTION_BEGIN
 	bottom.add_theme_stylebox_override("panel",style.duplicate())
 	hud.add_child(bottom)
-	var actions := HFlowContainer.new()
-	actions.alignment=FlowContainer.ALIGNMENT_CENTER
-	actions.add_theme_constant_override("h_separation",5)
-	actions.add_theme_constant_override("v_separation",4)
+	var actions := GridContainer.new()
+	actions.columns=3
+	actions.add_theme_constant_override("h_separation",3)
+	actions.add_theme_constant_override("v_separation",3)
 	bottom.add_child(actions)
 	for pair in [["Quests","Quests"],["Skills","Skills"],["Gear","Inventory"],["Daily","Daily"],["Habits","Habits"],["Lore","Lore"]]:
 		var button := Button.new()
 		button.text=str(pair[0])
+		button.custom_minimum_size.y=26
+		button.add_theme_font_size_override("font_size",11)
 		actions.add_child(button)
 		var tab: String = str(pair[1])
 		if key_bindings.has(tab):
@@ -1067,6 +1117,13 @@ func _hud() -> void:
 	back.text="End practice" if practice_mode else "Account"
 	actions.add_child(back)
 	back.pressed.connect(_back)
+	for control in actions.get_children():
+		if control is Button:
+			control.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+			control.add_theme_font_size_override("font_size",11)
+			control.add_theme_stylebox_override("normal",UI_STYLE.surface(Color("#342a1d"),Color("#796344"),3.0))
+			control.add_theme_stylebox_override("hover",UI_STYLE.surface(Color("#51402a"),UI_STYLE.GOLD,3.0))
+	_build_skill_hud(hud,bottom,style)
 	proximity_label=Label.new()
 	proximity_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	proximity_label.offset_left=-400
@@ -1099,25 +1156,76 @@ func _hud() -> void:
 	curiosity_hint.add_theme_color_override("font_color",Color("#e5c992"))
 	hud.add_child(curiosity_hint)
 	var arrange_hints: Callable=func():
-		var extra: float=maxf(0.0,bottom.size.y-58.0)
+		var extra: float=0.0
 		proximity_label.offset_top=-125.0-extra
 		proximity_label.offset_bottom=-78.0-extra
 		door_hint.offset_top=-158.0-extra
 		door_hint.offset_bottom=-122.0-extra
 		curiosity_hint.offset_top=-190.0-extra
 		curiosity_hint.offset_bottom=-160.0-extra
+		if is_instance_valid(skill_hud):
+			skill_hud.offset_bottom=bottom.offset_top-4.0
+			skill_hud.offset_top=skill_hud.offset_bottom-232.0
 	bottom.resized.connect(arrange_hints)
 	arrange_hints.call()
 	_refresh_shortcut_labels()
 	_update_snapshot_label()
 	_update_minimap(0.0,true)
 
+func _build_skill_hud(hud: Control,bottom: Control,style: StyleBoxFlat) -> void:
+	skill_hud=PanelContainer.new()
+	skill_hud.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	skill_hud.offset_left=bottom.offset_left
+	skill_hud.offset_right=bottom.offset_right
+	skill_hud.offset_bottom=bottom.offset_top-4.0
+	skill_hud.offset_top=skill_hud.offset_bottom-232.0
+	skill_hud.add_theme_stylebox_override("panel",style.duplicate())
+	hud.add_child(skill_hud)
+	var body:=VBoxContainer.new()
+	body.add_theme_constant_override("separation",2)
+	skill_hud.add_child(body)
+	UI_STYLE.label(body,"SKILLS",11,UI_STYLE.GOLD)
+	var grid:=GridContainer.new()
+	grid.columns=3
+	grid.add_theme_constant_override("h_separation",2)
+	grid.add_theme_constant_override("v_separation",2)
+	body.add_child(grid)
+	for key in catalog.get("skills",[]):
+		var skill: String=str(key)
+		var button:=Button.new()
+		button.text="1/99"
+		button.alignment=HORIZONTAL_ALIGNMENT_LEFT
+		button.custom_minimum_size=Vector2(72,22)
+		button.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		button.add_theme_font_size_override("font_size",11)
+		button.add_theme_stylebox_override("normal",UI_STYLE.surface(Color("#30291e"),Color("#6b583a"),2.0))
+		button.add_theme_stylebox_override("hover",UI_STYLE.surface(Color("#55412b"),UI_STYLE.GOLD,2.0))
+		var art: String="res://assets/skills/"+skill.to_lower()+".svg"
+		if ResourceLoader.exists(art): button.icon=load(art) as Texture2D
+		button.expand_icon=true
+		button.add_theme_constant_override("icon_max_width",20)
+		grid.add_child(button)
+		skill_buttons[skill]=button
+		button.pressed.connect(func(): _open_journal("Skills","",skill))
+	skill_hud.visible=not skill_buttons.is_empty()
+
 func _update_snapshot_label() -> void:
 	tracking_dirty=true
 	minimap_clock=1.0
 	var st: Variant = character_snapshot.get("state",{})
 	if st is Dictionary and not st.is_empty():
-		equipment_label.text=str(character_snapshot.get("username","Adventurer"))+"  •  "+str(st.get("coins",0))+" GP  •  "+str(st.get("qp",0))+" QP"
+		equipment_label.text=str(character_snapshot.get("username","Adventurer"))+"  •  %d GP  •  %d QP" % [int(st.get("coins",0)),int(st.get("qp",0))]
+		if is_instance_valid(vitality_bar):
+			var stats: Dictionary=COMBAT_RULES.stats(catalog,st)
+			var hp: float=float(st.get("combatV56",{}).get("hp",stats["max"]))
+			vitality_bar.max_value=maxf(1.0,float(stats["max"]))
+			vitality_bar.value=hp
+			vitality_text.text="HP %d/%d" % [int(hp),int(stats["max"])]
+		for skill in skill_buttons:
+			var xp: float=float(st.get("xp",{}).get(skill,0))
+			var level: int=preload("res://game_rules.gd").level(xp)
+			skill_buttons[skill].text="%d/99" % level
+			skill_buttons[skill].tooltip_text="%s · Level %d · %d XP" % [skill,level,roundi(xp)]
 	else:
 		equipment_label.text="Guest exploration"
 	if is_instance_valid(tracked_label):
@@ -1144,7 +1252,7 @@ func apply_snapshot(data: Dictionary,tab: String="Overview",quest: String="") ->
 		source_map.call("update_state",character_snapshot)
 		if not is_instance_valid(room): _update_people(Vector2(player.position.x,player.position.z),true)
 	_update_snapshot_label()
-	cloud_status.text="PRACTICE • discarded on exit" if practice_mode else ("Cloud snapshot refreshed • read-only" if not data.is_empty() else "Refresh unavailable • character cleared")
+	cloud_status.text="Practice · local" if practice_mode else ("Cloud snapshot refreshed · read-only" if not data.is_empty() else "Refresh unavailable • character cleared")
 	if before!=character_snapshot.get("equipment",{}) or (avatar_refresh_pending and not battle_live):
 		avatar_refresh_pending=not _replace_avatar(character_snapshot.get("equipment",{}))
 	if is_instance_valid(modal) and modal.has_method("open_snapshot"):
@@ -1174,10 +1282,11 @@ func _replace_avatar(equipment: Dictionary) -> bool:
 	_bind_gait()
 	return true
 
-func _open_journal(tab: String="Quests",quest: String="") -> void:
+func _open_journal(tab: String="Quests",quest: String="",skill: String="") -> void:
 	if not _world_panel_available(): return
 	modal=JOURNAL.new()
 	modal.set("world_dock",true)
+	if not skill.is_empty(): modal.set("selected_skill",skill)
 	overlay.add_child(modal)
 	modal.call("open_snapshot",character_snapshot,tab,quest)
 	modal.connect("closed",func(): modal=null)
@@ -1758,6 +1867,13 @@ func _process(delta: float) -> void:
 		notice_clock=maxf(0.0,notice_clock-delta)
 		if notice_clock==0.0 and is_instance_valid(notice_label): notice_label.hide()
 	if is_instance_valid(modal) or photo_active: _update_minimap(delta)
+	if orbit_drag and orbit_button!=0 and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT if orbit_button==MOUSE_BUTTON_LEFT else MOUSE_BUTTON_RIGHT):
+		orbit_drag=false
+		orbit_button=0
+	if is_instance_valid(skill_hud): skill_hud.visible=not battle_live and not is_instance_valid(modal) and not skill_buttons.is_empty()
+	if is_instance_valid(fight_button): fight_button.visible=not battle_live and not is_instance_valid(room)
+	if is_instance_valid(activity_log): activity_log.visible=not battle_live
+	if is_instance_valid(vitality_bar): vitality_bar.get_parent().visible=not battle_live
 	var now: int=Time.get_ticks_usec()
 	if perf_probe.active and (is_instance_valid(modal) or photo_active or not DisplayServer.window_is_focused()):
 		perf_probe.finish(now,"interrupted")
@@ -1883,6 +1999,7 @@ func _process(delta: float) -> void:
 	if is_instance_valid(room):
 		curiosity_hint.text=""
 		combat_hint.text=""
+		if is_instance_valid(fight_button): fight_button.disabled=true
 		location.text=str(room.get("room_title"))+"  •  Floor "+str(int(room.get("floor_index"))+1)
 		var detail: Dictionary=room.call("nearest_detail",Vector2(player.position.x,player.position.z))
 		var resident_entry: Dictionary=_nearest_npc()
@@ -1935,8 +2052,8 @@ func _build_encounter_markers() -> void:
 		var tag:=Label3D.new()
 		tag.text=str(site["name"])
 		tag.billboard=BaseMaterial3D.BILLBOARD_ENABLED
-		tag.font_size=28
-		tag.pixel_size=0.009
+		tag.font_size=24
+		tag.pixel_size=0.006
 		tag.modulate=Color("#e0c58e")
 		tag.outline_size=5
 		tag.position=Vector3(site["x"],source_map.call("height",site["x"],site["z"])+1.4,site["z"])
@@ -1951,11 +2068,15 @@ func _encounter_visible(site: Dictionary) -> bool:
 func _nearest_encounter() -> Dictionary:
 	if is_instance_valid(room) or not is_instance_valid(player): return {}
 	var p:=Vector2(player.position.x,player.position.z)
-	var distance: float=3.5
+	var distance: float=4.8
 	var best: Dictionary={}
 	for entry in encounter_markers:
 		var site: Dictionary=entry["site"]
-		var d: float=p.distance_to(Vector2(site["x"],site["z"]))
+		var pos:=Vector2(site["x"],site["z"])
+		if is_instance_valid(entry["creature"]) and entry["creature"].visible:
+			var actor_position: Vector3=entry["creature"].position
+			pos=Vector2(actor_position.x,actor_position.z)
+		var d: float=p.distance_to(pos)
 		if d<distance and _encounter_visible(site):
 			distance=d
 			best=site
@@ -1973,7 +2094,7 @@ func _refresh_encounter_visibility(p: Vector2) -> void:
 		var status: String=COMBAT_LEDGER.status(catalog,character_snapshot.get("state",{}),site["id"],now) if available else ""
 		var d: Dictionary=entry["def"]
 		var engaged: bool=battle_live and battle!=null and battle.get("e").get("site",{}).get("id")==site["id"]
-		entry["node"].visible=available and distance<14.0 and not engaged
+		entry["node"].visible=false
 		entry["wanted"]=available and not engaged and status=="active" and distance<(24.0 if existing else 20.0) and (d.get("boss",false) or not site.get("compact",false))
 		if distance>=26.0: entry["failed"]=false
 		if entry["wanted"]:
@@ -1994,20 +2115,50 @@ func _refresh_encounter_visibility(p: Vector2) -> void:
 			entry["node"].position=Vector3(site["x"],_walk_height(Vector2(site["x"],site["z"]))+1.4,site["z"])
 
 func _patrol_allowed(point: Vector2,gate: String) -> bool:
-	return is_instance_valid(source_map) and not _combat_safe(point) and _walkable(point) and source_map.call("gate",point)==gate
+	return is_instance_valid(source_map) and _walkable(point) and source_map.call("gate",point)==gate
+
+func _creature_space(point: Vector2,except_id: String) -> bool:
+	for other in encounter_markers:
+		if str(other["site"]["id"])==except_id or not is_instance_valid(other["creature"]) or not other["creature"].visible: continue
+		var other_position: Vector3=other["creature"].position
+		if point.distance_squared_to(Vector2(other_position.x,other_position.z))<1.45*1.45: return false
+	return true
 
 func _new_patrol(entry: Dictionary) -> void:
 	var actor: Node3D=entry["creature"]
 	var site: Dictionary=entry["site"]
 	var d: Dictionary=entry["def"]
 	var origin:=Vector2(site["x"],site["z"])
-	var allowed:=func(point: Vector2) -> bool: return _patrol_allowed(point,str(site["gate"]))
+	var id: String=str(site["id"])
+	var gate: String=str(site["gate"])
+	var allowed:=func(point: Vector2) -> bool: return _patrol_allowed(point,gate) and _creature_space(point,id)
+	var home: Vector2=origin
+	var best: float=INF
+	var found: bool=false
+	var phase: float=float(posmod(hash(id),628))*0.01
+	# Prefer an accessible habitat with space from all other actors.
+	for ring in [0.0,1.8,3.0,4.2,5.4]:
+		for i in range(12):
+			var angle: float=phase+float(i)*TAU/12.0
+			var point: Vector2=origin+Vector2(cos(angle),sin(angle))*float(ring)
+			if not allowed.call(point): continue
+			var score: float=float(ring)+(10.0 if _combat_safe(point) else 0.0)
+			if score<best:
+				best=score
+				home=point
+				found=true
+		if found and best<10.0: break
+	if not found:
+		actor.hide()
+		entry["patrol"]=null
+		return
 	var patrol: RefCounted=PATROL.new()
-	var radius: float=1.20 if d.get("boss",false) else 1.65
-	var start: Vector2=patrol.call("setup",origin,str(site["id"]),float(actor.get("patrol_speed"))*(0.78 if d.get("boss",false) else 1.0),allowed,radius)
+	var radius: float=1.5 if d.get("boss",false) else 3.2
+	var start: Vector2=patrol.call("setup",home,id,float(actor.get("patrol_speed"))*(0.78 if d.get("boss",false) else 1.0),allowed,radius)
 	entry["patrol"]=patrol
 	actor.position=Vector3(start.x,_walk_height(start),start.y)
 	actor.rotation.y=float(patrol.get("heading"))
+	actor.show()
 
 func _update_encounter_markers(p: Vector2,delta: float=0.0) -> void:
 	CREATURE.drain_prefetch()
@@ -2036,29 +2187,37 @@ func _update_encounter_markers(p: Vector2,delta: float=0.0) -> void:
 			creature.position=Vector3(site["x"],_walk_height(Vector2(site["x"],site["z"])),site["z"])
 			if creature.build(d,site.get("rare",false)):
 				entry["creature"]=creature
-				if not site.get("observe",false): _new_patrol(entry)
+				creature.hide()
+				_new_patrol(entry)
 			else:
 				entry["failed"]=true
 				push_warning("Creature visual unavailable: "+str(site["id"])+" · "+str(creature.get("failure_reason")))
 				creature.queue_free()
 		if not is_instance_valid(entry["creature"]): continue
 		var actor: Node3D=entry["creature"]
+		if entry["patrol"]==null:
+			if encounter_refresh<delta: _new_patrol(entry)
+			if entry["patrol"]==null: continue
 		if not actor.visible: actor.show()
 		if actor.process_mode==Node.PROCESS_MODE_DISABLED: actor.process_mode=Node.PROCESS_MODE_INHERIT
-		if site.get("observe",false) or entry["patrol"]==null:
-			actor.call("locomote",0.0,delta,reduced)
-		else: _patrol_creature(entry,delta,reduced)
+		_patrol_creature(entry,delta,reduced)
 		entry["node"].position=actor.position+Vector3.UP*float(actor.call("overhead"))
 	var nearest: Dictionary=_nearest_encounter()
-	var hint: String="" if battle_live else _key("Recovery")+"  •  Vitality & recovery" if nearest.is_empty() else _key("Encounter")+"  •  "+str(nearest["name"])+"  ·  "+_key("Recovery")+" Recovery"
+	for entry in encounter_markers:
+		var tag: Label3D=entry["node"]
+		tag.visible=not battle_live and not nearest.is_empty() and entry["site"]["id"]==nearest["id"]
+	var hint: String="" if battle_live else _key("Recovery")+" · Recovery" if nearest.is_empty() else str(nearest["name"])+" · "+_key("Encounter")+" to engage"
 	if combat_hint.text!=hint: combat_hint.text=hint
+	if is_instance_valid(fight_button):
+		fight_button.disabled=nearest.is_empty() or character_snapshot.get("state",{}).is_empty() or battle_live
+		fight_button.text="Attack / encounter  "+_key("Encounter") if nearest.is_empty() else ("Observe  " if nearest.get("observe",false) else "Engage  ")+_key("Encounter")
 
 func _patrol_creature(entry: Dictionary,dt: float,reduced: bool=false) -> void:
 	if dt<=0 or not is_instance_valid(entry["creature"]): return
 	var actor: Node3D=entry["creature"]
 	var site: Dictionary=entry["site"]
 	var patrol: RefCounted=entry["patrol"]
-	var allowed:=func(point: Vector2) -> bool: return _patrol_allowed(point,str(site["gate"]))
+	var allowed:=func(point: Vector2) -> bool: return _patrol_allowed(point,str(site["gate"])) and _creature_space(point,str(site["id"]))
 	var next: Vector2=patrol.call("step",dt,allowed)
 	actor.position=Vector3(next.x,_walk_height(next),next.y)
 	actor.rotation.y=float(patrol.get("heading"))
@@ -2067,10 +2226,12 @@ func _patrol_creature(entry: Dictionary,dt: float,reduced: bool=false) -> void:
 func _open_encounter() -> void:
 	if not _world_panel_available(): return
 	var site: Dictionary=_nearest_encounter()
-	if site.is_empty(): return
+	if site.is_empty():
+		_notice("Approach a creature to engage.")
+		return
 	modal=BATTLE_PANEL.new()
 	overlay.add_child(modal)
-	modal.call("offer",catalog,character_snapshot.get("state",{}),site,practice_mode)
+	modal.call("offer",catalog,character_snapshot.get("state",{}),site,practice_mode,not _combat_safe(Vector2(player.position.x,player.position.z)))
 	modal.connect("closed",func(): _close_modal())
 	modal.connect("start_requested",func(id: String,mode: String,live: bool): _start_battle(id,mode,live))
 	modal.connect("action_requested",func(action: String): _battle_turn(action))
@@ -2123,18 +2284,19 @@ func _observe_legend(id: String,stage: int) -> void:
 	done.pressed.connect(_close_modal)
 
 func _start_battle(id: String,mode: String,live: bool=false) -> void:
-	if not practice_mode or battle!=null or not is_instance_valid(modal): return
+	if battle!=null or not is_instance_valid(modal) or character_snapshot.get("state",{}).is_empty(): return
 	var site: Dictionary=_nearest_encounter()
 	if site.get("id")!=id: return
 	var session: RefCounted=BATTLE.new()
 	if not session.call("start",catalog,character_snapshot.get("state",{}),id,mode,int(Time.get_unix_time_from_system()*1000),str(character_snapshot["revision"]),practice_rng.randi()):
 		modal.call("offer",catalog,character_snapshot.get("state",{}),site,practice_mode)
 		return
+	battle_rehearsal=not practice_mode
 	if live and not site.get("compact",false):
 		var creature: Node3D
 		# Transfer the actual streamed actor, avoiding a reload and visual snap.
 		for entry in encounter_markers:
-			if entry["site"]["id"]==id and is_instance_valid(entry["creature"]):
+			if entry["site"]["id"]==id and is_instance_valid(entry["creature"]) and entry["creature"].visible:
 				creature=entry["creature"]
 				entry["creature"]=null
 				entry["patrol"]=null
@@ -2167,6 +2329,7 @@ func _start_battle(id: String,mode: String,live: bool=false) -> void:
 		offer.queue_free()
 		_make_battle_ring()
 		battle_hud.show()
+		if battle_rehearsal: _notice("Local combat rehearsal. Cloud progression is unchanged.")
 		_accept_battle_snapshot()
 		_render_live()
 		return
@@ -2175,7 +2338,10 @@ func _start_battle(id: String,mode: String,live: bool=false) -> void:
 	modal.call("show_battle",battle)
 
 func _accept_battle_snapshot() -> bool:
-	if not practice_mode or battle==null or battle.get("base_revision")!=character_snapshot.get("revision"): return false
+	if battle==null or battle.get("base_revision")!=character_snapshot.get("revision"): return false
+	# The session owns a deep copy; the rehearsal never touches the cloud character.
+	if battle_rehearsal: return not battle.call("snapshot").is_empty()
+	if not practice_mode: return false
 	var previous: Dictionary=character_snapshot["state"]
 	var next_state: Dictionary=battle.call("snapshot")
 	if next_state.is_empty() or SAVE_CONTRACT.prepare("practice-owner","practice-revision",previous,next_state,catalog["skills"]).is_empty(): return false
@@ -2190,7 +2356,7 @@ func _accept_battle_snapshot() -> bool:
 	return true
 
 func _battle_turn(action: String) -> void:
-	if not practice_mode or battle==null or not is_instance_valid(modal): return
+	if battle==null or not is_instance_valid(modal) or (not practice_mode and not battle_rehearsal): return
 	if battle.get("base_revision")!=character_snapshot.get("revision"): return
 	if not battle.call("turn",action,int(Time.get_unix_time_from_system()*1000)): return
 	if not _accept_battle_snapshot():
@@ -2430,6 +2596,7 @@ func _tick_live(delta: float,p: Vector2) -> void:
 		modal=BATTLE_PANEL.new()
 		overlay.add_child(modal)
 		modal.connect("closed",func(): _close_modal())
+		modal.set("rehearsal",battle_rehearsal)
 		modal.call("show_battle",battle)
 
 func _play_battle_events() -> void:
@@ -2491,6 +2658,7 @@ func _clear_live_visuals(keep_victory: bool=false) -> void:
 	if is_instance_valid(battle_ring): battle_ring.queue_free()
 	battle_ring=null
 	if is_instance_valid(battle_hud): battle_hud.hide()
+	if is_instance_valid(fight_button): fight_button.show()
 
 func _respawn_player() -> void:
 	var p:=Vector2.ZERO
@@ -2641,8 +2809,13 @@ func _unhandled_input(event: InputEvent) -> void:
 				var fullscreen: bool=DisplayServer.window_get_mode()==DisplayServer.WINDOW_MODE_FULLSCREEN
 				DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if fullscreen else DisplayServer.WINDOW_MODE_FULLSCREEN)
 	if event is InputEventMouseButton:
-		if event.button_index == MOUSE_BUTTON_RIGHT:
-			orbit_drag=event.pressed
+		if event.button_index in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT]:
+			if event.pressed:
+				orbit_drag=true
+				orbit_button=event.button_index
+			elif orbit_button==event.button_index:
+				orbit_drag=false
+				orbit_button=0
 		if event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_UP:
 			zoom_target=maxf(3.1 if photo_active else 4.5,zoom_target-1.0)
 		if event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_DOWN:

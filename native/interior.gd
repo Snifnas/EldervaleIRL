@@ -27,6 +27,8 @@ var home_state: Dictionary={}
 var home_groups: Dictionary={}
 var variant_roots: Dictionary={}
 var fixtures: Array=[]
+var flame_material: ShaderMaterial
+var cutaway_nodes: Array[Node3D]=[]
 var light_clock: float=0
 var light_budget_clock: float=0
 var shadow_fixture: OmniLight3D
@@ -218,7 +220,7 @@ func walkable(world_point: Vector2) -> bool:
 func update_cutaway(world_camera: Vector3) -> void:
 	var p: Vector3=to_local(world_camera)
 	if is_instance_valid(imported):
-		for n in imported.find_children("*","Node3D",true,false):
+		for n in cutaway_nodes:
 			var k: String=str(n.name).to_lower().replace("_","-")
 			if k=="wall-north": n.visible=p.z>=-0.1
 			elif k=="wall-south": n.visible=p.z<=0.1
@@ -331,7 +333,12 @@ func load_floor(index: int) -> bool:
 		child.queue_free()
 	imported=generated
 	add_child(imported)
+	cutaway_nodes.clear()
+	for child in imported.find_children("*","Node3D",true,false):
+		var label: String=str(child.name).to_lower().replace("_","-")
+		if label in ["wall-north","wall-south","wall-east","wall-west","ceiling"] or label.begins_with("partition-"): cutaway_nodes.append(child)
 	hd_surface_count=HD.dress_interior(imported)
+	_dress_fire(imported)
 	_mark_reflection_geometry(imported)
 	plan=next.duplicate(true)
 	floor_index=index
@@ -339,6 +346,15 @@ func load_floor(index: int) -> bool:
 		_register_home_groups(imported,0)
 		refresh_home(home_state)
 	half=Vector2(float(plan["w"])*0.5,float(plan["d"])*0.5)
+	var foundation: Material=HD.surface_material("stone_wall",Color("#72604d"),0.94)
+	if foundation==null: foundation=_material("#51463c")
+	if not plan.has("down"):
+		_box(self,Vector3(0,-0.26,0),Vector3(half.x*2.0+0.12,0.22,half.y*2.0+0.12),foundation)
+	else:
+		# Preserve the opening and stair geometry on upper floors.
+		for sign_value in [-1.0,1.0]:
+			_box(self,Vector3(half.x*float(sign_value),-0.26,0),Vector3(0.13,0.22,half.y*2.0+0.12),foundation)
+			_box(self,Vector3(0,-0.26,half.y*float(sign_value)),Vector3(half.x*2.0,0.22,0.13),foundation)
 	var spawn: Dictionary=plan["spawn"]
 	spawn_point=Vector3(float(spawn["x"]),0.02,float(spawn["z"]))
 	door_pivots.clear()
@@ -352,6 +368,19 @@ func load_floor(index: int) -> bool:
 	_spawn_resident()
 	_refresh_guests(int(Time.get_unix_time_from_system()))
 	return true
+
+func _dress_fire(root: Node3D) -> void:
+	flame_material=ShaderMaterial.new()
+	flame_material.shader=preload("res://interior_fire.gdshader")
+	for part in root.find_children("*","MeshInstance3D",true,false):
+		var mesh: MeshInstance3D=part as MeshInstance3D
+		if mesh.mesh==null or mesh.material_override!=null: continue
+		for i in range(mesh.mesh.get_surface_count()):
+			var mat: Material=mesh.get_active_material(i)
+			if not mat is StandardMaterial3D or not mat.emission_enabled: continue
+			var glow: Color=mat.emission
+			if glow.r>glow.b*2.0 and glow.r>glow.g*1.15:
+				mesh.set_surface_override_material(i,flame_material)
 
 func _plan_allowed(p: Vector2) -> bool:
 	if absf(p.x)>half.x-0.38 or absf(p.y)>half.y-0.38: return false
@@ -434,6 +463,7 @@ func presentation(dt: float,position: Vector3,quality: String,reduce: bool) -> v
 			if is_instance_valid(visitor.get("rig")): visitor["rig"].call("cloth_quality",quality,reduce,Vector2.ZERO)
 	local_quality=quality
 	local_reduce=reduce
+	if is_instance_valid(flame_material): flame_material.set_shader_parameter("animate",not reduce)
 	if not reduce: light_clock+=minf(dt,0.08)
 	light_budget_clock+=dt
 	var shadows: bool=quality in ["high","ultra","cinematic"]

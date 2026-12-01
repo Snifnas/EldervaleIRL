@@ -20,6 +20,7 @@ static func classify(color: Color,section: String,source_name: String,metal: flo
 	if "wood" in name: return "timber"
 	if "cloth" in name: return "linen"
 	if metal>0.45: return "iron" if color.b>color.r*0.8 else ""
+	if "furniture" in section and absf(color.r-color.g)<0.065 and absf(color.g-color.b)<0.075 and color.r>0.23 and color.r<0.78: return "stone_wall"
 	var best: float=0.075
 	var result: String=""
 	for entry in PALETTE:
@@ -71,7 +72,7 @@ static func dress_interior(root: Node3D) -> int:
 	for part in root.find_children("*","MeshInstance3D",true,false):
 		var mesh: MeshInstance3D=part as MeshInstance3D
 		if mesh.mesh==null or mesh.material_override!=null: continue
-		var section: String=str(mesh.get_parent().name).to_lower().replace("_","-")
+		var section: String=(str(mesh.get_parent().name)+" "+str(mesh.name)).to_lower().replace("_","-")
 		for i in range(mesh.mesh.get_surface_count()):
 			var mat: Material=mesh.get_active_material(i)
 			if not mat is StandardMaterial3D: continue

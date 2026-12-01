@@ -79,12 +79,12 @@ func advance(dt: float,pace: float,angle: float,reduce: bool=false,budget: float
 			var y: int=floori(float(i)/NX)
 			var x: int=i%NX
 			var v: float=float(y)/(NY-1)
-			var wind: float=(0.26*sin(clock*2.7+x*0.48+y*0.28)+0.17*sin(clock*4.3+y*0.46))*v
+			var wind: float=(0.80*sin(clock*3.1+x*0.61+y*0.36)+0.42*sin(clock*5.2+y*0.46))*v
 			var old: Vector3=p[i]
-			var force:=Vector3(turn*18*v+wind*0.8+wind_vector.x*0.75*v,-2.2+speed*0.7,-speed*3.5-acceleration*4+wind*(0.65 if heavy else 1.0)+wind_vector.y*0.65*v)
+			var force:=Vector3(turn*26*v+wind*1.35+wind_vector.x*1.6*v,-2.2+speed*3.1,-speed*10.0-acceleration*8+wind*(1.1 if heavy else 1.8)+wind_vector.y*1.7*v)
 			p[i]=old+(old-prev[i])*damping+force*STEP*STEP
 			prev[i]=old
-			p[i]=p[i].lerp(rest[i],0.018+v*0.003)
+			p[i]=p[i].lerp(rest[i],0.006+v*0.003)
 		for iteration in range(4):
 			for link in links:
 				var a: int=link[0]
@@ -103,7 +103,7 @@ func advance(dt: float,pace: float,angle: float,reduce: bool=false,budget: float
 				var q: Vector3=p[i]
 				q.x=clampf(q.x,rest[i].x-0.24*v,rest[i].x+0.24*v)
 				q.y=clampf(q.y,rest[i].y-0.12*v,rest[i].y+0.20*v)
-				q.z=clampf(q.z,rest[i].z-0.42*v,minf(rest[i].z+0.025*v,-0.025-0.10*v))
+				q.z=clampf(q.z,rest[i].z-0.52*v,minf(rest[i].z+0.025*v,-0.025-0.10*v))
 				for collider in colliders:
 					q=push_behind_capsule(q,collider[0],collider[1],float(collider[2]))
 				p[i]=q

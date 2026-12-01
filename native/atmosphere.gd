@@ -8,13 +8,14 @@ var wind_vector:=Vector2(0.35,0.12)
 var precipitation_amount: float=0.0
 var photo_exposure: float=1.0
 var last_inside: bool=false
-var time_mode: String="day"
+var time_mode: String="live"
 var weather: String="porto"
 var live_weather: Dictionary={}
 var weather_request: HTTPRequest
 var weather_poll: float=0.0
+var weather_interval: float=300.0
 var weather_error: bool=false
-const PORTO_URL="https://api.open-meteo.com/v1/forecast?latitude=41.1579&longitude=-8.6291&current=temperature_2m,weather_code,cloud_cover,precipitation,wind_speed_10m,wind_direction_10m&daily=sunrise,sunset&timezone=Europe%2FLisbon&forecast_days=1"
+const PORTO_URL="https://api.open-meteo.com/v1/forecast?latitude=41.1579&longitude=-8.6291&current=temperature_2m,weather_code,cloud_cover,precipitation,wind_speed_10m,wind_direction_10m&hourly=visibility&daily=sunrise,sunset&timezone=Europe%2FLisbon&forecast_days=1"
 const WEATHER_MODES=["porto","clear","cloudy","rain","fog","snow"]
 var reduced_motion: bool=false
 var adaptive: bool=true
@@ -87,7 +88,8 @@ func _ready() -> void:
 	var cfg:=ConfigFile.new()
 	if cfg.load(SETTINGS)==OK:
 		profile=str(cfg.get_value("graphics","profile","high"))
-		time_mode=str(cfg.get_value("graphics","time","day"))
+		time_mode=str(cfg.get_value("graphics","time","live"))
+		if int(cfg.get_value("graphics","visual_version",0))<2: time_mode="live"
 		weather=str(cfg.get_value("graphics","weather","porto"))
 		if int(cfg.get_value("graphics","visual_version",0))<1 and weather=="clear": weather="porto"
 		reduced_motion=bool(cfg.get_value("graphics","reduce",false))
@@ -95,7 +97,7 @@ func _ready() -> void:
 		target_fps=int(cfg.get_value("graphics","target_fps",60))
 		if target_fps not in [60,90,120]: target_fps=60
 		if not BUDGET.has(profile): profile="high"
-		if time_mode not in ["day","dawn","dusk","night","live"]: time_mode="day"
+		if time_mode not in ["day","dawn","dusk","night","live"]: time_mode="live"
 		if weather not in WEATHER_MODES: weather="porto"
 	viewport=get_viewport()
 	forward_plus=RenderingServer.get_current_rendering_method()=="forward_plus" and DisplayServer.get_name()!="headless"
@@ -154,6 +156,7 @@ func _ready() -> void:
 		world_weather=preload("res://weather_volume.gd").new()
 		add_child(world_weather)
 	apply_quality()
+	daylight=float(clock()["day"])
 	update_frame(1.0,"alderwick",false)
 	# Fixed CI previews and package smoke do not make weather requests.
 	if DisplayServer.get_name()!="headless" and not OS.get_cmdline_args().has("--script"):
@@ -188,7 +191,7 @@ func set_option(key: String,value: Variant) -> void:
 			scale_clock=0.0
 		_: return
 	var cfg:=ConfigFile.new()
-	cfg.set_value("graphics","visual_version",1)
+	cfg.set_value("graphics","visual_version",2)
 	cfg.set_value("graphics","profile",profile)
 	cfg.set_value("graphics","time",time_mode)
 	cfg.set_value("graphics","weather",weather)
@@ -288,6 +291,7 @@ func _poll_weather() -> void:
 func _weather_completed(result: int,status: int,_headers: PackedStringArray,body: PackedByteArray) -> void:
 	if result!=HTTPRequest.RESULT_SUCCESS or status!=200:
 		weather_error=true
+		weather_interval=45.0
 		return
 	var parsed: Variant=JSON.parse_string(body.get_string_from_utf8())
 	if not parsed is Dictionary or not parsed.get("current") is Dictionary:
@@ -299,6 +303,15 @@ func _weather_completed(result: int,status: int,_headers: PackedStringArray,body
 		weather_error=true
 		return
 	live_weather=safe_weather_sample(sample)
+	var hourly: Variant=parsed.get("hourly",{})
+	if hourly is Dictionary:
+		var times: Array=hourly.get("time",[])
+		var vis: Array=hourly.get("visibility",[])
+		var index: int=times.find(str(sample.get("time","")).left(13)+":00")
+		if index>=0 and index<vis.size():
+			var value: Variant=vis[index]
+			if (value is float or value is int) and is_finite(float(value)): live_weather["visibility"]=maxf(0.0,float(value))
+	weather_interval=300.0
 	live_weather["received"]=Time.get_unix_time_from_system()
 	weather_error=false
 
@@ -320,7 +333,11 @@ static func safe_weather_sample(sample: Dictionary) -> Dictionary:
 func effective_weather() -> String:
 	if weather!="porto": return weather
 	if live_weather.is_empty(): return "clear"
-	return classify_weather(int(live_weather["weather_code"]),float(live_weather.get("cloud_cover",35.0)))
+	if Time.get_unix_time_from_system()-float(live_weather.get("received",0))>1800.0: return "clear"
+	var code: int=int(live_weather["weather_code"])
+	var cloud: float=float(live_weather.get("cloud_cover",35.0))
+	if code in [45,48] and float(live_weather.get("visibility",0))>=3500.0: return "cloudy" if cloud>=60.0 else "clear"
+	return classify_weather(code,cloud)
 
 func clock() -> Dictionary:
 	if time_mode=="live":
@@ -357,11 +374,13 @@ func update_frame(dt: float,gate: String,inside: bool) -> void:
 	elapsed+=minf(dt,0.1)
 	if weather=="porto":
 		weather_poll+=dt
-		if weather_poll>=900.0: _poll_weather()
+		if weather_poll>=weather_interval: _poll_weather()
 	var actual: String=effective_weather()
 	if inside!=last_inside:
 		last_inside=inside
 		env.sdfgi_enabled=forward_plus and profile in ["ultra","cinematic"] and not inside
+		env.background_mode=Environment.BG_COLOR if inside else Environment.BG_SKY
+		env.background_color=Color("#10141b")
 	var wind_speed: float=9.0
 	var bearing: float=235.0
 	if weather=="porto" and not live_weather.is_empty():
@@ -421,9 +440,9 @@ func update_frame(dt: float,gate: String,inside: bool) -> void:
 		sky_mat.set_shader_parameter("sun_dir",solar_dir)
 		sky_mat.set_shader_parameter("moon_dir",moon_dir)
 		sky_mat.set_shader_parameter("cloud_detail",float(lighting_tier.get("clouds",0.7)))
-	env.ambient_light_color=Color("#a1badc").lerp(Color("#d5e0ec").lerp(current_ground,0.10),daylight)
+	env.ambient_light_color=Color("#9a8b7b") if inside else Color("#a1badc").lerp(Color("#d5e0ec").lerp(current_ground,0.10),daylight)
 	env.ambient_light_sky_contribution=0.25 if inside else 0.42
-	env.ambient_light_energy=0.44 if inside else 0.32+daylight*(0.12+cloud*0.14)
+	env.ambient_light_energy=0.30 if inside else 0.32+daylight*(0.12+cloud*0.14)
 	# Preserve night readability without making the night a second midday.
 	var exposure_target: float=clampf(float(p.get("exposure",1.0))*photo_exposure*(1.0+cloud*0.045+(1.0-daylight)*0.08),0.55,1.65)
 	env.tonemap_exposure=lerpf(env.tonemap_exposure,exposure_target,t)
@@ -449,7 +468,7 @@ func update_frame(dt: float,gate: String,inside: bool) -> void:
 	env.adjustment_saturation=clampf(float(p.get("saturation",1.04))*(1.0-cloud*0.035),0.90,1.14)
 	sun.light_color=Color("#fff4e5").lerp(current_sun,0.30).lerp(Color("#ffb078"),gold*0.55)
 	sun.light_angular_distance=lerpf(0.55,1.35,cloud)
-	sun.light_energy=0.20 if inside else daylight*(1.85-cloud*1.04)*smoothstep(-2.0,6.0,angles.x)
+	sun.light_energy=0.0 if inside else daylight*(1.85-cloud*1.04)*smoothstep(-2.0,6.0,angles.x)
 	moon_light.light_energy=0.0 if inside else (1.0-smoothstep(0.12,0.48,daylight))*(0.18+0.12*(1.0-cloud))
 	# Only one directional light owns shadow cascades; their energies crossfade.
 	var shadows: bool=bool(BUDGET[profile][0])
@@ -459,12 +478,12 @@ func update_frame(dt: float,gate: String,inside: bool) -> void:
 	if moon_light.shadow_enabled!=moon_shadows: moon_light.shadow_enabled=moon_shadows
 	sun.light_volumetric_fog_energy=0.0 if inside else 1.0
 	moon_light.light_volumetric_fog_energy=0.0 if inside else 0.55
-	fill.light_energy=0.23 if inside else (1.0-daylight)*0.35
-	label=(time_mode.capitalize() if time_mode!="live" else "Porto solar clock")+" · "+actual.capitalize()
+	fill.light_energy=0.10 if inside else (1.0-daylight)*0.35
+	label=(time_mode.capitalize() if time_mode!="live" else ("Night" if float(c["day"])<0.15 else "Twilight" if float(c["gold"])>0.15 else "Day"))+" · "+actual.capitalize()
 	if weather=="porto":
 		label+=" · Porto"
 		if live_weather.is_empty(): label+=" (offline preview)" if weather_error else " (loading)"
-		elif weather_error or Time.get_unix_time_from_system()-float(live_weather.get("received",0))>3600: label+=" (cached)"
+		elif weather_error or Time.get_unix_time_from_system()-float(live_weather.get("received",0))>1800: label+=" (stale · clear preview)"
 		if not live_weather.is_empty() and live_weather.has("temperature_2m"): label+=" · %d°C" % roundi(float(live_weather["temperature_2m"]))
 	if adaptive_paused:
 		scale_clock=0.0
