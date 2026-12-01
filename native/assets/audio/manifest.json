@@ -834,10 +834,8 @@
     "rain": "ambience-rain.wav",
     "river": "ambience-river.wav",
     "fountain": "ambience-fountain.wav",
-    "birds": "ambience-birds.wav",
-    "crickets": "ambience-crickets.wav",
     "hearth": "ambience-hearth.wav",
     "cave": "ambience-cave.wav"
   },
-  "foley": "Original native synthesized footsteps and original browser Resonance score/effects"
+  "foley": "I1: licensed recorded foley where available; original synthesized fallback footsteps and browser Resonance effects"
 }

@@ -1,0 +1,315 @@
+{
+  "version": 1,
+  "clips": [
+    {
+      "file": "wildlife/birds-0.ogg",
+      "source": "https://commons.wikimedia.org/wiki/File:Fringilla_coelebs_short.ogg",
+      "author": "Mysid",
+      "license": "Public domain",
+      "sourceSha1": "fb6be6a89ab5e6448eba25a2abaf7f17f189ea53",
+      "start": 0,
+      "length": 5.4,
+      "sha256": "d116c730a87dfad25910a619d4d52182283c0c91457df15c408278385f4299dd",
+      "changes": "Trimmed, mono, filtered, faded"
+    },
+    {
+      "file": "wildlife/birds-1.ogg",
+      "source": "https://commons.wikimedia.org/wiki/File:Fringilla_coelebs_singing_in_Norfolk%2C_England.ogg",
+      "author": "Adam Clark",
+      "license": "CC0-1.0",
+      "sourceSha1": "1af4f5d5f4b0ba2fbd906dab7f69f59d0d500285",
+      "start": 0,
+      "length": 7,
+      "sha256": "28a732f3cef28a7d31001e20a34ab6a4f4d435e874a02092d5dcff89c03084ea",
+      "changes": "Trimmed, mono, filtered, faded"
+    },
+    {
+      "file": "wildlife/birds-2.ogg",
+      "source": "https://commons.wikimedia.org/wiki/File:Fringilla_coelebs_singing_in_Norfolk%2C_England.ogg",
+      "author": "Adam Clark",
+      "license": "CC0-1.0",
+      "sourceSha1": "1af4f5d5f4b0ba2fbd906dab7f69f59d0d500285",
+      "start": 15,
+      "length": 7,
+      "sha256": "f5f920aca50a6b63fac7958bf5fd49e1d62c70274374b339356c9b0938919581",
+      "changes": "Trimmed, mono, filtered, faded"
+    },
+    {
+      "file": "wildlife/birds-3.ogg",
+      "source": "https://commons.wikimedia.org/wiki/File:Fringilla_coelebs_singing_in_Norfolk%2C_England.ogg",
+      "author": "Adam Clark",
+      "license": "CC0-1.0",
+      "sourceSha1": "1af4f5d5f4b0ba2fbd906dab7f69f59d0d500285",
+      "start": 31,
+      "length": 7,
+      "sha256": "ba297de1299c742604bec0b6fe34409ceb4cb9abe65399452e3f6abad79329bd",
+      "changes": "Trimmed, mono, filtered, faded"
+    },
+    {
+      "file": "wildlife/birds-4.ogg",
+      "source": "https://commons.wikimedia.org/wiki/File:Bird_singing.ogg",
+      "author": "jc",
+      "license": "Public domain",
+      "sourceSha1": "d8edf48264c638b521f005e120b9040e48ccbd44",
+      "start": 4,
+      "length": 7,
+      "sha256": "aacbf30186ea7c46048badd3570b061ebb2be99047e0e673d3e2adc383e0f9a6",
+      "changes": "Trimmed, mono, filtered, faded"
+    },
+    {
+      "file": "wildlife/birds-5.ogg",
+      "source": "https://commons.wikimedia.org/wiki/File:Bird_singing.ogg",
+      "author": "jc",
+      "license": "Public domain",
+      "sourceSha1": "d8edf48264c638b521f005e120b9040e48ccbd44",
+      "start": 21,
+      "length": 7,
+      "sha256": "1ef6bcb9c3231d859ab91d251ac814ec31876f0f3e8f7660da4bf6fc294b98d5",
+      "changes": "Trimmed, mono, filtered, faded"
+    },
+    {
+      "file": "wildlife/owl-0.ogg",
+      "source": "https://commons.wikimedia.org/wiki/File:Otus_sunia.ogg",
+      "author": "Raghu",
+      "license": "Public domain",
+      "sourceSha1": "1474b3fd26a2f6481a80233fa4bce0dcced4e787",
+      "start": 0,
+      "length": 4.8,
+      "sha256": "66e92766070b19bbd314cc26a4b7ce9a5f9f249ac5b2b652ba348d6a3746d729",
+      "changes": "Trimmed, mono, filtered, faded"
+    },
+    {
+      "file": "wildlife/owl-1.ogg",
+      "source": "https://commons.wikimedia.org/wiki/File:Otus_sunia.ogg",
+      "author": "Raghu",
+      "license": "Public domain",
+      "sourceSha1": "1474b3fd26a2f6481a80233fa4bce0dcced4e787",
+      "start": 5,
+      "length": 4.8,
+      "sha256": "beb8367fddec1b60ca5a7c7f9625be256ee3d1312d0d9ed9b15162531b9aeafb",
+      "changes": "Trimmed, mono, filtered, faded"
+    },
+    {
+      "file": "wildlife/insects-0.ogg",
+      "source": "https://commons.wikimedia.org/wiki/File:Grasshoppers.ogg",
+      "author": "Mysid",
+      "license": "Public domain",
+      "sourceSha1": "52ddf37061d40ca04be9ccaab1274e16f6644da2",
+      "start": 0,
+      "length": 7,
+      "sha256": "0fbdcc36492dc27c8a630794ce190519b6d892e9fa4bc2c57a7536afb58bfa97",
+      "changes": "Trimmed, mono, filtered, faded"
+    },
+    {
+      "file": "wildlife/insects-1.ogg",
+      "source": "https://commons.wikimedia.org/wiki/File:Grasshoppers.ogg",
+      "author": "Mysid",
+      "license": "Public domain",
+      "sourceSha1": "52ddf37061d40ca04be9ccaab1274e16f6644da2",
+      "start": 8,
+      "length": 7,
+      "sha256": "985b5eb5a0876fdc6344562774ad1193302e8e6af2713522dd90c33aa4697e9f",
+      "changes": "Trimmed, mono, filtered, faded"
+    },
+    {
+      "file": "foley/stone-0.ogg",
+      "source": "https://kenney.nl/assets/impact-sounds",
+      "mirror": "https://raw.githubusercontent.com/benjosua/nimbic/8354f494e17f3ad1e7333f99d725a2980f15126c/static/audio/footstep_concrete_000.ogg",
+      "author": "Kenney",
+      "license": "CC0-1.0",
+      "sourceGitBlob": "163cc56468f1734fe694351e7ff984699afa8b86",
+      "sha256": "d7267e183067757c92c169de2a379abea592cfca6b39bb2e8feea15221ad79fe",
+      "changes": "Unmodified"
+    },
+    {
+      "file": "foley/stone-1.ogg",
+      "source": "https://kenney.nl/assets/impact-sounds",
+      "mirror": "https://raw.githubusercontent.com/benjosua/nimbic/8354f494e17f3ad1e7333f99d725a2980f15126c/static/audio/footstep_concrete_001.ogg",
+      "author": "Kenney",
+      "license": "CC0-1.0",
+      "sourceGitBlob": "4c62bac1fbdd2a18594139a34939eab2e1c82ba7",
+      "sha256": "507a75eb19b897087855a3be3cf11a12d7fa37d143ad535eeebe0b8031c7325d",
+      "changes": "Unmodified"
+    },
+    {
+      "file": "foley/stone-2.ogg",
+      "source": "https://kenney.nl/assets/impact-sounds",
+      "mirror": "https://raw.githubusercontent.com/benjosua/nimbic/8354f494e17f3ad1e7333f99d725a2980f15126c/static/audio/footstep_concrete_002.ogg",
+      "author": "Kenney",
+      "license": "CC0-1.0",
+      "sourceGitBlob": "99aec9818d9da261ba1350a9b50144f7189a20e5",
+      "sha256": "b21fa546d74941196b25da8a20b7010abd8c05c4fcf93545d1f344e66a664e13",
+      "changes": "Unmodified"
+    },
+    {
+      "file": "foley/stone-3.ogg",
+      "source": "https://kenney.nl/assets/impact-sounds",
+      "mirror": "https://raw.githubusercontent.com/benjosua/nimbic/8354f494e17f3ad1e7333f99d725a2980f15126c/static/audio/footstep_concrete_003.ogg",
+      "author": "Kenney",
+      "license": "CC0-1.0",
+      "sourceGitBlob": "bfb613ab88407279aabcab0a963c7aaa755c508b",
+      "sha256": "8b513c2f0316324060b9174b8f28df6c2147418c506e6a53b77f18e149a5547b",
+      "changes": "Unmodified"
+    },
+    {
+      "file": "foley/stone-4.ogg",
+      "source": "https://kenney.nl/assets/impact-sounds",
+      "mirror": "https://raw.githubusercontent.com/benjosua/nimbic/8354f494e17f3ad1e7333f99d725a2980f15126c/static/audio/footstep_concrete_004.ogg",
+      "author": "Kenney",
+      "license": "CC0-1.0",
+      "sourceGitBlob": "fe8d18d13d00a85ef7750caef662f83fa4a551e3",
+      "sha256": "24dd8db2413e5b81ad181e1205c12a1c7801da5f85715d471b92a4b2f632e45e",
+      "changes": "Unmodified"
+    },
+    {
+      "file": "foley/grass-0.ogg",
+      "source": "https://kenney.nl/assets/impact-sounds",
+      "mirror": "https://raw.githubusercontent.com/benjosua/nimbic/8354f494e17f3ad1e7333f99d725a2980f15126c/static/audio/footstep_grass_000.ogg",
+      "author": "Kenney",
+      "license": "CC0-1.0",
+      "sourceGitBlob": "5b5ec879a5ca457d18ad01a81af805409e35207f",
+      "sha256": "9d49497777405d78d7cf7f2888e28277f3a23192300cfd1d79d54876b20f479f",
+      "changes": "Unmodified"
+    },
+    {
+      "file": "foley/grass-1.ogg",
+      "source": "https://kenney.nl/assets/impact-sounds",
+      "mirror": "https://raw.githubusercontent.com/benjosua/nimbic/8354f494e17f3ad1e7333f99d725a2980f15126c/static/audio/footstep_grass_001.ogg",
+      "author": "Kenney",
+      "license": "CC0-1.0",
+      "sourceGitBlob": "56c3a844ccaa5df7dd137141b3eee15ae66fee91",
+      "sha256": "fb28781bd22b2eefdc14077f1adf5c94d7fe9c3a130194633b55f3e0d39d9f04",
+      "changes": "Unmodified"
+    },
+    {
+      "file": "foley/grass-2.ogg",
+      "source": "https://kenney.nl/assets/impact-sounds",
+      "mirror": "https://raw.githubusercontent.com/benjosua/nimbic/8354f494e17f3ad1e7333f99d725a2980f15126c/static/audio/footstep_grass_002.ogg",
+      "author": "Kenney",
+      "license": "CC0-1.0",
+      "sourceGitBlob": "aa0b4148594497b2f83e6cf89cebf0efc2c55444",
+      "sha256": "73a520139f5be716a403bfe9c80e0e94d1e61d8e9de04a354b336392164b53dc",
+      "changes": "Unmodified"
+    },
+    {
+      "file": "foley/grass-3.ogg",
+      "source": "https://kenney.nl/assets/impact-sounds",
+      "mirror": "https://raw.githubusercontent.com/benjosua/nimbic/8354f494e17f3ad1e7333f99d725a2980f15126c/static/audio/footstep_grass_003.ogg",
+      "author": "Kenney",
+      "license": "CC0-1.0",
+      "sourceGitBlob": "fe9e119a60d8889328d997205ff1c2478503925d",
+      "sha256": "0546e1d8ab2def714425701a18bd34c5ee2794b12e858e5b595aabcf38a34137",
+      "changes": "Unmodified"
+    },
+    {
+      "file": "foley/grass-4.ogg",
+      "source": "https://kenney.nl/assets/impact-sounds",
+      "mirror": "https://raw.githubusercontent.com/benjosua/nimbic/8354f494e17f3ad1e7333f99d725a2980f15126c/static/audio/footstep_grass_004.ogg",
+      "author": "Kenney",
+      "license": "CC0-1.0",
+      "sourceGitBlob": "0dcff840b0dcb07e27586672a0bcdebe0e8f0a38",
+      "sha256": "086fd4ab3546a507ea5f5c759a9a10e535c95ade13705c238bc0eeffd7d4e8ba",
+      "changes": "Unmodified"
+    },
+    {
+      "file": "foley/snow-0.ogg",
+      "source": "https://kenney.nl/assets/impact-sounds",
+      "mirror": "https://raw.githubusercontent.com/benjosua/nimbic/8354f494e17f3ad1e7333f99d725a2980f15126c/static/audio/footstep_snow_000.ogg",
+      "author": "Kenney",
+      "license": "CC0-1.0",
+      "sourceGitBlob": "be47875cbf254a8d0328a2279d873c72091dd5b1",
+      "sha256": "c05fa4a9dc9a7aabc04996466fb589537e49af76de9998d8f9e6270ec92dcef7",
+      "changes": "Unmodified"
+    },
+    {
+      "file": "foley/snow-1.ogg",
+      "source": "https://kenney.nl/assets/impact-sounds",
+      "mirror": "https://raw.githubusercontent.com/benjosua/nimbic/8354f494e17f3ad1e7333f99d725a2980f15126c/static/audio/footstep_snow_001.ogg",
+      "author": "Kenney",
+      "license": "CC0-1.0",
+      "sourceGitBlob": "7c162103b38c6936d352b058be9e4fb89f408951",
+      "sha256": "980fb9a1c9227aed7995067b0357f373053337f2416316db8ea0438418542fb4",
+      "changes": "Unmodified"
+    },
+    {
+      "file": "foley/snow-2.ogg",
+      "source": "https://kenney.nl/assets/impact-sounds",
+      "mirror": "https://raw.githubusercontent.com/benjosua/nimbic/8354f494e17f3ad1e7333f99d725a2980f15126c/static/audio/footstep_snow_002.ogg",
+      "author": "Kenney",
+      "license": "CC0-1.0",
+      "sourceGitBlob": "e42fb286027588ba5fb672f6dc123da30e898d67",
+      "sha256": "db52bafdc66304f3b999f2c29227826c65993916e630ac2ffbca17d07b263178",
+      "changes": "Unmodified"
+    },
+    {
+      "file": "foley/snow-3.ogg",
+      "source": "https://kenney.nl/assets/impact-sounds",
+      "mirror": "https://raw.githubusercontent.com/benjosua/nimbic/8354f494e17f3ad1e7333f99d725a2980f15126c/static/audio/footstep_snow_003.ogg",
+      "author": "Kenney",
+      "license": "CC0-1.0",
+      "sourceGitBlob": "70447bf95264b07d6b54a28f61672038ef5dcd8e",
+      "sha256": "68272e3f1cabcabd02d328fd344454d7c04cb58b5a86972fcdd858f845e3d007",
+      "changes": "Unmodified"
+    },
+    {
+      "file": "foley/snow-4.ogg",
+      "source": "https://kenney.nl/assets/impact-sounds",
+      "mirror": "https://raw.githubusercontent.com/benjosua/nimbic/8354f494e17f3ad1e7333f99d725a2980f15126c/static/audio/footstep_snow_004.ogg",
+      "author": "Kenney",
+      "license": "CC0-1.0",
+      "sourceGitBlob": "1360e5ab8c7bb6bc0f142a3fdba29ddfa901f494",
+      "sha256": "7fe9ce5f5732aaa0a50ef02bb1ac162c27f6bd85214e86aaea6e13e7a41dbc00",
+      "changes": "Unmodified"
+    },
+    {
+      "file": "foley/wood-0.ogg",
+      "source": "https://kenney.nl/assets/impact-sounds",
+      "mirror": "https://raw.githubusercontent.com/benjosua/nimbic/8354f494e17f3ad1e7333f99d725a2980f15126c/static/audio/footstep_wood_000.ogg",
+      "author": "Kenney",
+      "license": "CC0-1.0",
+      "sourceGitBlob": "1a519c74dc71da391a93e033aa63eb641da80dd9",
+      "sha256": "5f1c252942a220d658121bd9417448cd19649ded9fff2ff15f6e50899373ce8e",
+      "changes": "Unmodified"
+    },
+    {
+      "file": "foley/wood-1.ogg",
+      "source": "https://kenney.nl/assets/impact-sounds",
+      "mirror": "https://raw.githubusercontent.com/benjosua/nimbic/8354f494e17f3ad1e7333f99d725a2980f15126c/static/audio/footstep_wood_001.ogg",
+      "author": "Kenney",
+      "license": "CC0-1.0",
+      "sourceGitBlob": "069a2b1a32a44d354e9df5bdd2053d2b3710db18",
+      "sha256": "e4f68e1c9fd55b4dc8ca89ed2bbab6f200171bc54bdc18aa96b80d8e7336f462",
+      "changes": "Unmodified"
+    },
+    {
+      "file": "foley/wood-2.ogg",
+      "source": "https://kenney.nl/assets/impact-sounds",
+      "mirror": "https://raw.githubusercontent.com/benjosua/nimbic/8354f494e17f3ad1e7333f99d725a2980f15126c/static/audio/footstep_wood_002.ogg",
+      "author": "Kenney",
+      "license": "CC0-1.0",
+      "sourceGitBlob": "bd8d388a3b9697028f091cd1f464ed9079759280",
+      "sha256": "9ff095b05cee5eec40b081defe3f0eef7232bb16d4865ce03b9f6dbab875cfdd",
+      "changes": "Unmodified"
+    },
+    {
+      "file": "foley/wood-3.ogg",
+      "source": "https://kenney.nl/assets/impact-sounds",
+      "mirror": "https://raw.githubusercontent.com/benjosua/nimbic/8354f494e17f3ad1e7333f99d725a2980f15126c/static/audio/footstep_wood_003.ogg",
+      "author": "Kenney",
+      "license": "CC0-1.0",
+      "sourceGitBlob": "7883eaac70699114396db6394acb8c965c36d746",
+      "sha256": "2a68a083daa9eda08fed0ea5da5280dfbe0de226196c576be02f95259dd139d9",
+      "changes": "Unmodified"
+    },
+    {
+      "file": "foley/wood-4.ogg",
+      "source": "https://kenney.nl/assets/impact-sounds",
+      "mirror": "https://raw.githubusercontent.com/benjosua/nimbic/8354f494e17f3ad1e7333f99d725a2980f15126c/static/audio/footstep_wood_004.ogg",
+      "author": "Kenney",
+      "license": "CC0-1.0",
+      "sourceGitBlob": "79c32dbb7ce3b44c840e9cb28173a9931088a186",
+      "sha256": "b33e0854e2b3f6b6492e25c25ef8f90447a332f7c6bb25dd02edced9581d3441",
+      "changes": "Unmodified"
+    }
+  ]
+}
