@@ -303,9 +303,9 @@ func _tint(mesh: MeshInstance3D,name: String,strength: float) -> void:
 			continue
 		if _metal_item(name):
 			copy.albedo_texture=null
-			copy.albedo_color=tint.darkened(0.52)
-			copy.metallic=0.15
-			copy.roughness=0.83
+			copy.albedo_color=tint.darkened(0.15)
+			copy.metallic=0.82
+			copy.roughness=0.48
 		elif bool(gear.get("_npc",false)):
 			copy.albedo_color=copy.albedo_color.lerp(tint,0.60)
 			copy.metallic=0.0
@@ -419,13 +419,13 @@ func _prop(id: String,size: float,name: String,grip: float=0.5) -> Node3D:
 			var n: String = copy.resource_name.to_lower()
 			if "blade" in n or "metal" in n or "steel" in n or "iron" in n or "armor" in id.to_lower():
 				copy.albedo_color=_item_color(name).darkened(0.16)
-				copy.metallic=0.40
-				copy.roughness=0.48
+				copy.metallic=0.88
+				copy.roughness=0.42
 				mesh.set_surface_override_material(i,copy)
 			elif "shield" in name.to_lower() and _metal_item(name) and "wood" in n:
 				copy.albedo_color=_item_color(name).darkened(0.36)
-				copy.metallic=0.48
-				copy.roughness=0.52
+				copy.metallic=0.84
+				copy.roughness=0.49
 				mesh.set_surface_override_material(i,copy)
 	return root
 
@@ -433,8 +433,8 @@ func _metal_material(item: String) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	var tint: Color = _item_color(item)
 	m.albedo_color=Color("#68757d") if tint==Color.WHITE else tint.darkened(0.19)
-	m.metallic=0.44
-	m.roughness=0.52
+	m.metallic=0.88
+	m.roughness=0.45
 	m.cull_mode=BaseMaterial3D.CULL_DISABLED
 	return m
 
@@ -1044,6 +1044,12 @@ func _make_cape(name: String) -> void:
 	var color: Color = _item_color(name)
 	cape_mat.set_shader_parameter("cloth",Color("#526946") if color==Color.WHITE else color)
 	cape_mat.set_shader_parameter("archive_mantle",name==MEDIA_COLLECTIBLES.MANTLE)
+	cape_mat.set_shader_parameter("trimmed",name.ends_with(" cape") and (name in PALETTE.COLORS and PALETTE.COLORS[name]=="#c5a14f"))
+	var photos: Dictionary=preload("res://pbr_library.gd").get_bundle()
+	if not photos.is_empty():
+		cape_mat.set_shader_parameter("has_photos",true)
+		cape_mat.set_shader_parameter("photo_surface",photos["textures"][2])
+		cape_mat.set_shader_parameter("photo_layer",float(photos["names"]["linen"]))
 	cape.material_override=cape_mat
 	if not bool(gear.get("_npc",false)):
 		var lower: String=name.to_lower()

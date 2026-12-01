@@ -6,12 +6,13 @@ static var finishes: Dictionary={}
 
 static func finish_profile(name: String,design: String) -> Dictionary:
 	var lower: String=name.to_lower()
-	var metal: bool=design in ["sword","greatsword","dagger","cutlass","scimitar","warhammer","halberd","spear","axe","fullhelm","greathelm","openhelm","kiteshield","towershield","circlet","ring","spectacles","mace"] and not ("wooden" in lower or "leather" in lower or "training" in lower)
+	var metal: bool=design in ["sword","greatsword","dagger","cutlass","scimitar","warhammer","halberd","spear","axe","fullhelm","greathelm","openhelm","kiteshield","kite","towershield","pick","pickaxe","hammer","scythe","circlet","ring","spectacles","mace"] and not ("wooden" in lower or "leather" in lower or "training" in lower)
 	var fabric: bool=design in ["hood","cap","toque","strawhat","tricorne","satchel","scarf"]
 	var crystal: bool=design=="crystalstaff" or "crystal" in lower
 	var warm_metal: bool=metal and ("bronze" in lower or "gold" in lower or "copper" in lower or "brass" in lower or "dragon" in lower)
+	var grade: float=0.68 if "iron" in lower or "black" in lower else 0.23 if "steel" in lower or "rune" in lower else 0.45
 	var layer: String="iron" if metal else "leather" if "leather" in lower or design=="satchel" else "linen" if fabric else "timber"
-	return {"metal":metal,"fabric":fabric,"crystal":crystal,"warm_metal":warm_metal,"layer":layer}
+	return {"metal":metal,"fabric":fabric,"crystal":crystal,"warm_metal":warm_metal,"layer":layer,"grade":grade}
 
 static func finish(name: String,design: String,dye: String) -> ShaderMaterial:
 	var profile: Dictionary=finish_profile(name,design)
@@ -20,6 +21,7 @@ static func finish(name: String,design: String,dye: String) -> ShaderMaterial:
 	var mat:=ShaderMaterial.new()
 	mat.shader=preload("res://shaders/source_gear_finish.gdshader")
 	for flag in ["metal","fabric","crystal","warm_metal"]: mat.set_shader_parameter(flag,profile[flag])
+	mat.set_shader_parameter("metal_grade",profile["grade"])
 	var tint: Color=Color.WHITE if dye.is_empty() else Color.from_string(dye,Color.WHITE).lerp(Color.WHITE,0.35)
 	mat.set_shader_parameter("dye_tint",tint)
 	var photos: Dictionary=PBR.get_bundle()

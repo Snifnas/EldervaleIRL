@@ -8,7 +8,8 @@ static func classify(item: Dictionary,slot: String,name: String) -> String:
 	var lower: String=name.to_lower()
 	var metal: bool="platelegs" in lower or "metal" in lower or "armour" in lower or "armor" in lower or item.get("set")=="sentinel"
 	if slot=="body":
-		if d=="brigandine": return "plate"
+		if d=="brigandine": return "brigandine"
+		if "platebody" in lower or "chestplate" in lower: return "plate"
 		if d in ["apron","robe","coat","archivist"]: return d
 		if item.get("relic65",false): return "coat"
 	if slot=="legs" and (metal or item.get("relic65",false)): return "metal" if metal else "cloth"
@@ -22,7 +23,7 @@ static func color_at(p: Vector3,base: Color,accent: Color,kind: String,relic: bo
 	var c: Color=base
 	var dark: Color=base*0.56
 	var light: Color=base.lerp(Color("#eee4d0"),0.19)
-	var body: bool=kind=="plate"
+	var body: bool=kind in ["plate","brigandine"]
 	if body:
 		var edge: bool=absf(p.x)>0.16 or p.y<0.98 or p.y>1.49
 		var seam: float=minf(absf(p.y-1.10),minf(absf(p.y-1.18),absf(p.y-1.26)))
@@ -61,6 +62,24 @@ static func color_at(p: Vector3,base: Color,accent: Color,kind: String,relic: bo
 	c.a=1.0
 	return c
 
+static func construction(kind: String) -> int:
+	match kind:
+		"brigandine": return 1
+		"metal","plate": return 2
+		"glove","coat","leather": return 3
+		"robe","archivist": return 4
+	return 0
+
+static func armour_relief(p: Vector3,kind: String) -> float:
+	# Bounded geometric relief on existing skin-weighted plate vertices.
+	# Suppress neck, shoulder openings, waist and side seams to prevent gaps.
+	if kind not in ["plate","brigandine"]: return 0.0
+	var front: float=smoothstep(0.03,0.105,p.z)
+	var sides: float=1.0-smoothstep(0.13,0.18,absf(p.x))
+	var vertical: float=smoothstep(0.98,1.09,p.y)*(1.0-smoothstep(1.36,1.46,p.y))
+	var ridge: float=pow(1.0-smoothstep(0.008,0.045,absf(p.x)),2.0)
+	return front*sides*vertical*(0.002+ridge*0.004)
+
 static func apply(node: MeshInstance3D,kind: String,item: Dictionary,base: Color) -> bool:
 	var original: Mesh=node.mesh
 	if original==null or original.get_blend_shape_count()>0: return false
@@ -79,18 +98,24 @@ static func apply(node: MeshInstance3D,kind: String,item: Dictionary,base: Color
 		var keep: bool=("belt" in title) or (skin and kind!="glove") or (kind=="glove" and not skin)
 		if not keep:
 			var pos: PackedVector3Array=arrays[Mesh.ARRAY_VERTEX]
+			var normals: Variant=arrays[Mesh.ARRAY_NORMAL]
 			var colors:=PackedColorArray()
 			colors.resize(pos.size())
 			var accent: Color=Color.from_string(str(item.get("accent","#d1b582")),Color("#d1b582"))
 			for j in range(pos.size()):
 				colors[j]=color_at(pos[j],base,accent,kind,bool(item.get("relic65",false)))
+				if normals is PackedVector3Array and normals.size()==pos.size():
+					pos[j]+=normals[j]*armour_relief(pos[j],kind)
+			arrays[Mesh.ARRAY_VERTEX]=pos
 			arrays[Mesh.ARRAY_COLOR]=colors
 			var replacement:=ShaderMaterial.new()
 			replacement.shader=preload("res://fitted_gear.gdshader")
-			replacement.set_shader_parameter("metal",kind in ["metal","plate"])
+			replacement.set_shader_parameter("metal",kind in ["metal","plate","brigandine"])
+			replacement.set_shader_parameter("construction",construction(kind))
+			replacement.set_shader_parameter("accent",accent)
 			var photos: Dictionary=preload("res://pbr_library.gd").get_bundle()
 			if not photos.is_empty():
-				var material_id: String="iron" if kind in ["metal","plate"] else "leather" if kind=="glove" or kind=="coat" else "linen"
+				var material_id: String="iron" if kind in ["metal","plate","brigandine"] else "leather" if kind=="glove" or kind=="coat" else "linen"
 				var texture_arrays: Array=photos["textures"]
 				replacement.set_shader_parameter("photo_albedo",texture_arrays[0])
 				replacement.set_shader_parameter("photo_surface",texture_arrays[2])
