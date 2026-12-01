@@ -51,6 +51,7 @@ const PBR=preload("res://pbr_library.gd")
 var material_ids: Dictionary={}
 var water: ShaderMaterial
 var transparent_water: ShaderMaterial
+const WATER_AAA=preload("res://aaa7_water.gd")
 var riverbed_count: int=0
 var river_stone_mesh: ArrayMesh
 var river_stone_material: StandardMaterial3D
@@ -450,6 +451,27 @@ func _load_chunk(chunk: Dictionary) -> void:
 			colors.resize(keep)
 			uvs.resize(keep)
 			semantic.resize(keep)
+	# Replace only the explicitly tagged, geometrically matched fountain
+	# disks and jets; all neighbouring masonry and decorations are retained.
+	if chunk["kind"]=="objects":
+		var sites: Array=data.get("fountains",[])
+		if not sites.is_empty():
+			var kept: int=0
+			for i in range(0,positions.size(),3):
+				var id: int=int(semantic[i].x)
+				if id in [21,22] and WATER_AAA.original_fountain_triangle(id,positions[i],positions[i+1],positions[i+2],sites): continue
+				for j in range(i,i+3):
+					positions[kept]=positions[j]
+					normals[kept]=normals[j]
+					colors[kept]=colors[j]
+					uvs[kept]=uvs[j]
+					semantic[kept]=semantic[j]
+					kept+=1
+			positions.resize(kept)
+			normals.resize(kept)
+			colors.resize(kept)
+			uvs.resize(kept)
+			semantic.resize(kept)
 	var arrays: Array=[]
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX]=positions

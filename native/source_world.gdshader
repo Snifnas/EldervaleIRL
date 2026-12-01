@@ -182,13 +182,16 @@ void fragment(){
  if(terrain_surface< -0.5){
   vec2 p=world_p.xz;
   float t=TIME*river_motion;
-  float a=sin(p.x*7.0+p.y*4.4-t*1.6+sin(p.y*2.7+t*0.35));
-  float b=sin(p.y*8.5-p.x*3.7+t*1.1);
-  float caustic=pow(max(0.0,a*b),4.0)*daylight*terrain_detail*exp(-max(0.0,-0.16-world_p.y)*0.65);
-  EMISSION=ALBEDO*caustic*0.24;
+  vec2 q=p+vec2(sin(p.y*2.7+t*0.35),cos(p.x*2.4-t*0.27))*0.16;
+  float a=abs(sin(q.x*8.2+q.y*3.7-t*1.6));
+  float b=abs(sin(q.y*9.5-q.x*4.1+t*1.1));
+  float c=abs(sin(q.x*5.7-q.y*6.9+t*0.8));
+  float web=pow(1.0-min(a,min(b,c)),8.0);
+  float caustic=web*daylight*terrain_detail*exp(-max(0.0,-0.16-world_p.y)*1.45);
+  EMISSION=ALBEDO*caustic*0.17;
   ROUGHNESS=max(ROUGHNESS,0.68);
  }
- if(snow_cover>0.001&&(terrain_surface>0.5||id==12.0||id==13.0||id==19.0)){
+ if(snow_cover>0.001&&(terrain_surface>0.5||id==12.0||id==13.0)){
   float up=max(normalize(world_n).y,0.0);
   float deposit=smoothstep(0.34,0.86,up)*smoothstep(0.20,0.76,n(world_p.xz*1.7)+snow_cover*0.28)*snow_cover;
   if(id==1.0)deposit*=0.47;

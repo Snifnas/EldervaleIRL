@@ -1,0 +1,3 @@
+# AAA7 — Water optics
+
+Native-only. Forward+ river uses depth-reconstructed view-ray length, guarded refraction, Beer–Lambert RGB absorption, 2.04% normal-incidence dielectric Fresnel, bounded opaque screen-space reflections with sky fallback, nonuniform current, rain ripples, and sparse shoreline foam. No new reflection viewports. No actual fluid simulation or offscreen geometry reflection claim. Existing collision, bed mesh and bridge geometry unchanged. Riverbed caustic shading is irregular and depth-attenuated. Lower presets retain a cheaper opaque river fallback. Tagged original fountain jet/disc filtering and continuous arc geometry are provided for integration in the companion fountain pass. Visual validation and actual GPU timings remain outstanding.

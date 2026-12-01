@@ -88,6 +88,8 @@ func _test() -> void:
 	fx.call("clear_all")
 	if not _require(fx.get("effects").is_empty() and fx.get("trail_samples").is_empty(),"HD9 feedback cleanup failed"): return
 	fx.queue_free()
+	var aaa7_failure: String=preload("res://tests/aaa7_cases.gd").run()
+	if not _require(aaa7_failure.is_empty(),aaa7_failure): return
 	var river=preload("res://river_hd.gd")
 	if not _require(river.depth(0.0,5.25,0.0)>1.0 and river.depth(5.25,5.25,0.0)<0.05 and river.depth(-5.25,5.25,0.0)<0.05 and river.depth(-2.0,5.25,0.0)>0.3 and river.depth(2.0,5.25,0.0)>0.3 and not is_equal_approx(river.depth(-2.0,5.25,0.0),river.depth(2.0,5.25,0.0)),"I3 asymmetric riverbed depth profile invalid"): return
 	var test_bed: ArrayMesh=river.bed(PackedVector3Array([Vector3(0,-0.16,0),Vector3(0,-0.16,1),Vector3(1,-0.16,0)]),PackedVector2Array([Vector2.ZERO,Vector2(0,0.35),Vector2(0.35,0)]),5.25)
