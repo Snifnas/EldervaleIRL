@@ -54,7 +54,7 @@ static func surface_material(id: String,color: Color,rough: float) -> Material:
 	var key: String=id+"|"+color.to_html()+"|"+str(roundi(rough*20.0))
 	if materials.has(key): return materials[key]
 	var bundle: Dictionary=PBR.get_bundle()
-	if bundle.is_empty(): return null
+	if bundle.is_empty() or not bundle["names"].has(id): return null
 	var m:=ShaderMaterial.new()
 	m.shader=preload("res://architecture_interior.gdshader")
 	var tex: Array=bundle["textures"]
@@ -66,7 +66,7 @@ static func surface_material(id: String,color: Color,rough: float) -> Material:
 	m.set_shader_parameter("repeat_m",float(entry["repeat_m"]))
 	m.set_shader_parameter("original_tint",color)
 	m.set_shader_parameter("original_rough",rough)
-	m.set_shader_parameter("surface_kind",1 if id=="floorboards" else 2 if id=="timber" else 3 if id in ["stone_wall","cobble"] else 4 if id=="plaster" else 0)
+	m.set_shader_parameter("surface_kind",1 if id=="floorboards" else 2 if id=="timber" else 3 if id in ["stone_wall","cobble"] else 4 if id=="plaster" else 5 if id=="linen" else 6 if id=="leather" else 0)
 	if materials.size()>=256: materials.erase(materials.keys()[0])
 	materials[key]=m
 	return m

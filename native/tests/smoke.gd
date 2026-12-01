@@ -446,6 +446,8 @@ func _test() -> void:
 	if not _require(not climate.get("env").fog_enabled and climate.get("env").fog_density==0.0,"Clear weather still has fog"): return
 	var aaa8_failure: String=preload("res://tests/aaa8_cases.gd").run()
 	if not _require(aaa8_failure.is_empty(),aaa8_failure): return
+	var aaa10_failure: String=preload("res://tests/aaa10_cases.gd").run()
+	if not _require(aaa10_failure.is_empty(),aaa10_failure): return
 	var aaa9_failure: String=preload("res://tests/aaa9_cases.gd").run()
 	if not _require(aaa9_failure.is_empty(),aaa9_failure): return
 	var weather_rules=preload("res://atmosphere.gd")
@@ -643,6 +645,7 @@ func _test() -> void:
 		if not _require(not room.call("walkable",Vector2(p.x+30,p.z)),"Interior boundary failed"): return
 		if entry.get("room",{}).get("type")=="player-home":
 			var home_groups: Dictionary=room.get("home_groups")
+			if not _require(is_instance_valid(room.get("room_details")) and int(room.get("room_trim_count"))>0,"AAA10 cottage detailing missing"): return
 			if not _require(home_groups.has("rug") and home_groups.has("lamp"),"Source cottage variants missing"): return
 			var furnished: Dictionary={"name":"nuninhooo","quests":{str(world.get("catalog").get("brickwrightQuest")):3},"home":{"claimed":true,"equipped":{"rug":3,"lamp":2},"owned":{"rug":[0,3],"lamp":[0,2]}}}
 			room.call("refresh_home",furnished)

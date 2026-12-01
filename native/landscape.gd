@@ -2330,7 +2330,7 @@ func _process(delta: float) -> void:
 			modular.call("cloth_quality",str(atmosphere.get("profile")),bool(atmosphere.get("reduced_motion")),atmosphere.get("wind_vector"))
 			modular.call("set_ground_query",Callable(self,"_walk_height"))
 		_refresh_npc_quality(str(atmosphere.get("profile")),bool(atmosphere.get("reduced_motion")))
-		if is_instance_valid(room): room.call("presentation",delta,player.position,str(atmosphere.get("profile")),bool(atmosphere.get("reduced_motion")))
+		if is_instance_valid(room): room.call("presentation",delta,player.position,str(atmosphere.get("profile")),bool(atmosphere.get("reduced_motion")),float(atmosphere.get("daylight")),float(atmosphere.get("current_cloud")))
 		if is_instance_valid(soundscape):
 			var fighting: bool=battle!=null and str(battle.get("outcome")).is_empty()
 			var boss: bool=fighting and bool(battle.get("e").get("def",{}).get("boss",false))

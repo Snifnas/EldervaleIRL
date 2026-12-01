@@ -7,6 +7,9 @@ const BOTANICAL=preload("res://botanical_trophy.gd")
 const MEDIA_ART=preload("res://media_collectible_art.gd")
 const MEDIA_COLLECTIBLES=preload("res://media_collectibles.gd")
 const ARCHIVE_ART=preload("res://archive_interior_art.gd")
+const AAA10=preload("res://aaa10_interior.gd")
+var room_details: Node3D
+var room_trim_count: int=0
 var archive_art: Node3D
 var hearths: Array[Node3D]=[]
 var hd_surface_count: int=0
@@ -141,7 +144,7 @@ func _walls() -> void:
 		_box(self,Vector3(float(i)*half.x,0.05,0),Vector3(0.12,0.10,half.y*2.0),wood)
 		_box(self,Vector3(0,0.05,float(i)*half.y),Vector3(half.x*2.0,0.10,0.12),wood)
 
-func _lamp(p: Vector3,color: Color,energy: float,radius: float,fire: bool=false) -> void:
+func _lamp(p: Vector3,color: Color,energy: float,radius: float,fire: bool=false,kind: String="lamp") -> void:
 	var l:=OmniLight3D.new()
 	add_child(l)
 	l.position=p
@@ -154,7 +157,7 @@ func _lamp(p: Vector3,color: Color,energy: float,radius: float,fire: bool=false)
 	l.shadow_bias=0.035
 	l.shadow_normal_bias=0.26
 	l.light_indirect_energy=0.75
-	fixtures.append({"node":l,"energy":energy,"fire":fire,"phase":float(fixtures.size())*1.73})
+	fixtures.append({"node":l,"energy":energy,"fire":fire,"kind":kind,"color":color,"phase":float(fixtures.size())*1.73})
 
 func _prop(id: String,p: Vector3,width: float,angle: float,block: bool=true) -> Node3D:
 	var node: Node3D=ART.place(self,id,p,width,angle,Color.WHITE)
@@ -320,6 +323,7 @@ func refresh_home(s: Dictionary) -> void:
 	if reflection_changed:
 		_clear_room_probe()
 		trophy_key=""
+		if is_instance_valid(room_details): _refresh_room_details()
 	_refresh_trophies()
 
 func load_floor(index: int) -> bool:
@@ -340,6 +344,8 @@ func load_floor(index: int) -> bool:
 	guest_clock=0
 	trophy_root=null
 	trophy_key=""
+	room_details=null
+	room_trim_count=0
 	home_groups.clear()
 	variant_roots.clear()
 	fixtures.clear()
@@ -367,6 +373,8 @@ func load_floor(index: int) -> bool:
 		_register_home_groups(imported,0)
 		refresh_home(home_state)
 	half=Vector2(float(plan["w"])*0.5,float(plan["d"])*0.5)
+	room_trim_count=AAA10.skirting(self,imported,plan,str(room_source.get("type","")))
+	_refresh_room_details()
 	var foundation: Material=HD.surface_material("stone_wall",Color("#72604d"),0.94)
 	if foundation==null: foundation=_material("#51463c")
 	if not plan.has("down"):
@@ -385,7 +393,7 @@ func load_floor(index: int) -> bool:
 			door_pivots[int(k.trim_prefix("door-pivot-"))]=n
 	for light in plan["lights"]:
 		var fire: bool=str(light["kind"])=="fire"
-		_lamp(Vector3(float(light["x"]),float(light["y"]),float(light["z"])),Color(room_lighting["warm"]) if fire else Color(room_lighting["fill"]).lerp(Color(room_lighting["warm"]),0.65),float(room_lighting["fire"]) if fire else float(room_lighting["lamp"]),float(room_lighting["range"]),fire)
+		_lamp(Vector3(float(light["x"]),float(light["y"]),float(light["z"])),Color(room_lighting["warm"]) if fire else Color(room_lighting["fill"]).lerp(Color(room_lighting["warm"]),0.65),float(room_lighting["fire"]) if fire else float(room_lighting["lamp"]),float(room_lighting["range"]),fire,str(light["kind"]))
 	if room_source.get("type") in ["home","player-home"]:
 		# Broad, gentle fill rather than competing bright point sources.
 		_lamp(Vector3(0,2.7,0),Color("#e2d4bc"),0.42,maxf(half.x,half.y)*1.6)
@@ -393,6 +401,16 @@ func load_floor(index: int) -> bool:
 	_spawn_resident()
 	_refresh_guests(int(Time.get_unix_time_from_system()))
 	return true
+
+func _refresh_room_details() -> void:
+	if not is_instance_valid(imported) or room_source.get("native_archive",false): return
+	if is_instance_valid(room_details):
+		room_details.hide()
+		room_details.queue_free()
+	var roots: Array=[imported]
+	for root in variant_roots.values(): roots.append(root)
+	room_details=AAA10.decorate(self,roots,plan,str(room_source.get("type","")))
+	_mark_reflection_geometry(room_details)
 
 func _load_archive_interior(index: int,next: Dictionary) -> bool:
 	# Native interior, with the same plan API as imported floors.
@@ -620,7 +638,7 @@ func _update_room_probe(quality: String) -> void:
 	add_child(room_probe)
 	room_probe.position=Vector3(0,1.55,0)
 
-func presentation(dt: float,position: Vector3,quality: String,reduce: bool) -> void:
+func presentation(dt: float,position: Vector3,quality: String,reduce: bool,day: float=1.0,cloud: float=0.1) -> void:
 	_update_room_probe(quality)
 	if is_instance_valid(archive_art): archive_art.call("presentation",dt,quality,reduce)
 	if quality!=local_quality or reduce!=local_reduce:
@@ -662,6 +680,9 @@ func presentation(dt: float,position: Vector3,quality: String,reduce: bool) -> v
 		var lamp: OmniLight3D=fixture["node"]
 		if not is_instance_valid(lamp): continue
 		var energy: float=fixture["energy"]
+		if fixture.get("kind")=="window":
+			energy*=lerpf(0.035,1.20,day)*lerpf(1.0,0.65,cloud)
+			lamp.light_color=Color("#a6bfe4").lerp(Color("#f1dfbf"),day*(1.0-cloud*0.5))
 		var phase: float=fixture["phase"]
 		var variation: float=0.045*sin(light_clock*3.1+phase)+0.035*sin(light_clock*6.7+phase*2)+0.018*sin(light_clock*11.3+phase) if fixture["fire"] and not reduce else 0.0
 		lamp.light_energy=energy*(1.0+variation)
