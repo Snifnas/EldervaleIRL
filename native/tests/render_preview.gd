@@ -441,6 +441,67 @@ func _feature_review(world: Node3D,quick: bool) -> void:
 	camera.global_transform=previous
 	world.set_process(was_processing)
 
+# R1.1: same real cottage glass, same camera, different shader outputs.
+func _window_review(world: Node3D,prefix: String) -> void:
+	var source: Node3D=world.get("source_map")
+	var camera: Camera3D=world.get("camera")
+	var previous: Transform3D=camera.global_transform
+	var actor: Node3D=world.get("player")
+	var old_focus:=Vector2(actor.position.x,actor.position.z)
+	var was_processing: bool=world.is_processing()
+	world.set_process(false)
+	var material: ShaderMaterial=source.get("window_material")
+	var cottage: Dictionary={}
+	for room in source.get("data").get("rooms",[]):
+		if room.get("id")=="player-home":
+			cottage=room
+			break
+	if cottage.is_empty():
+		push_error("R1 cottage missing from preview world")
+		world.set_process(was_processing)
+		return
+	var focus:=Vector2(float(cottage["x"]),float(cottage["z"]))
+	source.call("stream_at",focus,true)
+	# Choose a large outward-facing triangle close to the cottage, not a thin
+	# glass box edge or an unrelated building. Use its exported normal.
+	var target: Vector3=Vector3.ZERO
+	var facing: Vector3=Vector3.ZERO
+	var best: float=-1.0
+	for batch in source.find_children("ArchitecturalGlass","MeshInstance3D",true,false):
+		var arrays: Array=batch.mesh.surface_get_arrays(0)
+		var points: PackedVector3Array=arrays[Mesh.ARRAY_VERTEX]
+		var normals: PackedVector3Array=arrays[Mesh.ARRAY_NORMAL]
+		for i in range(0,points.size(),3):
+			var p: Vector3=(points[i]+points[i+1]+points[i+2])/3.0
+			var offset:=Vector2(p.x,p.z)-focus
+			if absf(offset.x)>float(cottage["w"])*0.5+0.8 or absf(offset.y)>float(cottage["d"])*0.5+0.8: continue
+			var n: Vector3=normals[i]
+			if Vector2(n.x,n.z).dot(offset)<0.6: continue
+			var area: float=(points[i+1]-points[i]).cross(points[i+2]-points[i]).length()
+			if area>best:
+				best=area
+				target=p
+				facing=Vector3(n.x,0,n.z).normalized()
+	if best<=0.0:
+		push_error("R1 no suitable outward cottage pane")
+	else:
+		var old_mode: int=int(material.get_shader_parameter("reflection_debug"))
+		var tangent: Vector3=Vector3.UP.cross(facing)
+		camera.global_position=target+facing*3.0+tangent*0.7+Vector3.UP*0.2
+		camera.look_at(target)
+		for index in range(6):
+			material.set_shader_parameter("reflection_debug",index)
+			var channel: String=["final","normal","coverage","atlas","direction","scenery"][index]
+			await _frame(prefix+"r1-cottage-"+channel+".png",5)
+		camera.global_position=target+facing*2.0+tangent*2.0+Vector3.UP*0.3
+		camera.look_at(target)
+		material.set_shader_parameter("reflection_debug",0)
+		await _frame(prefix+"r1-cottage-oblique.png",5)
+		material.set_shader_parameter("reflection_debug",old_mode)
+	source.call("stream_at",old_focus,true)
+	camera.global_transform=previous
+	world.set_process(was_processing)
+
 func _render() -> void:
 	var quick: bool=OS.get_cmdline_user_args().has("--hd-quick")
 	if OS.get_cmdline_user_args().has("--hd-creatures"):
@@ -489,6 +550,7 @@ func _render() -> void:
 	world.set("pitch",0.62)
 	world.call("_update_camera",1.0)
 	await _frame("forward-alderwick.png" if quick else "alderwick.png",24)
+	await _window_review(world,"forward-" if quick else "")
 	await _feature_review(world,quick)
 	# Fixed river viewpoint on the original map; no account or collision changes.
 	var preview_player: Node3D=world.get("player")

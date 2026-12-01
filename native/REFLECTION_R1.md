@@ -1,0 +1,47 @@
+# R1.1 – Architectural reflection diagnosis
+
+Baseline: main 057aa3b9 (December 1, 2026). Scope: instrumentation only, not the R1.2–R1.7 replacement. The screenshot of Your cottage shows brown opaque-looking panes.
+
+## Verified by source inspection
+
+- The previous recurring mirrored SubViewport was replaced with a 620-cell baked atlas. The current atlas format is 192×96 per tile, 20 columns, 31 rows (3840×2976).
+- The baker groups vertical tag-14 triangles by 4 m XZ cell and cardinal normal. It picks a representative sample, offsets it by 0.32 m and casts untextured static geometry rays. Hit colour uses the first vertex colour, not PBR, texture or live lighting. Near hit distances are not stored.
+- Runtime reverses Three's triangle winding and reconstructs normals. The direction agrees mathematically with the baker; longest-edge tie ordering can differ and needs auditing on actual assets.
+- Tag-14 faces with abs(normal.y) < 0.30 are separated into ArchitecturalGlass; this also admits thin vertical box edges and interior-facing surfaces. Existing smoke checks only loaded pane atlas UV bounds.
+- Shader samples a direction-only panorama; it cannot correct close-object parallax or reflect moving off-screen actors. Both RADIANCE and EMISSION contribute to the appearance. These are architectural limitations, not proof of the specific brown colour.
+- Hypotheses requiring evidence: capture origin inside/near opaque wall, wrong atlas key, flat baked colours, incorrect normals, geometry covering glass, or lighting/exposure. Do not select one solely from screenshot.
+
+## Reproduce
+
+From repository root, with Python 3 and Pillow:
+
+    python native/tools/audit-window-reflections.py --self-test
+    python native/tools/audit-window-reflections.py --output native/previews/r1-atlas-audit.json
+
+Report includes all runtime/bake keys, missing and stale keys, representative capture origins, sample offsets, outward hemisphere coverage, colour variation, cottage tile IDs and suspiciously flat candidates. Flatness is a heuristic; a sky or wall can legitimately be uniform. No assets are modified.
+
+For actual rendered evidence, launch the same native build with one optional argument after Godot's user-argument separator:
+
+    godot --path native -- --window-reflection-debug=normal
+    godot --path native -- --window-reflection-debug=coverage
+    godot --path native -- --window-reflection-debug=atlas
+    godot --path native -- --window-reflection-debug=direction
+    godot --path native -- --window-reflection-debug=scenery
+
+The exported executable also accepts `-- --window-reflection-debug=atlas`. No argument = unchanged gameplay. Capture the same cottage façade and adjacent building, head-on and oblique, in both Forward+ and Compatibility. Use daytime clear weather first, then night. Debug views isolate material channels but still pass through scene exposure/tonemapping.
+
+| View | Expected | Interpretation |
+|---|---|---|
+| normal | stable axis-dependent RGB | unexpected subdivisions or normals suggest box faces/winding |
+| coverage | grayscale; magenta missing key | black = sky/uncovered, white = baked geometry |
+| atlas | raw directional RGB; magenta missing key | flat brown here implicates bake/sample rather than final lighting |
+| direction | smooth change as camera moves | static or discontinuous direction suggests geometry/view mapping |
+| scenery | atlas blended with sky, before production lighting | if this has detail but final shading does not, investigate exposure/RADIANCE/EMISSION |
+
+If the panes do not change even in normal mode, suspect an opaque mesh covering the glass or an incorrect material assignment. Do not increase reflectance until the actual visible surface is identified.
+
+## Next phase acceptance
+
+Record evidence before R1.2: inspect cottage keys, compare atlas RGB against final and scenery views, verify facing surfaces, measure close-hit distances in a future controlled rebake if required. Preserve frame-time baseline (F3 diagnostics) at the same camera position. No live cameras, no asset rebake, no browser changes in R1.1.
+
+The optional CI visual-review workflow now captures all six channels plus an oblique final view at the actual exported cottage in both renderers. Review the PNG artifacts together with the atlas JSON report. These fixtures have not been GPU-validated locally.

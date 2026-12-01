@@ -109,6 +109,16 @@ func open(snapshot: Dictionary) -> bool:
 	material.shader=preload("res://source_world.gdshader")
 	window_material=ShaderMaterial.new()
 	window_material.shader=preload("res://architectural_glass.gdshader")
+	# Explicit launch argument only. No recurring work or settings changes.
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--window-reflection-debug="):
+			var mode: String=arg.trim_prefix("--window-reflection-debug=")
+			var modes: Dictionary={"normal":1,"coverage":2,"atlas":3,"direction":4,"scenery":5}
+			if modes.has(mode):
+				window_material.set_shader_parameter("reflection_debug",int(modes[mode]))
+				print("R1_GLASS_DEBUG: ",mode)
+			else:
+				push_warning("Unknown window reflection debug mode: "+mode)
 	var tiles: Variant=JSON.parse_string(FileAccess.get_file_as_string("res://assets/reflections/tiles.json"))
 	if tiles is Dictionary:
 		window_tiles=tiles

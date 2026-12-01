@@ -5,6 +5,8 @@ uniform vec3 sky_horizon : source_color=vec3(0.72,0.84,0.91);
 uniform vec3 sky_zenith : source_color=vec3(0.22,0.49,0.73);
 uniform float daylight=1.0;
 uniform float wetness=0.0;
+// R1.1: opt-in diagnostics only; zero preserves the shipped material.
+uniform int reflection_debug=0;
 varying vec3 world_p;
 varying vec3 world_n;
 
@@ -43,4 +45,27 @@ void fragment() {
 		weight=pow(weight,1.0/2.2);
 	}
 	EMISSION=scenery*weight+vec3(0.19,0.076,0.022)*night*night*(1.0-fresnel);
+	// Isolate each stage from direct and environment lighting. The normal
+	// production path remains unchanged; debug outputs are still tonemapped.
+	if (reflection_debug != 0) {
+		vec3 diagnostic=vec3(1.0,0.0,1.0);
+		if (reflection_debug==1) {
+			diagnostic=n*0.5+0.5;
+		} else if (reflection_debug==2) {
+			diagnostic=UV.x<0.0 ? vec3(1.0,0.0,1.0) : vec3(coverage);
+		} else if (reflection_debug==3) {
+			diagnostic=UV.x<0.0 ? vec3(1.0,0.0,1.0) : street.rgb;
+		} else if (reflection_debug==4) {
+			diagnostic=direction*0.5+0.5;
+		} else if (reflection_debug==5) {
+			diagnostic=scenery;
+		}
+		ALBEDO=vec3(0.0);
+		METALLIC=0.0;
+		SPECULAR=0.0;
+		ROUGHNESS=1.0;
+		RADIANCE=vec4(0.0,0.0,0.0,1.0);
+		IRRADIANCE=vec4(0.0,0.0,0.0,1.0);
+		EMISSION=diagnostic;
+	}
 }
