@@ -12,7 +12,7 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parents[1]
 WORLD = ROOT / "assets/world"
 OUT = ROOT / "assets/reflections"
-WIDTH, HEIGHT, COLUMNS = 96, 48, 24
+WIDTH, HEIGHT, COLUMNS = 192, 96, 20
 VERTEX = np.dtype([("position", "<i2", 3), ("colour", "u1", 3), ("tag", "u1")])
 groups = defaultdict(list)
 geometry, colours = [], []

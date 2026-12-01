@@ -1,7 +1,7 @@
 extends RefCounted
 # Only vertical, explicitly tagged architectural glass participates.
 const GLASS_LAYER: int=128
-const TILE_SIZE:=Vector2(96,48)
+const TILE_SIZE:=Vector2(192,96)
 
 static func is_pane(id: float,n: Vector3) -> bool:
 	return is_equal_approx(id,14.0) and absf(n.y)<0.30

@@ -433,7 +433,7 @@ func _test() -> void:
 		if not _require(atlas!=null,"Missing street reflection atlas"): return
 		var origins: PackedVector2Array=pane.mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV]
 		for tile in origins:
-			if not _require(tile.x>=0 and tile.y>=0 and tile.x+96<=atlas.get_width() and tile.y+48<=atlas.get_height(),"Window missing its baked street view"): return
+			if not _require(tile.x>=0 and tile.y>=0 and tile.x+windows.TILE_SIZE.x<=atlas.get_width() and tile.y+windows.TILE_SIZE.y<=atlas.get_height(),"Window missing its baked street view"): return
 	var map_data: Dictionary=source.get("data")
 	var terrain_failure: String=preload("res://tests/terrain_geometry_cases.gd").run(source)
 	if not _require(terrain_failure.is_empty(),terrain_failure): return

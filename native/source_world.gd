@@ -530,6 +530,8 @@ func presentation(p: Vector3,wet: float,reduce: bool,quality: String,wind: Vecto
 			for entry in loaded.values():
 				if entry.get("kind")=="ground": entry["node"].cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON if terrain_shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if window_material!=null and changed:
+		window_material.set_shader_parameter("sky_horizon",sky.get("horizon",Color("#b8d7e9")))
+		window_material.set_shader_parameter("sky_zenith",sky.get("zenith",Color("#397cb9")))
 		window_material.set_shader_parameter("daylight",daylight)
 		window_material.set_shader_parameter("wetness",wet)
 	if material!=null and changed:
