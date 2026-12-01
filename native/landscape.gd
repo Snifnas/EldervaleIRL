@@ -566,11 +566,14 @@ func _spawn_npcs() -> void:
 	var raw: Array=[]
 	if is_instance_valid(source_map):
 		var data: Dictionary=source_map.get("data")
-		raw=data["people"]
+		raw=data["people"].duplicate()
 	else:
 		raw=catalog.get("npcs",[])
 		var chosen: Array[String]=["Mara","Elin","Oswin","Ilyra","Doric","Nessa","Rowan","Harlan"]
 		raw=raw.filter(func(entry: Dictionary):return chosen.has(str(entry.get("name",""))))
+	var archivist=preload("res://lantern_archivist.gd")
+	if is_instance_valid(source_map) and not raw.any(func(person: Variant): return person is Dictionary and str(person.get("id",""))==archivist.ID):
+		raw.append(archivist.person())
 	for entry in raw:
 		if not entry is Dictionary: continue
 		var point:=Vector2(float(entry.get("x",0)),float(entry.get("z",0)))
@@ -1576,6 +1579,9 @@ func _talk_to_npc() -> void:
 	var npc: Dictionary = _nearest_npc()
 	if npc.is_empty(): return
 	var data: Dictionary = npc["data"]
+	if preload("res://lantern_archivist.gd").identity(data):
+		_talk_to_archivist(data)
+		return
 	var ui=preload("res://interface_style.gd")
 	var dialog := PanelContainer.new()
 	dialog.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
@@ -1693,6 +1699,55 @@ func _talk_to_npc() -> void:
 		stack.add_child(daily)
 		daily.pressed.connect(func(): _close_modal(); _open_journal("Daily"))
 	var close := Button.new()
+	close.text="Leave"
+	stack.add_child(close)
+	close.pressed.connect(_close_modal)
+
+func _talk_to_archivist(data: Dictionary) -> void:
+	var ui=preload("res://interface_style.gd")
+	var state: Dictionary=character_snapshot.get("state",{})
+	var conversation: Dictionary=preload("res://lantern_archivist.gd").conversation(str(state.get("name","")))
+	var dialog:=PanelContainer.new()
+	dialog.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	dialog.offset_left=-320
+	dialog.offset_right=320
+	dialog.offset_top=-260
+	dialog.offset_bottom=260
+	dialog.add_theme_stylebox_override("panel",ui.surface(ui.INK,ui.GOLD,18.0,true))
+	_add_overlay_child(dialog)
+	modal=dialog
+	var scroll:=ScrollContainer.new()
+	scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	dialog.add_child(scroll)
+	var stack:=VBoxContainer.new()
+	stack.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	stack.add_theme_constant_override("separation",10)
+	scroll.add_child(stack)
+	ui.section(stack,"The Lantern Archive")
+	ui.heading(stack,str(data["name"]),str(data["role"]))
+	var spoken: VBoxContainer=ui.card(stack)
+	var speech:=Label.new()
+	speech.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	speech.text=str(conversation["speech"])
+	spoken.add_child(speech)
+	var offer: VBoxContainer=ui.card(stack,ui.GOLD,true)
+	ui.section(offer,"The Scarlet Archive")
+	var objective:=Label.new()
+	objective.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	objective.text=str(conversation["assignment"])+"\n"+str(conversation["status"]) if not str(conversation["assignment"]).is_empty() else str(conversation["status"])
+	offer.add_child(objective)
+	var notice:=Label.new()
+	notice.text="Archive in preparation · quest acceptance and progress recording arrive in a later update."
+	notice.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	notice.add_theme_color_override("font_color",ui.MUTED)
+	stack.add_child(notice)
+	for topic in conversation["topics"]:
+		var button:=Button.new()
+		button.text=str(topic["label"])
+		stack.add_child(button)
+		var line: String=str(topic["text"])
+		button.pressed.connect(func(): speech.text=line)
+	var close:=Button.new()
 	close.text="Leave"
 	stack.add_child(close)
 	close.pressed.connect(_close_modal)
@@ -2210,6 +2265,11 @@ func _process(delta: float) -> void:
 				_notice("Entering "+str(source_map.call("region_name",current_region)))
 			last_notice_region=current_region
 	var npc: Dictionary = _nearest_npc()
+	if not npc.is_empty() and preload("res://lantern_archivist.gd").identity(npc["data"]) and not battle_live and not photo_active:
+		var actor: Node3D=npc["node"]
+		var toward: Vector3=player.global_position-actor.global_position
+		if Vector2(toward.x,toward.z).length()>0.12:
+			actor.rotation.y=lerp_angle(actor.rotation.y,atan2(toward.x,toward.z),1.0-exp(-delta*4.0))
 	proximity_label.text="" if npc.is_empty() or battle_live else _key("Talk")+"  •  Talk to "+str(npc["data"].get("name","Villager"))
 	_update_waypoint_route(here,delta)
 	_update_minimap(delta)

@@ -8,6 +8,9 @@ const ART = "res://assets/art/"
 const SOURCE_GEAR=preload("res://source_gear.gd")
 const FITTED=preload("res://fitted_gear.gd")
 const ACCESSORY=preload("res://accessory_fit.gd")
+const VOSS=preload("res://lantern_archivist.gd")
+const VOSS_ART=preload("res://archivist_accessories.gd")
+var archivist_watch: Node3D
 var fitted_eyewear: bool=false
 var fitted_neck: bool=false
 var fitted_slots: Dictionary={}
@@ -81,6 +84,9 @@ func build(data: Dictionary) -> bool:
 		if parsed is Dictionary:
 			cached_catalog={"items":parsed.get("items",{}),"sourceGear":parsed.get("sourceGear",{}),"dyes":parsed.get("relics",{}).get("dyes",{})}
 	_catalog_colors=cached_catalog.get("items",{})
+	if bool(gear.get("_archivist",false)):
+		_catalog_colors=_catalog_colors.duplicate()
+		_catalog_colors.merge(VOSS.costume(),true)
 	source_index=cached_catalog.get("sourceGear",{})
 	_dyes=cached_catalog.get("dyes",{})
 	for slot in gear.keys():
@@ -185,7 +191,7 @@ func _select_outfit() -> void:
 	var feet_name: String = str(gear.get("feet",""))
 	var head_name: String = str(gear.get("head","")).to_lower()
 	var body_design: String=str(_catalog_colors.get(body_name,{}).get("design",""))
-	var ranger: bool = _ranger_item(body_name) and body_design not in ["apron","robe","coat"]
+	var ranger: bool = _ranger_item(body_name) and body_design not in ["apron","robe","coat","archivist"]
 	var hood: bool = "hood" in head_name or "cowl" in head_name or _catalog_colors.get(str(gear.get("head","")),{}).get("design")=="hood"
 	for node in model.find_children("*","MeshInstance3D",true,false):
 		var part := node as MeshInstance3D
@@ -222,7 +228,11 @@ func _select_outfit() -> void:
 		if show_part and not slot.is_empty():
 			var item_name: String=str(gear.get(slot,""))
 			var meta: Dictionary=_catalog_colors.get(item_name,{})
-			var kind: String=FITTED.classify(meta,slot,item_name)
+			# Match the sleeves to the same coat without replacing the skinned hands.
+			if bool(gear.get("_archivist",false)) and slot=="hands":
+				item_name=body_name
+				meta=_catalog_colors.get(item_name,{})
+			var kind: String="archivist_sleeve" if bool(gear.get("_archivist",false)) and slot=="hands" else FITTED.classify(meta,slot,item_name)
 			if not kind.is_empty() and FITTED.apply(part,kind,meta,_item_color(item_name)):
 				fitted_slots[slot]=int(fitted_slots.get(slot,0))+1
 			else:
@@ -593,6 +603,16 @@ func _build_equipment() -> void:
 	if helmet==null and head_design!="hood": helmet=_source_part("head",head)
 	if helmet==null and _metal_item(head):
 		helmet=_helmet_mesh(head)
+	if bool(gear.get("_archivist",false)) and model_status.begins_with("Modular"):
+		var vest: MeshInstance3D=_accessory_mesh("ev_body_")
+		if vest!=null:
+			var vertices:=PackedVector3Array()
+			for surface in range(vest.mesh.get_surface_count()):
+				var arrays: Array=vest.mesh.surface_get_arrays(surface)
+				if arrays[Mesh.ARRAY_VERTEX] is PackedVector3Array: vertices.append_array(arrays[Mesh.ARRAY_VERTEX])
+			archivist_watch=VOSS_ART.watch(vertices)
+			add_child(archivist_watch)
+			archivist_watch.transform=global_transform.affine_inverse()*vest.global_transform
 	var body: String = str(gear.get("body",""))
 	if _metal_item(body) and not fitted_slots.has("body"):
 		cuirass=_breastplate(body)
@@ -804,6 +824,7 @@ func _bind_rigid_parts() -> void:
 	else: _bind_part(shield,["lowerarm_l","hand_l"])
 	if fitted_eyewear: _bind_rest_part(helmet,["Head","head"])
 	else: _bind_part(helmet,["Head","head"])
+	if is_instance_valid(archivist_watch): _bind_rest_part(archivist_watch,["spine_03","spine_02"])
 	if fitted_neck: _bind_rest_part(neck_item,["spine_03","neck_01"])
 	else: _bind_part(neck_item,["spine_03","neck_01"])
 	_bind_part(ring_item,["ring_01_r","hand_r"])

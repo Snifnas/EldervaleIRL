@@ -591,9 +591,11 @@ func _spawn_resident() -> void:
 	if floor_index!=0 or resident_data.is_empty() or not plan.has("npc"): return
 	var hub: String=str(resident_data.get("id",""))
 	var q: String=QUEST.hub_target(home_catalog,home_state,hub,str(resident_data.get("quest","")))
-	if q.is_empty() or not RULES.region(home_catalog,home_state,str(resident_data.get("gate","alderwick"))): return
-	var site: Dictionary=QUEST.site(home_catalog,q)
-	if not QUEST.visible(home_catalog,home_state,site): return
+	if not RULES.region(home_catalog,home_state,str(resident_data.get("gate","alderwick"))): return
+	if not preload("res://lantern_archivist.gd").identity(resident_data):
+		if q.is_empty(): return
+		var site: Dictionary=QUEST.site(home_catalog,q)
+		if not QUEST.visible(home_catalog,home_state,site): return
 	var anchor: Dictionary=plan["npc"]
 	var point:=Vector2(anchor["x"],anchor["z"])
 	if not _plan_allowed(point): return

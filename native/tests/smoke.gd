@@ -11,6 +11,8 @@ func _require(condition: bool,message: String) -> bool:
 func _test() -> void:
 	var media_error: String=preload("res://tests/media_cases.gd").run()
 	if not _require(media_error.is_empty(),media_error): return
+	var archivist_error: String=preload("res://tests/archivist_cases.gd").run()
+	if not _require(archivist_error.is_empty(),archivist_error): return
 	var hd12_budget=preload("res://frame_budget.gd")
 	if not _require(hd12_budget.next_lane([true,true,true],0)==1 and hd12_budget.next_lane([true,true,true],1)==2 and hd12_budget.next_lane([true,true,true],2)==0 and hd12_budget.next_lane([true,true,true],2,true)==0 and hd12_budget.next_lane([false,false,false],1)==-1,"HD12 streaming scheduler invalid"): return
 	if not _require(is_equal_approx(hd12_budget.resolution_step(1.0,1.0,0.024,60,2,0),0.95) and hd12_budget.resolution_step(0.7,1.0,0.024,60,3,0)==0.7 and hd12_budget.resolution_step(1.0,1.0,0.008,60,0,3)==1.0,"HD12 scale hysteresis invalid"): return

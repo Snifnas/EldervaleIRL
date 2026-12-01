@@ -9,7 +9,7 @@ static func classify(item: Dictionary,slot: String,name: String) -> String:
 	var metal: bool="platelegs" in lower or "metal" in lower or "armour" in lower or "armor" in lower or item.get("set")=="sentinel"
 	if slot=="body":
 		if d=="brigandine": return "plate"
-		if d in ["apron","robe","coat"]: return d
+		if d in ["apron","robe","coat","archivist"]: return d
 		if item.get("relic65",false): return "coat"
 	if slot=="legs" and (metal or item.get("relic65",false)): return "metal" if metal else "cloth"
 	if slot=="feet":
@@ -36,6 +36,18 @@ static func color_at(p: Vector3,base: Color,accent: Color,kind: String,relic: bo
 	elif kind in ["robe","coat"]:
 		var trim: bool=absf(p.x)<0.026 and p.z>0.045
 		c=c.lerp(Color("#bda67b") if trim else dark,0.43 if trim else 0.11)
+	elif kind=="archivist":
+		# Tailored charcoal coat, burgundy waistcoat, pale collar and brass trim.
+		var front: bool=p.z>0.02
+		var lapel: float=0.052+clampf((p.y-1.10)*0.20,0.0,0.06)
+		if front and absf(p.x)<lapel and p.y>1.02 and p.y<1.46:
+			c=accent.lerp(Color("#47242e"),0.25)
+			if p.y>1.39 and absf(p.x)<0.035: c=Color("#ded0b5")
+			elif absf(p.x)<0.013: c=c.darkened(0.20)
+		elif front and absf(absf(p.x)-lapel)<0.018 and p.y>1.14: c=Color("#5e4d4d")
+		else: c=base.lerp(Color("#252329"),0.28)
+	elif kind=="archivist_sleeve":
+		c=base.lerp(Color("#26252a"),0.3)
 	elif kind=="glove": c=c.lerp(dark,0.14)
 	elif kind=="metal": c=c.lerp(light,0.13+absf(sin(p.y*18))*0.10)
 	if relic:
