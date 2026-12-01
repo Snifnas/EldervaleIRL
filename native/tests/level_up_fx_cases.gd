@@ -8,6 +8,7 @@ static func run() -> String:
 		var reduced: Dictionary=FX.plan(profile,false,true,0.0)
 		if int(outdoor["rockets"])>3 or int(outdoor["budget"])>430 or int(outdoor["budget"])<=0: return "LV2 outdoor budget"
 		if int(indoor["budget"])>=int(outdoor["budget"]) and profile!="classic": return "LV2 indoor budget"
+		if float(outdoor["duration"])<7.0 or float(outdoor["duration"])<FX.BURST_AT[int(outdoor["rockets"])-1]+3.2: return "extended celebration tail"
 		if reduced["rockets"]!=0 or reduced["budget"]!=0 or reduced["light"]!=0.0: return "LV2 reduced-motion budget"
 		if float(FX.plan(profile,false,false,1.0)["light"])>=float(outdoor["light"]): return "LV2 day/night light scaling"
 		for i in range(int(outdoor["rockets"])):

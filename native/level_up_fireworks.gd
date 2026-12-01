@@ -9,9 +9,9 @@ const PROFILE=preload("res://level_up_profiles.gd")
 const BEAM_SHADER=preload("res://shaders/level_up_mastery.gdshader")
 const MAX_ROCKETS: int=5
 const MAX_PENDING: int=3
-const DURATION: float=4.5
-const LAUNCH_AT: Array[float]=[0.35,0.52,0.69,2.05,2.31]
-const BURST_AT: Array[float]=[0.88,1.08,1.30,2.65,2.96]
+const DURATION: float=7.0
+const LAUNCH_AT: Array[float]=[0.35,1.55,2.95,4.0,5.1]
+const BURST_AT: Array[float]=[0.88,2.18,3.65,4.75,5.88]
 const GOLD=Color("#ffc96b")
 const PALE=Color("#fff0b0")
 const AMBER=Color("#ff9d3e")
@@ -68,7 +68,7 @@ static func plan(quality: String,inside: bool,reduced: bool,daylight: float,tier
 		n=0; sparks=0; trails=0; rise=0; embers=0
 	return {"rockets":n,"sparks":sparks,"trails":trails,"rise":rise,"embers":embers,
 		"inside":inside,"reduced":reduced,"light":0.0 if reduced else (0.62 if inside else lerpf(1.30,0.45,clampf(daylight,0.0,1.0))),
-		"budget":n*(sparks+trails)+rise+embers,"tier":tier,"duration":PROFILE.duration(tier),"beam":tier=="mastery" and not reduced}
+		"budget":n*(sparks+trails)+rise+embers,"tier":tier,"duration":(6.5 if tier=="mastery" else 4.5) if reduced else PROFILE.duration(tier),"beam":tier=="mastery" and not reduced}
 
 static func rocket_points(index: int,inside: bool) -> Array[Vector3]:
 	var angle: float=0.35+float(index%3)*TAU/3.0+(0.76 if index>=3 else 0.0)
@@ -249,13 +249,13 @@ func _build() -> void:
 	add_child(_light)
 	_light.hide()
 	_rising=_emitter(1.15,false,38.0,0.6,1.55,Vector3(0,0.20,0),0.38,0.88,Vector3.UP)
-	_embers=_emitter(2.1,true,145.0,0.45,1.05,Vector3(0,-0.6,0),0.25,0.70,Vector3.UP)
+	_embers=_emitter(3.2,true,145.0,0.45,1.05,Vector3(0,-0.6,0),0.25,0.70,Vector3.UP)
 	if _gpu:
 		_rising.set("amount",60)
 		_embers.set("amount",54)
 	for i in range(MAX_ROCKETS):
 		_rockets.append(_emitter(0.48,false,32.0,0.05,0.32,Vector3(0,-0.65,0),0.34,0.85,Vector3.DOWN))
-		_bursts.append(_emitter(1.55,true,180.0,1.1,2.75,Vector3(0,-1.15,0),0.30,1.0,Vector3.UP))
+		_bursts.append(_emitter(3.2,true,180.0,1.1,2.75,Vector3(0,-1.15,0),0.30,1.0,Vector3.UP))
 		if _gpu:
 			_rockets[i].set("amount",32)
 			_bursts[i].set("amount",112)
@@ -284,14 +284,14 @@ func _apply_signature(events: Array[Dictionary]) -> void:
 	_beam_material.set_shader_parameter("tint",GOLD.lerp(primary,0.20))
 	for node in _emitters:
 		var ramp: Gradient=_ramps[node.get_instance_id()]
-		ramp.colors=PackedColorArray([Color(PALE.lerp(primary,0.32),0.85),Color(primary,1.0),Color(accent,0.55),Color(accent,0.0)])
+		ramp.colors=PackedColorArray([Color(PALE.lerp(primary,0.32),0.85),Color(primary,1.0),Color(accent,0.78),Color(accent,0.0)])
 		var mat: StandardMaterial3D=node.material_override as StandardMaterial3D
 		mat.albedo_texture=_textures.get(_signature["shape"],_spark)
 		mat.emission_texture=mat.albedo_texture
 		mat.emission=primary
 	for i in range(MAX_ROCKETS):
 		var node: GeometryInstance3D=_bursts[i]
-		var gravity:=Vector3(0,minf(float(_signature["gravity"])*0.20,0.0) if _plan["inside"] else float(_signature["gravity"]),0)
+		var gravity:=Vector3(0,minf(float(_signature["gravity"])*0.10,0.0) if _plan["inside"] else float(_signature["gravity"])*0.32,0)
 		var spread: float=float(_signature["spread"])
 		if node is GPUParticles3D:
 			var pm: ParticleProcessMaterial=(node as GPUParticles3D).process_material as ParticleProcessMaterial
@@ -425,7 +425,7 @@ func _process(delta: float) -> void:
 	var grow: float=smoothstep(0.0,0.75,_age)
 	var mastery: bool=_tier=="mastery"
 	var rank: int=PROFILE.tier_rank(_tier)
-	var fade: float=1.0-smoothstep(0.70,2.0 if reduced else (4.8 if mastery else 2.45),_age)
+	var fade: float=1.0-smoothstep(0.70,2.0 if reduced else (8.7 if mastery else 6.2),_age)
 	var radius: float=0.85 if reduced else lerpf(0.55,1.15 if inside else 1.70+float(rank)*0.14,grow)
 	_ring.scale=Vector3(radius,1.0,radius)
 	_ring_mat.set_shader_parameter("phase",0.45 if reduced else grow)
@@ -434,7 +434,7 @@ func _process(delta: float) -> void:
 		if _age>=2.0: _ring.hide()
 		return
 	if mastery:
-		var beam_alpha: float=smoothstep(0.72,1.05,_age)*(1.0-smoothstep(3.35,5.25,_age))
+		var beam_alpha: float=smoothstep(0.72,1.05,_age)*(1.0-smoothstep(6.0,8.7,_age))
 		var height: float=1.55 if inside else 4.4
 		_beam.global_position=_origin+Vector3.UP*height*0.5
 		_beam.scale=Vector3(0.85 if inside else 1.25,height,0.85 if inside else 1.25)
@@ -464,14 +464,14 @@ func _process(delta: float) -> void:
 			_stop(_rockets[i])
 			_heads[i].hide()
 			var end: Vector3=_origin+rocket_position(i,inside,1.0)
-			_set_speed(_bursts[i],0.22 if inside else 1.1,0.50 if inside else 2.75)
+			_set_speed(_bursts[i],0.12 if inside else 0.65,0.30 if inside else 1.75)
 			# Skip stale explosions after a long frame.
 			if _age-burst_at<0.35:
 				_emit(_bursts[i],end,int(_plan["sparks"]))
 				spatial_cue.emit("burst",end,inside,i)
 		if _age>=burst_at:
 			glow+=exp(-(_age-burst_at)*5.5)*0.55
-	if _age>=1.30 and not _ember_started:
+	if _age>=3.65 and not _ember_started:
 		_ember_started=true
-		if _age<1.65: _emit(_embers,_origin+Vector3.UP*(0.78 if inside else 2.70),int(_plan["embers"]))
-	_light.light_energy=minf(1.0,glow)*float(_plan["light"])*(1.0-smoothstep(2.8 if mastery else 1.7,4.7 if mastery else 3.0,_age))
+		if _age<4.0: _emit(_embers,_origin+Vector3.UP*(0.78 if inside else 2.70),int(_plan["embers"]))
+	_light.light_energy=minf(1.0,glow)*float(_plan["light"])*(1.0-smoothstep(7.5 if mastery else 5.0,9.0 if mastery else 6.5,_age))

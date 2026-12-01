@@ -54,9 +54,16 @@ func _render() -> void:
 			if absf(a.r-b.r)+absf(a.g-b.g)+absf(a.b-b.b)>0.08: changed+=1
 	if not _require(changed>12,"ground ring and ignition not visibly rendered: "+str(changed)): return
 	fireworks.call("_process",0.7)
+	fireworks.call("_process",0.5)
+	fireworks.call("_process",0.6)
 	await _frame()
 	if not _require(fireworks.get("_burst")[0] and fireworks.get("_burst")[1] and fireworks.get("_bursts")[0].visible,"burst phase missing"): return
 	if not _require(starts==[1] and spatial.has(["launch",0]) and spatial.has(["burst",0]) and spatial.has(["burst",1]),"LV4 audio timing signals missing"): return
+	fireworks.call("_process",1.0)
+	fireworks.call("_process",0.4)
+	if not _require(fireworks.active() and fireworks.get("_burst")[2],"extended third burst missing"): return
+	fireworks.call("_process",2.0)
+	if not _require(fireworks.active(),"celebration ended before its tail"): return
 	fireworks.context(1,false)
 	if not _require(not fireworks.get("_active") and not fireworks.get("_light").visible and not fireworks.get("_ring").visible,"room transition retained effect"): return
 	fireworks.celebrate(events,actor,"high",1,true,1.0)
@@ -77,11 +84,13 @@ func _render() -> void:
 	fireworks.call("_process",0.4)
 	await _frame()
 	if not _require(fireworks.get("_beam").visible and fireworks.get("_tier")=="mastery","LV5 beam missing"): return
-	fireworks.call("_process",1.45)
-	fireworks.call("_process",0.35)
+	fireworks.call("_process",1.0)
+	fireworks.call("_process",1.4)
+	fireworks.call("_process",1.1)
+	fireworks.call("_process",1.1)
 	await _frame()
 	if not _require(fireworks.get("_burst")[3] and fireworks.get("_burst")[4],"LV5 second wave missing"): return
-	fireworks.call("_process",3.5)
+	fireworks.call("_process",4.0)
 	if not _require(not fireworks.get("_beam").visible and not fireworks.get("_active"),"LV5 mastery cleanup"): return
 	print("LV5_RENDER_OK: ",RenderingServer.get_current_rendering_method())
 	await _notification_fixture()
@@ -117,10 +126,10 @@ func _notification_fixture() -> void:
 	if not _require(not toast.visible and toast.active(),"LV3 photo suppression"): return
 	toast.set_context(true,false)
 	if not _require(toast.visible,"LV3 photo resume"): return
-	toast.call("_process",5.0)
+	toast.call("_process",8.0)
 	if not _require(started==["Strength","Magic"] and toast.active(),"LV6 queued batch did not synchronize"): return
 	toast.set_process(false)
-	toast.call("_process",5.0)
+	toast.call("_process",8.0)
 	if not _require(not toast.active() and not toast.visible,"LV3 notification cleanup"): return
 	toast.set_context(false,true)
 	toast.enqueue(entries,false)

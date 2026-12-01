@@ -49,7 +49,7 @@ static func tier(events: Array[Dictionary]) -> String:
 	return TIERS[tier_rank(str(lead(events).get("tier","normal")))]
 
 static func duration(tier_name: String) -> float:
-	return 6.5 if tier_name=="mastery" else 4.5
+	return 9.5 if tier_name=="mastery" else 7.0
 
 static func heading(tier_name: String) -> String:
 	match tier_name:

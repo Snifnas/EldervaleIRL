@@ -15,7 +15,7 @@ static func run(c: Dictionary) -> String:
 		keys[key]=true
 	if keys.size()!=24 or P.SKILLS.size()!=24: return "LV5 skill coverage"
 	var events: Array[Dictionary]=[{"skill":"Strength","tier":"normal","from_level":1,"to_level":2},{"skill":"Magic","tier":"mastery","from_level":98,"to_level":99}]
-	if P.tier(events)!="mastery" or P.lead(events)["skill"]!="Magic" or P.duration("mastery")!=6.5: return "LV5 mastery precedence"
+	if P.tier(events)!="mastery" or P.lead(events)["skill"]!="Magic" or P.duration("mastery")!=9.5 or P.duration("normal")!=7.0: return "LV5 mastery precedence"
 	var pages: Array[Dictionary]=TOAST.pages(events)
 	if pages.size()!=2 or pages[0]["events"][0]["skill"]!="Magic": return "LV5 mastery notification order"
 	for quality in ["classic","balanced","high","ultra","cinematic"]:

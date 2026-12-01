@@ -10,12 +10,12 @@ const MUTED=Color("#b6ac95")
 const DARK=Color("#181d19")
 const MAX_PAGES: int=48
 const PAGE_SIZE: int=3
-const DURATION: float=4.5
+const DURATION: float=7.0
 const REVEAL: float=0.85
 var _queue: Array[Dictionary]=[]
 var _page: Dictionary={}
 var _age: float=0.0
-var _duration: float=4.5
+var _duration: float=7.0
 var _page_tier: String="normal"
 var _cape_art: Texture2D
 var _reduced: bool=false
