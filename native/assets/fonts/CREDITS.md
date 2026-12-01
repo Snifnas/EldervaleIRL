@@ -1,0 +1,2 @@
+# Bundled interface fonts
+Alegreya Sans Regular, Alegreya Sans Bold and Alegreya SC Bold, by Juan Pablo del Peral / Huerta Tipográfica. Unmodified fonts distributed under SIL Open Font License 1.1; the two original license files are included here. Source: https://github.com/google/fonts/tree/3be84ecb1cb6f259e6766badc72d86fcb28f5232/ofl/alegreyasans and https://github.com/google/fonts/tree/3be84ecb1cb6f259e6766badc72d86fcb28f5232/ofl/alegreyasc. Original Git blob hashes verified on import. No dependency on installed system fonts.
