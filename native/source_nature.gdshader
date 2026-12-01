@@ -26,6 +26,7 @@ uniform bool has_bark=false;
 uniform sampler2D bark_color : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D bark_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D bark_surface : filter_linear_mipmap_anisotropic, repeat_enable;
+#include "res://shaders/aaa6_finish.gdshaderinc"
 varying vec4 instance_tint;
 varying float height_tint;
 varying vec3 local_p;
@@ -98,7 +99,7 @@ void fragment(){
   AO=surface.r;
   float moss=smoothstep(0.44,0.70,sin(local_p.x*12.0+local_p.z*8.0+local_p.y*3.0)*0.5+0.5)*(1.0-smoothstep(0.12,0.65,local_p.y))*0.20;
   ALBEDO=mix(ALBEDO,ALBEDO*vec3(0.78,1.02,0.56),moss);
- }else if(has_photos&&detail_strength>0.01){
+ }else if(has_photos&&detail_strength>0.01&&material_kind!=1){
   vec3 q=local_p*(material_kind==1?1.8:0.9);
   if(material_kind==1)q*=vec3(2.6,0.42,2.6);
   vec3 weights=pow(abs(normalize(local_n)),vec3(4.0));weights/=max(dot(weights,vec3(1.0)),0.001);
@@ -114,5 +115,34 @@ void fragment(){
   }
   ROUGHNESS=mix(ROUGHNESS,clamp(surface_maps.g,0.18,1.0),detail_strength*0.65);
   AO=mix(1.0,surface_maps.r,detail_strength*0.55);
+ }
+
+ // Even the stable, low-poly trunk gets real bark appearance, without
+ // allocating new textures or enabling the expensive hero geometry.
+ if(material_kind==1&&!(hero_tree&&!hero_leaf&&has_bark)){
+  vec3 p=local_p;
+  vec3 w=aaa_weights(normalize(local_n+vec3(0.00001)));
+  vec2 qx=p.zy, qz=p.xy;
+  float wx=aaa_noise(qx*vec2(5.5,1.3));
+  float wz=aaa_noise(qz*vec2(5.5,1.3));
+  float gx=aaa_noise(vec2(qx.x*39.0+wx*2.4,qx.y*3.9));
+  float gz=aaa_noise(vec2(qz.x*39.0+wz*2.4,qz.y*3.9));
+  float gy=aaa_noise(p.xz*24.0);
+  float grain=gx*w.x+gy*w.y+gz*w.z;
+  float cracks=smoothstep(0.64,0.88,grain);
+  float fine=aaa_noise(p.xy*vec2(110.0,18.0))*aaa_aa(p.xy,110.0);
+  float mottling=aaa_noise(p.xz*4.0+p.y*2.1);
+  vec3 bark=mix(vec3(0.11,0.066,0.038),vec3(0.27,0.19,0.12),grain);
+  if(has_photos){
+   vec3 q=p*vec3(3.2,0.75,3.2);
+   vec3 photo=texture(photo_albedo,vec3(q.zy,photo_layer)).rgb*w.x+texture(photo_albedo,vec3(q.xz,photo_layer)).rgb*w.y+texture(photo_albedo,vec3(q.xy,photo_layer)).rgb*w.z;
+   bark*=clamp(dot(photo,vec3(0.2126,0.7152,0.0722))*1.3+0.55,0.70,1.22);
+  }
+  float moss=(1.0-smoothstep(0.13,0.65,p.y))*smoothstep(0.44,0.78,mottling)*0.45;
+  ALBEDO=mix(bark*(0.91+fine*0.20)*(1.0-cracks*0.40),vec3(0.09,0.13,0.045),moss)*(1.0-wetness*0.18);
+  ROUGHNESS=mix(0.92,0.55,wetness);
+  SPECULAR=0.24; AO=1.0-cracks*0.32;
+  float h=(grain-cracks*0.45)*0.003+fine*0.00025;
+  NORMAL=aaa_gradient(normalize(NORMAL),dFdx(VERTEX),dFdy(VERTEX),dFdx(h),dFdy(h));
  }
 }

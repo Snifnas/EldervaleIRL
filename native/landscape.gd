@@ -158,6 +158,8 @@ var location: Label
 var heading := 0.0
 var character_snapshot: Dictionary = {}
 var velocity_flat := Vector2.ZERO
+var visual_gait: String="idle"
+const AAA11=preload("res://aaa11_motion.gd")
 var zoom_target := 10.0
 var pitch := 0.63
 var orbit_drag := false
@@ -2369,6 +2371,7 @@ func _process(delta: float) -> void:
 		if battle_live: _stop_live("Encounter interrupted.")
 		orbit_drag=false
 		velocity_flat=Vector2.ZERO
+		visual_gait="idle"
 		if is_instance_valid(gait): gait.call("reset")
 		if modular!=null: modular.call("move_animation","idle",0.0)
 		else: _play_animation("idle",0.0)
@@ -2421,7 +2424,8 @@ func _process(delta: float) -> void:
 		heading=lerp_angle(heading,atan2(travelled.x,travelled.y),1.0-exp(-delta*14.0))
 		player.rotation.y=heading
 	var moving := actual_speed>0.15
-	var mode := "run" if actual_speed>3.7 else ("walk" if moving else "idle")
+	visual_gait=AAA11.mode(actual_speed,visual_gait)
+	var mode: String=visual_gait
 	if modular != null:
 		modular.call("move_animation",mode,actual_speed)
 	else:

@@ -415,6 +415,7 @@ func _load_chunk(chunk: Dictionary) -> void:
 		if n.length_squared()<0.1: n=Vector3.UP
 		var ground: bool=chunk["kind"]=="ground"
 		var id: int=surface_id(int(bytes[i*10+9]),ground,colors[i],absf(n.y))
+		if chunk["kind"]=="objects" and preload("res://aaa11_well.gd").is_water(id,positions[i],positions[i+1],positions[i+2],scale_factor): id=26
 		material_ids[id]=true
 		for j in range(i,i+3):
 			var v: Vector3=positions[j]

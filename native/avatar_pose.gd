@@ -7,6 +7,8 @@ var floor_query: Callable
 var feet_baseline: Dictionary={}
 var foot_offsets: Dictionary={}
 var last_foot_world: Dictionary={}
+var planted: Dictionary={}
+const AAA11=preload("res://aaa11_motion.gd")
 var last_root:=Vector3.INF
 var active_speed: float=0.0
 var corrections_enabled: bool=true
@@ -28,6 +30,7 @@ func reset_feet() -> void:
 	for key in foot_offsets: foot_offsets[key]=0.0
 	last_root=Vector3.INF
 	last_foot_world.clear()
+	planted.clear()
 
 static func joint_solution(a: Vector3,b: Vector3,c: Vector3,goal: Vector3) -> Dictionary:
 	var upper: float=a.distance_to(b)
@@ -158,8 +161,17 @@ func _feet(s: Skeleton3D) -> void:
 		if active_speed>4.0: stance*=0.75
 		var offset: float=clampf(floor_y-root_pos.y,-0.18,0.18)*stance
 		foot_offsets[side]=lerpf(float(foot_offsets[side]),offset,1.0-exp(-dt*18.0))
-		if absf(float(foot_offsets[side]))>0.001:
-			var goal: Vector3=s.to_local(point+Vector3.UP*float(foot_offsets[side]))
+		var weight: float=AAA11.stance_weight(relative,active_speed)
+		if weight>0.75 and not planted.has(side): planted[side]=point
+		elif weight<0.25: planted.erase(side)
+		var corrected: Vector3=point+Vector3.UP*float(foot_offsets[side])
+		if planted.has(side):
+			var anchor: Vector3=planted[side]
+			if Vector2(point.x-anchor.x,point.z-anchor.z).length()>0.16:
+				planted.erase(side)
+			else: corrected=AAA11.planted_goal(corrected,anchor,weight*0.55)
+		if corrected.distance_to(point)>0.001:
+			var goal: Vector3=s.to_local(corrected)
 			if _solve(s,upper,lower,foot,goal,1.0): solved_feet+=1
 		last_foot_world[side]=s.to_global(_point(s,foot))
 

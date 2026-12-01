@@ -20,6 +20,7 @@ uniform sampler2DArray photo_normal : filter_linear_mipmap_anisotropic, repeat_e
 uniform sampler2DArray photo_surface : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D surface_atlas : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D architecture_atlas : filter_linear_mipmap_anisotropic, repeat_disable;
+#include "res://shaders/aaa6_finish.gdshaderinc"
 varying vec3 world_p;
 varying vec3 world_n;
 varying flat float surface_id;
@@ -227,5 +228,52 @@ void fragment(){
   ROUGHNESS=0.105+grime*0.05+wetness*0.025;
   SPECULAR=0.85;
   EMISSION=vec3(0.78,0.33,0.10)*night*night*occupancy*0.40;
+ }
+
+ // Axis-tagged fence beams must not use the masonry/architectural atlas:
+ // the generic atlas creates dark bands transverse to the wood grain.
+ if(id>=23.0&&id<=25.0){
+  vec3 p=world_p;
+  vec3 axis=id==23.0?vec3(1,0,0):id==24.0?vec3(0,1,0):vec3(0,0,1);
+  float along=dot(p,axis);
+  vec2 cross_coord=id==23.0?p.yz:id==24.0?p.xz:p.xy;
+  vec2 q=vec2(cross_coord.x+cross_coord.y*0.71,along);
+  float warp=n(q*vec2(12.0,1.7));
+  float coarse=n(vec2(q.x*34.0+warp*1.5,q.y*2.7));
+  float fine=n(vec2(q.x*135.0+warp*3.4,q.y*7.0))*aaa_aa(q,135.0);
+  float fissure=smoothstep(0.73,0.93,coarse);
+  float endgrain=smoothstep(0.82,0.98,abs(dot(normalize(world_n),axis)));
+  float rings=0.5+0.5*sin(length(cross_coord)*140.0+warp*2.8);
+  vec3 timber=vec3(0.23,0.128,0.063)*(0.79+coarse*0.48+fine*0.12);
+  if(has_photos){
+   float layer=photo_layers[11];
+   if(layer>=0.0){
+    vec2 uv=vec2(q.x*2.3,q.y*0.45);
+    vec3 photo=textureGrad(photo_albedo,vec3(uv,layer),dFdx(uv),dFdy(uv)).rgb;
+    float tone=clamp(dot(photo,vec3(0.2126,0.7152,0.0722))*1.4+0.52,0.68,1.25);
+    timber*=tone;
+   }
+  }
+  ALBEDO=timber*(1.0-fissure*0.19)*(1.0-wet*0.22);
+  ALBEDO=mix(ALBEDO,timber*(0.78+rings*0.25),endgrain*0.8);
+  ROUGHNESS=mix(0.85,0.50,wet);
+  METALLIC=0.0; SPECULAR=0.27; AO=1.0-fissure*0.12;
+  float wood_h=coarse*0.0012+fine*0.00022;
+  NORMAL=aaa_gradient(normalize(nn),dxp,dyp,dFdx(wood_h),dFdy(wood_h));
+ }
+ if(id==26.0){
+  // Dark recessed well water, not window glass. Cheap analytic ripples
+  // with no screen/depth reads or new viewports; usable at every preset.
+  vec2 p=world_p.xz;
+  float t=TIME*river_motion;
+  float a=sin(dot(p,vec2(12.0,7.0))-t*1.3);
+  float b=sin(dot(p,vec2(-8.0,17.0))+t*1.7);
+  float c=n(p*3.2+vec2(t*0.055,-t*0.037));
+  vec3 wn=normalize(vec3(a*0.025+b*0.012,1.0,b*0.025-a*0.012));
+  NORMAL=normalize(mat3(VIEW_MATRIX)*wn);
+  float fresnel=0.0204+0.9796*pow(1.0-clamp(dot(NORMAL,normalize(VIEW)),0.0,1.0),5.0);
+  ALBEDO=mix(vec3(0.012,0.032,0.029),vec3(0.10,0.17,0.17),fresnel)*(0.75+c*0.35);
+  METALLIC=0.0; ROUGHNESS=0.21; SPECULAR=0.5; AO=0.66;
+  EMISSION=vec3(0.001,0.004,0.004);
  }
 }

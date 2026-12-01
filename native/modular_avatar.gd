@@ -40,6 +40,7 @@ var cloth_reduce: bool=false
 var cloth_budget: float=30.0
 var pose_modifier: SkeletonModifier3D
 var visual_wind:=Vector2.ZERO
+const AAA11=preload("res://aaa11_motion.gd")
 var locomotion_rate: float=1.0
 var locomotion_mode: String="idle"
 var cape_colliders_cached: Array=[]
@@ -946,12 +947,12 @@ func move_animation(mode: String,speed: float) -> void:
 		var preserve: bool=locomotion_mode in ["walk","run"] and mode in ["walk","run"] and controller.is_playing()
 		if preserve:
 			phase=fposmod(controller.current_animation_position/maxf(controller.current_animation_length,0.001),1.0)
-		controller.play(clip,0.14 if mode=="idle" else 0.20)
+		controller.play(clip,AAA11.blend_time(locomotion_mode,mode))
 		if preserve: controller.seek(phase*controller.get_animation(clip).length,false)
-		locomotion_rate=1.0 if mode=="idle" else clampf(speed/(5.6 if mode=="run" else 3.0),0.55,1.4)
+		locomotion_rate=AAA11.rate(speed,mode)
 	locomotion_mode=mode
-	var wanted: float=1.0 if mode=="idle" else clampf(speed/(5.6 if mode=="run" else 3.0),0.55,1.4)
-	locomotion_rate=lerpf(locomotion_rate,wanted,1.0-exp(-clampf(get_process_delta_time(),0.0,0.05)*12.0))
+	var wanted: float=AAA11.rate(speed,mode)
+	locomotion_rate=AAA11.approach(locomotion_rate,wanted,get_process_delta_time())
 	controller.speed_scale=locomotion_rate
 	if is_instance_valid(pose_modifier): pose_modifier.set("active_speed",speed)
 

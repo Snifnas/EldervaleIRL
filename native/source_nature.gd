@@ -135,7 +135,9 @@ func _template(key: String) -> Array:
 		mat.set_shader_parameter("alpha_cut",float(d.get("alpha",0)))
 		mat.set_shader_parameter("foliage",float(d.get("alpha",0))>0.0 or key.begins_with("grass") or key.begins_with("fern") or key.begins_with("flowers"))
 		mat.set_shader_parameter("wind",0.30 if key.begins_with("grass") or key.begins_with("fern") or key.begins_with("reed") or key.begins_with("flowers") else 0.008 if float(d.get("alpha",0))>0 else 0.0)
-		var material_kind: int=1 if (key.begins_with("oak") or key.begins_with("pine")) and float(d.get("alpha",0))<=0.0 else 2 if key.begins_with("rock") or key.begins_with("pebbles") else 0
+		var tree: bool=key.begins_with("oak") or key.begins_with("pine")
+		# Source trunk is the first opaque template part; foliage may also be opaque.
+		var material_kind: int=1 if tree and result.is_empty() and float(d.get("alpha",0))<=0.0 else 2 if key.begins_with("rock") or key.begins_with("pebbles") else 0
 		mat.set_shader_parameter("material_kind",material_kind)
 		var photos: Dictionary=PBR.get_bundle()
 		if material_kind>0 and not photos.is_empty():
