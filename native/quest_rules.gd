@@ -4,6 +4,7 @@ extends RefCounted
 const RULES = preload("res://game_rules.gd")
 const GEAR = preload("res://reward_gear.gd")
 const SAVE = preload("res://save_contract.gd")
+const MEDIA_VIEW=preload("res://media_collectibles.gd")
 
 static func site(c: Dictionary,name: String) -> Dictionary:
 	for s in c.get("questSites",[]):
@@ -12,6 +13,7 @@ static func site(c: Dictionary,name: String) -> Dictionary:
 	return {}
 
 static func known(s: Dictionary,name: String) -> bool:
+	if name==MEDIA_VIEW.NAME: return bool(MEDIA_VIEW.view(s).get("ok",false))
 	return s.get("discoveredQuests",{}).get(name)==true
 
 # JS truthiness for persisted browser records (including object-valued milestones).
@@ -87,6 +89,9 @@ static func active(c: Dictionary,s: Dictionary,entry: Dictionary) -> bool:
 	return (not RULES.done(c,s,name) or not known(s,name)) and (not entry.get("chain",false) or not locked(c,s,name))
 
 static func trackable(c: Dictionary,s: Dictionary,name: String,require_known: bool=true) -> bool:
+	if name==MEDIA_VIEW.NAME:
+		var view: Dictionary=MEDIA_VIEW.view(s)
+		return bool(view.get("ok",false)) and not bool(view.get("finished",false))
 	var entry: Dictionary=site(c,name)
 	return not entry.is_empty() and visible(c,s,entry) and RULES.region(c,s,entry.get("gate","alderwick")) and (not require_known or known(s,name)) and not RULES.done(c,s,name) and not locked(c,s,name)
 

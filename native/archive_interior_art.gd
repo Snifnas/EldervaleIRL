@@ -395,7 +395,7 @@ func set_running(value: bool) -> void:
 
 func presentation(dt: float,quality: String,reduce: bool) -> void:
 	if active and not reduce:
-		clock+=minf(dt,0.08)
+		clock=fposmod(clock+minf(dt,0.08),4096.0)
 		reel_angle=fposmod(reel_angle+minf(dt,0.08)*1.9,TAU)
 		for i in range(reels.size()): reels[i].rotation.z=reel_angle*(1.0 if i==0 else -1.35)
 	if screen_mat!=null: screen_mat.set_shader_parameter("film_clock",clock)

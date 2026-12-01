@@ -1252,6 +1252,11 @@ func _media_dossier() -> void:
 		quest_detail.text="The archive record is invalid. No progress will be overwritten."
 		return
 	quest_detail.text="The Mentalist · Elias Voss · Lantern Archive\n%d / %d covered · %d newly watched · %d archived" % [int(quest_progress.value),view["total"],view["viewed"],view["archived"]]
+	if not view["finished"] and practice_mode:
+		var tracking:=Button.new()
+		tracking.text="Clear tracking" if state.get("trackedQuest")==MEDIA.NAME else "Track quest"
+		quest_actions.add_child(tracking)
+		tracking.pressed.connect(func(): _submit({"kind":"track","quest":MEDIA.NAME,"toggle":true},"Quests",MEDIA.NAME,tracking))
 	var section_bar:=HBoxContainer.new()
 	quest_actions.add_child(section_bar)
 	for section in ["Viewing","Evidence","Theories","Rewards"]:

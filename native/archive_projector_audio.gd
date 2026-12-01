@@ -1,8 +1,10 @@
 extends RefCounted
 const RATE: int=22050
 const SECONDS: int=4
+static var cached: AudioStreamWAV
 
 static func stream() -> AudioStreamWAV:
+	if cached!=null: return cached
 	var count: int=RATE*SECONDS
 	var bytes:=PackedByteArray()
 	bytes.resize(count*2)
@@ -26,4 +28,5 @@ static func stream() -> AudioStreamWAV:
 	audio.loop_mode=AudioStreamWAV.LOOP_FORWARD
 	audio.loop_begin=0
 	audio.loop_end=count
-	return audio
+	cached=audio
+	return cached

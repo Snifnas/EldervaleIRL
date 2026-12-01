@@ -55,6 +55,7 @@ static func mutate(c: Dictionary,s: Dictionary,command: Dictionary,stamp: String
 		r["owner"]=owner(s)
 		r["accepted_at"]=stamp
 		REWARD.obj(s,FIELD)[ROUTE]=r
+		QUEST.adopt_idle(c,s,NAME)
 		QUEST.message(s,"Quest accepted: "+NAME+".","system",stamp)
 		return {"ok":true,"reward":{}}
 	if kind=="media_cosmetic":
@@ -95,6 +96,8 @@ static func mutate(c: Dictionary,s: Dictionary,command: Dictionary,stamp: String
 			if collectible["chapter"]==season: QUEST.message(s,"COSMETIC UNLOCKED: "+str(collectible["name"])+".","rare",stamp)
 		REWARD.milestone(c,s,"media:"+ROUTE+":chapter:"+str(season),"media",NAME+" · Chapter "+str(season),"Viewing chapter completed",stamp)
 	if after["finished"]:
+		if s.get("trackedQuest")==NAME: s["trackedQuest"]=null
+		if s.get("followupQuest")==NAME: s["followupQuest"]=null
 		QUEST.message(s,"COTTAGE EXHIBIT UNLOCKED: "+COLLECTIBLES.TROPHY+".","rare",stamp)
 		REWARD.milestone(c,s,"media:"+ROUTE+":finished","media",NAME,"Series viewing quest complete",stamp)
 	REWARD.unlocks(c,s,stamp)

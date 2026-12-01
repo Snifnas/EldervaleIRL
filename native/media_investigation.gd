@@ -83,6 +83,8 @@ static func valid(book: Variant,view: Dictionary) -> bool:
 		var original: Variant=row.get("original")
 		if not original is Dictionary or not _text_ok(original.get("title"),MAX_TITLE) or not _text_ok(original.get("body"),MAX_BODY): return false
 		if not _links_ok(original.get("links"),ids) or not _integer(original.get("confidence"),0,3): return false
+		for linked in original["links"]:
+			if str(row["frontier"]).is_empty() or str(linked)>str(row["frontier"]): return false
 		seen[int(row["id"])]=true
 	return true
 

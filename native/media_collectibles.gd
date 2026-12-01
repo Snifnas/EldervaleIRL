@@ -5,6 +5,7 @@ const C=preload("res://media_catalog.gd")
 const P=preload("res://media_progress.gd")
 const FIELD="nativeMediaV1"
 const ROUTE="the-mentalist"
+const NAME="The Scarlet Archive"
 const PREF="display_cosmetics_v1"
 const WATCH="Observer's Timepiece"
 const LENS="Lens of Discernment"
@@ -77,9 +78,14 @@ static func toggle(s: Dictionary,command: Dictionary) -> String:
 static func visual(s: Dictionary,gear: Dictionary) -> Dictionary:
 	# Presentation-only: actual equipment, collection and reward stats unchanged.
 	var result: Dictionary=gear.duplicate(true)
-	if active(s,"timepiece"): result["_media_watch"]=true
-	if active(s,"lens"): result["head"]=LENS
-	if active(s,"mantle"): result["cape"]=MANTLE
+	var prefs: Dictionary=preferences(s)
+	if prefs.is_empty(): return result
+	for item in earned(s):
+		if prefs.get(item["id"])!=true: continue
+		match item["id"]:
+			"timepiece": result["_media_watch"]=true
+			"lens": result["head"]=LENS
+			"mantle": result["cape"]=MANTLE
 	return result
 
 static func costume() -> Dictionary:

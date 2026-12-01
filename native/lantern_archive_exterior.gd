@@ -7,6 +7,7 @@ var lights: Array[OmniLight3D]=[]
 var panes: Array[StandardMaterial3D]=[]
 var glow: StandardMaterial3D
 var clock: float=0.0
+var last_lighting: Array=[]
 
 static func finish(id: String,tint: Color,rough: float) -> Material:
 	var pbr: Material=HD.surface_material(id,tint,rough)
@@ -213,9 +214,12 @@ func presentation(player: Vector3,daylight: float,quality: String,reduce: bool,d
 	var near: bool=dist<38.0
 	visible=dist<65.0
 	if near and not reduce and is_instance_valid(reel):
-		clock+=minf(dt,0.08)*0.40
+		clock=fposmod(clock+minf(dt,0.08)*0.40,TAU)
 		reel.rotation.z=clock
 	var night: float=1.0-smoothstep(0.12,0.65,daylight)
+	var signature: Array=[near,quality,roundi(night*100.0)]
+	if signature==last_lighting: return
+	last_lighting=signature
 	if glow!=null: glow.emission_energy_multiplier=0.18+night*0.9
 	for pane in panes: pane.emission_energy_multiplier=0.07+night*0.46
 	for light in lights:

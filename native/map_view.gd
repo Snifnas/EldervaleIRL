@@ -343,6 +343,10 @@ func _build_markers() -> void:
 	if is_instance_valid(world):
 		var catalog: Dictionary=world.get("gameplay_catalog")
 		var tracked: String=QUEST.target(catalog,save) if not save.is_empty() else ""
+		var archive=preload("res://lantern_archive_site.gd")
+		var media_name: String=preload("res://media_collectibles.gd").NAME
+		if world.get("archive_installed") and QUEST.known(save,media_name):
+			_add_marker(archive.DOOR,media_name,"Quest sites",false,tracked==media_name,false,archive.DOOR)
 		for q in data.get("questSites",[]):
 			if not bool(q.get("placed",false)) or not QUEST.known(save,str(q["q"])): continue
 			var p:=Vector2(q["x"],q["z"])

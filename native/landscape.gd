@@ -572,9 +572,7 @@ func _spawn_npcs() -> void:
 		raw=catalog.get("npcs",[])
 		var chosen: Array[String]=["Mara","Elin","Oswin","Ilyra","Doric","Nessa","Rowan","Harlan"]
 		raw=raw.filter(func(entry: Dictionary):return chosen.has(str(entry.get("name",""))))
-	var archivist=preload("res://lantern_archivist.gd")
-	if is_instance_valid(source_map) and not raw.any(func(person: Variant): return person is Dictionary and str(person.get("id",""))==archivist.ID):
-		raw.append(archivist.person())
+	# The source extension registers Elias only after the site passes validation.
 	for entry in raw:
 		if not entry is Dictionary: continue
 		var point:=Vector2(float(entry.get("x",0)),float(entry.get("z",0)))
@@ -712,6 +710,10 @@ func _tracked_destination() -> Variant:
 	var state: Dictionary=character_snapshot.get("state",{})
 	last_tracked=QUEST_RULES.target(catalog,state) if not state.is_empty() and not catalog.is_empty() else ""
 	if last_tracked.is_empty() or not QUEST_RULES.known(state,last_tracked) or not is_instance_valid(source_map): return null
+	if last_tracked==preload("res://media_collectibles.gd").NAME:
+		if source_map.get("archive_installed"):
+			tracked_point=NAV.destination(source_map,preload("res://lantern_archive_site.gd").DOOR,_navigation_edge())
+		return tracked_point
 	for site in source_map.get("data").get("questSites",[]):
 		if site.get("q")!=last_tracked or not site.get("placed",false): continue
 		var point:=Vector2(site["x"],site["z"])
@@ -1340,6 +1342,9 @@ func _update_snapshot_label() -> void:
 		var active_quest: String=QUEST_RULES.target(catalog,st) if st is Dictionary and not st.is_empty() and not catalog.is_empty() else ""
 		tracked_label.visible=not active_quest.is_empty() and QUEST_RULES.known(st,active_quest)
 		tracked_label.text="TRACKED  ·  "+active_quest if tracked_label.visible else ""
+		if active_quest==preload("res://media_collectibles.gd").NAME:
+			var episode: Dictionary=preload("res://media_quest.gd").projection(st).get("current",{})
+			if not episode.is_empty(): tracked_label.text+="  ·  S%dE%02d" % [episode["season"],episode["episode"]]
 		if is_instance_valid(guidance):
 			guidance.visible=tracked_label.visible
 			guidance.disabled=not (_tracked_destination() is Vector2)

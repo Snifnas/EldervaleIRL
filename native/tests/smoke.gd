@@ -792,6 +792,8 @@ func _test() -> void:
 	if not _require(media_investigation_error.is_empty(),media_investigation_error): return
 	var media_collectible_error: String=preload("res://tests/media_collectible_cases.gd").run(c)
 	if not _require(media_collectible_error.is_empty(),media_collectible_error): return
+	var media_integration_error: String=preload("res://tests/media_integration_cases.gd").run(c)
+	if not _require(media_integration_error.is_empty(),media_integration_error): return
 	var fixture: Dictionary=c["base"].duplicate(true)
 	fixture["name"]="practice_adventurer"
 	fixture["discoveredQuests"]={}

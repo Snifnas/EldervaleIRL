@@ -2,6 +2,7 @@ extends RefCounted
 # Pure transport contract. Not connected to production write endpoints.
 # An accepted command must preserve the complete original JSON, including unknown fields.
 const MAX_BYTES=524288
+const MEDIA_GUARD=preload("res://media_save_guard.gd")
 # JSON numbers are semantically equal across an integer-valued reducer and a
 # Godot JSON parser (which represents JSON numbers as floats).
 static func same_json(a: Variant, b: Variant, depth: int = 0) -> bool:
@@ -91,6 +92,7 @@ static func prepare(owner: String,revision: String,previous: Dictionary,next: Di
 	for k in previous:
 		if not next.has(k): return {}
 	if previous.get("name")!=next.get("name") or previous.get("season")!=next.get("season") or previous.get("version")!=next.get("version"): return {}
+	if not same_json(previous.get("nativeMediaV1"),next.get("nativeMediaV1")) and not MEDIA_GUARD.transition(previous,next): return {}
 	# Live constraints and the browser's historical one-time reward repair.
 	# Refuse legacy mutations until their original migration is explicitly ported.
 	for marker in {"discoveryEpoch": 16, "rewardEpoch": 18, "rewardRepairEpoch": 18}:
