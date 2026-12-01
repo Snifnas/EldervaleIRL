@@ -25,6 +25,7 @@ var cloud_play: CheckBox
 var retry_save: Button
 var discard_save: Button
 var last_save_us: int=0
+var cloud_preference_owner: String=""
 var launcher_account_actions: HFlowContainer
 var token: String = ""
 var refresh_token: String = ""
@@ -147,13 +148,15 @@ func _ready() -> void:
 	summary=RichTextLabel.new()
 	summary.bbcode_enabled=false
 	summary.selection_enabled=true
-	summary.custom_minimum_size.y=64
+	summary.custom_minimum_size.y=76
+	summary.fit_content=true
+	summary.scroll_active=false
 	summary.size_flags_vertical=Control.SIZE_EXPAND_FILL
 	summary.add_theme_font_size_override("normal_font_size",15)
 	summary.text="No character loaded. Explore as a guest or sign in."
 	adventure.add_child(summary)
 	cloud_play=CheckBox.new()
-	cloud_play.text="Save real progress to cloud"
+	cloud_play.text="Save progress to my account"
 	cloud_play.tooltip_text="Uses your existing account and revision-checked saves. Do not play the same character on two clients simultaneously. Windows encrypted recovery required."
 	cloud_play.toggled.connect(func(_value: bool): _controls())
 	adventure.add_child(cloud_play)
@@ -605,7 +608,10 @@ func _load_character() -> void:
 	var inventory: Variant=state.get("inventory",{})
 	summary.text = "%s\n%s gp · %s quest points\n%s skills · %s inventory entries\nCloud revision: %s" % [str(row.get("username","Adventurer")),str(state.get("coins",0)),str(state.get("qp",0)),str(xp.size()),str(inventory.size()) if inventory is Dictionary or inventory is Array else "0",str(row.get("updated_at","")).left(19)]
 	cloud_loaded=true
-	status.text = ("A local command remains pending; no replay attempted • Read-only" if recovery == "retry_same_revision" else "Cloud character loaded successfully")+session_notice
+	if cloud_preference_owner!=user_id:
+		cloud_preference_owner=user_id
+		cloud_play.set_pressed_no_signal(VAULT.supported() and not preview_only)
+	status.text = ("A local save is pending. Recover it before continuing." if recovery == "retry_same_revision" else "Cloud character loaded successfully")+session_notice
 
 func _disconnect(expired: bool = false) -> void:
 	if not expired and _pending_command():
@@ -708,7 +714,46 @@ func _open_journal() -> void:
 		return
 	var journal: Control = JOURNAL.new()
 	add_child(journal)
-	journal.call("open_snapshot",character_snapshot,"Overview")
+	var data: Dictionary=character_snapshot.duplicate(true)
+	var writable: bool=not preview_only and cloud_play.button_pressed and VAULT.supported() and coordinator!=null and coordinator.phase()=="confirmed" and is_instance_valid(transport)
+	if writable: writable=transport.enable_cloud_play(user_id)
+	data["cloud_play"]=writable
+	journal.call("open_snapshot",data,"Overview")
+	if writable:
+		journal.connect("command_requested",func(command: Dictionary): _launcher_journal_command(journal,command))
+		journal.tree_exited.connect(func():
+			if is_instance_valid(transport): transport.disable_cloud_play())
+
+func _launcher_journal_command(journal: Control,command: Dictionary) -> void:
+	if not is_instance_valid(journal) or busy or not cloud_play.button_pressed: return
+	var tab: String=str(command.get("_tab","Overview"))
+	var quest: String=str(command.get("_quest",""))
+	var revision: String=str(character_snapshot.get("revision",""))
+	if command.get("_revision")!=revision:
+		journal.call("open_snapshot",character_snapshot,tab,quest)
+		journal.call("show_command_result","Character changed. Reopen the journal and try again.")
+		return
+	var c: Variant=JSON.parse_string(FileAccess.get_file_as_string("res://data/catalog.json"))
+	if not c is Dictionary: return
+	var unix: int=int(Time.get_unix_time_from_system())
+	var result: Dictionary=preload("res://progress_commands.gd").apply(c,character_snapshot["state"],command,Time.get_datetime_string_from_unix_time(unix)+".000Z",unix,randf(),randf())
+	if not result.get("ok",false):
+		var data: Dictionary=character_snapshot.duplicate(true)
+		data["cloud_play"]=true
+		journal.call("open_snapshot",data,tab,quest)
+		journal.call("show_command_result","Not recorded: "+str(result.get("reason","unavailable")).replace("_"," "))
+		return
+	var saved: Dictionary=await _save_world_candidate(result["state"],revision)
+	if not is_instance_valid(journal): return
+	var confirmed: Dictionary=saved.get("snapshot",{})
+	if confirmed.is_empty():
+		var data: Dictionary=character_snapshot.duplicate(true)
+		data["cloud_play"]=false
+		journal.call("open_snapshot",data,tab,quest)
+		journal.call("show_command_result","Save not confirmed. Close the journal and recover the pending save.")
+	else:
+		journal.call("open_snapshot",confirmed,tab,quest)
+		journal.call("show_command_result","Cloud progress saved.")
 
 func _save_stamp() -> String:
 	var us: int=maxi(int(Time.get_unix_time_from_system()*1000000.0),last_save_us+1)

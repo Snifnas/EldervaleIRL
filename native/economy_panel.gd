@@ -312,7 +312,7 @@ func _selected(idx: int) -> void:
 	selected_key=entry["id"]
 	_clear()
 	if s.is_empty():
-		_label("Sign in or open a practice session.")
+		_label("Sign in and enable account saving, or open a practice session.")
 		return
 	match mode:
 		"Bank","Collection","Merchants": _item(entry["data"])
@@ -360,7 +360,9 @@ func _item(i: Dictionary) -> void:
 		artwork.size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
 		hero.add_child(artwork)
 	UI.label(hero,"Owned: "+str(count)+(" · Equipped" if s.get("equip",{}).get(slot)==name else ""),14,UI.MUTED)
-	if i.get("skill"): _label(str(i["skill"])+" "+str(int(i["level"]))+" required")
+	if i.get("skill"):
+		var requirement: String=str(i["skill"])+" "+str(int(i["level"]))
+		_label(requirement+" · your level "+str(RULES.level(float(s.get("xp",{}).get(i["skill"],0)))))
 	if i.get("source"): _label(str(i["source"]),true)
 	if i.get("rewardOnly",false): _label("Bound reward · not tradeable",true)
 	var eligibility: Dictionary=RULES.equip_eligibility(c,s,name)

@@ -36,8 +36,12 @@ var base_revision: String=""
 var rng:=RandomNumberGenerator.new()
 var original_xp: Dictionary={}
 
+var start_error: String="Encounter unavailable."
+
 func start(catalog: Dictionary,previous: Dictionary,site_id: String,mode_id: String,now: int,revision: String,seed_value: int) -> bool:
+	start_error="Your character data is not ready. Refresh your account."
 	if not e.is_empty() or not SAVE.valid_state(previous,catalog.get("skills",[])): return false
+	start_error="This creature has no combat encounter."
 	var site: Dictionary={}
 	for row in LEDGER.sites(catalog):
 		if row["id"]==site_id and not row.get("observe",false):
@@ -49,17 +53,30 @@ func start(catalog: Dictionary,previous: Dictionary,site_id: String,mode_id: Str
 	original_xp=s["xp"].duplicate(true)
 	var d: Dictionary=site.get("variant",RULES.definition(c,site["def"]))
 	var m: Dictionary=RULES.mode(c,mode_id)
-	if d.is_empty() or m.is_empty() or not LEDGER.site_visible(c,s,site,now): return false
-	if site.has("legend") and m["id"]!=RULES.catalog(c)["modes"][2]["id"]: return false
+	if d.is_empty() or m.is_empty():
+		start_error="Creature or difficulty definition is unavailable."
+		return false
+	if not LEDGER.site_visible(c,s,site,now):
+		start_error="This creature is not currently available in your unlocked regions."
+		return false
+	if site.has("legend") and m["id"]!=RULES.catalog(c)["modes"][2]["id"]:
+		start_error="This legendary challenge requires its authored difficulty."
+		return false
 	var status: String=LEDGER.status(c,s,site_id,now)
 	if status=="cleared" or status=="recovering":
-		if int(s.get("combatV56",{}).get("kills",{}).get(d["id"],0))<1: return false
+		if int(s.get("combatV56",{}).get("kills",{}).get(d["id"],0))<1:
+			start_error="This creature is recovering. Try another creature."
+			return false
 		site["practice"]=true
-	elif status not in ["active","memory"]: return false
+	elif status not in ["active","memory"]:
+		start_error="This creature is "+status+"."
+		return false
 	stats=RULES.stats(c,s)
 	LEDGER.state(s,int(stats["max"]))
 	run=LEDGER.allocate(c,s,site,m,now)
-	if run.is_empty(): return false
+	if run.is_empty():
+		start_error="Complete the region’s lore investigation before fighting its boss." if d.get("boss",false) else "Encounter could not be initialized. Refresh the character and try again."
+		return false
 	e=RULES.new_enemy(d,m,site.get("rare",false))
 	e["site"]=site
 	e["x"]=0

@@ -12,7 +12,7 @@ static func site(c: Dictionary,name: String) -> Dictionary:
 	return {}
 
 static func known(s: Dictionary,name: String) -> bool:
-	return s.get("discoveredQuests",{}).get(name)==true
+	return s.get("discoveredQuests",{}).get(name)==true or float(s.get("quests",{}).get(name,0))>0 or s.get("questCompletions",{}).has(name)
 
 # JS truthiness for persisted browser records (including object-valued milestones).
 static func truthy(value: Variant) -> bool:
@@ -129,7 +129,7 @@ static func message(s: Dictionary,line: String,kind: String,stamp: String) -> vo
 
 static func discover(c: Dictionary,previous: Dictionary,name: String,stamp: String) -> Dictionary:
 	var entry: Dictionary=site(c,name)
-	if not SAVE.valid_state(previous,c.get("skills",[])) or previous.get("discoveryEpoch")!=16 or not active(c,previous,entry) or known(previous,name) or not RULES.region(c,previous,entry.get("gate","alderwick")):
+	if not SAVE.valid_state(previous,c.get("skills",[])) or previous.get("discoveryEpoch")!=16 or not active(c,previous,entry) or locked(c,previous,name) or known(previous,name) or not RULES.region(c,previous,entry.get("gate","alderwick")):
 		return {}
 	var s: Dictionary=previous.duplicate(true)
 	if not s.get("discoveredQuests") is Dictionary:

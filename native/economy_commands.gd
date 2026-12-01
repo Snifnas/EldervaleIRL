@@ -148,7 +148,8 @@ static func mutate(c: Dictionary,s: Dictionary,cmd: Dictionary,stamp: String) ->
 	var q: Dictionary
 	match kind:
 		"equip":
-			if not _valid(c,s,name): return "equipment_unavailable"
+			var eligibility: Dictionary=RULES.equip_eligibility(c,s,name)
+			if not eligibility.get("ok",false): return str(eligibility.get("why","Equipment unavailable"))
 			s["equip"][i["slot"]]=name
 			QUEST.message(s,"You equipped "+name+".","system",stamp)
 		"unequip":

@@ -221,6 +221,10 @@ func _test() -> void:
 	journal.call("select_page","Skills")
 	await process_frame
 	if not _require(n3_tabs.get_tab_title(n3_tabs.current_tab)=="Skills" and n3_nav["Skills"].button_pressed and not n3_nav["Quests"].button_pressed and journal.get("skill_grid").get_child_count()==24,"N3 skill cards/navigation failed"): return
+	journal.call("_open_lore_requirements","alderwick")
+	if not _require(journal.get("quest_filter")=="Regional investigation" and journal.get("quest_keys").size()==4,"Lore region did not open its four required quests"): return
+	journal.call("select_page","Skills")
+	if not _require(journal.anchor_left==0.0 and journal.anchor_right==1.0,"Skills journal collapsed to a sidebar"): return
 	journal.call("select_page","Inventory")
 	var n3_bank: Control=journal.get("economy_panel")
 	if not _require(n3_bank.get("items").size()==1 and not n3_bank.get("practice") and n3_bank.get("prev_button").disabled and n3_bank.get("next_button").disabled,"N3 read-only bank/pagination failed"): return

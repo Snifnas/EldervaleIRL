@@ -20,6 +20,8 @@ const PAGE_ORDER=["Overview","Skills","Quests","Inventory","Daily","Habits","His
 var pages: Dictionary={}
 var populated: Dictionary={}
 var quest_filter: String="All"
+var lore_quest_gate: String=""
+var lore_quest_names: Array=[]
 var quest_selected_name: String=""
 var quest_counter: Label
 var quest_progress: ProgressBar
@@ -81,7 +83,7 @@ func _ready() -> void:
 	close.pressed.connect(close_journal)
 	header.add_child(close)
 	subtitle=Label.new()
-	subtitle.text="Cloud snapshot • read-only"
+	subtitle.text="Adventurer journal"
 	subtitle.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	stack.add_child(subtitle)
 	result_label=Label.new()
@@ -142,12 +144,7 @@ func _ready() -> void:
 	skill_font.font_names=PackedStringArray(["Segoe UI Emoji","Noto Color Emoji","Apple Color Emoji","DejaVu Sans"])
 
 func select_page(key: String) -> void:
-	if world_dock:
-		if key=="Skills":
-			set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE)
-			offset_left=-minf(490.0,get_viewport_rect().size.x*0.48)
-		else:
-			set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for i in range(tabs.get_tab_count()):
 		if tabs.get_tab_title(i)==key:
 			_populate_page(key)
@@ -168,7 +165,7 @@ func open_snapshot(data: Dictionary,tab: String="Overview",quest: String="") -> 
 	cloud_play=snapshot.get("cloud_play",false)==true
 	practice_mode=cloud_play or (snapshot.get("practice",false)==true and str(snapshot.get("revision","")).begins_with("practice:"))
 	command_pending=false
-	subtitle.text="CLOUD PLAY  /  Progress saved after confirmation" if cloud_play else "PRACTICE  /  No cloud writes · Progress discarded on exit" if practice_mode else "CLOUD SNAPSHOT  /  Read-only · Complete real activities in browser or mobile, then refresh"
+	subtitle.text="CLOUD PLAY  /  Progress saved after confirmation" if cloud_play else "PRACTICE  /  No cloud writes · Progress discarded on exit" if practice_mode else "PREVIEW  /  Enable account saving to record real progress"
 	subtitle.add_theme_color_override("font_color",UI.AMBER if practice_mode else UI.MUTED)
 	result_label.hide()
 	state=_dict(snapshot.get("state",{}))
@@ -285,7 +282,7 @@ func _overview() -> void:
 	quest_button.pressed.connect(func(): select_page("Quests"))
 	var account: VBoxContainer=UI.card(body)
 	UI.section(account,"Save status")
-	_label(account,"Cloud play" if cloud_play else "Practice session" if practice_mode else "Read-only cloud snapshot")
+	_label(account,"Cloud play" if cloud_play else "Practice session" if practice_mode else "Account preview")
 	_label(account,"Revision: "+str(snapshot.get("revision","Unknown")),true)
 
 func _threshold(lvl: int) -> int:
@@ -313,13 +310,13 @@ func _skills() -> void:
 	_label(body,"%d / %d total level · Real-life progress only" % [total,order.size()*99],true)
 	var grid:=GridContainer.new()
 	skill_grid=grid
-	grid.columns=3 if world_dock else UI.columns(maxf(540.0,size.x-240.0))
+	grid.columns=UI.columns(maxf(540.0,size.x-(0.0 if world_dock else 240.0)))
 	grid.add_theme_constant_override("h_separation",4)
 	grid.add_theme_constant_override("v_separation",4)
 	body.add_child(grid)
 	var viewport: ScrollContainer=body.get_parent()
 	viewport.resized.connect(func():
-		if is_instance_valid(grid): grid.columns=3 if world_dock and viewport.size.x>=320 else UI.columns(viewport.size.x-18.0))
+		if is_instance_valid(grid): grid.columns=UI.columns(viewport.size.x-18.0))
 	var group:=ButtonGroup.new()
 	for k in order:
 		var skill: String=str(k)
@@ -390,7 +387,7 @@ func _quest_complete(name: String) -> bool:
 
 func _quests() -> void:
 	var root: VBoxContainer=pages["Quests"]
-	UI.heading(root,"Quest journal","Only discovered and previously recorded quests are listed.")
+	UI.heading(root,"Quest journal","Discovered quests, or regional investigation requirements.")
 	var top := HBoxContainer.new()
 	root.add_child(top)
 	quest_search=LineEdit.new()
@@ -398,13 +395,16 @@ func _quests() -> void:
 	quest_search.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	top.add_child(quest_search)
 	var filter:=OptionButton.new()
-	for option in ["All","In progress","Completed","Tracked"]:
+	for option in ["All","In progress","Completed","Tracked","Regional investigation"]:
 		filter.add_item(option)
 		if option==quest_filter: filter.select(filter.item_count-1)
 	top.add_child(filter)
 	quest_counter=UI.label(root,"",13,UI.MUTED)
 	filter.item_selected.connect(func(i: int):
 		quest_filter=filter.get_item_text(i)
+		if quest_filter!="Regional investigation":
+			lore_quest_gate=""
+			lore_quest_names.clear()
 		_filter_quests(quest_search.text))
 	var split := HSplitContainer.new()
 	split.size_flags_vertical=Control.SIZE_EXPAND_FILL
@@ -457,8 +457,8 @@ func _filter_quests(query: String) -> void:
 		if _known_quest(str(name)): known[name]=true
 	for name in _dict(state.get("questCompletions")):
 		known[name]=true
-	var names: Array = known.keys()
-	names.sort()
+	var names: Array = lore_quest_names.duplicate() if quest_filter=="Regional investigation" and not lore_quest_gate.is_empty() else known.keys()
+	if quest_filter!="Regional investigation": names.sort()
 	for key in names:
 		var name: String = str(key)
 		if not query.strip_edges().is_empty() and not name.to_lower().contains(query.strip_edges().to_lower()): continue
@@ -467,14 +467,14 @@ func _filter_quests(query: String) -> void:
 		if quest_filter=="In progress" and done: continue
 		if quest_filter=="Tracked" and state.get("trackedQuest")!=name: continue
 		quest_keys.append(name)
-		var icon: String="✓  " if done else "◆  " if state.get("trackedQuest")==name else "○  "
+		var icon: String="✓  " if done else "◆  " if state.get("trackedQuest")==name else "○  " if _known_quest(name) else "◇  "
 		quest_list.add_item(icon+name)
 		quest_list.set_item_custom_fg_color(quest_list.item_count-1,UI.GREEN if done else UI.GOLD if state.get("trackedQuest")==name else UI.TEXT)
-	quest_counter.text="%d of %d discovered quests" % [quest_keys.size(),known.size()]
+	quest_counter.text=("%s · %d required quests" % [str(LORE.region(catalog,lore_quest_gate).get("n",lore_quest_gate)),quest_keys.size()]) if quest_filter=="Regional investigation" and not lore_quest_gate.is_empty() else "%d of %d discovered quests" % [quest_keys.size(),known.size()]
 	if quest_keys.is_empty():
 		quest_status.text="No matching quests"
 		quest_progress.value=0.0
-		quest_detail.text="No discovered quests match. Speak to NPCs in the world." if practice_mode else "No discovered quests match. Meet NPCs in the browser to discover quests."
+		quest_detail.text="No discovered quests match. Speak to NPCs in the world." if practice_mode else "No discovered quests match. Enable account saving to discover quests in the world."
 		_clear_quest_actions()
 	else:
 		var index: int=maxi(0,quest_keys.find(quest_selected_name))
@@ -491,7 +491,8 @@ func _quest_selected(index: int) -> void:
 	quest_status.text=name+"  ·  "+("Completed" if _quest_complete(name) else "%d / %d objectives" % [progress,total_steps])
 	quest_progress.max_value=maxi(1,total_steps)
 	quest_progress.value=quest_progress.max_value if _quest_complete(name) else progress
-	var rows := PackedStringArray(["Completed" if _quest_complete(name) else "In progress / discovered"])
+	var known: bool=_known_quest(name)
+	var rows := PackedStringArray(["Completed" if _quest_complete(name) else "In progress / discovered" if known else "Not yet discovered · speak to the quest keeper"])
 	if q.is_empty():
 		rows.append("This quest exists in your save but its latest authored definition has not yet been ported.")
 		rows.append("Recorded steps completed: "+str(progress))
@@ -515,7 +516,7 @@ func _quest_selected(index: int) -> void:
 			rows.append("Prerequisites: "+", ".join(PackedStringArray(req)))
 	rows.append("")
 	if not practice_mode:
-		rows.append("Read-only preview. Complete and claim the real objective in the browser.")
+		rows.append("Account preview. Enable cloud saving to record objectives.")
 	quest_detail.text="\n".join(rows)
 	_clear_quest_actions()
 	if practice_mode and not q.is_empty() and not _quest_complete(name) and QUEST.trackable(catalog,state,name):
@@ -580,7 +581,7 @@ func _daily() -> void:
 		elif practice_mode:
 			_action_form(commission,{"kind":"daily","id":int(q["id"]),"key":q.get("key",""),"day":stamp},q["k"],int(q["min"]),0,"Daily")
 		else:
-			_label(commission,"Read-only · Complete in browser or mobile.",true)
+			_label(commission,"Account preview · enable cloud saving to record completion.",true)
 	if practice_mode:
 		var preferences: VBoxContainer=UI.card(body)
 		UI.section(preferences,"Tomorrow's board")
@@ -610,7 +611,7 @@ func _habits() -> void:
 		_label(ritual,"%d recorded completions" % days.size(),true)
 		if done: UI.label(ritual,"✓ Complete",16,UI.GREEN)
 		elif practice_mode: _action_form(ritual,{"kind":"habit","id":id,"day":stamp},h["skill"],int(h["minimum"]),0,"Habits")
-		else: _label(ritual,"Complete this ritual in the browser or mobile companion.",true)
+		else: _label(ritual,"Enable account saving to record this ritual.",true)
 	if assigned==0: _empty(body,"No rituals assigned to this adventurer.")
 	for key in records:
 		var history: VBoxContainer=UI.card(body)
@@ -703,7 +704,12 @@ func _render_lore_page(body: VBoxContainer) -> void:
 		var x: Dictionary=LORE.investigation(catalog,state,gate)
 		if not x.get("visible",false): continue
 		var panel: VBoxContainer=UI.card(body,UI.GREEN if x.get("reviewed",false) else UI.GOLD,true)
-		_heading(panel,r["n"]+" · "+str(x["done"])+"/"+str(x["total"])+" records")
+		var requirements:=Button.new()
+		requirements.text=r["n"]+" · "+str(x["done"])+"/"+str(x["total"])+" records  ›"
+		requirements.alignment=HORIZONTAL_ALIGNMENT_LEFT
+		requirements.add_theme_font_size_override("font_size",19)
+		panel.add_child(requirements)
+		requirements.pressed.connect(func(): _open_lore_requirements(gate))
 		UI.meter(panel,x["done"],x["total"])
 		_label(panel,str(r["intro"]))
 		if x["done"]>=2: _label(panel,str(x["contradiction"]))
@@ -741,6 +747,23 @@ func _render_lore_page(body: VBoxContainer) -> void:
 					add_child(confirmation)
 					confirmation.confirmed.connect(func(): _submit({"kind":"lore_ending","id":d[0],"confirmed":true},"Lore","",choose))
 					confirmation.popup_centered())
+
+func _open_lore_requirements(gate: String) -> void:
+	var region: Dictionary=LORE.region(catalog,gate)
+	if region.is_empty(): return
+	lore_quest_gate=gate
+	lore_quest_names.clear()
+	for entry in region.get("q",[]):
+		if entry is Array and not entry.is_empty(): lore_quest_names.append(str(entry[0]))
+	quest_filter="Regional investigation"
+	requested_quest=""
+	quest_selected_name=""
+	if populated.has("Quests"):
+		for child in pages["Quests"].get_children():
+			pages["Quests"].remove_child(child)
+			child.queue_free()
+		populated.erase("Quests")
+	select_page("Quests")
 
 func _show_memory(gate: String) -> void:
 	var parts: Array=CHRONICLE.memory(catalog,state,gate)

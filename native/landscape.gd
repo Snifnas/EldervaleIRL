@@ -1429,7 +1429,8 @@ func _practice_command(command: Dictionary) -> void:
 	if not result.get("ok",false):
 		if is_instance_valid(modal) and modal.has_method("open_snapshot"):
 			modal.call("open_snapshot",character_snapshot,tab,quest)
-			modal.call("show_command_result","Practice command not recorded: "+str(result.get("reason","unavailable")).replace("_"," "))
+			modal.call("show_command_result","Not recorded: "+str(result.get("reason","unavailable")).replace("_"," "))
+		_notice("Not recorded: "+str(result.get("reason","unavailable")).replace("_"," "))
 		return
 	if not practice_mode:
 		if not await _commit_cloud(result["state"],tab,quest): return
@@ -1628,16 +1629,13 @@ func _talk_to_npc() -> void:
 	var journal_button := Button.new()
 	journal_button.text="Open quest journal"
 	stack.add_child(journal_button)
-	journal_button.pressed.connect(func(): _close_modal(); _open_journal("Quests",quest))
+	journal_button.pressed.connect(func(): await _accept_npc_quest(quest,not visiting and unlocked))
 	if not visiting and _can_progress() and unlocked and not known and QUEST_RULES.active(catalog,state,QUEST_RULES.site(catalog,quest)):
 		var discover := Button.new()
 		discover.text="Discover quest"
 		ui.primary(discover)
 		stack.add_child(discover)
-		discover.pressed.connect(func():
-			_close_modal()
-			await _practice_command({"kind":"discover","quest":quest,"_revision":character_snapshot.get("revision"),"_tab":"Quests","_quest":quest})
-			_open_journal("Quests",quest))
+		discover.pressed.connect(func(): await _accept_npc_quest(quest,true))
 	if not str(data.get("merchant","")).is_empty() or hub.begins_with("merchant-"):
 		var trade:=Button.new()
 		trade.text="Browse merchant stock"
@@ -1685,6 +1683,20 @@ func _talk_to_npc() -> void:
 	close.text="Leave"
 	stack.add_child(close)
 	close.pressed.connect(_close_modal)
+
+func _accept_npc_quest(quest: String,eligible: bool) -> void:
+	if cloud_busy: return
+	_close_modal()
+	var current: Dictionary=character_snapshot.get("state",{})
+	if not quest.is_empty() and eligible and not QUEST_RULES.known(current,quest):
+		if not _can_progress():
+			_notice("Enable account saving to discover this quest.")
+			return
+		await _practice_command({"kind":"discover","quest":quest,"_revision":character_snapshot.get("revision"),"_tab":"Quests","_quest":quest})
+		if not QUEST_RULES.known(character_snapshot.get("state",{}),quest):
+			_notice("Quest was not recorded. Check its prerequisites or cloud save status.")
+			return
+	_open_journal("Quests",quest)
 
 func _toggle_photo() -> void:
 	if battle!=null or is_instance_valid(modal): return
@@ -2429,9 +2441,7 @@ func _start_battle(id: String,mode: String,live: bool=false,direct: bool=false) 
 	var session: RefCounted=BATTLE.new()
 	if not session.call("start",catalog,character_snapshot.get("state",{}),id,mode,int(Time.get_unix_time_from_system()*1000),str(character_snapshot["revision"]),practice_rng.randi()):
 		if is_instance_valid(modal): modal.call("offer",catalog,character_snapshot.get("state",{}),site,practice_mode)
-		else:
-			var def: Dictionary=COMBAT_RULES.definition(catalog,site.get("def",""))
-			_notice("Complete the region’s investigation before challenging its boss." if def.get("boss",false) else "Creature unavailable: check region access, respawn or legendary requirements.")
+		else: _notice(str(session.get("start_error")))
 		return
 	battle_rehearsal=not _can_progress()
 	direct_battle=direct
@@ -2510,7 +2520,11 @@ func _battle_turn(action: String) -> void:
 		_close_modal()
 		return
 	if battle.get("outcome")=="Defeat":
-		_respawn_player()
+		var opponent: String=str(battle.get("e").get("def",{}).get("name","the enemy"))
+		battle=null
+		_close_modal()
+		_show_death_screen(opponent,"You will awaken at Alderwick.")
+		return
 	if battle.get("outcome")=="Victory" and is_instance_valid(soundscape):
 		var d: Dictionary=battle.get("e")["def"]
 		soundscape.call("play_reward","boss" if d["boss"] else "species" if battle.get("result").get("first",false) else "kill")
@@ -2811,14 +2825,20 @@ func _tick_live(delta: float,p: Vector2) -> void:
 			battle_fx.call("retire_actor",battle_actor)
 			battle_actor=null
 		_clear_live_visuals(outcome=="Victory")
-		if outcome=="Defeat":
-			_respawn_player()
+		var defeated: bool=outcome=="Defeat"
+		var opponent: String=str(battle.get("e").get("def",{}).get("name","the enemy"))
 		if not practice_mode and not battle_rehearsal:
 			var candidate: Dictionary=battle.call("snapshot")
 			battle=null
 			var saved: bool=await _commit_cloud(candidate)
 			if saved: _notice(outcome+" · cloud saved")
 			_update_snapshot_label()
+			if defeated: _show_death_screen(opponent,"Defeat saved to your account." if saved else "Save not confirmed. Recover the pending save from Account.")
+			return
+		if defeated:
+			battle=null
+			_update_snapshot_label()
+			_show_death_screen(opponent,"You will awaken at Alderwick.")
 			return
 		if direct_battle or outcome=="Retreated":
 			var result_note: String=str(battle.get("note"))
@@ -2896,6 +2916,41 @@ func _clear_live_visuals(keep_victory: bool=false) -> void:
 	dodge_remaining=0.0
 	voluntary_safe_battle=false
 	if is_instance_valid(battle_hud): battle_hud.call("update_actions",null,not character_snapshot.get("state",{}).is_empty())
+
+func _show_death_screen(opponent: String,detail: String) -> void:
+	_close_modal()
+	var screen:=ColorRect.new()
+	screen.color=Color(0.055,0.012,0.009,0.94)
+	screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	screen.mouse_filter=Control.MOUSE_FILTER_STOP
+	screen.set_meta("death_screen",true)
+	overlay.add_child(screen)
+	modal=screen
+	var center:=CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	screen.add_child(center)
+	var frame:=PanelContainer.new()
+	frame.custom_minimum_size.x=420
+	frame.add_theme_stylebox_override("panel",UI_STYLE.surface(Color("#211511"),Color("#9a6945"),24.0))
+	center.add_child(frame)
+	var stack:=VBoxContainer.new()
+	stack.add_theme_constant_override("separation",16)
+	frame.add_child(stack)
+	var title: Label=UI_STYLE.label(stack,"YOU HAVE FALLEN",34,Color("#d98a70"))
+	title.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	var text: Label=UI_STYLE.label(stack,"Defeated by "+opponent+"\n"+detail,16,UI_STYLE.TEXT)
+	text.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	var respawn:=Button.new()
+	respawn.text="Awaken in Alderwick"
+	UI_STYLE.primary(respawn)
+	stack.add_child(respawn)
+	respawn.pressed.connect(_dismiss_death)
+	respawn.grab_focus()
+
+func _dismiss_death() -> void:
+	if not is_instance_valid(modal) or not modal.has_meta("death_screen"): return
+	_close_modal()
+	_respawn_player()
 
 func _respawn_player() -> void:
 	var p:=Vector2.ZERO
@@ -3016,7 +3071,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				return
 	if event.is_action_pressed("ui_cancel"):
 		if is_instance_valid(modal):
-			_close_modal()
+			if modal.has_meta("death_screen"): _dismiss_death()
+			else: _close_modal()
 		elif is_instance_valid(room):
 			_leave_interior()
 		else:
