@@ -1,0 +1,96 @@
+extends RefCounted
+# Port v48/v67 fittedSurface: retain mesh topology, skeletal joint weights,
+# normals, UVs and index buffers; only substitute per-vertex material colour.
+static var cache: Dictionary={}
+static func classify(item: Dictionary,slot: String,name: String) -> String:
+	if name.is_empty(): return ""
+	var d: String=str(item.get("design",""))
+	var lower: String=name.to_lower()
+	var metal: bool="platelegs" in lower or "metal" in lower or "armour" in lower or "armor" in lower or item.get("set")=="sentinel"
+	if slot=="body":
+		if d=="brigandine": return "plate"
+		if d in ["apron","robe","coat"]: return d
+		if item.get("relic65",false): return "coat"
+	if slot=="legs" and (metal or item.get("relic65",false)): return "metal" if metal else "cloth"
+	if slot=="feet":
+		var metal_boot: bool=lower in ["bronze boots","iron boots","steel boots","black boots","mithril boots","adamant boots","rune boots","dragon boots"] or item.get("set")=="sentinel"
+		if metal_boot or item.get("relic65",false): return "metal" if metal_boot else "glove"
+	if slot=="hands" and ("glove" in lower or "gauntlet" in lower): return "glove"
+	return ""
+
+static func color_at(p: Vector3,base: Color,accent: Color,kind: String,relic: bool) -> Color:
+	var c: Color=base
+	var dark: Color=base*0.56
+	var light: Color=base.lerp(Color("#eee4d0"),0.19)
+	var body: bool=kind=="plate"
+	if body:
+		var edge: bool=absf(p.x)>0.16 or p.y<0.98 or p.y>1.49
+		var seam: float=minf(absf(p.y-1.10),minf(absf(p.y-1.18),absf(p.y-1.26)))
+		if edge: c=c.lerp(dark,0.28)
+		elif p.z>-0.02 and seam<0.012: c=c.lerp(dark,0.44)
+		else: c=c.lerp(light,0.25+maxf(0,1-absf(p.x)*6)*0.18)
+	elif kind=="apron":
+		var front: bool=p.z>0.025 and absf(p.x)<0.14 and p.y<1.38
+		if not front: c=c.lerp(Color("#574a3b"),0.57)
+		elif p.y<1.01: c=c.lerp(dark,0.12)
+	elif kind in ["robe","coat"]:
+		var trim: bool=absf(p.x)<0.026 and p.z>0.045
+		c=c.lerp(Color("#bda67b") if trim else dark,0.43 if trim else 0.11)
+	elif kind=="glove": c=c.lerp(dark,0.14)
+	elif kind=="metal": c=c.lerp(light,0.13+absf(sin(p.y*18))*0.10)
+	if relic:
+		var band: float=absf(sin(p.y*31+p.x*5))
+		c*=1.0+0.04*sin(p.x*110+p.y*90)
+		if (body or kind in ["robe","coat","apron"]) and p.z>-0.015:
+			var line: bool=absf(absf(p.x)-(0.055+0.02*sin(p.y*11)))<0.009
+			if line or p.y<0.99 or p.y>1.41: c=c.lerp(accent,0.70)
+			elif absf(p.x)>0.145 and band<0.20: c=c.lerp(accent,0.35)
+		elif band<0.13: c=c.lerp(accent,0.45)
+	c.a=1.0
+	return c
+
+static func apply(node: MeshInstance3D,kind: String,item: Dictionary,base: Color) -> bool:
+	var original: Mesh=node.mesh
+	if original==null or original.get_blend_shape_count()>0: return false
+	var key: String=str(original.get_instance_id())+":"+kind+":"+base.to_html()+":"+str(item.get("accent",""))+":"+str(item.get("relic65",false))
+	if cache.has(key):
+		node.mesh=cache[key]
+		return true
+	var result:=ArrayMesh.new()
+	var fitted: int=0
+	for i in range(original.get_surface_count()):
+		var arrays: Array=original.surface_get_arrays(i)
+		if arrays.is_empty() or not arrays[Mesh.ARRAY_VERTEX] is PackedVector3Array: return false
+		var mat: Material=node.get_active_material(i)
+		var title: String=str(mat.resource_name).to_lower() if mat!=null else ""
+		var skin: bool="skin" in title or "regular_male" in title
+		var keep: bool=("belt" in title) or (skin and kind!="glove") or (kind=="glove" and not skin)
+		if not keep:
+			var pos: PackedVector3Array=arrays[Mesh.ARRAY_VERTEX]
+			var colors:=PackedColorArray()
+			colors.resize(pos.size())
+			var accent: Color=Color.from_string(str(item.get("accent","#d1b582")),Color("#d1b582"))
+			for j in range(pos.size()):
+				colors[j]=color_at(pos[j],base,accent,kind,bool(item.get("relic65",false)))
+			arrays[Mesh.ARRAY_COLOR]=colors
+			var replacement:=ShaderMaterial.new()
+			replacement.shader=preload("res://fitted_gear.gdshader")
+			replacement.set_shader_parameter("metal",kind in ["metal","plate"])
+			var photos: Dictionary=preload("res://pbr_library.gd").get_bundle()
+			if not photos.is_empty():
+				var material_id: String="iron" if kind in ["metal","plate"] else "leather" if kind=="glove" or kind=="coat" else "linen"
+				var texture_arrays: Array=photos["textures"]
+				replacement.set_shader_parameter("photo_albedo",texture_arrays[0])
+				replacement.set_shader_parameter("photo_surface",texture_arrays[2])
+				replacement.set_shader_parameter("photo_layer",float(photos["names"][material_id]))
+				replacement.set_shader_parameter("has_photos",true)
+			mat=replacement
+			fitted+=1
+		var flags: int=Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS if arrays[Mesh.ARRAY_BONES]!=null and arrays[Mesh.ARRAY_BONES].size()==arrays[Mesh.ARRAY_VERTEX].size()*8 else 0
+		result.add_surface_from_arrays(original.surface_get_primitive_type(i),arrays,[],{},flags)
+		result.surface_set_material(i,mat)
+	if fitted==0: return false
+	node.mesh=result
+	if cache.size()>=128: cache.erase(cache.keys()[0])
+	cache[key]=result
+	return true

@@ -1,0 +1,930 @@
+extends Node3D
+# A single precompiled, uncompressed rig avoids the browser-only meshopt imports.
+# All attachments also work with the old knight while the converted rig is unavailable.
+const MASTER = "res://assets/generated/avatar.glb"
+const LEGACY = preload("res://assets/adventurer.glb")
+const PALETTE = preload("res://equipment_palette.gd")
+const ART = "res://assets/art/"
+const SOURCE_GEAR=preload("res://source_gear.gd")
+const FITTED=preload("res://fitted_gear.gd")
+var fitted_slots: Dictionary={}
+var rigid_binds: Array=[]
+var source_index: Dictionary={}
+static var cached_catalog: Dictionary={}
+var source_parts: Dictionary={}
+var neck_item: Node3D
+var ring_item: Node3D
+var ammo_item: Node3D
+var model: Node3D
+var target: Skeleton3D
+var controller: AnimationPlayer
+var clips: Dictionary = {}
+var gear: Dictionary = {}
+var model_status: String = "Not initialised"
+var weapon: Node3D
+var shield: Node3D
+var helmet: Node3D
+var cuirass: Node3D
+var cape: MeshInstance3D
+var cape_mat: ShaderMaterial
+var cloth_solver: RefCounted
+var cloth_reduce: bool=false
+var cloth_budget: float=30.0
+var pose_modifier: SkeletonModifier3D
+var visual_wind:=Vector2.ZERO
+var locomotion_rate: float=1.0
+var locomotion_mode: String="idle"
+var cape_colliders_cached: Array=[]
+var tool: Node3D
+var leg_plates: Array[Node3D] = []
+var shoulder_plates: Array[Node3D] = []
+var _catalog_colors: Dictionary = {}
+var _dyes: Dictionary={}
+var _appearance: Dictionary={}
+var _slot_colors: Dictionary={}
+var _alias_colors: Dictionary={}
+var pace: float = 0.0
+var built: bool = false
+var combat_pose: String=""
+var combat_rate: float=1.0
+var timed_attack: bool=false
+const COMBAT_TIMING=preload("res://combat_timing.gd")
+var skin_tint:=Color("#c89c78")
+var hair_tint:=Color("#49352c")
+var face_width: float=1.0
+var face_depth: float=1.0
+var jaw_width: float=1.0
+var nose_depth: float=1.0
+var hair_volume: float=1.0
+var face_iris:=Color("#57422e")
+var face_age: float=0.32
+var face_seed: float=0.0
+var face_freckles: float=0.10
+var face_stubble: float=0.0
+var idle_phase: float=0.0
+var appearance_clock: float=0.0
+var face_materials: Array[ShaderMaterial]=[]
+var blink_materials: Array[ShaderMaterial]=[]
+
+func _first(root: Node, kind: String) -> Node:
+	var children := root.find_children("*",kind,true,false)
+	return children[0] if not children.is_empty() else null
+
+func build(data: Dictionary) -> bool:
+	gear=data.duplicate(true)
+	_init_appearance()
+	if cached_catalog.is_empty():
+		var parsed: Variant=JSON.parse_string(FileAccess.get_file_as_string("res://data/catalog.json"))
+		if parsed is Dictionary:
+			cached_catalog={"items":parsed.get("items",{}),"sourceGear":parsed.get("sourceGear",{}),"dyes":parsed.get("relics",{}).get("dyes",{})}
+	_catalog_colors=cached_catalog.get("items",{})
+	source_index=cached_catalog.get("sourceGear",{})
+	_dyes=cached_catalog.get("dyes",{})
+	for slot in gear.keys():
+		var n: String=str(gear[slot])
+		if n.begins_with("~65:"):
+			var pieces: PackedStringArray=n.split(":",true,2)
+			if pieces.size()==3 and _dyes.has(pieces[1]):
+				gear[slot]=pieces[2]
+				_alias_colors[pieces[2]]=_dyes[pieces[1]]
+	var packed: PackedScene = null
+	if ResourceLoader.exists(MASTER):
+		packed=load(MASTER) as PackedScene
+	if packed!=null:
+		model=packed.instantiate() as Node3D
+		add_child(model)
+		target=_first(model,"Skeleton3D") as Skeleton3D
+		controller=_first(model,"AnimationPlayer") as AnimationPlayer
+		if target!=null and controller!=null:
+			model_status="Modular adventurer"
+			_select_outfit()
+			_configure_clips()
+		if target==null or controller==null or clips.size()<3:
+			remove_child(model)
+			model.queue_free()
+			model=null
+			target=null
+			controller=null
+			clips.clear()
+			fitted_slots.clear()
+			face_materials.clear()
+			blink_materials.clear()
+	if model==null:
+		model=LEGACY.instantiate() as Node3D
+		add_child(model)
+		_fit(model,1.78,true)
+		target=_first(model,"Skeleton3D") as Skeleton3D
+		controller=_first(model,"AnimationPlayer") as AnimationPlayer
+		model_status="Equipped fallback • converted rig unavailable"
+		_configure_clips()
+		if target==null:
+			return false
+	_build_equipment()
+	built=true
+	process_priority=30
+	move_animation("idle",0.0)
+	if controller!=null: controller.advance(0)
+	if target!=null: target.force_update_all_bone_transforms()
+	if bool(gear.get("_npc",false)):
+		var look: Dictionary=gear.get("_look",{})
+		scale=Vector3(float(look.get("width",1.0)),float(look.get("height",1.0)),float(look.get("width",1.0)))
+		if controller!=null and clips.has("idle"):
+			controller.seek(controller.get_animation(clips["idle"]).length*idle_phase,true)
+			target.force_update_all_bone_transforms()
+	_update_attachments()
+	_bind_rigid_parts()
+	if model_status.begins_with("Modular"):
+		pose_modifier=preload("res://avatar_pose.gd").new()
+		target.add_child(pose_modifier)
+		pose_modifier.call("configure",self)
+		# Read the modified pose while Godot exposes it; do not overwrite with the raw pose afterward.
+		pose_modifier.modification_processed.connect(_apply_modified_attachments)
+	return true
+
+func _configure_clips() -> void:
+	clips.clear()
+	if controller==null:
+		return
+	for clip in controller.get_animation_list():
+		var lower: String = str(clip).to_lower().replace("|","_").replace("/","_")
+		for mode in ["idle","walk","run"]:
+			var n: String = str(mode)
+			var alternate: String = "walking" if n=="walk" else n
+			if lower==n or lower==alternate or lower.ends_with("_"+alternate):
+				clips[n]=clip
+				var anim: Animation = controller.get_animation(clip)
+				if anim!=null:
+					anim.loop_mode=Animation.LOOP_LINEAR
+		for role in ["sword_special","axe_heavy","axe_special","dagger_heavy","dagger_special","cast_heavy","cast_special","bow_heavy","bow_special","sword","axe","dagger","heavy","cast","bow","guard","dodge","hit","ward"]:
+			if lower==role or (not clips.has(role) and lower.ends_with("_"+role)):
+				clips[role]=clip
+				controller.get_animation(clip).loop_mode=Animation.LOOP_NONE
+				break
+
+func _metal_item(item: String) -> bool:
+	var n: String = item.to_lower()
+	if _catalog_colors.get(item,{}).get("design") in ["greathelm","openhelm","brigandine","kite","towershield"]: return true
+	for word in ["plate","helm","iron","steel","bronze","mithril","adamant","rune","black metal","dragon","sentinel","armour","armor","greathelm"]:
+		if word in n:
+			return true
+	return false
+
+func _ranger_item(item: String) -> bool:
+	var n: String = item.to_lower()
+	if n.is_empty(): return false
+	for word in ["peasant","novice","linen","apron","vest","scholar","robe","tunic","work","chef","toque"]:
+		if word in n: return false
+	return true
+
+func _select_outfit() -> void:
+	var body_name: String = str(gear.get("body",""))
+	var legs_name: String = str(gear.get("legs",""))
+	var feet_name: String = str(gear.get("feet",""))
+	var head_name: String = str(gear.get("head","")).to_lower()
+	var body_design: String=str(_catalog_colors.get(body_name,{}).get("design",""))
+	var ranger: bool = _ranger_item(body_name) and body_design not in ["apron","robe","coat"]
+	var hood: bool = "hood" in head_name or "cowl" in head_name or _catalog_colors.get(str(gear.get("head","")),{}).get("design")=="hood"
+	for node in model.find_children("*","MeshInstance3D",true,false):
+		var part := node as MeshInstance3D
+		var n: String = str(part.name).to_lower()
+		var slot: String = ""
+		var show_part: bool = true
+		if n.begins_with("ev_body_"):
+			slot="body"
+			show_part=("ranger" in n)==ranger
+		elif n.begins_with("ev_arms_"):
+			slot="hands"
+			show_part=("ranger" in n)==ranger
+		elif n.begins_with("ev_legs_"):
+			slot="legs"
+			show_part=("ranger" in n)==(not legs_name.is_empty() and (_metal_item(legs_name) or _ranger_item(legs_name)))
+		elif n.begins_with("ev_feet_"):
+			slot="feet"
+			show_part=("ranger" in n)==(not feet_name.is_empty())
+		elif n.begins_with("ev_hood_"):
+			slot="head"
+			show_part=hood
+		elif n.begins_with("ev_face_"):
+			var head_design: String=str(_catalog_colors.get(str(gear.get("head","")),{}).get("design",""))
+			# Enclosed helmets have their own visor. Open helmets retain the visible face.
+			show_part=head_design not in ["fullhelm","greathelm"] and not ("full helm" in head_name or "greathelm" in head_name)
+		elif n.begins_with("ev_hair_"):
+			show_part=not hood and (head_name.is_empty() or _catalog_colors.get(str(gear.get("head","")),{}).get("design") in ["circlet","goggles","spectacles","headphones","antler"])
+		elif n.begins_with("ev_pauldron_"):
+			slot="body"
+			show_part=body_design=="brigandine"
+		part.visible=show_part
+		part.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		part.extra_cull_margin=0.35
+		if show_part and not slot.is_empty():
+			var item_name: String=str(gear.get(slot,""))
+			var meta: Dictionary=_catalog_colors.get(item_name,{})
+			var kind: String=FITTED.classify(meta,slot,item_name)
+			if not kind.is_empty() and FITTED.apply(part,kind,meta,_item_color(item_name)):
+				fitted_slots[slot]=int(fitted_slots.get(slot,0))+1
+			else:
+				_tint(part,item_name if slot!="hands" or not item_name.is_empty() else body_name,0.75)
+		if show_part or n.begins_with("ev_face_"):
+			_apply_appearance(part,n,slot)
+			if slot=="body" and _metal_item(body_name) and part.mesh!=null:
+				# Keep skinned geometry at the neck/armholes, but cover exposed torso skin with a fitted undershirt.
+				for surface in range(part.mesh.get_surface_count()):
+					var material: Material=part.get_active_material(surface)
+					if material is StandardMaterial3D and ("skin" in material.resource_name.to_lower() or "regular_male" in material.resource_name.to_lower()):
+						var lining: StandardMaterial3D=material.duplicate() as StandardMaterial3D
+						lining.albedo_texture=null
+						lining.albedo_color=Color("#303940")
+						lining.roughness=0.92
+						lining.subsurf_scatter_enabled=false
+						part.set_surface_override_material(surface,lining)
+
+func _item_color(name: String) -> Color:
+	if _alias_colors.has(name): return Color.from_string(str(_alias_colors[name]),Color.WHITE)
+	if PALETTE.COLORS.has(name):
+		return Color(str(PALETTE.COLORS[name]))
+	var meta: Variant = _catalog_colors.get(name,{})
+	if meta is Dictionary and not str(meta.get("color","")).is_empty():
+		return Color.from_string(str(meta["color"]),Color.WHITE)
+	if bool(gear.get("_npc",false)):
+		return Color.from_string(str(gear.get("_tint","#897657")),Color("#897657"))
+	var n: String = name.to_lower()
+	if "iron" in n: return Color("#8f9699")
+	if "steel" in n: return Color("#aeb6ba")
+	if "bronze" in n: return Color("#aa784e")
+	if "black" in n: return Color("#25292e")
+	if "archivist" in n: return Color("#385a83")
+	if "sentinel" in n: return Color("#4c545b")
+	if "harvest" in n: return Color("#647b42")
+	if "wayfarer" in n: return Color("#526b42")
+	if "astral" in n: return Color("#655681")
+	return Color.WHITE
+
+func _tint(mesh: MeshInstance3D,name: String,strength: float) -> void:
+	if mesh.mesh==null or (name.is_empty() and not bool(gear.get("_npc",false))):
+		return
+	var tint: Color = _item_color(name)
+	if bool(gear.get("_npc",false)) and not _metal_item(name):
+		var look: Dictionary=gear.get("_look",{})
+		var secondary: bool="legs" in str(mesh.name).to_lower() or "feet" in str(mesh.name).to_lower()
+		tint=Color.from_string(str(look.get("accent" if secondary else "primary",tint.to_html())),tint)
+	if tint==Color.WHITE:
+		return
+	for i in range(mesh.mesh.get_surface_count()):
+		var mat: Material = mesh.get_active_material(i)
+		if not mat is StandardMaterial3D:
+			continue
+		var copy := mat.duplicate() as StandardMaterial3D
+		var n: String = copy.resource_name.to_lower()
+		if "skin" in n or "regular_male" in n or "eye" in n or "hair" in n:
+			continue
+		if _metal_item(name):
+			copy.albedo_texture=null
+			copy.albedo_color=tint.darkened(0.52)
+			copy.metallic=0.15
+			copy.roughness=0.83
+		elif bool(gear.get("_npc",false)):
+			copy.albedo_color=copy.albedo_color.lerp(tint,0.60)
+			copy.metallic=0.0
+			copy.roughness=0.82
+		else:
+			copy.albedo_color=copy.albedo_color.lerp(tint,strength)
+		mesh.set_surface_override_material(i,copy)
+
+func _init_appearance() -> void:
+	if not bool(gear.get("_npc",false)): return
+	var id: String=str(gear.get("_identity",gear.get("_tint","npc")))
+	var look: Dictionary=gear.get("_look",{})
+	var h: int=int(look.get("hash",preload("res://npc_appearance.gd").hash_identity(id)))
+	var skins: Array=["#c89c78","#b98764","#e1b395","#916448","#d2a27d","#a67455","#e0ba98"]
+	var hairs: Array=["#352a22","#674832","#8f623b","#42322b","#a18b68","#584033","#292823","#b3aba0"]
+	skin_tint=Color.from_string(str(look.get("skin",skins[(h>>3)%skins.size()])),skin_tint)
+	hair_tint=Color.from_string(str(look.get("hair",hairs[(h>>9)%hairs.size()])),hair_tint)
+	face_iris=Color.from_string(str(look.get("iris","#57422e")),face_iris)
+	face_age=float(look.get("age",0.32))
+	face_seed=float(h%7919)/7919.0
+	face_freckles=float((h>>13)%5)*0.08
+	face_stubble=float((h>>19)%4)*0.12
+	idle_phase=float(look.get("phase",float(h%997)/997.0))
+	appearance_clock=idle_phase*9.0
+	face_width=0.91+float((h>>12)%13)*0.015
+	face_depth=0.94+float((h>>17)%9)*0.014
+	jaw_width=0.92+float((h>>21)%9)*0.025
+	nose_depth=0.92+float((h>>25)%7)*0.027
+	hair_volume=0.89+float((h>>19)%9)*0.026
+
+func _apply_appearance(part: MeshInstance3D,n: String,_slot: String="") -> void:
+	if part.mesh==null: return
+	var face: bool=n.begins_with("ev_face_")
+	var hair: bool=n.begins_with("ev_hair_")
+	if face or hair:
+		var kind: int=3 if hair or "brow" in n else 2 if "eye" in n else 1
+		var m:=ShaderMaterial.new()
+		m.shader=preload("res://avatar_face.gdshader")
+		m.set_shader_parameter("kind",kind)
+		m.set_shader_parameter("skin_tint",skin_tint)
+		m.set_shader_parameter("hair_tint",hair_tint)
+		m.set_shader_parameter("face_shape",Vector4(face_width,face_depth,jaw_width,nose_depth))
+		m.set_shader_parameter("hair_volume",hair_volume)
+		m.set_shader_parameter("iris",face_iris)
+		m.set_shader_parameter("age",face_age)
+		m.set_shader_parameter("seed",face_seed)
+		m.set_shader_parameter("freckles",face_freckles)
+		m.set_shader_parameter("stubble",face_stubble)
+		face_materials.append(m)
+		if kind==2: blink_materials.append(m)
+		part.material_override=m
+		return
+	for i in range(part.mesh.get_surface_count()):
+		var mat: Material=part.get_active_material(i)
+		if not mat is StandardMaterial3D: continue
+		var title: String=mat.resource_name.to_lower()
+		if "skin" not in title and "regular_male" not in title: continue
+		var copy: StandardMaterial3D=mat.duplicate() as StandardMaterial3D
+		copy.albedo_texture=null
+		copy.albedo_color=skin_tint
+		copy.metallic=0.0
+		copy.roughness=0.65
+		copy.subsurf_scatter_enabled=true
+		copy.subsurf_scatter_strength=0.14
+		part.set_surface_override_material(i,copy)
+
+func _fit(root: Node3D,size: float,by_height: bool=false,grip: float=0.5) -> void:
+	var bounds := AABB()
+	var found: bool = false
+	for node in root.find_children("*","MeshInstance3D",true,false):
+		var part := node as MeshInstance3D
+		var box: AABB = (root.global_transform.affine_inverse()*part.global_transform)*part.get_aabb()
+		bounds=bounds.merge(box) if found else box
+		found=true
+	if not found:
+		return
+	var span: float = bounds.size.y if by_height else maxf(maxf(bounds.size.x,bounds.size.y),bounds.size.z)
+	var factor: float = size/maxf(span,0.001)
+	root.scale*=factor
+	var center: Vector3 = bounds.get_center()
+	center.y=bounds.position.y+bounds.size.y*grip
+	root.position=-center*factor
+
+func _prop(id: String,size: float,name: String,grip: float=0.5) -> Node3D:
+	var root := Node3D.new()
+	add_child(root)
+	var path: String = ART+id+".glb"
+	if not ResourceLoader.exists(path):
+		root.queue_free()
+		return null
+	var packed := load(path) as PackedScene
+	if packed==null:
+		root.queue_free()
+		return null
+	var item := packed.instantiate() as Node3D
+	root.add_child(item)
+	_fit(item,size,false,grip)
+	for node in item.find_children("*","MeshInstance3D",true,false):
+		var mesh := node as MeshInstance3D
+		if mesh.mesh==null:
+			continue
+		for i in range(mesh.mesh.get_surface_count()):
+			var mat: Material = mesh.get_active_material(i)
+			if not mat is StandardMaterial3D:
+				continue
+			var copy := mat.duplicate() as StandardMaterial3D
+			var n: String = copy.resource_name.to_lower()
+			if "blade" in n or "metal" in n or "steel" in n or "iron" in n or "armor" in id.to_lower():
+				copy.albedo_color=_item_color(name).darkened(0.16)
+				copy.metallic=0.40
+				copy.roughness=0.48
+				mesh.set_surface_override_material(i,copy)
+			elif "shield" in name.to_lower() and _metal_item(name) and "wood" in n:
+				copy.albedo_color=_item_color(name).darkened(0.36)
+				copy.metallic=0.48
+				copy.roughness=0.52
+				mesh.set_surface_override_material(i,copy)
+	return root
+
+func _metal_material(item: String) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	var tint: Color = _item_color(item)
+	m.albedo_color=Color("#68757d") if tint==Color.WHITE else tint.darkened(0.19)
+	m.metallic=0.44
+	m.roughness=0.52
+	m.cull_mode=BaseMaterial3D.CULL_DISABLED
+	return m
+
+func _mesh(parent: Node3D,shape: Mesh,material: Material,at: Vector3) -> MeshInstance3D:
+	var n := MeshInstance3D.new()
+	n.mesh=shape
+	n.material_override=material
+	parent.add_child(n)
+	n.position=at
+	return n
+
+func _helmet_mesh(name: String) -> Node3D:
+	# Hand-authored rounded greathelm profile, recessed visor, cheek plates and rivets.
+	var root := Node3D.new()
+	add_child(root)
+	var metal := _metal_material(name)
+	var dark := StandardMaterial3D.new()
+	dark.albedo_color=Color("#111820")
+	dark.roughness=0.74
+	var rings: Array[Vector3] = [Vector3(0.120,-0.09,0.108),Vector3(0.130,-0.04,0.132),Vector3(0.132,0.040,0.140),Vector3(0.135,0.062,0.142),Vector3(0.128,0.118,0.134),Vector3(0.096,0.172,0.102),Vector3(0.038,0.209,0.041),Vector3(0.0,0.218,0.0)]
+	var s := SurfaceTool.new()
+	s.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for row in range(rings.size()-1):
+		for k in range(32):
+			var a: float = TAU*float(k)/32.0
+			var b: float = TAU*float(k+1)/32.0
+			var mid: float = (a+b)*0.5
+			# Narrow slit only on the front, leaves a structural nose bridge.
+			if row==2 and cos(mid)>0.36 and absf(sin(mid))>0.10:
+				continue
+			var r0: Vector3 = rings[row]
+			var r1: Vector3 = rings[row+1]
+			var p0 := Vector3(sin(a)*r0.x,r0.y,cos(a)*r0.z)
+			var p1 := Vector3(sin(b)*r0.x,r0.y,cos(b)*r0.z)
+			var p2 := Vector3(sin(a)*r1.x,r1.y,cos(a)*r1.z)
+			var p3 := Vector3(sin(b)*r1.x,r1.y,cos(b)*r1.z)
+			for p in [p0,p2,p1,p1,p2,p3]: s.add_vertex(p)
+	s.generate_normals()
+	_mesh(root,s.commit(),metal,Vector3.ZERO)
+	var inner := SphereMesh.new()
+	inner.radius=0.119
+	inner.height=0.245
+	_mesh(root,inner,dark,Vector3(0,0.043,0))
+	for k in range(12):
+		var a: float = TAU*float(k)/12.0
+		var rivet := SphereMesh.new()
+		rivet.radius=0.009
+		rivet.height=0.018
+		rivet.radial_segments=8
+		rivet.rings=4
+		_mesh(root,rivet,metal,Vector3(sin(a)*0.131,-0.04,cos(a)*0.134))
+	return root
+
+func _breastplate(name: String) -> Node3D:
+	# Fitted layered front and back plates around the character's actual torso.
+	# Wider at ribs, narrower at waist; open shoulder holes avoid arm clipping.
+	var root := Node3D.new()
+	add_child(root)
+	var metal := _metal_material(name)
+	var trim := _metal_material(name)
+	trim.albedo_color=metal.albedo_color.lightened(0.14)
+	var rings: Array[Vector4] = [
+		Vector4(0.175,-0.27,0.139,0.151),
+		Vector4(0.186,-0.19,0.155,0.169),
+		Vector4(0.203,-0.10,0.164,0.186),
+		Vector4(0.218,0.035,0.178,0.189),
+		Vector4(0.209,0.145,0.166,0.164),
+		Vector4(0.165,0.238,0.126,0.138),
+		Vector4(0.108,0.277,0.093,0.103)]
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for row in range(rings.size()-1):
+		for k in range(40):
+			var a: float = TAU*float(k)/40.0
+			var b: float = TAU*float(k+1)/40.0
+			var middle: float = (a+b)*0.5
+			if row>=3 and absf(sin(middle))>0.88:
+				continue
+			var p0: Vector3 = _plate_point(rings[row],a)
+			var p1: Vector3 = _plate_point(rings[row],b)
+			var p2: Vector3 = _plate_point(rings[row+1],a)
+			var p3: Vector3 = _plate_point(rings[row+1],b)
+			for p in [p0,p2,p1,p1,p2,p3]: surface.add_vertex(p)
+	surface.generate_normals()
+	_mesh(root,surface.commit(),metal,Vector3.ZERO)
+	# Riveted lower lames give the armour a recognisable plate silhouette.
+	for layer in range(3):
+		var y: float = -0.29+layer*0.056
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for k in range(32):
+			var a: float = TAU*float(k)/32.0
+			var b: float = TAU*float(k+1)/32.0
+			var r0 := Vector4(0.183+layer*0.009,y,0.156+layer*0.007,0.175+layer*0.006)
+			var r1 := Vector4(r0.x-0.007,y+0.064,r0.z-0.005,r0.w-0.005)
+			var p0: Vector3 = _plate_point(r0,a)
+			var p1: Vector3 = _plate_point(r0,b)
+			var p2: Vector3 = _plate_point(r1,a)
+			var p3: Vector3 = _plate_point(r1,b)
+			for p in [p0,p2,p1,p1,p2,p3]: st.add_vertex(p)
+		st.generate_normals()
+		_mesh(root,st.commit(),trim if layer==0 else metal,Vector3.ZERO)
+	for side in [-1,1]:
+		for row in range(4):
+			var rivet := SphereMesh.new()
+			rivet.radius=0.012
+			rivet.height=0.024
+			rivet.radial_segments=8
+			rivet.rings=4
+			_mesh(root,rivet,trim,Vector3(float(side)*0.105,-0.23+row*0.095,0.168))
+	return root
+
+func _plate_point(ring: Vector4,angle: float) -> Vector3:
+	var z: float = cos(angle)
+	return Vector3(sin(angle)*ring.x,ring.y,z*(ring.z if z>=0 else ring.w))
+
+func _pauldron(name: String) -> Node3D:
+	var root := Node3D.new()
+	add_child(root)
+	var m := _metal_material(name)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for row in range(6):
+		var a: float = float(row)/6.0*PI*0.65
+		var b: float = float(row+1)/6.0*PI*0.65
+		for k in range(22):
+			var p: float = float(k)/22.0*TAU
+			var q: float = float(k+1)/22.0*TAU
+			var v0 := Vector3(sin(a)*cos(p)*0.13,cos(a)*0.095,sin(a)*sin(p)*0.145)
+			var v1 := Vector3(sin(a)*cos(q)*0.13,cos(a)*0.095,sin(a)*sin(q)*0.145)
+			var v2 := Vector3(sin(b)*cos(p)*0.13,cos(b)*0.095,sin(b)*sin(p)*0.145)
+			var v3 := Vector3(sin(b)*cos(q)*0.13,cos(b)*0.095,sin(b)*sin(q)*0.145)
+			for v in [v0,v2,v1,v1,v2,v3]: st.add_vertex(v)
+	st.generate_normals()
+	_mesh(root,st.commit(),m,Vector3.ZERO)
+	return root
+
+func _greave(name: String,upper: bool=false) -> Node3D:
+	var root := Node3D.new()
+	add_child(root)
+	var mat := _metal_material(name)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# Curved, tapered half-shell rather than an oversized cylinder.
+	for j in range(3):
+		var y0: float = -0.14+float(j)*0.093
+		var y1: float = y0+0.093
+		var r0: float = (0.082 if upper else 0.063)+float(j)*0.009
+		var r1: float = r0+0.009
+		for k in range(14):
+			var a: float = -1.72+3.44*float(k)/14.0
+			var b: float = -1.72+3.44*float(k+1)/14.0
+			var p0 := Vector3(sin(a)*r0,y0,cos(a)*r0+0.018)
+			var p1 := Vector3(sin(b)*r0,y0,cos(b)*r0+0.018)
+			var p2 := Vector3(sin(a)*r1,y1,cos(a)*r1+0.018)
+			var p3 := Vector3(sin(b)*r1,y1,cos(b)*r1+0.018)
+			for p in [p0,p2,p1,p1,p2,p3]: st.add_vertex(p)
+	st.generate_normals()
+	_mesh(root,st.commit(),mat,Vector3.ZERO)
+	return root
+
+func _source_part(slot: String,name: String) -> Node3D:
+	if name.is_empty(): return null
+	var part: MeshInstance3D=SOURCE_GEAR.build(name,source_index,str(_alias_colors.get(name,"")))
+	if part==null: return null
+	add_child(part)
+	source_parts[slot]=part
+	return part
+
+func _build_equipment() -> void:
+	var head: String = str(gear.get("head",""))
+	if _catalog_colors.get(head,{}).get("design")!="hood": helmet=_source_part("head",head)
+	if helmet==null and _metal_item(head):
+		helmet=_helmet_mesh(head)
+	var body: String = str(gear.get("body",""))
+	if _metal_item(body) and not fitted_slots.has("body"):
+		cuirass=_breastplate(body)
+		for i in range(2):
+			shoulder_plates.append(_pauldron(body))
+	var legs: String = str(gear.get("legs",""))
+	if _metal_item(legs) and not fitted_slots.has("legs"):
+		for i in range(4):
+			leg_plates.append(_greave(legs,i>=2))
+	var weapon_name: String = str(gear.get("weapon",""))
+	var n: String = weapon_name.to_lower()
+	var design: String=str(_catalog_colors.get(weapon_name,{}).get("design",""))
+	var id: String = ""
+	var length: float = 0.9
+	if "bow" in n or design in ["bow","longbow"]: id="Bow_Wooden"
+	elif "dagger" in n: id="Dagger"; length=0.48
+	elif "spear" in n: id="Spear"; length=1.45
+	elif "hammer" in n or "mace" in n: id="Hammer_Small"; length=0.75
+	elif "scythe" in n: id="Scythe"; length=1.25
+	elif "axe" in n: id="Axe"
+	elif "sword" in n or "sabre" in n or "cutlass" in n or "blade" in n or design in ["sword","scimitar","cutlass"]: id="Sword"
+	elif design in ["staff","crystalstaff"] or "staff" in n: id="Spear"; length=1.45
+	weapon=_source_part("weapon",weapon_name)
+	if weapon==null and not id.is_empty():
+		weapon=_prop(id,length,weapon_name,0.16 if id=="Sword" or id=="Dagger" else 0.35)
+	var shield_name: String = str(gear.get("shield",""))
+	shield=_source_part("shield",shield_name)
+	if shield==null and not shield_name.is_empty():
+		shield=_prop("Shield_Round" if "wooden" in shield_name.to_lower() or "round" in shield_name.to_lower() else "Shield_Heater",0.56,shield_name)
+	var cape_name: String = str(gear.get("cape",""))
+	if not cape_name.is_empty():
+		_make_cape(cape_name)
+	var tool_name: String = str(gear.get("tool",""))
+	tool=_source_part("tool",tool_name)
+	neck_item=_source_part("neck",str(gear.get("neck","")))
+	ring_item=_source_part("ring",str(gear.get("ring","")))
+	ammo_item=_source_part("ammo",str(gear.get("ammo","")))
+	if tool==null and not tool_name.is_empty():
+		var tool_design: String=str(_catalog_colors.get(tool_name,{}).get("design",""))
+		var tool_lower: String=tool_name.to_lower()
+		if "quill" in tool_lower or "book" in tool_lower or "journal" in tool_lower:
+			tool=_prop("Parchment" if "quill" in tool_lower else "Book1_Closed",0.19,tool_name)
+		elif tool_design=="axe" or "axe" in tool_lower:
+			tool=_prop("Axe",0.46,tool_name)
+		elif tool_design=="hammer" or "hammer" in tool_lower:
+			tool=_prop("Hammer_Small",0.38,tool_name)
+
+func _bone_position(names: Array[String],fallback: Vector3) -> Vector3:
+	if target==null:
+		return fallback
+	for name in names:
+		var idx: int = target.find_bone(name)
+		if idx>=0:
+			return to_local(target.to_global(target.get_bone_global_pose(idx).origin))
+	return fallback
+
+# Original browser palm fit: knuckle centroid, not the wrist origin.
+func _palm_point(side: String,grip: bool=false) -> Vector3:
+	var index: int=target.find_bone("hand_"+side)
+	if index<0: return Vector3(-0.31 if side=="l" else 0.31,0.9,0)
+	var wrist: Transform3D=_bone_transform(index)
+	var point: Vector3=Vector3.ZERO
+	var count: int=0
+	for name in ["middle_01_","index_01_","ring_01_"]:
+		var joint: int=target.find_bone(name+side)
+		if joint>=0:
+			point+=_bone_transform(joint).origin
+			count+=1
+	var center: Vector3=wrist.origin.lerp(point/float(count),0.79) if count==3 else wrist.origin
+	if grip: center+=wrist.basis.x.normalized()*(0.019 if side=="l" else -0.019)
+	return center
+
+func _apply_modified_attachments() -> void:
+	_update_attachments()
+	if cloth_solver!=null: cape_colliders_cached=_cape_colliders()
+
+func _update_attachments() -> void:
+	if not is_instance_valid(target): return
+	var head: Vector3 = _bone_position(["Head","head"],Vector3(0,1.58,0))
+	var neck: Vector3 = _bone_position(["neck_01","Neck"],Vector3(0,1.45,0))
+	var hip: Vector3 = _bone_position(["pelvis","Hips","Body"],Vector3(0,0.9,0))
+	var left: Vector3 = _bone_position(["hand_l","Palm.L"],Vector3(-0.31,0.9,0))
+	var right: Vector3 = _bone_position(["hand_r","Palm.R"],Vector3(0.31,0.9,0))
+	if helmet!=null:
+		helmet.position=head+Vector3(0,0.063,0.012)
+		if source_parts.has("head"):
+			var design: String=source_index.get(str(gear.get("head","")),{}).get("design","")
+			if design in ["goggles","spectacles"]: helmet.position=head+Vector3(0,0.075,0.105)
+			elif design=="headphones": helmet.position=head+Vector3(0,0.075,0)
+			helmet.scale=Vector3.ONE*(1.08 if design in ["fullhelm","greathelm","openhelm"] else 0.88)
+	if cuirass!=null:
+		cuirass.position=neck.lerp(hip,0.42)+Vector3(0,0.014,-0.010)
+		var torso_axis: Vector3 = (neck-hip).normalized()
+		if torso_axis.length_squared()>0.1: cuirass.quaternion=Quaternion(Vector3.UP,torso_axis)
+	if shoulder_plates.size()==2:
+		shoulder_plates[0].position=_bone_position(["upperarm_l","UpperArm.L"],Vector3(-0.2,1.42,0))+Vector3(-0.035,0.012,0)
+		shoulder_plates[1].position=_bone_position(["upperarm_r","UpperArm.R"],Vector3(0.2,1.42,0))+Vector3(0.035,0.012,0)
+	if leg_plates.size()==4:
+		var knee_l: Vector3 = _bone_position(["calf_l","LowerLeg.L"],Vector3(-0.12,0.5,0))
+		var ankle_l: Vector3 = _bone_position(["foot_l","Foot.L"],Vector3(-0.12,0.13,0))
+		var knee_r: Vector3 = _bone_position(["calf_r","LowerLeg.R"],Vector3(0.12,0.5,0))
+		var ankle_r: Vector3 = _bone_position(["foot_r","Foot.R"],Vector3(0.12,0.13,0))
+		_fit_leg(leg_plates[0],knee_l,ankle_l)
+		_fit_leg(leg_plates[1],knee_r,ankle_r)
+		var thigh_l: Vector3 = _bone_position(["thigh_l","UpperLeg.L"],Vector3(-0.12,0.94,0))
+		var thigh_r: Vector3 = _bone_position(["thigh_r","UpperLeg.R"],Vector3(0.12,0.94,0))
+		_fit_leg(leg_plates[2],thigh_l,knee_l)
+		_fit_leg(leg_plates[3],thigh_r,knee_r)
+	if weapon!=null:
+		weapon.position=right
+		weapon.rotation=Vector3(-2.35,0.0,-0.16)
+		if source_parts.has("weapon"):
+			var design: String=source_index.get(str(gear.get("weapon","")),{}).get("design","")
+			var side: String="l" if design=="longbow" else "r"
+			var right_sign: float=1.0 if right.x>=left.x else -1.0
+			var sign_x: float=-right_sign if side=="l" else right_sign
+			weapon.position=_palm_point(side,true)
+			weapon.rotation=Vector3(0,0,sign_x*0.10)
+			weapon.scale.x=sign_x
+
+	if shield!=null:
+		shield.position=left+Vector3(-0.08,0.03,0.025)
+		shield.rotation=Vector3(0,-0.75,0.08)
+		if source_parts.has("shield"):
+			var left_sign: float=-1.0 if right.x>=left.x else 1.0
+			var palm: Vector3=_palm_point("l")
+			shield.position=palm.lerp(_bone_position(["lowerarm_l","LowerArm.L"],palm),0.27)+Vector3(left_sign*0.035,0,0.072)
+			shield.rotation=Vector3(0,left_sign*0.16,0)
+			shield.scale.x=-left_sign
+	if cape!=null:
+		cape.position=neck+Vector3(0,-0.015,-0.205)
+		cape_mat.set_shader_parameter("pace",pace)
+	if tool!=null:
+		tool.position=hip+Vector3(0.20,-0.05,0.03)
+		tool.rotation=Vector3(0,0,0.28)
+		if source_parts.has("tool") and source_index.get(str(gear.get("tool","")),{}).get("design") in ["axe","pick","hammer","rod"]:
+			tool.position=hip+Vector3(0,0.23,-0.20)
+			tool.rotation=Vector3(0,0,-0.05)
+	if neck_item!=null: neck_item.position=neck.lerp(hip,0.18)+Vector3(0,0,0.17)
+	if ring_item!=null: ring_item.position=_bone_position(["ring_01_r","hand_r"],right)
+	if ammo_item!=null: ammo_item.position=neck+Vector3(-0.11,-0.18,-0.19)
+	for binding in rigid_binds:
+		var node: Node3D=binding["node"]
+		if is_instance_valid(node): node.transform=_bone_transform(binding["bone"])*binding["offset"]
+
+func _bone_transform(index: int) -> Transform3D:
+	var t: Transform3D=global_transform.affine_inverse()*target.global_transform*target.get_bone_global_pose(index)
+	return Transform3D(t.basis.orthonormalized(),t.origin)
+
+func _bind_part(node: Node3D,bones: Array) -> void:
+	if not is_instance_valid(node) or target==null: return
+	for bone in bones:
+		var index: int=target.find_bone(str(bone))
+		if index<0: continue
+		rigid_binds.append({"node":node,"bone":index,"offset":_bone_transform(index).affine_inverse()*node.transform})
+		return
+
+func _bind_rigid_parts() -> void:
+	if target==null or not model_status.begins_with("Modular"): return
+	var design: String=source_index.get(str(gear.get("weapon","")),{}).get("design","")
+	var two_hand: bool=design in ["longbow","halberd","scythe","warhammer","greatsword","spear","crossbow"]
+	if two_hand and design!="longbow" and is_instance_valid(weapon):
+		var right_sign: float=1.0 if _palm_point("r").x>=_palm_point("l").x else -1.0
+		weapon.rotation.z=right_sign*(0.78 if design=="crossbow" else 0.48)
+	_bind_part(weapon,["hand_l"] if design=="longbow" else ["hand_r"])
+	if two_hand and is_instance_valid(shield):
+		shield.position=_bone_position(["spine_03"],Vector3(0,1.35,0))+Vector3(-0.035,-0.15,-0.31 if cape!=null else -0.22)
+		shield.rotation=Vector3(0,PI,0)
+		shield.scale*=0.91
+		_bind_part(shield,["spine_03"])
+	else: _bind_part(shield,["lowerarm_l","hand_l"])
+	_bind_part(helmet,["Head","head"])
+	_bind_part(neck_item,["spine_03","neck_01"])
+	_bind_part(ring_item,["ring_01_r","hand_r"])
+	_bind_part(ammo_item,["spine_03"])
+	_bind_part(tool,["spine_03"] if source_index.get(str(gear.get("tool","")),{}).get("design") in ["axe","pick","hammer","rod"] else ["pelvis"])
+	_bind_part(cape,["spine_03","neck_01"])
+
+func _fit_leg(node: Node3D,knee: Vector3,ankle: Vector3) -> void:
+	node.position=knee.lerp(ankle,0.48)
+	var axis: Vector3 = (knee-ankle).normalized()
+	if axis.length_squared()>0.1:
+		node.quaternion=Quaternion(Vector3.UP,axis)
+
+func play_combat(role: String,duration: float) -> bool:
+	if controller==null: return false
+	if not clips.has(role):
+		# Older local generated avatar remains playable until CI publishes HD9.
+		if role.begins_with("bow"): role="bow"
+		elif role.begins_with("cast"): role="cast"
+		elif role.ends_with("_heavy") or role.ends_with("_special"): role="heavy"
+		elif role in ["axe","dagger"]: role="sword"
+	if not clips.has(role): return false
+	var clip: StringName=clips[role]
+	timed_attack=false
+	combat_pose=role
+	pace=0
+	if is_instance_valid(pose_modifier):
+		pose_modifier.set("active_speed",0.0)
+		pose_modifier.call("reset_feet")
+	controller.play(clip,0.07)
+	controller.seek(0,true)
+	controller.speed_scale=controller.get_animation(clip).length/maxf(0.1,duration)
+	return true
+
+# The simulation owns the time of every release. Seek the existing authored
+# clip rather than scaling the whole animation to an unrelated cooldown.
+func sync_attack(plan: Dictionary,elapsed: float) -> void:
+	if controller==null: return
+	if plan.is_empty():
+		if timed_attack: cancel_combat()
+		return
+	if not is_attack_pose(): return
+	var clip: StringName=clips.get(combat_pose,&"")
+	if clip==&"" or controller.current_animation!=clip: return
+	timed_attack=true
+	controller.speed_scale=0.0
+	controller.seek(controller.get_animation(clip).length*COMBAT_TIMING.pose_phase(plan,elapsed),true)
+
+func is_attack_pose() -> bool:
+	return combat_pose=="heavy" or combat_pose.split("_")[0] in ["sword","axe","dagger","bow","cast"]
+
+# Sample the actual equipped mesh in world space after HD3 grip correction.
+# Source gear has its grip at the origin and positive Y toward the blade.
+func trail_points() -> PackedVector3Array:
+	if not is_instance_valid(weapon) or not weapon is MeshInstance3D: return PackedVector3Array()
+	var mesh_node: MeshInstance3D=weapon as MeshInstance3D
+	if mesh_node.mesh==null: return PackedVector3Array()
+	var bounds: AABB=mesh_node.mesh.get_aabb()
+	var length: float=bounds.end.y
+	if length<0.08 or length>3.0: return PackedVector3Array()
+	var center: Vector3=bounds.get_center()
+	var near:=Vector3(center.x,maxf(0.0,length*0.26),center.z)
+	var far:=Vector3(center.x,length*0.96,center.z)
+	return PackedVector3Array([mesh_node.to_global(near),mesh_node.to_global(far)])
+
+func cancel_combat() -> void:
+	timed_attack=false
+	combat_pose=""
+	pace=0.0
+	locomotion_mode="idle"
+	locomotion_rate=1.0
+	if is_instance_valid(pose_modifier):
+		pose_modifier.set("active_speed",0.0)
+		pose_modifier.call("reset_feet")
+	if controller!=null:
+		controller.speed_scale=1.0
+		if clips.has("idle"): controller.play(clips["idle"],0.12)
+
+func move_animation(mode: String,speed: float) -> void:
+	if not combat_pose.is_empty():
+		if timed_attack or (controller!=null and controller.is_playing()): return
+		combat_pose=""
+	pace=speed
+	if cape_mat!=null: cape_mat.set_shader_parameter("pace",pace)
+	if controller==null:
+		return
+	var clip: StringName = clips.get(mode,clips.get("idle",&""))
+	if clip==&"":
+		return
+	if controller.current_animation!=clip or not controller.is_playing():
+		var phase: float=0.0
+		var preserve: bool=locomotion_mode in ["walk","run"] and mode in ["walk","run"] and controller.is_playing()
+		if preserve:
+			phase=fposmod(controller.current_animation_position/maxf(controller.current_animation_length,0.001),1.0)
+		controller.play(clip,0.14 if mode=="idle" else 0.20)
+		if preserve: controller.seek(phase*controller.get_animation(clip).length,false)
+		locomotion_rate=1.0 if mode=="idle" else clampf(speed/(5.6 if mode=="run" else 3.0),0.55,1.4)
+	locomotion_mode=mode
+	var wanted: float=1.0 if mode=="idle" else clampf(speed/(5.6 if mode=="run" else 3.0),0.55,1.4)
+	locomotion_rate=lerpf(locomotion_rate,wanted,1.0-exp(-clampf(get_process_delta_time(),0.0,0.05)*12.0))
+	controller.speed_scale=locomotion_rate
+	if is_instance_valid(pose_modifier): pose_modifier.set("active_speed",speed)
+
+func _process(delta: float) -> void:
+	if built:
+		if is_visible_in_tree() and not cloth_reduce and not blink_materials.is_empty():
+			appearance_clock+=delta
+			var interval: float=3.8+idle_phase*2.9
+			var t: float=fposmod(appearance_clock,interval)
+			var blink: float=smoothstep(0.0,0.075,t)*(1.0-smoothstep(0.075,0.18,t))
+			for mat in blink_materials: mat.set_shader_parameter("blink",blink)
+		if not is_instance_valid(pose_modifier):
+			_update_attachments()
+			if cloth_solver!=null: cape_colliders_cached=_cape_colliders()
+		if cloth_solver!=null and is_instance_valid(cape):
+			var h: float=global_rotation.y
+			if cloth_solver.call("advance",delta,pace,h,cloth_reduce,cloth_budget,cape_colliders_cached,visual_wind.rotated(-h)): cape.mesh=cloth_solver.call("mesh")
+
+func set_ground_query(query: Callable) -> void:
+	if is_instance_valid(pose_modifier): pose_modifier.set("floor_query",query)
+
+func _cape_colliders() -> Array:
+	var result: Array=[]
+	if not is_instance_valid(cape) or not is_instance_valid(target): return result
+	# Convert animated body segments into cape-local capsules. Projection is
+	# toward the back, preserving the original fixed shoulder anchors.
+	for row in [["neck_01","spine_01",0.17],["spine_01","pelvis",0.15],["thigh_l","calf_l",0.095],["thigh_r","calf_r",0.095]]:
+		var a: int=target.find_bone(row[0])
+		var b: int=target.find_bone(row[1])
+		if a>=0 and b>=0:
+			result.append([cape.to_local(target.to_global(target.get_bone_global_pose(a).origin)),cape.to_local(target.to_global(target.get_bone_global_pose(b).origin)),float(row[2])])
+	return result
+
+func cloth_quality(quality: String,reduce: bool,wind: Vector2=Vector2.ZERO) -> void:
+	visual_wind=wind
+	var next_reduce: bool=reduce
+	if is_instance_valid(pose_modifier):
+		var enabled: bool=quality!="classic"
+		if bool(pose_modifier.get("corrections_enabled"))!=enabled:
+			pose_modifier.set("corrections_enabled",enabled)
+			pose_modifier.call("reset_feet")
+	if cloth_reduce!=next_reduce:
+		for mat in blink_materials: mat.set_shader_parameter("blink",0.0)
+		if cape_mat!=null: cape_mat.set_shader_parameter("motion_scale",0.0 if next_reduce else 1.0)
+	cloth_reduce=next_reduce
+	if bool(gear.get("_npc",false)) and controller!=null and locomotion_mode=="idle":
+		controller.speed_scale=0.0 if reduce else 1.0
+	cloth_budget=18.0 if quality=="classic" else 24.0 if quality=="balanced" else 48.0 if quality=="cinematic" else 40.0 if quality=="ultra" else 30.0
+
+func _make_cape(name: String) -> void:
+	cape=MeshInstance3D.new()
+	add_child(cape)
+	var s := SurfaceTool.new()
+	s.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for row in range(16):
+		for col in range(16):
+			var a := Vector2(float(col)/16.0,float(row)/16.0)
+			var b := a+Vector2(1.0/16.0,0)
+			var c := a+Vector2(0,1.0/16.0)
+			var d := a+Vector2(1.0/16.0,1.0/16.0)
+			for uv in [a,b,c,b,d,c]:
+				s.set_uv(uv)
+				var fold: float = sin(uv.x*TAU*3.0)*0.027*uv.y
+				s.add_vertex(Vector3((uv.x-0.5)*lerpf(0.43,0.68,uv.y),-uv.y*0.94,-0.035-uv.y*0.09+fold))
+	s.generate_normals()
+	cape.mesh=s.commit()
+	cape_mat=ShaderMaterial.new()
+	cape_mat.shader=preload("res://cape.gdshader")
+	var color: Color = _item_color(name)
+	cape_mat.set_shader_parameter("cloth",Color("#526946") if color==Color.WHITE else color)
+	cape.material_override=cape_mat
+	if not bool(gear.get("_npc",false)):
+		var lower: String=name.to_lower()
+		cloth_solver=preload("res://cape_cloth.gd").new("wool" in lower or "velvet" in lower or "mantle" in lower or "sentinel" in lower)
+		cape.mesh=cloth_solver.call("mesh")
+		cape_mat.set_shader_parameter("physical_cloth",true)

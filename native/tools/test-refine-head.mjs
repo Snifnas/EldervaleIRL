@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {refineHead} from './refine-head.mjs';
+const a={POSITION:[[0,0,0],[1,0,0],[1,1,0],[0,1,0],[9,9,9]],NORMAL:Array.from({length:5},()=>[0,0,1]),TEXCOORD_0:[[0,0],[1,0],[1,1],[0,1],[0,0]],JOINTS_0:[[0,1,2,3],[1,2,3,4],[1,2,3,4],[0,1,2,3],[0,1,2,3]],WEIGHTS_0:Array.from({length:5},()=>[0.4,0.3,0.2,0.1])};
+const b=refineHead(a,[0,1,2,0,2,3]);
+assert.equal(b.before,2);assert.equal(b.after,8);assert.equal(b.attributes.POSITION.length,9);
+assert.deepEqual(b.attributes.POSITION.slice(0,4),a.POSITION.slice(0,4));
+assert.ok(b.attributes.POSITION.every(p=>p[2]===0));
+for(const w of b.attributes.WEIGHTS_0)assert.ok(Math.abs(w.reduce((s,x)=>s+x,0)-1)<1e-6);
+assert.ok(b.indices.every(i=>i>=0&&i<9));
+assert.throws(()=>refineHead(a,[0,1,99]));
+assert.deepEqual(refineHead(a,[0,1,2,0,2,3]),b);
+console.log('HD2 head topology fixtures passed');

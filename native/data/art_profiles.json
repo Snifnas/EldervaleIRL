@@ -1,0 +1,236 @@
+{
+  "alderwick": {
+    "id": "alderwick",
+    "fog": "#b9c9ad",
+    "sun": "#e9cda6",
+    "ground": "#9d9875",
+    "near": 28,
+    "far": 88,
+    "exposure": 1.04,
+    "saturation": 1.05,
+    "plants": [
+      "#78964e",
+      "#96ad62",
+      "#a7b86d",
+      "#66884a"
+    ],
+    "description": "Warm meadow, cottage gardens, worn ochre paths",
+    "density": 0.9
+  },
+  "barleyfield": {
+    "id": "barleyfield",
+    "fog": "#d5c9a0",
+    "sun": "#f1d29a",
+    "ground": "#ac965d",
+    "near": 36,
+    "far": 94,
+    "exposure": 1.06,
+    "saturation": 1.02,
+    "plants": [
+      "#c1b15e",
+      "#ad9a4f",
+      "#d0c77d",
+      "#829747"
+    ],
+    "description": "Golden farmland, straw, field margins",
+    "density": 1.02
+  },
+  "market": {
+    "id": "market",
+    "fog": "#bac2b4",
+    "sun": "#e5c7a6",
+    "ground": "#98927d",
+    "near": 31,
+    "far": 84,
+    "exposure": 1.03,
+    "saturation": 0.96,
+    "plants": [
+      "#798b58",
+      "#a2a568",
+      "#909b72",
+      "#627b57"
+    ],
+    "description": "Limestone, faded awnings, urban greens",
+    "density": 0.7
+  },
+  "briarwood": {
+    "id": "briarwood",
+    "fog": "#819e85",
+    "sun": "#c5d6a5",
+    "ground": "#66764f",
+    "near": 17,
+    "far": 65,
+    "exposure": 0.98,
+    "saturation": 1.13,
+    "plants": [
+      "#3f683c",
+      "#577c45",
+      "#708b4f",
+      "#365c3b"
+    ],
+    "description": "Dark woodland, roots, ferns, dappled light",
+    "density": 1.2
+  },
+  "eastmere": {
+    "id": "eastmere",
+    "fog": "#adc5c3",
+    "sun": "#d9e5d1",
+    "ground": "#a0a895",
+    "near": 29,
+    "far": 91,
+    "exposure": 1.01,
+    "saturation": 1.02,
+    "plants": [
+      "#779e77",
+      "#a2b18c",
+      "#698d73",
+      "#b4b891"
+    ],
+    "description": "Reeds, shells, blue-green riverbanks",
+    "density": 1
+  },
+  "mossfen": {
+    "id": "mossfen",
+    "fog": "#819f91",
+    "sun": "#b4c6a9",
+    "ground": "#647e64",
+    "near": 15,
+    "far": 59,
+    "exposure": 0.98,
+    "saturation": 1.13,
+    "plants": [
+      "#506c48",
+      "#70935c",
+      "#84986a",
+      "#426f56"
+    ],
+    "description": "Low mist, moss, damp undergrowth",
+    "density": 1.18
+  },
+  "frostpine": {
+    "id": "frostpine",
+    "fog": "#bed5e1",
+    "sun": "#dceaf5",
+    "ground": "#859ba5",
+    "near": 32,
+    "far": 93,
+    "exposure": 1.03,
+    "saturation": 0.91,
+    "plants": [
+      "#637f78",
+      "#829b90",
+      "#a0b6ad",
+      "#4f716d"
+    ],
+    "description": "Frost, pine litter, silvery stone",
+    "density": 0.65
+  },
+  "greywatch": {
+    "id": "greywatch",
+    "fog": "#a6acaf",
+    "sun": "#d1d2c8",
+    "ground": "#888e87",
+    "near": 27,
+    "far": 89,
+    "exposure": 1,
+    "saturation": 0.88,
+    "plants": [
+      "#7b8166",
+      "#8b967a",
+      "#9ca093",
+      "#606e60"
+    ],
+    "description": "Weathered grey masonry and sparse hardy plants",
+    "density": 0.65
+  },
+  "brickwright": {
+    "id": "brickwright",
+    "fog": "#c2b9a2",
+    "sun": "#e9c2a2",
+    "ground": "#a28b70",
+    "near": 30,
+    "far": 86,
+    "exposure": 1.03,
+    "saturation": 1.01,
+    "plants": [
+      "#87965e",
+      "#a8a070",
+      "#b1a66e",
+      "#71845a"
+    ],
+    "description": "Warm brick, copper, shavings and workshop yards",
+    "density": 0.78
+  },
+  "amber": {
+    "id": "amber",
+    "fog": "#d0af82",
+    "sun": "#efc592",
+    "ground": "#a5835c",
+    "near": 25,
+    "far": 82,
+    "exposure": 1.02,
+    "saturation": 1.11,
+    "plants": [
+      "#b57b42",
+      "#d09c52",
+      "#b6a45e",
+      "#8c7942"
+    ],
+    "description": "Amber leaves, rust-red shrubs, soft autumn light",
+    "density": 1.05
+  },
+  "tide": {
+    "id": "tide",
+    "fog": "#97b6c4",
+    "sun": "#cadbe4",
+    "ground": "#819da3",
+    "near": 27,
+    "far": 93,
+    "exposure": 1.02,
+    "saturation": 0.92,
+    "plants": [
+      "#719397",
+      "#9bb2a0",
+      "#829c80",
+      "#b3beae"
+    ],
+    "description": "Salt-worn coastal wood, shell beds and mist",
+    "density": 0.75
+  },
+  "verdant": {
+    "id": "verdant",
+    "fog": "#8fb7a2",
+    "sun": "#cce7bc",
+    "ground": "#69976f",
+    "near": 20,
+    "far": 74,
+    "exposure": 1.02,
+    "saturation": 1.14,
+    "plants": [
+      "#518c54",
+      "#74a565",
+      "#a6bd69",
+      "#40845d"
+    ],
+    "description": "Lush growth, deep greens, flowering understory",
+    "density": 1.22
+  },
+  "crown": {
+    "id": "crown",
+    "fog": "#afbdd9",
+    "sun": "#d9d9f7",
+    "ground": "#929eb9",
+    "near": 35,
+    "far": 94,
+    "exposure": 1.02,
+    "saturation": 0.94,
+    "plants": [
+      "#788b9d",
+      "#9cb0b4",
+      "#aab8bf",
+      "#748c96"
+    ],
+    "description": "Pale stone, cool celestial light, alpine flora",
+    "density": 0.6
+  }
+}

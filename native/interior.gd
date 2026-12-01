@@ -1,0 +1,677 @@
+extends Node3D
+# Separate, walkable indoor spaces. Deliberately isolated from cloud writes.
+const ART=preload("res://world_art.gd")
+const HD=preload("res://architecture_hd.gd")
+var hd_surface_count: int=0
+var room_lighting: Dictionary={}
+var secondary_shadow: OmniLight3D
+var room_probe: ReflectionProbe
+const STATIC_REFLECTION_LAYER: int=1<<18
+var room_title: String=""
+var room_source: Dictionary={}
+var spawn_point: Vector3=Vector3(0,0.02,2.4)
+var half: Vector2=Vector2(4.5,3.8)
+var furniture: Array[Rect2]=[]
+var wall_groups: Array[Node3D]=[]
+var wood: Material
+var plaster: Material
+var stone: Material
+var floor_mat: Material
+var source_plans: Array=[]
+var plan: Dictionary={}
+var floor_index: int=0
+var imported: Node3D
+var door_pivots: Dictionary={}
+var home_catalog: Dictionary={}
+var home_state: Dictionary={}
+var home_groups: Dictionary={}
+var variant_roots: Dictionary={}
+var fixtures: Array=[]
+var flame_material: ShaderMaterial
+var cutaway_nodes: Array[Node3D]=[]
+var light_clock: float=0
+var light_budget_clock: float=0
+var shadow_fixture: OmniLight3D
+var local_quality: String="high"
+var local_reduce: bool=false
+const HOME=preload("res://home_rules.gd")
+const MODULAR=preload("res://modular_avatar.gd")
+const QUEST=preload("res://quest_rules.gd")
+const RULES=preload("res://game_rules.gd")
+var resident_data: Dictionary={}
+var resident: Node3D
+var resident_tag: Label3D
+var resident_rig: Node3D
+const TAVERN=preload("res://tavern_rules.gd")
+var guest_catalog: Dictionary={}
+var guests: Array=[]
+var guest_key: String=""
+var guest_clock: float=0
+const SOURCE_GEAR=preload("res://source_gear.gd")
+var trophy_root: Node3D
+var trophy_key: String=""
+
+func _material(color: String) -> StandardMaterial3D:
+	var m:=StandardMaterial3D.new()
+	m.albedo_color=Color(color)
+	m.roughness=0.92
+	return m
+
+func _box(parent: Node3D,p: Vector3,size: Vector3,mat: Material) -> MeshInstance3D:
+	var mesh:=BoxMesh.new()
+	mesh.size=size
+	var node:=MeshInstance3D.new()
+	node.mesh=mesh
+	node.material_override=mat
+	parent.add_child(node)
+	node.position=p
+	return node
+
+func build(title: String,source: Dictionary={}) -> void:
+	room_title=title
+	room_source=source.duplicate(true)
+	room_lighting=HD.room_profile(str(source.get("type","home")))
+	source_plans=source.get("plans",[]).duplicate(true)
+	if not source_plans.is_empty() and load_floor(0): return
+	match title:
+		"The Fox & Fig": half=Vector2(6.0,4.7)
+		"Brickwright Workshop": half=Vector2(5.5,4.4)
+		"Copperleaf Market": half=Vector2(5.4,4.0)
+		"The cottage": half=Vector2(4.2,3.6)
+		_: half=Vector2(4.8,4.0)
+	if not source.is_empty():
+		half=Vector2(maxf(half.x,float(source.get("w",0))*0.85),maxf(half.y,float(source.get("d",0))*0.85))
+	spawn_point=Vector3(0,0.02,half.y-0.9)
+	wood=_material("#59402b")
+	plaster=_material("#aa9273")
+	stone=_material("#6e6960")
+	var floor_shader:=ShaderMaterial.new()
+	floor_shader.shader=preload("res://interior_floor.gdshader")
+	floor_shader.set_shader_parameter("stone_floor",title=="Brickwright Workshop" or title=="Copperleaf Market")
+	floor_mat=floor_shader
+	_box(self,Vector3(0,-0.09,0),Vector3(half.x*2.0,0.18,half.y*2.0),floor_mat)
+	_walls()
+	_lamp(Vector3(0,3.4,0),Color("#ffe0ad"),2.8,10.0)
+	match title:
+		"The Fox & Fig": _inn()
+		"Brickwright Workshop": _smithy()
+		"The cottage": _cottage()
+		"Copperleaf Market": _market()
+		_:
+			var type: String=str(source.get("type",""))
+			if type in ["forge","workshop","brick","salvage","laboratory"]: _smithy()
+			elif type in ["inn","kitchen"]: _inn()
+			elif type in ["home","player-home","infirmary"]: _cottage()
+			elif type in ["library","tower","observatory","maproom","detective","post","music","musicroom","museum"]:
+				_study()
+			else: _provisioner()
+	# Door mat and two lanterns mark the exit.
+	_prop("Carpet_1",Vector3(0,0.015,half.y-0.45),1.4,0,false)
+	_lamp(Vector3(-0.9,1.8,half.y-0.5),Color("#ffc984"),0.6,3.0)
+	_lamp(Vector3(0.9,1.8,half.y-0.5),Color("#ffc984"),0.6,3.0)
+
+func _walls() -> void:
+	for i in range(4):
+		var group:=Node3D.new()
+		add_child(group)
+		wall_groups.append(group)
+		var along_x: bool=i<2
+		var length: float=half.x*2.0 if along_x else half.y*2.0
+		group.position=Vector3(0,0,-half.y if i==0 else half.y) if along_x else Vector3(-half.x if i==2 else half.x,0,0)
+		if not along_x: group.rotation.y=PI/2.0
+		_box(group,Vector3(0,0.22,0),Vector3(length,0.44,0.22),stone)
+		_box(group,Vector3(0,1.65,0),Vector3(length,2.45,0.20),plaster)
+		_box(group,Vector3(0,2.92,0),Vector3(length,0.16,0.27),wood)
+		for j in range(5):
+			var x: float=-length*0.5+length*float(j)/4.0
+			_box(group,Vector3(x,1.63,0),Vector3(0.16,2.54,0.29),wood)
+		# Interior timber frame braces on each wall.
+		for j in [-1,1]:
+			var brace:=_box(group,Vector3(float(j)*length*0.25,2.43,0),Vector3(length*0.23,0.11,0.28),wood)
+			brace.rotation.z=float(j)*0.43
+	# Keep a low outline when a wall is cut away to preserve room readability.
+	for i in [-1,1]:
+		_box(self,Vector3(float(i)*half.x,0.05,0),Vector3(0.12,0.10,half.y*2.0),wood)
+		_box(self,Vector3(0,0.05,float(i)*half.y),Vector3(half.x*2.0,0.10,0.12),wood)
+
+func _lamp(p: Vector3,color: Color,energy: float,radius: float,fire: bool=false) -> void:
+	var l:=OmniLight3D.new()
+	add_child(l)
+	l.position=p
+	l.light_color=color
+	l.light_energy=energy
+	l.omni_range=radius
+	l.shadow_enabled=false
+	l.light_volumetric_fog_energy=0.0
+	l.omni_attenuation=1.6
+	fixtures.append({"node":l,"energy":energy,"fire":fire,"phase":float(fixtures.size())*1.73})
+
+func _prop(id: String,p: Vector3,width: float,angle: float,block: bool=true) -> Node3D:
+	var node: Node3D=ART.place(self,id,p,width,angle,Color.WHITE)
+	if block:
+		var size: Vector2=Vector2.ONE*(width+0.28)
+		furniture.append(Rect2(Vector2(p.x,p.z)-size*0.5,size))
+	return node
+
+func _hearth(p: Vector3) -> void:
+	_prop("Fireplace",p,1.75,0)
+	_prop("Bonfire_Lit",p+Vector3(0,0.12,0.25),0.60,0,false)
+	_lamp(p+Vector3(0,0.8,0.45),Color("#ff9d47"),2.4,5.0)
+
+func _table(p: Vector3) -> void:
+	_prop("Table_RoundLarge",p,1.35,0)
+	for i in [-1,1]:
+		_prop("Chair_1",p+Vector3(float(i)*1.1,0,0),0.58,float(i)*PI/2.0)
+	_prop("Book1_Closed",p+Vector3(0.14,0.76,0),0.20,0.4,false)
+
+func _inn() -> void:
+	_hearth(Vector3(-3.8,0,-3.65))
+	_table(Vector3(-3.15,0,-0.8))
+	_table(Vector3(3.0,0,0.8))
+	_prop("Shelf_Large",Vector3(3.6,0,-3.7),2.2,0)
+	_prop("Barrel",Vector3(4.85,0,-2.0),0.76,0)
+	_prop("Barrel",Vector3(4.85,0,-0.9),0.76,0.3)
+	_prop("Bench_1",Vector3(-4.8,0,2.1),1.45,PI/2.0)
+	_prop("Carpet_1",Vector3(0,0.01,-1.7),2.5,0,false)
+
+func _cottage() -> void:
+	_hearth(Vector3(-2.8,0,-2.55))
+	_prop("Bed_Single",Vector3(2.45,0,-1.95),1.95,PI/2.0)
+	_prop("Bookshelf",Vector3(2.9,0,1.0),1.2,-PI/2.0)
+	_prop("Table_RoundLarge",Vector3(-2.3,0,0.5),1.1,0)
+	_prop("Stool",Vector3(-2.3,0,1.55),0.48,0)
+	_prop("Carpet_1",Vector3(0,0.01,-0.5),2.0,0,false)
+	_prop("Crate",Vector3(-3.3,0,2.2),0.62,0.1)
+
+func _smithy() -> void:
+	_hearth(Vector3(0,0,-3.1))
+	_prop("Cauldron",Vector3(-3.2,0,-2.5),1.0,0)
+	_prop("Shelf_Large",Vector3(4.0,0,-2.9),2.1,0)
+	_prop("Table_RoundLarge",Vector3(-3.2,0,0.6),1.5,0)
+	_prop("Hammer_Small",Vector3(-3.0,0.82,0.55),0.42,0.8,false)
+	_prop("Sword",Vector3(-3.5,0.82,0.68),0.76,1.1,false)
+	_prop("Crate",Vector3(3.8,0,1.3),0.9,0.2)
+	_prop("Barrel",Vector3(4.2,0,2.5),0.85,0)
+
+func _market() -> void:
+	for i in [-1,1]:
+		_prop("Shelf_Large",Vector3(float(i)*3.65,0,-2.9),1.85,0)
+		_prop("Crate",Vector3(float(i)*3.6,0,0.0),0.85,0.3)
+		_prop("Bag",Vector3(float(i)*3.6,0,1.2),0.65,0)
+	_prop("Table_RoundLarge",Vector3(0,0,-2.25),1.45,0)
+	_prop("Parchment",Vector3(0,0.8,-2.25),0.35,0.2,false)
+
+func _provisioner() -> void:
+	_prop("Shelf_Large",Vector3(0,0,-3.0),2.3,0)
+	_prop("Bookshelf",Vector3(-3.3,0,-1.8),1.55,PI/2.0)
+	_prop("Table_RoundLarge",Vector3(2.75,0,-0.8),1.45,0)
+	_prop("Bag",Vector3(2.8,0.78,-0.8),0.34,0,false)
+	_prop("Barrel",Vector3(3.5,0,1.9),0.85,0)
+	_prop("Crate",Vector3(-3.4,0,1.6),0.86,0)
+
+func walkable(world_point: Vector2) -> bool:
+	var p: Vector2=world_point-Vector2(global_position.x,global_position.z)
+	if not plan.is_empty(): return _plan_allowed(p)
+	if absf(p.x)>half.x-0.38 or absf(p.y)>half.y-0.38: return false
+	for rect in furniture:
+		if rect.has_point(p): return false
+	return true
+
+func update_cutaway(world_camera: Vector3) -> void:
+	var p: Vector3=to_local(world_camera)
+	if is_instance_valid(imported):
+		for n in cutaway_nodes:
+			var k: String=str(n.name).to_lower().replace("_","-")
+			if k=="wall-north": n.visible=p.z>=-0.1
+			elif k=="wall-south": n.visible=p.z<=0.1
+			elif k=="wall-west": n.visible=p.x>=-0.1
+			elif k=="wall-east": n.visible=p.x<=0.1
+			elif k=="ceiling" or k.begins_with("partition-"): n.visible=false
+		return
+	if wall_groups.size()!=4: return
+	wall_groups[0].visible=p.z>=-0.1
+	wall_groups[1].visible=p.z<=0.1
+	wall_groups[2].visible=p.x>=-0.1
+	wall_groups[3].visible=p.x<=0.1
+
+func _study() -> void:
+	_prop("Bookshelf",Vector3(-2.8,0,-2.5),1.6,0)
+	_prop("Bookshelf",Vector3(2.8,0,-2.5),1.6,0)
+	_table(Vector3(0,0,-0.5))
+	_prop("Parchment",Vector3(-0.2,0.78,-0.55),0.38,0.4,false)
+	_prop("Carpet_1",Vector3(0,0.01,1.6),2.1,0,false)
+	_hearth(Vector3(-3.3,0,1.0))
+
+func configure_guests(data: Dictionary) -> void:
+	guest_catalog=data.duplicate(true)
+
+func configure_resident(data: Dictionary) -> void:
+	resident_data=data.duplicate(true)
+
+func configure_home(c: Dictionary,s: Dictionary) -> void:
+	home_catalog=c
+	home_state=s.duplicate(true)
+
+func _load_glb(path: String) -> Node3D:
+	var bytes:=FileAccess.get_file_as_bytes(path).decompress_dynamic(100*1024*1024,FileAccess.COMPRESSION_GZIP)
+	if bytes.is_empty(): return null
+	var doc:=GLTFDocument.new()
+	var state:=GLTFState.new()
+	if doc.append_from_buffer(bytes,"",state)!=OK: return null
+	var scene: Node=doc.generate_scene(state)
+	return scene as Node3D
+
+func _home_files(index: int) -> Array:
+	if room_source.get("type")!="player-home": return []
+	var variants: Dictionary=home_catalog.get("home",{}).get("variants",{})
+	if variants.get("room")!=room_source.get("id"): return []
+	var floors: Array=variants.get("floors",[])
+	return floors[index] if index>=0 and index<floors.size() else []
+
+func _register_home_groups(root: Node3D,tier: int) -> void:
+	for n in root.find_children("*","Node3D",true,false):
+		var key: String=str(n.name).to_lower().replace("_","-")
+		if not key.begins_with("home-slot-"): continue
+		var slot: String=key.trim_prefix("home-slot-")
+		if not home_groups.has(slot): home_groups[slot]={}
+		home_groups[slot][tier]=n
+
+func refresh_home(s: Dictionary) -> void:
+	home_state=s.duplicate(true)
+	var files: Array=_home_files(floor_index)
+	if files.size()!=4 or home_groups.is_empty(): return
+	var h: Dictionary=HOME.state(home_catalog,home_state)
+	for slot in home_groups.keys():
+		var tier: int=clampi(int(h["equipped"].get(slot,0)),0,3)
+		if tier>0 and not variant_roots.has(tier):
+			var root: Node3D=_load_glb("res://data/"+str(files[tier]["file"]))
+			if root!=null:
+				add_child(root)
+				hd_surface_count+=HD.dress_interior(root)
+				_mark_reflection_geometry(root)
+				variant_roots[tier]=root
+				_clear_room_probe()
+				_register_home_groups(root,tier)
+	var reflection_changed: bool=false
+	for slot in home_groups:
+		var tier: int=clampi(int(h["equipped"].get(slot,0)),0,3)
+		if not home_groups[slot].has(tier): tier=0
+		for n in home_groups[slot]:
+			var shown: bool=int(n)==tier
+			if home_groups[slot][n].visible!=shown: reflection_changed=true
+			home_groups[slot][n].visible=shown
+	if reflection_changed: _clear_room_probe()
+	_refresh_trophies()
+
+func load_floor(index: int) -> bool:
+	if index<0 or index>=source_plans.size(): return false
+	var next: Dictionary=source_plans[index]
+	var files: Array=_home_files(index)
+	var file: String="res://data/"+str(files[0]["file"]) if files.size()==4 else "res://assets/world/"+str(next["file"])
+	var generated: Node3D=_load_glb(file)
+	if generated==null:
+		push_error("Could not import browser interior "+file)
+		return false
+	resident=null
+	resident_tag=null
+	resident_rig=null
+	guests.clear()
+	guest_key=""
+	guest_clock=0
+	trophy_root=null
+	trophy_key=""
+	home_groups.clear()
+	variant_roots.clear()
+	fixtures.clear()
+	shadow_fixture=null
+	secondary_shadow=null
+	room_probe=null
+	hd_surface_count=0
+	light_budget_clock=0
+	for child in get_children():
+		remove_child(child)
+		child.queue_free()
+	imported=generated
+	add_child(imported)
+	cutaway_nodes.clear()
+	for child in imported.find_children("*","Node3D",true,false):
+		var label: String=str(child.name).to_lower().replace("_","-")
+		if label in ["wall-north","wall-south","wall-east","wall-west","ceiling"] or label.begins_with("partition-"): cutaway_nodes.append(child)
+	hd_surface_count=HD.dress_interior(imported)
+	_dress_fire(imported)
+	_mark_reflection_geometry(imported)
+	plan=next.duplicate(true)
+	floor_index=index
+	if files.size()==4:
+		_register_home_groups(imported,0)
+		refresh_home(home_state)
+	half=Vector2(float(plan["w"])*0.5,float(plan["d"])*0.5)
+	var foundation: Material=HD.surface_material("stone_wall",Color("#72604d"),0.94)
+	if foundation==null: foundation=_material("#51463c")
+	if not plan.has("down"):
+		_box(self,Vector3(0,-0.26,0),Vector3(half.x*2.0+0.12,0.22,half.y*2.0+0.12),foundation)
+	else:
+		# Preserve the opening and stair geometry on upper floors.
+		for sign_value in [-1.0,1.0]:
+			_box(self,Vector3(half.x*float(sign_value),-0.26,0),Vector3(0.13,0.22,half.y*2.0+0.12),foundation)
+			_box(self,Vector3(0,-0.26,half.y*float(sign_value)),Vector3(half.x*2.0,0.22,0.13),foundation)
+	var spawn: Dictionary=plan["spawn"]
+	spawn_point=Vector3(float(spawn["x"]),0.02,float(spawn["z"]))
+	door_pivots.clear()
+	for n in imported.find_children("*","Node3D",true,false):
+		var k: String=str(n.name).to_lower().replace("_","-")
+		if k.begins_with("door-pivot-"):
+			door_pivots[int(k.trim_prefix("door-pivot-"))]=n
+	for light in plan["lights"]:
+		var fire: bool=str(light["kind"])=="fire"
+		_lamp(Vector3(float(light["x"]),float(light["y"]),float(light["z"])),Color(room_lighting["warm"]) if fire else Color(room_lighting["fill"]).lerp(Color(room_lighting["warm"]),0.65),float(room_lighting["fire"]) if fire else float(room_lighting["lamp"]),float(room_lighting["range"]),fire)
+	_spawn_resident()
+	_refresh_guests(int(Time.get_unix_time_from_system()))
+	return true
+
+func _dress_fire(root: Node3D) -> void:
+	flame_material=ShaderMaterial.new()
+	flame_material.shader=preload("res://interior_fire.gdshader")
+	for part in root.find_children("*","MeshInstance3D",true,false):
+		var mesh: MeshInstance3D=part as MeshInstance3D
+		if mesh.mesh==null or mesh.material_override!=null: continue
+		for i in range(mesh.mesh.get_surface_count()):
+			var mat: Material=mesh.get_active_material(i)
+			if not mat is StandardMaterial3D or not mat.emission_enabled: continue
+			var glow: Color=mat.emission
+			if glow.r>glow.b*2.0 and glow.r>glow.g*1.15:
+				mesh.set_surface_override_material(i,flame_material)
+
+func _plan_allowed(p: Vector2) -> bool:
+	if absf(p.x)>half.x-0.38 or absf(p.y)>half.y-0.38: return false
+	for b in plan["blocks"]:
+		if absf(p.x-float(b["x"]))<float(b["w"])*0.5+0.18 and absf(p.y-float(b["z"]))<float(b["d"])*0.5+0.18: return false
+	for door in plan["doors"]:
+		if not bool(door["open"]) and absf(p.x-float(door["x"]))<float(door["w"])*0.5+0.18 and absf(p.y-float(door["z"]))<0.25: return false
+	return true
+
+func floor_height(world_point: Vector2) -> float:
+	if plan.is_empty(): return 0.02
+	var p: Vector2=world_point-Vector2(global_position.x,global_position.z)
+	for key in ["stair","down"]:
+		if not plan.has(key): continue
+		var stair: Dictionary=plan[key]
+		if absf(p.x-float(stair["x"]))<0.54 and p.y>=float(stair["top"])-0.02 and p.y<=float(stair["bottom"])+0.02:
+			var t: float=clampf((float(stair["bottom"])-p.y)/(float(stair["bottom"])-float(stair["top"])),0,1)
+			return 0.02+3.1*(t if bool(stair["up"]) else t-1.0)
+	return 0.02
+
+func nearest_detail(world_point: Vector2) -> Dictionary:
+	if plan.is_empty(): return {}
+	var p: Vector2=world_point-Vector2(global_position.x,global_position.z)
+	var best: Dictionary={}
+	var distance: float=1.05
+	for spot in plan["spots"]:
+		var d: float=p.distance_to(Vector2(float(spot["x"]),float(spot["z"])))
+		if d<distance:
+			distance=d
+			best=spot
+	return best
+
+func toggle_door(index: int) -> void:
+	if not plan.has("doors") or index<0 or index>=plan["doors"].size(): return
+	var door: Dictionary=plan["doors"][index]
+	door["open"]=not bool(door["open"])
+	if door_pivots.has(index):
+		door_pivots[index].rotation.y=PI/2 if door["open"] else 0.0
+	_clear_room_probe()
+
+# Source-authored light points remain at their original coordinates. Only
+# the closest important lamp casts shadows; no per-frame shadow switching.
+func _mark_reflection_geometry(root: Node3D) -> void:
+	for mesh in root.find_children("*","MeshInstance3D",true,false):
+		mesh.layers=mesh.layers|STATIC_REFLECTION_LAYER
+
+func _clear_room_probe() -> void:
+	if is_instance_valid(room_probe):
+		room_probe.hide()
+		room_probe.queue_free()
+	room_probe=null
+
+func _update_room_probe(quality: String) -> void:
+	# One static capture per floor/quality; no per-frame cubemap rendering.
+	var wanted: bool=quality in ["ultra","cinematic"] and not plan.is_empty() and RenderingServer.get_current_rendering_method()=="forward_plus" and DisplayServer.get_name()!="headless"
+	if not wanted:
+		_clear_room_probe()
+		return
+	if is_instance_valid(room_probe): return
+	room_probe=ReflectionProbe.new()
+	room_probe.name="IndoorStaticReflection"
+	room_probe.update_mode=ReflectionProbe.UPDATE_ONCE
+	room_probe.interior=true
+	room_probe.box_projection=true
+	room_probe.ambient_mode=ReflectionProbe.AMBIENT_ENVIRONMENT
+	room_probe.intensity=0.42
+	room_probe.size=Vector3(half.x*2.0,3.8,half.y*2.0)
+	room_probe.max_distance=maxf(half.x,half.y)*2.5
+	room_probe.blend_distance=0.75
+	room_probe.cull_mask=STATIC_REFLECTION_LAYER
+	room_probe.enable_shadows=false
+	add_child(room_probe)
+	room_probe.position=Vector3(0,1.55,0)
+
+func presentation(dt: float,position: Vector3,quality: String,reduce: bool) -> void:
+	_update_room_probe(quality)
+	if quality!=local_quality or reduce!=local_reduce:
+		if is_instance_valid(resident_rig): resident_rig.call("cloth_quality",quality,reduce,Vector2.ZERO)
+		for visitor in guests:
+			if is_instance_valid(visitor.get("rig")): visitor["rig"].call("cloth_quality",quality,reduce,Vector2.ZERO)
+	local_quality=quality
+	local_reduce=reduce
+	if is_instance_valid(flame_material): flame_material.set_shader_parameter("animate",not reduce)
+	if not reduce: light_clock+=minf(dt,0.08)
+	light_budget_clock+=dt
+	var shadows: bool=quality in ["high","ultra","cinematic"]
+	if light_budget_clock>=0.5 or not is_instance_valid(shadow_fixture):
+		light_budget_clock=0.0
+		var candidate: OmniLight3D
+		var runner_up: OmniLight3D
+		var best: float=INF
+		var second: float=INF
+		for fixture in fixtures:
+			var lamp: OmniLight3D=fixture["node"]
+			if not is_instance_valid(lamp): continue
+			var distance: float=lamp.global_position.distance_to(position)+(0.0 if fixture["fire"] else 0.6)
+			if distance<best:
+				second=best;runner_up=candidate
+				best=distance;candidate=lamp
+			elif distance<second:
+				second=distance;runner_up=lamp
+		if candidate!=shadow_fixture:
+			if is_instance_valid(shadow_fixture): shadow_fixture.shadow_enabled=false
+			shadow_fixture=candidate
+		if runner_up!=secondary_shadow:
+			if is_instance_valid(secondary_shadow): secondary_shadow.shadow_enabled=false
+			secondary_shadow=runner_up
+	if is_instance_valid(shadow_fixture): shadow_fixture.shadow_enabled=shadows
+	if is_instance_valid(secondary_shadow): secondary_shadow.shadow_enabled=quality in ["ultra","cinematic"]
+	for fixture in fixtures:
+		var lamp: OmniLight3D=fixture["node"]
+		if not is_instance_valid(lamp): continue
+		var energy: float=fixture["energy"]
+		var phase: float=fixture["phase"]
+		var variation: float=0.06*sin(light_clock*5.2+phase)+0.04*sin(light_clock*8.6+phase*2) if fixture["fire"] and not reduce else 0.0
+		lamp.light_energy=energy*(1.0+variation)
+
+func _spawn_resident() -> void:
+	if floor_index!=0 or resident_data.is_empty() or not plan.has("npc"): return
+	var hub: String=str(resident_data.get("id",""))
+	var q: String=QUEST.hub_target(home_catalog,home_state,hub,str(resident_data.get("quest","")))
+	if q.is_empty() or not RULES.region(home_catalog,home_state,str(resident_data.get("gate","alderwick"))): return
+	var site: Dictionary=QUEST.site(home_catalog,q)
+	if not QUEST.visible(home_catalog,home_state,site): return
+	var anchor: Dictionary=plan["npc"]
+	var point:=Vector2(anchor["x"],anchor["z"])
+	if not _plan_allowed(point): return
+	var actor:=Node3D.new()
+	add_child(actor)
+	actor.position=Vector3(point.x,0.02,point.y)
+	var rig:=MODULAR.new()
+	actor.add_child(rig)
+	var gear: Dictionary=preload("res://npc_appearance.gd").equipment(resident_data,home_catalog)
+	if not rig.build(gear):
+		actor.queue_free()
+		return
+	resident=actor
+	resident_rig=rig
+	rig.call("cloth_quality",local_quality,local_reduce,Vector2.ZERO)
+	resident_tag=Label3D.new()
+	resident_tag.text=str(resident_data["name"])+"  ◆"
+	resident_tag.font_size=29
+	resident_tag.pixel_size=0.0075
+	resident_tag.billboard=BaseMaterial3D.BILLBOARD_ENABLED
+	resident_tag.modulate=Color("#e4c88a")
+	resident_tag.outline_size=5
+	actor.add_child(resident_tag)
+	resident_tag.position=Vector3(0,2.1,0)
+
+func nearest_resident(world_point: Vector2) -> Dictionary:
+	var best: Dictionary={}
+	var distance: float=3.0
+	var entries: Array=guests.duplicate()
+	if is_instance_valid(resident): entries.append({"data":resident_data,"node":resident,"label":resident_tag})
+	for entry in entries:
+		if not is_instance_valid(entry["node"]): continue
+		var p:=Vector2(entry["node"].global_position.x,entry["node"].global_position.z)
+		var d: float=p.distance_to(world_point)
+		if d<distance:
+			distance=d
+			best=entry.duplicate()
+			best["point"]=p
+	return best
+
+func update_resident(dt: float,user: Vector3) -> void:
+	guest_clock+=dt
+	if guest_clock>=15.0:
+		guest_clock=0
+		_refresh_guests(int(Time.get_unix_time_from_system()))
+	for entry in guests:
+		var actor: Node3D=entry["node"]
+		if not is_instance_valid(actor): continue
+		var toward: Vector3=to_local(user)-actor.position
+		if toward.length()<5.0 and toward.length()>0.05: actor.rotation.y=lerp_angle(actor.rotation.y,atan2(toward.x,toward.z),1.0-exp(-dt*5.0))
+		entry["label"].visible=toward.length()<8.0
+	if not is_instance_valid(resident): return
+	var direction: Vector3=to_local(user)-resident.position
+	if direction.length()>3.1 and plan.has("activity"):
+		var activity: Dictionary=plan["activity"]
+		direction=Vector3(activity["x"],0,activity["z"])-resident.position
+	if direction.length()>0.05:
+		resident.rotation.y=lerp_angle(resident.rotation.y,atan2(direction.x,direction.z),1.0-exp(-dt*5.0))
+	resident_tag.visible=resident.global_position.distance_to(user)<8.0
+
+# Accessible room-local grid, with reserved spacing around spawn and keepers.
+func _guest_point(goal: Vector2,occupied: Array) -> Variant:
+	var grid:=AStarGrid2D.new()
+	grid.region=Rect2i(Vector2i(-ceili(half.x*4),-ceili(half.y*4)),Vector2i(ceili(half.x*4)*2+1,ceili(half.y*4)*2+1))
+	grid.cell_size=Vector2(0.25,0.25)
+	grid.diagonal_mode=AStarGrid2D.DIAGONAL_MODE_NEVER
+	grid.update()
+	for y in range(grid.region.position.y,grid.region.end.y):
+		for x in range(grid.region.position.x,grid.region.end.x):
+			grid.set_point_solid(Vector2i(x,y),not _plan_allowed(Vector2(x,y)*0.25))
+	var start:=Vector2i(roundi(spawn_point.x*4),roundi(spawn_point.z*4))
+	if grid.is_point_solid(start): return null
+	var candidates: Array=[]
+	for y in range(grid.region.position.y,grid.region.end.y):
+		for x in range(grid.region.position.x,grid.region.end.x):
+			var id:=Vector2i(x,y)
+			if grid.is_point_solid(id): continue
+			var p:=Vector2(id)*0.25
+			if occupied.any(func(q: Vector2): return p.distance_to(q)<0.85): continue
+			candidates.append({"id":id,"distance":p.distance_squared_to(goal)})
+	candidates.sort_custom(func(a: Dictionary,b: Dictionary): return a["distance"]<b["distance"])
+	for candidate in candidates:
+		if not grid.get_id_path(start,candidate["id"]).is_empty(): return Vector2(candidate["id"])*0.25
+	return null
+
+func _refresh_guests(unix: int) -> void:
+	if room_source.get("id")!="fox-fig" or floor_index!=0 or plan.is_empty(): return
+	var sched: Dictionary=TAVERN.schedule(unix)
+	var key: String=str(sched["visitors"])
+	if key==guest_key: return
+	guest_key=key
+	for entry in guests:
+		if is_instance_valid(entry["node"]): entry["node"].queue_free()
+	guests.clear()
+	var occupied: Array=[Vector2(spawn_point.x,spawn_point.z)]
+	if is_instance_valid(resident): occupied.append(Vector2(resident.position.x,resident.position.z))
+	for index in range(sched["visitors"].size()):
+		var hub: String=sched["visitors"][index]
+		var data: Dictionary=guest_catalog.get(hub,{})
+		if data.is_empty(): continue
+		var goal:=Vector2(-half.x*0.60,half.y*0.38) if index==0 else Vector2(half.x*0.60,-half.y*0.28)
+		var point: Variant=_guest_point(goal,occupied)
+		if not point is Vector2: continue
+		occupied.append(point)
+		var actor:=Node3D.new()
+		add_child(actor)
+		actor.position=Vector3(point.x,0.02,point.y)
+		var rig:=MODULAR.new()
+		actor.add_child(rig)
+		if not rig.build(preload("res://npc_appearance.gd").equipment(data,home_catalog)):
+			actor.queue_free()
+			continue
+		var tag:=Label3D.new()
+		tag.text=str(data["name"])+"  · Visitor"
+		tag.font_size=29
+		tag.pixel_size=0.0075
+		tag.billboard=BaseMaterial3D.BILLBOARD_ENABLED
+		tag.modulate=Color("#e4c88a")
+		tag.outline_size=5
+		actor.add_child(tag)
+		tag.position=Vector3(0,2.1,0)
+		var guest: Dictionary=data.duplicate(true)
+		guest["tavern_guest"]=true
+		rig.call("cloth_quality",local_quality,local_reduce,Vector2.ZERO)
+		guests.append({"data":guest,"node":actor,"label":tag,"rig":rig})
+
+func _refresh_trophies() -> void:
+	if room_source.get("type")!="player-home" or plan.is_empty(): return
+	var displays: Array=HOME.displays(home_catalog,home_state)
+	var key: String=str(displays)
+	if trophy_key==key: return
+	trophy_key=key
+	if is_instance_valid(trophy_root): trophy_root.queue_free()
+	trophy_root=Node3D.new()
+	add_child(trophy_root)
+	# Original cabinet, shelf heights, and earned item meshes as scaled replicas.
+	var cabinet: Dictionary={}
+	for item in plan.get("items",[]):
+		if item.get("kind")=="trophy":
+			cabinet=item
+			break
+	if cabinet.is_empty(): return
+	var turn: float=PI/2 if cabinet.get("turn",false) else 0.0
+	for j in range(displays.size()):
+		var row: Dictionary=displays[j]
+		var trophy: Dictionary=row["trophy"]
+		if trophy.is_empty(): continue
+		var p:=Vector3(float(cabinet["x"]),0.20+j*0.41,float(cabinet["z"]))+Vector3(0.13,0,0.10).rotated(Vector3.UP,turn)
+		var title: String=str(trophy["name"])
+		var replica: MeshInstance3D=SOURCE_GEAR.build(title,home_catalog.get("sourceGear",{})) if trophy["kind"]=="item" else null
+		if is_instance_valid(replica):
+			trophy_root.add_child(replica)
+			var box: AABB=replica.get_aabb()
+			var size: float=maxf(maxf(box.size.x,box.size.y),box.size.z)
+			if size>0.001:
+				var factor: float=0.25/size
+				replica.scale=Vector3.ONE*factor
+				replica.rotation.y=turn
+				replica.position=p-(box.position+Vector3(box.size.x*0.5,0,box.size.z*0.5)).rotated(Vector3.UP,turn)*factor
+		else:
+			var id: String="Parchment" if trophy["kind"]=="quest" else "Book1_Closed"
+			ART.place(trophy_root,id,p,0.20,turn,Color.WHITE)
+		var plaque:=Label3D.new()
+		plaque.text=title
+		plaque.font_size=24
+		plaque.pixel_size=0.0015
+		plaque.outline_size=4
+		plaque.billboard=BaseMaterial3D.BILLBOARD_ENABLED
+		trophy_root.add_child(plaque)
+		plaque.position=p+Vector3(0,0.30,0)

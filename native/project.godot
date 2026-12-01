@@ -1,0 +1,22 @@
+; Eldervale Native development project
+config_version=5
+
+[application]
+config/name="Eldervale Native"
+config/version="0.11.0"
+run/main_scene="res://main.tscn"
+config/features=PackedStringArray("4.0", "Forward Plus")
+
+[display]
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+
+[gui]
+
+theme/custom="res://eldervale_theme.tres"
+
+[rendering]
+
+lights_and_shadows/directional_shadow/size=4096
+textures/default_filters/anisotropic_filtering_level=3

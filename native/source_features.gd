@@ -1,0 +1,353 @@
+extends Node3D
+# Live native counterparts of the source world's animated architectural details.
+var world: Node3D
+var focus:=Vector2.ZERO
+var gates: Array=[]
+var restoration_nodes: Array=[]
+const LORE=preload("res://lore_rules.gd")
+const DETAIL=preload("res://feature_detail.gd")
+var pool_material: ShaderMaterial
+var fabric_materials: Array[ShaderMaterial]=[]
+var water_drop_material: StandardMaterial3D
+var visible_effects: int=0
+var previous_effect_quality: String=""
+var animated: Array=[]
+var elapsed: float=0.0
+var mats: Dictionary={}
+var lantern_positions: Array[Vector3]=[]
+var lantern_pool: Array[OmniLight3D]=[]
+var lamp_clock: float=0.5
+var last_lamp_focus:=Vector2(9999,9999)
+var lamp_selection: Array[Vector3]=[]
+
+func _mat(c: String) -> StandardMaterial3D:
+	if not mats.has(c):
+		var m:=StandardMaterial3D.new()
+		m.albedo_color=Color(c)
+		m.roughness=0.83
+		m.cull_mode=BaseMaterial3D.CULL_DISABLED
+		if c=="#b3c9c1": m.metallic=0.15
+		if c=="#b0aaa080":
+			m.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+			m.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+		mats[c]=m
+	return mats[c]
+
+func _mesh(parent: Node3D,shape: Mesh,p: Vector3,mat: Material) -> MeshInstance3D:
+	var n:=MeshInstance3D.new()
+	n.mesh=shape
+	n.material_override=mat
+	parent.add_child(n)
+	n.position=p
+	return n
+
+func _box(parent: Node3D,p: Vector3,size: Vector3,c: String) -> MeshInstance3D:
+	var m:=BoxMesh.new()
+	m.size=size
+	return _mesh(parent,m,p,_mat(c))
+
+func _beam(parent: Node3D,a: Vector3,b: Vector3,width: float,c: String) -> MeshInstance3D:
+	var n:=_box(parent,(a+b)*0.5,Vector3(width,a.distance_to(b),width),c)
+	n.quaternion=Quaternion(Vector3.UP,(b-a).normalized())
+	return n
+
+func _sphere(parent: Node3D,p: Vector3,r: float,c: String) -> MeshInstance3D:
+	var m:=SphereMesh.new()
+	m.radius=r
+	m.height=r*2
+	m.radial_segments=8
+	m.rings=4
+	return _mesh(parent,m,p,_mat(c))
+
+func _root(x: float,y: float,z: float) -> Node3D:
+	var n:=Node3D.new()
+	add_child(n)
+	n.position=Vector3(x,y,z)
+	return n
+
+func _fabric(parent: Node3D,width: float,height: float,tint: Color,triangle: bool=false) -> MeshInstance3D:
+	var material: ShaderMaterial
+	for existing in fabric_materials:
+		if existing.get_shader_parameter("tint")==tint:
+			material=existing
+			break
+	if material==null:
+		material=DETAIL.fabric(tint).duplicate() as ShaderMaterial
+		fabric_materials.append(material)
+	var n:=_mesh(parent,DETAIL.cloth(width,height,triangle),Vector3.ZERO,material)
+	n.extra_cull_margin=0.12
+	return n
+
+func build(source: Node3D,data: Dictionary) -> void:
+	world=source
+	pool_material=ShaderMaterial.new()
+	pool_material.shader=preload("res://fountain.gdshader")
+	water_drop_material=StandardMaterial3D.new()
+	water_drop_material.albedo_color=Color("#b4dedc")
+	water_drop_material.roughness=0.18
+	water_drop_material.metallic=0.10
+	for g in data.get("accessGates",[]):
+		var x: float=g[1]
+		var z: float=g[2]
+		var n:=_root(x,float(world.call("height",x,z)),z)
+		n.rotation.y=-float(g[3])
+		var length: float=2.04*float(data["scale"])
+		for y in [0.46,1.02]: _box(n,Vector3(0,y,0),Vector3(length,0.13,0.14),"#745633")
+		_beam(n,Vector3(-length*0.47,0.43,0),Vector3(length*0.47,1.03,0),0.09,"#947044")
+		_beam(n,Vector3(length*0.47,0.43,0),Vector3(-length*0.47,1.03,0),0.09,"#947044")
+		_box(n,Vector3(0,0.80,0),Vector3(0.24,0.19,0.24),"#514f45")
+		gates.append({"id":str(g[0]),"node":n})
+	for f in data.get("fountains",[]):
+		var n:=_root(f["x"],f["y"],f["z"])
+		for pair in [[0.303,float(f["r"])*0.925],[0.969,0.458]]:
+			var disc:=CylinderMesh.new()
+			disc.top_radius=pair[1]
+			disc.bottom_radius=pair[1]
+			disc.height=0.004
+			disc.radial_segments=48
+			var surface:=_mesh(n,disc,Vector3(0,pair[0],0),pool_material)
+			surface.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var drops: Array=[]
+		for i in range(16):
+			var drop:=_mesh(n,DETAIL.droplet(),Vector3.ZERO,water_drop_material)
+			drop.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			drops.append(drop)
+		animated.append({"kind":"fountain","node":n,"parts":drops})
+	for s in data.get("artisanSites",[]):
+		var factor: float=float(data["scale"]) if s.get("pre",false) else 1.0
+		var n:=_root(float(s["x"])*factor,float(s["y"]),float(s["z"])*factor)
+		var kind: String=s["kind"]
+		var size: float=float(s.get("s",1.0))
+		n.scale=Vector3.ONE*size
+		var pieces: Array=[]
+		match kind:
+			"awning":
+				var width: float=s["w"]
+				for i in range(8):
+					var strip:=_root_local(n,Vector3(-width*0.49+(i+0.5)*width/8.0,float(s["roof"])-0.13,float(s["d"])*0.48+0.075))
+					_fabric(strip,width/8.0,0.14,Color(str(s["col"])) if i%2 else Color("#d6c6a2"))
+					pieces.append(strip)
+			"orrery":
+				for i in range(3): pieces.append(_sphere(n,Vector3.ZERO,0.054,["#86a9af","#b97c5b","#9ca66f"][i]))
+			"clock":
+				for i in range(2):
+					var arm:=_root_local(n,Vector3(0,1.98,0.31+i*0.003))
+					_box(arm,Vector3(0,0.10 if i==0 else 0.075,0),Vector3(0.024,0.21 if i==0 else 0.15,0.02),"#4f4a3c")
+					pieces.append(arm)
+				var pendulum:=_root_local(n,Vector3(0,1.24,0.28))
+				_box(pendulum,Vector3(0,-0.36,0),Vector3(0.02,0.72,0.015),"#b6a06b")
+				_sphere(pendulum,Vector3(0,-0.72,0),0.06,"#baa06a")
+				pieces.append(pendulum)
+			"vane":
+				var vane:=_root_local(n,Vector3(0,1.68,0))
+				_box(vane,Vector3(0.04,0,0),Vector3(0.28,0.035,0.045),"#94744f")
+				_sphere(vane,Vector3(-0.02,0.055,0),0.06,"#c0aa76")
+				pieces.append(vane)
+			"kite":
+				for i in range(5): pieces.append(_box(n,Vector3(0,1.11-float(i+1)*0.105,float(i+1)*0.035),Vector3(0.11,0.05,0.015),"#a67257" if i%2 else "#6d8b8a"))
+		if not pieces.is_empty(): animated.append({"kind":kind,"node":n,"parts":pieces})
+	for a in data.get("artisanBunting",[]):
+		var ax: float=a["ax"]
+		var bx: float=a["bx"]
+		var n:=_root(ax,0,a["z"])
+		var pieces: Array=[]
+		for i in range(12):
+			var u: float=float(i)/12
+			var v: float=float(i+1)/12
+			var p:=Vector3((bx-ax)*u,lerpf(a["ay"],a["by"],u)-0.13*sin(u*PI),0)
+			var q:=Vector3((bx-ax)*v,lerpf(a["ay"],a["by"],v)-0.13*sin(v*PI),0)
+			_beam(n,p,q,0.014,"#a48e65")
+			if i%2==0:
+				var flag:=_root_local(n,(p+q)*0.5)
+				_fabric(flag,0.15,0.20,Color(["#ab735b","#7b9185","#d0b779"][i%3]),true)
+				pieces.append(flag)
+		animated.append({"kind":"bunting","node":n,"parts":pieces})
+	for ch in data.get("chimneys",[]):
+		var n:=_root(ch["x"],ch["y"],ch["z"])
+		var pieces: Array=[]
+		for i in range(4):
+			var puff:=Sprite3D.new()
+			puff.texture=DETAIL.smoke()
+			puff.billboard=BaseMaterial3D.BILLBOARD_ENABLED
+			puff.shaded=false
+			puff.pixel_size=0.009
+			puff.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			n.add_child(puff)
+			pieces.append(puff)
+		animated.append({"kind":"smoke","node":n,"parts":pieces})
+	for lamp in data.get("lanterns",[]):
+		if not lamp is Dictionary or not lamp.has("x") or not lamp.has("y") or not lamp.has("z"): continue
+		var point:=Vector3(float(lamp["x"]),float(lamp["y"]),float(lamp["z"]))
+		if point.is_finite(): lantern_positions.append(point)
+	for i in range(8):
+		var light:=OmniLight3D.new()
+		light.light_color=Color("#ffd095")
+		light.light_energy=0.0
+		light.omni_range=6.8
+		light.omni_attenuation=1.45
+		light.light_volumetric_fog_energy=0.35
+		light.shadow_enabled=false
+		light.hide()
+		add_child(light)
+		lantern_pool.append(light)
+	refresh_gates()
+	_build_restorations()
+
+func _root_local(parent: Node3D,p: Vector3) -> Node3D:
+	var n:=Node3D.new()
+	parent.add_child(n)
+	n.position=p
+	return n
+
+func refresh_gates() -> void:
+	for g in gates: g["node"].visible=not bool(world.call("unlocked",g["id"]))
+
+func _build_restorations() -> void:
+	var c: Dictionary=world.get("gameplay_catalog")
+	for item in c.get("lore",{}).get("restorations",[]):
+		var raw: Array=item.get("vertices",[])
+		if raw.is_empty() or raw.size()%18!=0: continue
+		var surface:=SurfaceTool.new()
+		surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for i in range(0,raw.size(),18):
+			for j in [0,12,6]:
+				surface.set_color(Color(float(raw[i+j+3]),float(raw[i+j+4]),float(raw[i+j+5])))
+				surface.add_vertex(Vector3(float(raw[i+j]),float(raw[i+j+1]),float(raw[i+j+2])))
+		surface.generate_normals()
+		var mat:=StandardMaterial3D.new()
+		mat.vertex_color_use_as_albedo=true
+		mat.roughness=0.88
+		mat.cull_mode=BaseMaterial3D.CULL_DISABLED
+		var n:=_mesh(self,surface.commit(),Vector3.ZERO,mat)
+		n.visible=false
+		restoration_nodes.append({"gate":item["gate"],"final":item["final"],"point":Vector2(item["x"],item["z"]),"node":n})
+
+func refresh_restorations() -> void:
+	var c: Dictionary=world.get("gameplay_catalog")
+	var s: Dictionary=world.get("state")
+	var ending: bool=not LORE.ending(s).is_empty()
+	for item in restoration_nodes:
+		var eligible: bool=LORE.resolved(c,s,item["gate"]) and (item["gate"]!="alderwick" or item["final"]==ending)
+		item["eligible"]=eligible
+		item["node"].visible=eligible and focus.distance_to(item["point"])<24
+
+func set_focus(p: Vector2) -> void:
+	focus=p
+	for item in restoration_nodes:
+		item["node"].visible=item.get("eligible",false) and focus.distance_to(item["point"])<24
+
+func _update_lanterns(delta: float,day: float,quality: String,inside: bool,reduce: bool) -> void:
+	var night: float=clampf((0.72-day)/0.55,0.0,1.0)
+	if inside or night<0.02:
+		for light in lantern_pool: light.hide()
+		return
+	lamp_clock+=delta
+	if lamp_clock>=0.5 or last_lamp_focus.distance_to(focus)>2.0:
+		lamp_clock=0.0
+		last_lamp_focus=focus
+		lamp_selection.clear()
+		for position in lantern_positions:
+			if focus.distance_to(Vector2(position.x,position.z))<22.0: lamp_selection.append(position)
+		lamp_selection.sort_custom(func(a: Vector3,b: Vector3): return focus.distance_squared_to(Vector2(a.x,a.z))<focus.distance_squared_to(Vector2(b.x,b.z)))
+	var limit: int=2 if quality=="classic" else 4 if quality=="balanced" else 8
+	for i in range(lantern_pool.size()):
+		var light: OmniLight3D=lantern_pool[i]
+		var active: bool=i<limit and i<lamp_selection.size()
+		light.visible=active
+		if not active: continue
+		light.position=lamp_selection[i]
+		light.light_energy=night*(1.35+(0.055*sin(elapsed*3.2+i*2.7)+0.025*sin(elapsed*7.7+i) if not reduce else 0.0))
+		light.shadow_enabled=i<(2 if quality=="cinematic" else 1) and quality in ["ultra","cinematic"]
+
+func _process(delta: float) -> void:
+	var day: float=1.0
+	var quality: String="high"
+	var reduced: bool=false
+	var inside: bool=false
+	var wind:=Vector2(0.35,0.12)
+	var landscape: Node=world.get_parent() if is_instance_valid(world) else null
+	if is_instance_valid(landscape) and landscape.get("atmosphere")!=null:
+		var climate: Node=landscape.get("atmosphere")
+		day=float(climate.get("daylight"))
+		quality=str(climate.get("profile"))
+		reduced=bool(climate.get("reduced_motion"))
+		inside=is_instance_valid(landscape.get("room"))
+		wind=climate.get("wind_vector")
+	present_effects(delta,day,quality,inside,reduced,wind)
+
+# Explicit arguments keep the weather/presentation contract independently testable.
+func present_effects(delta: float,day: float,quality: String,inside: bool,reduced: bool,wind: Vector2) -> void:
+	if pool_material==null: return
+	if not reduced: elapsed+=maxf(0.0,delta)
+	_update_lanterns(delta,day,quality,inside,reduced)
+	pool_material.set_shader_parameter("clock",elapsed)
+	pool_material.set_shader_parameter("daylight",day)
+	pool_material.set_shader_parameter("motion",0.0 if reduced else 1.0)
+	for mat in fabric_materials:
+		mat.set_shader_parameter("wind",wind)
+		mat.set_shader_parameter("clock",elapsed)
+		mat.set_shader_parameter("motion",0.0 if reduced else 1.0)
+	visible_effects=0
+	var distance: float=DETAIL.effect_distance(quality)
+	var quality_changed: bool=quality!=previous_effect_quality
+	previous_effect_quality=quality
+	for a in animated:
+		var n: Node3D=a["node"]
+		# Hysteresis prevents effects flashing on/off at the exact budget edge.
+		var threshold: float=distance+(1.0 if a.get("active",false) and not quality_changed else 0.0)
+		var squared: float=Vector2(n.position.x,n.position.z).distance_squared_to(focus)
+		var active: bool=not inside and squared<threshold*threshold
+		a["active"]=active
+		var kind: String=str(a["kind"])
+		# The water surface and hanging fabric are scenery, not particles.
+		# Keep them visible across the particle cutoff.
+		n.visible=active or (not inside and kind in ["fountain","awning","bunting"] and squared<48.0*48.0)
+		var pieces: Array=a["parts"]
+		if not active:
+			if kind in ["fountain","smoke"]:
+				for part in pieces: part.hide()
+			continue
+		visible_effects+=1
+		match kind:
+			"fountain":
+				var count: int=8 if quality in ["classic","balanced"] else 16
+				for i in range(pieces.size()):
+					var drop: MeshInstance3D=pieces[i]
+					drop.visible=not reduced and i<count
+					if not drop.visible: continue
+					var f: float=fposmod(elapsed*0.73+float(i)/float(count),1.0)
+					var angle: float=float(i%6)*TAU/6
+					drop.position=DETAIL.fountain_position(f,angle)
+					var tangent:=Vector3(cos(angle)*0.40,0.53-1.60*f,sin(angle)*0.40)
+					drop.quaternion=Quaternion(Vector3.UP,tangent.normalized())
+					drop.scale=Vector3(0.65,1.8+0.5*f,0.65)
+			"awning","bunting":
+				pass # The shared fabric shader bends the subdivided cloth in place.
+			"orrery":
+				for i in range(pieces.size()):
+					var r: float=0.27+i*0.105
+					var t: float=elapsed*(0.65-i*0.14)+i*2.1
+					var tilt: float=i*0.55-0.55
+					pieces[i].position=Vector3(r*cos(t),1.13+r*sin(t)*sin(tilt),r*sin(t)*cos(tilt))
+			"clock":
+				pieces[0].rotation.z=-elapsed*0.13
+				pieces[1].rotation.z=-elapsed*0.13/12
+				pieces[2].rotation.z=0.13*sin(elapsed*1.65)
+			"vane":
+				if not reduced and wind.length_squared()>0.002:
+					var direction: float=atan2(wind.x,wind.y)
+					pieces[0].rotation.y=lerp_angle(pieces[0].rotation.y,direction,1.0-exp(-delta*2.0))
+			"kite":
+				for i in range(pieces.size()): pieces[i].position.x=sin(float(i+1)*0.62+elapsed*2.0)*float(i+1)*0.052
+			"smoke":
+				var count: int=2 if quality in ["classic","balanced"] else 4
+				for i in range(pieces.size()):
+					var puff: Sprite3D=pieces[i]
+					puff.visible=not reduced and i<count
+					if not puff.visible: continue
+					var f: float=fposmod(elapsed*0.36+float(i)/float(count),1.0)
+					puff.position=DETAIL.smoke_position(f,wind)
+					puff.scale=Vector3.ONE*(0.42+f*1.65)
+					var tint: Color=Color("#d3d0c7").lerp(Color("#79838b"),1.0-day)
+					tint.a=DETAIL.smoke_alpha(f)
+					puff.modulate=tint

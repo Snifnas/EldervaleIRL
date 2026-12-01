@@ -1,0 +1,806 @@
+extends SceneTree
+func _initialize() -> void:
+	call_deferred("_test")
+
+func _require(condition: bool,message: String) -> bool:
+	if not condition:
+		push_error(message)
+		quit(1)
+	return condition
+
+func _test() -> void:
+	var hd12_budget=preload("res://frame_budget.gd")
+	if not _require(hd12_budget.next_lane([true,true,true],0)==1 and hd12_budget.next_lane([true,true,true],1)==2 and hd12_budget.next_lane([true,true,true],2)==0 and hd12_budget.next_lane([true,true,true],2,true)==0 and hd12_budget.next_lane([false,false,false],1)==-1,"HD12 streaming scheduler invalid"): return
+	if not _require(is_equal_approx(hd12_budget.resolution_step(1.0,1.0,0.024,60,2,0),0.95) and hd12_budget.resolution_step(0.7,1.0,0.024,60,3,0)==0.7 and hd12_budget.resolution_step(1.0,1.0,0.008,60,0,3)==1.0,"HD12 scale hysteresis invalid"): return
+	var hd12_spikes: Dictionary=hd12_budget.summarize([10.0,10.0,10.0,40.0,60.0])
+	if not _require(hd12_spikes["p50_ms"]==10.0 and hd12_spikes["p95_ms"]==60.0 and hd12_spikes["over_33ms"]==2 and hd12_spikes["over_50ms"]==1,"HD12 spike/percentile math invalid"): return
+	var hd12_probe=preload("res://performance_probe.gd").new()
+	hd12_probe.start({"profile":"fixture"},1000000)
+	for i in range(1,101): hd12_probe.sample(1000000+i*10000,{"draw_calls":4})
+	var hd12_report: Dictionary=hd12_probe.finish(2000000,"fixture",false)
+	if not _require(hd12_report["summary"]["frames"]==100 and is_equal_approx(hd12_report["summary"]["fps"],100.0) and hd12_report["summary"]["p99_ms"]==10.0 and not hd12_probe.active,"HD12 capture statistics invalid"): return
+	var hd11_detail=preload("res://feature_detail.gd")
+	var hd11_smoke: ImageTexture=hd11_detail.smoke()
+	if not _require(hd11_smoke.get_width()==64 and hd11_smoke.get_image().get_pixel(0,0).a==0.0 and hd11_smoke.get_image().get_pixel(32,32).a>0.3,"HD11 soft smoke texture invalid"): return
+	if not _require(hd11_detail.smoke_alpha(0.0)==0.0 and hd11_detail.smoke_alpha(1.0)==0.0 and hd11_detail.smoke_alpha(0.35)>0.0,"HD11 smoke lifecycle invalid"): return
+	if not _require(hd11_detail.smoke_position(1.0,Vector2(100,0)).length()<4.0 and hd11_detail.fountain_position(1.0,0.0).y<hd11_detail.fountain_position(0.5,0.0).y,"HD11 effect motion invalid"): return
+	var hd11_cloth: ArrayMesh=hd11_detail.cloth(0.15,0.20,true)
+	if not _require(hd11_cloth.get_surface_count()==1 and hd11_cloth.surface_get_array_len(0)==192 and hd11_cloth.get_aabb().size.y>0.19,"HD11 subdivided bunting invalid"): return
+	var hd11_gear=preload("res://source_gear.gd")
+	if not _require(hd11_gear.finish_profile("Iron sword","sword")["metal"] and not hd11_gear.finish_profile("Wooden sword","sword")["metal"] and hd11_gear.finish_profile("Crystal staff","crystalstaff")["crystal"],"HD11 equipment finish classifications invalid"): return
+	var cart=preload("res://atlas_cartography.gd")
+	for point in [Vector2.ZERO,Vector2(-98,98),Vector2(12.4,-8.7)]:
+		var projected: Vector2=cart.project(point,Vector2(3,-4),Vector2(1024,500),1800.0,98.0)
+		if not _require(cart.unproject(projected,Vector2(3,-4),Vector2(1024,500),1800.0,98.0).distance_to(point)<0.001,"HD10 atlas coordinate round-trip failed"): return
+	var first_rect: Rect2=cart.label_rect(Vector2(100,100),Vector2(85,15),Vector2(350,250),[])
+	var second_rect: Rect2=cart.label_rect(Vector2(100,100),Vector2(85,15),Vector2(350,250),[first_rect])
+	if not _require(first_rect.has_area() and second_rect.has_area() and not first_rect.intersects(second_rect),"HD10 label deconfliction failed"): return
+	if not _require(cart.nice_scale(47.0)==20.0 and absf(cart.nice_scale(0.8)-0.5)<0.00001,"HD10 scale bar invalid"): return
+	var left_rect: Rect2=cart.label_rect(Vector2(160,100),Vector2(85,15),Vector2(350,250),[Rect2(167,0,180,250),Rect2(154,94,12,12)])
+	if not _require(left_rect.has_area() and left_rect.end.x<154.0,"HD10 label cannot use left-side placement"): return
+	var fx: Node3D=preload("res://combat_feedback.gd").new()
+	root.add_child(fx)
+	var fx_event: Dictionary={"kind":"hit","type":"sword","action":"heavy","damage":12,"source":"player","travel":0.0}
+	for i in range(25): fx.call("emit_event",fx_event,Vector3.ZERO,Vector3.ONE,true)
+	if not _require(fx.get("effects").size()<=96,"HD9 effects budget exceeded"): return
+	fx.call("clear_all")
+	if not _require(fx.get("effects").is_empty() and fx.get("trail_samples").is_empty(),"HD9 feedback cleanup failed"): return
+	fx.queue_free()
+	var river=preload("res://river_hd.gd")
+	if not _require(river.depth(0.0,5.25,0.0)>0.8 and river.depth(5.25,5.25,0.0)<0.05 and river.depth(-2.0,5.25,0.0)==river.depth(2.0,5.25,0.0),"Riverbed depth profile invalid"): return
+	var test_bed: ArrayMesh=river.bed(PackedVector3Array([Vector3(0,-0.16,0),Vector3(0,-0.16,1),Vector3(1,-0.16,0)]),PackedVector2Array([Vector2.ZERO,Vector2(0,0.35),Vector2(0.35,0)]),5.25)
+	if not _require(test_bed.get_surface_count()==1 and test_bed.get_aabb().end.y<-0.16,"Riverbed not below original water surface"): return
+	var test_pebble: ArrayMesh=river.pebble_mesh()
+	if not _require(test_pebble.get_surface_count()==1 and test_pebble.get_aabb().size.is_finite() and test_pebble.surface_get_array_len(0)==180,"Invalid river stone mesh"): return
+	var nature_rules=preload("res://source_nature.gd")
+	var lod_fixture: Array=[{"color":[1,1,1],"texture":"x","alpha":0.5}]
+	if not _require(nature_rules.compatible_templates(lod_fixture,lod_fixture) and not nature_rules.compatible_templates(lod_fixture,[]) and nature_rules.far_distance("grass","ultra")>nature_rules.far_distance("grass","balanced") and nature_rules.visible_count(100,"grass","ultra")==100 and nature_rules.visible_count(100,"grass","balanced")==78,"Nature LOD contract invalid"): return
+	var hd=preload("res://architecture_hd.gd")
+	if not _require(hd.classify(Color("#9a7958"),"furniture","",0.0)=="timber" and hd.classify(Color("#af9579"),"floor","",0.0)=="floorboards" and hd.classify(Color("#9d5a4f"),"furniture","book",0.0)=="","Interior material classification invalid"): return
+	if not _require(hd.room_profile("forge")["fire"]>hd.room_profile("library")["fire"],"Profession lighting profiles not distinct"): return
+	var sign_rules=preload("res://alderwick_signs.gd")
+	for shape in ["shield","arch","hearth","octagon"]:
+		var sign_mesh: ArrayMesh=sign_rules.plaque(shape)
+		if not _require(sign_mesh!=null and sign_mesh.get_surface_count()==1 and sign_mesh.get_aabb().size.z>0.1,"Invalid carved sign mesh"): return
+	var solver=preload("res://avatar_pose.gd")
+	var test_root:=Vector3.ZERO
+	var test_elbow:=Vector3(0.3,0.4,0)
+	var test_tip:=Vector3(0.6,0.0,0)
+	for goal in [Vector3(0.5,0.2,0),Vector3(8,0,0),Vector3(0,0.001,0)]:
+		var solution: Dictionary=solver.joint_solution(test_root,test_elbow,test_tip,goal)
+		if not _require(not solution.is_empty() and solution["end"].is_finite(),"Invalid analytic limb solve"): return
+		if not _require(absf(test_root.distance_to(solution["middle"])-test_root.distance_to(test_elbow))<0.001 and absf(solution["middle"].distance_to(solution["end"])-test_elbow.distance_to(test_tip))<0.001,"Limb solver stretched a bone"): return
+	var cape_rules=preload("res://cape_cloth.gd")
+	var projected: Vector3=cape_rules.push_behind_capsule(Vector3(0,0.5,0),Vector3.ZERO,Vector3.UP,0.15)
+	if not _require(projected.z<=-0.149,"Cape did not clear body capsule"): return
+	var model: Node3D = load("res://modular_avatar.gd").new()
+	root.add_child(model)
+	var equipment: Dictionary = {"head":"Iron full helm","body":"Iron platebody","legs":"Iron platelegs","feet":"Iron boots","weapon":"Iron sword","shield":"Iron kiteshield","cape":"Black cape","tool":"Moonpaper quill"}
+	var ok: bool = model.call("build",equipment)
+	await process_frame
+	if not _require(ok and str(model.get("model_status")).begins_with("Modular"),"Converted modular avatar failed to initialise"): return
+	var pose: SkeletonModifier3D=model.get("pose_modifier")
+	if not _require(is_instance_valid(pose),"Native pose modifier missing"): return
+	await process_frame
+	if not _require(int(pose.get("finger_count"))>=20,"Missing articulated finger joints"): return
+	var original_parts: Dictionary=model.get("source_parts")
+	var hd11_weapon: MeshInstance3D=original_parts.get("weapon")
+	var hd11_finish: ShaderMaterial=null
+	if hd11_weapon!=null: hd11_finish=hd11_weapon.material_override as ShaderMaterial
+	if not _require(hd11_finish!=null and bool(hd11_finish.get_shader_parameter("metal")),"HD11 equipped sword finish missing"): return
+	var hd11_plain: ShaderMaterial=hd11_gear.finish("Iron sword","sword","")
+	var hd11_dyed: ShaderMaterial=hd11_gear.finish("Iron sword","sword","#4488cc")
+	if not _require(hd11_plain==hd11_finish and hd11_plain!=hd11_dyed and hd11_plain.get_shader_parameter("dye_tint")==Color.WHITE,"HD11 finish cache/dye isolation failed"): return
+	if not _require(hd11_gear.finish_profile("Bronze sword","sword")["warm_metal"] and hd11_gear.finish_profile("Leather satchel","satchel")["layer"]=="leather","HD11 warm metal/leather material misclassification"): return
+	if not _require(hd11_weapon.mesh==hd11_gear.mesh("Iron sword",model.get("source_index")),"HD11 replaced source weapon topology"): return
+	if not _require(original_parts.has("weapon") and original_parts.has("shield") and original_parts.has("head"),"Original equipped sword/shield/helmet geometry missing"): return
+	for key in ["weapon","shield","cape","helmet"]:
+		if not _require(model.get(key)!=null,"Missing visual: "+key): return
+	var hd9_timing=preload("res://combat_timing.gd")
+	for hd9_type in ["sword","axe","dagger","staff","bow"]:
+		for hd9_action in ["attack","heavy","special"]:
+			var hd9_role: String=hd9_timing.attack_role(hd9_type,hd9_action)
+			if not _require(model.get("clips").has(hd9_role),"Missing HD9 generated combat clip "+hd9_role): return
+			var hd9_plan: Dictionary=hd9_timing.plan(hd9_type,hd9_action,1.3)
+			if not _require(model.call("play_combat",hd9_role,hd9_plan["total"]),"Cannot play HD9 role "+hd9_role): return
+			model.call("sync_attack",hd9_plan,hd9_plan["release"])
+			var hd9_anim: AnimationPlayer=model.get("controller")
+			if not _require(absf(hd9_anim.current_animation_position-hd9_anim.current_animation_length*0.45)<0.001,"HD9 release frame mismatch"): return
+			model.call("sync_attack",{},0.0)
+			if not _require(str(model.get("combat_pose")).is_empty(),"HD9 attack did not unlock"): return
+	await process_frame
+	var blade: PackedVector3Array=model.call("trail_points")
+	if not _require(blade.size()==2 and blade[0].is_finite() and blade[1].is_finite() and blade[0].distance_to(blade[1])>0.05,"HD9 actual sword trail endpoints missing"): return
+	var palm: Vector3=model.call("_palm_point","r",true)
+	var weapon: Node3D=model.get("weapon")
+	if not _require(palm.distance_to(weapon.position)<0.035,"Sword origin is not in the fitted palm"): return
+	var n1_npc: Node3D=load("res://modular_avatar.gd").new()
+	root.add_child(n1_npc)
+	if not _require(n1_npc.call("build",{"_npc":true,"_identity":"n1-fixture","cape":"Black cape"}),"N1 NPC test rig unavailable"): return
+	n1_npc.call("cloth_quality","high",true,Vector2.ZERO)
+	var n1_cape: ShaderMaterial=n1_npc.get("cape_mat")
+	var n1_controller: AnimationPlayer=n1_npc.get("controller")
+	if not _require(n1_cape!=null and n1_cape.get_shader_parameter("motion_scale")==0.0 and n1_controller.speed_scale==0.0,"N1 NPC reduced motion not propagated"): return
+	n1_npc.call("cloth_quality","high",false,Vector2.ZERO)
+	if not _require(n1_cape.get_shader_parameter("motion_scale")==1.0 and n1_controller.speed_scale==1.0,"N1 NPC motion did not restore"): return
+	n1_npc.queue_free()
+	var face_count: int=0
+	for mesh_node in model.find_children("ev_face_*","MeshInstance3D",true,false):
+		if mesh_node.material_override is ShaderMaterial: face_count+=1
+	if not _require(face_count>0,"Original face shading not applied"): return
+	var fitted: Dictionary=model.get("fitted_slots")
+	if not _require(fitted.has("body") and fitted.has("legs") and fitted.has("feet"),"Original skinned armour materials not fitted"): return
+	if not _require(model.get("rigid_binds").size()>=4,"Bone-local equipment bindings missing"): return
+	var cloth: RefCounted=model.get("cloth_solver")
+	if not _require(cloth!=null,"Constrained player cape unavailable"): return
+	var original: PackedVector3Array=cloth.get("rest").duplicate()
+	for i in range(90): cloth.call("advance",1.0/60.0,5.6,float(i)*0.02,false,30.0)
+	var positions: PackedVector3Array=cloth.get("p")
+	if not _require(positions[0]==original[0] and positions[10]==original[10] and positions[-1].distance_to(original[-1])>0.005,"Cape anchors or motion failed"): return
+	for i in range(positions.size()):
+		if not _require(positions[i].is_finite(),"Invalid cape particle"): return
+	cloth.call("advance",0.016,0.0,0.0,true,30.0)
+	if not _require(cloth.get("p")==original,"Reduced-motion cloth reset failed"): return
+	for mode in ["idle","walk","run"]:
+		model.call("move_animation",mode,3.0)
+		await process_frame
+	# Assert N1's speed reset during the existing attack fixture, not between
+	# the process-frame pose update and the original palm/weapon assertion.
+	pose.set("active_speed",3.0)
+	if not _require(model.call("play_combat","sword",0.8) and float(pose.get("active_speed"))==0.0,"N1 attack retained locomotion IK speed"): return
+	var animator: AnimationPlayer=model.get("controller")
+	animator.advance(0.32)
+	model.get("target").force_update_all_bone_transforms()
+	model.call("_update_attachments")
+	for binding in model.get("rigid_binds"):
+		var t: Transform3D=model.call("_bone_transform",binding["bone"])
+		var expected: Transform3D=t*binding["offset"]
+		if not _require(binding["node"].transform.is_equal_approx(expected),"Rigid item drifted from animated bone"): return
+	model.call("cancel_combat")
+	if not _require(float(pose.get("active_speed"))==0.0,"N1 combat cancellation retained locomotion IK speed"): return
+	model.call("move_animation","idle",0.0)
+	if not _require(str(model.get("combat_pose")).is_empty() and animator.current_animation==model.get("clips")["idle"],"Combat did not restore idle locomotion"): return
+	var manifest: Variant=JSON.parse_string(FileAccess.get_file_as_string("res://assets/generated/avatar_manifest.json"))
+	if not _require(manifest is Dictionary and int(manifest.get("schema",0))==2 and not manifest.get("head",[]).is_empty(),"HD2 mesh provenance missing"): return
+	for entry in manifest["head"]:
+		if not _require(int(entry["after"])==4*int(entry["before"]),"Head refinement ratio invalid"): return
+	var npc=preload("res://npc_appearance.gd")
+	if not _require(npc.tables().get("styles",{}).size()>=25,"Original NPC wardrobe not exported"): return
+	var fixture_items: Dictionary={"Chef's hat":{"slot":"head"},"Hearthkeeper's apron":{"slot":"body"},"Leather boots":{"slot":"feet"},"Copperleaf mixing spoon":{"slot":"tool"}}
+	var cook: Dictionary={"id":"original-0","name":"Mara","role":"Cook","body":"Hearthkeeper's apron"}
+	var cook_gear: Dictionary=npc.equipment(cook,{"items":fixture_items})
+	if not _require(cook_gear.get("head")=="Chef's hat" and cook_gear.get("tool")=="Copperleaf mixing spoon" and cook_gear==npc.equipment(cook,{"items":fixture_items}),"NPC wardrobe identity not stable"): return
+	var alternate: Dictionary=npc.profile({"id":"original-4","name":"Doric","role":"Toolsmith"},fixture_items)
+	if not _require(alternate["width"]>1.0 and alternate["hash"]!=cook_gear["_look"]["hash"],"NPC proportions or identity lost"): return
+	# Verify a real two-handed source item, not an invented model or slot.
+	var source_gear: Dictionary=model.get("source_index")
+	var heavy_name: String=""
+	for item_name in source_gear:
+		if source_gear[item_name].get("slot")=="weapon" and source_gear[item_name].get("design")=="greatsword":
+			heavy_name=str(item_name)
+			break
+	if not _require(not heavy_name.is_empty(),"No original greatsword in source catalogue"): return
+	var heavy_avatar: Node3D=load("res://modular_avatar.gd").new()
+	root.add_child(heavy_avatar)
+	if not _require(heavy_avatar.call("build",{"weapon":heavy_name}),"Two-hand avatar failed"): return
+	await process_frame
+	await process_frame
+	var heavy_pose: SkeletonModifier3D=heavy_avatar.get("pose_modifier")
+	if not _require(float(heavy_pose.get("last_grip_error"))>=0.0 and is_finite(float(heavy_pose.get("last_grip_error"))),"Two-hand constraint never evaluated"): return
+	heavy_avatar.call("set_ground_query",func(_p: Vector2): return heavy_avatar.global_position.y+0.07)
+	for i in range(6): await process_frame
+	if not _require(int(heavy_pose.get("solved_feet"))>0,"Terrain foot correction did not evaluate"): return
+	heavy_avatar.queue_free()
+	model.queue_free()
+	await process_frame
+	var state: Dictionary = {"xp":{"Attack":120,"Strength":450,"Magic":0},"coins":111,"qp":3,"equip":equipment,"inventory":{"Iron sword":1},"quests":{"Cook's Assistant":1},"discoveredQuests":{"Cook's Assistant":true},"questCompletions":{},"milestones":{},"log":[{"name":"Cook","k":"Cooking","m":15,"xp":45,"t":"2026-11-29T12:00:00Z"}],"daily66":{"days":{"2026-11-29":[{"id":1,"name":"Read a chapter","k":"Magic","min":10}]}},"daily":{},"habitCompletions":{},"worldUnlocks":{}}
+	var snapshot: Dictionary = {"username":"smoke_test","equipment":equipment,"state":state,"revision":"fixture"}
+	var journal: Control = load("res://journal.gd").new()
+	root.add_child(journal)
+	journal.call("open_snapshot",snapshot,"Quests")
+	await process_frame
+	if not _require(journal.get("skill_icons").size()==24,"Original browser skill metadata missing"): return
+	for skill_name in journal.get("skill_icons"):
+		if not _require(ResourceLoader.exists("res://assets/skills/"+str(skill_name).to_lower()+".svg"),"Original browser skill artwork missing: "+str(skill_name)): return
+	if not _require(journal.get("quest_keys").size()==1,"Known quest was not displayed"): return
+	var n3_nav: Dictionary=journal.get("navigation")
+	var n3_tabs: TabContainer=journal.get("tabs")
+	if not _require(n3_nav.size()==11 and n3_tabs.get_tab_count()==11 and not n3_tabs.tabs_visible and journal.get("populated").size()==1 and n3_nav["Quests"].button_pressed,"N3 grouped lazy navigation failed"): return
+	journal.set("quest_filter","Tracked")
+	journal.call("_filter_quests","")
+	if not _require(journal.get("quest_keys").is_empty(),"N3 tracked filter revealed an unrelated quest"): return
+	journal.set("quest_filter","All")
+	journal.call("_filter_quests"," cook ")
+	if not _require(journal.get("quest_keys").size()==1 and journal.get("quest_progress").max_value>=1,"N3 quest search/progress failed"): return
+	journal.call("select_page","Skills")
+	await process_frame
+	if not _require(n3_tabs.get_tab_title(n3_tabs.current_tab)=="Skills" and n3_nav["Skills"].button_pressed and not n3_nav["Quests"].button_pressed and journal.get("skill_grid").get_child_count()==24,"N3 skill cards/navigation failed"): return
+	journal.call("select_page","Inventory")
+	var n3_bank: Control=journal.get("economy_panel")
+	if not _require(n3_bank.get("items").size()==1 and not n3_bank.get("practice") and n3_bank.get("prev_button").disabled and n3_bank.get("next_button").disabled,"N3 read-only bank/pagination failed"): return
+	n3_bank.call("_choose_mode","Equipment")
+	if not _require(n3_bank.get("mode_buttons")["Equipment"].button_pressed and n3_bank.get("items").size()==preload("res://game_rules.gd").WEARABLE.size()+1,"N3 equipment slot coverage failed"): return
+	for n3_index in range(n3_bank.get("items").size()):
+		if n3_bank.get("items")[n3_index]["id"]=="equipped:weapon":
+			n3_bank.call("_selected",n3_index)
+			break
+	if not _require(n3_bank.get("selected_key")=="equipped:weapon","N3 equipment detail selection failed"): return
+	for n3_button in n3_bank.find_children("*","Button",true,false):
+		if n3_button.text in ["Unequip","Equip"] or n3_button.text.begins_with("Sell one"):
+			if not _require(n3_button.disabled,"N3 cloud action became writable"): return
+	for n3_page in ["Overview","Daily","Habits","History","Lore","World","Cottage","Bestiary"]:
+		journal.call("select_page",n3_page)
+	if not _require(journal.get("populated").size()==11 and preload("res://save_contract.gd").same_json(journal.get("state"),state),"N3 page presentation changed character state"): return
+	journal.queue_free()
+	await process_frame
+	var world: Node3D = load("res://landscape.tscn").instantiate()
+	world.set("character_snapshot",snapshot)
+	root.add_child(world)
+	await process_frame
+	if not _require(world.get("player")!=null,"World did not initialise"): return
+	if not _require(world.get("live_world")==null and not world.get("live_button").visible,"N5 guest presence was enabled"): return
+	var n5_layer: Node3D=preload("res://remote_adventurers.gd").new()
+	root.add_child(n5_layer)
+	var n5_fixture: Dictionary={"id":"peer_1","name":"fixture_remote","room":null,"display":Vector2(1,1),"angle":0.0,"seen":1000,"walk":false,"run":false,"equip":{"weapon":"Iron sword"}}
+	var n5_allowed:=func(_p: Vector2): return true
+	var n5_height:=func(_p: Vector2): return 0.0
+	n5_layer.call("sync",[n5_fixture],null,Vector3.ZERO,Vector2.ZERO,n5_allowed,n5_height,"high",false,Vector2.ZERO,0.016,true,1000)
+	if not _require(n5_layer.get("actors").size()==1 and n5_layer.get("built_this_frame"),"N5 remote native equipment rig did not build"): return
+	var n5_first: Node3D=n5_layer.get("actors")["peer_1"]["node"]
+	n5_fixture["display"]=Vector2(1.05,1)
+	n5_fixture["run"]=true
+	n5_fixture["walk"]=true
+	n5_layer.call("sync",[n5_fixture],null,Vector3.ZERO,Vector2.ZERO,n5_allowed,n5_height,"high",false,Vector2.ZERO,0.016,true,1100)
+	if not _require(n5_first.position.is_equal_approx(Vector3(1.05,0,1)) and n5_layer.get("actors")["peer_1"]["node"]==n5_first,"N5 remote movement rebuilt or misplaced rig"): return
+	n5_fixture["equip"]={"weapon":"Bronze sword"}
+	n5_layer.call("sync",[n5_fixture],null,Vector3.ZERO,Vector2.ZERO,n5_allowed,n5_height,"high",false,Vector2.ZERO,0.016,true,1500)
+	if not _require(n5_layer.get("actors")["peer_1"]["node"]!=n5_first and not n5_first.visible,"N5 remote equipment refresh left duplicate actor"): return
+	n5_layer.call("sync",[n5_fixture],"private-home",Vector3.ZERO,Vector2.ZERO,n5_allowed,n5_height,"high",false,Vector2.ZERO,0.016,true,2000)
+	if not _require(n5_layer.get("actors").is_empty(),"N5 private cottage leaked remote actor"): return
+	n5_fixture["room"]="fixture-public#1"
+	n5_layer.call("sync",[n5_fixture],"fixture-public#0",Vector3(500,0,500),Vector2.ZERO,n5_allowed,n5_height,"high",false,Vector2.ZERO,0.016,true,2500)
+	if not _require(n5_layer.get("actors").is_empty(),"N5 public floor isolation failed"): return
+	n5_layer.call("sync",[n5_fixture],"fixture-public#1",Vector3(500,0,500),Vector2.ZERO,n5_allowed,n5_height,"high",false,Vector2.ZERO,0.016,true,3000)
+	if not _require(n5_layer.get("actors").size()==1 and n5_layer.get("actors")["peer_1"]["node"].position.x>500.0,"N5 public floor coordinate transform failed"): return
+	n5_layer.queue_free()
+	var score: Node=world.get("soundscape")
+	var playlist: Array=score.get("playlist")
+	if not _require(playlist.size()==49,"Original base soundtrack coverage mismatch"): return
+	var n6_policy=preload("res://audio_policy.gd")
+	var n6_day: Dictionary=n6_policy.ambience("briarwood",1.0,0.0,0.2,"")
+	var n6_night: Dictionary=n6_policy.ambience("mossfen",0.0,0.0,0.2,"")
+	var n6_cave: Dictionary=n6_policy.ambience("alderwick",1.0,0.7,0.2,"cave")
+	if not _require(n6_day["birds"]>0.5 and n6_day["crickets"]==0.0 and n6_night["birds"]==0.0 and n6_night["crickets"]>0.5 and n6_cave["water"]<0.1 and n6_cave["cave"]>0.0,"N6 ambience policy mismatch"): return
+	if not _require(n6_policy.room_profile("cave")["wet"]>n6_policy.room_profile("inn")["wet"] and n6_policy.room_profile("")["wet"]==0.0,"N6 acoustic profile mismatch"): return
+	if not _require(n6_policy.surface("cave",false,2.0,"alderwick",0.0)=="stone" and n6_policy.surface("",true,0.0,"alderwick",0.0)=="wood" and n6_policy.surface("",false,2.0,"frostpine",0.0)=="snow" and n6_policy.surface("",false,2.0,"mossfen",0.9)=="mud","N6 surface selection mismatch"): return
+	if not _require(score.get("ambient_field").get("voices").size()==8 and score.get("sound_buses").size()==6,"N6 generated ambience/mixer assets unavailable"): return
+	for n6_surface in ["grass","dirt","wood","stone","snow","mud"]:
+		if not _require(score.get("step_samples")[n6_surface].size()==4,"N6 missing footstep variants"): return
+	for n6_voice in score.get("ambient_field").get("voices").values():
+		var n6_stream: AudioStreamWAV=n6_voice.get("stream")
+		if not _require(n6_stream.loop_mode==AudioStreamWAV.LOOP_FORWARD and n6_stream.loop_end>0 and n6_stream.get_length()>=12.0,"N6 ambience loop not configured"): return
+	score.set("environment_clock",1.0)
+	score.call("update_environment",0.2,"briarwood",1.0,0.0,0.3,"",Vector3.ZERO,Vector3(2,0,0),Vector3(3,0,0))
+	var n6_targets: Dictionary=score.get("ambient_field").get("targets").duplicate()
+	if not _require(n6_targets["river"]>0.3 and n6_targets["fountain"]>0.2 and n6_targets["birds"]>0.2,"N6 spatial environment targets missing"): return
+	score.set("environment_clock",1.0)
+	score.call("update_environment",0.2,"briarwood",1.0,0.0,0.3,"cave",Vector3.ZERO,Vector3(2,0,0),null)
+	if not _require(score.get("ambient_field").get("targets")["river"]<n6_targets["river"]*0.1 and score.get("room_target")["wet"]>0.2,"N6 indoor attenuation not applied"): return
+	score.set("score_mode","dynamic")
+	score.set("score_paused",false)
+	score.set("score_silence",true)
+	score.set("playback_mode","world")
+	score.set("context",{"tags":["home"],"combat":false,"gate":"alderwick","discovered":{}})
+	score.call("_track_ended",score.get("music"))
+	if not _require(float(score.get("silence_remaining"))>=30.0 and float(score.get("silence_remaining"))<=150.0,"N6 natural silence interval invalid"): return
+	score.call("set_context","crown","day",false,false,false,true,true)
+	if not _require(score.get("current_id")=="boss-crown" and float(score.get("silence_remaining"))==0.0,"N6 boss music did not interrupt silence"): return
+	var n6_fade: Tween=score.get("music_fade")
+	score.call("_apply_levels")
+	if not _require(score.get("music_fade")==n6_fade and n6_fade.is_running(),"N6 volume update killed crossfade"): return
+	score.set("combat_volume",0.6)
+	var n6_cues: int=score.get("audio_cue_serial")
+	score.call("play_combat","metal",Vector3.ZERO,1.0,"n6-fixture-hit")
+	score.call("play_combat","metal",Vector3.ZERO,1.0,"n6-fixture-hit")
+	if not _require(int(score.get("audio_cue_serial"))==n6_cues+1,"N6 combat cue duplicated"): return
+	score.set("reward_volume",0.6)
+	score.set("reward_intensity","full")
+	score.call("play_reward","boss")
+	var n6_serial: int=score.get("reward_serial")
+	score.call("play_reward","action")
+	if not _require(score.get("reward_kind")=="boss" and score.get("reward_serial")==n6_serial,"N6 minor reward interrupted boss cue"): return
+	score.get("reward_voice").stop()
+	score.set("reward_priority",0)
+	score.call("set_context","alderwick","day",false,false,false,false,false)
+	if not _require(n6_policy.reward({"xp":{"Attack":0}},{"xp":{"Attack":1000}},"daily")=="level" and n6_policy.reward({},{},"quest",true)=="quest" and n6_policy.reward({},{},"equip")=="","N6 reward selection mismatch"): return
+	var selection: Array=preload("res://world_audio.gd").candidates(playlist,{"combat":true,"boss":true,"gate":"crown"},[])
+	if not _require(selection.size()==1 and selection[0]["id"]=="boss-crown","Regional boss soundtrack mismatch"): return
+	var score_rules=preload("res://world_audio.gd")
+	if not _require(score_rules.unlock_condition("morning",{"hour":5},{}) and not score_rules.unlock_condition("morning",{"hour":9},{}) and score_rules.unlock_condition("legend",{},{"legend":true}),"Original secret soundtrack unlock conditions failed"): return
+	var ordinary: Array=score_rules.candidates(playlist,{"combat":false,"discovered":{}},[])
+	if not _require(ordinary.size()==24,"Locked special music leaked into world playlist"): return
+	var revealed: Array=score_rules.candidates(playlist,{"combat":false,"discovered":{"secret-rain":"fixture"}},[])
+	if not _require(revealed.size()==25,"Discovered special music unavailable"): return
+	var climate: Node3D=world.get("atmosphere")
+	if not _require(climate.get("profiles").size()==13,"Original art profiles missing"): return
+	climate.set("time_mode","night")
+	climate.set("weather","rain")
+	for i in range(50): climate.call("update_frame",0.1,"mossfen",false)
+	if not _require(climate.get("daylight")<0.2 and climate.get("wetness")>0.9 and climate.get("moon_light").light_energy>0.0 and climate.get("sun").light_energy<0.05,"Night/rain preview not applied"): return
+	climate.set("time_mode","day")
+	climate.set("weather","clear")
+	climate.call("update_frame",0.1,"alderwick",false)
+	if not _require(not climate.get("env").fog_enabled and climate.get("env").fog_density==0.0,"Clear weather still has fog"): return
+	var weather_rules=preload("res://atmosphere.gd")
+	if not _require(weather_rules.lighting_budget("cinematic")["atlas"]==8192 and weather_rules.lighting_budget("classic")["atlas"]==2048 and weather_rules.lighting_budget("ultra")["ssr"]>weather_rules.lighting_budget("high")["ssr"],"HD6 quality tiers invalid"): return
+	if not _require(weather_rules.sun_angles(0.5,1.0).x>50.0 and weather_rules.sun_angles(0.98,0.12).x<0.0 and weather_rules.fog_budget("clear",0.8,"cinematic",false)==0.0 and weather_rules.fog_budget("fog",0.0,"cinematic",true)==0.0 and weather_rules.fog_budget("fog",0.0,"ultra",false)>0.0,"HD6 solar or fog contract invalid"): return
+	var n1_weather: Dictionary=weather_rules.safe_weather_sample({"weather_code":61,"cloud_cover":180,"temperature_2m":NAN,"wind_speed_10m":-10,"wind_direction_10m":-45,"precipitation":"invalid"})
+	if not _require(n1_weather["cloud_cover"]==100.0 and n1_weather["wind_speed_10m"]==0.0 and n1_weather["wind_direction_10m"]==315.0 and not n1_weather.has("temperature_2m") and not n1_weather.has("precipitation"),"N1 invalid weather payload escaped sanitization"): return
+	var weather_particles=preload("res://weather_volume.gd")
+	if not _require(weather_particles.amount_for("classic",false)==0 and weather_particles.amount_for("cinematic",false)>weather_particles.amount_for("high",false),"HD6 world precipitation budget invalid"): return
+	if not _require(weather_rules.classify_weather(0,5)=="clear" and weather_rules.classify_weather(3,90)=="cloudy" and weather_rules.classify_weather(45,100)=="fog" and weather_rules.classify_weather(61,90)=="rain" and weather_rules.classify_weather(73,95)=="snow","Porto weather mapping incorrect"): return
+	climate.set("profile","high")
+	climate.call("apply_quality")
+	if not _require(climate.get("sun").shadow_enabled and int(climate.get("lighting_tier")["atlas"])==4096,"High quality shadows not enabled"): return
+	var source: Node3D=world.get("source_map")
+	if not _require(is_instance_valid(source),"Full source map missing"): return
+	var map_data: Dictionary=source.get("data")
+	var river_z: float=12.0
+	var river_x: float=float(source.call("river_x",river_z))
+	var river_point:=Vector2(river_x,river_z)
+	if not _require(not source.call("walkable",river_point),"Visual riverbed changed collision"): return
+	source.call("stream_at",river_point,true)
+	if not _require(int(source.get("riverbed_count"))>0,"Original water chunks did not receive riverbeds"): return
+	var initial_player: Node3D=world.get("player")
+	source.call("stream_at",Vector2(initial_player.position.x,initial_player.position.z),true)
+	var semantic_rules=preload("res://source_world.gd")
+	if not _require(semantic_rules.surface_id(11,false,Color.WHITE,1.0)==11 and semantic_rules.surface_id(0,true,Color("#8baf63"),1.0)==0 and semantic_rules.surface_id(0,true,Color("#aa8055"),1.0)==1,"Material semantics lost"): return
+	if int(map_data.get("exportVersion",0))>=3 and not _require(source.get("material_atlas_ready"),"Original surface atlases missing"): return
+	if not _require(source.get("material_ids").size()>1,"World did not preserve distinct surfaces"): return
+	if OS.get_environment("ELDERVALE_REQUIRE_PBR")=="1" or FileAccess.file_exists("res://assets/pbr/manifest.json"):
+		if not _require(source.get("photographic_materials_ready"),"Photographic PBR texture arrays missing or invalid"): return
+		var pbr: Dictionary=preload("res://pbr_library.gd").get_bundle()
+		if not _require(pbr["textures"].size()==3 and pbr["layers"].size()==26 and pbr["layers"][9]==5.0 and pbr["layers"][14]==-1.0,"Photographic material layer contract broken"): return
+	climate.set("weather","snow")
+	for i in range(40): climate.call("update_frame",0.1,"frostpine",false)
+	if not _require(climate.call("effective_weather")=="snow" and float(climate.get("precipitation_amount"))>0.9 and float(climate.get("snow_cover"))>0.55,"Snow preview failed"): return
+	climate.set("weather","clear")
+	var regional: Node3D=source.get("regional_environment")
+	if not _require(is_instance_valid(regional) and regional.get("profiles").size()==13 and regional.get("field")!=null and regional.get("canopy_field")!=null,"Missing HD7 region field"): return
+	var profiles_hd7: Dictionary=regional.get("profiles")
+	var botany=preload("res://region_botany.gd")
+	for id in profiles_hd7:
+		var style: Dictionary=profiles_hd7[id]
+		if not _require(not regional.get("anchor_points")[id].is_empty(),"HD7 source landmark missing: "+id): return
+		for motif in range(2):
+			var detail_mesh: ArrayMesh=botany.make(style["motifs"][motif],Color(style["colors"][motif]),motif)
+			if not _require(detail_mesh!=null and detail_mesh.get_surface_count()==1 and detail_mesh.get_aabb().size.is_finite() and detail_mesh.get_aabb().size.y<0.8 and detail_mesh.surface_get_array_len(0)<=8000,"Invalid HD7 motif: "+id): return
+	var counts: Dictionary=map_data["counts"]
+	if not _require(int(counts["regions"])==13 and int(counts["rooms"])>=20 and int(counts["curiosities"])>=20,"Incomplete world catalogue"): return
+	if not _require(world.get("entrances").size()==int(counts["rooms"]) and world.get("curiosities").size()==int(counts["placedCuriosities"]),"Native world omitted browser rooms or placed curiosities"): return
+	if not _require(source.get("loaded").size()>0,"World geometry failed to load"): return
+	var verified_regions: Dictionary={}
+	for id in profiles_hd7:
+		for anchor in regional.get("anchor_points")[id]:
+			var cell:=Vector2i(floori(anchor.x/16.0),floori(anchor.y/16.0))
+			for z in range(-1,2):
+				for x in range(-1,2):
+					var points: Array=regional.call("points_for",cell+Vector2i(x,z))
+					if not _require(points.size()<=36 and points==regional.call("plan_cell",cell+Vector2i(x,z)),"HD7 scatter exceeds budget or is not deterministic"): return
+					for detail in points:
+						if detail["region"]!=id: continue
+						if not _require(regional.call("safe",detail["point"]) and source.call("gate",detail["point"])==id,"HD7 detail violated source placement"): return
+						verified_regions[id]=true
+	if not _require(verified_regions.size()==13,"HD7 details missing in a region: "+str(verified_regions.keys())): return
+	if not _require(int(counts.get("floors",0))>=int(counts["rooms"]) and int(counts.get("natureInstances",0))>1000,"Missing original interior or vegetation layer"): return
+	if not _require(int(counts["curiosities"])==int(counts["placedCuriosities"]),"An original curiosity is missing"): return
+	if not _require(source.get("features").get("gates").size()==map_data["accessGates"].size(),"Gate visuals missing"): return
+	if not _require(source.get("nature").get("templates").size()==int(counts["natureTemplates"]),"Vegetation template count mismatch"): return
+	if not _require(source.get("nature").get("managed_streaming") and source.get("regional_environment").get("managed_streaming"),"HD12 duplicate streaming owners"): return
+	for hd12_index in range(3):
+		var hd12_path: String="res://assets/world/nature_texture_"+str(hd12_index)+".png"
+		var hd12_texture: Texture2D=load(hd12_path) as Texture2D
+		var hd12_config:=ConfigFile.new()
+		if not _require(hd12_texture!=null and hd12_texture.get_width()>0 and hd12_config.load(hd12_path+".import")==OK and bool(hd12_config.get_value("params","mipmaps/generate",false)),"HD12 imported foliage mipmaps missing"): return
+	var hd12_before_jobs: int=source.get("stream_jobs")
+	source.call("_process",0.016)
+	if not _require(source.get("stream_jobs")-hd12_before_jobs<=1,"HD12 more than one stream job in a frame"): return
+	source.call("set_outdoor_active",false)
+	hd12_before_jobs=source.get("stream_jobs")
+	source.call("_process",0.016)
+	if not _require(not source.visible and source.get("stream_jobs")==hd12_before_jobs,"HD12 indoor stream pause failed"): return
+	source.call("set_outdoor_active",true)
+	if not _require(source.visible,"HD12 outdoor visibility not restored"): return
+	source.set("defer_stream_frame",Engine.get_process_frames())
+	hd12_before_jobs=source.get("stream_jobs")
+	source.call("_process",0.016)
+	if not _require(source.get("stream_jobs")==hd12_before_jobs,"HD12 NPC/geometry same-frame contention"): return
+	source.set("defer_stream_frame",-1)
+	var target:=Vector2(1.0,0.0)
+	if source.call("walkable",Vector2.ZERO) and source.call("walkable",target):
+		var route: PackedVector2Array=source.call("route",Vector2.ZERO,target)
+		if not _require(route.size()>=2,"Walkable route not found"): return
+	var hd11_features: Node3D=source.get("features")
+	var hd11_counts: Dictionary={}
+	for hd11_entry in hd11_features.get("animated"):
+		var hd11_kind: String=hd11_entry["kind"]
+		hd11_counts[hd11_kind]=int(hd11_counts.get(hd11_kind,0))+1
+		if hd11_kind=="smoke":
+			for hd11_puff in hd11_entry["parts"]:
+				if not _require(hd11_puff is Sprite3D and hd11_puff.texture==hd11_smoke,"HD11 smoke did not reuse soft sprite"): return
+		if hd11_kind=="fountain":
+			for hd11_drop in hd11_entry["parts"]:
+				if not _require(hd11_drop.mesh==hd11_detail.droplet(),"HD11 fountain did not reuse droplet mesh"): return
+	if not _require(hd11_counts.get("smoke",0)==map_data.get("chimneys",[]).size() and hd11_counts.get("fountain",0)==map_data.get("fountains",[]).size(),"HD11 original feature coverage changed"): return
+	var hd11_saved_focus: Vector2=hd11_features.get("focus")
+	for hd11_entry in hd11_features.get("animated"):
+		if hd11_entry["kind"]!="fountain": continue
+		var hd11_root: Node3D=hd11_entry["node"]
+		hd11_features.call("set_focus",Vector2(hd11_root.position.x,hd11_root.position.z))
+		hd11_features.call("present_effects",0.1,0.8,"balanced",false,false,Vector2(0.3,0.1))
+		var hd11_visible: int=0
+		for hd11_drop in hd11_entry["parts"]:
+			if hd11_drop.visible: hd11_visible+=1
+		if not _require(hd11_root.visible and hd11_visible==8,"HD11 balanced fountain budget failed"): return
+		hd11_features.call("set_focus",Vector2(hd11_root.position.x+30.0,hd11_root.position.z))
+		hd11_features.call("present_effects",0.1,0.8,"balanced",false,false,Vector2(0.3,0.1))
+		if not _require(hd11_root.visible and not hd11_entry["parts"][0].visible,"N1 fountain pool disappeared at particle cutoff"): return
+		hd11_features.call("set_focus",Vector2(hd11_root.position.x,hd11_root.position.z))
+		var hd11_clock: float=hd11_features.get("elapsed")
+		hd11_features.call("present_effects",0.1,0.8,"ultra",false,true,Vector2(0.3,0.1))
+		if not _require(hd11_features.get("elapsed")==hd11_clock and not hd11_entry["parts"][0].visible,"HD11 reduced-motion effect failed"): return
+		hd11_features.call("present_effects",0.1,0.8,"ultra",true,false,Vector2(0.3,0.1))
+		if not _require(not hd11_root.visible and hd11_features.get("visible_effects")==0,"HD11 indoor effect culling failed"): return
+		break
+	hd11_features.call("set_focus",hd11_saved_focus)
+	hd11_features.call("present_effects",0.0,1.0,"high",false,false,Vector2(0.3,0.1))
+	var restoration_nodes: Array=source.get("features").get("restoration_nodes")
+	if not _require(restoration_nodes.size()==14,"Missing original regional restoration meshes"): return
+	for monument in restoration_nodes:
+		if not _require(not monument.get("eligible",false),"Unresolved region leaked restoration geometry"): return
+	print("Map coverage ",counts)
+	var gait: Node=world.get("gait")
+	var phases: Dictionary=gait.get("phases")
+	if not _require(phases.size()==2,"Walk/run foot strikes not calibrated"): return
+	for clip in phases:
+		var events: Array=phases[clip]
+		if not _require(events.size()==2 and events[0]["foot"]!=events[1]["foot"],"Expected one contact per foot per clip"): return
+		if not _require(absf(float(events[0]["time"])-float(events[1]["time"]))>0.08,"Foot strikes are too close together"): return
+		print("Foot strikes ",clip,": ",events)
+	var sampler: Script=load("res://foot_contacts.gd")
+	if not _require(sampler.crossed(0.9,0.12,0.05) and not sampler.crossed(0.9,0.12,0.5) and not sampler.crossed(0.3,0.3,0.3),"Foot cursor wrap / stationary tests failed"): return
+	var position_rules=preload("res://local_position.gd")
+	var original_position: Vector3=world.get("player").position
+	var position_source: Node3D=world.get("source_map")
+	var position_record: Dictionary={"version":1,"x":original_position.x,"z":original_position.z,"yaw":0.0,"heading":0.0,"pitch":0.63,"zoom":10.0}
+	if not _require(position_rules.valid(position_record,position_source),"Valid outdoor position rejected"): return
+	var invalid_position: Dictionary=position_record.duplicate(true)
+	invalid_position["x"]=500.0
+	if not _require(not position_rules.valid(invalid_position,position_source) and not position_rules.save_for("fixture",true,position_source,position_record) and position_rules.load_for("fixture",true,position_source).is_empty(),"Position validation or practice isolation failed"): return
+	var resident_count: int=0
+	var hd_dressed_floors: int=0
+	var signs: Node3D=source.get("trade_signs")
+	if not _require(is_instance_valid(signs) and signs.get("signs").size()>=31,"HD4/HD7 regional trade signs missing"): return
+	for entry in world.get("entrances"):
+		world.call("_enter_interior",entry)
+		await process_frame
+		var room: Node3D=world.get("room")
+		if not _require(is_instance_valid(room) and room.get("room_title")==entry["name"],"Interior failed to load"): return
+		if resident_count==0:
+			world.call("_update_minimap",0.0,true)
+			var n4_floor: Control=world.get("minimap")
+			if not _require(not n4_floor.get("floor_plan").is_empty() and n4_floor.get("floor_plan").get("f")==room.get("plan").get("f") and n4_floor.get("target")==null,"N4 indoor minimap did not use the active floor"): return
+		var p: Vector3=world.get("player").position
+		if not _require(room.call("walkable",Vector2(p.x,p.z)),"Interior spawn blocked"): return
+		if not _require(not room.call("walkable",Vector2(p.x+30,p.z)),"Interior boundary failed"): return
+		if entry.get("room",{}).get("type")=="player-home":
+			var home_groups: Dictionary=room.get("home_groups")
+			if not _require(home_groups.has("rug") and home_groups.has("lamp"),"Source cottage variants missing"): return
+			var furnished: Dictionary={"home":{"equipped":{"rug":3,"lamp":2},"owned":{"rug":[0,3],"lamp":[0,2]}}}
+			room.call("refresh_home",furnished)
+			if not _require(home_groups["rug"].has(3) and home_groups["rug"][3].visible and not home_groups["rug"][0].visible and home_groups["lamp"][2].visible,"Independent cottage furniture swap failed"): return
+		if entry.get("room",{}).get("id")=="fox-fig":
+			room.call("_refresh_guests",int(Time.get_unix_time_from_datetime_string("2026-11-30T06:00:00")))
+			var visitors: Array=room.get("guests")
+			if not _require(visitors.size()==2,"Original scheduled tavern guests unavailable"): return
+			room.call("presentation",0.016,p,"high",true)
+			for visitor in visitors:
+				var actor: Node3D=visitor["node"]
+				if not _require(room.call("walkable",Vector2(actor.global_position.x,actor.global_position.z)),"Tavern guest obstructed"): return
+				if not _require(visitor["rig"].get("cloth_reduce"),"N1 indoor guest reduced motion not applied"): return
+			room.call("presentation",0.016,p,"high",false)
+		var plans: Array=room.get("source_plans")
+		if not _require(not plans.is_empty(),"Missing source building floor plans"): return
+		for floor_index in range(plans.size()):
+			if not _require(room.call("load_floor",floor_index),"Original floor geometry failed to load"): return
+			var spawn: Vector3=room.to_global(room.get("spawn_point"))
+			if not _require(room.call("walkable",Vector2(spawn.x,spawn.z)),"Original floor spawn obstructed"): return
+			if int(room.get("hd_surface_count"))>0: hd_dressed_floors+=1
+			if not _require(room.get("plan").get("spots",[]).size()>0,"Missing interior interaction points"): return
+			if not _require(room.get("plan")["validation"]["unreachable"].is_empty(),"Source interior has inaccessible details"): return
+			var resident: Node3D=room.get("resident")
+			if is_instance_valid(resident):
+				resident_count+=1
+				if not _require(floor_index==0 and room.call("walkable",Vector2(resident.global_position.x,resident.global_position.z)),"Resident not at a valid ground floor point"): return
+				if not _require(not room.call("nearest_resident",Vector2(resident.global_position.x,resident.global_position.z)).is_empty(),"Resident interaction failed"): return
+		world.call("_leave_interior")
+		await process_frame
+		if not _require(world.get("player").position.distance_to(original_position)<0.001,"Interior exit did not restore position"): return
+	if source.get("photographic_materials_ready") and not _require(hd_dressed_floors>0,"No imported floor received HD4 materials"): return
+	if not _require(resident_count>0,"No authored indoor keepers spawned"): return
+	if not _require(world.get("soundscape").get("playlist").size()==49,"Native soundtrack coverage changed during world interaction"): return
+	world.call("_open_audio")
+	await process_frame
+	if not _require(is_instance_valid(world.get("modal")),"Audio controls missing"): return
+	world.call("_close_modal")
+	await process_frame
+	if not _require(world.get("npc_entries").size()>=5,"NPC previews did not initialise"): return
+	world.call("_open_journal","Skills")
+	await process_frame
+	if not _require(is_instance_valid(world.get("modal")),"Journal did not open"): return
+	world.call("_close_modal")
+	await process_frame
+	world.call("_open_map")
+	await process_frame
+	if not _require(is_instance_valid(world.get("modal")),"Map did not open"): return
+	var hd10_map: Control=world.get("modal")
+	var hd10_atlas: Texture2D=hd10_map.get("atlas")
+	if not _require(hd10_atlas!=null and hd10_atlas.get_width()==2048 and hd10_atlas.get_height()==2048,"HD10 generated atlas unavailable or wrong dimensions"): return
+	# All quest-name markers must be discovered in this exact snapshot.
+	for hd10_entry in hd10_map.get("markers"):
+		if hd10_entry["kind"]=="Quest sites" and not _require(world.get("character_snapshot").get("state",{}).get("discoveredQuests",{}).get(hd10_entry["name"],false)==true,"HD10 undiscovered quest leaked to map"): return
+	var marker_fixture: Array=hd10_map.get("markers")
+	if not marker_fixture.is_empty():
+		var before_hover: Dictionary=marker_fixture[0].duplicate(true)
+		hd10_map.set("hovered",marker_fixture[0])
+		hd10_map.call("_search_changed","")
+		if not _require(marker_fixture[0]==before_hover,"Map hover reset mutated the shared marker record"): return
+	hd10_map.call("_search_changed","Alderwick")
+	if not _require(not hd10_map.get("visible_markers").is_empty(),"HD10 atlas search failed"): return
+	for hd10_marker in hd10_map.get("visible_markers"):
+		if not _require(cart.match_marker(hd10_marker,"Alderwick"),"HD10 unrelated map search marker"): return
+	hd10_map.call("_search_changed","__nonexistent_map_fixture__")
+	if not _require(hd10_map.get("visible_markers").is_empty(),"HD10 empty search failed"): return
+	hd10_map.call("_search_changed","")
+	var n4_nav=preload("res://navigation_preferences.gd")
+	var n4_mini_script=preload("res://minimap.gd")
+	var n4_keys: Dictionary=n4_nav.DEFAULTS.duplicate()
+	n4_keys["Map"]=KEY_O
+	if not _require(n4_nav.bindings(n4_keys)["Map"]==KEY_O and not KEY_W in n4_nav.available("Map",n4_keys) and not KEY_J in n4_nav.available("Map",n4_keys),"N4 shortcut validation failed"): return
+	n4_keys["Map"]=KEY_J
+	if not _require(n4_nav.bindings(n4_keys)==n4_nav.DEFAULTS,"N4 duplicate shortcut not rejected"): return
+	var n4_valid: Array=n4_nav.valid_bookmarks([{"name":" Test ","point":Vector2(1,1)},{"name":"Duplicate","point":Vector2(1.1,1.1)},{"name":"Invalid","point":Vector2.INF},{"name":"Outside","point":Vector2(1000,1000)}],93.1)
+	if not _require(n4_valid.size()==1 and n4_valid[0]["name"]=="Test" and not n4_nav.save_bookmarks("fixture",true,93.1,n4_valid),"N4 bookmark validation or practice persistence guard failed"): return
+	var n4_owner: String="n4-fixture-"+str(Time.get_ticks_usec())
+	var n4_other: String=n4_owner+"-other"
+	var n4_saved: bool=n4_nav.save_bookmarks(n4_owner,false,93.1,n4_valid)
+	var n4_restored: Array=n4_nav.load_bookmarks(n4_owner,false,93.1)
+	var n4_isolated: bool=n4_nav.load_bookmarks(n4_other,false,93.1).is_empty() and n4_nav.load_bookmarks(n4_owner,true,93.1).is_empty()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(n4_nav.path(n4_owner)))
+	if not _require(n4_saved and n4_restored==n4_valid and n4_isolated,"N4 account-scoped bookmark persistence failed"): return
+	var circle_clip: PackedVector2Array=n4_mini_script.clip_disk(Vector2(-4,0),Vector2(4,0),Vector2.ZERO,2.0)
+	if not _require(circle_clip.size()==2 and circle_clip[0].is_equal_approx(Vector2(-2,0)) and circle_clip[1].is_equal_approx(Vector2(2,0)),"Circular minimap clipping failed"): return
+	var n4_clip: PackedVector2Array=n4_mini_script.clip_segment(Vector2(-4,5),Vector2(14,5),Rect2(0,0,10,10))
+	if not _require(n4_clip.size()==2 and n4_clip[0].is_equal_approx(Vector2(0,5)) and n4_clip[1].is_equal_approx(Vector2(10,5)) and n4_mini_script.clip_segment(Vector2(-3,-4),Vector2(-1,14),Rect2(0,0,10,10)).is_empty(),"N4 route segment clipping failed"): return
+	var n4_goal: Variant=n4_nav.destination(world.get("source_map"),Vector2(1,1),93.1)
+	if not _require(n4_goal is Vector2 and n4_nav.destination(world.get("source_map"),Vector2.INF,93.1)==null,"N4 route target validation failed"): return
+	hd10_map.call("_choose",n4_goal,"Fixture destination")
+	if not _require(hd10_map.get("route_supplied") and hd10_map.get("route_points")==world.get("waypoint_route"),"Atlas must reuse the world route rather than repeat pathfinding"): return
+	hd10_map.get("bookmark_name").text="Fixture bookmark"
+	hd10_map.call("_save_bookmark")
+	if not _require(world.get("bookmarks").size()==1 and world.get("waypoint_title")=="Fixture destination","N4 atlas bookmark or named waypoint failed"): return
+	hd10_map.call("_save_bookmark")
+	if not _require(world.get("bookmarks").size()==1,"N4 duplicate bookmark accepted"): return
+	hd10_map.get("bookmark_picker").select(1)
+	hd10_map.call("_remove_bookmark")
+	if not _require(world.get("bookmarks").is_empty(),"N4 bookmark removal failed"): return
+	world.call("_set_waypoint",Vector2(1,1))
+	await process_frame
+	if not _require(is_instance_valid(world.get("marker")),"Waypoint was not created"): return
+	var nav_source: Node3D=world.get("source_map")
+	var nav_grid: AStarGrid2D=nav_source.get("navigation")
+	if not _require(nav_grid!=null,"Waypoint did not build navigation grid"): return
+	var nav_path: PackedVector2Array=world.get("waypoint_route")
+	for i in range(1,nav_path.size()):
+		if not _require(nav_source.call("_route_clear",nav_path[i-1],nav_path[i]),"Waypoint route has blocked segment"): return
+	nav_source.call("update_state",world.get("character_snapshot"))
+	if not _require(nav_source.get("navigation")==nav_grid,"Unchanged gate state discarded navigation cache"): return
+	world.call("_close_modal")
+	world.set("minimap_enabled",true)
+	world.get("diagnostic_label").hide()
+	world.call("_update_minimap",0.0,true)
+	var n4_mini: Control=world.get("minimap")
+	if not _require(n4_mini.get("atlas")==hd10_atlas and n4_mini.visible and n4_mini.get("floor_plan").is_empty(),"N4 minimap shared atlas or outdoor view failed"): return
+	var n4_p: Vector2=n4_mini.get("focus")+Vector2(3,-2)
+	var n4_screen: Vector2=n4_mini.call("project",n4_p)
+	if not _require(n4_mini.call("unproject",n4_screen).distance_to(n4_p)<0.001,"N4 minimap transform mismatch"): return
+	var n4_revision: int=n4_mini.get("revision")
+	world.call("_update_minimap",0.01)
+	if not _require(n4_mini.get("revision")==n4_revision,"N4 minimap update was not throttled"): return
+	world.call("_open_controls")
+	world.call("_update_minimap",0.0,true)
+	if not _require(is_instance_valid(world.get("modal")) and not n4_mini.visible,"N4 controls modal did not suppress minimap"): return
+	world.call("_close_modal")
+	var n4_original_keys: Dictionary=world.get("key_bindings").duplicate()
+	var n4_custom_keys: Dictionary=n4_nav.DEFAULTS.duplicate()
+	n4_custom_keys["Map"]=KEY_O
+	world.set("key_bindings",n4_custom_keys)
+	world.call("_refresh_shortcut_labels")
+	var n4_key:=InputEventKey.new()
+	n4_key.physical_keycode=KEY_O
+	n4_key.pressed=true
+	world.call("_unhandled_input",n4_key)
+	if not _require(is_instance_valid(world.get("modal")) and world.get("modal").get_script()==load("res://map_view.gd") and world.get("shortcut_buttons")["Map"].text.ends_with("O"),"N4 remapped shortcut dispatch failed"): return
+	world.call("_close_modal")
+	world.set("key_bindings",n4_original_keys)
+	world.call("_refresh_shortcut_labels")
+	var n1_previous_avatar: Node3D=world.get("avatar")
+	var n1_visual_equipment: Dictionary=world.get("character_snapshot").get("equipment",{})
+	if not _require(world.call("_replace_avatar",n1_visual_equipment),"N1 equipment rig replacement failed"): return
+	if not _require(world.get("avatar")!=n1_previous_avatar and not n1_previous_avatar.is_inside_tree() and world.get("gait").get("animation")==world.get("modular").get("controller"),"N1 replacement left old rig or stale gait binding"): return
+	var n1_route_here:=Vector2(world.get("player").position.x,world.get("player").position.z)
+	world.set("waypoint",Vector2(1000,1000))
+	world.set("waypoint_route",PackedVector2Array([n1_route_here,Vector2(1000,1000)]))
+	world.set("route_index",1)
+	world.set("route_clock",0.0)
+	world.set("route_checked_from",Vector2.INF)
+	world.set("route_origin",n1_route_here)
+	world.call("_update_waypoint_route",n1_route_here,0.016)
+	var n1_route_checks: int=world.get("route_checks")
+	world.call("_update_waypoint_route",n1_route_here,0.016)
+	if not _require(not world.get("route_segment_clear") and world.get("route_checks")==n1_route_checks and "no accessible route" in world.get("waypoint_label").text,"N1 invalid route displayed or repeated stationary collision checks"): return
+	world.call("_set_waypoint",null)
+	# Actual practice UI path: a fresh synthetic adventurer, a daily form and
+	# the command emitted through the journal. Nothing touches cloud transport.
+	var c: Variant=JSON.parse_string(FileAccess.get_file_as_string("res://data/catalog.json"))
+	if not _require(c.get("itemIcons",{}).size()==c["items"].size(),"Missing original item artwork mapping"): return
+	var icon_sheet: Texture2D=load("res://data/item-icons.png") as Texture2D
+	if not _require(icon_sheet!=null and icon_sheet.get_width()==2048,"Missing source item artwork atlas"): return
+	var fixture: Dictionary=c["base"].duplicate(true)
+	fixture["name"]="practice_adventurer"
+	fixture["discoveredQuests"]={}
+	fixture["worldUnlocks"]={}
+	world.set("practice_mode",true)
+	world.call("apply_snapshot",{"username":fixture["name"],"state":fixture,"equipment":fixture["equip"],"practice":true,"revision":"practice:0"})
+	world.call("_open_journal","Daily")
+	await process_frame
+	var practice_journal: Control=world.get("modal")
+	if not _require(practice_journal.get("practice_mode"),"Practice controls not enabled"): return
+	var today: String=preload("res://game_rules.gd").lisbon_day(int(Time.get_unix_time_from_system()))
+	var board: Array=preload("res://game_rules.gd").daily_board(c,fixture,today)
+	var d: Dictionary=board[0]
+	practice_journal.emit_signal("command_requested",{"kind":"daily","id":d["id"],"key":d["key"],"day":today,"minutes":d["min"],"effort":2,"_revision":"practice:0","_tab":"Daily"})
+	await process_frame
+	await process_frame
+	var next: Dictionary=world.get("character_snapshot")
+	if not _require(next["revision"]=="practice:1" and next["state"]["daily"].has(today+":"+str(int(d["id"]))) and fixture["daily"].is_empty(),"Practice daily did not update isolated state"): return
+	practice_journal.emit_signal("command_requested",{"kind":"daily","id":d["id"],"key":d["key"],"day":today,"minutes":d["min"],"effort":2,"_revision":"practice:0","_tab":"Daily"})
+	await process_frame
+	if not _require(world.get("character_snapshot")["revision"]=="practice:1","Stale practice command was accepted"): return
+	world.call("_close_modal")
+	await process_frame
+	world.call("_open_journal","Inventory")
+	await process_frame
+	var inv_journal: Control=world.get("modal")
+	var econ_panel: Control=inv_journal.get("economy_panel")
+	if not _require(is_instance_valid(econ_panel) and econ_panel.get("items").size()>0,"Economy panel missing inventory"): return
+	econ_panel.call("_choose_mode","Equipment")
+	for n3_index in range(econ_panel.get("items").size()):
+		if econ_panel.get("items")[n3_index]["id"]=="equipped:weapon":
+			econ_panel.call("_selected",n3_index)
+			break
+	var n3_unequip: Button
+	for n3_button in econ_panel.find_children("*","Button",true,false):
+		if n3_button.text=="Unequip": n3_unequip=n3_button; break
+	if not _require(is_instance_valid(n3_unequip) and not n3_unequip.disabled,"N3 practice equipment action not available"): return
+	n3_unequip.pressed.emit()
+	n3_unequip.pressed.emit()
+	await process_frame
+	await process_frame
+	var updated: Dictionary=world.get("character_snapshot")
+	if not _require(updated["revision"]=="practice:2" and not updated["state"]["equip"].has("weapon"),"Practice equipment command did not update avatar state"): return
+	if not _require(inv_journal.get("economy_panel").get("mode")=="Equipment" and inv_journal.get("economy_panel").get("selected_key")=="equipped:weapon","N3 gear refresh lost selected page/slot"): return
+	world.call("_close_modal")
+	await process_frame
+	var fighter: Node3D=world.get("modular")
+	for role in ["sword","heavy","cast","bow","guard","dodge","hit","ward"]:
+		if not _require(fighter.call("play_combat",role,0.8),"Missing native combat pose "+role): return
+		fighter.call("cancel_combat")
+		fighter.call("move_animation","idle",0.0)
+		if not _require(str(fighter.get("combat_pose")).is_empty(),"Combat pose failed to reset"): return
+	var creature_manifest: Dictionary=preload("res://combat_creature.gd").read_manifest()
+	var art_rules=preload("res://creature_style.gd")
+	var art_profiles: Dictionary=art_rules.read_profiles()
+	if not _require(art_profiles.size()==52,"HD8 species profile coverage missing"): return
+	for family in ["fur","wood","cloth","scale","metal","organic"]:
+		var detail_normal: Texture2D=art_rules.micro_normal(family)
+		if not _require(detail_normal!=null and detail_normal.get_width()==128 and detail_normal.get_height()==128,"HD8 prebaked material normal missing: "+family): return
+	var patrol_rules=preload("res://creature_patrol.gd")
+	var allowed:=func(p: Vector2) -> bool: return p.length()<1.8 and not (p.x>0.25 and p.x<0.7 and absf(p.y)<0.3)
+	var test_patrol: RefCounted=patrol_rules.new()
+	var patrol_start: Vector2=test_patrol.call("setup",Vector2.ZERO,"walk-fixture",0.85,allowed)
+	var last_point: Vector2=patrol_start
+	var distance_walked: float=0.0
+	var motion_frames: int=0
+	for i in range(360):
+		var next_point: Vector2=test_patrol.call("step",1.0/60.0,allowed)
+		var step_distance: float=next_point.distance_to(last_point)
+		if not _require(allowed.call(next_point) and step_distance<0.03,"HD8 patrol crossed obstacle or jumped"): return
+		if step_distance>0.001: motion_frames+=1
+		distance_walked+=step_distance
+		last_point=next_point
+	if not _require(distance_walked>2.0 and motion_frames>240,"HD8 patrol stutters or remains stationary"): return
+	if not _require(creature_manifest.get("coverage",{}).size()==52,"Creature source coverage missing"): return
+	for id in creature_manifest["coverage"]:
+		var creature_model: Node3D=preload("res://combat_creature.gd").new()
+		world.add_child(creature_model)
+		var def: Dictionary=preload("res://combat_rules.gd").definition(c,id)
+		if not _require(creature_model.call("build",def),"Imported creature could not fit: "+id): return
+		if not _require(creature_model.get("clips").has("idle") and creature_model.get("clips").has("walk"),"HD8 creature idle/walk clip missing: "+id): return
+		var size: Vector3=creature_model.get("visual_size")
+		var art: Dictionary=art_profiles[id]
+		if not _require(size.y<=float(art["height"])+0.01 and maxf(size.x,size.z)<=float(art["span"])+0.01 and int(creature_model.get("material_count"))>0,"HD8 creature bounds/materials invalid: "+id): return
+		var rare_factor: float=art_rules.envelope(art,Vector3(10,10,10),true)
+		if not _require(rare_factor*10.0<=2.481 and rare_factor*10.0<=3.201,"HD8 rare size cap broken: "+id): return
+		var creature_anim: AnimationPlayer=creature_model.get("controller")
+		var idle_clip: Animation=creature_anim.get_animation(creature_model.get("clips")["idle"])
+		var walk_clip: Animation=creature_anim.get_animation(creature_model.get("clips")["walk"])
+		if not _require(idle_clip.loop_mode==Animation.LOOP_LINEAR and walk_clip.loop_mode==Animation.LOOP_LINEAR,"HD8 isolated locomotion loop missing: "+id): return
+		creature_model.call("locomote",float(art["speed"]),0.2,false)
+		if not _require(creature_model.get("active")=="walk" and creature_anim.speed_scale>0.0,"HD8 locomotion playback failed: "+id): return
+		if not _require(float(creature_model.get("visual_height"))>0.1 and creature_model.get("visual_size").is_finite(),"Invalid visible creature scale: "+id): return
+		if id=="market-2" and not _require(creature_model.get("clips").has("attack") and creature_model.get("clips").has("hit"),"Merchant source gestures missing"): return
+		creature_model.free()
+	print("All 52 creature art envelopes, materials, idle/walk loops and patrol fixture validated")
+	var test_site: Dictionary={}
+	for site in c["combat"]["sites"]:
+		if site["id"]=="alderwick-0": test_site=site; break
+	if not _require(not test_site.is_empty(),"Missing first habitat"): return
+	var point:=Vector2(test_site["x"],test_site["z"])
+	for encounter in world.get("encounter_markers"):
+		if encounter["site"]["id"]==test_site["id"] and is_instance_valid(encounter["creature"]) and encounter["creature"].visible:
+			var habitat_position: Vector3=encounter["creature"].position
+			point=Vector2(habitat_position.x,habitat_position.z)
+			break
+	world.get("player").position=Vector3(point.x,world.call("_walk_height",point),point.y)
+	world.call("_open_encounter")
+	await process_frame
+	if not _require(is_instance_valid(world.get("modal")),"Native encounter panel failed"): return
+	world.call("_start_battle",test_site["id"],"story",true)
+	await process_frame
+	if not _require(world.get("battle_live") and is_instance_valid(world.get("battle_actor")),"Live encounter UI failed"): return
+	var hd10_hud: Control=world.get("battle_hud")
+	if not _require(hd10_hud.get("action_buttons").size()==8,"Clickable real-time action bar missing"): return
+	var hd10_bars: Dictionary=hd10_hud.get("bars")
+	var hd10_session: RefCounted=world.get("battle")
+	if not _require(hd10_hud.visible and hd10_bars.size()==6,"HD10 encounter meters missing"): return
+	var hd10_hp: ProgressBar=hd10_bars["Enemy HP"]
+	if not _require(int(hd10_hp.value)==int(hd10_session.get("e")["hp"]) and int(hd10_hp.max_value)==int(hd10_session.get("e")["max"]),"HD10 HUD health disagrees with combat state"): return
+	world.call("_open_map")
+	world.call("_open_journal","Skills")
+	world.call("_open_audio")
+	world.call("_open_controls")
+	world.call("_enter_interior",world.get("entrances")[0])
+	if not _require(world.get("battle_live") and world.get("battle")==hd10_session and not is_instance_valid(world.get("modal")) and not is_instance_valid(world.get("room")),"N1 live encounter interrupted by unrelated panels or interior"): return
+	world.call("_stop_live","Fixture retreat")
+	if not _require(not hd10_hud.visible,"HD10 encounter HUD not hidden on retreat"): return
+	if not _require(world.get("skill_buttons").size()==24,"Persistent skill dock missing original skills"): return
+	if not _require(not world.get("battle_live") and world.get("battle")==null,"Live retreat failed to release actor"): return
+	var rehearsal_snapshot: Dictionary=world.get("character_snapshot").duplicate(true)
+	world.set("practice_mode",false)
+	world.call("_open_encounter")
+	if is_instance_valid(world.get("modal")):
+		var rehearsal_site: Dictionary=world.call("_nearest_encounter")
+		world.call("_start_battle",rehearsal_site.get("id",""),"story",false)
+		if is_instance_valid(world.get("battle")):
+			if not _require(world.get("battle_rehearsal") and world.call("_accept_battle_snapshot") and preload("res://save_contract.gd").same_json(rehearsal_snapshot,world.get("character_snapshot")),"Read-only rehearsal changed cloud state"): return
+		world.call("_close_modal")
+	world.set("practice_mode",true)
+	world.set("velocity_flat",Vector2(4,4))
+	world.call("_respawn_player")
+	var n1_respawn: Vector3=world.get("player").position
+	if not _require(world.call("_walkable",Vector2(n1_respawn.x,n1_respawn.z)) and world.get("velocity_flat")==Vector2.ZERO and world.get("gait").get("active_speed")==0.0,"N1 respawn retained movement or blocked destination"): return
+	world.queue_free()
+	await process_frame
+	print("Avatar, equipment, journal, village, NPC, map, foot contacts, all room entry and isolated practice UI tests passed")
+	quit(0)

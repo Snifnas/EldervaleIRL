@@ -1,0 +1,362 @@
+{
+  "schema": 1,
+  "sourceSha256": "73acaffe41afefd820e2907ab81bc2f3734887ca3ade11c568f623af88af33e9",
+  "styles": {
+    "original-0": {
+      "primary": "#a34b38",
+      "accent": "#ead2a2",
+      "tool": "Copperleaf mixing spoon",
+      "head": "Chef's hat"
+    },
+    "original-1": {
+      "primary": "#946980",
+      "accent": "#d6ba99",
+      "head": null,
+      "tool": "Clothworker's shears"
+    },
+    "original-2": {
+      "primary": "#807c6d",
+      "accent": "#9e8d70",
+      "tool": "Oswin's lantern",
+      "height": 0.96,
+      "hair": "#a5a29b"
+    },
+    "original-3": {
+      "primary": "#526c9c",
+      "accent": "#d5b66e",
+      "head": "Bronze filigree circlet",
+      "tool": "Ilyra's rune quill"
+    },
+    "original-4": {
+      "primary": "#77503b",
+      "accent": "#a6aeb2",
+      "head": null,
+      "tool": "Doric's rivet hammer",
+      "width": 1.1
+    },
+    "original-5": {
+      "primary": "#9b9f9e",
+      "accent": "#80634c",
+      "weapon": "Knight's practice blade",
+      "shield": "Wooden shield",
+      "hair": "#a29a8c",
+      "height": 1.02
+    },
+    "original-6": {
+      "primary": "#487b6d",
+      "accent": "#b99e72",
+      "cape": "Nessa's wayfarer cape",
+      "tool": "Trailfinder's compass"
+    },
+    "original-7": {
+      "primary": "#718d4a",
+      "accent": "#d9c48e",
+      "tool": "Herbalist's mortar",
+      "cape": "Botanist's satchel"
+    },
+    "original-8": {
+      "primary": "#776657",
+      "accent": "#b99d71",
+      "head": null,
+      "hands": "Braided leather wristguards",
+      "width": 1.12
+    },
+    "original-9": {
+      "primary": "#536477",
+      "accent": "#c9ae76",
+      "weapon": "Greywatch oathblade",
+      "shield": "Greywatch kiteshield",
+      "height": 1.07
+    },
+    "original-10": {
+      "primary": "#476b81",
+      "accent": "#d3c09a",
+      "tool": "Silverbrook compass"
+    },
+    "original-11": {
+      "primary": "#816b47",
+      "accent": "#a0aa78",
+      "tool": "Explorer's sextant"
+    },
+    "original-12": {
+      "primary": "#874c54",
+      "accent": "#ead3a5",
+      "tool": "Pantry keeper's ladle"
+    },
+    "original-13": {
+      "primary": "#b08b50",
+      "accent": "#5f8792",
+      "tool": "Brickwright precision mallet"
+    },
+    "mind": {
+      "primary": "#52647c",
+      "accent": "#c3ae87",
+      "head": "Gilded artisan spectacles",
+      "tool": "Alderwick novice journal",
+      "hair": "#b2aaa0",
+      "height": 1.03
+    },
+    "craft": {
+      "primary": "#957451",
+      "accent": "#6c9295",
+      "tool": "Brickwright layout compass"
+    },
+    "arena": {
+      "primary": "#725c52",
+      "accent": "#bea16c",
+      "weapon": "Greywatch warhammer",
+      "head": null,
+      "width": 1.12
+    },
+    "forest": {
+      "primary": "#3f694f",
+      "accent": "#c19e66",
+      "weapon": "Briarwood longbow"
+    },
+    "grow": {
+      "primary": "#8e9a5d",
+      "accent": "#c5a475",
+      "tool": "Barleyfield pruning shears"
+    },
+    "sea": {
+      "primary": "#426b78",
+      "accent": "#bfa36b",
+      "tool": "Silverbrook compass"
+    },
+    "marsh": {
+      "primary": "#706e4e",
+      "accent": "#91a99c",
+      "tool": "Mossfen observation lens"
+    },
+    "frost": {
+      "primary": "#7987ae",
+      "accent": "#c0d0dc",
+      "tool": "Frostpine illuminated codex",
+      "hair": "#c6c1b6"
+    },
+    "market": {
+      "primary": "#9b764a",
+      "accent": "#874d52",
+      "cape": "Merchant's velvet cape"
+    },
+    "archive": {
+      "primary": "#795b82",
+      "accent": "#c9b481",
+      "tool": "Copperleaf drafting quill"
+    },
+    "healer": {
+      "primary": "#668e85",
+      "accent": "#d8cfb0",
+      "tool": "Herbalist's mortar"
+    },
+    "resonance": {
+      "primary": "#7c5388",
+      "accent": "#bd9c66",
+      "head": "Dustgroove headphones"
+    },
+    "mill": {
+      "primary": "#bd9256",
+      "accent": "#e4ceaa",
+      "tool": "Copperleaf mixing spoon"
+    },
+    "woodcarve": {
+      "primary": "#875f3e",
+      "accent": "#c3b28b",
+      "tool": "Copperleaf carving knife"
+    },
+    "pottery": {
+      "primary": "#b77859",
+      "accent": "#789a99",
+      "head": null
+    },
+    "fish": {
+      "primary": "#4a7983",
+      "accent": "#c0a475",
+      "tool": "Silverbrook fishing rod"
+    },
+    "herb": {
+      "primary": "#68906b",
+      "accent": "#c2ad8b",
+      "tool": "Herbalist's mortar"
+    },
+    "clock": {
+      "primary": "#85734d",
+      "accent": "#c8ae77",
+      "head": "Gilded artisan spectacles",
+      "tool": "Apprentice hammer"
+    },
+    "observatory2": {
+      "primary": "#56628b",
+      "accent": "#b4c6d0",
+      "tool": "Glasslight lens"
+    },
+    "lens-court": {
+      "primary": "#566d7a",
+      "accent": "#c59a61",
+      "head": "Gilded artisan spectacles",
+      "tool": "Sable's last-light lens"
+    },
+    "puzzle-den": {
+      "primary": "#6f497f",
+      "accent": "#d2b564",
+      "head": "Riddlewright's cap",
+      "tool": "Master riddlewright's codex"
+    },
+    "paper-theatre": {
+      "primary": "#8b4857",
+      "accent": "#dfc2a0",
+      "head": null,
+      "tool": "Fenn's playwright quill",
+      "cape": "Red cape"
+    },
+    "clockwork": {
+      "primary": "#ae824b",
+      "accent": "#617d84",
+      "head": "Master modelmaker's lenses",
+      "tool": "Tavi's precision hammer"
+    },
+    "tea-garden": {
+      "primary": "#80966d",
+      "accent": "#d8c6a0",
+      "tool": "Jun's porcelain tasting spoon"
+    },
+    "oddments": {
+      "primary": "#6d647e",
+      "accent": "#b9ad84",
+      "head": "Gilded artisan spectacles",
+      "tool": "Moth's curatorial lens"
+    },
+    "deadletters": {
+      "primary": "#a44742",
+      "accent": "#d2c19a",
+      "cape": "Postmaster's red dispatch bag",
+      "tool": "Nim's future-post quill"
+    },
+    "brass-ear": {
+      "primary": "#55446b",
+      "accent": "#d3b36b",
+      "head": "Dustgroove headphones"
+    },
+    "map-folly": {
+      "primary": "#477d7f",
+      "accent": "#bda779",
+      "cape": "Pell's teal mapcase",
+      "tool": "Pell's surveyor compass"
+    },
+    "fox-fig": {
+      "primary": "#a16b40",
+      "accent": "#e0cba3",
+      "head": null,
+      "tool": "Pantry keeper's ladle"
+    },
+    "detective": {
+      "primary": "#3f5366",
+      "accent": "#a98c65",
+      "head": null,
+      "tool": "Voss's magnifying lens",
+      "height": 1.04
+    },
+    "aviary": {
+      "primary": "#789653",
+      "accent": "#ddc690",
+      "cape": "Featherwatch field satchel",
+      "tool": "Wren's field lens"
+    },
+    "kite-yard": {
+      "primary": "#c28d45",
+      "accent": "#648e9d",
+      "head": "Brickwright cap",
+      "hands": "Windwhistle engineer gloves",
+      "tool": "Puck's folding gauge"
+    },
+    "pantry-lab": {
+      "primary": "#b66b3e",
+      "accent": "#ddbf86",
+      "tool": "Saffron's tasting spoon"
+    },
+    "star-watch": {
+      "primary": "#5b568d",
+      "accent": "#d3c590",
+      "head": "Moonphase circlet",
+      "tool": "Lyra's starfinder lens"
+    },
+    "salvage": {
+      "primary": "#8e6d55",
+      "accent": "#8b9b9e",
+      "head": null,
+      "tool": "Rag & Rivet valuation lens"
+    },
+    "steward": {
+      "primary": "#776445",
+      "accent": "#d2b56c",
+      "tool": "Alderwick novice journal"
+    }
+  },
+  "merchants": [
+    [
+      "#907246",
+      "Merchant's velvet cape",
+      null
+    ],
+    [
+      "#86596f",
+      null,
+      "Bronze filigree circlet"
+    ],
+    [
+      "#7c9855",
+      "Botanist's satchel",
+      "Barleyfield straw hat"
+    ],
+    [
+      "#4c734c",
+      null,
+      "Briarwood ranger hood"
+    ],
+    [
+      "#4d7889",
+      null,
+      "Eastmere tricorne"
+    ],
+    [
+      "#8d8058",
+      null,
+      "Mossfen trail hat"
+    ],
+    [
+      "#6b699c",
+      null,
+      "Frostpine scholar hood"
+    ],
+    [
+      "#727778",
+      null,
+      "Greywatch open helm"
+    ],
+    [
+      "#b28a53",
+      null,
+      "Brickwright cap"
+    ],
+    [
+      "#96714d",
+      null,
+      "Amberfall Explorer's hood"
+    ],
+    [
+      "#6f83a8",
+      null,
+      "Crownspire Explorer's hood"
+    ],
+    [
+      "#51878c",
+      null,
+      "Eastmere tricorne"
+    ],
+    [
+      "#7c935d",
+      null,
+      "Barleyfield straw hat"
+    ]
+  ]
+}

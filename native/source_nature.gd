@@ -1,0 +1,269 @@
+extends Node3D
+# Browser-authored geometry templates and exact deterministic instance transforms.
+const ROOT="res://assets/world/"
+var templates: Dictionary={}
+var meshes: Dictionary={}
+var cells: Dictionary={}
+var live: Dictionary={}
+var pending: Array[Vector2i]=[]
+var managed_streaming: bool=false
+var uniform_clock: float=0.0
+var focus:=Vector2i(999,999)
+var last_lod_pos:=Vector3.INF
+var last_quality: String=""
+var lod_updates: int=0
+var last_uniform_pos:=Vector3.INF
+var last_uniform_wind:=Vector2(INF,INF)
+var last_uniform_wet: float=-1.0
+var last_uniform_snow: float=-1.0
+var last_uniform_quality: String=""
+var last_uniform_reduce: bool=false
+var uniforms_dirty: bool=true
+var texture_cache: Dictionary={}
+var regional_field: Texture2D
+var regional_edge: float=98.0
+const PBR=preload("res://pbr_library.gd")
+
+func _json(file: String) -> Variant:
+	var bytes:=FileAccess.get_file_as_bytes(ROOT+file).decompress_dynamic(64*1024*1024,FileAccess.COMPRESSION_GZIP)
+	return JSON.parse_string(bytes.get_string_from_utf8())
+
+func open(keys: Array) -> void:
+	var parsed: Variant=_json("nature_templates.json.gz")
+	if not parsed is Dictionary:
+		push_error("Missing native vegetation templates")
+		return
+	templates=parsed
+	for key in keys:
+		var pieces: PackedStringArray=str(key).split("_")
+		cells[Vector2i(int(pieces[0]),int(pieces[1]))]=str(key)
+
+func stream_at(cell: Vector2i,immediate: bool=false) -> void:
+	if focus==cell and not immediate: return
+	focus=cell
+	last_lod_pos=Vector3.INF
+	pending.clear()
+	for k in live.keys():
+		if maxi(absi(k.x-cell.x),absi(k.y-cell.y))>2:
+			live[k].hide()
+			live[k].queue_free()
+			live.erase(k)
+	for r in range(3):
+		for z in range(-r,r+1):
+			for x in range(-r,r+1):
+				if maxi(absi(x),absi(z))!=r: continue
+				var k:=cell+Vector2i(x,z)
+				if not cells.has(k) or live.has(k): continue
+				if immediate and r==0: _load_cell(k)
+				else: pending.append(k)
+
+func _process(delta: float) -> void:
+	uniform_clock+=delta
+	if not managed_streaming: stream_one()
+
+func stream_one() -> void:
+	if not pending.is_empty(): _load_cell(pending.pop_front())
+
+func set_regional_field(texture: Texture2D,edge: float) -> void:
+	regional_field=texture
+	regional_edge=edge
+	for parts in meshes.values():
+		for mesh in parts:
+			var mat: ShaderMaterial=mesh.surface_get_material(0)
+			mat.set_shader_parameter("regional_field",regional_field)
+			mat.set_shader_parameter("regional_edge",regional_edge)
+			mat.set_shader_parameter("has_regional_field",regional_field!=null)
+
+func _template(key: String) -> Array:
+	if meshes.has(key): return meshes[key]
+	var result: Array=[]
+	for d in templates.get(key,[]):
+		var pos: Array=d["position"]
+		var norm: Array=d["normal"]
+		var uv: Array=d["uv"]
+		var vertices:=PackedVector3Array()
+		var normals:=PackedVector3Array()
+		var uvs:=PackedVector2Array()
+		var count: int=pos.size()/3
+		vertices.resize(count)
+		normals.resize(count)
+		uvs.resize(count)
+		for i in range(count):
+			var src: int=i
+			if i%3==1: src=i+1
+			elif i%3==2: src=i-1
+			vertices[i]=Vector3(pos[src*3],pos[src*3+1],pos[src*3+2])
+			normals[i]=Vector3(norm[src*3],norm[src*3+1],norm[src*3+2])
+			uvs[i]=Vector2(uv[src*2],uv[src*2+1])
+		var arrays: Array=[]
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX]=vertices
+		arrays[Mesh.ARRAY_NORMAL]=normals
+		arrays[Mesh.ARRAY_TEX_UV]=uvs
+		var mesh:=ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+		var mat:=ShaderMaterial.new()
+		mat.shader=preload("res://source_nature.gdshader")
+		if regional_field!=null:
+			mat.set_shader_parameter("regional_field",regional_field)
+			mat.set_shader_parameter("regional_edge",regional_edge)
+			mat.set_shader_parameter("has_regional_field",true)
+		var c: Array=d["color"]
+		# Original Three.js material colours are already linear.
+		mat.set_shader_parameter("tint",Vector4(c[0],c[1],c[2],1.0))
+		var texture: String=str(d.get("texture",""))
+		if not texture.is_empty():
+			if not texture_cache.has(texture):
+				var path: String=ROOT+texture
+				if ResourceLoader.exists(path):
+					var imported: Texture2D=load(path) as Texture2D
+					if imported!=null: texture_cache[texture]=imported
+			if texture_cache.has(texture):
+				mat.set_shader_parameter("tex",texture_cache[texture])
+				mat.set_shader_parameter("textured",true)
+		mat.set_shader_parameter("alpha_cut",float(d.get("alpha",0)))
+		mat.set_shader_parameter("foliage",float(d.get("alpha",0))>0.0 or key.begins_with("grass") or key.begins_with("fern") or key.begins_with("flowers"))
+		mat.set_shader_parameter("wind",0.30 if key.begins_with("grass") or key.begins_with("fern") or key.begins_with("reed") or key.begins_with("flowers") else 0.008 if float(d.get("alpha",0))>0 else 0.0)
+		var material_kind: int=1 if (key.begins_with("oak") or key.begins_with("pine")) and float(d.get("alpha",0))<=0.0 else 2 if key.begins_with("rock") or key.begins_with("pebbles") else 0
+		mat.set_shader_parameter("material_kind",material_kind)
+		var photos: Dictionary=PBR.get_bundle()
+		if material_kind>0 and not photos.is_empty():
+			mat.set_shader_parameter("photo_albedo",photos["textures"][0])
+			mat.set_shader_parameter("photo_surface",photos["textures"][2])
+			mat.set_shader_parameter("photo_layer",float(photos["names"]["timber" if material_kind==1 else "rock"]))
+			mat.set_shader_parameter("has_photos",true)
+		mesh.surface_set_material(0,mat)
+		result.append(mesh)
+	meshes[key]=result
+	uniforms_dirty=true
+	return result
+
+func _load_cell(cell: Vector2i) -> void:
+	if live.has(cell) or not cells.has(cell): return
+	var parsed: Variant=_json("nature_"+str(cells[cell])+".json.gz")
+	if not parsed is Array:
+		push_error("Missing nature cell "+str(cell))
+		return
+	var holder:=Node3D.new()
+	add_child(holder)
+	live[cell]=holder
+	var groups: Dictionary={}
+	for p in parsed:
+		var key: String=str(p["key"])
+		if not groups.has(key): groups[key]=[]
+		groups[key].append(p)
+	for key in groups:
+		var instances: Array=groups[key]
+		var near_root:=Node3D.new()
+		holder.add_child(near_root)
+		var kind: String=key.get_slice(":",0)
+		# Use the same instance buffer for both LODs. Sort only grass so low
+		# presets can reduce the visible count without directional bald patches.
+		if kind=="grass":
+			instances.sort_custom(func(a: Dictionary,b: Dictionary): return point_rank(a)<point_rank(b))
+		var far_key: String=str(instances[0].get("far",""))
+		var has_far: bool=not far_key.is_empty() and compatible_templates(templates.get(key,[]),templates.get(far_key,[]))
+		near_root.set_meta("kind",kind)
+		near_root.set_meta("near_key",key)
+		near_root.set_meta("far_key",far_key if has_far else "")
+		near_root.set_meta("using_far",false)
+		_build_batch(near_root,key,instances)
+	last_lod_pos=Vector3.INF
+
+static func point_rank(point: Dictionary) -> int:
+	var matrix: Array=point["matrix"]
+	return posmod(roundi(float(matrix[12])*1000.0)*73856093 ^ roundi(float(matrix[14])*1000.0)*19349663,2147483647)
+
+static func visible_count(count: int,kind: String,quality: String) -> int:
+	if kind!="grass": return count
+	var density: float=0.52 if quality=="classic" else 0.78 if quality=="balanced" else 1.0
+	return mini(count,maxi(0,ceili(count*density)))
+
+static func compatible_templates(near: Array,far: Array) -> bool:
+	if near.is_empty() or near.size()!=far.size(): return false
+	for i in range(near.size()):
+		if near[i].get("color")!=far[i].get("color") or near[i].get("texture")!=far[i].get("texture") or near[i].get("alpha")!=far[i].get("alpha"): return false
+	return true
+
+static func far_distance(kind: String,quality: String) -> float:
+	var premium: bool=quality in ["ultra","cinematic"]
+	if kind=="grass": return 18.0 if premium else 12.0 if quality=="high" else 8.0
+	return 32.0 if premium else 24.0 if quality=="high" else 16.0
+
+func _build_batch(parent: Node3D,key: String,instances: Array) -> void:
+	var defs: Array=_template(key)
+	for part in range(defs.size()):
+		var mm:=MultiMesh.new()
+		mm.transform_format=MultiMesh.TRANSFORM_3D
+		mm.use_colors=true
+		mm.mesh=defs[part]
+		mm.instance_count=instances.size()
+		for i in range(instances.size()):
+			var p: Dictionary=instances[i]
+			var a: Array=p["matrix"]
+			var basis:=Basis(Vector3(a[0],a[1],a[2]),Vector3(a[4],a[5],a[6]),Vector3(a[8],a[9],a[10]))
+			mm.set_instance_transform(i,Transform3D(basis,Vector3(a[12],a[13],a[14])))
+			var c: Array=p["colors"][part]
+			mm.set_instance_color(i,Color(c[0],c[1],c[2]))
+		var node:=MultiMeshInstance3D.new()
+		node.multimesh=mm
+		node.extra_cull_margin=0.8
+		node.set_meta("canopy",key.begins_with("oak") or key.begins_with("pine") or key.begins_with("rock"))
+		node.set_meta("near_shadow",key.begins_with("bush") or key.begins_with("fern") or key.begins_with("grass"))
+		node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON if bool(node.get_meta("canopy")) else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		parent.add_child(node)
+
+func presentation(p: Vector3,reduce: bool,quality: String,wind: Vector2=Vector2(0.35,0.12),wet: float=0.0,snow: float=0.0) -> void:
+	# Avoid repeating hundreds of identical uniform writes while stationary.
+	var immediate: bool=uniforms_dirty or not last_uniform_pos.is_finite() or last_uniform_quality!=quality or last_uniform_reduce!=reduce
+	var moving: bool=last_uniform_pos.distance_to(p)>0.10 or last_uniform_wind.distance_to(wind)>0.018 or absf(last_uniform_wet-wet)>0.015 or absf(last_uniform_snow-snow)>0.015
+	if immediate or (uniform_clock>=0.033 and moving):
+		uniform_clock=0.0
+		for key in meshes:
+			for mesh in meshes[key]:
+				var mat: ShaderMaterial=mesh.surface_get_material(0)
+				mat.set_shader_parameter("player_position",p)
+				mat.set_shader_parameter("motion_scale",0.0 if reduce else 1.0)
+				mat.set_shader_parameter("wind_vector",wind)
+				mat.set_shader_parameter("wetness",wet)
+				mat.set_shader_parameter("snow_cover",snow)
+				mat.set_shader_parameter("detail_strength",0.0 if quality=="classic" else 0.55 if quality=="balanced" else 1.0)
+		uniforms_dirty=false
+		last_uniform_pos=p
+		last_uniform_wind=wind
+		last_uniform_wet=wet
+		last_uniform_snow=snow
+		last_uniform_quality=quality
+		last_uniform_reduce=reduce
+	if last_lod_pos.is_finite() and last_lod_pos.distance_to(p)<2.0 and last_quality==quality: return
+	last_lod_pos=p
+	last_quality=quality
+	lod_updates+=1
+	var radius: int=1 if quality=="classic" else 2
+	for cell in live:
+		var distance: int=maxi(absi(cell.x-focus.x),absi(cell.y-focus.y))
+		live[cell].visible=distance<=radius
+		if distance>radius: continue
+		var cell_center:=Vector2((cell.x+0.5)*16.0,(cell.y+0.5)*16.0)
+		var meters: float=cell_center.distance_to(Vector2(p.x,p.z))
+		for group in live[cell].get_children():
+			var kind: String=str(group.get_meta("kind",""))
+			var threshold: float=far_distance(kind,quality)
+			var far_key: String=str(group.get_meta("far_key",""))
+			var was_far: bool=bool(group.get_meta("using_far",false))
+			var use_far: bool=not far_key.is_empty() and distance>0 and meters>threshold+(2.0 if not was_far else -2.0)
+			if use_far!=was_far:
+				var lod_key: String=far_key if use_far else str(group.get_meta("near_key"))
+				var defs: Array=_template(lod_key)
+				if defs.size()==group.get_child_count():
+					for i in range(defs.size()):
+						var batch: MultiMeshInstance3D=group.get_child(i) as MultiMeshInstance3D
+						batch.multimesh.mesh=defs[i]
+					group.set_meta("using_far",use_far)
+			for node in group.get_children():
+				var mm: MultiMesh=node.multimesh
+				var visible: int=visible_count(mm.instance_count,kind,quality)
+				if mm.visible_instance_count!=visible: mm.visible_instance_count=visible
+				var casts: bool=bool(node.get_meta("canopy",false)) or (distance==0 and quality in ["ultra","cinematic"] and bool(node.get_meta("near_shadow",false)))
+				var setting: int=GeometryInstance3D.SHADOW_CASTING_SETTING_ON if casts else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				if node.cast_shadow!=setting: node.cast_shadow=setting

@@ -1,0 +1,990 @@
+{
+  "baseline": "91205b8f9e6ac835a879ce305372c98698e1bccc",
+  "note": "All tracked browser blobs classified from Git tree; source logic reviewed by module, asset binaries inventoried not rendered. Build-time imports may add files not in Git.",
+  "files": [
+    {
+      "path": ".gitignore",
+      "sha": "b9470778764f72c5257a3361590d2994547f90e1",
+      "bytes": 20,
+      "domain": "Browser packaging"
+    },
+    {
+      "path": "GRAPHICS_ROADMAP.md",
+      "sha": "0a57b4169958c4a68e807077550e960a9acef37d",
+      "bytes": 4348,
+      "domain": "Avatar and art direction"
+    },
+    {
+      "path": "README.md",
+      "sha": "d0d4b67bf677540fd5ada1d58053f7df80f69190",
+      "bytes": 299,
+      "domain": "Browser packaging"
+    },
+    {
+      "path": "adventurer.js",
+      "sha": "59f3abeddc4aa5cbc1521d596536a8416ba443ff",
+      "bytes": 30101,
+      "domain": "Avatar and art direction"
+    },
+    {
+      "path": "art-direction-v67.js",
+      "sha": "a6e378823008092c4556b2b7174d6502b78ac782",
+      "bytes": 5624,
+      "domain": "Avatar and art direction"
+    },
+    {
+      "path": "art-v67.css",
+      "sha": "7ab995ed98736e1fa64bbef4d85d527694f455d7",
+      "bytes": 2108,
+      "domain": "Avatar and art direction"
+    },
+    {
+      "path": "artisan-assets-v57.js",
+      "sha": "d68c41096f878b52f76b5a97b7108001e886a7b6",
+      "bytes": 2596,
+      "domain": "World and exploration"
+    },
+    {
+      "path": "assets/atmosphere/highveld-clouds.webp",
+      "sha": "69d2ac3954d8e67b8f95fa9526dc6d31273037fc",
+      "bytes": 452174,
+      "domain": "Assets and provenance"
+    },
+    {
+      "path": "assets/atmosphere/weather-field.png",
+      "sha": "92fe90d58089b235a18b452df37beea4e30ca737",
+      "bytes": 287169,
+      "domain": "Assets and provenance"
+    },
+    {
+      "path": "assets/audio-v60/manifest.json",
+      "sha": "73ff5207ba843a71e2cb81a7f5aae4f9d985a3cc",
+      "bytes": 220,
+      "domain": "Assets and provenance"
+    },
+    {
+      "path": "assets/combat/credits.html",
+      "sha": "dbe9194295c17034c367e1d1346b8e7fff37dadf",
+      "bytes": 1922,
+      "domain": "Assets and provenance"
+    },
+    {
+      "path": "assets/combat/manifest.json",
+      "sha": "13357f45a80ce0feb11148b464c78bd02385e2df",
+      "bytes": 251,
+      "domain": "Assets and provenance"
+    },
+    {
+      "path": "assets/music-v64/manifest.json",
+      "sha": "3d6fe86132967f6536979647b24a5fdff77dd9b7",
+      "bytes": 27,
+      "domain": "Assets and provenance"
+    },
+    {
+      "path": "assets/portraits/keepers-0.webp",
+      "sha": "db670ed615a2e3f187aea2a1ff315b9805d6695e",
+      "bytes": 101346,
+      "domain": "Assets and provenance"
+    },
+    {
+      "path": "assets/portraits/keepers-1.webp",
+      "sha": "928d8734686573d4f25fd0dfaa82dbf36c7090e8",
+      "bytes": 102146,
+      "domain": "Assets and provenance"
+    },
+    {
+      "path": "assets/portraits/keepers-2.webp",
+      "sha": "75aa12bde17e66678e43df9f687bbe92f4b32b5c",
+      "bytes": 98996,
+      "domain": "Assets and provenance"
+    },
+    {
+      "path": "assets/portraits/keepers-3.webp",
+      "sha": "7e0b0e106ed4e443971934db85c548b11af059d7",
+      "bytes": 97806,
+      "domain": "Assets and provenance"
+    },
+    {
+      "path": "assets/portraits/keepers-4.webp",
+      "sha": "5891bc7176c9f0a933e9cf69b1474ee47b9f0d0a",
+      "bytes": 72144,
+      "domain": "Assets and provenance"
+    },
+    {
+      "path": "atlas-v55.css",
+      "sha": "acbf3ad1d4b5d6690f23e4b071eb636e3e209953",
+      "bytes": 3707,
+      "domain": "World and exploration"
+    },
+    {
+      "path": "atlas-v55.js",
+      "sha": "2f087f5d9c73a8920958e2111a1abc008ab43129",
+      "bytes": 12715,
+      "domain": "World and exploration"
+    },
+    {
+      "path": "atmosphere.css",
+      "sha": "ebeaf9933a1ef8569dcc0dc9c9e594707c120f65",
+      "bytes": 384,
+      "domain": "Avatar and art direction"
+    },
+    {
+      "path": "audio-engine-v60.js",
+      "sha": "4ad41f20a21e43e8c0d5b3da9ee83633d5db513e",
+      "bytes": 17953,
+      "domain": "Audio"
+    },
+    {
+      "path": "chronicle-v66.js",
+      "sha": "68b3b1a824b824ebbeb1c958b8224b52298ec672",
+      "bytes": 8452,
+      "domain": "Narrative and chronicle"
+    },
+    {
+      "path": "cinematic-v41.js",
+      "sha": "655df222fbcedf6a01f39c1a4413372b7f0ce1fe",
+      "bytes": 15008,
+      "domain": "Avatar and art direction"
+    },
+    {
+      "path": "classic.css",
+      "sha": "95edc2ac3c241d637659193853ceab8b8b9c5828",
+      "bytes": 3258,
+      "domain": "World and exploration"
+    },
+    {
+      "path": "classic.js",
+      "sha": "5472ca664a974ac345c1a64bc79c4dabf6125c0c",
+      "bytes": 18080,
+      "domain": "World and exploration"
+    },
+    {
+      "path": "cloth-v66.js",
+      "sha": "5dfbdc00e8ce94468b66c5c9c78826a8edfa7285",
+      "bytes": 4028,
+      "domain": "Avatar and art direction"
+    },
+    {
+      "path": "cloud-v15.css",
+      "sha": "ac2371143bb83e6ee109a4a64a8f14fcebc9111a",
+      "bytes": 544,
+      "domain": "Account and persistence"
+    },
+    {
+      "path": "cloud-v15.js",
+      "sha": "cfea4034dd68c162786e7eb392d674ee3ab458ff",
+      "bytes": 17234,
+      "domain": "Account and persistence"
+    },
+    {
+      "path": "combat-assets-v56.js",
+      "sha": "a4e84336c6049d831b945b592a601a3ff8176ec5",
+      "bytes": 15467,
+      "domain": "Combat"
+    },
+    {
+      "path": "combat-effects-v61.js",
+      "sha": "d5fd2aaa9b41b559695fbdbf339d911b3cafab19",
+      "bytes": 3538,
+      "domain": "Combat"
+    },
+    {
+      "path": "combat-v56.css",
+      "sha": "a90d21819900b152ad7b324bb04fee18b76ae519",
+      "bytes": 2886,
+      "domain": "Combat"
+    },
+    {
+      "path": "combat-v56.js",
+      "sha": "6aec3d874d78058bfd7264c11c36d4321dea83f9",
+      "bytes": 7280,
+      "domain": "Combat"
+    },
+    {
+      "path": "combat-v59.css",
+      "sha": "a53e2edab173cd1f01c2eea57485bdd8a4c1f873",
+      "bytes": 4566,
+      "domain": "Combat"
+    },
+    {
+      "path": "combat-v59.js",
+      "sha": "b2a9f95218f8f9d5185ccc79b46f9479402a12f1",
+      "bytes": 17250,
+      "domain": "Combat"
+    },
+    {
+      "path": "combat-v61.css",
+      "sha": "5d942d6a61f5ee86abe4e506cbc3b74568023866",
+      "bytes": 579,
+      "domain": "Combat"
+    },
+    {
+      "path": "combat-world-v56.js",
+      "sha": "fee0b1af094022a64380e2281b624297bb39ba9c",
+      "bytes": 60826,
+      "domain": "Combat"
+    },
+    {
+      "path": "compat.css",
+      "sha": "060a10f1c4004930ed1daa3fe2d3ca5eb2c843c4",
+      "bytes": 267,
+      "domain": "Core progression and UI"
+    },
+    {
+      "path": "creature-art-v59.js",
+      "sha": "8f3bbfd6a54d0c7bc68b44808925cb6700073885",
+      "bytes": 20865,
+      "domain": "Combat"
+    },
+    {
+      "path": "creature-library-v61.js",
+      "sha": "96110368052487099cdcbd6c53d4d977432af099",
+      "bytes": 3986,
+      "domain": "Combat"
+    },
+    {
+      "path": "daily-v66.js",
+      "sha": "68fdcb45f3deb98028090127804266a7f86015c6",
+      "bytes": 40679,
+      "domain": "Daily and recurring"
+    },
+    {
+      "path": "discovery.css",
+      "sha": "b7cb1ce9ed7d09eac6e111dad5f3adf3ca85b41e",
+      "bytes": 2679,
+      "domain": "Core progression and UI"
+    },
+    {
+      "path": "docs/art-of-eldervale-v67.html",
+      "sha": "2edd42944f0b94c4cdda59b255805610c6962ea0",
+      "bytes": 2413,
+      "domain": "Avatar and art direction"
+    },
+    {
+      "path": "docs/artisan-v57.md",
+      "sha": "1aa9257ca141a09007969210a3dbe3af2323327a",
+      "bytes": 1513,
+      "domain": "World and exploration"
+    },
+    {
+      "path": "docs/beasts-and-legends-v56.md",
+      "sha": "8d2763e25adf2ec9cb3f84e408e2f03c1535ee1a",
+      "bytes": 1945,
+      "domain": "Combat"
+    },
+    {
+      "path": "docs/beasts-bounties-v59.md",
+      "sha": "dc47b0790eb3f8fc98688f32f37ac574b2987777",
+      "bytes": 3171,
+      "domain": "Combat"
+    },
+    {
+      "path": "docs/creatures-v61.md",
+      "sha": "dcc9c1b6ca268a40e4ebb46e8bd85b137a5c0af0",
+      "bytes": 1398,
+      "domain": "Combat"
+    },
+    {
+      "path": "docs/echoes-v64.html",
+      "sha": "74a530e2528b8359082615d27b0f316afe3f61e2",
+      "bytes": 1681,
+      "domain": "Audio"
+    },
+    {
+      "path": "docs/living-architecture-v52.md",
+      "sha": "bc9b1662aae01cb2ce5d446e5c7c0673d74a2879",
+      "bytes": 1054,
+      "domain": "World and exploration"
+    },
+    {
+      "path": "docs/living-chronicle-v66.html",
+      "sha": "27a5dc9e77ef7e9676d0e33cb61a8b7cfd32efe6",
+      "bytes": 2162,
+      "domain": "Narrative and chronicle"
+    },
+    {
+      "path": "docs/living-interiors-v54.md",
+      "sha": "267956bf71d91acf2c07738b3665967c53f6b8a5",
+      "bytes": 1499,
+      "domain": "World and exploration"
+    },
+    {
+      "path": "docs/living-terrain-v53.md",
+      "sha": "b9353e93d94706ab1f3425aab0f22f3e59d4bbfd",
+      "bytes": 1546,
+      "domain": "World and exploration"
+    },
+    {
+      "path": "docs/relics-v65.html",
+      "sha": "f7be8ea0612a74f83e63ef2f710eb46d05f8338c",
+      "bytes": 2474,
+      "domain": "Equipment and economy"
+    },
+    {
+      "path": "docs/rituals-resonance-v60.md",
+      "sha": "e5c5770d2205b01785790eb3133e168084e91a11",
+      "bytes": 2758,
+      "domain": "Daily and recurring"
+    },
+    {
+      "path": "docs/sims-curriculum.json",
+      "sha": "095b88cba92cb5555e2c2e211ce1528a6cebd6ff",
+      "bytes": 10951,
+      "domain": "Core progression and UI"
+    },
+    {
+      "path": "docs/unwritten-age-v58.md",
+      "sha": "4ae548106c9f3c9ce70c0cdc87e6b9ed04d6fd45",
+      "bytes": 3627,
+      "domain": "Narrative and chronicle"
+    },
+    {
+      "path": "docs/world-atlas-v55.md",
+      "sha": "1a00347347f0958116a7634e0979cf525af90ccc",
+      "bytes": 1475,
+      "domain": "World and exploration"
+    },
+    {
+      "path": "eldervale-logo-hd.webp",
+      "sha": "23a39df143788d36e6cf02bd85909d018fc7ef4d",
+      "bytes": 9830,
+      "domain": "Assets and provenance"
+    },
+    {
+      "path": "eldervale-logo.jpg",
+      "sha": "8708fa73e836d7423deb299744d36a398df178b5",
+      "bytes": 3434,
+      "domain": "Assets and provenance"
+    },
+    {
+      "path": "enemy-catalog-v56.js",
+      "sha": "22538ad5fea402f2ced3b836025355b53d849153",
+      "bytes": 5929,
+      "domain": "Combat"
+    },
+    {
+      "path": "favicon-v20.svg",
+      "sha": "dd899483ea924b1d596a683dda9b2fdff563027e",
+      "bytes": 1090,
+      "domain": "Assets and provenance"
+    },
+    {
+      "path": "gear-v10.css",
+      "sha": "de3fa0e33c95a3e2042bc62e5b05b3e9ee55c44d",
+      "bytes": 1982,
+      "domain": "Equipment and economy"
+    },
+    {
+      "path": "guardian-v17.js",
+      "sha": "ec5826d5907f7e1fe1a53ef316c0abc22a29d63c",
+      "bytes": 6206,
+      "domain": "Combat"
+    },
+    {
+      "path": "habits-v60.js",
+      "sha": "d6ca4fa28d844af171b513ea34669359d5b3c9ea",
+      "bytes": 8984,
+      "domain": "Daily and recurring"
+    },
+    {
+      "path": "hd.css",
+      "sha": "fccd19433c49d834dcb7c296b887c7b6f60f20a6",
+      "bytes": 1293,
+      "domain": "World and exploration"
+    },
+    {
+      "path": "icon-192.png",
+      "sha": "2b954c37391e0848214360e42050084b205e1a62",
+      "bytes": 9500,
+      "domain": "Assets and provenance"
+    },
+    {
+      "path": "icon-512.png",
+      "sha": "1daa4cedb98ba62c46782b19ddbd1247fb36ab52",
+      "bytes": 66150,
+      "domain": "Assets and provenance"
+    },
+    {
+      "path": "icon.svg",
+      "sha": "f03657db719fca64ac662b2862298c6be14e770c",
+      "bytes": 461,
+      "domain": "Assets and provenance"
+    },
+    {
+      "path": "index.html",
+      "sha": "bb84c49830af49551693ff31c727294c69a5611a",
+      "bytes": 400503,
+      "domain": "Core progression and UI"
+    },
+    {
+      "path": "interior-v54.css",
+      "sha": "8273fd93cb052822280415479c8a236158b0c621",
+      "bytes": 993,
+      "domain": "World and exploration"
+    },
+    {
+      "path": "interior-v54.js",
+      "sha": "c9b518a7d81fb5683c0eddd3087adc341ba4c82b",
+      "bytes": 41085,
+      "domain": "World and exploration"
+    },
+    {
+      "path": "life-v11.css",
+      "sha": "ab5bc501461d7783170fcc2ecf7252fefae9c3ac",
+      "bytes": 3146,
+      "domain": "Core progression and UI"
+    },
+    {
+      "path": "lore-catalog-v58.js",
+      "sha": "11240c0c358e6faf945c5862024d91cf6904a474",
+      "bytes": 51354,
+      "domain": "Narrative and chronicle"
+    },
+    {
+      "path": "lore-engine-v58.js",
+      "sha": "77e7d4ad3dbc3bd83db9ac673627fd5a5356841c",
+      "bytes": 6613,
+      "domain": "Narrative and chronicle"
+    },
+    {
+      "path": "lore-ui-v58.js",
+      "sha": "44ed260c342ee54c8b81c481d6cd43a015896816",
+      "bytes": 32492,
+      "domain": "Narrative and chronicle"
+    },
+    {
+      "path": "lore-v58.css",
+      "sha": "f601f4e6c03baa13399d049f72e14a9f8bd22b7b",
+      "bytes": 11227,
+      "domain": "Narrative and chronicle"
+    },
+    {
+      "path": "manifest.webmanifest",
+      "sha": "ee19725c8dccc8153b019784835c6807125890d6",
+      "bytes": 691,
+      "domain": "Browser packaging"
+    },
+    {
+      "path": "manuscripts.js",
+      "sha": "24fa9143b09d54cc721b070908a567486d5e0512",
+      "bytes": 6374,
+      "domain": "Account and persistence"
+    },
+    {
+      "path": "mmorpg-v19.css",
+      "sha": "794e6adb2820920fc07b77d48eaf1765af58b9c7",
+      "bytes": 3233,
+      "domain": "Core progression and UI"
+    },
+    {
+      "path": "models/CREDITS.md",
+      "sha": "5c0a32537798fd7fa01425ccb9610331e1bfdbaf",
+      "bytes": 1437,
+      "domain": "Avatar and art direction"
+    },
+    {
+      "path": "models/adventurer-v37.glb",
+      "sha": "7d9d84494cbd064c48b0bccf10c548a788edf11a",
+      "bytes": 393060,
+      "domain": "Avatar and art direction"
+    },
+    {
+      "path": "models/v38/CREDITS.md",
+      "sha": "1ec341035a93758776ca8ddbcb30dc03d6b7d988",
+      "bytes": 1898,
+      "domain": "Avatar and art direction"
+    },
+    {
+      "path": "models/v38/hair.glb",
+      "sha": "f172cac71e0fe74e625fa197e2127bf99df9c303",
+      "bytes": 293424,
+      "domain": "Avatar and art direction"
+    },
+    {
+      "path": "models/v38/head.glb",
+      "sha": "b3fd79533fdb9fcedd077744f7e120920eb6cc97",
+      "bytes": 741320,
+      "domain": "Avatar and art direction"
+    },
+    {
+      "path": "models/v38/idle.glb",
+      "sha": "71cf38ea5f88bf8507eecc553be09a54695fe238",
+      "bytes": 74036,
+      "domain": "Avatar and art direction"
+    },
+    {
+      "path": "models/v38/jog.glb",
+      "sha": "7d450580aec3af6d09860622aed62b62a5d9b635",
+      "bytes": 66672,
+      "domain": "Avatar and art direction"
+    },
+    {
+      "path": "models/v38/male-peasant-arms.glb",
+      "sha": "96db538dba9e8587a34fb1453dd1e77f53f69e61",
+      "bytes": 463032,
+      "domain": "Avatar and art direction"
+    },
+    {
+      "path": "models/v38/male-peasant-feet.glb",
+      "sha": "7dbcf6988ea847123acecdbad573e403deb9965f",
+      "bytes": 401260,
+      "domain": "Avatar and art direction"
+    },
+    {
+      "path": "models/v38/male-peasant-legs.glb",
+      "sha": "c453b4126a4bf8d7912c152e55ec4dae44aef330",
+      "bytes": 364924,
+      "domain": "Avatar and art direction"
+    },
+    {
+      "path": "models/v38/male-peasant-torso.glb",
+      "sha": "2077efab650c0c1c19a7f8b17e41d61a3eb66f4e",
+      "bytes": 450784,
+      "domain": "Avatar and art direction"
+    },
+    {
+      "path": "models/v38/male-ranger-arms.glb",
+      "sha": "fdb5849f2adacee9f363dfd9e74e813be53ef26f",
+      "bytes": 494384,
+      "domain": "Avatar and art direction"
+    },
+    {
+      "path": "models/v38/male-ranger-boots.glb",
+      "sha": "2df8ee178a80b6c49dc78863adb96b631a6acadb",
+      "bytes": 637404,
+      "domain": "Avatar and art direction"
+    },
+    {
+      "path": "models/v38/male-ranger-hood.glb",
+      "sha": "df91a87e5f67bf79543e6c358c3be867c466cbd3",
+      "bytes": 420916,
+      "domain": "Avatar and art direction"
+    },
+    {
+      "path": "models/v38/male-ranger-legs.glb",
+      "sha": "53a5f5cba2cc437843e2ff219f4363118cf14965",
+      "bytes": 396636,
+      "domain": "Avatar and art direction"
+    },
+    {
+      "path": "models/v38/male-ranger-pauldron.glb",
+      "sha": "1388cc23ce3eeb5a5ed9867e30b9e669dd057c97",
+      "bytes": 400924,
+      "domain": "Avatar and art direction"
+    },
+    {
+      "path": "models/v38/male-ranger-torso.glb",
+      "sha": "5a8c5866aa96492f3a538ca25123a1d5ac6a8e4e",
+      "bytes": 543376,
+      "domain": "Avatar and art direction"
+    },
+    {
+      "path": "models/v38/walk.glb",
+      "sha": "2f0672f5f3d2d6ac945faa970b460067d3fcd7d5",
+      "bytes": 69656,
+      "domain": "Avatar and art direction"
+    },
+    {
+      "path": "music-catalog-v64.js",
+      "sha": "313d0e9d0dfb3e96d4dd045039505f3f8096a06a",
+      "bytes": 7186,
+      "domain": "Audio"
+    },
+    {
+      "path": "music-engine-v64.js",
+      "sha": "1a57328339e4cd55c9eecf61fb2261328a8be59e",
+      "bytes": 16410,
+      "domain": "Audio"
+    },
+    {
+      "path": "music-score-v64.js",
+      "sha": "e062ecb6514dc0226c8a0688ccb166aeec85be5b",
+      "bytes": 3666,
+      "domain": "Audio"
+    },
+    {
+      "path": "music-v64.css",
+      "sha": "eb49dfe0ccac0c5429cc05166d8a6f54ce41e18a",
+      "bytes": 2235,
+      "domain": "Audio"
+    },
+    {
+      "path": "nature-v40.js",
+      "sha": "0ed8aeab22e18fc69dd29ddf723cc78be8b07396",
+      "bytes": 33071,
+      "domain": "World and exploration"
+    },
+    {
+      "path": "package-lock.json",
+      "sha": "9c1495cf5c0e2d391fd4a27acb0fd745ec74f7f4",
+      "bytes": 20913,
+      "domain": "Browser packaging"
+    },
+    {
+      "path": "package.json",
+      "sha": "cf9ec400fc949241a227dd3ff7f59698e9e54d63",
+      "bytes": 161,
+      "domain": "Browser packaging"
+    },
+    {
+      "path": "polish.css",
+      "sha": "33f59bd3e5bec817e16e961a820c8e1059a8c741",
+      "bytes": 994,
+      "domain": "Core progression and UI"
+    },
+    {
+      "path": "progress-v18.css",
+      "sha": "16e633d660bba9c7b794c294a22040e1f758971e",
+      "bytes": 5827,
+      "domain": "Core progression and UI"
+    },
+    {
+      "path": "progression.css",
+      "sha": "4a0d91d2b242adbaee0a17389f7719f923d10fa4",
+      "bytes": 623,
+      "domain": "Core progression and UI"
+    },
+    {
+      "path": "realm-v16.css",
+      "sha": "02e07f603de01cc3677f961f3f6553ac4eb7dac5",
+      "bytes": 7031,
+      "domain": "Core progression and UI"
+    },
+    {
+      "path": "relic-catalog-v65.js",
+      "sha": "d4828528af07b4411e4b19b21cb6fcbfffe2a620",
+      "bytes": 15553,
+      "domain": "Equipment and economy"
+    },
+    {
+      "path": "relic-engine-v65.js",
+      "sha": "e7d38888fc29feb66b75eb2eed0c4fc0bb75fb29",
+      "bytes": 12497,
+      "domain": "Equipment and economy"
+    },
+    {
+      "path": "relic-ui-v65.js",
+      "sha": "e4fe4cbf661b9bc89ab2ad3d3466ee442d21a741",
+      "bytes": 17024,
+      "domain": "Equipment and economy"
+    },
+    {
+      "path": "relic-v65.css",
+      "sha": "b0d93d5682aa4e08796732e2a4ae92ade9ce9a1a",
+      "bytes": 3769,
+      "domain": "Equipment and economy"
+    },
+    {
+      "path": "rituals-v60.css",
+      "sha": "e2802e378c530a6517b8fb01338944ec70525396",
+      "bytes": 9843,
+      "domain": "Daily and recurring"
+    },
+    {
+      "path": "scripts/build-music-v64.mjs",
+      "sha": "5d1671c147c1a4d28273e14899783e749623bded",
+      "bytes": 2589,
+      "domain": "Audio"
+    },
+    {
+      "path": "scripts/build-world.mjs",
+      "sha": "3fbc4459a8ec7ad9d024f44d858c41a838075eb8",
+      "bytes": 754,
+      "domain": "Browser packaging"
+    },
+    {
+      "path": "scripts/import-architecture.mjs",
+      "sha": "c6298e36a244e0b9866d2a01dce5ef13c8a7dfe3",
+      "bytes": 3313,
+      "domain": "World and exploration"
+    },
+    {
+      "path": "scripts/import-artisan-models.mjs",
+      "sha": "bdb1e3e42a53ab96250c80c3c51b734ddb48954c",
+      "bytes": 3126,
+      "domain": "World and exploration"
+    },
+    {
+      "path": "scripts/import-audio-v60.mjs",
+      "sha": "67d8fb01b7277fd33fbdc9cadaea76e1aa64346e",
+      "bytes": 2927,
+      "domain": "Audio"
+    },
+    {
+      "path": "scripts/import-combat-models.mjs",
+      "sha": "5722908db2aec8933589f06983ce7674011c343b",
+      "bytes": 1716,
+      "domain": "Combat"
+    },
+    {
+      "path": "scripts/import-creatures-v61.mjs",
+      "sha": "06195303e291d5812cfd602e66401589629c4b52",
+      "bytes": 10655,
+      "domain": "Combat"
+    },
+    {
+      "path": "scripts/import-field-creatures.mjs",
+      "sha": "a60da033978b4c9679ee029b54af8f3a42c08bdc",
+      "bytes": 5688,
+      "domain": "Combat"
+    },
+    {
+      "path": "scripts/import-instruments-v60.mjs",
+      "sha": "5a62b942ca45d90e9401390b0185d85467f36c15",
+      "bytes": 5917,
+      "domain": "Audio"
+    },
+    {
+      "path": "scripts/import-interior-models.mjs",
+      "sha": "ba67dc6499d23e3ed62047b96cbd4566118e011a",
+      "bytes": 3118,
+      "domain": "World and exploration"
+    },
+    {
+      "path": "scripts/import-interiors.mjs",
+      "sha": "950e48473cfebf686bf24ba106ac158f2ccc43ed",
+      "bytes": 2189,
+      "domain": "World and exploration"
+    },
+    {
+      "path": "scripts/import-nature-models.mjs",
+      "sha": "be5a5db1dc9d4e9938121e149713e8b0b74c626f",
+      "bytes": 3018,
+      "domain": "World and exploration"
+    },
+    {
+      "path": "scripts/import-nature.mjs",
+      "sha": "28327a81ccc83f1c1265c5a4ba198d6a8e1190e3",
+      "bytes": 3264,
+      "domain": "World and exploration"
+    },
+    {
+      "path": "scripts/import-terrain.mjs",
+      "sha": "4a7a7be275f71faea3598971be49aa2a7d511ddb",
+      "bytes": 2927,
+      "domain": "World and exploration"
+    },
+    {
+      "path": "scripts/publish-static.mjs",
+      "sha": "5d718451b9b178c8a1cd7553cef364cfa50db459",
+      "bytes": 526,
+      "domain": "Browser packaging"
+    },
+    {
+      "path": "scripts/rig-field-boar.mjs",
+      "sha": "95bc4b7d6c5a702d5740e08159d1cc98c0769dd5",
+      "bytes": 5467,
+      "domain": "Combat"
+    },
+    {
+      "path": "scripts/rig-market-mimic.mjs",
+      "sha": "fb74326702aec01e59958f980c2cd3bf08b33d94",
+      "bytes": 2809,
+      "domain": "Combat"
+    },
+    {
+      "path": "scripts/test-art-v67.mjs",
+      "sha": "ca6fedf85ab0d7a2ddc31df93610f584f4de2314",
+      "bytes": 5136,
+      "domain": "Avatar and art direction"
+    },
+    {
+      "path": "scripts/test-artisan-v57.mjs",
+      "sha": "8411fc62f8f7c8a386e44ba6605bf90018ea297b",
+      "bytes": 2277,
+      "domain": "World and exploration"
+    },
+    {
+      "path": "scripts/test-atlas-v55.mjs",
+      "sha": "e60265c061f5942c9b8e26d4f9dd7259152d6f12",
+      "bytes": 3025,
+      "domain": "World and exploration"
+    },
+    {
+      "path": "scripts/test-combat-v56.mjs",
+      "sha": "08f8b750e35555a94c4d5a6c510a92fa2815c9dd",
+      "bytes": 4372,
+      "domain": "Combat"
+    },
+    {
+      "path": "scripts/test-combat-v59.mjs",
+      "sha": "4fe5c5a791cc0033138d0b6cb91a16d76f3ededf",
+      "bytes": 3930,
+      "domain": "Combat"
+    },
+    {
+      "path": "scripts/test-combat-v61.mjs",
+      "sha": "f592fa99041c76334fb408c48854a3363bfe8d8d",
+      "bytes": 2002,
+      "domain": "Combat"
+    },
+    {
+      "path": "scripts/test-field-creatures.mjs",
+      "sha": "58a29d947c40817a4880ba72f03668a6825a50f9",
+      "bytes": 1232,
+      "domain": "Combat"
+    },
+    {
+      "path": "scripts/test-interior-v54.mjs",
+      "sha": "a9e3c1c7af28c4a9e381250171d65bdff6d1d2ac",
+      "bytes": 1451,
+      "domain": "World and exploration"
+    },
+    {
+      "path": "scripts/test-living-v66.mjs",
+      "sha": "b3f6cc4c7346dec2f128344a6fc1b45843ec41bf",
+      "bytes": 7751,
+      "domain": "Daily and recurring"
+    },
+    {
+      "path": "scripts/test-lore-v58.mjs",
+      "sha": "a1cc7b970988ab359e9709574362264806244753",
+      "bytes": 2396,
+      "domain": "Narrative and chronicle"
+    },
+    {
+      "path": "scripts/test-music-v64.mjs",
+      "sha": "8802174e9eabdaa33a113ed0054dcd89f731f590",
+      "bytes": 3296,
+      "domain": "Audio"
+    },
+    {
+      "path": "scripts/test-relics-v65.mjs",
+      "sha": "344c0dec6e921d279c9cda416517dd50ad2581f0",
+      "bytes": 9103,
+      "domain": "Equipment and economy"
+    },
+    {
+      "path": "scripts/test-rituals-v60.mjs",
+      "sha": "db8a6b079305b9dec4f03be42301375cd0c91db1",
+      "bytes": 4983,
+      "domain": "Daily and recurring"
+    },
+    {
+      "path": "scripts/test-terrain-v53.mjs",
+      "sha": "0f90f4714cfba80432982363cd4375dfb6f7b318",
+      "bytes": 3231,
+      "domain": "World and exploration"
+    },
+    {
+      "path": "shared-v14.css",
+      "sha": "25e371353bbda158072ce99d9f8b87158931a8d1",
+      "bytes": 1109,
+      "domain": "Account and persistence"
+    },
+    {
+      "path": "supabase/discovery-reset-v16.sql",
+      "sha": "0378bf1a7170def2dd6a863c91a0ad82ee32226e",
+      "bytes": 462,
+      "domain": "Account and persistence"
+    },
+    {
+      "path": "supabase/reward-rebalance-v18.sql",
+      "sha": "968aab92cbcff36d5e187f625a3dfc0cff22f7af",
+      "bytes": 917,
+      "domain": "Account and persistence"
+    },
+    {
+      "path": "supabase/schema.sql",
+      "sha": "9e28710e034af0b0222361a2b6a6b000cdaee1cd",
+      "bytes": 1334,
+      "domain": "Account and persistence"
+    },
+    {
+      "path": "supabase/unique-identity-v23.sql",
+      "sha": "2bd0451f3424b69a2f8d3a8c8aa97c896fac4e1f",
+      "bytes": 814,
+      "domain": "Account and persistence"
+    },
+    {
+      "path": "supabase/writing-manuscripts-v33.sql",
+      "sha": "72d454beec9f239c13acf5fb7cd9e3f8ded8354a",
+      "bytes": 835,
+      "domain": "Account and persistence"
+    },
+    {
+      "path": "sw.js",
+      "sha": "8179e5556270c19f6b59cbafcd2a8c76ebbc996b",
+      "bytes": 4852,
+      "domain": "Browser packaging"
+    },
+    {
+      "path": "terrain-v53.js",
+      "sha": "ee2447d8dabbecae90fa2e215da7fab4794d01a0",
+      "bytes": 18935,
+      "domain": "World and exploration"
+    },
+    {
+      "path": "upgrade.css",
+      "sha": "03a6f094df7d09ac2d7413262d6be0fa311c9f02",
+      "bytes": 2002,
+      "domain": "Core progression and UI"
+    },
+    {
+      "path": "vendor/BufferGeometryUtils-r160.js",
+      "sha": "a344e937d63c2eb5f2d0e1cc9b546128e5aa3964",
+      "bytes": 31965,
+      "domain": "Browser packaging"
+    },
+    {
+      "path": "vendor/GLTFLoader-r160.js",
+      "sha": "eff6b9196dcd0e802025f675a34b8d0d7b178519",
+      "bytes": 108579,
+      "domain": "Browser packaging"
+    },
+    {
+      "path": "vendor/MESHOPT-LICENSE.txt",
+      "sha": "b673c248b22c9e5a448e07610cb0bd34abcce636",
+      "bytes": 1079,
+      "domain": "Browser packaging"
+    },
+    {
+      "path": "vendor/THREE-LICENSE.txt",
+      "sha": "d07e209686512b9ac93d7df5481a4a6f622093e7",
+      "bytes": 1081,
+      "domain": "Browser packaging"
+    },
+    {
+      "path": "vendor/meshopt-decoder-r160.js",
+      "sha": "d0933a9401f74ce5ef680344a4ae6c27ce293ebc",
+      "bytes": 24850,
+      "domain": "Browser packaging"
+    },
+    {
+      "path": "vercel.json",
+      "sha": "d4312d1b7fd5d7a82d135ff8cfa01c59b401bbda",
+      "bytes": 89,
+      "domain": "Browser packaging"
+    },
+    {
+      "path": "viewport-v21.css",
+      "sha": "bfd991577bc2ab8ca5f6baf19c163e61d45c6b8c",
+      "bytes": 24776,
+      "domain": "Core progression and UI"
+    },
+    {
+      "path": "world-start.js",
+      "sha": "d545dabb0ea04661b310e8150901aa663eaea8f5",
+      "bytes": 959,
+      "domain": "World and exploration"
+    },
+    {
+      "path": "world-v17.css",
+      "sha": "22c20680c870c17353679d7b999387a2dc4a3dfe",
+      "bytes": 3638,
+      "domain": "World and exploration"
+    },
+    {
+      "path": "world-v8.js",
+      "sha": "e9cc28b83a1b947685320bd9c03c0e5c8293921d",
+      "bytes": 435716,
+      "domain": "World and exploration"
+    },
+    {
+      "path": "world.css",
+      "sha": "4e53f2e7dc074cdbc505c780ebcdb8ee0db971ad",
+      "bytes": 2435,
+      "domain": "World and exploration"
+    }
+  ]
+}
