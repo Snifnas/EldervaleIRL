@@ -276,6 +276,20 @@ func _test() -> void:
 	var score: Node=world.get("soundscape")
 	var playlist: Array=score.get("playlist")
 	if not _require(playlist.size()==49,"Original base soundtrack coverage mismatch"): return
+	var ambient_count: int=0
+	var ambient_families: Dictionary={}
+	for track in playlist:
+		if track.get("kind") in ["boss","combat"]:
+			if not _require(track.get("arrangement")=="legacy","Combat music unexpectedly replaced"): return
+			continue
+		ambient_count+=1
+		ambient_families[track.get("family","")]=true
+		if not _require(track.get("arrangement")=="i2" and int(track.get("channels",0))==2 and float(track.get("duration",0))>=240.0 and float(track.get("duration",0))<=540.0,"I2 ambient manifest mismatch"): return
+		var asset: AudioStream=load("res://assets/audio/"+str(track["file"])) as AudioStream
+		if not _require(asset!=null and absf(asset.get_length()-float(track["duration"]))<1.0,"I2 rendered track length mismatch"): return
+	if not _require(ambient_count==34 and ambient_families.size()>=11,"I2 ambient variety missing"): return
+	var score_script=preload("res://world_audio.gd")
+	if not _require(score_script.arrangement_weight({"family":"warm","form":"arc"},{"family":"warm","form":"arc"})<score_script.arrangement_weight({"family":"glass","form":"drone"},{"family":"warm","form":"arc"}),"I2 arrangement variety weighting missing"): return
 	var n6_policy=preload("res://audio_policy.gd")
 	var n6_day: Dictionary=n6_policy.ambience("briarwood",1.0,0.0,0.2,"")
 	var n6_night: Dictionary=n6_policy.ambience("mossfen",0.0,0.0,0.2,"")

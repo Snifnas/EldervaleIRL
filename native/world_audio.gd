@@ -262,6 +262,13 @@ func set_context(gate: String,day_mode: String,rain: bool,inside: bool,tavern: b
 		music_context_key=next_key
 		if playback_mode=="world": next_track()
 
+static func arrangement_weight(track: Dictionary,previous: Dictionary) -> float:
+	var family: String=str(track.get("family",""))
+	if family.is_empty() or family=="combat" or previous.is_empty(): return 1.0
+	var factor: float=0.28 if family==str(previous.get("family","")) else 1.0
+	if str(track.get("form",""))==str(previous.get("form","")): factor*=0.72
+	return factor
+
 func next_track() -> void:
 	if playlist.is_empty() or score_paused or score_mode=="ambient": return
 	silence_remaining=0.0
@@ -293,6 +300,7 @@ func next_track() -> void:
 		for tag in track.get("tags",[]):
 			if tag in context["tags"]: weight+=4
 		if track.get("kind")=="rare": weight*=0.4
+		if playback_mode in ["world","focus"] and not context.get("combat",false): weight*=arrangement_weight(track,track_by_id(current_id))
 		total+=weight
 		weights.append(total)
 	var pick: float=rng.randf()*total
@@ -318,7 +326,7 @@ func _play_item(item: Dictionary) -> void:
 	fading_music=outgoing
 	# Equal-power transition in linear amplitude, independent of bus sliders.
 	var start_gain: float=db_to_linear(outgoing.volume_db) if outgoing.playing else 0.0
-	var duration: float=0.85 if context.get("combat",false) else 2.4
+	var duration: float=0.85 if context.get("combat",false) else 4.0
 	music_fade=create_tween()
 	music_fade.tween_method(func(t: float):
 		incoming.volume_db=POLICY.gain(sin(t*PI*0.5))

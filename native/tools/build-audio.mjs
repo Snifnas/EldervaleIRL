@@ -1,27 +1,48 @@
 import fs from 'node:fs/promises';
 import {spawnSync} from 'node:child_process';
+import {createHash} from 'node:crypto';
+import {renderAmbient} from './ambient-score-i2.mjs';
 import {ambience,extraStep} from './ambient-synthesis.mjs';
 import '../../music-catalog-v64.js';
 import '../../music-score-v64.js';
 const root=new URL('../assets/audio/',import.meta.url);
 await fs.mkdir(root,{recursive:true});
 const C=globalThis.irlMusicCatalog64,S=globalThis.irlMusicScore64;
-function wav(samples,rate){
+function wav(samples,rate,channels=1){
  const b=Buffer.alloc(44+samples.length*2);
- b.write('RIFF');b.writeUInt32LE(b.length-8,4);b.write('WAVEfmt ',8);b.writeUInt32LE(16,16);b.writeUInt16LE(1,20);b.writeUInt16LE(1,22);b.writeUInt32LE(rate,24);b.writeUInt32LE(rate*2,28);b.writeUInt16LE(2,32);b.writeUInt16LE(16,34);b.write('data',36);b.writeUInt32LE(b.length-44,40);
+ b.write('RIFF');b.writeUInt32LE(b.length-8,4);b.write('WAVEfmt ',8);b.writeUInt32LE(16,16);b.writeUInt16LE(1,20);b.writeUInt16LE(channels,22);b.writeUInt32LE(rate,24);b.writeUInt32LE(rate*2*channels,28);b.writeUInt16LE(2*channels,32);b.writeUInt16LE(16,34);b.write('data',36);b.writeUInt32LE(b.length-44,40);
  for(let i=0;i<samples.length;i++)b.writeInt16LE(Math.round(Math.min(1,Math.max(-1,samples[i]))*32767),44+i*2);
  return b;
 }
 const tracks=[];
+const hash=bytes=>createHash('sha256').update(bytes).digest('hex');
+const read=async file=>{try{return await fs.readFile(file)}catch(e){if(e.code==='ENOENT')return null;throw e}};
+const oldManifest=await read(new URL('manifest.json',root));
+const previous=new Map((oldManifest?JSON.parse(oldManifest).tracks:[]).map(t=>[t.id,t]));
+const rendererHash=hash(await fs.readFile(new URL('./ambient-score-i2.mjs',import.meta.url)));
+const originalHash=hash(await fs.readFile(new URL('../../music-score-v64.js',import.meta.url)));
 for(const t of C.tracks.filter(t=>t.license==='Original')){
- const id=t.id;if(!t||t.license!=='Original')throw Error('Missing original score '+id);
- const s=S.render(t,22050);
- const wavPath=new URL(id+'.wav',root),mp3=new URL(id+'.mp3',root);
- await fs.writeFile(wavPath,wav(s.samples,s.rate));
- const r=spawnSync('ffmpeg',['-v','error','-y','-i',decodeURIComponent(wavPath.pathname),'-map_metadata','-1','-codec:a','libmp3lame','-b:a','64k',decodeURIComponent(mp3.pathname)],{stdio:'inherit'});
- if(r.status!==0)throw Error('MP3 encode failed '+id+': '+(r.error?.message||r.status));
- await fs.unlink(wavPath);
- tracks.push({id,title:t.title,file:id+'.mp3',duration:s.duration,credit:t.credit,license:t.license,tags:t.tags,kind:t.kind,gate:t.gate||null,unlock:t.unlock||null});
+ const id=t.id,peaceful=!['combat','boss'].includes(t.kind);
+ const renderKey=hash(JSON.stringify([t,peaceful?rendererHash:originalHash,22050,peaceful?'stereo-96k-i2':'mono-64k-legacy']));
+ const mp3=new URL(id+'.mp3',root),cached=await read(mp3),old=previous.get(id);
+ let audioHash,meta;
+ if(old?.renderKey===renderKey&&cached&&old.audioSha256===hash(cached)){
+  audioHash=old.audioSha256;meta=old;
+ }else{
+  const s=peaceful?renderAmbient(t,22050):S.render(t,22050);
+  const wavPath=new URL(id+'.wav',root),tempMp3=new URL(id+'.tmp.mp3',root);
+  try{
+   await fs.writeFile(wavPath,wav(s.samples,s.rate,s.channels||1));
+   const r=spawnSync('ffmpeg',['-v','error','-y','-i',decodeURIComponent(wavPath.pathname),'-map_metadata','-1','-codec:a','libmp3lame','-b:a',peaceful?'96k':'64k',decodeURIComponent(tempMp3.pathname)],{stdio:'inherit'});
+   if(r.status!==0)throw Error('MP3 encode failed '+id+': '+(r.error?.message||r.status));
+   const bytes=await fs.readFile(tempMp3);if(bytes.length<10000)throw Error('Empty score '+id);
+   audioHash=hash(bytes);
+   await fs.rename(tempMp3,mp3);
+   meta={duration:s.duration,family:s.family||'combat',form:s.form||'legacy',channels:s.channels||1};
+  }finally{await fs.rm(wavPath,{force:true});await fs.rm(tempMp3,{force:true})}
+  console.log('Rendered',id,Math.round(meta.duration)+'s',meta.family,meta.channels+'ch');
+ }
+ tracks.push({id,title:t.title,file:id+'.mp3',duration:meta.duration,credit:t.credit,license:t.license,tags:t.tags,kind:t.kind,gate:t.gate||null,unlock:t.unlock||null,family:meta.family,form:meta.form,channels:meta.channels,renderKey,audioSha256:audioHash,arrangement:peaceful?'i2':'legacy'});
 }
 for(const type of ['dirt','grass','wood'])for(let k=0;k<8;k++){
  let seed=1234567+k*31+(type==='grass'?4545:type==='wood'?9898:0),prev=0;
@@ -53,5 +74,5 @@ for(const kind of ['wind','rain','river','fountain','hearth','cave']){
  await fs.writeFile(new URL(name,root),wav(clip.samples,clip.rate));ambienceFiles[kind]=name;
 }
 for(const kind of ['stone','snow','mud','gravel','water'])for(let i=0;i<8;i++){const clip=extraStep(kind,i);await fs.writeFile(new URL(kind+i+'.wav',root),wav(clip.samples,clip.rate))}
-await fs.writeFile(new URL('manifest.json',root),JSON.stringify({tracks,combat,rewards,ambience:ambienceFiles,foley:'I1: licensed recorded foley where available; original synthesized fallback footsteps and browser Resonance effects'},null,2));
-console.log('Native soundtrack:',tracks.length,'original browser compositions, 64 synthesized fallback footstep samples, six original non-wildlife ambience loops');
+await fs.writeFile(new URL('manifest.json',root),JSON.stringify({scoreVersion:'i2',tracks,combat,rewards,ambience:ambienceFiles,foley:'I1: licensed recorded foley where available; original synthesized fallback footsteps and browser Resonance effects'},null,2));
+console.log('Native soundtrack:',tracks.length,'original compositions (34 native ambient arrangements, 15 unchanged combat scores), 64 synthesized fallback footstep samples, six original non-wildlife ambience loops');
