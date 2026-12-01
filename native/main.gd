@@ -349,8 +349,25 @@ func _package_smoke() -> void:
 		push_error("Packaged offline practice world failed to initialize")
 		get_tree().quit(1)
 		return
-	if not RELEASE.valid_sha(release_info.get("source")) or RELEASE.positive_id(release_info.get("run_id"))<=0 or release_info.get("channel")!="native-preview" or score.get("ambient_field").get("voices").size()!=8:
-		push_error("Packaged version identity or ambience missing")
+	if not RELEASE.valid_sha(release_info.get("source")) or RELEASE.positive_id(release_info.get("run_id"))<=0 or release_info.get("channel")!="native-preview":
+		push_error("Packaged version identity missing")
+		get_tree().quit(1)
+		return
+	var field: Node3D=score.get("ambient_field")
+	if not is_instance_valid(field) or field.get("voices").size()!=6 or field.get("wildlife_clips").get("birds",[]).size()<5 or field.get("wildlife_clips").get("owl",[]).is_empty() or field.get("wildlife_clips").get("insects",[]).is_empty():
+		push_error("Packaged I1 ambience or recorded wildlife missing")
+		get_tree().quit(1)
+		return
+	var peaceful_count: int=0
+	for track in score.get("playlist"):
+		if track.get("kind") in ["boss","combat"]: continue
+		if track.get("arrangement")!="i2" or int(track.get("channels",0))!=2 or float(track.get("duration",0))<240.0 or not ResourceLoader.exists("res://assets/audio/"+str(track.get("file",""))):
+			push_error("Packaged I2 ambient track missing: "+str(track.get("id","")))
+			get_tree().quit(1)
+			return
+		peaceful_count+=1
+	if peaceful_count!=34:
+		push_error("Packaged I2 score coverage missing")
 		get_tree().quit(1)
 		return
 	print("NATIVE_PACKAGE_SMOKE_OK")
