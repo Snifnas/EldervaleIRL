@@ -225,7 +225,7 @@ void fragment() {
 	// Schlick dielectric reflectance (IOR approximately 1.5); a modest
 	// artistic floor makes tiny stylised windows readable at gameplay zoom.
 	float dielectric=0.04+0.96*pow(1.0-facing,5.0);
-	float reflectance=mix(0.018+0.018*wetness,0.76,dielectric);
+	float reflectance=mix(0.008+0.018*wetness,0.76,dielectric);
 	float light_level=mix(0.075,1.0,clamp(daylight,0.0,1.0));
 	// Stable world-space glass variations: tiny, low-contrast ripples and
 	// mottling, not moving noise or a painted checkerboard.
@@ -319,7 +319,8 @@ void fragment() {
 	float legacy_weight=(1.0-environment_weight)*(1.0-live_weight);
 	incident=mix(incident,horizon*light_level,clamp(fog_density*14.0,0.0,0.20)*legacy_weight);
 	float transmission_weight=0.0;
-	vec3 transmission=room+glow;
+	// An uncaptured pane stays subdued; never use a bright beige fake room.
+	vec3 transmission=room*0.30+glow*0.36;
 	if (interior_active && UV2.y>=0.5 && dot(n,interior_normal)>0.97) {
 		vec3 relative=world_p-interior_point;
 		if (abs(dot(relative,interior_normal))<0.045 && length(relative)<4.0) {

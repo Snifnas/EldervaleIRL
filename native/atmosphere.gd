@@ -108,6 +108,7 @@ func _ready() -> void:
 	sky_resource=Sky.new()
 	sky_mat=ShaderMaterial.new()
 	sky_mat.shader=preload("res://native_sky.gdshader")
+	sky_mat.set_shader_parameter("cloud_plate",preload("res://assets/atmosphere/highveld-clouds.webp"))
 	sky_resource.sky_material=sky_mat
 	sky_resource.process_mode=Sky.PROCESS_MODE_INCREMENTAL
 	sky_resource.radiance_size=Sky.RADIANCE_SIZE_128

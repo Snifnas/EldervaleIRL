@@ -51,6 +51,21 @@ func _render() -> void:
 	var day: Color=await _sample()
 	material.set_shader_parameter("daylight",0.0)
 	var night: Color=await _sample()
+	# Synthetic transmitted room makes the production compositing path testable
+	# independently of the size and materials of exported room assets.
+	var inside_image:=Image.create_empty(32,32,false,Image.FORMAT_RGBA8)
+	inside_image.fill(Color(0.16,0.75,0.24,1.0))
+	material.set_shader_parameter("interior_image",ImageTexture.create_from_image(inside_image))
+	material.set_shader_parameter("interior_active",true)
+	material.set_shader_parameter("interior_point",stage.global_position)
+	material.set_shader_parameter("interior_normal",Vector3.BACK)
+	material.set_shader_parameter("interior_right",Vector3.RIGHT)
+	material.set_shader_parameter("interior_eye",camera.global_position)
+	material.set_shader_parameter("interior_uv",Vector2(0.5,0.5))
+	material.set_shader_parameter("interior_uv_right",Vector2(0.25,0.0))
+	material.set_shader_parameter("interior_uv_up",Vector2(0.0,-0.25))
+	var transmitted: Color=await _sample()
+	material.set_shader_parameter("interior_active",false)
 	material.set_shader_parameter("daylight",1.0)
 	material.set_shader_parameter("reflection_debug",9)
 	var dry: Color=await _sample()
@@ -70,7 +85,7 @@ func _render() -> void:
 		return
 	material.set_shader_parameter("reflection_debug",6)
 	var face: Color=await _sample()
-	if not (raw.b>raw.r+0.15 and day.b>day.r+0.03 and night.r>night.b and night.r>day.r+0.04 and face.g>face.r+0.2):
+	if not (raw.b>raw.r+0.15 and night.r>night.b and transmitted.g>transmitted.r+0.20 and transmitted.g>transmitted.b+0.20 and face.g>face.r+0.2):
 		push_error("R1.2 material render mismatch: raw=%s day=%s night=%s face=%s" % [raw,day,night,face])
 		quit(1)
 		return

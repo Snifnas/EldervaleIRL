@@ -8,6 +8,7 @@ uniform float motion=0.0;
 uniform vec2 wind=vec2(0.35,0.12);
 uniform float gold=0.0;
 uniform float cloud_detail=0.72;
+uniform sampler2D cloud_plate : filter_linear_mipmap, repeat_enable;
 uniform vec3 sun_dir=vec3(0.4,0.6,-0.5);
 uniform vec3 moon_dir=vec3(0.35,0.65,-0.5);
 float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
@@ -50,7 +51,7 @@ void sky(){
  }
  if(ray.y>0.012){
   // Sample a vertically thick cloud deck along the view ray, not flat cards.
-  float steps=AT_CUBEMAP_PASS ? 4.0 : (cloud_detail>0.7 ? 10.0 : 6.0);
+  float steps=AT_CUBEMAP_PASS ? 3.0 : (cloud_detail>0.7 ? 6.0 : 4.0);
   float travel=1.0/max(alt,0.12);
   float transmission=1.0;
   vec3 scatter=vec3(0.0);
@@ -72,7 +73,17 @@ void sky(){
    transmission*=1.0-opacity;
   }
   float horizon_fade=smoothstep(0.015,0.22,alt);
-  c=mix(c,c*transmission+scatter,horizon_fade);
+  // Existing project cloud photograph packs coverage in R and luminance in G.
+  // Use only its data channels, not the false-colour encoded source RGB.
+  float azimuth=atan(ray.z,ray.x)-atan(sun_dir.z,sun_dir.x);
+  vec2 uv=vec2(azimuth/TAU+0.595+sin(motion*0.0007)*0.018,clamp(1.0-asin(clamp(alt,0.0,1.0))*2.0/PI,0.002,0.998));
+  vec2 plate=texture(cloud_plate,uv).rg;
+  float photo_mask=smoothstep(0.18+(1.0-coverage)*0.35,0.90,plate.r)*smoothstep(0.0,0.075,alt)*mix(0.42,0.96,coverage);
+  vec3 photo_shadow=cloud_tint*mix(0.36,0.56,daylight);
+  vec3 photo_light=cloud_tint*mix(0.84,1.24,daylight)*mix(vec3(1.0),vec3(1.24,0.84,0.64),gold*0.62);
+  vec3 photo_cloud=mix(photo_shadow,photo_light,smoothstep(0.08,0.88,plate.g));
+  c=mix(c,photo_cloud,photo_mask);
+  c=mix(c,c*transmission+scatter,horizon_fade*mix(0.12,0.70,smoothstep(0.42,0.96,coverage)));
  }
  COLOR=max(c,vec3(0.0));
 }

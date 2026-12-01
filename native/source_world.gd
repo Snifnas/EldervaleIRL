@@ -119,6 +119,7 @@ func open(snapshot: Dictionary) -> bool:
 	material.shader=preload("res://source_world.gdshader")
 	window_material=ShaderMaterial.new()
 	window_material.shader=preload("res://architectural_glass.gdshader")
+	window_material.set_shader_parameter("reflection_debug",0)
 	planar_capture=PLANAR.new()
 	add_child(planar_capture)
 	planar_capture.call("setup",window_material)
@@ -583,6 +584,7 @@ func presentation(p: Vector3,wet: float,reduce: bool,quality: String,wind: Vecto
 			for entry in loaded.values():
 				if entry.has("window_samples"): room_samples.append_array(entry["window_samples"])
 			window_interior.call("tick",room_samples,get_viewport().get_camera_3d(),p,self,quality,daylight)
+		if not real_renderer and is_instance_valid(window_interior) and bool(window_interior.get("active")): window_interior.call("stop")
 		var portal_busy: bool=is_instance_valid(window_interior) and (bool(window_interior.get("active")) or bool(window_interior.get("pending")))
 		if portal_busy:
 			planar_capture.call("stop")
