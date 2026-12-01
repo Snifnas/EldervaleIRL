@@ -216,6 +216,13 @@ void fragment(){
  if(glass>0.5){
   float night=1.0-daylight;
   float occupancy=0.35+0.65*h(floor(world_p.xz*0.45));
-  EMISSION=vec3(0.78,0.33,0.10)*night*night*occupancy*0.68;
+  // Opaque PBR glass deliberately stays in the deferred pass for SSR.
+  // Local reflection probes supply surrounding geometry when it is off-screen.
+  float grime=n(world_p.xz*12.0+vec2(world_p.y*9.0));
+  ALBEDO=mix(base*0.36,vec3(0.14,0.19,0.21),0.35);
+  METALLIC=0.42;
+  ROUGHNESS=0.105+grime*0.05+wetness*0.025;
+  SPECULAR=0.85;
+  EMISSION=vec3(0.78,0.33,0.10)*night*night*occupancy*0.40;
  }
 }

@@ -26,6 +26,12 @@ var uniform_updates: int=0
 var stream_completed: Array[int]=[0,0,0]
 var chunks_by_cell: Dictionary={}
 var material: ShaderMaterial
+const WINDOWS=preload("res://window_reflections.gd")
+var window_probe: ReflectionProbe
+var window_probe_target:=Vector3.INF
+var window_next_check: int=0
+var window_last_capture: int=0
+var window_last_daylight: float=-1.0
 var material_atlas_ready: bool=false
 var photographic_materials_ready: bool=false
 const PBR=preload("res://pbr_library.gd")
@@ -295,7 +301,10 @@ func set_outdoor_active(active: bool) -> void:
 	if outdoor_active==active: return
 	outdoor_active=active
 	visible=active
-	if active: previous_uniforms.clear()
+	if active:
+		previous_uniforms.clear()
+		window_next_check=0
+	else: _hide_window_probe()
 	if is_instance_valid(features): features.set_process(active)
 	if is_instance_valid(nature): nature.set_process(active)
 	if is_instance_valid(regional_environment): regional_environment.set_process(active)
@@ -378,14 +387,30 @@ func _load_chunk(chunk: Dictionary) -> void:
 	arrays[Mesh.ARRAY_COLOR]=colors
 	arrays[Mesh.ARRAY_TEX_UV]=uvs
 	arrays[Mesh.ARRAY_TEX_UV2]=semantic
+	var panes: Dictionary=WINDOWS.partition(arrays) if chunk["kind"]=="objects" else {}
 	var mesh:=ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+	if panes.is_empty():
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+	elif not panes["opaque"].is_empty():
+		arrays[Mesh.ARRAY_INDEX]=panes["opaque"]
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
 	var node:=MeshInstance3D.new()
 	node.mesh=mesh
 	node.material_override=(transparent_water if water_premium else water) if chunk["kind"]=="water" else ground_art.get("land_material") if chunk["kind"]=="ground" and ground_art!=null else material
 	node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED if chunk["kind"]=="objects" else GeometryInstance3D.SHADOW_CASTING_SETTING_ON if chunk["kind"]=="ground" and terrain_shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(node)
 	var entry: Dictionary={"node":node,"cell":Vector2i(int(chunk["x"]),int(chunk["z"])),"kind":chunk["kind"]}
+	if not panes.is_empty():
+		var glass_mesh:=ArrayMesh.new()
+		glass_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,panes["glass"])
+		var glass_node:=MeshInstance3D.new()
+		glass_node.name="ArchitecturalGlass"
+		glass_node.mesh=glass_mesh
+		glass_node.material_override=material
+		glass_node.layers=WINDOWS.GLASS_LAYER
+		glass_node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		node.add_child(glass_node)
+		entry["window_samples"]=panes["samples"]
 	if chunk["kind"]=="ground" and ground_art!=null:
 		entry["ground_details"]=ground_art.call("populate",node,entry["cell"])
 	if chunk["kind"]=="water":
@@ -476,8 +501,42 @@ func _route_clear(a: Vector2,b: Vector2) -> bool:
 		if not walkable(a.lerp(b,float(i)/steps)): return false
 	return true
 
+func _hide_window_probe() -> void:
+	if is_instance_valid(window_probe): window_probe.hide()
+	window_probe_target=Vector3.INF
+
+func _update_window_probe(p: Vector3,quality: String,daylight: float) -> void:
+	if quality not in ["high","ultra","cinematic"] or RenderingServer.get_current_rendering_method()!="forward_plus" or DisplayServer.get_name()=="headless":
+		_hide_window_probe()
+		return
+	var now: int=Time.get_ticks_msec()
+	if now<window_next_check: return
+	window_next_check=now+500
+	var samples: Array=[]
+	for entry in loaded.values():
+		if entry.has("window_samples"): samples.append_array(entry["window_samples"])
+	var sample: Dictionary=WINDOWS.nearest(samples,p)
+	if sample.is_empty():
+		_hide_window_probe()
+		return
+	var target_point: Vector3=WINDOWS.probe_position(sample,p)
+	# Hysteresis keeps a row of adjacent panes from constantly recapturing.
+	var moved: bool=not window_probe_target.is_finite() or window_probe_target.distance_to(target_point)>2.0
+	if not is_instance_valid(window_probe):
+		window_probe=WINDOWS.make_probe()
+		add_child(window_probe)
+		moved=true
+	var refresh: bool=now-window_last_capture>12000 and queue.is_empty()
+	if moved or refresh or (absf(daylight-window_last_daylight)>0.12 and now-window_last_capture>2500):
+		if moved: window_probe_target=target_point
+		window_probe.position=window_probe_target+Vector3(0,0.001 if now%2==0 else -0.001,0)
+		window_last_capture=now
+		window_last_daylight=daylight
+	window_probe.show()
+
 func presentation(p: Vector3,wet: float,reduce: bool,quality: String,wind: Vector2=Vector2(0.35,0.12),daylight: float=1.0,rain_amount: float=-1.0,sky: Dictionary={}) -> void:
 	if not outdoor_active: return
+	_update_window_probe(p,quality,daylight)
 	if is_instance_valid(trade_signs): trade_signs.call("update_focus",Vector2(p.x,p.z))
 	if is_instance_valid(regional_environment): regional_environment.call("presentation",p,quality,wind,reduce,wet,float(sky.get("snow",0.0)))
 	if ground_art!=null and ground_art.call("presentation",p,quality,wind,reduce,wet,float(sky.get("snow",0.0))):

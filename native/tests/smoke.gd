@@ -26,6 +26,21 @@ func _test() -> void:
 	if not _require(hd11_detail.smoke_position(1.0,Vector2(100,0)).length()<4.0 and hd11_detail.fountain_position(1.0,0.0).y<hd11_detail.fountain_position(0.5,0.0).y,"HD11 effect motion invalid"): return
 	var hd11_cloth: ArrayMesh=hd11_detail.cloth(0.15,0.20,true)
 	if not _require(hd11_cloth.get_surface_count()==1 and hd11_cloth.surface_get_array_len(0)==192 and hd11_cloth.get_aabb().size.y>0.19,"HD11 subdivided bunting invalid"): return
+	var accessory=preload("res://accessory_fit.gd")
+	var glasses: Node3D=accessory.eyewear(1.0,1.0,1.0,false)
+	var glasses_mesh: MeshInstance3D=glasses.get_child(0) as MeshInstance3D
+	var eyewear_bounds: AABB=glasses_mesh.mesh.get_aabb()
+	if not _require(eyewear_bounds.size.x<0.16 and eyewear_bounds.size.x>0.10 and eyewear_bounds.position.z<0.0 and eyewear_bounds.end.z>0.09 and eyewear_bounds.position.y>1.65,"Native eyewear rest fit invalid"): return
+	glasses.free()
+	var pendant: Node3D=accessory.necklace(PackedVector3Array(),Color.BLUE,true)
+	var chain_mesh: MeshInstance3D=pendant.get_child(0) as MeshInstance3D
+	var chain_bounds: AABB=chain_mesh.mesh.get_aabb()
+	if not _require(pendant.get_child_count()==3 and chain_bounds.size.x<0.19 and chain_bounds.size.x>0.16 and chain_bounds.position.z<0.0 and chain_bounds.end.z>0.16,"Native pendant geometry invalid"): return
+	pendant.free()
+	var windows=preload("res://window_reflections.gd")
+	var window_sample: Dictionary={"point":Vector3(1,2,0),"normal":Vector3.FORWARD}
+	if not _require(windows.is_pane(14.0,Vector3.FORWARD) and not windows.is_pane(14.0,Vector3.UP) and not windows.is_pane(11.0,Vector3.FORWARD),"Window semantic filter invalid"): return
+	if not _require(windows.nearest([window_sample],Vector3(1,2,3))==window_sample and windows.nearest([window_sample],Vector3(1,2,20)).is_empty() and windows.probe_position(window_sample,Vector3(1,2,3)).z>0.0,"Window probe placement invalid"): return
 	var hd11_gear=preload("res://source_gear.gd")
 	if not _require(hd11_gear.finish_profile("Iron sword","sword")["metal"] and not hd11_gear.finish_profile("Wooden sword","sword")["metal"] and hd11_gear.finish_profile("Crystal staff","crystalstaff")["crystal"],"HD11 equipment finish classifications invalid"): return
 	var cart=preload("res://atlas_cartography.gd")

@@ -7,6 +7,9 @@ const PALETTE = preload("res://equipment_palette.gd")
 const ART = "res://assets/art/"
 const SOURCE_GEAR=preload("res://source_gear.gd")
 const FITTED=preload("res://fitted_gear.gd")
+const ACCESSORY=preload("res://accessory_fit.gd")
+var fitted_eyewear: bool=false
+var fitted_neck: bool=false
 var fitted_slots: Dictionary={}
 var rigid_binds: Array=[]
 var source_index: Dictionary={}
@@ -578,7 +581,16 @@ func _source_part(slot: String,name: String) -> Node3D:
 
 func _build_equipment() -> void:
 	var head: String = str(gear.get("head",""))
-	if _catalog_colors.get(head,{}).get("design")!="hood": helmet=_source_part("head",head)
+	var head_design: String=str(_catalog_colors.get(head,{}).get("design",""))
+	if model_status.begins_with("Modular") and head_design in ["spectacles","goggles"]:
+		var face: MeshInstance3D=_accessory_mesh("ev_face_superhero_male")
+		if face!=null:
+			helmet=ACCESSORY.eyewear(face_width,face_depth,nose_depth,head_design=="goggles")
+			add_child(helmet)
+			helmet.transform=global_transform.affine_inverse()*face.global_transform
+			fitted_eyewear=true
+			source_parts["head"]=helmet
+	if helmet==null and head_design!="hood": helmet=_source_part("head",head)
 	if helmet==null and _metal_item(head):
 		helmet=_helmet_mesh(head)
 	var body: String = str(gear.get("body",""))
@@ -615,7 +627,21 @@ func _build_equipment() -> void:
 		_make_cape(cape_name)
 	var tool_name: String = str(gear.get("tool",""))
 	tool=_source_part("tool",tool_name)
-	neck_item=_source_part("neck",str(gear.get("neck","")))
+	var neck_name: String=str(gear.get("neck",""))
+	if model_status.begins_with("Modular") and not neck_name.is_empty():
+		var torso: MeshInstance3D=_accessory_mesh("ev_body_")
+		if torso!=null:
+			var vertices:=PackedVector3Array()
+			for surface in range(torso.mesh.get_surface_count()):
+				var arrays: Array=torso.mesh.surface_get_arrays(surface)
+				if arrays[Mesh.ARRAY_VERTEX] is PackedVector3Array:
+					vertices.append_array(arrays[Mesh.ARRAY_VERTEX])
+			neck_item=ACCESSORY.necklace(vertices,_item_color(neck_name),cuirass!=null)
+			add_child(neck_item)
+			neck_item.transform=global_transform.affine_inverse()*torso.global_transform
+			fitted_neck=true
+			source_parts["neck"]=neck_item
+	if neck_item==null: neck_item=_source_part("neck",neck_name)
 	ring_item=_source_part("ring",str(gear.get("ring","")))
 	ammo_item=_source_part("ammo",str(gear.get("ammo","")))
 	if tool==null and not tool_name.is_empty():
@@ -627,6 +653,12 @@ func _build_equipment() -> void:
 			tool=_prop("Axe",0.46,tool_name)
 		elif tool_design=="hammer" or "hammer" in tool_lower:
 			tool=_prop("Hammer_Small",0.38,tool_name)
+
+func _accessory_mesh(prefix: String) -> MeshInstance3D:
+	for child in model.find_children("*","MeshInstance3D",true,false):
+		var part: MeshInstance3D=child as MeshInstance3D
+		if str(part.name).to_lower().begins_with(prefix) and part.visible and part.mesh!=null: return part
+	return null
 
 func _bone_position(names: Array[String],fallback: Vector3) -> Vector3:
 	if target==null:
@@ -664,7 +696,7 @@ func _update_attachments() -> void:
 	var hip: Vector3 = _bone_position(["pelvis","Hips","Body"],Vector3(0,0.9,0))
 	var left: Vector3 = _bone_position(["hand_l","Palm.L"],Vector3(-0.31,0.9,0))
 	var right: Vector3 = _bone_position(["hand_r","Palm.R"],Vector3(0.31,0.9,0))
-	if helmet!=null:
+	if helmet!=null and not fitted_eyewear:
 		helmet.position=head+Vector3(0,0.063,0.012)
 		if source_parts.has("head"):
 			var design: String=source_index.get(str(gear.get("head","")),{}).get("design","")
@@ -724,7 +756,7 @@ func _update_attachments() -> void:
 		if source_parts.has("tool") and source_index.get(str(gear.get("tool","")),{}).get("design") in ["axe","pick","hammer","rod"]:
 			tool.position=hip+Vector3(0,0.23,-0.20)
 			tool.rotation=Vector3(0,0,-0.05)
-	if neck_item!=null: neck_item.position=neck.lerp(hip,0.18)+Vector3(0,0,0.17)
+	if neck_item!=null and not fitted_neck: neck_item.position=neck.lerp(hip,0.18)+Vector3(0,0,0.17)
 	if ring_item!=null: ring_item.position=_bone_position(["ring_01_r","hand_r"],right)
 	if ammo_item!=null: ammo_item.position=neck+Vector3(-0.11,-0.18,-0.19)
 	for binding in rigid_binds:
@@ -743,6 +775,19 @@ func _bind_part(node: Node3D,bones: Array) -> void:
 		rigid_binds.append({"node":node,"bone":index,"offset":_bone_transform(index).affine_inverse()*node.transform})
 		return
 
+# New jewellery uses the original face/torso rest coordinates, not whichever
+# idle animation phase happened to be active when the character was built.
+func _bind_rest_part(node: Node3D,bones: Array) -> void:
+	if not is_instance_valid(node) or target==null: return
+	for bone in bones:
+		var index: int=target.find_bone(str(bone))
+		if index<0: continue
+		var rest: Transform3D=global_transform.affine_inverse()*target.global_transform*target.get_bone_global_rest(index)
+		var offset: Transform3D=rest.affine_inverse()*node.transform
+		rigid_binds.append({"node":node,"bone":index,"offset":offset})
+		node.transform=_bone_transform(index)*offset
+		return
+
 func _bind_rigid_parts() -> void:
 	if target==null or not model_status.begins_with("Modular"): return
 	var design: String=source_index.get(str(gear.get("weapon","")),{}).get("design","")
@@ -757,8 +802,10 @@ func _bind_rigid_parts() -> void:
 		shield.scale*=0.91
 		_bind_part(shield,["spine_03"])
 	else: _bind_part(shield,["lowerarm_l","hand_l"])
-	_bind_part(helmet,["Head","head"])
-	_bind_part(neck_item,["spine_03","neck_01"])
+	if fitted_eyewear: _bind_rest_part(helmet,["Head","head"])
+	else: _bind_part(helmet,["Head","head"])
+	if fitted_neck: _bind_rest_part(neck_item,["spine_03","neck_01"])
+	else: _bind_part(neck_item,["spine_03","neck_01"])
 	_bind_part(ring_item,["ring_01_r","hand_r"])
 	_bind_part(ammo_item,["spine_03"])
 	_bind_part(tool,["spine_03"] if source_index.get(str(gear.get("tool","")),{}).get("design") in ["axe","pick","hammer","rod"] else ["pelvis"])
