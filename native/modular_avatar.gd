@@ -69,6 +69,11 @@ var face_age: float=0.32
 var face_seed: float=0.0
 var face_freckles: float=0.10
 var face_stubble: float=0.0
+var face_anatomy:=Vector4(0.58,0.56,0.52,0.5)
+var appearance_quality: String="high"
+var eye_update_clock: float=0.0
+var previous_blink: float=-1.0
+var previous_gaze:=Vector2(INF,INF)
 var idle_phase: float=0.0
 var appearance_clock: float=0.0
 var face_materials: Array[ShaderMaterial]=[]
@@ -322,6 +327,7 @@ func _init_appearance() -> void:
 	face_seed=float(h%7919)/7919.0
 	face_freckles=float((h>>13)%5)*0.08
 	face_stubble=float((h>>19)%4)*0.12
+	face_anatomy=Vector4(float((h>>2)%19)/18.0,float((h>>9)%17)/16.0,float((h>>16)%23)/22.0,float((h>>23)%9)/8.0)
 	idle_phase=float(look.get("phase",float(h%997)/997.0))
 	appearance_clock=idle_phase*9.0
 	face_width=0.91+float((h>>12)%13)*0.015
@@ -343,6 +349,8 @@ func _apply_appearance(part: MeshInstance3D,n: String,_slot: String="") -> void:
 		m.set_shader_parameter("hair_tint",hair_tint)
 		m.set_shader_parameter("face_shape",Vector4(face_width,face_depth,jaw_width,nose_depth))
 		m.set_shader_parameter("hair_volume",hair_volume)
+		m.set_shader_parameter("anatomy",face_anatomy)
+		m.set_shader_parameter("eyebrows","brow" in n)
 		m.set_shader_parameter("iris",face_iris)
 		m.set_shader_parameter("age",face_age)
 		m.set_shader_parameter("seed",face_seed)
@@ -361,7 +369,8 @@ func _apply_appearance(part: MeshInstance3D,n: String,_slot: String="") -> void:
 		copy.albedo_texture=null
 		copy.albedo_color=skin_tint
 		copy.metallic=0.0
-		copy.roughness=0.65
+		copy.roughness=0.61
+		copy.metallic_specular=0.32
 		copy.subsurf_scatter_enabled=true
 		copy.subsurf_scatter_strength=0.14
 		part.set_surface_override_material(i,copy)
@@ -949,10 +958,21 @@ func _process(delta: float) -> void:
 	if built:
 		if is_visible_in_tree() and not cloth_reduce and not blink_materials.is_empty():
 			appearance_clock+=delta
-			var interval: float=3.8+idle_phase*2.9
-			var t: float=fposmod(appearance_clock,interval)
-			var blink: float=smoothstep(0.0,0.075,t)*(1.0-smoothstep(0.075,0.18,t))
-			for mat in blink_materials: mat.set_shader_parameter("blink",blink)
+			eye_update_clock+=delta
+			if eye_update_clock>=0.033:
+				eye_update_clock=0.0
+				var interval: float=3.8+idle_phase*2.9
+				var t: float=fposmod(appearance_clock,interval)
+				var blink: float=smoothstep(0.0,0.065,t)*(1.0-smoothstep(0.085,0.20,t))
+				var step_index: float=floor(appearance_clock/2.6)
+				var glance:=Vector2(sin(step_index*2.399+idle_phase*18.0)*0.0017,cos(step_index*1.73+idle_phase*12.0)*0.0008)
+				if locomotion_mode!="idle": glance=Vector2.ZERO
+				if absf(previous_blink-blink)>0.007 or previous_gaze.distance_to(glance)>0.0001:
+					previous_blink=blink
+					previous_gaze=glance
+					for mat in blink_materials:
+						mat.set_shader_parameter("blink",blink)
+						mat.set_shader_parameter("gaze",glance)
 		if not is_instance_valid(pose_modifier):
 			_update_attachments()
 			if cloth_solver!=null: cape_colliders_cached=_cape_colliders()
@@ -977,6 +997,10 @@ func _cape_colliders() -> Array:
 
 func cloth_quality(quality: String,reduce: bool,wind: Vector2=Vector2.ZERO) -> void:
 	visual_wind=wind
+	if appearance_quality!=quality:
+		appearance_quality=quality
+		var detail: float=0.0 if quality=="classic" else 0.45 if quality=="balanced" else 1.0
+		for mat in face_materials: mat.set_shader_parameter("detail",detail)
 	var next_reduce: bool=reduce
 	if is_instance_valid(pose_modifier):
 		var enabled: bool=quality!="classic"
@@ -984,7 +1008,11 @@ func cloth_quality(quality: String,reduce: bool,wind: Vector2=Vector2.ZERO) -> v
 			pose_modifier.set("corrections_enabled",enabled)
 			pose_modifier.call("reset_feet")
 	if cloth_reduce!=next_reduce:
-		for mat in blink_materials: mat.set_shader_parameter("blink",0.0)
+		for mat in blink_materials:
+			mat.set_shader_parameter("blink",0.0)
+			mat.set_shader_parameter("gaze",Vector2.ZERO)
+		previous_blink=-1.0
+		previous_gaze=Vector2(INF,INF)
 		if cape_mat!=null: cape_mat.set_shader_parameter("motion_scale",0.0 if next_reduce else 1.0)
 	cloth_reduce=next_reduce
 	if bool(gear.get("_npc",false)) and controller!=null and locomotion_mode=="idle":

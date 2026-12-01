@@ -212,6 +212,10 @@ func _test() -> void:
 	if not _require(manifest is Dictionary and int(manifest.get("schema",0))==2 and not manifest.get("head",[]).is_empty(),"HD2 mesh provenance missing"): return
 	for entry in manifest["head"]:
 		if not _require(int(entry["after"])==4*int(entry["before"]),"Head refinement ratio invalid"): return
+	if OS.get_environment("ELDERVALE_REQUIRE_AAA5")=="1" or int(manifest.get("appearanceRevision",0))>=5:
+		if not _require(int(manifest.get("appearanceRevision",0))==5 and not manifest.get("hair",[]).is_empty(),"AAA5 generated hair geometry missing"): return
+		for entry in manifest["hair"]:
+			if not _require(int(entry["after"])==4*int(entry["before"]) and int(entry["after"])<=12000,"AAA5 hair budget or topology invalid"): return
 	var npc=preload("res://npc_appearance.gd")
 	if not _require(npc.tables().get("styles",{}).size()>=25,"Original NPC wardrobe not exported"): return
 	var fixture_items: Dictionary={"Chef's hat":{"slot":"head"},"Hearthkeeper's apron":{"slot":"body"},"Leather boots":{"slot":"feet"},"Copperleaf mixing spoon":{"slot":"tool"}}

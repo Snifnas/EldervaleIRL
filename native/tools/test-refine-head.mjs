@@ -9,4 +9,10 @@ for(const w of b.attributes.WEIGHTS_0)assert.ok(Math.abs(w.reduce((s,x)=>s+x,0)-
 assert.ok(b.indices.every(i=>i>=0&&i<9));
 assert.throws(()=>refineHead(a,[0,1,99]));
 assert.deepEqual(refineHead(a,[0,1,2,0,2,3]),b);
-console.log('HD2 head topology fixtures passed');
+// Hair has the same weighted topology contract; ensure the seam vertices
+// and all original positions are retained by the shared refinement.
+const hair=refineHead(a,[0,1,2,0,2,3]);
+assert.equal(hair.after,4*hair.before);
+assert.ok(hair.attributes.NORMAL.every(v=>Math.abs(Math.hypot(...v)-1)<1e-6));
+assert.deepEqual(hair.attributes.TEXCOORD_0.slice(0,4),a.TEXCOORD_0.slice(0,4));
+console.log('HD2 / AAA5 weighted head and hair topology fixtures passed');

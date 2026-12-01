@@ -12,7 +12,7 @@ const {MeshoptDecoder}=await import('data:text/javascript;base64,'+Buffer.from(d
 await MeshoptDecoder.ready;
 const input=path.join(root,'models/v38');
 const output=path.join(root,'native/assets/generated');
-const provenance={schema:2,source:'Quaternius original browser assets',license:'CC0 (as recorded by original asset compiler)',inputs:{},head:[],clips:[]};
+const provenance={schema:2,source:'Quaternius original browser assets',license:'CC0 (as recorded by original asset compiler)',inputs:{},head:[],hair:[],clips:[],appearanceRevision:5};
 const sha=b=>createHash('sha256').update(b).digest('hex');
 const align=n=>(n+3)&~3;
 const cp=x=>structuredClone(x);
@@ -112,6 +112,23 @@ function cropHead(doc){
   provenance.head.push({before:refined.before,after:refined.after,vertices:refined.attributes.POSITION.length});
  }
 }
+function refineHair(doc){
+ for(const node of doc.j.nodes.filter(n=>n.mesh!==undefined)){
+  for(const p of doc.j.meshes[node.mesh].primitives){
+   if(p.targets?.length)throw Error('Hair morph targets need retargeting');
+   const attrs=Object.fromEntries(Object.entries(p.attributes).map(([key,index])=>[key,decoded(doc,index)]));
+   const indices=read(doc,p.indices).flat();
+   const refined=refineHead(attrs,indices);
+   if(refined.after>12000)throw Error('AAA5 hair triangle budget');
+   for(const [key,values] of Object.entries(refined.attributes)){
+    const original=doc.j.accessors[p.attributes[key]];
+    p.attributes[key]=appendDocAccessor(doc,values,original.type,key.startsWith('JOINTS')?5123:5126,34962);
+   }
+   p.indices=appendDocAccessor(doc,refined.indices.map(i=>[i]),'SCALAR',5125,34963);
+   provenance.hair.push({before:refined.before,after:refined.after,vertices:refined.attributes.POSITION.length});
+  }
+ }
+}
 function merge(doc,prefix,withMeshes=true){
  const s=doc.j;const off=offset;bins.push(doc.bin,Buffer.alloc(align(doc.bin.length)-doc.bin.length));offset+=align(doc.bin.length);
  for(const k of ['bufferViews','accessors','samplers','images','textures','materials','meshes','skins'])j[k]??=[];
@@ -141,7 +158,7 @@ const parts={
  body_ranger:'male-ranger-torso',arms_ranger:'male-ranger-arms',legs_ranger:'male-ranger-legs',feet_ranger:'male-ranger-boots',
  hood:'male-ranger-hood',pauldron:'male-ranger-pauldron',hair:'hair',face:'head'
 };
-for(const [prefix,name] of Object.entries(parts)){const d=await source(name);if(prefix==='face')cropHead(d);merge(d,prefix)}
+for(const [prefix,name] of Object.entries(parts)){const d=await source(name);if(prefix==='face')cropHead(d);if(prefix==='hair')refineHair(d);merge(d,prefix)}
 function qmul(a,b){return [a[3]*b[0]+a[0]*b[3]+a[1]*b[2]-a[2]*b[1],a[3]*b[1]-a[0]*b[2]+a[1]*b[3]+a[2]*b[0],a[3]*b[2]+a[0]*b[1]-a[1]*b[0]+a[2]*b[3],a[3]*b[3]-a[0]*b[0]-a[1]*b[1]-a[2]*b[2]]}
 const ident=[0,0,0,1],qinv=q=>[-q[0],-q[1],-q[2],q[3]],norm=q=>{const l=Math.hypot(...q)||1;return q.map(x=>x/l)};
 j.animations=[];
@@ -222,6 +239,7 @@ for(const id of ids)if(!j.nodes.some(n=>n.name?.startsWith('ev_'+id+'_')))throw 
 await fs.mkdir(output,{recursive:true});
 await fs.writeFile(path.join(output,'avatar.glb'),result);
 if(!provenance.head.length||provenance.head.some(m=>m.after!==4*m.before))throw Error('Missing refined head geometry');
+if(!provenance.hair.length||provenance.hair.some(m=>m.after!==4*m.before||m.after>12000))throw Error('Missing AAA5 hair refinement');
 provenance.clips=j.animations.map(a=>({name:a.name,channels:a.channels.length}));
 provenance.bones=[...bones.keys()];
 provenance.outputSha256=sha(result);

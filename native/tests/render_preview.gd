@@ -236,6 +236,10 @@ func _npc_gallery(quick: bool) -> void:
 	camera.position=Vector3(-1.36,1.73,4)
 	camera.look_at(Vector3(-1.36,1.73,0))
 	await _frame("forward-face-detail.png" if quick else "face-detail.png",12)
+	camera.size=0.48
+	camera.position=Vector3(-0.88,1.73,2.5)
+	camera.look_at(Vector3(-1.36,1.73,0))
+	await _frame("forward-aaa5-face-oblique.png" if quick else "aaa5-face-oblique.png",10)
 	scene.queue_free()
 
 func _creature_gallery(catalog: Dictionary,quick: bool=false) -> void:
