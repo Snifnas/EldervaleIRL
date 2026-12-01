@@ -831,14 +831,21 @@ func _open_controls() -> void:
 	if not _world_panel_available(): return
 	var dialog:=PanelContainer.new()
 	dialog.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	dialog.offset_left=-290
-	dialog.offset_right=290
-	dialog.offset_top=-240
-	dialog.offset_bottom=240
+	var bounds: Vector2=get_viewport().get_visible_rect().size
+	var extent:=Vector2(minf(580.0,bounds.x-36.0),minf(620.0,bounds.y-36.0))
+	dialog.offset_left=-extent.x*0.5
+	dialog.offset_right=extent.x*0.5
+	dialog.offset_top=-extent.y*0.5
+	dialog.offset_bottom=extent.y*0.5
 	_add_overlay_child(dialog)
 	modal=dialog
+	var scroll:=ScrollContainer.new()
+	scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	dialog.add_child(scroll)
 	var stack:=VBoxContainer.new()
-	dialog.add_child(stack)
+	stack.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	stack.add_theme_constant_override("separation",7)
+	scroll.add_child(stack)
 	UI_STYLE.heading(stack,"Settings")
 	if is_instance_valid(atmosphere):
 		_add_graphics_quality(stack)
@@ -856,13 +863,9 @@ func _open_controls() -> void:
 	show_map.button_pressed=minimap_enabled
 	stack.add_child(show_map)
 	show_map.toggled.connect(func(value: bool): minimap_enabled=value; _save_navigation_ui())
-	var scroll:=ScrollContainer.new()
-	scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
-	stack.add_child(scroll)
 	var fields:=VBoxContainer.new()
 	fields.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	scroll.add_child(fields)
+	stack.add_child(fields)
 	var rebuild: Callable=func():
 		for child in fields.get_children():
 			fields.remove_child(child)
@@ -2032,7 +2035,7 @@ func _open_graphics(return_to: Callable=Callable()) -> void:
 		stack.add_child(chooser)
 		chooser.item_selected.connect(func(i: int): atmosphere.call("set_option",key,chooser.get_item_metadata(i)))
 	var target_caption:=Label.new()
-	target_caption.text="Adaptive FPS target (Forward+ only)"
+	target_caption.text="Adaptive FPS target (Forward+, Low–Ultra)"
 	stack.add_child(target_caption)
 	var target_chooser:=OptionButton.new()
 	for target in [60,90,120]:
@@ -2041,11 +2044,15 @@ func _open_graphics(return_to: Callable=Callable()) -> void:
 		if int(atmosphere.get("target_fps"))==target: target_chooser.select(target_chooser.item_count-1)
 	stack.add_child(target_chooser)
 	target_chooser.disabled=not bool(atmosphere.get("forward_plus"))
+	target_chooser.tooltip_text="Adaptive resolution is not used in Cinematic mode."
 	target_chooser.item_selected.connect(func(i: int): atmosphere.call("set_option","target_fps",target_chooser.get_item_metadata(i)))
 	for pair in [["Reduce motion","reduce","reduced_motion"],["Adaptive resolution","adaptive","adaptive"]]:
 		var check:=CheckButton.new()
 		check.text=pair[0]
 		check.button_pressed=bool(atmosphere.get(pair[2]))
+		if pair[1]=="adaptive":
+			check.disabled=not bool(atmosphere.get("forward_plus"))
+			check.tooltip_text="Cinematic uses a fixed resolution; other Forward+ presets can adapt."
 		stack.add_child(check)
 		check.toggled.connect(func(value: bool): atmosphere.call("set_option",pair[1],value))
 	var celebration_caption:=Label.new()

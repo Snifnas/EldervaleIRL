@@ -803,7 +803,24 @@ func _test() -> void:
 	if not _require(is_instance_valid(world.get("modal")) and not n4_mini.visible,"N4 controls modal did not suppress minimap"): return
 	var quality_choice: OptionButton=world.get("modal").find_child("GraphicsQuality",true,false) as OptionButton
 	if not _require(quality_choice!=null and quality_choice.item_count==5 and quality_choice.get_item_metadata(quality_choice.selected)==climate.get("profile"),"AAA9 Settings quality selector missing or unsynchronized"): return
-	if not _require(world.get("modal").find_child("GraphicsSettings",true,false)!=null,"AAA9 Advanced graphics link missing"): return
+	var advanced: Button=world.get("modal").find_child("GraphicsSettings",true,false) as Button
+	if not _require(advanced!=null,"AAA9 Advanced graphics link missing"): return
+	var original_quality: String=str(climate.get("profile"))
+	var original_index: int=quality_choice.selected
+	var test_index: int=1 if original_index==0 else 0
+	quality_choice.select(test_index)
+	quality_choice.item_selected.emit(test_index)
+	var saved_quality:=ConfigFile.new()
+	if not _require(str(climate.get("profile"))==str(quality_choice.get_item_metadata(test_index)) and saved_quality.load("user://graphics.cfg")==OK and str(saved_quality.get_value("graphics","profile",""))==str(climate.get("profile")),"AAA9 live preset or persistent preference failed"): return
+	if test_index==0 and not _require(not climate.get("sun").shadow_enabled and not climate.get("env").sdfgi_enabled,"AAA9 Low preset failed to disable costly lighting"): return
+	quality_choice.select(original_index)
+	quality_choice.item_selected.emit(original_index)
+	if not _require(climate.get("profile")==original_quality,"AAA9 preset restoration failed"): return
+	advanced.pressed.emit()
+	var detailed: OptionButton=world.get("modal").find_child("GraphicsQuality",true,false) as OptionButton
+	if not _require(detailed!=null and detailed.get_item_metadata(detailed.selected)==original_quality,"AAA9 advanced quality synchronization"): return
+	world.call("_close_modal")
+	world.call("_open_controls")
 	var mixer_link: Button
 	for button in world.get("modal").find_children("*","Button",true,false):
 		if button.text=="Audio mixer": mixer_link=button

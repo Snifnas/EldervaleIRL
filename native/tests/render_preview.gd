@@ -87,6 +87,9 @@ func _navigation_review(world: Node3D,prefix: String) -> void:
 	world.call("_open_controls")
 	await _frame(prefix+"navigation-controls.png",5)
 	world.call("_close_modal")
+	world.call("_open_graphics")
+	await _frame(prefix+"aaa9-graphics-settings.png",5)
+	world.call("_close_modal")
 	world.call("_set_waypoint",null)
 	await process_frame
 
@@ -639,6 +642,17 @@ func _render() -> void:
 	world.set("pitch",0.62)
 	world.call("_update_camera",1.0)
 	await _frame("forward-alderwick.png" if quick else "alderwick.png",24)
+	if quick:
+		preview_climate.set("profile","classic")
+		preview_climate.call("apply_quality")
+		for i in range(10): preview_climate.call("update_frame",0.1,"alderwick",false)
+		await _frame("forward-aaa9-low.png",16)
+		preview_climate.set("profile","ultra")
+		preview_climate.call("apply_quality")
+		for i in range(10): preview_climate.call("update_frame",0.1,"alderwick",false)
+		await _frame("forward-aaa9-ultra.png",28)
+		preview_climate.set("profile","high")
+		preview_climate.call("apply_quality")
 	await _window_review(world,"forward-" if quick else "")
 	await _feature_review(world,quick)
 	# Fixed river viewpoint on the original map; no account or collision changes.

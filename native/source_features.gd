@@ -16,6 +16,7 @@ var water_drop_material: StandardMaterial3D
 var visible_effects: int=0
 var previous_effect_quality: String=""
 const AAA8=preload("res://aaa8_atmosphere.gd")
+const AAA9=preload("res://aaa9_lighting.gd")
 var smoke_pool: Array[FogVolume]=[]
 var smoke_anchors: Array[Node3D]=[]
 var smoke_assignments: Dictionary={}
@@ -305,6 +306,7 @@ func _update_lanterns(delta: float,day: float,quality: String,inside: bool,reduc
 			if focus.distance_to(Vector2(position.x,position.z))<22.0: lamp_selection.append(position)
 		lamp_selection.sort_custom(func(a: Vector3,b: Vector3): return focus.distance_squared_to(Vector2(a.x,a.z))<focus.distance_squared_to(Vector2(b.x,b.z)))
 	var limit: int=2 if quality=="classic" else 4 if quality=="balanced" else 8
+	var shadows: int=int(AAA9.budget(quality)["lamp_shadows"])
 	for i in range(lantern_pool.size()):
 		var light: OmniLight3D=lantern_pool[i]
 		var active: bool=i<limit and i<lamp_selection.size()
@@ -312,7 +314,7 @@ func _update_lanterns(delta: float,day: float,quality: String,inside: bool,reduc
 		if not active: continue
 		light.position=lamp_selection[i]
 		light.light_energy=night*(1.35+(0.055*sin(elapsed*3.2+i*2.7)+0.025*sin(elapsed*7.7+i) if not reduce else 0.0))
-		light.shadow_enabled=i<int(preload("res://aaa9_lighting.gd").budget(quality)["lamp_shadows"])
+		light.shadow_enabled=i<shadows
 
 func _process(delta: float) -> void:
 	var day: float=1.0

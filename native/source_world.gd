@@ -624,14 +624,16 @@ func presentation(p: Vector3,wet: float,reduce: bool,quality: String,wind: Vecto
 		planar_capture.call("set_climate",climate)
 		window_environment.call("set_climate",climate)
 		var now: int=Time.get_ticks_msec()
-		var real_renderer: bool=window_captures_enabled and DisplayServer.get_name()!="headless"
+		var real_renderer: bool=window_captures_enabled and quality!="classic" and DisplayServer.get_name()!="headless"
 		var portal_due: bool=real_renderer and is_instance_valid(window_interior) and not bool(window_interior.get("paused")) and not bool(window_interior.get("pending")) and now>=int(window_interior.get("next_capture")) and int(window_material.get_shader_parameter("reflection_debug")) in [0,11]
 		if portal_due and not bool(planar_capture.get("pending")) and not bool(window_environment.get("pending")):
 			var room_samples: Array=[]
 			for entry in loaded.values():
 				if entry.has("window_samples"): room_samples.append_array(entry["window_samples"])
 			window_interior.call("tick",room_samples,get_viewport().get_camera_3d(),p,self,quality,daylight)
-		if not real_renderer and is_instance_valid(window_interior) and bool(window_interior.get("active")): window_interior.call("stop")
+		if not real_renderer:
+			if is_instance_valid(window_interior) and (bool(window_interior.get("active")) or bool(window_interior.get("pending"))): window_interior.call("stop")
+			window_environment.call("stop")
 		var portal_busy: bool=is_instance_valid(window_interior) and (bool(window_interior.get("active")) or bool(window_interior.get("pending")))
 		if portal_busy:
 			planar_capture.call("stop")
