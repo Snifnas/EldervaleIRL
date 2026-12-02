@@ -3,6 +3,9 @@ extends Node3D
 # constructed replacement is ready; gameplay collisions remain authoritative.
 const HD=preload("res://architecture_hd.gd")
 const HOME=preload("res://home_rules.gd")
+const HF2=preload("res://hf2_architecture_mesh.gd")
+var relief_meshes: Dictionary={}
+var style_index: int=0
 var buildings: Dictionary={}
 var materials: Dictionary={}
 var batches: Dictionary={}
@@ -65,11 +68,20 @@ func _beam(group: String,a: Vector3,b: Vector3,width: float,depth: float) -> voi
 
 func _flush(root: Node3D,palette: Dictionary) -> void:
 	for key in batches:
-		var cube:=BoxMesh.new()
-		cube.size=Vector3.ONE
+		var shape: String="box"
+		if str(key).begins_with("stone") or key=="sill": shape="stone"
+		elif key in ["oak","door","iron"]: shape="trim"
+		elif str(key).begins_with("tile"): shape="tile"
+		if not relief_meshes.has(shape):
+			if shape=="box":
+				var cube:=BoxMesh.new()
+				cube.size=Vector3.ONE
+				relief_meshes[shape]=cube
+			else:
+				relief_meshes[shape]=HF2.chamfer(0.09 if shape=="stone" else 0.045 if shape=="trim" else 0.065)
 		var mm:=MultiMesh.new()
 		mm.transform_format=MultiMesh.TRANSFORM_3D
-		mm.mesh=cube
+		mm.mesh=relief_meshes[shape]
 		var instances: Array=batches[key]
 		mm.instance_count=instances.size()
 		for i in range(instances.size()): mm.set_instance_transform(i,instances[i])
@@ -131,6 +143,11 @@ func _face(root: Node3D,width: float,depth: float,height: float,angle: float,fro
 		# Thick mortar backing segmented around actual holes. Individual irregular
 		# masonry pieces have geometric relief and never bridge an aperture.
 		_batch("mortar",origin+turn*Vector3(cell.get_center().x,cell.get_center().y,-0.13),Vector3(cell.size.x,cell.size.y,0.26),turn)
+		# Plastered half-timber bays on one cottage type. The partition still
+		# owns every opening; no beam or decoration can cross the glazing.
+		if style_index==1 and cell.position.y>=0.95:
+			_batch("plaster",origin+turn*Vector3(cell.get_center().x,cell.get_center().y,0.014),Vector3(cell.size.x,cell.size.y,0.07),turn)
+			continue
 		var rows: int=maxi(1,ceili(cell.size.y/0.28))
 		var row_height: float=cell.size.y/float(rows)
 		for j in range(rows):
@@ -160,6 +177,10 @@ func _face(root: Node3D,width: float,depth: float,height: float,angle: float,fro
 			_batch("iron",origin+turn*Vector3(c.x+0.29,1.02,0.046),Vector3(0.07,0.07,0.06),turn)
 			continue
 		_batch("sill",origin+turn*Vector3(c.x,hole.position.y-0.025,0.09),Vector3(hole.size.x+0.19,0.10,0.36),turn)
+		# Weather hood and carved stone corbels remain wholly outside the aperture.
+		_batch("oak",origin+turn*Vector3(c.x,hole.end.y+0.095,0.115),Vector3(hole.size.x+0.24,0.09,0.31),turn)
+		for s in [-1.0,1.0]:
+			_batch("sill",origin+turn*Vector3(c.x+float(s)*hole.size.x*0.33,hole.position.y-0.115,0.095),Vector3(0.12,0.12,0.22),turn)
 		_batch("oak",origin+turn*Vector3(c.x,c.y,-0.015),Vector3(0.055,hole.size.y,0.09),turn)
 		_batch("oak",origin+turn*Vector3(c.x,c.y,-0.015),Vector3(hole.size.x,0.055,0.09),turn)
 		_pane(root,origin+turn*Vector3(c.x,c.y,-0.065),hole.size-Vector2(0.045,0.045),turn)
@@ -174,12 +195,21 @@ func _roof(root: Node3D,w: float,d: float,h: float,rise: float,rng: RandomNumber
 		var origin:=Vector3(sign_value*span*0.5,h+rise-span*0.5*tan(slope),0)
 		_batch("roofbase",origin,Vector3(length,0.10,d+0.48),turn)
 		var rows: int=ceili(length/0.21)
-		var cols: int=ceili((d+0.48)/0.31)
+		var cols: int=ceili((d+0.48)/(0.35 if style_index==2 else 0.31))
 		for j in range(rows):
 			for i in range(cols):
 				var u: float=-length*0.5+(float(j)+0.5)*length/float(rows)
-				var v: float=-(d+0.48)*0.5+(float(i)+0.5)*(d+0.48)/float(cols)
-				_batch("tile"+str(rng.randi_range(0,2)),origin+turn*Vector3(u,0.071,v),Vector3(length/float(rows)+0.035,0.045,(d+0.48)/float(cols)-0.011),turn)
+				var pitch: float=(d+0.48)/float(cols)
+				var v: float=-(d+0.48)*0.5+(float(i)+0.5)*pitch
+				# Alternating half-course joints, with trimmed end tiles.
+				var offset: float=pitch*0.5 if j%2==1 else 0.0
+				var left: float=v-pitch*0.5+offset
+				var right: float=minf(v+pitch*0.5+offset,(d+0.48)*0.5)
+				var tile_span: float=right-left
+				if tile_span>0.02:
+					_batch("tile"+str(rng.randi_range(0,2)),origin+turn*Vector3(u,0.071,(left+right)*0.5),Vector3(length/float(rows)+0.035,0.045,tile_span-0.011),turn)
+				if i==0 and offset>0.0:
+					_batch("tile1",origin+turn*Vector3(u,0.071,-(d+0.48)*0.5+offset*0.5),Vector3(length/float(rows)+0.035,0.045,offset-0.011),turn)
 		_batch("oak",Vector3(sign_value*span,h+rise-span*tan(slope),0),Vector3(0.13,0.19,d+0.51))
 	# Closed gables with actual triangular surfaces, not floating roof boards.
 	var st:=SurfaceTool.new()
@@ -199,6 +229,13 @@ func _roof(root: Node3D,w: float,d: float,h: float,rise: float,rng: RandomNumber
 	for z in [-d*0.5-0.015,d*0.5+0.015]:
 		_beam("oak",Vector3(-w*0.5,h,z),Vector3(0,h+rise,z),0.14,0.15)
 		_beam("oak",Vector3(w*0.5,h,z),Vector3(0,h+rise,z),0.14,0.15)
+		# Gable framing adds a distinct, readable silhouette without changing
+		# wall or roof footprint. Keep it in front of the plaster surface.
+		var front_z: float=z+signf(z)*0.065
+		_beam("oak",Vector3(0,h+0.055,front_z),Vector3(0,h+rise-0.07,front_z),0.12,0.13)
+		if style_index!=2:
+			for side in [-1.0,1.0]:
+				_beam("oak",Vector3(float(side)*w*0.26,h+0.07,front_z),Vector3(0,h+rise*0.60,front_z),0.10,0.12)
 
 func _load_model(path: String) -> Node3D:
 	if not FileAccess.file_exists(path): return null
@@ -298,11 +335,16 @@ func build(world: Node3D,data: Dictionary,catalog: Dictionary,state: Dictionary)
 		if not _room(root,row,catalog,state,w,d,h):
 			root.free()
 			continue
+		style_index=HF2.style(id)
 		var rng:=RandomNumberGenerator.new()
 		rng.seed=absi(id.hash())
 		var palette: Dictionary={"mortar":_material("stone_wall",Color("#7e786a"),0.94),"oak":_material("timber",Color("#6f5138"),0.86),"door":_material("floorboards",Color("#8b6744"),0.82),"iron":_material("iron",Color("#484541"),0.73),"sill":_material("stone_wall",Color("#a39b89"),0.93),"roofbase":_material("timber",Color("#65533e"),0.87)}
 		for i in range(4): palette["stone"+str(i)]=_material("stone_wall",Color(["#969087","#a8a095","#89877d","#b0a698"][i]),0.92)
-		for i in range(3): palette["tile"+str(i)]=_material("slate",Color(["#6b6d69","#77786e","#62665f"][i]),0.88)
+		palette["plaster"]=_material("plaster",Color("#c5b79e"),0.94)
+		for i in range(3):
+			var roof_id: String="clay_roof" if style_index==2 else "slate"
+			var colors: Array=["#99664d","#ae7756","#855741"] if style_index==2 else ["#6b6d69","#77786e","#62665f"]
+			palette["tile"+str(i)]=_material(roof_id,Color(colors[i]),0.88)
 		for face in range(4):
 			var angle: float=float(face)*PI*0.5
 			_face(root,w if face%2==0 else d,d if face%2==0 else w,h,angle,face==0,rng)
@@ -333,7 +375,11 @@ func presentation(player: Vector3,day: float,quality: String="high") -> void:
 	for id in buildings:
 		var node: Node3D=buildings[id]
 		var distance: float=Vector2(node.position.x,node.position.z).distance_to(Vector2(player.x,player.z))
-		node.visible=distance<52.0
+		# The original shell has been removed from the exported chunks, so
+		# hiding the replacement at distance would leave a hole in the town.
+		node.visible=true
+		var room: Node3D=node.get_node_or_null("AAA2_ActualRoom") as Node3D
+		if is_instance_valid(room): room.visible=distance<26.0
 		var lamp: OmniLight3D=building_lights.get(id)
 		if is_instance_valid(lamp):
 			lamp.visible=distance<15.0
