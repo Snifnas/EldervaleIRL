@@ -1,0 +1,41 @@
+{
+  "schema": 1,
+  "scope": "native",
+  "releaseRequirement": "zero-visible-legacy-models",
+  "presets": "all",
+  "distances": "all",
+  "allowLegacyDuringMigrationOnly": true,
+  "allowLegacyInCompletedStage": false,
+  "missingRequiredModel": "fail-build-validation",
+  "allowLegacyToggleInRelease": false,
+  "acceptedVisualSources": [
+    "professional artist-authored mesh",
+    "professional scan"
+  ],
+  "technicalGeometryExceptions": [
+    "terrain surfaces",
+    "invisible collision and navigation proxies",
+    "glazing",
+    "particles",
+    "water simulation",
+    "non-object rendering infrastructure"
+  ],
+  "requiredCoverage": [
+    "vegetation and rocks",
+    "architecture and architectural details",
+    "furniture and props",
+    "street furniture and landmarks",
+    "interiors and trophies",
+    "characters NPCs and creatures",
+    "equipment and collectibles"
+  ],
+  "completionEvidence": [
+    "source and redistribution license",
+    "approved model and LODs",
+    "verified import",
+    "visual review",
+    "all quality and distance branches checked",
+    "legacy model path removed",
+    "performance review"
+  ]
+}
