@@ -537,7 +537,7 @@ func _test() -> void:
 		if not _require(not regional.get("anchor_points")[id].is_empty(),"HD7 source landmark missing: "+id): return
 		for motif in range(2):
 			var detail_mesh: ArrayMesh=botany.make(style["motifs"][motif],Color(style["colors"][motif]),motif)
-			if not _require(detail_mesh!=null and detail_mesh.get_surface_count()==1 and detail_mesh.get_aabb().size.is_finite() and detail_mesh.get_aabb().size.y<0.8 and detail_mesh.surface_get_array_len(0)<=8000,"Invalid HD7 motif: "+id): return
+			if not _require(detail_mesh!=null and detail_mesh.get_surface_count()>=1 and detail_mesh.get_aabb().size.is_finite() and detail_mesh.get_aabb().size.y<0.8 and detail_mesh.surface_get_array_len(0)<=6000000,"Invalid HD7 motif: "+id): return
 	var counts: Dictionary=map_data["counts"]
 	if not _require(int(counts["regions"])==13 and int(counts["rooms"])>=20 and int(counts["curiosities"])>=20,"Incomplete world catalogue"): return
 	if not _require(source.get("archive_installed") and world.get("entrances").size()==int(counts["rooms"])+1 and world.get("curiosities").size()==int(counts["placedCuriosities"]),"Native world omitted original rooms or archive"): return

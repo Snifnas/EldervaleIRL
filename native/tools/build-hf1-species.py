@@ -6,8 +6,8 @@ out=pathlib.Path(sys.argv[2]);out.mkdir(parents=True,exist_ok=True)
 accepted=[];rejected=[]
 for row in cfg["models"]:
     uid=row["uid"]
-    if not re.fullmatch(r"[a-f0-9]{32}",uid): raise ValueError("Invalid UID")
     try:
+        if not re.fullmatch(r"[a-f0-9]{32}",uid): raise ValueError("Invalid UID")
         annotation=objaverse.load_annotations(uids=[uid]).get(uid)
         if not annotation: raise ValueError("Not in Objaverse annotation index")
         license=annotation.get("license",{})

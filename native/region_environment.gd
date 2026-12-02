@@ -199,6 +199,11 @@ func _mesh_for(id: String,motif: int) -> ArrayMesh:
 	var kind: String=str(style["motifs"][motif])
 	var mesh: ArrayMesh=BOTANY.make(kind,Color(style["colors"][motif]),motif)
 	var approved: ArrayMesh=null
+	var scan_id: String=str({"orchid":"orchid","mushroom":"mushroom","pinecone":"cone","wheat":"wheat","stubble":"wheat","reed":"reed","cattail":"cattail","shell":"shell","quartz":"quartz","daisy":"white_flower"}.get(kind,""))
+	if not scan_id.is_empty(): approved=HF_GROUND.fit(scan_id,mesh.get_aabb())
+	if approved!=null:
+		meshes[key]=approved
+		return approved
 	var source_key: String=str({"daisy":"flowers","alpine":"flowers","orchid":"flowers","fern":"fern","frostfern":"fern","sorrel":"bush"}.get(kind,""))
 	if not source_key.is_empty():
 		var artist_key: String=source_key+":"+str(motif%2)+":near"

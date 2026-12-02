@@ -74,6 +74,27 @@
       "author": "Rico Cilliers",
       "source": "https://polyhaven.com/a/shrub_01",
       "required": false
+    },
+    {
+      "name": "shell",
+      "slug": "lambis_shell",
+      "author": "Kuutti Siitonen",
+      "source": "https://polyhaven.com/a/lambis_shell",
+      "required": true
+    },
+    {
+      "name": "pine_original",
+      "slug": "pine_tree_01",
+      "author": "Rob Tuytel, Rico Cilliers",
+      "source": "https://polyhaven.com/a/pine_tree_01",
+      "required": false
+    },
+    {
+      "name": "pine_sapling",
+      "slug": "pine_sapling_medium",
+      "author": "Rob Tuytel, Rico Cilliers",
+      "source": "https://polyhaven.com/a/pine_sapling_medium",
+      "required": false
     }
   ]
 }

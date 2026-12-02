@@ -293,6 +293,11 @@ func _build_batch(parent: Node3D,key: String,instances: Array) -> void:
 	# Install the artist batch at cell construction. No legacy meshes are
 	# instantiated for a supported and successfully fitted family.
 	var scan: ArrayMesh=HF_GROUND.fit_template(key,defs)
+	if key.begins_with("pine:") and not defs.is_empty():
+		var bounds: AABB=defs[0].get_aabb()
+		for part in defs: bounds=bounds.merge(part.get_aabb())
+		var original_pine: ArrayMesh=HF_GROUND.fit("pine_original",bounds)
+		if original_pine!=null: scan=original_pine
 	if scan!=null or hf1.eligible(key):
 		var far: ArrayMesh=scan if scan!=null else hf1.fit(key,defs,true)
 		var near: ArrayMesh=scan if scan!=null else hf1.fit(key,defs,false)

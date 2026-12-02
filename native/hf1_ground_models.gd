@@ -1,8 +1,8 @@
 extends RefCounted
 # Scan-based object geometry, preserving source materials and mesh transforms.
 const ROOT="res://assets/hf1_ground/"
-const MAP={"rock":"boulder","pebbles":"stone_set","microstone":"stone_set","stump":"stump","log":"log","root":"root","twig":"bark_debris","moss":"moss","clover":"weed","litter":"leaf","planter":"planter","oak":"oak","birch":"birch","willow":"willow"}
-const NAMES=["boulder","root","log","stump","moss","weed","leaf","bark_debris","stone_set","planter","white_flower","oak","birch","willow"]
+const MAP={"rock":"boulder","pebbles":"stone_set","microstone":"stone_set","stump":"stump","log":"log","root":"root","twig":"bark_debris","moss":"moss","clover":"weed","litter":"leaf","planter":"planter","oak":"oak","birch":"birch","willow":"willow","mushrooms":"mushroom","cone":"cone","crop":"wheat","reed":"reed","hay":"hay","straw":"hay","feather":"feather","shell":"shell","woodpile":"log"}
+const NAMES=["boulder","root","log","stump","moss","weed","leaf","bark_debris","stone_set","planter","white_flower","oak","birch","willow","mushroom","cone","wheat","cattail","reed","orchid","hay","feather","quartz","shell","pine_original","pine_sapling"]
 const REQUIRED=["boulder","root","log","stump","moss","weed"]
 const SPECIES_ROOT="res://assets/hf1_species/"
 static var checked: bool=false
@@ -85,7 +85,12 @@ static func source(id: String) -> ArrayMesh:
 	if not size.is_finite() or minf(size.x,minf(size.y,size.z))<=0.001: return null
 	for i in range(mesh.get_surface_count()):
 		var mat: StandardMaterial3D=mesh.surface_get_material(i) as StandardMaterial3D
-		if mat==null or mat.albedo_texture==null: return null
+		if mat==null: return null
+	var textured: bool=false
+	for i in range(mesh.get_surface_count()):
+		var mat: StandardMaterial3D=mesh.surface_get_material(i) as StandardMaterial3D
+		if mat!=null and mat.albedo_texture!=null: textured=true
+	if not textured: return null
 	meshes[id]=mesh
 	return mesh
 
