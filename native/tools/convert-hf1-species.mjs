@@ -14,7 +14,7 @@ const result=[],rejected=[...cfg.rejected];
 for(const row of cfg.models){
  try{
   if(!['oak','birch','willow','mushroom','cone','wheat','cattail','reed','orchid','hay','feather','quartz'].includes(row.name))throw Error('Unknown species');
-  if(result.some(r=>r.name===row.name))continue;
+  if(!/^[a-f0-9]{32}$/.test(row.uid))throw Error("Invalid source identity");
   const bytes=await fs.readFile(path.join(source,row.uid+'.glb'));
   const doc=await io.readBinary(bytes);
   const root=doc.getRoot();
@@ -46,8 +46,9 @@ for(const row of cfg.models){
   if(glb.length>90*1024*1024)throw Error('Git blob size limit');
   const json=JSON.parse(glb.subarray(20,20+glb.readUInt32LE(12)).toString('utf8'));
   if((json.images||[]).some(i=>i.uri||i.bufferView===undefined))throw Error('External texture');
-  await fs.writeFile(path.join(out,row.name+'.glb'),glb);
-  result.push({...row,quality:'artist-original',triangles,bytes:glb.length,sha256:createHash('sha256').update(glb).digest('hex'),source_sha256:createHash('sha256').update(bytes).digest('hex')});
+  const candidate_file=row.name+'_'+row.uid;
+  await fs.writeFile(path.join(out,candidate_file+'.glb'),glb);
+  result.push({...row,candidate_file,quality:'artist-original',triangles,bytes:glb.length,sha256:createHash('sha256').update(glb).digest('hex'),source_sha256:createHash('sha256').update(bytes).digest('hex')});
  }catch(e){rejected.push({name:row.name,reason:e.message});console.warn('SPECIES_REJECT',row.name,e.message)}
 }
 await fs.writeFile(path.join(out,'manifest.json'),JSON.stringify({schema:1,license:'CC-BY-4.0',models:result,rejected},null,2)+'\n');

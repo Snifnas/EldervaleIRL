@@ -80,17 +80,25 @@ static func source(id: String) -> ArrayMesh:
 	var mesh:=ArrayMesh.new()
 	_collect(node,node.transform,mesh)
 	node.free()
-	if mesh.get_surface_count()==0: return null
+	if mesh.get_surface_count()==0:
+		print("HF1_SOURCE_REJECT no surfaces ",id)
+		return null
 	var size: Vector3=mesh.get_aabb().size
-	if not size.is_finite() or minf(size.x,minf(size.y,size.z))<=0.001: return null
+	if not size.is_finite() or minf(size.x,minf(size.y,size.z))<=0.001:
+		print("HF1_SOURCE_REJECT invalid bounds ",id," ",size)
+		return null
 	for i in range(mesh.get_surface_count()):
 		var mat: StandardMaterial3D=mesh.surface_get_material(i) as StandardMaterial3D
-		if mat==null: return null
+		if mat==null:
+			print("HF1_SOURCE_REJECT missing material ",id," ",i)
+			return null
 	var textured: bool=false
 	for i in range(mesh.get_surface_count()):
 		var mat: StandardMaterial3D=mesh.surface_get_material(i) as StandardMaterial3D
 		if mat!=null and mat.albedo_texture!=null: textured=true
-	if not textured: return null
+	if not textured:
+		print("HF1_SOURCE_REJECT missing texture ",id)
+		return null
 	meshes[id]=mesh
 	return mesh
 

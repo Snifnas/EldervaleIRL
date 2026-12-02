@@ -155,6 +155,13 @@
       "author": "Thorus3D",
       "match": "quartz",
       "source": "https://sketchfab.com/3d-models/1bbb7685aeba4b9f97f5b6b4de42ea50"
+    },
+    {
+      "name": "mushroom",
+      "uid": "f9dbd4c34a4f4389bf3901527ecc89a0",
+      "author": "leha_pu",
+      "match": "mushroom",
+      "source": "https://sketchfab.com/3d-models/f9dbd4c34a4f4389bf3901527ecc89a0"
     }
   ]
 }

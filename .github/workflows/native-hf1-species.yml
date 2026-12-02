@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - native/tools/build-hf1-species.py
+      - native/tools/select-hf1-species.py
       - native/tools/convert-hf1-species.mjs
       - native/tools/hf1-species-sources/**
       - native/hf1_ground_models.gd
@@ -46,6 +47,9 @@ jobs:
           timeout 180 "$G" --headless --path /tmp/hf-review --script res://tests/hf1_species_import.gd 2>&1 | tee /tmp/hf-test.log
           grep -q 'HF1_SPECIES_IMPORT_OK' /tmp/hf-test.log
           if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed to load script' /tmp/hf-test.log; then exit 1; fi
+      - name: Select validated candidates and canonicalize filenames
+        run: |
+          python native/tools/select-hf1-species.py /tmp/hf-review/assets/hf1_species /tmp/hf-review/candidate-review.json
       - uses: actions/upload-artifact@v4
         with:
           name: hf1-licensed-tree-species
@@ -59,7 +63,7 @@ jobs:
         run: |
           set -euo pipefail
           git fetch origin main
-          if ! git diff --quiet HEAD origin/main -- native/tools/build-hf1-species.py native/tools/convert-hf1-species.mjs native/tools/hf1-species-sources native/hf1_ground_models.gd native/tests/hf1_species_import.gd .github/workflows/native-hf1-species.yml; then
+          if ! git diff --quiet HEAD origin/main -- native/tools/build-hf1-species.py native/tools/select-hf1-species.py native/tools/convert-hf1-species.mjs native/tools/hf1-species-sources native/hf1_ground_models.gd native/tests/hf1_species_import.gd .github/workflows/native-hf1-species.yml; then
             echo "Asset inputs changed; review bank remains in workflow artifact."
             exit 0
           fi
