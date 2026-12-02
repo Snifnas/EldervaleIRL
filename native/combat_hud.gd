@@ -1,5 +1,6 @@
 extends VBoxContainer
 # A read-only view over the live encounter. It never advances combat.
+const PC9=preload("res://boss_choreography.gd")
 var title_label: Label
 var intent_label: Label
 var note_label: Label
@@ -115,6 +116,8 @@ func update_encounter(session: RefCounted) -> void:
 	var intent: Dictionary=e.get("intent",{})
 	var winding: bool=e["state"]=="windup"
 	var caption: String=str(intent.get("name","Incoming attack")) if winding else "Recovering" if e["state"]=="recover" else "Approaching"
+	if bool(e["def"]["boss"]) and winding: caption+=" · "+PC9.advice(str(intent.get("kind","")))
+	if bool(e["def"]["boss"]) and e["state"]=="recover" and float(e.get("expose",0.0))>0.8: caption="Exposed · Counterattack"
 	if intent_label.text!=caption: intent_label.text=caption
 	var progress: float=1.0-clampf(float(e["timer"])/maxf(0.01,float(intent.get("wind",1.0))),0.0,1.0) if winding else 0.0
 	_set_meter("Telegraph",progress,1.0,true)

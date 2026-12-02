@@ -38,6 +38,13 @@ var reaction_strength: float=0.0
 var reaction_sign: float=1.0
 var reaction_serial: int=-1
 var reaction_duration: float=0.24
+const PC9=preload("res://boss_choreography.gd")
+var boss_gate: String=""
+var boss_serial: int=-1
+var boss_clip: StringName=&""
+var boss_contact: float=0.56
+var boss_interrupted: bool=false
+var boss_phase_seen: int=1
 const FOOT_BONES={
 	"wolf":["FrontLowerLeg.L_end","FrontLowerLeg.R_end","BackLowerLeg.L_end","BackLowerLeg.R_end"],
 	"deer":["FrontLowerLeg.L_end","FrontLowerLeg.R_end","BackLowerLeg.L_end","BackLowerLeg.R_end"],
@@ -118,6 +125,7 @@ func build(def: Dictionary,rare: bool=false) -> bool:
 		failure_reason="No source manifest mapping"
 		return false
 	identity=selected["id"]
+	boss_gate=str(def.get("gate","")) if bool(def.get("boss",false)) else ""
 	art=STYLE.profile(def)
 	stride=float(art["stride"])
 	patrol_speed=float(art["speed"])
@@ -147,6 +155,7 @@ func build(def: Dictionary,rare: bool=false) -> bool:
 		failure_reason="No source animation clips"
 		return false
 	_prepare_roles(info)
+	if not boss_gate.is_empty(): _prepare_boss_roles()
 	if not clips.has("idle"):
 		failure_reason="Idle role could not resolve"
 		return false
@@ -215,6 +224,57 @@ func _prepare_roles(info: Dictionary) -> void:
 		prepared_libraries[identity]=library
 	controller.add_animation_library("hd8",library)
 	for role in library.get_animation_list(): clips[str(role)]=StringName("hd8/"+str(role))
+
+func _prepare_boss_roles() -> void:
+	var bank:=AnimationLibrary.new()
+	var moves: Dictionary=PC9.profile(boss_gate)["moves"]
+	for kind in moves:
+		for candidate in moves[kind]:
+			var key: StringName=_clip(str(candidate))
+			if key==&"" or not controller.has_animation(key): continue
+			var clip: Animation=controller.get_animation(key).duplicate(true) as Animation
+			clip.loop_mode=Animation.LOOP_NONE
+			_in_place(clip)
+			bank.add_animation(StringName(kind),clip)
+			break
+	# Generic attack is also copied in place, to avoid clip-driven displacement.
+	if clips.has("attack"):
+		var fallback: Animation=controller.get_animation(clips["attack"]).duplicate(true) as Animation
+		fallback.loop_mode=Animation.LOOP_NONE
+		_in_place(fallback)
+		bank.add_animation(&"fallback",fallback)
+	if not bank.get_animation_list().is_empty(): controller.add_animation_library("pc9",bank)
+
+func boss_windup(intent: Dictionary,timer: float,phase: int,serial: int) -> bool:
+	if boss_gate.is_empty() or controller==null: return false
+	var kind: String=str(intent.get("kind",""))
+	var key: String=str(intent.get("key",kind))
+	if serial!=boss_serial or boss_clip==&"":
+		boss_serial=serial
+		boss_interrupted=false
+		boss_contact=float(PC9.profile(boss_gate)["weight"])
+		var chosen:=StringName("pc9/"+key)
+		if not controller.has_animation(chosen): chosen=StringName("pc9/"+kind)
+		if not controller.has_animation(chosen): chosen=&"pc9/fallback"
+		if not controller.has_animation(chosen): return false
+		boss_clip=chosen
+		active="attack"
+		controller.play(boss_clip,0.0)
+		controller.advance(0.0)
+	controller.speed_scale=0.0
+	controller.seek(controller.get_animation(boss_clip).length*PC9.wind_phase(timer,float(intent.get("wind",1.0)),boss_contact,phase),true)
+	return true
+
+func boss_recover(timer: float,serial: int,interrupted: bool=false) -> bool:
+	if boss_gate.is_empty() or controller==null or boss_serial!=serial or boss_clip==&"" or active!="attack": return false
+	if interrupted: boss_interrupted=true
+	if boss_interrupted:
+		boss_clip=&""
+		pose("hit" if clips.has("hit") else "idle")
+		return false
+	controller.speed_scale=0.0
+	controller.seek(controller.get_animation(boss_clip).length*PC9.recovery_phase(timer,boss_contact),true)
+	return true
 
 func _in_place(clip: Animation) -> void:
 	for track in range(clip.get_track_count()):

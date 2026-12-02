@@ -251,6 +251,17 @@ func emit_event(event: Dictionary,player: Vector3,enemy: Vector3,boss: bool=fals
 		"windup":
 			var tint: Color=spell_color(event.get("intent",""))
 			_add(_sprite(enemy,tint,0.95),enemy,enemy+Vector3.UP*0.17,0.32)
+		"phase":
+			if boss:
+				var tint: Color=spell_color(event.get("intent",""))
+				_ring(enemy-Vector3.UP*0.40,tint,0.70,0.65)
+				_add(_sprite(enemy,tint,1.30),enemy,enemy+Vector3.UP*0.24,0.45)
+		"interrupt":
+			if boss: _impact(enemy,Color("#dce8f6"),false)
+		"enemy_release":
+			if boss and not reduced:
+				var tint: Color=spell_color(event.get("intent",""))
+				_add(_sprite(enemy,tint,1.05),enemy,enemy+Vector3.UP*0.12,0.18)
 
 func _process(delta: float) -> void:
 	if trail_on or not trail_samples.is_empty() or trail_mesh.get_surface_count()>0: _update_trail(delta)

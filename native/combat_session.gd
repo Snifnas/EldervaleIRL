@@ -368,7 +368,11 @@ func live_step(dt: float,p: Vector2,walkable: Callable,line: Callable,safe: Call
 						note="Attack missed: target out of reach."
 						_event("miss")
 						continue
+					var old_phase: int=int(e["phase"])
+					var old_state: String=str(e["state"])
 					var hit: Dictionary=RULES.strike(e,stats,pending["action"],rng.randf(),rng.randf())
+					if bool(e["def"]["boss"]) and int(e["phase"])>old_phase and int(e["hp"])>0: _event("phase",0,"enemy")
+					if old_state=="windup" and e["state"]=="recover": _event("interrupt",0,"enemy")
 					note="Parried. Use a heavy strike." if hit["reflected"] else "Hit for "+str(hit["damage"]) if hit["damage"]>0 else "Miss or shield absorbed the strike."
 					_event("hit" if hit["damage"]>0 else "block",int(hit["damage"]))
 					if hit["reflected"]: _hurt(RULES.incoming(stats,e["def"],e["mode"],false,false,0.35))
@@ -385,6 +389,7 @@ func live_step(dt: float,p: Vector2,walkable: Callable,line: Callable,safe: Call
 		e["timer"]-=dt
 		if e["timer"]<=0:
 			var avoided: bool=dodge_time>0 or not line.call(p,enemy_position())
+			_event("enemy_release",0,"enemy")
 			var impact: Dictionary=RULES.resolve(e,stats,p,guard_time>0,ward_time>0,avoided)
 			if impact["status"]!=null:
 				status=impact["status"]

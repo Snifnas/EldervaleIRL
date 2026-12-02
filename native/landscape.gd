@@ -27,6 +27,8 @@ const LORE=preload("res://lore_rules.gd")
 const BATTLE=preload("res://combat_session.gd")
 const BATTLE_PANEL=preload("res://combat_panel.gd")
 const CREATURE=preload("res://combat_creature.gd")
+const PC9=preload("res://boss_choreography.gd")
+var boss_interrupted_serial: int=-1
 const BATTLE_FX=preload("res://combat_feedback.gd")
 const HD9_TIMING=preload("res://combat_timing.gd")
 var battle_fx: Node3D
@@ -3301,8 +3303,12 @@ func _render_live(dt: float=0.0) -> void:
 		var speed: float=Vector2(shown.x-before.x,shown.z-before.z).length()/maxf(dt,0.001) if not snap else 0.0
 		if e["state"]=="windup":
 			var intent: Dictionary=e.get("intent",{})
-			var rate: float=battle_actor.call("attack_rate",float(intent.get("wind",0.75)))
-			battle_actor.call("pose","attack",rate,int(battle.get("attack_serial")))
+			var serial: int=int(battle.get("attack_serial"))
+			if not bool(battle_actor.call("boss_windup",intent,float(e["timer"]),int(e["phase"]),serial)):
+				var rate: float=battle_actor.call("attack_rate",float(intent.get("wind",0.75)))
+				battle_actor.call("pose","attack",rate,serial)
+			battle_actor.call("present_motion",dt,reduced)
+		elif e["state"]=="recover" and bool(e["def"]["boss"]) and bool(battle_actor.call("boss_recover",float(e["timer"]),int(battle.get("attack_serial")),boss_interrupted_serial==int(battle.get("attack_serial")))):
 			battle_actor.call("present_motion",dt,reduced)
 		elif float(battle_actor.get("reaction_left"))>0.0 and battle_actor.get("clips").has("hit"):
 			battle_actor.call("pose","hit",1.0,int(battle_actor.get("reaction_serial")))
@@ -3315,13 +3321,15 @@ func _render_live(dt: float=0.0) -> void:
 		battle_ring.visible=e["state"]=="windup"
 		if battle_ring.visible:
 			var intent: Dictionary=e["intent"]
-			var center: Vector2=Vector2(intent["x"],intent["z"]) if intent["kind"] in ["charge","bolt","poison","root","stars","tide","frost","core","illusion"] else p
+			var center: Vector2=PC9.center(intent,p)
 			battle_ring.position=Vector3(center.x,_walk_height(center)+0.06,center.y)
 			battle_ring.scale=Vector3.ONE*float(intent["radius"])
 			var warning: ShaderMaterial=battle_ring.material_override as ShaderMaterial
 			warning.set_shader_parameter("warning_color",BATTLE_FX.spell_color(str(intent["kind"])))
 			warning.set_shader_parameter("progress",clampf(1.0-float(e["timer"])/maxf(0.01,float(intent["wind"])),0.0,1.0))
 			warning.set_shader_parameter("reduced_motion",reduced)
+			warning.set_shader_parameter("motif",PC9.motif(str(intent["kind"])) if bool(e["def"]["boss"]) else 0)
+			warning.set_shader_parameter("phase",int(e["phase"]))
 	battle_hud.call("update_encounter",battle)
 	vitality_bar.max_value=maxf(1.0,float(battle.get("stats")["max"]))
 	vitality_bar.value=float(battle.call("hp"))
@@ -3387,6 +3395,8 @@ func _play_battle_events() -> void:
 	var d: Dictionary=battle.get("e")["def"]
 	for event in battle.call("drain_events"):
 		var kind: String=event["kind"]
+		if kind=="interrupt": boss_interrupted_serial=int(event["attack_id"])
+		if kind=="phase" and bool(d["boss"]): _notice(str(d["name"])+" · Phase "+str(event["phase"])+" · "+str(PC9.profile(str(d["gate"]))["title"]))
 		var point: Vector2=event["enemy"]
 		var contact_height: float=float(battle_actor.get("visual_height"))*0.56+float(battle_actor.get("hover_height")) if is_instance_valid(battle_actor) else 0.85
 		var enemy:=Vector3(point.x,_walk_height(point)+contact_height,point.y)
@@ -3422,6 +3432,9 @@ func _play_battle_events() -> void:
 			"ward": cue="magic";at=user
 			"heal": cue="heal";at=user
 			"windup": cue="windup"
+			"phase": cue="magic"
+			"interrupt": cue="guard"
+			"enemy_release": cue="heavy" if bool(d["boss"]) else ""
 			"victory": cue="death"
 		if is_instance_valid(soundscape):
 			if not cue.is_empty(): soundscape.call("play_combat",cue,at,0.55 if kind=="windup" else 0.60 if kind=="release" else 1.0,str(battle.get_instance_id())+":"+str(event["serial"])+":"+kind)
@@ -3432,6 +3445,7 @@ func _clear_live_visuals(keep_victory: bool=false) -> void:
 		if keep_victory: battle_fx.call("finish_trail")
 		else: battle_fx.call("clear_all")
 	battle_live=false
+	boss_interrupted_serial=-1
 	battle_visual_ready=false
 	encounter_refresh=1.0
 	if modular!=null: modular.call("cancel_combat")
