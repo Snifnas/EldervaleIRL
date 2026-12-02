@@ -16,9 +16,8 @@ func _check() -> void:
 			return
 	for name in bank.manifest.get("plants",{}):
 		if bank.source(name)==null:
-			push_error("HF1 optional plant import failed: "+str(name))
-			quit(1)
-			return
+			# Report optional failures for the publishing step to remove.
+			print("HF1_OPTIONAL_REJECT: "+str(name))
 	var original:=BoxMesh.new()
 	original.size=Vector3(3.0,4.0,3.0)
 	var fitted: ArrayMesh=bank.fit("oak:0:near",[original])

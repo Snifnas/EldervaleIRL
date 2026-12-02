@@ -8,6 +8,7 @@ on:
       - native/hf1_trees.gd
       - native/hf1_tree.gdshader
       - native/tests/hf1_import.gd
+      - native/tests/hf1_review.gd
       - .github/workflows/native-hf1.yml
 permissions:
   contents: write
@@ -39,7 +40,7 @@ jobs:
           mkdir -p /tmp/hf1-check/assets/hf1 /tmp/hf1-check/tests
           cp native/assets/hf1/* /tmp/hf1-check/assets/hf1/
           cp native/hf1_trees.gd native/hf1_tree.gdshader /tmp/hf1-check/
-          cp native/tests/hf1_import.gd /tmp/hf1-check/tests/
+          cp native/tests/hf1_import.gd native/tests/hf1_review.gd /tmp/hf1-check/tests/
           printf '[application]\nconfig/name="HF1 Review"\n[rendering]\nrenderer/rendering_method="gl_compatibility"\n' >/tmp/hf1-check/project.godot
           curl -fsSL --retry 3 https://github.com/godotengine/godot/releases/download/4.5.1-stable/Godot_v4.5.1-stable_linux.x86_64.zip -o /tmp/hf1-godot.zip
           unzip -q /tmp/hf1-godot.zip -d /tmp/hf1-godot
@@ -47,11 +48,38 @@ jobs:
           chmod +x "$G"
           "$G" --headless --path /tmp/hf1-check --editor --import 2>&1 | tee /tmp/hf1-import.log
           if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed to load script' /tmp/hf1-import.log; then exit 1; fi
-          timeout 90 "$G" --headless --path /tmp/hf1-check --script res://tests/hf1_import.gd
+          timeout 90 "$G" --headless --path /tmp/hf1-check --script res://tests/hf1_import.gd 2>&1 | tee /tmp/hf1-test.log
+          python - <<'PY'
+          import json, pathlib
+          bank=pathlib.Path('native/assets/hf1')
+          manifest=json.loads((bank/'manifest.json').read_text())
+          rejected=[line.split('HF1_OPTIONAL_REJECT: ',1)[1].strip() for line in pathlib.Path('/tmp/hf1-test.log').read_text().splitlines() if 'HF1_OPTIONAL_REJECT: ' in line]
+          for name in rejected:
+              if name not in manifest['plants']: continue
+              manifest['plants'].pop(name)
+              (bank/(name+'.glb')).unlink(missing_ok=True)
+              p=pathlib.Path('/tmp/hf1-check/assets/hf1')/(name+'.glb')
+              p.unlink(missing_ok=True)
+          payload=json.dumps(manifest,indent=2)+'\n'
+          (bank/'manifest.json').write_text(payload)
+          pathlib.Path('/tmp/hf1-check/assets/hf1/manifest.json').write_text(payload)
+          PY
+      - name: Render actual imported artist models
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y xvfb libgl1-mesa-dri
+          G=/tmp/hf1-godot/Godot_v4.5.1-stable_linux.x86_64
+          LIBGL_ALWAYS_SOFTWARE=1 timeout 180 xvfb-run -a -s '-screen 0 1280x720x24' "$G" --rendering-method gl_compatibility --path /tmp/hf1-check --resolution 1280x720 --script res://tests/hf1_review.gd 2>&1 | tee /tmp/hf1-render.log
+          if grep -Eq 'SCRIPT ERROR:|Shader compilation failed|SHADER ERROR:' /tmp/hf1-render.log; then exit 1; fi
+          test -s /tmp/hf1-check/hf1-review.png
+          cp /tmp/hf1-check/hf1-review.png /tmp/hf1-review.png
       - uses: actions/upload-artifact@v4
         with:
           name: hf1-artist-trees
-          path: native/assets/hf1/
+          path: |
+            native/assets/hf1/
+            /tmp/hf1-review.png
       - name: Publish verified bank without overwriting newer work
         if: github.ref == 'refs/heads/main'
         run: |

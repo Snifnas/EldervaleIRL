@@ -28,9 +28,8 @@ static func allowed(count: int,remaining: int,meters: float,active: bool,quality
 	return quality!="classic" and count>0 and count<=(MAX_PLANT_GROUP if is_plant else MAX_GROUP) and count<=remaining and meters<((17.0 if active else 13.0) if is_plant else (26.0 if active else 22.0))
 
 func eligible(key: String) -> bool:
-	if failed_fits.has(key) or not available(): return false
 	var name: String=variant(key)
-	if name.is_empty() or failed.has(name): return false
+	if name.is_empty() or failed_fits.has(key) or failed.has(name) or not available(): return false
 	if plant(name): return manifest.get("plants",{}).has(name) and ResourceLoader.exists(ROOT+name+".glb")
 	return true
 
@@ -101,7 +100,7 @@ func fit(key: String,original: Array) -> ArrayMesh:
 	var bounds: AABB=original[0].get_aabb()
 	for part in original: bounds=bounds.merge(part.get_aabb())
 	var original_height: float=bounds.size.y
-	if original_height<(0.06 if is_plant else 0.3) or original_height>12.0:
+	if original_height<(0.06 if is_plant else 0.3) or original_height>12.0 or bounds.size.x<0.015 or bounds.size.z<0.015:
 		failed_fits[key]=true
 		return null
 	var imported: AABB=mesh.get_aabb()
@@ -130,7 +129,7 @@ func fit(key: String,original: Array) -> ArrayMesh:
 		var mat:=ShaderMaterial.new()
 		mat.shader=preload("res://hf1_tree.gdshader")
 		mat.set_shader_parameter("diffuse_tex",imported_mat.albedo_texture)
-		mat.set_shader_parameter("leaves",is_plant or imported_mat.transparency==BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR or imported_mat.resource_name.to_lower().contains("foliage"))
+		mat.set_shader_parameter("leaves",is_plant or i==1 or imported_mat.transparency==BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR or imported_mat.resource_name.to_lower().contains("foliage"))
 		mat.set_shader_parameter("tree_height",original_height)
 		mat.set_shader_parameter("base_y",bounds.position.y)
 		mat.set_shader_parameter("plant",is_plant)

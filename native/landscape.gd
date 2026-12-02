@@ -2105,7 +2105,7 @@ func _open_graphics(return_to: Callable=Callable()) -> void:
 	_add_look_choice(stack)
 	var artist_credits:=Label.new()
 	artist_credits.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-	artist_credits.text="HF1 models: Maple trees pack by LOLIPOP; Fir tree by Georgeous (CC BY 4.0, modified). Fern 02 and Shrub 04 by Poly Haven artists (CC0). Full source and licence credits in assets/hf1/CREDITS.txt."
+	artist_credits.text="HF1 models: Maple trees pack by LOLIPOP (https://skfb.ly/p9tGx); Fir tree by Georgeous (https://skfb.ly/pA8TG). Modified, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Fern 02 and Shrub 04 by Poly Haven artists (CC0)."
 	artist_credits.add_theme_font_size_override("font_size",11)
 	stack.add_child(artist_credits)
 	_mixer_link(stack,_open_graphics)
@@ -2134,9 +2134,10 @@ func _open_graphics(return_to: Callable=Callable()) -> void:
 	target_chooser.disabled=not bool(atmosphere.get("forward_plus"))
 	target_chooser.tooltip_text="Adaptive resolution is not used in Cinematic mode."
 	target_chooser.item_selected.connect(func(i: int): atmosphere.call("set_option","target_fps",target_chooser.get_item_metadata(i)))
-	for pair in [["Reduce motion","reduce","reduced_motion"],["Camera look-ahead","camera_lead","camera_lead"],["Adaptive resolution","adaptive","adaptive"]]:
+	for pair in [["Reduce motion","reduce","reduced_motion"],["Camera look-ahead","camera_lead","camera_lead"],["Adaptive resolution","adaptive","adaptive"],["Artist vegetation (Medium or above)","artist_vegetation","artist_vegetation"]]:
 		var check:=CheckButton.new()
 		check.text=pair[0]
+		if pair[1]=="artist_vegetation": check.tooltip_text="Use imported tree and plant models when the asset bank is installed. No experimental effects required. Turn off to restore original vegetation."
 		check.button_pressed=bool(atmosphere.get(pair[2]))
 		if pair[1]=="adaptive":
 			check.disabled=not bool(atmosphere.get("forward_plus"))

@@ -6,6 +6,7 @@ var profile: String="balanced"
 var diagnostic_clock: float=0.0
 # Expensive renderer paths are opt-in after the AAA stability regression.
 var experimental_effects: bool=false # compatibility status, never an enable switch
+var artist_vegetation: bool=true
 const AAA13=preload("res://aaa13_budget.gd")
 var effect_mode: String="off"
 var requested_effect: String="off"
@@ -114,6 +115,7 @@ func _ready() -> void:
 		weather=str(cfg.get_value("graphics","weather","porto"))
 		if int(cfg.get_value("graphics","visual_version",0))<1 and weather=="clear": weather="porto"
 		reduced_motion=bool(cfg.get_value("graphics","reduce",false))
+		artist_vegetation=bool(cfg.get_value("graphics","artist_vegetation",true))
 		colour_look=AAA12.look_name(cfg.get_value("graphics","colour_look","natural"))
 		camera_lead=bool(cfg.get_value("graphics","camera_lead",true))
 		level_up_effects=preload("res://level_up_presentation.gd").mode(cfg.get_value("graphics","level_up_effects","full"))
@@ -236,6 +238,7 @@ func set_option(key: String,value: Variant) -> void:
 			if weather=="porto": _poll_weather()
 		"reduce": reduced_motion=bool(value)
 		"colour_look": colour_look=AAA12.look_name(value)
+		"artist_vegetation": artist_vegetation=bool(value)
 		"camera_lead": camera_lead=bool(value)
 		"level_up_effects": level_up_effects=preload("res://level_up_presentation.gd").mode(value)
 		"effect_mode":
@@ -264,6 +267,7 @@ func set_option(key: String,value: Variant) -> void:
 	cfg.set_value("graphics","weather",weather)
 	cfg.set_value("graphics","reduce",reduced_motion)
 	cfg.set_value("graphics","colour_look",colour_look)
+	cfg.set_value("graphics","artist_vegetation",artist_vegetation)
 	cfg.set_value("graphics","camera_lead",camera_lead)
 	cfg.set_value("graphics","level_up_effects",level_up_effects)
 	cfg.set_value("graphics","adaptive",adaptive)
@@ -401,7 +405,7 @@ func update_world_weather(position: Vector3) -> bool:
 	return bool(world_weather.call("present",position,precipitation_amount,kind,wind_vector,profile,reduced_motion,last_inside,daylight))
 
 func sky_state() -> Dictionary:
-	return {"zenith":sky_zenith,"horizon":sky_horizon,"sun_dir":solar_dir,"moon_dir":moon_dir,"cloud":current_cloud,"snow":snow_cover,"sun_color":sun.light_color if is_instance_valid(sun) else Color("#fff4e5"),"moon_color":moon_light.light_color if is_instance_valid(moon_light) else Color("#9eb8ef"),"fog":density,"experimental_effects":experimental_effects,"effect_mode":effect_mode}
+	return {"zenith":sky_zenith,"horizon":sky_horizon,"sun_dir":solar_dir,"moon_dir":moon_dir,"cloud":current_cloud,"snow":snow_cover,"sun_color":sun.light_color if is_instance_valid(sun) else Color("#fff4e5"),"moon_color":moon_light.light_color if is_instance_valid(moon_light) else Color("#9eb8ef"),"fog":density,"experimental_effects":experimental_effects,"effect_mode":effect_mode,"artist_vegetation":artist_vegetation}
 
 static func classify_weather(code: int,cloud: float) -> String:
 	if code in [45,48]: return "fog"

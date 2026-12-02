@@ -36,6 +36,8 @@ const AAA14=preload("res://aaa14_polish.gd")
 const HF1=preload("res://hf1_trees.gd")
 var hf1=HF1.new()
 var hf1_active: int=0
+var hf1_active_plants: int=0
+var last_artist_enabled: bool=true
 var last_lod_ms: int=-1000
 var bark_cache: Dictionary={}
 
@@ -310,7 +312,7 @@ func _build_batch(parent: Node3D,key: String,instances: Array) -> void:
 		node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON if bool(node.get_meta("canopy")) else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		parent.add_child(node)
 
-func presentation(p: Vector3,reduce: bool,quality: String,wind: Vector2=Vector2(0.35,0.12),wet: float=0.0,snow: float=0.0) -> void:
+func presentation(p: Vector3,reduce: bool,quality: String,wind: Vector2=Vector2(0.35,0.12),wet: float=0.0,snow: float=0.0,artist_enabled: bool=true) -> void:
 	# Avoid repeating hundreds of identical uniform writes while stationary.
 	var immediate: bool=uniforms_dirty or not last_uniform_pos.is_finite() or last_uniform_quality!=quality or last_uniform_reduce!=reduce
 	var moving: bool=last_uniform_pos.distance_to(p)>0.10 or last_uniform_wind.distance_to(wind)>0.018 or absf(last_uniform_wet-wet)>0.015 or absf(last_uniform_snow-snow)>0.015
@@ -333,6 +335,10 @@ func presentation(p: Vector3,reduce: bool,quality: String,wind: Vector2=Vector2(
 		last_uniform_snow=snow
 		last_uniform_quality=quality
 		last_uniform_reduce=reduce
+	if last_artist_enabled!=artist_enabled:
+		last_lod_pos=Vector3.INF
+		last_lod_ms=-1000
+		last_artist_enabled=artist_enabled
 	if last_lod_pos.is_finite() and last_lod_pos.distance_to(p)<2.0 and last_quality==quality: return
 	var now: int=Time.get_ticks_msec()
 	if last_quality==quality and now-last_lod_ms<120: return
@@ -348,6 +354,7 @@ func presentation(p: Vector3,reduce: bool,quality: String,wind: Vector2=Vector2(
 	var plant_remaining: int=HF1.MAX_PLANTS
 	var hf_created: bool=false
 	hf1_active=0
+	hf1_active_plants=0
 	var ordered: Array=live.keys()
 	var origin:=Vector2(p.x,p.z)
 	ordered.sort_custom(func(a: Vector2i,b: Vector2i): return (Vector2(a)+Vector2(0.5,0.5)).distance_squared_to(origin/16.0)<(Vector2(b)+Vector2(0.5,0.5)).distance_squared_to(origin/16.0))
@@ -374,7 +381,7 @@ func presentation(p: Vector3,reduce: bool,quality: String,wind: Vector2=Vector2(
 				if first!=null and first.multimesh!=null: count=first.multimesh.instance_count
 			var hf_batch: MultiMeshInstance3D=group.get_node_or_null("HF1ArtistTree") as MultiMeshInstance3D
 			var is_plant: bool=HF1.plant(HF1.variant(near_key))
-			var use_hf: bool=hf1.eligible(near_key) and HF1.allowed(count,plant_remaining if is_plant else hf_remaining,meters,is_instance_valid(hf_batch) and hf_batch.visible,quality,is_plant)
+			var use_hf: bool=artist_enabled and hf1.eligible(near_key) and HF1.allowed(count,plant_remaining if is_plant else hf_remaining,meters,is_instance_valid(hf_batch) and hf_batch.visible,quality,is_plant)
 			if use_hf and hf_batch==null:
 				if hf_created:
 					use_hf=false
@@ -402,7 +409,9 @@ func presentation(p: Vector3,reduce: bool,quality: String,wind: Vector2=Vector2(
 				hf_batch.visible=use_hf
 				hf_batch.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON if use_hf and not is_plant and distance<=1 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			if use_hf:
-				if is_plant: plant_remaining-=count
+				if is_plant:
+					plant_remaining-=count
+					hf1_active_plants+=count
 				else:
 					hf_remaining-=count
 					hf1_active+=count

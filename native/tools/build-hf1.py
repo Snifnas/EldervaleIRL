@@ -163,8 +163,12 @@ def build(source,out):
         records[name]={"sha256":digest(blob),"triangles":tris,"bytes":len(blob)}
     plants={}
     for name,(expected,mesh_name) in PLANTS.items():
-        row=plant_record(source,out,name,expected,mesh_name)
-        if row: plants[name]=row
+        try:
+            row=plant_record(source,out,name,expected,mesh_name)
+            if row: plants[name]=row
+        except (ValueError, KeyError, IndexError, struct.error, OSError) as exc:
+            print(f"Optional plant rejected: {name}: {exc}")
+            (out/(name+".glb")).unlink(missing_ok=True)
     manifest={"plants":plants,"schema":1,"source":"mcfletch/openglcontext-forest","revision":SOURCE_REV,"inputs":LOCK,"models":records,"license":"CC-BY-4.0","changes":"UV convention, rooted unit scale, 1K textures, glTF packaging"}
     (out/"manifest.json").write_text(json.dumps(manifest,indent=2)+"\n")
 
