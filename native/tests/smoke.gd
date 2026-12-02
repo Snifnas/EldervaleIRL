@@ -499,7 +499,7 @@ func _test() -> void:
 		var buildings: Dictionary=rebuilt.get("buildings")
 		if not _require(buildings.has("player-home"),"AAA2 cottage failed to instantiate from fresh export"): return
 		var cottage: Node3D=buildings["player-home"]
-		if not _require(cottage.find_children("AAA2_TransparentPane*","MeshInstance3D",true,false).size()>=5 and cottage.find_child("AAA2_ActualRoom",true,false)!=null,"AAA2 real glazing or interior missing"): return
+		if not _require(cottage.find_children("AAA2_TransparentPane*","MeshInstance3D",true,false).size()>=(1 if rebuilt.get("hf2_status").get("player-home","")=="artist" else 5) and cottage.find_child("AAA2_ActualRoom",true,false)!=null,"AAA2 real glazing or interior missing"): return
 	var terrain_failure: String=preload("res://tests/terrain_geometry_cases.gd").run(source)
 	if not _require(terrain_failure.is_empty(),terrain_failure): return
 	if OS.get_environment("ELDERVALE_REQUIRE_AAA4")=="1" or FileAccess.file_exists("res://assets/terrain_aaa/manifest.json"):

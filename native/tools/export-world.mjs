@@ -12,7 +12,7 @@ const catalogOnly=process.argv.includes('--catalog-only');
 const output=path.resolve('native/assets/world');
 await fs.mkdir(output,{recursive:true});
 if(!catalogOnly)await clearGeneratedWorld(output);
-const exportVersion=6;
+const exportVersion=7;
 const revision=execFileSync('git',['-C',source,'rev-parse','HEAD'],{encoding:'utf8'}).trim();
 const original=await fs.readFile(path.join(source,'world-v8.js'),'utf8');
 const anchor='\nconnectGroundLinks();';
@@ -508,8 +508,7 @@ const capture=String.raw`
   // two nearby residential shells are eligible; source ranges are unchanged.
   const home=rooms.find(r=>r.type==='player-home');
   const pilot=home?[home,...rooms.filter(r=>r!==home&&r.type==='home'&&r.gate==='alderwick'&&r.id.startsWith('cottage:')).sort((a,b)=>Math.hypot(a.x-home.x,a.z-home.z)-Math.hypot(b.x-home.x,b.z-home.z)).filter(r=>Math.hypot(r.x-home.x,r.z-home.z)<22).slice(0,2)]:[];
-  const owners=pilot.filter(r=>Number.isInteger(r.start)&&Number.isInteger(r.end)&&r.start>=0&&r.end>r.start&&r.start%18===0&&r.end%18===0).sort((a,b)=>a.start-b.start);
-  if(owners.some((r,i)=>i>0&&r.start<owners[i-1].end))throw Error('AAA2 overlapping ownership ranges');
+  const pilotIds=pilot.map(r=>r.id);
   const hf2Candidates=rooms.map(r=>{
    const range=Number.isInteger(r.start)&&Number.isInteger(r.end)&&r.start>=groundVertexEnd&&r.end>r.start&&r.start%18===0&&r.end%18===0&&r.end<=verts.length;
    if(!range)return {id:r.id,type:r.type,owned:false,reason:'no exact exterior source range'};
@@ -520,6 +519,7 @@ const capture=String.raw`
   const hf2Sorted=hf2Candidates.filter(r=>r.owned).sort((a,b)=>a.start-b.start);
   for(let i=1;i<hf2Sorted.length;i++)if(hf2Sorted[i].start<hf2Sorted[i-1].end){hf2Sorted[i].owned=false;hf2Sorted[i-1].owned=false;hf2Sorted[i].reason='overlapping exterior range';hf2Sorted[i-1].reason='overlapping exterior range';}
   const hf2Inventory=Object.fromEntries(hf2Candidates.map(({start,end,...r})=>[r.id,r]));
+  const owners=hf2Sorted.filter(r=>r.owned);
   const ownerCounts=Object.fromEntries(owners.map(r=>[r.id,0]));
   const chunks=[];
   for(const [key,indices] of map){
@@ -600,7 +600,7 @@ const capture=String.raw`
    if(g!==gateFor(x,z+.5)){ctx.moveTo(pix(x-.25),pix(z+.25));ctx.lineTo(pix(x+.25),pix(z+.25))}
   }ctx.stroke();ctx.globalAlpha=1;
   await window.__nativeAtlas(atlas.toDataURL('image/png').split(',')[1]);
-  await window.__nativeMeta({edge:WORLD_EDGE,playEdge:WORLD_PLAY_EDGE,scale:worldScale,riverWidth,bridgeZ,gridStep,gridSize,chunkSize,chunks,triangles,aaa2Owners:ownerCounts,hf2Inventory,regions:REGION_DATA,landmarks:names,curiosities,rooms:roomData,people,questSites:QUEST_SITES.map(s=>({q:s.q,hub:s.hub,x:s.x,z:s.z,gate:s.gate,placed:!s.townNew||!!s.townPlaced})),colliders:solid,mapObjects,districts,publicGreens,frontierLandmarks,frontier:FRONTIER,hubStructures,groundLinks,accessGates,lanterns,chimneys,fountains:fountainSites,artisanSites,artisanBunting,natureCells:Object.keys(natureCells),boss:BOSS_SITE,counts:{rooms:roomData.length,people:people.length,curiosities:curiosities.length,placedCuriosities:curiosities.length-missing.length,regions:REGION_DATA.length,questSites:QUEST_SITES.length,props:mapObjects.length,triangles,natureInstances:nature.nativePoints.length,natureTemplates:Object.keys(templates).length,floors,interiorDetails,unreachable}});
+  await window.__nativeMeta({edge:WORLD_EDGE,playEdge:WORLD_PLAY_EDGE,scale:worldScale,riverWidth,bridgeZ,gridStep,gridSize,chunkSize,chunks,triangles,aaa2Owners:ownerCounts,aaa2Pilot:pilotIds,hf2Inventory,regions:REGION_DATA,landmarks:names,curiosities,rooms:roomData,people,questSites:QUEST_SITES.map(s=>({q:s.q,hub:s.hub,x:s.x,z:s.z,gate:s.gate,placed:!s.townNew||!!s.townPlaced})),colliders:solid,mapObjects,districts,publicGreens,frontierLandmarks,frontier:FRONTIER,hubStructures,groundLinks,accessGates,lanterns,chimneys,fountains:fountainSites,artisanSites,artisanBunting,natureCells:Object.keys(natureCells),boss:BOSS_SITE,counts:{rooms:roomData.length,people:people.length,curiosities:curiosities.length,placedCuriosities:curiosities.length-missing.length,regions:REGION_DATA.length,questSites:QUEST_SITES.length,props:mapObjects.length,triangles,natureInstances:nature.nativePoints.length,natureTemplates:Object.keys(templates).length,floors,interiorDetails,unreachable}});
   window.__nativeDone=true;
  }catch(e){window.__nativeError=String(e.stack||e);console.error(e)}
 })();

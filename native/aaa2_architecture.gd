@@ -4,6 +4,9 @@ extends Node3D
 const HD=preload("res://architecture_hd.gd")
 const HOME=preload("res://home_rules.gd")
 const HF2=preload("res://hf2_architecture_mesh.gd")
+const HF2_ART=preload("res://hf2_modular_architecture.gd")
+var hf2_status: Dictionary={}
+var hf2_installed: int=0
 const HF_ARTIST=preload("res://hf_artist_models.gd")
 var relief_meshes: Dictionary={}
 var style_index: int=0
@@ -327,9 +330,29 @@ func build(world: Node3D,data: Dictionary,catalog: Dictionary,state: Dictionary)
 	glass.cull_mode=BaseMaterial3D.CULL_DISABLED
 	for row in data.get("rooms",[]):
 		var id: String=str(row["id"])
-		if not owners.has(id): continue
+		if not owners.has(id):
+			hf2_status[id]="no exact owned source range"
+			continue
 		var w: float=float(row["w"])
 		var d: float=float(row["d"])
+		var inventory: Dictionary=data.get("hf2Inventory",{}).get(id,{})
+		var artist_shell: Node3D=HF2_ART.build(row,inventory)
+		if artist_shell!=null:
+			var replacement:=Node3D.new()
+			replacement.name="HF2_"+id.replace(":","_")
+			replacement.position=Vector3(float(row["x"]),float(world.call("base_height",float(row["x"]),float(row["z"]))),float(row["z"]))
+			replacement.add_child(artist_shell)
+			if _room(replacement,row,catalog,state,w,d,float(artist_shell.get_meta("hf2_wall_height",2.62))):
+				add_child(replacement,true)
+				buildings[id]=replacement
+				hf2_status[id]="artist"
+				hf2_installed+=1
+				continue
+			replacement.free()
+		hf2_status[id]="unconverted"
+		# The original pilot remains playable during migration. Do not expand
+		# its generated shell to the other rooms merely because we own them.
+		if data.has("aaa2Pilot") and id not in data["aaa2Pilot"]: continue
 		if w<3.6 or d<3.0 or w>9.0 or d>9.0: continue
 		var root:=Node3D.new()
 		root.name="AAA2_"+id.replace(":","_")

@@ -1,0 +1,142 @@
+extends RefCounted
+# Exact selected artist components. Flatten imported transforms, then fit only
+# the approved object; never display an entire asset-pack staging scene.
+const ROOT="res://assets/hf2_components/"
+const STONE_ROOT="res://assets/hf2_stone/"
+const COLLECT=preload("res://hf1_ground_models.gd")
+static var approved: Dictionary={}
+static var checked: bool=false
+static var cache: Dictionary={}
+static var opening_cache: Dictionary={}
+const GRID: int=96
+static func _manifest() -> void:
+	if checked: return
+	checked=true
+	for bank in [ROOT,STONE_ROOT]:
+		if not FileAccess.file_exists(bank+"manifest.json"): continue
+		var m: Variant=JSON.parse_string(FileAccess.get_file_as_string(bank+"manifest.json"))
+		if not m is Dictionary or m.get("schema",0)!=1 or m.get("license","")!="CC0-1.0": continue
+		for row in m.get("models",[]):
+			var id: String=str(row.get("id",row.get("name","")))
+			if id.is_empty() or str(row.get("sha256","")).length()!=64: continue
+			approved[id]=bank
+static func source(id: String,part: String="") -> ArrayMesh:
+	_manifest()
+	var key: String=id+":"+part
+	if cache.has(key): return cache[key] as ArrayMesh
+	if not approved.has(id): return null
+	var path: String=str(approved[id])+id+".glb"
+	if not ResourceLoader.exists(path): return null
+	var packed: PackedScene=load(path) as PackedScene
+	if packed==null: return null
+	var node: Node3D=packed.instantiate() as Node3D
+	if node==null: return null
+	var mesh:=ArrayMesh.new()
+	if part.is_empty():
+		COLLECT._collect(node,node.transform,mesh)
+	else:
+		var selected: Node3D=node.get_node_or_null(NodePath(part)) as Node3D
+		if selected==null: selected=node.find_child(part,true,false) as Node3D
+		if selected!=null: COLLECT._collect(selected,Transform3D.IDENTITY,mesh)
+	node.free()
+	if mesh.get_surface_count()==0: return null
+	var bounds: AABB=mesh.get_aabb()
+	if not bounds.position.is_finite() or not bounds.size.is_finite() or maxf(bounds.size.x,maxf(bounds.size.y,bounds.size.z))<=0.001: return null
+	var textured: bool=false
+	for i in range(mesh.get_surface_count()):
+		var mat: StandardMaterial3D=mesh.surface_get_material(i) as StandardMaterial3D
+		if mat==null: return null
+		if mat.albedo_texture!=null: textured=true
+	if not textured: return null
+	cache[key]=mesh
+	return mesh
+
+static func fitted(mesh: ArrayMesh,target: AABB,angle: float=0.0,uniform: bool=false) -> MeshInstance3D:
+	if mesh==null: return null
+	var turn:=Basis(Vector3.UP,angle)
+	var bounds: AABB=Transform3D(turn,Vector3.ZERO)*mesh.get_aabb()
+	if not bounds.size.is_finite() or not target.size.is_finite(): return null
+	# Wall/floor/roof modules are dimension-adjustable. Preserve individual
+	# door and detail proportions when uniform is requested.
+	var factors:=Vector3(target.size.x/maxf(bounds.size.x,0.001),target.size.y/maxf(bounds.size.y,0.001),target.size.z/maxf(bounds.size.z,0.001))
+	for axis in range(3):
+		if bounds.size[axis]<=0.001: factors[axis]=1.0
+	if uniform:
+		var factor: float=INF
+		for axis in range(3):
+			if bounds.size[axis]>0.001: factor=minf(factor,factors[axis])
+		if not is_finite(factor): return null
+		factors=Vector3.ONE*factor
+	if minf(factors.x,minf(factors.y,factors.z))<=0.0 or maxf(factors.x,maxf(factors.y,factors.z))>100.0: return null
+	var basis: Basis=turn.scaled(factors)
+	var shift: Vector3=target.get_center()-basis*mesh.get_aabb().get_center()
+	var node:=MeshInstance3D.new()
+	node.mesh=mesh
+	node.transform=Transform3D(basis,shift)
+	node.set_meta("hf2_artist_authored",true)
+	return node
+
+static func _inside(p: Vector2,a: Vector2,b: Vector2,c: Vector2) -> bool:
+	var ab: float=(b-a).cross(p-a)
+	var bc: float=(c-b).cross(p-b)
+	var ca: float=(a-c).cross(p-c)
+	return (ab>=-0.00001 and bc>=-0.00001 and ca>=-0.00001) or (ab<=0.00001 and bc<=0.00001 and ca<=0.00001)
+
+# A normalized aperture map from the actual mesh triangles, not a guessed
+# rectangle drawn over an opaque wall. Rasterize the four outer wall planes,
+# then flood-fill holes; report only substantial interior holes.
+static func openings(id: String) -> Array:
+	if opening_cache.has(id): return opening_cache[id]
+	var mesh: ArrayMesh=source(id)
+	if mesh==null: return []
+	var box: AABB=mesh.get_aabb()
+	var faces: PackedVector3Array=mesh.get_faces()
+	var result: Array=[]
+	for side in range(4):
+		var axis: int=2 if side%2==0 else 0
+		var u: int=0 if axis==2 else 2
+		var positive: bool=side in [0,1]
+		var wall: float=box.end[axis] if positive else box.position[axis]
+		var tolerance: float=maxf(0.06,box.size[axis]*0.095)
+		var occupancy:=PackedByteArray()
+		occupancy.resize(GRID*GRID)
+		for j in range(0,faces.size(),3):
+			var a: Vector3=faces[j]
+			var b: Vector3=faces[j+1]
+			var c: Vector3=faces[j+2]
+			if maxf(absf(a[axis]-wall),maxf(absf(b[axis]-wall),absf(c[axis]-wall)))>tolerance: continue
+			var pa:=Vector2((a[u]-box.position[u])/box.size[u],(a.y-box.position.y)/box.size.y)
+			var pb:=Vector2((b[u]-box.position[u])/box.size[u],(b.y-box.position.y)/box.size.y)
+			var pc:=Vector2((c[u]-box.position[u])/box.size[u],(c.y-box.position.y)/box.size.y)
+			if absf((pb-pa).cross(pc-pa))<0.0000001: continue
+			var lo: Vector2=pa.min(pb).min(pc)*GRID
+			var hi: Vector2=pa.max(pb).max(pc)*GRID
+			for y in range(clampi(floori(lo.y),0,GRID-1),clampi(ceili(hi.y),0,GRID-1)+1):
+				for x in range(clampi(floori(lo.x),0,GRID-1),clampi(ceili(hi.x),0,GRID-1)+1):
+					if _inside(Vector2((x+0.5)/GRID,(y+0.5)/GRID),pa,pb,pc): occupancy[y*GRID+x]=1
+		if occupancy.count(1)<GRID*GRID*0.35: continue
+		for start in range(GRID*GRID):
+			if occupancy[start]!=0: continue
+			var stack: Array[int]=[start]
+			occupancy[start]=2
+			var lo:=Vector2i(GRID,GRID)
+			var hi:=Vector2i(-1,-1)
+			var count: int=0
+			while not stack.is_empty():
+				var n: int=stack.pop_back()
+				var q:=Vector2i(n%GRID,n/GRID)
+				lo=lo.min(q);hi=hi.max(q);count+=1
+				for d in [Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN]:
+					var p: Vector2i=q+d
+					if p.x<0 or p.x>=GRID or p.y<0 or p.y>=GRID: continue
+					var k: int=p.y*GRID+p.x
+					if occupancy[k]==0:
+						occupancy[k]=2
+						stack.append(k)
+			var sz: Vector2i=hi-lo+Vector2i.ONE
+			if lo.x<=1 or hi.x>=GRID-2 or hi.y>=GRID-2 or sz.x<6 or sz.y<7: continue
+			if float(count)/float(sz.x*sz.y)<0.70: continue
+			var rect:=Rect2(Vector2(lo)/GRID,Vector2(sz)/GRID)
+			result.append({"side":side,"rect":rect,"door":lo.y<=2 and sz.y>=GRID*0.40})
+	opening_cache[id]=result
+	return result
