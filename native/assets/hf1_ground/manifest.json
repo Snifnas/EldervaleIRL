@@ -10,6 +10,23 @@
       "author": "Rico Cilliers",
       "source": "https://polyhaven.com/a/boulder_01",
       "quality": "original-1k",
+      "textureDimensions": [
+        {
+          "name": "boulder_01_nor_gl",
+          "width": 1024,
+          "height": 1024
+        },
+        {
+          "name": "boulder_01_diff",
+          "width": 1024,
+          "height": 1024
+        },
+        {
+          "name": "boulder_01_rough",
+          "width": 1024,
+          "height": 1024
+        }
+      ],
       "triangles": 66122,
       "sourceTriangles": 66122,
       "bytes": 5770968,
@@ -56,6 +73,23 @@
       "author": "Poly Haven",
       "source": "https://polyhaven.com/a/single_root",
       "quality": "original-1k",
+      "textureDimensions": [
+        {
+          "name": "single_root_nor_gl",
+          "width": 1024,
+          "height": 1024
+        },
+        {
+          "name": "single_root_diff",
+          "width": 1024,
+          "height": 1024
+        },
+        {
+          "name": "single_root_rough",
+          "width": 1024,
+          "height": 1024
+        }
+      ],
       "triangles": 61027,
       "sourceTriangles": 61027,
       "bytes": 3844156,
@@ -102,6 +136,23 @@
       "author": "Poly Haven",
       "source": "https://polyhaven.com/a/dead_tree_trunk",
       "quality": "original-1k",
+      "textureDimensions": [
+        {
+          "name": "dead_tree_trunk_nor_gl",
+          "width": 1024,
+          "height": 1024
+        },
+        {
+          "name": "dead_tree_trunk_diff",
+          "width": 1024,
+          "height": 1024
+        },
+        {
+          "name": "dead_tree_trunk_rough",
+          "width": 1024,
+          "height": 1024
+        }
+      ],
       "triangles": 101802,
       "sourceTriangles": 101802,
       "bytes": 4786488,
@@ -148,6 +199,23 @@
       "author": "Rob Tuytel",
       "source": "https://polyhaven.com/a/tree_stump_01",
       "quality": "original-1k",
+      "textureDimensions": [
+        {
+          "name": "tree_stump_01_nor_gl",
+          "width": 1024,
+          "height": 1024
+        },
+        {
+          "name": "tree_stump_01_diff",
+          "width": 1024,
+          "height": 1024
+        },
+        {
+          "name": "tree_stump_01_rough",
+          "width": 1024,
+          "height": 1024
+        }
+      ],
       "triangles": 41046,
       "sourceTriangles": 41046,
       "bytes": 3938640,
@@ -194,6 +262,23 @@
       "author": "Poly Haven",
       "source": "https://polyhaven.com/a/moss_01",
       "quality": "original-1k",
+      "textureDimensions": [
+        {
+          "name": "moss_01_nor_gl",
+          "width": 1024,
+          "height": 1024
+        },
+        {
+          "name": "moss_01_diff-moss_01_alpha",
+          "width": 1024,
+          "height": 1024
+        },
+        {
+          "name": "moss_01_rough",
+          "width": 1024,
+          "height": 1024
+        }
+      ],
       "triangles": 204,
       "sourceTriangles": 204,
       "bytes": 912496,
@@ -240,6 +325,23 @@
       "author": "Poly Haven",
       "source": "https://polyhaven.com/a/weed_plant_02",
       "quality": "original-1k",
+      "textureDimensions": [
+        {
+          "name": "weed_plant_02_nor_gl",
+          "width": 1024,
+          "height": 1024
+        },
+        {
+          "name": "weed_plant_02_diff-weed_plant_02_alpha",
+          "width": 1024,
+          "height": 1024
+        },
+        {
+          "name": "weed_plant_02_rough",
+          "width": 1024,
+          "height": 1024
+        }
+      ],
       "triangles": 11116,
       "sourceTriangles": 11116,
       "bytes": 2044264,
@@ -287,6 +389,23 @@
       "source": "https://polyhaven.com/a/dry_quiver_leaf",
       "required": false,
       "quality": "original-1k",
+      "textureDimensions": [
+        {
+          "name": "dry_quiver_leaf_nor_gl",
+          "width": 1024,
+          "height": 1024
+        },
+        {
+          "name": "dry_quiver_leaf_diff",
+          "width": 1024,
+          "height": 1024
+        },
+        {
+          "name": "dry_quiver_leaf_rough",
+          "width": 1024,
+          "height": 1024
+        }
+      ],
       "triangles": 78720,
       "sourceTriangles": 78720,
       "bytes": 4487104,
@@ -334,6 +453,23 @@
       "source": "https://polyhaven.com/a/bark_debris_01",
       "required": false,
       "quality": "original-1k",
+      "textureDimensions": [
+        {
+          "name": "bark_debris_01_nor_gl",
+          "width": 1024,
+          "height": 1024
+        },
+        {
+          "name": "bark_debris_01_diff",
+          "width": 1024,
+          "height": 1024
+        },
+        {
+          "name": "bark_debris_01_rough",
+          "width": 1024,
+          "height": 1024
+        }
+      ],
       "triangles": 193406,
       "sourceTriangles": 193406,
       "bytes": 8064452,
@@ -381,6 +517,23 @@
       "source": "https://polyhaven.com/a/namaqualand_stones_01",
       "required": false,
       "quality": "original-1k",
+      "textureDimensions": [
+        {
+          "name": "namaqualand_stones_01_nor_gl",
+          "width": 1024,
+          "height": 1024
+        },
+        {
+          "name": "namaqualand_stones_01_diff",
+          "width": 1024,
+          "height": 1024
+        },
+        {
+          "name": "namaqualand_stones_01_rough",
+          "width": 1024,
+          "height": 1024
+        }
+      ],
       "triangles": 70124,
       "sourceTriangles": 70124,
       "bytes": 4150968,
@@ -428,6 +581,38 @@
       "source": "https://polyhaven.com/a/potted_plant_01",
       "required": false,
       "quality": "original-1k",
+      "textureDimensions": [
+        {
+          "name": "potted_plant_01_pot_nor_gl",
+          "width": 1024,
+          "height": 1024
+        },
+        {
+          "name": "potted_plant_01_pot_diff",
+          "width": 1024,
+          "height": 1024
+        },
+        {
+          "name": "potted_plant_01_pot_rough",
+          "width": 1024,
+          "height": 1024
+        },
+        {
+          "name": "potted_plant_01_leaves_nor_gl.png",
+          "width": 1024,
+          "height": 1024
+        },
+        {
+          "name": "potted_plant_01_leaves_diff.png",
+          "width": 1024,
+          "height": 1024
+        },
+        {
+          "name": "potted_plant_01_leaves_rough.png",
+          "width": 1024,
+          "height": 1024
+        }
+      ],
       "triangles": 176226,
       "sourceTriangles": 176226,
       "bytes": 6321980,
@@ -496,6 +681,23 @@
       "source": "https://polyhaven.com/a/shrub_01",
       "required": false,
       "quality": "original-1k",
+      "textureDimensions": [
+        {
+          "name": "shrub_01_nor_gl",
+          "width": 1024,
+          "height": 1024
+        },
+        {
+          "name": "shrub_01_diff",
+          "width": 1024,
+          "height": 1024
+        },
+        {
+          "name": "shrub_01_rough",
+          "width": 1024,
+          "height": 1024
+        }
+      ],
       "triangles": 156012,
       "sourceTriangles": 156012,
       "bytes": 6876460,
@@ -543,6 +745,23 @@
       "source": "https://polyhaven.com/a/lambis_shell",
       "required": true,
       "quality": "original-1k",
+      "textureDimensions": [
+        {
+          "name": "lambis_shell_nor_gl",
+          "width": 1024,
+          "height": 1024
+        },
+        {
+          "name": "lambis_shell_diff",
+          "width": 1024,
+          "height": 1024
+        },
+        {
+          "name": "lambis_shell_metal-lambis_shell_rough",
+          "width": 1024,
+          "height": 1024
+        }
+      ],
       "triangles": 12498,
       "sourceTriangles": 12498,
       "bytes": 2247632,
