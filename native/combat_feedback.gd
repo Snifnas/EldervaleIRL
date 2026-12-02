@@ -2,6 +2,12 @@ extends Node3D
 # All feedback is transient and presentation-only. Never changes simulation,
 # collision, combat timing, rewards, or persistent player state.
 const MAX_EFFECTS=96
+const PC10=preload("res://pc_performance.gd")
+var profile: String="high"
+var effect_limit: int=48
+var trail_debt: float=0.0
+var ring_shape: TorusMesh
+var projectile_shapes: Dictionary={}
 const MAX_TRAIL=18
 const TRAIL_LIFE=0.18
 var effects: Array=[]
@@ -34,6 +40,11 @@ func _ready() -> void:
 	glow.fill_to=Vector2(1,0.5)
 	glow.width=64
 	glow.height=64
+	ring_shape=TorusMesh.new()
+	ring_shape.inner_radius=0.93
+	ring_shape.outer_radius=1.0
+	ring_shape.rings=32
+	ring_shape.ring_segments=6
 	trail_mesh=ImmediateMesh.new()
 	trail_material=StandardMaterial3D.new()
 	trail_material.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -52,6 +63,10 @@ static func spell_color(kind: String) -> Color:
 		"stars","illusion","summon": return Color("#c7a6ff")
 		"core","repair","armor": return Color("#ffcd84")
 		_: return Color("#ff926a")
+
+func set_budget(quality: String) -> void:
+	profile=quality
+	effect_limit=PC10.effect_limit(quality)
 
 func _sprite(p: Vector3,color: Color,scale_factor: float) -> Sprite3D:
 	var sprite:=Sprite3D.new()
@@ -84,29 +99,27 @@ func _add(node: Node3D,start: Vector3,finish: Vector3,life: float,arc: float=0.0
 	if node is Sprite3D or node is Label3D: alpha=node.modulate.a
 	elif node is MeshInstance3D and node.material_override is StandardMaterial3D: alpha=node.material_override.albedo_color.a
 	effects.append({"node":node,"from":start,"to":finish,"life":maxf(0.05,life),"age":0.0,"arc":arc,"fade":fade,"kind":kind,"scale":node.scale,"alpha":alpha})
-	while effects.size()>MAX_EFFECTS:
+	while effects.size()>mini(MAX_EFFECTS,effect_limit):
 		var old: Dictionary=effects.pop_front()
 		if is_instance_valid(old["node"]):
 			remove_child(old["node"])
 			old["node"].queue_free()
 
 func _ring(p: Vector3,tint: Color,radius: float,life: float) -> void:
-	var shape:=TorusMesh.new()
-	shape.inner_radius=0.93
-	shape.outer_radius=1.0
-	shape.rings=32
-	shape.ring_segments=6
-	var ring:=_mesh(p,shape,tint)
+	var ring:=_mesh(p,ring_shape,tint)
 	ring.scale=Vector3(radius,0.35,radius)
 	_add(ring,p,p+Vector3.UP*0.03,life,0.0,true,"ring")
 
 func _projectile(start: Vector3,finish: Vector3,travel: float,magic: bool) -> void:
 	var tint:=Color("#9ddfff") if magic else Color("#ffdc99")
-	var shape:=CapsuleMesh.new()
-	shape.radius=0.033 if magic else 0.014
-	shape.height=0.22 if magic else 0.39
-	shape.radial_segments=8
-	shape.rings=3
+	if not projectile_shapes.has(magic):
+		var cached:=CapsuleMesh.new()
+		cached.radius=0.033 if magic else 0.014
+		cached.height=0.22 if magic else 0.39
+		cached.radial_segments=8
+		cached.rings=3
+		projectile_shapes[magic]=cached
+	var shape: CapsuleMesh=projectile_shapes[magic]
 	var bolt:=_mesh(start,shape,tint)
 	var direction: Vector3=finish-start
 	if direction.length_squared()>0.00001: bolt.quaternion=Quaternion(Vector3.UP,direction.normalized())
@@ -122,7 +135,7 @@ func _projectile(start: Vector3,finish: Vector3,travel: float,magic: bool) -> vo
 func _impact(p: Vector3,tint: Color,strong: bool) -> void:
 	_add(_sprite(p,tint,1.15 if strong else 0.72),p,p,0.16)
 	if reduced: return
-	for i in range(12 if strong else 6):
+	for i in range(PC10.impact_count(profile,strong)):
 		var angle: float=rng.randf_range(0,TAU)
 		var offset:=Vector3(cos(angle),rng.randf_range(0.1,0.85),sin(angle))*rng.randf_range(0.25,0.85)
 		_add(_sprite(p,tint,0.24 if strong else 0.16),p,p+offset,0.25+rng.randf_range(0,0.15),0.14)
@@ -264,7 +277,12 @@ func emit_event(event: Dictionary,player: Vector3,enemy: Vector3,boss: bool=fals
 				_add(_sprite(enemy,tint,1.05),enemy,enemy+Vector3.UP*0.12,0.18)
 
 func _process(delta: float) -> void:
-	if trail_on or not trail_samples.is_empty() or trail_mesh.get_surface_count()>0: _update_trail(delta)
+	if trail_on or not trail_samples.is_empty() or trail_mesh.get_surface_count()>0:
+		trail_debt+=delta
+		if trail_debt>=1.0/PC10.trail_rate(profile):
+			_update_trail(trail_debt)
+			trail_debt=0.0
+	else: trail_debt=0.0
 	for i in range(effects.size()-1,-1,-1):
 		var e: Dictionary=effects[i]
 		var node: Node3D=e["node"]

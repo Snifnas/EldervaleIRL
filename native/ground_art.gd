@@ -19,6 +19,7 @@ var field_image: Image
 var land_material: ShaderMaterial
 var terrain_maps: Array[TextureLayered]=[]
 var terrain_maps_attempted: bool=false
+var terrain_error: String=""
 var terrain_staging: Array[TextureLayered]=[]
 var terrain_step_ms: int=-1000
 var plant_material: ShaderMaterial
@@ -115,6 +116,7 @@ func set_premium_maps(enabled: bool,immediate: bool=false,can_load: bool=true) -
 		terrain_maps.clear()
 		terrain_staging.clear()
 		terrain_maps_attempted=false
+		terrain_error=""
 		return
 	if terrain_maps_attempted or not can_load: return
 	var now: int=Time.get_ticks_msec()
@@ -123,18 +125,21 @@ func set_premium_maps(enabled: bool,immediate: bool=false,can_load: bool=true) -
 	var prefix: String="res://assets/terrain_aaa/"
 	if terrain_staging.is_empty():
 		if not FileAccess.file_exists(prefix+"manifest.json"):
+			terrain_error="Missing terrain manifest"
 			terrain_maps_attempted=true
 			return
 		var manifest: Variant=JSON.parse_string(FileAccess.get_file_as_string(prefix+"manifest.json"))
-		if not manifest is Dictionary or manifest.get("layers",[])!=["rock_wall_05","forest_sand_01","brown_mud_rocks_01","cobblestone_floor_07"] or int(manifest.get("resolution",0))!=2048:
+		if not manifest is Dictionary or manifest.get("layers",[])!=["rock_wall_05","forrest_sand_01","brown_mud_rocks_01","cobblestone_floor_07"] or int(manifest.get("resolution",0))!=2048:
+			terrain_error="Terrain manifest layer order or resolution mismatch"
 			terrain_maps_attempted=true
 			return
 	var names: Array=["albedo.png","normal.png","surface.png"]
 	var stop: int=3 if immediate else mini(3,terrain_staging.size()+1)
 	while terrain_staging.size()<stop:
 		var file: String=prefix+str(names[terrain_staging.size()])
-		var texture: TextureLayered=ResourceLoader.load(file,"",ResourceLoader.CACHE_MODE_IGNORE) as TextureLayered if ResourceLoader.exists(file) else null
+		var texture: TextureLayered=ResourceLoader.load(file,"",ResourceLoader.CACHE_MODE_REUSE) as TextureLayered if ResourceLoader.exists(file) else null
 		if texture==null or texture.get_layers()!=4 or texture.get_width()!=2048 or texture.get_height()!=2048 or not texture.has_mipmaps():
+			terrain_error="Invalid texture array: "+file
 			terrain_maps_attempted=true
 			terrain_staging.clear()
 			return

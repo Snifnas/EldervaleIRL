@@ -45,6 +45,9 @@ var boss_clip: StringName=&""
 var boss_contact: float=0.56
 var boss_interrupted: bool=false
 var boss_phase_seen: int=1
+static var boss_libraries: Dictionary={}
+var animation_lod: int=0
+var animation_debt: float=0.0
 const FOOT_BONES={
 	"wolf":["FrontLowerLeg.L_end","FrontLowerLeg.R_end","BackLowerLeg.L_end","BackLowerLeg.R_end"],
 	"deer":["FrontLowerLeg.L_end","FrontLowerLeg.R_end","BackLowerLeg.L_end","BackLowerLeg.R_end"],
@@ -226,6 +229,10 @@ func _prepare_roles(info: Dictionary) -> void:
 	for role in library.get_animation_list(): clips[str(role)]=StringName("hd8/"+str(role))
 
 func _prepare_boss_roles() -> void:
+	var cache_key: String=identity+"/"+boss_gate
+	if boss_libraries.has(cache_key):
+		controller.add_animation_library("pc9",boss_libraries[cache_key])
+		return
 	var bank:=AnimationLibrary.new()
 	var moves: Dictionary=PC9.profile(boss_gate)["moves"]
 	for kind in moves:
@@ -243,7 +250,9 @@ func _prepare_boss_roles() -> void:
 		fallback.loop_mode=Animation.LOOP_NONE
 		_in_place(fallback)
 		bank.add_animation(&"fallback",fallback)
-	if not bank.get_animation_list().is_empty(): controller.add_animation_library("pc9",bank)
+	if not bank.get_animation_list().is_empty():
+		boss_libraries[cache_key]=bank
+		controller.add_animation_library("pc9",bank)
 
 func boss_windup(intent: Dictionary,timer: float,phase: int,serial: int) -> bool:
 	if boss_gate.is_empty() or controller==null: return false
@@ -356,7 +365,20 @@ func _drake_walk(idle: Animation) -> Animation:
 			if walk.track_get_key_time(track,index)>walk.length+0.0001: walk.track_remove_key(track,index)
 	return walk
 
+func set_animation_lod(rate: int) -> void:
+	if controller==null or animation_lod==rate: return
+	if animation_lod>0 and animation_debt>0.0: controller.advance(animation_debt)
+	animation_debt=0.0
+	animation_lod=rate
+	controller.callback_mode_process=AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL if rate>0 else AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE
+
 func locomote(speed: float,dt: float,reduced: bool=false) -> void:
+	if animation_lod>0:
+		animation_debt+=dt
+		if animation_debt<1.0/float(animation_lod): return
+		dt=animation_debt
+		animation_debt=0.0
+		controller.advance(dt)
 	var t: float=1.0-exp(-maxf(dt,0.0)*10.0)
 	last_motion_speed=lerpf(last_motion_speed,maxf(speed,0.0),t)
 	var threshold: float=0.09 if active in ["walk","run"] else 0.15

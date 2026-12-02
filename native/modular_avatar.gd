@@ -61,6 +61,10 @@ const PC_WEAPON=preload("res://pc_weapon_pose.gd")
 var first_view_active: bool=false
 var first_view_transform: Transform3D=Transform3D.IDENTITY
 var first_view_weight: float=0.0
+var animation_lod: int=0
+var lod_clock: float=0.0
+var lod_pose_frame: int=-1
+var bone_indices: Dictionary={}
 var motion_graph: Node
 var graph_requested: bool=false
 var graph_pose: Dictionary={}
@@ -705,11 +709,22 @@ func _accessory_mesh(prefix: String) -> MeshInstance3D:
 		if str(part.name).to_lower().begins_with(prefix) and part.visible and part.mesh!=null: return part
 	return null
 
+func _cached_bone(name: String) -> int:
+	if not bone_indices.has(name): bone_indices[name]=target.find_bone(name)
+	return int(bone_indices[name])
+
+func set_animation_lod(rate: int) -> void:
+	if not bool(gear.get("_npc",false)) or controller==null or animation_lod==rate: return
+	if animation_lod>0 and lod_clock>0.0: controller.advance(lod_clock)
+	lod_clock=0.0
+	animation_lod=rate
+	controller.callback_mode_process=AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL if rate>0 else AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE
+
 func _bone_position(names: Array[String],fallback: Vector3) -> Vector3:
 	if target==null:
 		return fallback
 	for name in names:
-		var idx: int = target.find_bone(name)
+		var idx: int = _cached_bone(name)
 		if idx>=0:
 			return to_local(target.to_global(target.get_bone_global_pose(idx).origin))
 	return fallback
@@ -733,6 +748,7 @@ func _palm_point(side: String,grip: bool=false) -> Vector3:
 func _apply_modified_attachments() -> void:
 	# A final skeleton notification can arrive as an interior leaves the tree.
 	if not is_inside_tree() or not is_instance_valid(target) or not target.is_inside_tree(): return
+	if animation_lod>0 and lod_pose_frame!=Engine.get_process_frames(): return
 	_update_attachments()
 	if cloth_solver!=null: cape_colliders_cached=_cape_colliders()
 
@@ -1017,6 +1033,13 @@ func move_animation(mode: String,speed: float) -> void:
 	if is_instance_valid(pose_modifier): pose_modifier.set("active_speed",speed)
 
 func _process(delta: float) -> void:
+	if animation_lod>0 and controller!=null:
+		lod_clock+=delta
+		if lod_clock<1.0/float(animation_lod): return
+		lod_pose_frame=Engine.get_process_frames()
+		delta=lod_clock
+		lod_clock=0.0
+		controller.advance(delta)
 	var ready_weight: float=0.82 if first_view_active and (combat_pose.is_empty() or combat_pose=="guard") else 0.0
 	first_view_weight=lerpf(first_view_weight,ready_weight,1.0-exp(-clampf(delta,0.0,0.05)*14.0))
 	if graph_blend>0.0:

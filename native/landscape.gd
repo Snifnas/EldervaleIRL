@@ -28,6 +28,9 @@ const BATTLE=preload("res://combat_session.gd")
 const BATTLE_PANEL=preload("res://combat_panel.gd")
 const CREATURE=preload("res://combat_creature.gd")
 const PC9=preload("res://boss_choreography.gd")
+const PC10=preload("res://pc_performance.gd")
+var actor_lod_clock: float=0.0
+var lock_check_clock: float=0.0
 var boss_interrupted_serial: int=-1
 const BATTLE_FX=preload("res://combat_feedback.gd")
 const HD9_TIMING=preload("res://combat_timing.gd")
@@ -746,6 +749,24 @@ func _refresh_npc_quality(quality: String,reduce: bool) -> void:
 	last_actor_reduce=reduce
 	for entry in npc_entries:
 		if is_instance_valid(entry.get("rig")): entry["rig"].call("cloth_quality",quality,reduce,Vector2.ZERO)
+
+func _update_actor_lod(delta: float,focus: Vector3,quality: String) -> void:
+	actor_lod_clock+=delta
+	if actor_lod_clock<0.20: return
+	actor_lod_clock=0.0
+	var cinematic: bool=quality=="cinematic"
+	for entry in npc_entries:
+		var rig: Node3D=entry.get("rig")
+		if not is_instance_valid(rig): continue
+		var distance: float=focus.distance_to(rig.global_position)
+		rig.call("set_animation_lod",PC10.actor_rate(distance,int(rig.get("animation_lod")),photo_active,cinematic))
+	for entry in encounter_markers:
+		var actor: Node3D=entry.get("creature")
+		if not is_instance_valid(actor): continue
+		var distance: float=focus.distance_to(actor.global_position)
+		actor.call("set_animation_lod",PC10.actor_rate(distance,int(actor.get("animation_lod")),photo_active,cinematic))
+	if is_instance_valid(battle_actor): battle_actor.call("set_animation_lod",0)
+	if is_instance_valid(battle_fx): battle_fx.call("set_budget",quality)
 
 func _npc_spot(p: Vector2) -> Vector2:
 	if _walkable(p): return p
@@ -2470,13 +2491,21 @@ func _close_modal() -> void:
 	minimap_clock=1.0
 
 func _performance_settings() -> Dictionary:
-	return {"renderer":RenderingServer.get_current_rendering_method(),"viewport_width":int(get_viewport().get_visible_rect().size.x),"viewport_height":int(get_viewport().get_visible_rect().size.y),"profile":str(atmosphere.get("profile")),"target_fps":int(atmosphere.get("target_fps")),"adaptive":bool(atmosphere.get("adaptive")),"weather":str(atmosphere.call("effective_weather")),"time":str(atmosphere.get("time_mode")),"reduced_motion":bool(atmosphere.get("reduced_motion"))}
+	return {"perspective":"first" if _first_person() else "third","action_combat":_action_mode(),"renderer":RenderingServer.get_current_rendering_method(),"viewport_width":int(get_viewport().get_visible_rect().size.x),"viewport_height":int(get_viewport().get_visible_rect().size.y),"profile":str(atmosphere.get("profile")),"target_fps":int(atmosphere.get("target_fps")),"adaptive":bool(atmosphere.get("adaptive")),"weather":str(atmosphere.call("effective_weather")),"time":str(atmosphere.get("time_mode")),"reduced_motion":bool(atmosphere.get("reduced_motion"))}
 
 func _performance_metrics() -> Dictionary:
 	var active_count: int=0
+	var lod_counts: Dictionary={"full":0,"30hz":0,"15hz":0}
 	for entry in encounter_markers:
-		if is_instance_valid(entry["creature"]): active_count+=1
-	return {"draw_calls":int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)),"primitives":int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)),"video_mib":Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED)/1048576.0,"texture_mib":Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED)/1048576.0,"static_mib":Performance.get_monitor(Performance.MEMORY_STATIC)/1048576.0,"chunks":source_map.get("loaded").size() if is_instance_valid(source_map) else 0,"stream_pending":int(source_map.call("pending_jobs")) if is_instance_valid(source_map) else 0,"stream_peak_ms":float(source_map.get("peak_stream_ms")) if is_instance_valid(source_map) else 0.0,"stream_jobs":source_map.get("stream_completed").duplicate() if is_instance_valid(source_map) else [0,0,0],"uniform_updates":int(source_map.get("uniform_updates")) if is_instance_valid(source_map) else 0,"creatures":active_count,"render_scale":float(atmosphere.get("render_scale")),"window_reflections":source_map.call("window_budget_metrics") if is_instance_valid(source_map) else {}}
+		if is_instance_valid(entry["creature"]):
+			active_count+=1
+			var rate: int=int(entry["creature"].get("animation_lod"))
+			lod_counts["full" if rate==0 else str(rate)+"hz"]+=1
+	for entry in npc_entries:
+		if is_instance_valid(entry.get("rig")):
+			var rate: int=int(entry["rig"].get("animation_lod"))
+			lod_counts["full" if rate==0 else str(rate)+"hz"]+=1
+	return {"actor_lod":lod_counts,"combat_effects":battle_fx.get("effects").size() if is_instance_valid(battle_fx) else 0,"draw_calls":int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)),"primitives":int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)),"video_mib":Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED)/1048576.0,"texture_mib":Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED)/1048576.0,"static_mib":Performance.get_monitor(Performance.MEMORY_STATIC)/1048576.0,"chunks":source_map.get("loaded").size() if is_instance_valid(source_map) else 0,"stream_pending":int(source_map.call("pending_jobs")) if is_instance_valid(source_map) else 0,"stream_peak_ms":float(source_map.get("peak_stream_ms")) if is_instance_valid(source_map) else 0.0,"stream_jobs":source_map.get("stream_completed").duplicate() if is_instance_valid(source_map) else [0,0,0],"uniform_updates":int(source_map.get("uniform_updates")) if is_instance_valid(source_map) else 0,"creatures":active_count,"render_scale":float(atmosphere.get("render_scale")),"window_reflections":source_map.call("window_budget_metrics") if is_instance_valid(source_map) else {}}
 
 func _toggle_performance_capture() -> void:
 	if not is_instance_valid(atmosphere): return
@@ -2492,7 +2521,10 @@ func _toggle_performance_capture() -> void:
 func _process(delta: float) -> void:
 	if player == null:
 		return
-	if not battle_live and not action_lock.is_empty() and _direct_target(action_lock).is_empty(): action_lock=""
+	lock_check_clock+=delta
+	if lock_check_clock>=0.20:
+		lock_check_clock=0.0
+		if not battle_live and not action_lock.is_empty() and _direct_target(action_lock).is_empty(): action_lock=""
 	_sync_perspective_mouse()
 	if is_instance_valid(level_up_fx) and bool(level_up_fx.call("active")):
 		var visual: String=LEVEL_PRESENTATION.visual(str(atmosphere.get("level_up_effects")),bool(atmosphere.get("reduced_motion"))) if is_instance_valid(atmosphere) else "full"
@@ -2555,6 +2587,7 @@ func _process(delta: float) -> void:
 			modular.call("cloth_quality",str(atmosphere.get("profile")),bool(atmosphere.get("reduced_motion")),atmosphere.get("wind_vector"))
 			modular.call("set_ground_query",Callable(self,"_walk_height"))
 		_refresh_npc_quality(str(atmosphere.get("profile")),bool(atmosphere.get("reduced_motion")))
+		_update_actor_lod(delta,outdoors,str(atmosphere.get("profile")))
 		if is_instance_valid(room): room.call("presentation",delta,player.position,str(atmosphere.get("profile")),bool(atmosphere.get("reduced_motion")),float(atmosphere.get("daylight")),float(atmosphere.get("current_cloud")))
 		if is_instance_valid(soundscape):
 			var fighting: bool=battle!=null and str(battle.get("outcome")).is_empty()
