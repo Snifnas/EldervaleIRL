@@ -1,0 +1,71 @@
+name: HF4 specialty original artist asset review
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - native/tools/hf4-special-sources/**
+      - native/tools/convert-hf4-special.mjs
+      - native/hf4_special.gd
+      - native/tests/hf4_special_review.gd
+      - .github/workflows/native-hf4-special-review.yml
+permissions:
+  contents: read
+concurrency:
+  group: native-hf4-special-review
+  cancel-in-progress: false
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Acquire licensed original models and verify their provenance
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/hf4-special-build /tmp/hf4-special-review/assets/hf4_special_candidates /tmp/hf4-special-review/tests
+          cp native/tools/convert-hf4-special.mjs /tmp/hf4-special-build/
+          python -m pip install objaverse==0.1.7
+          python native/tools/build-hf1-species.py native/tools/hf4-special-sources/manifest.json /tmp/hf4-special-original
+          npm install --prefix /tmp/hf4-special-build --no-package-lock --no-audit --no-fund @gltf-transform/core@4.2.1 @gltf-transform/extensions@4.2.1 meshoptimizer@0.22.0 sharp@0.33.5
+          node /tmp/hf4-special-build/convert-hf4-special.mjs /tmp/hf4-special-original /tmp/hf4-special-review/assets/hf4_special_candidates
+      - name: Export exact actual world sites
+        run: |
+          set -euo pipefail
+          git worktree add --detach /tmp/hf4-special-web HEAD
+          node native/tools/check-source-audit.mjs /tmp/hf4-special-web
+          npm install --no-save --package-lock=false playwright@1.51.1 three@0.160.1
+          npx playwright install --with-deps chromium
+          node --max-old-space-size=4096 native/tools/export-world.mjs /tmp/hf4-special-web
+          node native/tools/verify-hf2-world.mjs
+          node native/tools/verify-hf4-world.mjs
+          cp native/assets/world/world.json /tmp/hf4-special-review/
+          cp native/hf4_special.gd native/hf4_street.gd native/hf_artist_models.gd native/hf2_architecture_assets.gd native/hf1_ground_models.gd /tmp/hf4-special-review/
+          cp -a native/assets/hf2_stone /tmp/hf4-special-review/assets/
+          cp native/tests/hf4_special_review.gd /tmp/hf4-special-review/tests/
+          printf '[application]\nconfig/name="HF4 Specialty Review"\n[rendering]\nrenderer/rendering_method="gl_compatibility"\n' >/tmp/hf4-special-review/project.godot
+      - name: Inspect source meshes, actual site fitting and render closeups
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 https://github.com/godotengine/godot/releases/download/4.5.1-stable/Godot_v4.5.1-stable_linux.x86_64.zip -o /tmp/godot.zip
+          unzip -q /tmp/godot.zip -d /tmp/hf4-special-godot
+          G=/tmp/hf4-special-godot/Godot_v4.5.1-stable_linux.x86_64
+          chmod +x "$G"
+          timeout 420 "$G" --headless --path /tmp/hf4-special-review --editor --import 2>&1 | tee /tmp/hf4-special-import.log
+          if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed to load script' /tmp/hf4-special-import.log; then exit 1; fi
+          sudo apt-get update -qq
+          sudo apt-get install -y xvfb libgl1-mesa-dri
+          LIBGL_ALWAYS_SOFTWARE=1 timeout 780 xvfb-run -a -s '-screen 0 1280x720x24' "$G" --path /tmp/hf4-special-review --rendering-method gl_compatibility --script res://tests/hf4_special_review.gd 2>&1 | tee /tmp/hf4-special-review.log
+          grep -q '^HF4_SPECIAL_REVIEW_OK' /tmp/hf4-special-review.log
+          if grep -Eq 'SCRIPT ERROR:|Parse Error:|SHADER ERROR:' /tmp/hf4-special-review.log; then exit 1; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: HF4-specialty-original-candidates
+          path: |
+            /tmp/hf4-special-review/assets/hf4_special_candidates/
+            /tmp/hf4-special-review/review/*.png
+            /tmp/hf4-special-review/hf4-special-review.json
+            /tmp/hf4-special-review/world.json
+            /tmp/hf4-special-import.log
+            /tmp/hf4-special-review.log
