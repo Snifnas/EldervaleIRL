@@ -34,11 +34,10 @@ func _run() -> void:
 	world.add_child(arch)
 	arch.call("build",world,data,catalog,catalog.get("base",{}))
 	var converted: Dictionary=arch.get("hf2_status")
-	var missing: Array=[]
+	var missing: Array=arch.call("coverage_errors",data["rooms"])
 	for row in data["rooms"]:
 		var id: String=str(row["id"])
 		if converted.get(id,"")!="artist":
-			missing.append([id,converted.get(id,"missing")])
 			continue
 		var node: Node3D=arch.get("buildings")[id]
 		var shell: Node3D=node.get_child(0) as Node3D
@@ -52,5 +51,6 @@ func _run() -> void:
 		for id in arch.get("buildings"):
 			if not arch.get("buildings")[id].visible: missing.append([id,quality+" shell hidden"])
 	print("HF2_RUNTIME_WORLD ",data["rooms"].size()-missing.size(),"/",data["rooms"].size()," ",missing)
+	if missing.is_empty(): print("HF2_ARTIST_ONLY_ROOMS_OK")
 	world.free()
 	quit(0 if missing.is_empty() else 1)

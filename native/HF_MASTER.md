@@ -30,3 +30,6 @@ HF7 — armor, weapons, tools, jewelry, clothing, quest rewards and collectibles
 HF8 — full visual inventory and coverage review, zero legacy visual models in every preset and at every LOD, no legacy toggle or missing-model fallback, target-machine profiling, day/night and weather consistency.
 
 The browser desktop application is unchanged. The native exporter only patches a disposable copy of the browser source to retain exact visual ownership; the source itself is not edited.
+
+### HF2 enterable architecture hardening (candidate)
+The actual world export and room assembly passed run 46924676733; generated assets were published at 254ba9d6. Remove the entire generated AAA2 cottage-shell execution path and its primitive mesh helpers. Every full native build now requires exact exported ownership and artist-only assembly of all enterable buildings. Missing ownership never spawns a replacement; development source geometry is retained on invalid data. Dedicated actual specialty-building day/dusk screenshots are mandatory in the separate coverage run. This is not a landmark conversion or a visual/hardware approval: HF2 remains OPEN until those gates and the new validation pass.

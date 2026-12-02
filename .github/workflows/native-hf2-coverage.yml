@@ -17,7 +17,7 @@ concurrency:
 jobs:
   review:
     runs-on: ubuntu-latest
-    timeout-minutes: 18
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
       - name: Prepare real artist banks and exported room inventory
@@ -39,8 +39,9 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y xvfb libgl1-mesa-dri
           G=/tmp/godot/Godot_v4.5.1-stable_linux.x86_64
-          LIBGL_ALWAYS_SOFTWARE=1 timeout 300 xvfb-run -a -s '-screen 0 1280x720x24' "$G" --path /tmp/hf2-review --rendering-method gl_compatibility --script res://tests/hf2_gallery.gd 2>&1 | tee /tmp/hf2-gallery.log
+          LIBGL_ALWAYS_SOFTWARE=1 timeout 600 xvfb-run -a -s '-screen 0 1280x720x24' "$G" --path /tmp/hf2-review --rendering-method gl_compatibility --script res://tests/hf2_gallery.gd 2>&1 | tee /tmp/hf2-gallery.log
           grep -q '^HF2_GALLERY_OK' /tmp/hf2-gallery.log
+          grep -q '^HF2_SPECIALTY_CLOSEUPS_OK ' /tmp/hf2-gallery.log
           if grep -Eq 'SCRIPT ERROR:|Parse Error:|SHADER ERROR:' /tmp/hf2-gallery.log; then exit 1; fi
       - name: Assert every exported room has an artist-only shell
         run: |
@@ -59,3 +60,4 @@ jobs:
             /tmp/hf2-coverage.log
             /tmp/hf2-review/hf2-day.png
             /tmp/hf2-review/hf2-dusk.png
+            /tmp/hf2-review/hf2-closeups/*.png
