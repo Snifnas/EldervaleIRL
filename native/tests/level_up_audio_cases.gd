@@ -12,7 +12,7 @@ static func run() -> String:
 		var clip: AudioStreamWAV=CUES.stream(kind)
 		if clip==null or clip.mix_rate!=24000 or absf(clip.get_length()-float(lengths[kind]))>0.02 or clip.loop_mode!=AudioStreamWAV.LOOP_DISABLED: return "LV4 missing or invalid clip: "+kind
 		var data: PackedByteArray=clip.data
-		if data.is_empty(): return "LV4 empty clip: "+kind
+		if data.is_empty() or clip.format!=AudioStreamWAV.FORMAT_16_BITS: return "LV4 requires 16-bit PCM cue: "+kind
 		var peak: int=0
 		for i in range(0,data.size()-1,16):
 			peak=maxi(peak,absi(data.decode_s16(i)))

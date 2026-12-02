@@ -185,6 +185,40 @@ var defer_initial_music: bool=false
 
 func start_initial_music() -> void:
 	if is_instance_valid(soundscape): soundscape.call("start_music")
+	call_deferred("_show_scholar_reward")
+
+var scholar_reward_shown: bool=false
+
+# Explicit external grant receipt, not a generic login/refresh level comparison.
+# Once per receipt on this installation, no account mutation and no extra XP.
+func _show_scholar_reward() -> void:
+	if scholar_reward_shown or practice_mode or not character_snapshot.get("cloud_play",false): return
+	var state: Dictionary=character_snapshot.get("state",{})
+	if not preload("res://scholar_catalog.gd").earned(state): return
+	var grant: Dictionary=state.get("scholarlyV1",{})
+	var stamp: String=str(grant.get("sheaGrantedAt",""))
+	var receipt: Variant=grant.get("sheaCelebration")
+	if stamp.is_empty() or not receipt is Dictionary: return
+	var key: String=(str(character_snapshot.get("username",""))+":"+stamp).sha256_text()
+	var seen:=ConfigFile.new()
+	seen.load("user://scholar_reward_seen.cfg")
+	if seen.get_value("receipts",key,false): return
+	var old: Dictionary=receipt.get("before",{})
+	var current: Dictionary=receipt.get("after",{})
+	var events: Array[Dictionary]=LEVEL_UP.transitions({"xp":old},{"xp":current},["Magic","Runecraft","Thieving","Defence"])
+	if events.is_empty(): return
+	for event in events:
+		event["event_id"]=(key+":"+str(event["skill"])).sha256_text()
+		event["revision"]=stamp
+		event["source"]="scholarly_completion"
+		event["practice"]=false
+		event["unlocked_regions"]=[]
+	scholar_reward_shown=true
+	_notice("QUEST COMPLETE: The Art of Understanding · +3,860 XP · +1,980 GP · +3 QP")
+	_on_level_up_notification(events)
+	if is_instance_valid(soundscape): soundscape.call("play_reward","major")
+	seen.set_value("receipts",key,true)
+	seen.save("user://scholar_reward_seen.cfg")
 
 func _ready() -> void:
 	rng.seed = 51239

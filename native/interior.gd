@@ -591,7 +591,7 @@ func nearest_detail(world_point: Vector2) -> Dictionary:
 	if plan.is_empty(): return {}
 	var p: Vector2=world_point-Vector2(global_position.x,global_position.z)
 	if floor_index==0 and room_source.get("type")=="player-home" and not HOME.scholarly_exhibit(home_catalog,home_state).is_empty() and p.distance_to(scholar_anchor)<0.92:
-		return {"x":scholar_anchor.x,"z":scholar_anchor.y,"name":"Shea’s Psychiatric Interviewing","title":"Inspect your scholarly collection","action":"scholar_book","text":"Inspect your completed reading and unlock the next case."}
+		return {"x":scholar_anchor.x,"z":scholar_anchor.y,"name":"Shea’s Psychiatric Interviewing","label":"Shea’s Psychiatric Interviewing","title":"Inspect your scholarly collection","action":"scholar_book","text":"Inspect your completed reading and unlock the next case."}
 	var best: Dictionary={}
 	var distance: float=1.05
 	for spot in plan["spots"]:
