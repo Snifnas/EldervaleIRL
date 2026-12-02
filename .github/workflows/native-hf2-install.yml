@@ -1,0 +1,88 @@
+name: HF2 architecture import and modular validation
+on:
+  workflow_run:
+    workflows: ["HF2 authored architecture acquisition"]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      source_run:
+        description: Successful HF2 source review run ID from main
+        required: true
+        default: "46918439680"
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: native-hf2-install
+  cancel-in-progress: false
+jobs:
+  install:
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: main
+      - uses: actions/download-artifact@v4
+        with:
+          name: HF2-architecture-source-review
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: ${{ github.event.workflow_run.id || inputs.source_run }}
+          path: /tmp/hf2-source-review
+      - name: Verify source hashes and prepare Godot import
+        run: |
+          set -euo pipefail
+          python native/tools/prepare-hf2-review.py /tmp/hf2-source-review /tmp/hf2-review
+          mkdir -p /tmp/hf2-review/tests
+          cp native/hf1_ground_models.gd native/hf2_architecture_assets.gd native/hf2_modular_architecture.gd /tmp/hf2-review/
+          cp native/tests/hf2_original_import.gd native/tests/hf2_modular_cases.gd /tmp/hf2-review/tests/
+          printf '[application]\nconfig/name="HF2 Artist Architecture"\n[rendering]\nrenderer/rendering_method="gl_compatibility"\n' >/tmp/hf2-review/project.godot
+          curl -fsSL --retry 3 https://github.com/godotengine/godot/releases/download/4.5.1-stable/Godot_v4.5.1-stable_linux.x86_64.zip -o /tmp/godot.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          chmod +x /tmp/godot/Godot_v4.5.1-stable_linux.x86_64
+      - name: Import each original component with Godot
+        run: |
+          set -euo pipefail
+          G=/tmp/godot/Godot_v4.5.1-stable_linux.x86_64
+          timeout 420 "$G" --headless --path /tmp/hf2-review --editor --import 2>&1 | tee /tmp/hf2-import.log
+          if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed to load script' /tmp/hf2-import.log; then exit 1; fi
+          timeout 180 "$G" --headless --path /tmp/hf2-review --script res://tests/hf2_original_import.gd 2>&1 | tee /tmp/hf2-validation.log
+          grep -q '^HF2_ORIGINAL_IMPORT_OK' /tmp/hf2-validation.log
+          if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed to load script' /tmp/hf2-validation.log; then exit 1; fi
+          python native/tools/select-hf2-components.py /tmp/hf2-review/assets/hf2_components /tmp/hf2-review/hf2-import-review.json
+      - name: Publish only engine-validated artist originals
+        run: |
+          set -euo pipefail
+          git fetch origin main
+          if ! git diff --quiet HEAD origin/main -- native/tools/hf2-sources native/tools/export-hf2-components.py native/tools/prepare-hf2-review.py native/tools/select-hf2-components.py native/hf2_architecture_assets.gd native/tests/hf2_original_import.gd; then
+            echo "Source contract changed, artifact retained for review"
+            exit 1
+          fi
+          git checkout --detach origin/main
+          mkdir -p native/assets/hf2_components
+          cp /tmp/hf2-review/assets/hf2_components/*.glb /tmp/hf2-review/assets/hf2_components/manifest.json native/assets/hf2_components/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f native/assets/hf2_components/*.glb native/assets/hf2_components/manifest.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish validated HF2 original modular architecture"
+            git push origin HEAD:main
+          fi
+      - name: Assert modular artist shell and true glazing
+        run: |
+          set -euo pipefail
+          G=/tmp/godot/Godot_v4.5.1-stable_linux.x86_64
+          timeout 180 "$G" --headless --path /tmp/hf2-review --script res://tests/hf2_modular_cases.gd 2>&1 | tee /tmp/hf2-modular.log
+          grep -q '^HF2_MODULAR_FIXTURES_OK' /tmp/hf2-modular.log
+          if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed to load script' /tmp/hf2-modular.log; then exit 1; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: HF2-architecture-validation
+          path: |
+            /tmp/hf2-import.log
+            /tmp/hf2-validation.log
+            /tmp/hf2-modular.log
+            /tmp/hf2-review/hf2-import-review.json
+            /tmp/hf2-review/assets/hf2_components/manifest.json
