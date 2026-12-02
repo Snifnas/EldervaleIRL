@@ -4,6 +4,8 @@ const BOTANY=preload("res://region_botany.gd")
 const HF_GROUND=preload("res://hf1_ground_models.gd")
 const HF1=preload("res://hf1_trees.gd")
 var authored_grass=HF1.new()
+var hf1_missing: Dictionary={}
+var hf1_seen: Dictionary={}
 const FIELD_RES: int=512
 const MAX_DETAILS: int=96
 const MAX_ROOT_TREES: int=12
@@ -305,10 +307,12 @@ func mesh_for(kind: String) -> ArrayMesh:
 		if approved==null and kind=="twigs": approved=HF_GROUND.fit("log",mesh.get_aabb())
 	if approved!=null:
 		meshes[kind]=approved
+		hf1_seen[kind]=true
 		return approved
-	mesh.surface_set_material(0,plant_material if kind=="grass" else rigid_material)
-	meshes[kind]=mesh
-	return mesh
+	if not hf1_missing.has(kind):
+		hf1_missing[kind]=true
+		push_warning("HF1 missing ground cover: "+kind)
+	return null
 
 func _basis(point: Vector2,yaw: float,kind: String,scale: float) -> Basis:
 	var up: Vector3=world.get("terrain_geometry").call("normal_at",point.x,point.y)
@@ -333,7 +337,9 @@ func populate(parent: Node3D,cell: Vector2i) -> Node3D:
 		var rows: Array=groups[kind]
 		var mm:=MultiMesh.new()
 		mm.transform_format=MultiMesh.TRANSFORM_3D
-		mm.mesh=mesh_for(kind)
+		var approved: ArrayMesh=mesh_for(kind)
+		if approved==null: continue
+		mm.mesh=approved
 		mm.instance_count=rows.size()
 		# The dummy rendering server does not retain MultiMesh transforms.
 		# Keep the exact submitted values only in headless validation, not in play.
@@ -385,7 +391,7 @@ func _authored_roots(parent: Node3D,trees: Array,mesh: ArrayMesh) -> void:
 		for i in range(8):
 			var angle: float=float(i)*TAU/8.0
 			var sample: Vector2=q+Vector2(cos(angle),sin(angle))*0.48*scale_value
-			if float(world.call("road_distance",sample.x,sample.y))<0.90 or world.call("bridge",sample) or absf(sample.x-float(world.call("river_x",sample.y)))-float(world.get("river_width"))<0.7 or not safe(sample,"twigs",true):
+			if float(world.call("road_distance",sample.x,sample.y))<0.90 or world.call("bridge",sample) or absf(sample.x-float(world.call("river_x",sample.y)))-float(world.get("river_width"))<0.7 or (sample.distance_to(p)>0.55*scale_value and not safe(sample,"twigs",true)):
 				okay=false
 				break
 		if not okay: continue
@@ -409,58 +415,12 @@ func _authored_roots(parent: Node3D,trees: Array,mesh: ArrayMesh) -> void:
 func build_roots(parent: Node3D,trees: Array) -> void:
 	var authored: ArrayMesh=HF_GROUND.fit("root",AABB(Vector3(-0.45,0,-0.45),Vector3(0.9,0.22,0.9)))
 	if authored!=null:
+		hf1_seen["roots"]=true
 		_authored_roots(parent,trees,authored)
 		return
-	var s:=SurfaceTool.new()
-	s.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var used: int=0
-	var segments: int=0
-	for tree in trees:
-		if used>=MAX_ROOT_TREES: break
-		var p: Vector2=tree["point"]
-		if world.call("bridge",p) or float(world.call("road_distance",p.x,p.y))<1.10: continue
-		var river_gap: float=absf(p.x-float(world.call("river_x",p.y)))-float(world.get("river_width"))
-		if river_gap<1.2: continue
-		var tree_scale: float=clampf(float(tree["scale"]),0.6,1.5)
-		var seed_x: int=roundi(p.x*100.0)
-		var seed_z: int=roundi(p.y*100.0)
-		if fraction(seed_x,seed_z,19)>0.42: continue
-		var added: bool=false
-		for branch in range(4):
-			var angle: float=float(branch)*TAU/4.0+fraction(seed_x,seed_z,branch+41)*0.9
-			var direction:=Vector2(cos(angle),sin(angle))
-			var crosswise:=Vector2(-direction.y,direction.x)
-			var length: float=lerpf(0.42,0.83,fraction(seed_x,seed_z,branch+51))*tree_scale
-			var line: Array[Vector3]=[]
-			var okay: bool=true
-			for i in range(5):
-				var t: float=float(i)/4.0
-				var q: Vector2=p+direction*(0.12+length*t)+crosswise*sin(t*PI)*0.11
-				if float(world.call("road_distance",q.x,q.y))<0.90 or world.call("bridge",q) or absf(q.x-float(world.call("river_x",q.y)))-float(world.get("river_width"))<0.7 or (i>1 and not safe(q,"twigs",true)):
-					okay=false
-					break
-				var y: float=float(world.call("height",q.x,q.y))
-				line.append(Vector3(q.x,y+lerpf(0.065,-0.015,t),q.y))
-			if not okay: continue
-			for i in range(4):
-				var a: float=lerpf(0.075,0.012,float(i)/4.0)*tree_scale
-				var b: float=lerpf(0.075,0.012,float(i+1)/4.0)*tree_scale
-				BOTANY.tube(s,line[i],line[i+1],a,b,Color("#66513b").lightened(float(i)*0.035),7)
-				segments+=1
-			added=true
-		if added: used+=1
-	if segments==0: return
-	var mesh: ArrayMesh=s.commit()
-	mesh.surface_set_material(0,rigid_material)
-	var node:=MeshInstance3D.new()
-	node.visible=quality!="classic"
-	node.name="I4ExposedRoots"
-	node.mesh=mesh
-	node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	node.set_meta("i4_roots",true)
-	node.set_meta("trees",used)
-	node.set_meta("segments",segments)
-	parent.add_child(node)
+	if not hf1_missing.has("roots"):
+		hf1_missing["roots"]=true
+		push_warning("HF1 missing authored exposed roots")
 
 func presentation(p: Vector3,profile: String,wind: Vector2,reduce: bool,wet: float,snow: float) -> bool:
 	var cell:=Vector2i(floori(p.x/float(world.get("chunk_size"))),floori(p.z/float(world.get("chunk_size"))))

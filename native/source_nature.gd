@@ -35,6 +35,11 @@ const AAA13=preload("res://aaa13_budget.gd")
 const AAA14=preload("res://aaa14_polish.gd")
 const HF1=preload("res://hf1_trees.gd")
 const HF_GROUND=preload("res://hf1_ground_models.gd")
+# The HF1 scope is the natural layer; manufactured objects are handled by HF4.
+const HF1_NATURAL=["oak","pine","birch","willow","tree","bush","shrub","rock","grass","fern","reed","flowers","pebbles","mushrooms","log","stump","woodpile","planter","hay","crop","clover","litter","twig","straw","shell","microstone","moss","shavings","cone","root","feather"]
+var hf1_missing: Dictionary={}
+var hf1_seen: Dictionary={}
+var hf1_species_seen: Dictionary={}
 var hf1=HF1.new()
 var hf1_active: int=0
 var hf1_active_plants: int=0
@@ -208,6 +213,17 @@ func _bark(species: String) -> Array:
 	bark_cache[species]=result
 	return result
 
+func _selected_tree(key: String,p: Dictionary,point: Vector3) -> String:
+	var kind: String=key.get_slice(":",0)
+	if kind!="oak" and kind!="tree": return kind
+	var world: Node=get_parent()
+	if not is_instance_valid(world) or not world.has_method("gate"): return "oak"
+	var region: String=str(world.call("gate",Vector2(point.x,point.z)))
+	var rank: int=point_rank(p)%100
+	if region in ["eastmere","mossfen","tide"] and rank<42: return "willow"
+	if region in ["frostpine","crown","briarwood","amber"] and rank<36: return "birch"
+	return "oak"
+
 func _load_cell(cell: Vector2i) -> void:
 	if live.has(cell) or not cells.has(cell): return
 	var parsed: Variant=_json("nature_"+str(cells[cell])+".json.gz")
@@ -231,11 +247,15 @@ func _load_cell(cell: Vector2i) -> void:
 			if str(p.get("kind",""))!="sapling": trees.append({"point":Vector2(point.x,point.z),"scale":Vector3(a[4],a[5],a[6]).length()})
 		if key.begins_with("grass") and grass_height_query.is_valid():
 			p["_height_factor"]=float(grass_height_query.call(Vector2(point.x,point.z)))
-		if not groups.has(key): groups[key]=[]
-		groups[key].append(p)
+		var selected: String=_selected_tree(key,p,point)
+		var group_key: String=key+"|"+selected
+		if not groups.has(group_key): groups[group_key]=[]
+		groups[group_key].append(p)
 	wildlife_by_cell[cell]=anchors
-	for key in groups:
-		var instances: Array=groups[key]
+	for group_key in groups:
+		var key: String=str(group_key).get_slice("|",0)
+		var species: String=str(group_key).get_slice("|",1)
+		var instances: Array=groups[group_key]
 		var near_root:=Node3D.new()
 		holder.add_child(near_root)
 		var kind: String=key.get_slice(":",0)
@@ -249,7 +269,7 @@ func _load_cell(cell: Vector2i) -> void:
 		near_root.set_meta("near_key",key)
 		near_root.set_meta("far_key",far_key if has_far else "")
 		near_root.set_meta("using_far",false)
-		_build_batch(near_root,key,instances)
+		_build_batch(near_root,key,instances,species)
 	if root_builder.is_valid(): root_builder.call(holder,trees)
 	last_lod_pos=Vector3.INF
 
@@ -288,11 +308,22 @@ static func far_distance(kind: String,quality: String) -> float:
 	if kind=="grass": return 18.0 if premium else 12.0 if quality=="high" else 8.0
 	return 32.0 if premium else 24.0 if quality=="high" else 16.0
 
-func _build_batch(parent: Node3D,key: String,instances: Array) -> void:
+func _build_batch(parent: Node3D,key: String,instances: Array,species: String="") -> void:
 	var defs: Array=_template(key)
+	var kind: String=key.get_slice(":",0)
+	if species.is_empty(): species=kind
 	# Install the artist batch at cell construction. No legacy meshes are
 	# instantiated for a supported and successfully fitted family.
 	var scan: ArrayMesh=HF_GROUND.fit_template(key,defs)
+	if scan==null and kind=="reed" and not defs.is_empty():
+		var reed_bounds: AABB=defs[0].get_aabb()
+		for part in defs: reed_bounds=reed_bounds.merge(part.get_aabb())
+		scan=HF_GROUND.fit("cattail",reed_bounds)
+	if not defs.is_empty() and (species in ["oak","birch","willow"] or kind=="shavings"):
+		var bounds: AABB=defs[0].get_aabb()
+		for part in defs: bounds=bounds.merge(part.get_aabb())
+		var id: String="bark_debris" if kind=="shavings" else species
+		scan=HF_GROUND.fit(id,bounds)
 	if key.begins_with("pine:") and not defs.is_empty():
 		var bounds: AABB=defs[0].get_aabb()
 		for part in defs: bounds=bounds.merge(part.get_aabb())
@@ -320,10 +351,22 @@ func _build_batch(parent: Node3D,key: String,instances: Array) -> void:
 			node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			parent.add_child(node)
 			parent.set_meta("artist_direct",true)
+			parent.set_meta("hf1_species",species)
+			parent.set_meta("hf1_source","scan" if scan!=null else "bank")
+			if kind in HF1_NATURAL:
+				hf1_seen[kind]=true
+				if species in ["oak","birch","willow","pine"]: hf1_species_seen[species]=true
 			parent.set_meta("artist_far",far)
 			parent.set_meta("artist_near",near)
 			uniforms_dirty=true
 			return
+	# Missing HF1 content is never displayed as a generated object.
+	if kind in HF1_NATURAL:
+		parent.set_meta("hf1_missing",true)
+		if not hf1_missing.has(kind):
+			hf1_missing[kind]=true
+			push_warning("HF1 missing authored nature model: "+kind)
+		return
 	for part in range(defs.size()):
 		var mm:=MultiMesh.new()
 		mm.transform_format=MultiMesh.TRANSFORM_3D
@@ -384,10 +427,6 @@ func presentation(p: Vector3,reduce: bool,quality: String,wind: Vector2=Vector2(
 	var radius: int=1 if quality=="classic" else 2
 	var new_templates: int=0
 	var deferred_templates: bool=false
-	var hero_remaining: int=AAA13.HERO_INSTANCES
-	var hf_remaining: int=HF1.MAX_INSTANCES
-	var plant_remaining: int=HF1.MAX_PLANTS
-	var hf_created: bool=false
 	var cover_near_remaining: int=4096 if quality in ["ultra","cinematic"] else 1024 if quality=="high" else 192
 	hf1_active=0
 	hf1_active_plants=0
@@ -405,6 +444,7 @@ func presentation(p: Vector3,reduce: bool,quality: String,wind: Vector2=Vector2(
 				group.visible=quality!="classic" and distance<=1
 				group.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON if distance==0 and quality in ["ultra","cinematic"] else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				continue
+			if bool(group.get_meta("hf1_missing",false)): continue
 			var kind: String=str(group.get_meta("kind",""))
 			if bool(group.get_meta("artist_direct",false)):
 				var authored: MultiMeshInstance3D=group.get_node("HF1Authored") as MultiMeshInstance3D
@@ -433,61 +473,25 @@ func presentation(p: Vector3,reduce: bool,quality: String,wind: Vector2=Vector2(
 			if group.get_child_count()>0:
 				var first: MultiMeshInstance3D=group.get_child(0) as MultiMeshInstance3D
 				if first!=null and first.multimesh!=null: count=first.multimesh.instance_count
-			var hf_batch: MultiMeshInstance3D=group.get_node_or_null("HF1ArtistTree") as MultiMeshInstance3D
-			var is_plant: bool=HF1.plant(HF1.variant(near_key))
-			var use_hf: bool=artist_enabled and hf1.eligible(near_key) and HF1.allowed(count,plant_remaining if is_plant else hf_remaining,meters,is_instance_valid(hf_batch) and hf_batch.visible,quality,is_plant)
-			if use_hf and hf_batch==null:
-				if hf_created:
-					use_hf=false
-					deferred_templates=true
-				else:
-					hf_created=true
-					var fitted: ArrayMesh=hf1.fit(near_key,_template(near_key))
-					if fitted!=null:
-						var original_batch: MultiMeshInstance3D=group.get_child(0) as MultiMeshInstance3D
-						var replacement:=MultiMesh.new()
-						replacement.transform_format=MultiMesh.TRANSFORM_3D
-						replacement.mesh=fitted
-						replacement.instance_count=count
-						for i in range(count): replacement.set_instance_transform(i,original_batch.multimesh.get_instance_transform(i))
-						hf_batch=MultiMeshInstance3D.new()
-						hf_batch.name="HF1ArtistTree"
-						hf_batch.multimesh=replacement
-						hf_batch.extra_cull_margin=0.8
-						group.add_child(hf_batch)
-						hf1.climate(wind,reduce,wet,snow)
-					else:
-						use_hf=false
-						hf1.failed_fits[near_key]=true
-			if is_instance_valid(hf_batch):
-				hf_batch.visible=use_hf
-				hf_batch.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON if use_hf and not is_plant and distance<=1 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			if use_hf:
-				if is_plant:
-					plant_remaining-=count
-					hf1_active_plants+=count
-				else:
-					hf_remaining-=count
-					hf1_active+=count
-			var hero: bool=not use_hf and AAA3.lod(near_key,quality,meters,current.begins_with("aaa3:")) and AAA13.hero_allowed(count,hero_remaining)
-			if hero: hero_remaining-=count
-			var use_far: bool=not hero and not far_key.is_empty() and distance>0 and meters>threshold+(2.0 if not was_far else -2.0)
-			var lod_key: String=("aaa3:"+near_key) if hero else far_key if use_far else near_key
+			# HF1 objects were handled above. Only HF4 manufactured scenery uses
+			# the original template path while that separate stage is in migration.
+			var hero: bool=false
+			var use_far: bool=not far_key.is_empty() and distance>0 and meters>threshold+(2.0 if not was_far else -2.0)
+			var lod_key: String=far_key if use_far else near_key
 			if lod_key!=current and hero and not AAA3.is_cached(near_key) and new_templates>=1:
 				deferred_templates=true
 				lod_key=current
 			if lod_key!=current:
 				if hero and not AAA3.is_cached(near_key): new_templates+=1
 				var defs: Array=_template(lod_key)
-				if defs.size()==group.get_child_count()-(1 if is_instance_valid(hf_batch) else 0):
+				if defs.size()==group.get_child_count():
 					for i in range(defs.size()):
 						var batch: MultiMeshInstance3D=group.get_child(i) as MultiMeshInstance3D
 						batch.multimesh.mesh=defs[i]
 					group.set_meta("using_far",use_far)
 					group.set_meta("current_lod",lod_key)
 			for node in group.get_children():
-				if node==hf_batch: continue
-				node.visible=not use_hf
+				node.visible=true
 				var mm: MultiMesh=node.multimesh
 				var visible: int=visible_count(mm.instance_count,kind,quality)
 				if mm.visible_instance_count!=visible: mm.visible_instance_count=visible

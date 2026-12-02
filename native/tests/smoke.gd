@@ -565,6 +565,8 @@ func _test() -> void:
 						if not _require(regional.call("safe",detail["point"]) and source.call("gate",detail["point"])==id,"HD7 detail violated source placement"): return
 						verified_regions[id]=true
 	if not _require(verified_regions.size()==13,"HD7 details missing in a region: "+str(verified_regions.keys())): return
+	var hf1_result: String=preload("res://tests/hf1_completion_cases.gd").run(source)
+	if not _require(hf1_result.is_empty(),hf1_result): return
 	if not _require(int(counts.get("floors",0))>=int(counts["rooms"]) and int(counts.get("natureInstances",0))>1000,"Missing original interior or vegetation layer"): return
 	if not _require(int(counts["curiosities"])==int(counts["placedCuriosities"]),"An original curiosity is missing"): return
 	if not _require(source.get("features").get("gates").size()==map_data["accessGates"].size(),"Gate visuals missing"): return

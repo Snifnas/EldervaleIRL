@@ -46,14 +46,10 @@ static func run(source: Node3D) -> String:
 		return "I4 root fixture produced no geometry"
 	var root_mesh: GeometryInstance3D=roots.get_child(0) as GeometryInstance3D
 	var root_count: int=int(root_mesh.get_meta("trees",0))
-	var root_segments: int=int(root_mesh.get_meta("segments",0))
 	var valid_roots: bool=root_count>0 and root_count<=rules.MAX_ROOT_TREES
 	if root_mesh is MultiMeshInstance3D:
 		var batch: MultiMeshInstance3D=root_mesh as MultiMeshInstance3D
 		valid_roots=valid_roots and bool(batch.get_meta("artist_authored",false)) and batch.multimesh.instance_count==root_count and batch.multimesh.mesh.get_aabb().size.is_finite()
-	elif root_mesh is MeshInstance3D:
-		var legacy: MeshInstance3D=root_mesh as MeshInstance3D
-		valid_roots=valid_roots and root_segments>0 and root_segments<=rules.MAX_ROOT_TREES*16 and legacy.mesh.get_aabb().size.is_finite()
 	else: valid_roots=false
 	roots.queue_free()
 	if not valid_roots: return "I4 root geometry budget"

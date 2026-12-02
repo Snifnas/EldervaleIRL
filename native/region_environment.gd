@@ -5,6 +5,9 @@ const BOTANY=preload("res://region_botany.gd")
 const HF_GROUND=preload("res://hf1_ground_models.gd")
 const HF1=preload("res://hf1_trees.gd")
 var authored=HF1.new()
+const HF1_NATURAL=["daisy","sorrel","wheat","stubble","mushroom","fern","reed","shell","cattail","moss","frostfern","pinecone","rubble","lichen","shavings","autumn","quartz","alpine","driftwood","orchid"]
+var hf1_missing: Dictionary={}
+var hf1_seen: Dictionary={}
 const STEP: float=3.0
 const FIELD_RES: int=128
 var world: Node3D
@@ -201,8 +204,10 @@ func _mesh_for(id: String,motif: int) -> ArrayMesh:
 	var approved: ArrayMesh=null
 	var scan_id: String=str({"orchid":"orchid","mushroom":"mushroom","pinecone":"cone","wheat":"wheat","stubble":"wheat","reed":"reed","cattail":"cattail","shell":"shell","quartz":"quartz","daisy":"white_flower"}.get(kind,""))
 	if not scan_id.is_empty(): approved=HF_GROUND.fit(scan_id,mesh.get_aabb())
+	if approved==null and kind=="reed": approved=HF_GROUND.fit("cattail",mesh.get_aabb())
 	if approved!=null:
 		meshes[key]=approved
+		hf1_seen[kind]=true
 		return approved
 	var source_key: String=str({"daisy":"flowers","alpine":"flowers","orchid":"flowers","fern":"fern","frostfern":"fern","sorrel":"bush"}.get(kind,""))
 	if not source_key.is_empty():
@@ -213,7 +218,13 @@ func _mesh_for(id: String,motif: int) -> ArrayMesh:
 		if not scan.is_empty(): approved=HF_GROUND.fit(scan,mesh.get_aabb())
 	if approved!=null:
 		meshes[key]=approved
+		hf1_seen[kind]=true
 		return approved
+	if kind in HF1_NATURAL:
+		if not hf1_missing.has(kind):
+			hf1_missing[kind]=true
+			push_warning("HF1 missing regional artist model: "+kind)
+		return null
 	mesh.surface_set_material(0,plant_material if BOTANY.is_plant(kind) else rigid_material)
 	meshes[key]=mesh
 	return mesh
@@ -235,7 +246,9 @@ func _load(cell: Vector2i) -> void:
 		var entries: Array=groups[key]
 		var mm:=MultiMesh.new()
 		mm.transform_format=MultiMesh.TRANSFORM_3D
-		mm.mesh=_mesh_for(id,motif)
+		var chosen: ArrayMesh=_mesh_for(id,motif)
+		if chosen==null: continue
+		mm.mesh=chosen
 		mm.instance_count=entries.size()
 		for i in range(entries.size()):
 			var e: Dictionary=entries[i]
