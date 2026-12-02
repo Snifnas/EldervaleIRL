@@ -18,9 +18,17 @@ const SCHOLAR_BOOK=preload("res://scholar_book.gd")
 const LORE=preload("res://lore_rules.gd")
 const EVIDENCE_BOARD=preload("res://evidence_board.gd")
 const CHRONICLE=preload("res://chronicle_pages.gd")
+const LIFE=preload("res://life_chronicle.gd")
+var life_rows: Array=[]
+var life_archive: Array=[]
+var life_archive_status: String=""
+var life_kind: String="All"
+var life_query: String=""
+var life_page: int=0
+var life_content: VBoxContainer
 const UI=preload("res://interface_style.gd")
 const NAV_GROUPS={"CHARACTER":["Overview","Skills","Inventory","Cottage"],"ADVENTURES":["Quests","Daily","Habits","History"],"THE REALM":["Lore","World","Bestiary"]}
-const NAV_LABELS={"Overview":"Overview","Skills":"Skills & mastery","Inventory":"Inventory & gear","Cottage":"Cottage","Quests":"Quest journal","Daily":"Daily commissions","Habits":"Recurring rituals","History":"Adventure log","Lore":"Chronicle","World":"Regions","Bestiary":"Bestiary"}
+const NAV_LABELS={"Overview":"Overview","Skills":"Skills & mastery","Inventory":"Inventory & gear","Cottage":"Cottage","Quests":"Quest journal","Daily":"Daily commissions","Habits":"Recurring rituals","History":"Life chronicle","Lore":"Chronicle","World":"Regions","Bestiary":"Bestiary"}
 var navigation: Dictionary={}
 var nav_ready: bool=false
 const PAGE_ORDER=["Overview","Skills","Quests","Inventory","Daily","Habits","History","Lore","World","Cottage","Bestiary"]
@@ -777,30 +785,76 @@ func _habit_week(parent: Control,days: Dictionary,stamp: String) -> void:
 	UI.label(parent,"%d / 7 days recorded" % count,13,UI.MUTED)
 
 func _history() -> void:
-	var body := _scroll_tab("History")
-	_heading(body,"Adventure log")
-	var events: Array = []
-	for value in _arr(state.get("log")):
-		var item: Dictionary = _dict(value)
-		events.append({"t":str(item.get("t","")),"name":str(item.get("name","Activity")),"detail":str(item.get("k",""))+"  •  "+str(int(item.get("m",0)))+" min  •  "+str(int(item.get("xp",0)))+" XP"})
-	for key in _dict(state.get("questCompletions")):
-		var item: Dictionary = _dict(state["questCompletions"][key])
-		events.append({"t":str(item.get("t","")),"name":str(key),"detail":"Quest completed"})
-	for key in _dict(state.get("milestones")):
-		var item: Dictionary = _dict(state["milestones"][key])
-		events.append({"t":str(item.get("t","")),"name":str(item.get("name",key)),"detail":str(item.get("detail",item.get("kind","")))})
-	events.sort_custom(func(a: Dictionary,b: Dictionary): return str(a["t"])>str(b["t"]))
-	var current_date: String=""
-	for item in events.slice(0,150):
-		var date: String=str(item["t"]).left(10)
-		if date!=current_date:
-			UI.section(body,date if not date.is_empty() else "Undated")
-			current_date=date
-		var record: VBoxContainer=UI.card(body)
-		UI.label(record,str(item["name"]),16,UI.GOLD)
-		_label(record,str(item["detail"]))
-		_label(record,str(item["t"]).replace("T"," ").left(19),true)
-	if events.is_empty(): _empty(body,"No adventure history loaded.")
+	var body:=_scroll_tab("History")
+	UI.illustrated_title(body,UI.icon("history"),"Chronicle of your life","Your real-life efforts and adventures, recovered from your own records")
+	life_rows=LIFE.merge(life_archive,LIFE.project(catalog,state))
+	life_page=0
+	var summary: VBoxContainer=UI.card(body)
+	var dates: Dictionary={}
+	var minutes: int=0
+	for entry in life_rows:
+		if not str(entry["t"]).is_empty(): dates[str(entry["t"]).left(10)]=true
+		minutes+=int(entry["minutes"])
+	UI.label(summary,"%d records · %d recorded days · %.1f logged hours" % [life_rows.size(),dates.size(),float(minutes)/60.0],20,UI.GOLD)
+	_label(summary,"Includes older quest, habit, viewing and combat records where retained. Undated entries are not assigned invented dates.",true)
+	if not life_archive_status.is_empty(): _label(summary,life_archive_status,true)
+	var filters:=HBoxContainer.new()
+	body.add_child(filters)
+	var category:=OptionButton.new()
+	for kind in ["All","Quest","Study / practice","Habit","Daily","Viewing","Milestone","Combat"]:
+		category.add_item(kind)
+		if kind==life_kind: category.select(category.item_count-1)
+	filters.add_child(category)
+	var search:=LineEdit.new()
+	search.placeholder_text="Search your chronicle"
+	search.text=life_query
+	search.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	filters.add_child(search)
+	life_content=VBoxContainer.new()
+	life_content.add_theme_constant_override("separation",8)
+	body.add_child(life_content)
+	category.item_selected.connect(func(index: int): life_kind=category.get_item_text(index);life_page=0;_life_render())
+	search.text_changed.connect(func(value: String): life_query=value;life_page=0;_life_render())
+	_life_render()
+
+func _life_render() -> void:
+	if not is_instance_valid(life_content): return
+	for child in life_content.get_children():
+		life_content.remove_child(child)
+		child.queue_free()
+	var filtered: Array=LIFE.filtered(life_rows,life_kind,life_query)
+	var count: int=filtered.size()
+	var max_page: int=maxi(0,ceili(float(count)/25.0)-1)
+	life_page=clampi(life_page,0,max_page)
+	var nav:=HBoxContainer.new()
+	life_content.add_child(nav)
+	var prev:=Button.new()
+	prev.text="Previous"
+	prev.disabled=life_page==0
+	nav.add_child(prev)
+	prev.pressed.connect(func(): life_page-=1;_life_render())
+	UI.label(nav,"%d / %d · %d records" % [life_page+1,max_page+1,count],14,UI.MUTED)
+	var next:=Button.new()
+	next.text="Next"
+	next.disabled=life_page>=max_page
+	nav.add_child(next)
+	next.pressed.connect(func(): life_page+=1;_life_render())
+	var last_day: String="~"
+	for entry in filtered.slice(life_page*25,life_page*25+25):
+		var day: String=str(entry["t"]).left(10)
+		if day!=last_day:
+			UI.section(life_content,day if not day.is_empty() else "Date not retained")
+			last_day=day
+		var record: VBoxContainer=UI.card(life_content)
+		UI.label(record,str(entry["name"]),17,UI.GOLD)
+		_label(record,str(entry["kind"])+" · "+str(entry["detail"]))
+		var detail:=PackedStringArray()
+		if not str(entry["skill"]).is_empty(): detail.append(str(entry["skill"]))
+		if int(entry["minutes"])>0: detail.append(str(entry["minutes"])+" min")
+		if int(entry["xp"])>0: detail.append(str(entry["xp"])+" XP")
+		if str(entry["t"]).length()>=19: detail.append(str(entry["t"]).substr(11,8)+" (recorded)")
+		if not detail.is_empty(): _label(record," · ".join(detail),true)
+	if filtered.is_empty(): _empty(life_content,"No matching records.")
 
 func _command_button(parent: Control,label: String,cmd: Dictionary,tab: String,enabled: bool=true) -> void:
 	var b:=Button.new()

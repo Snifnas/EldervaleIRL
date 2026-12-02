@@ -2,6 +2,11 @@ extends SceneTree
 const RULES=preload("res://game_rules.gd")
 const SAVE=preload("res://save_contract.gd")
 func _initialize() -> void:
+	var life_failure: String=preload("res://tests/life_routine_cases.gd").run()
+	if not life_failure.is_empty():
+		push_error(life_failure)
+		quit(1)
+		return
 	var pc8_failure: String=preload("res://tests/creature_choreography_cases.gd").run()
 	if not pc8_failure.is_empty():
 		push_error(pc8_failure)

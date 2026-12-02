@@ -144,6 +144,14 @@ var position_clock: float=0
 var last_position_record: Dictionary={}
 var last_safe_position: Vector2=Vector2.ZERO
 var npc_entries: Array[Dictionary] = []
+const ROUTINE=preload("res://npc_routine.gd")
+const LIFE=preload("res://life_chronicle.gd")
+var life_archive: Array=[]
+var life_archive_owner: String=""
+var life_archive_revision: String=""
+var life_archive_status: String=""
+var routine_clock: float=1.0
+var routine_hour: float=12.0
 var catalog: Dictionary = {}
 # First walkable native district. No network or reward operations.
 const MODEL = preload("res://assets/adventurer.glb")
@@ -262,6 +270,7 @@ func _ready() -> void:
 	_create_player()
 	_restore_position()
 	_spawn_npcs()
+	call_deferred("_capture_life_archive")
 	var prefs: Dictionary=NAV.load_ui()
 	key_bindings=prefs["keys"]
 	minimap_enabled=prefs["minimap"]
@@ -716,6 +725,10 @@ func _update_people(here: Vector2,force: bool=false) -> void:
 		npc_spawned_frame=Engine.get_process_frames()
 		if is_instance_valid(source_map): source_map.set("defer_stream_frame",npc_spawned_frame)
 		var safe: Vector2=_npc_spot(entry.get("authored_point",point))
+		entry["routine_home"]=safe
+		entry["routine_activity"]=""
+		entry.erase("routine_desired")
+		entry["routine_target"]=safe
 		var root:=Node3D.new()
 		add_child(root)
 		root.position=Vector3(safe.x,_walk_height(safe),safe.y)
@@ -743,6 +756,67 @@ func _update_people(here: Vector2,force: bool=false) -> void:
 		entry["node"]=root
 		entry["label"]=tag
 		entry["rig"]=rig
+
+func _update_npc_routines(delta: float,here: Vector2) -> void:
+	if is_instance_valid(room) or photo_active: return
+	routine_clock+=delta
+	var refresh: bool=routine_clock>=0.5
+	if refresh:
+		routine_clock=0.0
+		routine_hour=ROUTINE.hour(str(atmosphere.get("time_mode")) if is_instance_valid(atmosphere) else "live",Time.get_time_dict_from_system())
+	var planned: bool=false
+	for entry in npc_entries:
+		var node: Node3D=entry.get("node")
+		var rig: Node3D=entry.get("rig")
+		if not is_instance_valid(node) or not is_instance_valid(rig): continue
+		var point: Vector2=entry["point"]
+		var data: Dictionary=entry["data"]
+		var id: String=str(data.get("id",data.get("name","resident")))
+		var gate: String=str(data.get("gate","alderwick"))
+		if refresh or not entry.has("routine_desired"): entry["routine_desired"]=ROUTINE.activity(id,routine_hour)
+		var activity: String=entry["routine_desired"]
+		var home: Vector2=entry.get("routine_home",point)
+		var allowed:=func(p: Vector2) -> bool: return _walkable(p) and (not is_instance_valid(source_map) or source_map.call("gate",p)==gate)
+		if not planned and entry.get("routine_activity","")!=activity:
+			planned=true
+			var destination: Vector2=ROUTINE.anchor(home,id,activity,allowed)
+			# Prefer a real local inn entrance at breaks, or the resident\'s own doorway at night.
+			if activity in ["Taking a break","Evening stroll","Resting"]:
+				var best: float=6.0
+				for entrance in entrances:
+					var building: Dictionary=entrance.get("room",{})
+					var eligible: bool=str(building.get("id",""))==id if activity=="Resting" else str(building.get("type",""))=="inn"
+					if not eligible: continue
+					var door: Vector2=entrance["point"]
+					var distance: float=home.distance_to(door)
+					if distance<best and ROUTINE.clear(home,door,allowed):
+						best=distance
+						destination=door
+			entry["routine_activity"]=activity
+			entry["routine_target"]=destination
+			# Travel through workplace when a direct route is blocked.
+			entry["routine_via"]=not ROUTINE.clear(point,destination,allowed)
+			var label: Label3D=entry["label"]
+			label.text=str(data.get("name",""))+"  ◆ · "+activity
+		var target: Vector2=entry.get("routine_target",home)
+		if bool(entry.get("routine_via",false)):
+			if point.distance_to(home)<0.06: entry["routine_via"]=false
+			else: target=home
+		# Remain accessible when the player is speaking or standing nearby.
+		if point.distance_to(here)<2.2 or point.distance_to(target)<0.04:
+			rig.call("move_animation","idle",0.0)
+			continue
+		var next: Vector2=ROUTINE.step(point,target,delta)
+		if not allowed.call(next):
+			entry["routine_target"]=point
+			entry["routine_via"]=false
+			rig.call("move_animation","idle",0.0)
+			continue
+		var motion: Vector2=next-point
+		entry["point"]=next
+		node.position=Vector3(next.x,_walk_height(next),next.y)
+		node.rotation.y=lerp_angle(node.rotation.y,atan2(motion.x,motion.y),1.0-exp(-delta*9.0))
+		rig.call("move_animation","walk",motion.length()/maxf(delta,0.001))
 
 func _refresh_npc_quality(quality: String,reduce: bool) -> void:
 	if quality==last_actor_profile and reduce==last_actor_reduce: return
@@ -1550,6 +1624,7 @@ func apply_snapshot(data: Dictionary,tab: String="Overview",quest: String="") ->
 		return
 	var before: Variant = character_snapshot.get("equipment",{})
 	character_snapshot=data.duplicate(true)
+	call_deferred("_capture_life_archive")
 	if character_snapshot.get("state",{}).is_empty():
 		if is_instance_valid(level_up_toast): level_up_toast.call("cancel")
 		if is_instance_valid(level_up_fx): level_up_fx.call("cancel")
@@ -1599,10 +1674,39 @@ func _replace_avatar(equipment: Dictionary) -> bool:
 	_bind_gait()
 	return true
 
+func _capture_life_archive() -> void:
+	if practice_mode or position_owner.is_empty() or not character_snapshot.get("cloud_play",false) or character_snapshot.get("state",{}).is_empty(): return
+	var revision: String=str(character_snapshot.get("revision",""))
+	if revision.is_empty() or revision==life_archive_revision and life_archive_owner==position_owner: return
+	if life_archive_owner!=position_owner:
+		var stored: Dictionary=LIFE.load_archive(position_owner)
+		life_archive_owner=position_owner
+		life_archive_revision=""
+		life_archive_status=""
+		life_archive=stored["rows"]
+		if not stored["ok"]:
+			life_archive_status="Local archive unreadable; retained account records only. Original file preserved."
+			return
+	if life_archive_status.begins_with("Local archive unreadable"): return
+	var merged: Array=LIFE.merge(life_archive,LIFE.project(catalog,character_snapshot["state"]))
+	if merged!=life_archive:
+		if not LIFE.save_archive(position_owner,merged):
+			life_archive_status="Local archive could not be saved or reached its 8 MiB limit. Account records remain intact."
+			return
+		life_archive=merged
+	life_archive_revision=revision
+	life_archive_status="Lifetime archive preserved on this device. Earlier activity deleted before this installation cannot be recovered."
+	if is_instance_valid(modal) and modal.has_method("_life_render"):
+		modal.set("life_archive",life_archive)
+		modal.set("life_archive_status",life_archive_status)
+
 func _open_journal(tab: String="Quests",quest: String="",skill: String="",media_section: String="Viewing") -> void:
 	if not _world_panel_available(): return
 	modal=JOURNAL.new()
 	modal.set("world_dock",true)
+	if not practice_mode and not position_owner.is_empty() and life_archive_owner==position_owner and not character_snapshot.get("state",{}).is_empty():
+		modal.set("life_archive",life_archive)
+		modal.set("life_archive_status",life_archive_status)
 	modal.set("media_section",media_section)
 	if not skill.is_empty(): modal.set("selected_skill",skill)
 	_add_overlay_child(modal)
@@ -2720,6 +2824,7 @@ func _process(delta: float) -> void:
 	var here:=Vector2(player.position.x,player.position.z)
 	if is_instance_valid(source_map): source_map.call("stream_at",here)
 	_update_people(here)
+	_update_npc_routines(delta,here)
 	_update_encounter_markers(here,delta)
 	if battle_live:
 		_tick_live(delta,here)
