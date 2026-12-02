@@ -1,0 +1,225 @@
+{
+  "schema": 1,
+  "license": "CC-BY-4.0",
+  "models": [
+    {
+      "annotation_license": {
+        "label": "CC BY 4.0",
+        "slug": "by",
+        "url": "https://creativecommons.org/licenses/by/4.0"
+      },
+      "author": "Asia Matusik",
+      "bytes": 10037836.0,
+      "name": "oak",
+      "quality": "artist-original",
+      "sha256": "17d855d49f4012f264d836c5e4c6d117a9ee40e9c49829b173342db4370ec400",
+      "source": "https://sketchfab.com/3d-models/08d54891025d4fc6957bbb9ca9ed3050",
+      "source_sha256": "740757d82b32e9305b1d403693e1ba92160f3e460ba8df013d0194d5f27a4243",
+      "title": "Oak Tree",
+      "triangles": 61304.0,
+      "uid": "08d54891025d4fc6957bbb9ca9ed3050"
+    },
+    {
+      "annotation_license": {
+        "label": "CC BY 4.0",
+        "slug": "by",
+        "url": "https://creativecommons.org/licenses/by/4.0"
+      },
+      "author": "IAM_YX",
+      "bytes": 1350248.0,
+      "name": "birch",
+      "quality": "artist-original",
+      "sha256": "ea89b381deca8146535deea79ab9ed7e7eac0871562637184efdbe5144639efb",
+      "source": "https://sketchfab.com/3d-models/a6cb17b168e14f12beca371a2ab801d0",
+      "source_sha256": "4f3c415d687c370576a95d0ae67967e8c55ed1dfa88b730705e39e477bd09d4e",
+      "title": "Birch tree",
+      "triangles": 4549.0,
+      "uid": "a6cb17b168e14f12beca371a2ab801d0"
+    },
+    {
+      "annotation_license": {
+        "label": "CC BY 4.0",
+        "slug": "by",
+        "url": "https://creativecommons.org/licenses/by/4.0"
+      },
+      "author": "Mr. The Rich",
+      "bytes": 4375436.0,
+      "match": "willow",
+      "name": "willow",
+      "quality": "artist-original",
+      "sha256": "0249a648503d721cc43c0a23d5774ac969f9bd8fabad5da323b45ca350d281d8",
+      "source": "https://sketchfab.com/3d-models/19e1f62d75c14a77b6ceb8f3258fc8d8",
+      "source_sha256": "5a811d412a9e7426975c0b6635d27949a06c6dce396992411d31f123947bea0f",
+      "triangles": 89999.0,
+      "uid": "19e1f62d75c14a77b6ceb8f3258fc8d8"
+    },
+    {
+      "annotation_license": {
+        "label": "CC BY 4.0",
+        "slug": "by",
+        "url": "https://creativecommons.org/licenses/by/4.0"
+      },
+      "author": "AVZ",
+      "bytes": 1505604.0,
+      "match": "mushroom",
+      "name": "mushroom",
+      "quality": "artist-original",
+      "sha256": "2a019d70d86e6da65df331dd4d42ca4661adeea21363d1f3b2ddcfa89a0e2f80",
+      "source": "https://sketchfab.com/3d-models/b03581fa0ea843a5af072b396f3131f9",
+      "source_sha256": "c0e3affa808393761fee2fa1b36cf2b92d0ff054d07424a058aa371664660a50",
+      "triangles": 29914.0,
+      "uid": "b03581fa0ea843a5af072b396f3131f9"
+    },
+    {
+      "annotation_license": {
+        "label": "CC BY 4.0",
+        "slug": "by",
+        "url": "https://creativecommons.org/licenses/by/4.0"
+      },
+      "author": "Nik",
+      "bytes": 3054328.0,
+      "match": "pine cone",
+      "name": "cone",
+      "quality": "artist-original",
+      "sha256": "4a5c0201974703626f5039d5e6927fcd75a61ccab8230819429b588994d74113",
+      "source": "https://sketchfab.com/3d-models/55372cc6491d438db509bd17b016c75c",
+      "source_sha256": "8aaa7f663e5d0da7d176d28a0add06cb2f6a247121951df18d84306b31bf5e4d",
+      "triangles": 50000.0,
+      "uid": "55372cc6491d438db509bd17b016c75c"
+    },
+    {
+      "annotation_license": {
+        "label": "CC BY 4.0",
+        "slug": "by",
+        "url": "https://creativecommons.org/licenses/by/4.0"
+      },
+      "author": "Yaroslav Karas",
+      "bytes": 11587180.0,
+      "match": "wheat",
+      "name": "wheat",
+      "quality": "artist-original",
+      "sha256": "1afcad935257e0aa7fcaf3d662bb5520093e317f1922b7d5b1136930f464fc79",
+      "source": "https://sketchfab.com/3d-models/ddff74ac0661414a9478bd4d7581c854",
+      "source_sha256": "819ab88cc3b912366dac02651762ba91946423288d17342404d3eba0633eeb61",
+      "triangles": 217100.0,
+      "uid": "ddff74ac0661414a9478bd4d7581c854"
+    },
+    {
+      "annotation_license": {
+        "label": "CC BY 4.0",
+        "slug": "by",
+        "url": "https://creativecommons.org/licenses/by/4.0"
+      },
+      "author": "AlkaliDragon",
+      "bytes": 115368.0,
+      "match": "cattail",
+      "name": "cattail",
+      "quality": "artist-original",
+      "sha256": "0e60d5af56a6ea1cf589d32c76127fe3b02bc8bb0590e1b9e57af3a3c0b943cc",
+      "source": "https://sketchfab.com/3d-models/2f35ed566d3d4d74abd6e7c48d82f8eb",
+      "source_sha256": "72450339a1d55c34356aadd5e2beef1d4595eeee20250bdf8c66f20bccbb1831",
+      "triangles": 2454.0,
+      "uid": "2f35ed566d3d4d74abd6e7c48d82f8eb"
+    },
+    {
+      "annotation_license": {
+        "label": "CC BY 4.0",
+        "slug": "by",
+        "url": "https://creativecommons.org/licenses/by/4.0"
+      },
+      "author": "Lassi Kaukonen",
+      "bytes": 44592748.0,
+      "match": "orchid",
+      "name": "orchid",
+      "quality": "artist-original",
+      "sha256": "eee9588e52d1a9a4cc4a9afb8af88fadd73aadfdfed6ee36c9db73eb943c468f",
+      "source": "https://sketchfab.com/3d-models/75d19624c0d04b65975e011a04ae77a0",
+      "source_sha256": "c91f33e70c5b41d67df2e0f39ac4f8f1c0cfd8e9bc5da2a7fdc3fba2958725c7",
+      "triangles": 405760.0,
+      "uid": "75d19624c0d04b65975e011a04ae77a0"
+    },
+    {
+      "annotation_license": {
+        "label": "CC BY 4.0",
+        "slug": "by",
+        "url": "https://creativecommons.org/licenses/by/4.0"
+      },
+      "author": "sondre_groterud",
+      "bytes": 961200.0,
+      "match": "hay",
+      "name": "hay",
+      "quality": "artist-original",
+      "sha256": "19da4f3a05af27917535acf42d2f12886b6f39a08eb09e2b1ba954de52978a07",
+      "source": "https://sketchfab.com/3d-models/61912c1e6c044f6eabca19b6d4546ac1",
+      "source_sha256": "eda5b9af7ffe03ed679079747e11d71230778ff5cf8ad1002b4abc720bd746ab",
+      "triangles": 3968.0,
+      "uid": "61912c1e6c044f6eabca19b6d4546ac1"
+    },
+    {
+      "annotation_license": {
+        "label": "CC BY 4.0",
+        "slug": "by",
+        "url": "https://creativecommons.org/licenses/by/4.0"
+      },
+      "author": "Lucy Greenhill",
+      "bytes": 3473132.0,
+      "match": "feather",
+      "name": "feather",
+      "quality": "artist-original",
+      "sha256": "6544c0da23c2811e342824899492c32b7e38be737f8ebe5f47d0d231c8d5e6bf",
+      "source": "https://sketchfab.com/3d-models/90e9f8ae197b4cf5843f6a4b4494e375",
+      "source_sha256": "247a3cbee80c2b941c22e97b220f6c75c2d10621f42da680f1f6d06c35a246a5",
+      "triangles": 42296.0,
+      "uid": "90e9f8ae197b4cf5843f6a4b4494e375"
+    },
+    {
+      "annotation_license": {
+        "label": "CC BY 4.0",
+        "slug": "by",
+        "url": "https://creativecommons.org/licenses/by/4.0"
+      },
+      "author": "UQ School of Earth and Environmental Sciences",
+      "bytes": 54577756.0,
+      "match": "quartz",
+      "name": "quartz",
+      "quality": "artist-original",
+      "sha256": "6083f284f5b57acd750fcb6bcc4e86de49b008970dde887ad86622acad4b1f75",
+      "source": "https://sketchfab.com/3d-models/4546d7565e634cc7923f72d881f90923",
+      "source_sha256": "14edef179414f872d8029f27d18c8ab341e5f27f2686fad6dff1e10815adbffe",
+      "triangles": 500006.0,
+      "uid": "4546d7565e634cc7923f72d881f90923"
+    }
+  ],
+  "rejected": [
+    {
+      "name": "willow",
+      "reason": "'2378d616b9da4ba39b5ccbe157e22e86'"
+    },
+    {
+      "name": "oak",
+      "reason": "Source unavailable or too large"
+    },
+    {
+      "name": "wheat",
+      "reason": "'1e4643b88a1f4683a9765287ff2871cb'"
+    },
+    {
+      "name": "birch",
+      "reason": "Original geometry or material requirements"
+    },
+    {
+      "name": "willow",
+      "reason": "Rigged asset not suitable for static tree batch"
+    },
+    {
+      "candidate": "mushroom_aededce1ec0f48f8b0f50cc1762a3f86",
+      "name": "mushroom",
+      "reason": "invalid imported mesh"
+    },
+    {
+      "candidate": "reed_bc77ea5218e44f2dbc23b2a4aef0c898",
+      "name": "reed",
+      "reason": "invalid imported mesh"
+    }
+  ]
+}
