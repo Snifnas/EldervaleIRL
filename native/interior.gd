@@ -5,6 +5,8 @@ const HD=preload("res://architecture_hd.gd")
 const HEARTH=preload("res://hearth_art.gd")
 const BOTANICAL=preload("res://botanical_trophy.gd")
 const MEDIA_ART=preload("res://media_collectible_art.gd")
+const SCHOLAR_BOOK=preload("res://scholar_book.gd")
+var scholar_anchor: Vector2=Vector2.INF
 const MEDIA_COLLECTIBLES=preload("res://media_collectibles.gd")
 const ARCHIVE_ART=preload("res://archive_interior_art.gd")
 const AAA10=preload("res://aaa10_interior.gd")
@@ -588,6 +590,8 @@ func floor_height(world_point: Vector2) -> float:
 func nearest_detail(world_point: Vector2) -> Dictionary:
 	if plan.is_empty(): return {}
 	var p: Vector2=world_point-Vector2(global_position.x,global_position.z)
+	if floor_index==0 and room_source.get("type")=="player-home" and not HOME.scholarly_exhibit(home_catalog,home_state).is_empty() and p.distance_to(scholar_anchor)<0.92:
+		return {"x":scholar_anchor.x,"z":scholar_anchor.y,"name":"Shea’s Psychiatric Interviewing","title":"Inspect your scholarly collection","action":"scholar_book","text":"Inspect your completed reading and unlock the next case."}
 	var best: Dictionary={}
 	var distance: float=1.05
 	for spot in plan["spots"]:
@@ -829,13 +833,15 @@ func _refresh_trophies() -> void:
 	var displays: Array=HOME.displays(home_catalog,home_state)
 	var botanical: Dictionary=HOME.botanical_exhibit(home_catalog,home_state) if floor_index==0 else {}
 	var cinema: Dictionary=HOME.media_exhibit(home_catalog,home_state) if floor_index==0 else {}
-	var key: String=str(displays)+str(botanical)+str(cinema)
+	var scholar: Dictionary=HOME.scholarly_exhibit(home_catalog,home_state) if floor_index==0 else {}
+	var key: String=str(displays)+str(botanical)+str(cinema)+str(scholar)
 	if trophy_key==key: return
 	trophy_key=key
 	if is_instance_valid(trophy_root):
 		trophy_root.hide()
 		trophy_root.queue_free()
 	trophy_root=Node3D.new()
+	scholar_anchor=Vector2.INF
 	add_child(trophy_root)
 	# Original cabinet, shelf heights, and earned item meshes as scaled replicas.
 	var cabinet: Dictionary={}
@@ -845,8 +851,15 @@ func _refresh_trophies() -> void:
 			break
 	if cabinet.is_empty(): return
 	var turn: float=PI/2 if cabinet.get("turn",false) else 0.0
-	if not botanical.is_empty(): _place_botanical(cabinet,turn,-0.35 if not cinema.is_empty() else 0.0)
-	if not cinema.is_empty(): _place_media_trophy(cabinet,turn,0.35 if not botanical.is_empty() else 0.0)
+	if not botanical.is_empty(): _place_botanical(cabinet,turn,-0.43 if not scholar.is_empty() or not cinema.is_empty() else 0.0)
+	if not cinema.is_empty(): _place_media_trophy(cabinet,turn,0.43 if not scholar.is_empty() or not botanical.is_empty() else 0.0)
+	if not scholar.is_empty():
+		var book: Node3D=SCHOLAR_BOOK.build(home_state)
+		trophy_root.add_child(book)
+		book.position=Vector3(float(cabinet["x"]),_cabinet_top(cabinet)+0.006,float(cabinet["z"]))
+		book.rotation.y=turn
+		scholar_anchor=Vector2(book.position.x,book.position.z)
+		_mark_reflection_geometry(book)
 	for j in range(displays.size()):
 		var row: Dictionary=displays[j]
 		var trophy: Dictionary=row["trophy"]

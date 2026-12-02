@@ -124,6 +124,7 @@ jobs:
           "$G" --headless --path native --editor --import 2>&1 | tee /tmp/godot-import.log
           if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed to load script|Error loading custom project theme|No loader found for resource: res://assets/(fonts|hud)/' /tmp/godot-import.log; then exit 1; fi
           timeout 180 "$G" --headless --path native --script res://tests/rules.gd 2>&1 | tee /tmp/godot-rules.log
+          timeout 60 "$G" --headless --path native --script res://tests/scholar_cases.gd 2>&1 | tee /tmp/godot-scholar.log
           if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed to load script' /tmp/godot-rules.log; then exit 1; fi
           grep -q '^Browser oracle parity:' /tmp/godot-rules.log
           timeout 45 "$G" --headless --path native --script res://tests/realtime_fixture.gd 2>&1 | tee /tmp/godot-realtime.log

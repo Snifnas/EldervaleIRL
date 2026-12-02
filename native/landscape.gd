@@ -608,7 +608,7 @@ func _setup_source_map() -> void:
 	source_map.call("stream_at",Vector2.ZERO,true)
 
 func _spawn_npcs() -> void:
-	var parsed: Variant=JSON.parse_string(FileAccess.get_file_as_string("res://data/catalog.json"))
+	var parsed: Variant=preload("res://scholar_catalog.gd").load_catalog()
 	if parsed is Dictionary: catalog=parsed
 	var raw: Array=[]
 	if is_instance_valid(source_map):
@@ -3798,7 +3798,7 @@ func _show_interior_detail(detail: Dictionary) -> void:
 		if is_instance_valid(soundscape): soundscape.call("archive_projector_sample",room.call("archive_projector_anchor"),player.global_position)
 		_notice("Projector running" if running else "Projector stopped")
 		return
-	if action=="trophies" and source.get("type")=="player-home":
+	if action in ["trophies","scholar_book"] and source.get("type")=="player-home":
 		_open_journal("Cottage")
 		return
 	if action=="journal":

@@ -15,7 +15,9 @@ static func level(xp: float) -> int:
 
 static func quest(c: Dictionary,name: String,username: String="") -> Dictionary:
 	var variant: Dictionary=c.get("questVariants",{}).get(username.to_lower(),{})
-	return variant.get(name,c.get("quests",{}).get(name,{}))
+	var q: Dictionary=variant.get(name,c.get("quests",{}).get(name,{}))
+	if q.has("owner") and str(q["owner"]).to_lower()!=username.to_lower(): return {}
+	return q
 
 static func done(c: Dictionary,s: Dictionary,name: String) -> bool:
 	var q: Dictionary=quest(c,name,str(s.get("name","")))

@@ -347,7 +347,7 @@ func _check_updates() -> void:
 # Explicit CI-only entry point: never restore an auth session, perform
 # network requests, or modify a real adventurer when validating a package.
 func _package_smoke() -> void:
-	var parsed: Variant=JSON.parse_string(FileAccess.get_file_as_string("res://data/catalog.json"))
+	var parsed: Variant=preload("res://scholar_catalog.gd").load_catalog()
 	if not parsed is Dictionary or not parsed.get("base") is Dictionary:
 		push_error("Packaged gameplay catalogue missing")
 		get_tree().quit(1)
@@ -596,7 +596,7 @@ func _refresh() -> void:
 func _load_character() -> void:
 	_invalidate_preview()
 	status.text = "Fetching existing character..."
-	var catalog: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/catalog.json"))
+	var catalog: Variant = preload("res://scholar_catalog.gd").load_catalog()
 	if not catalog is Dictionary or not catalog.get("skills") is Array:
 		status.text = "Gameplay catalogue unavailable. No data changed."
 		return
@@ -692,7 +692,7 @@ func _disconnect(expired: bool = false) -> void:
 func _open_practice() -> void:
 	if busy or launch_busy:
 		return
-	var parsed: Variant=JSON.parse_string(FileAccess.get_file_as_string("res://data/catalog.json"))
+	var parsed: Variant=preload("res://scholar_catalog.gd").load_catalog()
 	if not parsed is Dictionary or not parsed.get("base") is Dictionary:
 		status.text="Practice catalogue unavailable."
 		return
@@ -829,7 +829,7 @@ func _launcher_journal_command(journal: Control,command: Dictionary) -> void:
 		journal.call("open_snapshot",data,tab,quest)
 		journal.call("show_command_result","Character changed. Reopen the journal and try again.")
 		return
-	var c: Variant=JSON.parse_string(FileAccess.get_file_as_string("res://data/catalog.json"))
+	var c: Variant=preload("res://scholar_catalog.gd").load_catalog()
 	if not c is Dictionary:
 		var data: Dictionary=character_snapshot.duplicate(true)
 		data["cloud_play"]=true
@@ -888,7 +888,7 @@ func _save_world_candidate(candidate: Dictionary,revision: String) -> Dictionary
 	busy=false
 	var confirmed: Dictionary=coordinator.snapshot() if result in ["confirmed","already_applied"] else {}
 	if not confirmed.is_empty():
-		var c: Variant=JSON.parse_string(FileAccess.get_file_as_string("res://data/catalog.json"))
+		var c: Variant=preload("res://scholar_catalog.gd").load_catalog()
 		confirmed["equipment"]=preload("res://economy_commands.gd").visual(c,confirmed["state"])
 		character_snapshot=confirmed.duplicate(true)
 		confirmed["cloud_play"]=true

@@ -13,6 +13,8 @@ var media_section: String="Viewing"
 const GEAR=preload("res://reward_gear.gd")
 const ECONOMY_PANEL=preload("res://economy_panel.gd")
 const HOME=preload("res://home_rules.gd")
+const SCHOLAR=preload("res://scholar_catalog.gd")
+const SCHOLAR_BOOK=preload("res://scholar_book.gd")
 const LORE=preload("res://lore_rules.gd")
 const EVIDENCE_BOARD=preload("res://evidence_board.gd")
 const CHRONICLE=preload("res://chronicle_pages.gd")
@@ -155,7 +157,7 @@ func _ready() -> void:
 	shell.add_child(tabs)
 	tabs.tab_changed.connect(func(_index: int): _sync_navigation())
 	nav_ready=true
-	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(CATALOG_PATH))
+	var parsed: Variant = preload("res://scholar_catalog.gd").load_catalog(CATALOG_PATH)
 	if parsed is Dictionary:
 		catalog=parsed
 		for row in catalog.get("skillRows",[]):
@@ -1197,6 +1199,41 @@ func _home() -> void:
 	if not cinema.is_empty():
 		UI.label(body,"Silver Screen Trophy · permanent exhibit",16,UI.GOLD)
 		_label(body,"Earned from The Scarlet Archive. A miniature projector on the ground-floor cabinet, alongside your bonsai if earned.")
+	var scholar: Dictionary=HOME.scholarly_exhibit(catalog,state)
+	if not scholar.is_empty():
+		var library: VBoxContainer=UI.card(body,UI.GOLD,true)
+		UI.section(library,"Scholarly collection")
+		UI.label(library,"Psychiatric Interviewing · permanent exhibit",17,UI.GOLD)
+		_label(library,"Shawn Christopher Shea · 3rd edition · Concept Edition · 420 pages / 69 concepts / 8 pathways")
+		_label(library,"The Discernment of Minds · completed reading, not assessed clinical competence.")
+		var inspect:=Button.new()
+		inspect.text="Inspect book in 3D"
+		library.add_child(inspect)
+		var viewer:=VBoxContainer.new()
+		library.add_child(viewer)
+		inspect.pressed.connect(func():
+			if viewer.get_child_count()>0:
+				for child in viewer.get_children():
+					viewer.remove_child(child)
+					child.queue_free()
+				inspect.text="Inspect book in 3D"
+			else:
+				SCHOLAR_BOOK.inspector(viewer,state)
+				inspect.text="Close inspection")
+		var history:=Button.new()
+		history.text="Completed quest and rewards"
+		library.add_child(history)
+		history.pressed.connect(func(): open_snapshot(snapshot,"Quests",SCHOLAR.NAME))
+		var next: String=SCHOLAR.next_case(state)
+		if not next.is_empty():
+			var case_button:=Button.new()
+			case_button.text=next
+			case_button.disabled=not practice_mode and not _known_quest(next)
+			library.add_child(case_button)
+			case_button.pressed.connect(func():
+				if _known_quest(next): open_snapshot(snapshot,"Quests",next)
+				else: _submit({"kind":"discover","quest":next},"Quests",next,case_button))
+		else: _label(library,"Beyond the Words · all six cases completed",true)
 	var trophies: Array=HOME.trophies(catalog,state)
 	for mount in catalog.get("home",{}).get("mounts",[]):
 		_heading(body,mount[1])

@@ -1,6 +1,7 @@
 extends RefCounted
 # Imported from the web item catalog; fixed outfit tint preview only.
 const COLORS = {
+  "Amulet of Discernment": "#a47cda",
   "Bronze sword": "#a16a38",
   "Bronze full helm": "#a16a38",
   "Bronze platebody": "#a16a38",
