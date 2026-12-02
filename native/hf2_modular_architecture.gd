@@ -1,9 +1,42 @@
 extends RefCounted
 const A=preload("res://hf2_architecture_assets.gd")
+const HD=preload("res://architecture_hd.gd")
+const PBR=preload("res://pbr_library.gd")
 # Preserve specialized building typologies until a matching authored kit
 # passes its own aperture and footprint checks.
 const SPECIAL=["glasshouse","tower","observatory","arcane","aviary","kite"]
 const ROLE_FRAMES=["interior_windows_windowsrectdoubleblackframe","interior_windows_windowsdoubleplasterframe","interior_windows_windowtavernframe"]
+# Keep artist geometry and modernize the original diffuse-only kit with
+# licensed photographic normals, roughness, AO and albedo.
+static func _finish(node: MeshInstance3D,variant: int) -> void:
+	if PBR.get_bundle().is_empty(): return
+	for i in range(node.mesh.get_surface_count()):
+		var material: StandardMaterial3D=node.mesh.surface_get_material(i) as StandardMaterial3D
+		if material==null or material.transparency!=BaseMaterial3D.TRANSPARENCY_DISABLED: continue
+		var name: String=material.resource_name.to_lower()
+		var id: String=""
+		var tint:=Color.WHITE
+		var rough: float=0.90
+		if "roof" in name:
+			id="clay_roof" if variant==2 else "slate"
+			tint=Color("#9a6850") if variant==2 else Color("#646964")
+		elif "brick" in name:
+			id="stone_wall"
+			tint=Color(["#969080","#a19a8e","#8b8174"][variant%3])
+		elif "plaster" in name:
+			id="plaster"
+			tint=Color(["#c2b49a","#d2c3a6","#b7aa93"][variant%3])
+		elif "wood" in name or "logedge" in name:
+			id="timber"
+			tint=Color(["#72513c","#86684d","#604736"][variant%3])
+		elif "rustedmetal" in name:
+			id="iron"
+			tint=Color("#615b53")
+			rough=0.76
+		if not id.is_empty():
+			var new_material: Material=HD.surface_material(id,tint,rough)
+			if new_material!=null: node.set_surface_override_material(i,new_material)
+
 static func _module(root: Node3D,id: String,box: AABB,angle: float=0.0,uniform: bool=false) -> bool:
 	var model: MeshInstance3D=A.fitted(A.source(id),box,angle,uniform)
 	if model==null: return false
@@ -93,10 +126,9 @@ static func build(row: Dictionary,inventory: Dictionary) -> Node3D:
 	var root:=Node3D.new()
 	root.name="HF2_ArtistShell"
 	var h: float=2.62
-	if inventory.get("bounds",{}) is Dictionary:
-		var bounds: Dictionary=inventory.get("bounds",{})
-		if bounds.has("min") and bounds.has("max"):
-			h=clampf((float(bounds["max"][1])-float(bounds["min"][1]))*0.57,2.1,3.8)
+	var bounds: Dictionary=inventory.get("bounds",{})
+	if bounds.has("min") and bounds.has("max"):
+		h=clampf((float(bounds["max"][1])-float(bounds["min"][1]))*0.55,2.0,3.25)
 	var shell_box:=AABB(Vector3(-w*0.5,0,-d*0.5),Vector3(w,h,d))
 	var stage:=Node3D.new()
 	root.add_child(stage)
@@ -125,7 +157,10 @@ static func build(row: Dictionary,inventory: Dictionary) -> Node3D:
 	var separator: String=prefix+"separatorupper"
 	if upper_mesh==null:
 		root.free();return null
-	var upper_height: float=h*(0.78 if row.get("plans",[]).size()<=1 else 1.28)
+	var upper_height: float=h*(0.66 if row.get("plans",[]).size()<=1 else 0.91)
+	if bounds.has("min") and bounds.has("max"):
+		var available: float=float(bounds["max"][1])-float(bounds["min"][1])-h
+		upper_height=clampf(minf(upper_height,available*0.94),0.8,upper_height)
 	var upper_box:=AABB(Vector3(-w*0.53,h-0.035,-d*0.53),Vector3(w*1.06,upper_height,d*1.06))
 	var upper_ref: AABB=upper_mesh.get_aabb()
 	for id in [upper,upper_beams,roof,frame]:
@@ -177,9 +212,46 @@ static func build(row: Dictionary,inventory: Dictionary) -> Node3D:
 			if not _module(stage,ROLE_FRAMES[variant],frame_box,angle):
 				root.free();return null
 			_pane(stage,center,size_x,size_y,side)
+	# Upper authored walls may contain genuine apertures as well. Fit
+	# individual upper frames and technical panes only to those openings.
+	for hole in A.openings(upper):
+		if bool(hole["door"]): continue
+		var side: int=int(hole["side"])
+		var rect: Rect2=hole["rect"]
+		var span: float=upper_box.size.x if side%2==0 else upper_box.size.z
+		var u: float=(rect.get_center().x-0.5)*span
+		var yy: float=upper_box.position.y+rect.get_center().y*upper_box.size.y
+		var sx: float=rect.size.x*span
+		var sy: float=rect.size.y*upper_box.size.y
+		var sign_value: float=1.0 if side in [0,1] else -1.0
+		var center:=Vector3(u,yy,sign_value*upper_box.size.z*0.5) if side%2==0 else Vector3(sign_value*upper_box.size.x*0.5,yy,u)
+		var angle: float=0.0 if side%2==0 else PI*0.5
+		var box: AABB=_box(center,Vector3(sx*1.10,sy*1.10,0.12) if side%2==0 else Vector3(0.12,sy*1.10,sx*1.10))
+		if not _module(stage,ROLE_FRAMES[variant],box,angle):
+			root.free();return null
+		_pane(stage,center,sx,sy,side)
+	for part in stage.find_children("*","MeshInstance3D",true,false):
+		if part.get_meta("hf2_artist_authored",false): _finish(part,variant)
 	root.set_meta("hf2_artist_shell",true)
 	root.set_meta("hf2_wall_height",h)
 	root.set_meta("hf2_apertures",holes.size())
 	root.set_meta("hf2_wall_source",wall)
 	root.set_meta("hf2_entry_centered",true)
 	return root
+
+static func add_chimney(root: Node3D,point: Vector3) -> bool:
+	var shaft: ArrayMesh=A.upper_crop(A.source("small_chimneyhearth"),0.55)
+	var top: ArrayMesh=A.source("small_chimneyhearthtop")
+	if shaft==null or top==null: return false
+	var height: float=maxf(0.7,point.y-float(root.get_meta("hf2_wall_height",2.5))*0.85)
+	var body: MeshInstance3D=A.fitted(shaft,_box(point-Vector3.UP*(height*0.5+0.12),Vector3(0.48,height,0.47)))
+	var cap: MeshInstance3D=A.fitted(top,_box(point-Vector3.UP*0.065,Vector3(0.55,0.13,0.53)))
+	if body==null or cap==null:
+		if body!=null: body.free()
+		if cap!=null: cap.free()
+		return false
+	body.name="HF2_ArtistChimney"
+	cap.name="HF2_ArtistChimneyCap"
+	_finish(body,0);_finish(cap,0)
+	root.add_child(body,true);root.add_child(cap,true)
+	return true

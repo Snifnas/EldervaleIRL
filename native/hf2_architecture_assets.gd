@@ -191,3 +191,37 @@ static func relative(mesh: ArrayMesh,reference: AABB,target: AABB) -> MeshInstan
 	node.transform=Transform3D(basis,target.position-basis*reference.position)
 	node.set_meta("hf2_artist_authored",true)
 	return node
+
+# Select the existing upper chimney shaft triangles, excluding the hearth and
+# mantel at the base. This is a crop of the artist mesh, not a generated chimney.
+static func upper_crop(mesh: ArrayMesh,fraction: float) -> ArrayMesh:
+	if mesh==null: return null
+	var threshold: float=mesh.get_aabb().position.y+mesh.get_aabb().size.y*fraction
+	var result:=ArrayMesh.new()
+	for i in range(mesh.get_surface_count()):
+		var arrays: Array=mesh.surface_get_arrays(i)
+		var vertices: PackedVector3Array=arrays[Mesh.ARRAY_VERTEX]
+		var indices: PackedInt32Array=arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX]!=null else PackedInt32Array()
+		if indices.is_empty():
+			indices.resize(vertices.size())
+			for j in range(vertices.size()): indices[j]=j
+		var kept:=PackedInt32Array()
+		for j in range(0,indices.size(),3):
+			if vertices[indices[j]].y>=threshold and vertices[indices[j+1]].y>=threshold and vertices[indices[j+2]].y>=threshold:
+				kept.append(indices[j]);kept.append(indices[j+1]);kept.append(indices[j+2])
+		if kept.is_empty(): continue
+		# Compact unused source vertices so AABB matches visible triangles.
+		var remap: Dictionary={}
+		var st:=SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var normals: PackedVector3Array=arrays[Mesh.ARRAY_NORMAL]
+		var uvs: PackedVector2Array=arrays[Mesh.ARRAY_TEX_UV] if arrays[Mesh.ARRAY_TEX_UV]!=null else PackedVector2Array()
+		for j in kept:
+			if normals.size()==vertices.size(): st.set_normal(normals[j])
+			if uvs.size()==vertices.size(): st.set_uv(uvs[j])
+			st.add_vertex(vertices[j])
+		st.index()
+		if not uvs.is_empty(): st.generate_tangents()
+		st.commit(result)
+		result.surface_set_material(result.get_surface_count()-1,mesh.surface_get_material(i))
+	return result if result.get_surface_count()>0 else null

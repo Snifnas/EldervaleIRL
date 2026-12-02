@@ -342,7 +342,12 @@ func build(world: Node3D,data: Dictionary,catalog: Dictionary,state: Dictionary)
 			replacement.name="HF2_"+id.replace(":","_")
 			replacement.position=Vector3(float(row["x"]),float(world.call("base_height",float(row["x"]),float(row["z"]))),float(row["z"]))
 			replacement.add_child(artist_shell)
-			if _room(replacement,row,catalog,state,w,d,float(artist_shell.get_meta("hf2_wall_height",2.62))):
+			var chimney_ok: bool=true
+			for chimney in data.get("chimneys",[]):
+				var local:=Vector3(float(chimney["x"]),float(chimney["y"]),float(chimney["z"]))-replacement.position
+				if absf(local.x)<=w*0.5 and absf(local.z)<=d*0.5 and local.y>1.8:
+					if not HF2_ART.add_chimney(artist_shell,local): chimney_ok=false
+			if chimney_ok and _room(replacement,row,catalog,state,w,d,float(artist_shell.get_meta("hf2_wall_height",2.62))):
 				add_child(replacement,true)
 				buildings[id]=replacement
 				hf2_status[id]="artist"

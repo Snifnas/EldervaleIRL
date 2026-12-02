@@ -36,7 +36,9 @@ jobs:
           python native/tools/prepare-hf2-review.py /tmp/hf2-source-review /tmp/hf2-review
           mkdir -p /tmp/hf2-review/tests
           cp -a native/assets/hf2_stone /tmp/hf2-review/assets/
-          cp native/hf1_ground_models.gd native/hf2_architecture_assets.gd native/hf2_modular_architecture.gd /tmp/hf2-review/
+          cp native/hf1_ground_models.gd native/hf2_architecture_assets.gd native/hf2_modular_architecture.gd native/architecture_hd.gd native/pbr_library.gd native/architecture_interior.gdshader native/pbr_authored.gdshader /tmp/hf2-review/
+          mkdir -p /tmp/hf2-review/shaders
+          cp native/shaders/aaa6_finish.gdshaderinc /tmp/hf2-review/shaders/
           cp native/tests/hf2_original_import.gd native/tests/hf2_modular_cases.gd /tmp/hf2-review/tests/
           printf '[application]\nconfig/name="HF2 Artist Architecture"\n[rendering]\nrenderer/rendering_method="gl_compatibility"\n' >/tmp/hf2-review/project.godot
           curl -fsSL --retry 3 https://github.com/godotengine/godot/releases/download/4.5.1-stable/Godot_v4.5.1-stable_linux.x86_64.zip -o /tmp/godot.zip
