@@ -26,6 +26,13 @@
       "vertices": 6431
     }
   ],
+  "hair": [
+    {
+      "before": 1301,
+      "after": 5204,
+      "vertices": 2812
+    }
+  ],
   "clips": [
     {
       "name": "Idle",
@@ -41,81 +48,765 @@
     },
     {
       "name": "Sword",
-      "channels": 64
+      "channels": 65
     },
     {
       "name": "Heavy",
-      "channels": 64
-    },
-    {
-      "name": "Cast",
-      "channels": 64
-    },
-    {
-      "name": "Bow",
-      "channels": 64
-    },
-    {
-      "name": "Guard",
-      "channels": 64
-    },
-    {
-      "name": "Dodge",
-      "channels": 64
-    },
-    {
-      "name": "Hit",
-      "channels": 64
-    },
-    {
-      "name": "Ward",
-      "channels": 64
-    },
-    {
-      "name": "Axe",
-      "channels": 64
-    },
-    {
-      "name": "Axe_Heavy",
-      "channels": 64
-    },
-    {
-      "name": "Axe_Special",
-      "channels": 64
-    },
-    {
-      "name": "Dagger",
-      "channels": 64
-    },
-    {
-      "name": "Dagger_Heavy",
-      "channels": 64
-    },
-    {
-      "name": "Dagger_Special",
-      "channels": 64
+      "channels": 65
     },
     {
       "name": "Sword_Special",
-      "channels": 64
+      "channels": 65
     },
     {
-      "name": "Cast_Heavy",
-      "channels": 64
+      "name": "Guard",
+      "channels": 65
     },
     {
-      "name": "Cast_Special",
-      "channels": 64
+      "name": "Dodge",
+      "channels": 65
+    },
+    {
+      "name": "Hit",
+      "channels": 65
+    },
+    {
+      "name": "Cast",
+      "channels": 65
+    },
+    {
+      "name": "Ward",
+      "channels": 65
+    },
+    {
+      "name": "Bow",
+      "channels": 65
     },
     {
       "name": "Bow_Heavy",
-      "channels": 64
+      "channels": 65
     },
     {
       "name": "Bow_Special",
-      "channels": 64
+      "channels": 65
+    },
+    {
+      "name": "Cast_Heavy",
+      "channels": 65
+    },
+    {
+      "name": "Cast_Special",
+      "channels": 65
+    },
+    {
+      "name": "Dagger",
+      "channels": 65
+    },
+    {
+      "name": "Dagger_Heavy",
+      "channels": 65
+    },
+    {
+      "name": "Dagger_Special",
+      "channels": 65
+    },
+    {
+      "name": "Axe",
+      "channels": 65
+    },
+    {
+      "name": "Axe_Heavy",
+      "channels": 65
+    },
+    {
+      "name": "Axe_Special",
+      "channels": 65
+    },
+    {
+      "name": "Greatsword",
+      "channels": 65
+    },
+    {
+      "name": "Greatsword_Heavy",
+      "channels": 65
+    },
+    {
+      "name": "Greatsword_Special",
+      "channels": 65
+    },
+    {
+      "name": "Hammer",
+      "channels": 65
+    },
+    {
+      "name": "Hammer_Heavy",
+      "channels": 65
+    },
+    {
+      "name": "Hammer_Special",
+      "channels": 65
+    },
+    {
+      "name": "Polearm",
+      "channels": 65
+    },
+    {
+      "name": "Polearm_Heavy",
+      "channels": 65
+    },
+    {
+      "name": "Polearm_Special",
+      "channels": 65
+    },
+    {
+      "name": "Crossbow",
+      "channels": 65
+    },
+    {
+      "name": "Crossbow_Heavy",
+      "channels": 65
+    },
+    {
+      "name": "Crossbow_Special",
+      "channels": 65
+    },
+    {
+      "name": "Unarmed",
+      "channels": 65
+    },
+    {
+      "name": "Unarmed_Heavy",
+      "channels": 65
+    },
+    {
+      "name": "Unarmed_Special",
+      "channels": 65
+    },
+    {
+      "name": "Scythe",
+      "channels": 65
+    },
+    {
+      "name": "Scythe_Heavy",
+      "channels": 65
+    },
+    {
+      "name": "Scythe_Special",
+      "channels": 65
+    },
+    {
+      "name": "Npc_Talk",
+      "channels": 65
+    },
+    {
+      "name": "Npc_Sit",
+      "channels": 65
+    },
+    {
+      "name": "Npc_SitTalk",
+      "channels": 65
+    },
+    {
+      "name": "Npc_Drink",
+      "channels": 65
+    },
+    {
+      "name": "Npc_Eat",
+      "channels": 65
+    },
+    {
+      "name": "Npc_Read",
+      "channels": 65
+    },
+    {
+      "name": "Npc_Counter",
+      "channels": 65
+    },
+    {
+      "name": "Npc_Work",
+      "channels": 65
+    },
+    {
+      "name": "Npc_Farm",
+      "channels": 65
+    },
+    {
+      "name": "Npc_Repair",
+      "channels": 65
+    },
+    {
+      "name": "Npc_Rest",
+      "channels": 65
+    },
+    {
+      "name": "Npc_SitEnter",
+      "channels": 65
+    },
+    {
+      "name": "Npc_SitExit",
+      "channels": 65
     }
   ],
+  "appearanceRevision": 5,
+  "authoredCombat": {
+    "revision": "85064399bbdacc0e8cc50807179490314bc4ff1c",
+    "license": "CC0-1.0",
+    "clips": [
+      {
+        "role": "Sword",
+        "pack": "UAL1",
+        "clip": "Sword_Attack",
+        "channels": 65,
+        "seconds": 1.5333333015441895,
+        "releaseFraction": 0.45,
+        "contactReviewed": false,
+        "kind": "authored"
+      },
+      {
+        "role": "Heavy",
+        "pack": "UAL2",
+        "clip": "Sword_Heavy_A",
+        "channels": 65,
+        "seconds": 0.7333333492279053,
+        "releaseFraction": 0.45,
+        "contactReviewed": false,
+        "kind": "authored"
+      },
+      {
+        "role": "Sword_Special",
+        "pack": "UAL2",
+        "clip": "Sword_Dash",
+        "channels": 65,
+        "seconds": 1.5666667222976685,
+        "releaseFraction": 0.45,
+        "contactReviewed": false,
+        "kind": "authored"
+      },
+      {
+        "role": "Guard",
+        "pack": "UAL2",
+        "clip": "Sword_Block",
+        "channels": 65,
+        "seconds": 1.2333333492279053,
+        "releaseFraction": 0.45,
+        "contactReviewed": false,
+        "kind": "authored"
+      },
+      {
+        "role": "Dodge",
+        "pack": "UAL1",
+        "clip": "Roll",
+        "channels": 65,
+        "seconds": 1.4666666984558105,
+        "releaseFraction": 0.45,
+        "contactReviewed": false,
+        "kind": "authored"
+      },
+      {
+        "role": "Hit",
+        "pack": "UAL1",
+        "clip": "Hit_Chest",
+        "channels": 65,
+        "seconds": 0.3333333432674408,
+        "releaseFraction": 0.45,
+        "contactReviewed": false,
+        "kind": "authored"
+      },
+      {
+        "role": "Cast",
+        "pack": "UAL1",
+        "clip": "Spell_Simple_Shoot",
+        "channels": 65,
+        "seconds": 0.5,
+        "releaseFraction": 0.45,
+        "contactReviewed": false,
+        "kind": "authored"
+      },
+      {
+        "role": "Ward",
+        "pack": "UAL1",
+        "clip": "Spell_Simple_Enter",
+        "channels": 65,
+        "seconds": 0.5333333611488342,
+        "releaseFraction": 0.45,
+        "contactReviewed": false,
+        "kind": "authored"
+      },
+      {
+        "role": "Bow",
+        "pack": "UAL2",
+        "clip": "Bow_Shoot",
+        "channels": 65,
+        "seconds": 0.6666666865348816,
+        "releaseFraction": 0.45,
+        "contactReviewed": false,
+        "kind": "authored"
+      },
+      {
+        "role": "Bow_Heavy",
+        "pack": "UAL2",
+        "clip": "Bow_Shoot",
+        "channels": 65,
+        "seconds": 0.6666666865348816,
+        "releaseFraction": 0.45,
+        "contactReviewed": false,
+        "kind": "authored_retimed"
+      },
+      {
+        "role": "Bow_Special",
+        "pack": "UAL2",
+        "clip": "Bow_Shoot",
+        "channels": 65,
+        "seconds": 0.6666666865348816,
+        "releaseFraction": 0.45,
+        "contactReviewed": false,
+        "kind": "authored_retimed"
+      },
+      {
+        "role": "Cast_Heavy",
+        "pack": "UAL1",
+        "clip": "Spell_Double_Shoot_Loop",
+        "channels": 65,
+        "seconds": 0.2666666805744171,
+        "releaseFraction": 0.45,
+        "contactReviewed": false,
+        "kind": "authored_retimed"
+      },
+      {
+        "role": "Cast_Special",
+        "pack": "UAL1",
+        "clip": "Spell_Double_Shoot_Loop",
+        "channels": 65,
+        "seconds": 0.2666666805744171,
+        "releaseFraction": 0.45,
+        "contactReviewed": false,
+        "kind": "authored_retimed"
+      },
+      {
+        "role": "Dagger",
+        "pack": "UAL2",
+        "clip": "Sword_Light_A",
+        "channels": 65,
+        "seconds": 0.36666667461395264,
+        "releaseFraction": 0.45,
+        "contactReviewed": false,
+        "kind": "adapted_light_blade"
+      },
+      {
+        "role": "Dagger_Heavy",
+        "pack": "UAL2",
+        "clip": "Sword_Light_B",
+        "channels": 65,
+        "seconds": 0.4333333373069763,
+        "releaseFraction": 0.45,
+        "contactReviewed": false,
+        "kind": "adapted_light_blade"
+      },
+      {
+        "role": "Dagger_Special",
+        "pack": "UAL2",
+        "clip": "Sword_Light_C",
+        "channels": 65,
+        "seconds": 0.8666666746139526,
+        "releaseFraction": 0.45,
+        "contactReviewed": false,
+        "kind": "adapted_light_blade"
+      },
+      {
+        "role": "Axe",
+        "pack": "UAL2",
+        "clip": "Sword_Heavy_B",
+        "channels": 65,
+        "seconds": 0.5,
+        "releaseFraction": 0.45,
+        "contactReviewed": false,
+        "kind": "adapted_chop"
+      },
+      {
+        "role": "Axe_Heavy",
+        "pack": "UAL2",
+        "clip": "Sword_Heavy_C",
+        "channels": 65,
+        "seconds": 0.699999988079071,
+        "releaseFraction": 0.45,
+        "contactReviewed": false,
+        "kind": "adapted_chop"
+      },
+      {
+        "role": "Axe_Special",
+        "pack": "UAL2",
+        "clip": "Sword_GroundPound",
+        "channels": 65,
+        "seconds": 1.1666666269302368,
+        "releaseFraction": 0.45,
+        "contactReviewed": false,
+        "kind": "adapted_chop"
+      },
+      {
+        "role": "Greatsword",
+        "pack": "UAL2",
+        "clip": "Sword_Heavy_A",
+        "channels": 65,
+        "seconds": 0.7333333492279053,
+        "releaseFraction": 0.45,
+        "contactReviewed": false,
+        "kind": "adapted_two_hand"
+      },
+      {
+        "role": "Greatsword_Heavy",
+        "pack": "UAL2",
+        "clip": "Sword_Heavy_B",
+        "channels": 65,
+        "seconds": 0.5,
+        "releaseFraction": 0.45,
+        "contactReviewed": false,
+        "kind": "adapted_two_hand"
+      },
+      {
+        "role": "Greatsword_Special",
+        "pack": "UAL2",
+        "clip": "Sword_Heavy_C",
+        "channels": 65,
+        "seconds": 0.699999988079071,
+        "releaseFraction": 0.45,
+        "contactReviewed": false,
+        "kind": "adapted_two_hand"
+      },
+      {
+        "role": "Hammer",
+        "pack": "UAL2",
+        "clip": "Sword_GroundPound",
+        "channels": 65,
+        "seconds": 1.1666666269302368,
+        "releaseFraction": 0.45,
+        "contactReviewed": false,
+        "kind": "adapted_blunt"
+      },
+      {
+        "role": "Hammer_Heavy",
+        "pack": "UAL2",
+        "clip": "Sword_Heavy_D",
+        "channels": 65,
+        "seconds": 2.3333332538604736,
+        "releaseFraction": 0.45,
+        "contactReviewed": false,
+        "kind": "adapted_blunt"
+      },
+      {
+        "role": "Hammer_Special",
+        "pack": "UAL2",
+        "clip": "Sword_Heavy_C",
+        "channels": 65,
+        "seconds": 0.699999988079071,
+        "releaseFraction": 0.45,
+        "contactReviewed": false,
+        "kind": "adapted_blunt"
+      },
+      {
+        "role": "Polearm",
+        "pack": "UAL2",
+        "clip": "Sword_Regular_A",
+        "channels": 65,
+        "seconds": 0.4333333373069763,
+        "releaseFraction": 0.45,
+        "contactReviewed": false,
+        "kind": "adapted_polearm"
+      },
+      {
+        "role": "Polearm_Heavy",
+        "pack": "UAL2",
+        "clip": "Sword_UpperCut",
+        "channels": 65,
+        "seconds": 0.699999988079071,
+        "releaseFraction": 0.45,
+        "contactReviewed": false,
+        "kind": "adapted_polearm"
+      },
+      {
+        "role": "Polearm_Special",
+        "pack": "UAL2",
+        "clip": "Sword_Regular_C",
+        "channels": 65,
+        "seconds": 2,
+        "releaseFraction": 0.45,
+        "contactReviewed": false,
+        "kind": "adapted_polearm"
+      },
+      {
+        "role": "Crossbow",
+        "pack": "UAL2",
+        "clip": "Bow_Shoot",
+        "channels": 65,
+        "seconds": 0.6666666865348816,
+        "releaseFraction": 0.45,
+        "contactReviewed": false,
+        "kind": "adapted_crossbow"
+      },
+      {
+        "role": "Crossbow_Heavy",
+        "pack": "UAL2",
+        "clip": "Bow_Shoot",
+        "channels": 65,
+        "seconds": 0.6666666865348816,
+        "releaseFraction": 0.45,
+        "contactReviewed": false,
+        "kind": "adapted_crossbow"
+      },
+      {
+        "role": "Crossbow_Special",
+        "pack": "UAL2",
+        "clip": "Bow_Shoot",
+        "channels": 65,
+        "seconds": 0.6666666865348816,
+        "releaseFraction": 0.45,
+        "contactReviewed": false,
+        "kind": "adapted_crossbow"
+      },
+      {
+        "role": "Unarmed",
+        "pack": "UAL1",
+        "clip": "Punch_Jab",
+        "channels": 65,
+        "seconds": 0.8666666746139526,
+        "releaseFraction": 0.45,
+        "contactReviewed": false,
+        "kind": "authored"
+      },
+      {
+        "role": "Unarmed_Heavy",
+        "pack": "UAL1",
+        "clip": "Punch_Cross",
+        "channels": 65,
+        "seconds": 1,
+        "releaseFraction": 0.45,
+        "contactReviewed": false,
+        "kind": "authored"
+      },
+      {
+        "role": "Unarmed_Special",
+        "pack": "UAL2",
+        "clip": "Melee_Hook",
+        "channels": 65,
+        "seconds": 0.46666666865348816,
+        "releaseFraction": 0.45,
+        "contactReviewed": false,
+        "kind": "authored"
+      },
+      {
+        "role": "Scythe",
+        "pack": "UAL2",
+        "clip": "Sword_Regular_B",
+        "channels": 65,
+        "seconds": 0.5333333611488342,
+        "releaseFraction": 0.45,
+        "contactReviewed": false,
+        "kind": "adapted_sweep"
+      },
+      {
+        "role": "Scythe_Heavy",
+        "pack": "UAL2",
+        "clip": "Sword_Heavy_C",
+        "channels": 65,
+        "seconds": 0.699999988079071,
+        "releaseFraction": 0.45,
+        "contactReviewed": false,
+        "kind": "adapted_sweep"
+      },
+      {
+        "role": "Scythe_Special",
+        "pack": "UAL2",
+        "clip": "Sword_Regular_C",
+        "channels": 65,
+        "seconds": 2,
+        "releaseFraction": 0.45,
+        "contactReviewed": false,
+        "kind": "adapted_sweep"
+      },
+      {
+        "role": "Npc_Talk",
+        "pack": "UAL1",
+        "clip": "Idle_Talking_Loop",
+        "channels": 65,
+        "seconds": 2.933333396911621,
+        "releaseFraction": 0.45,
+        "contactReviewed": false,
+        "kind": "authored_social"
+      },
+      {
+        "role": "Npc_Sit",
+        "pack": "UAL1",
+        "clip": "Sitting_Idle_Loop",
+        "channels": 65,
+        "seconds": 1.6666666269302368,
+        "releaseFraction": 0.45,
+        "contactReviewed": false,
+        "kind": "authored_social"
+      },
+      {
+        "role": "Npc_SitTalk",
+        "pack": "UAL1",
+        "clip": "Sitting_Talking_Loop",
+        "channels": 65,
+        "seconds": 2.933333396911621,
+        "releaseFraction": 0.45,
+        "contactReviewed": false,
+        "kind": "authored_social"
+      },
+      {
+        "role": "Npc_Drink",
+        "pack": "UAL1",
+        "clip": "Drink",
+        "channels": 65,
+        "seconds": 3,
+        "releaseFraction": 0.45,
+        "contactReviewed": false,
+        "kind": "authored_social"
+      },
+      {
+        "role": "Npc_Eat",
+        "pack": "UAL2",
+        "clip": "Consume",
+        "channels": 65,
+        "seconds": 1.3333333730697632,
+        "releaseFraction": 0.45,
+        "contactReviewed": false,
+        "kind": "authored_social"
+      },
+      {
+        "role": "Npc_Read",
+        "pack": "UAL1",
+        "clip": "Idle_Paper",
+        "channels": 65,
+        "seconds": 3.133333444595337,
+        "releaseFraction": 0.45,
+        "contactReviewed": false,
+        "kind": "authored_social"
+      },
+      {
+        "role": "Npc_Counter",
+        "pack": "UAL1",
+        "clip": "Counter_Idle_Loop",
+        "channels": 65,
+        "seconds": 2.6666667461395264,
+        "releaseFraction": 0.45,
+        "contactReviewed": false,
+        "kind": "authored_social"
+      },
+      {
+        "role": "Npc_Work",
+        "pack": "UAL1",
+        "clip": "Interact",
+        "channels": 65,
+        "seconds": 2,
+        "releaseFraction": 0.45,
+        "contactReviewed": false,
+        "kind": "authored_social"
+      },
+      {
+        "role": "Npc_Farm",
+        "pack": "UAL2",
+        "clip": "Farm_Harvest",
+        "channels": 65,
+        "seconds": 2.5,
+        "releaseFraction": 0.45,
+        "contactReviewed": false,
+        "kind": "authored_social"
+      },
+      {
+        "role": "Npc_Repair",
+        "pack": "UAL1",
+        "clip": "Fixing_Kneeling",
+        "channels": 65,
+        "seconds": 5.199999809265137,
+        "releaseFraction": 0.45,
+        "contactReviewed": false,
+        "kind": "authored_social"
+      },
+      {
+        "role": "Npc_Rest",
+        "pack": "UAL1",
+        "clip": "Idle_Tired_Loop",
+        "channels": 65,
+        "seconds": 2.299999952316284,
+        "releaseFraction": 0.45,
+        "contactReviewed": false,
+        "kind": "authored_social"
+      },
+      {
+        "role": "Npc_SitEnter",
+        "pack": "UAL1",
+        "clip": "Sitting_Enter",
+        "channels": 65,
+        "seconds": 1.2999999523162842,
+        "releaseFraction": 0.45,
+        "contactReviewed": false,
+        "kind": "authored_social"
+      },
+      {
+        "role": "Npc_SitExit",
+        "pack": "UAL1",
+        "clip": "Sitting_Exit",
+        "channels": 65,
+        "seconds": 1.0333333015441895,
+        "releaseFraction": 0.45,
+        "contactReviewed": false,
+        "kind": "authored_social"
+      }
+    ],
+    "requestedRoles": [
+      "Sword",
+      "Heavy",
+      "Sword_Special",
+      "Guard",
+      "Dodge",
+      "Hit",
+      "Cast",
+      "Ward",
+      "Bow",
+      "Bow_Heavy",
+      "Bow_Special",
+      "Cast_Heavy",
+      "Cast_Special",
+      "Dagger",
+      "Dagger_Heavy",
+      "Dagger_Special",
+      "Axe",
+      "Axe_Heavy",
+      "Axe_Special",
+      "Greatsword",
+      "Greatsword_Heavy",
+      "Greatsword_Special",
+      "Hammer",
+      "Hammer_Heavy",
+      "Hammer_Special",
+      "Polearm",
+      "Polearm_Heavy",
+      "Polearm_Special",
+      "Crossbow",
+      "Crossbow_Heavy",
+      "Crossbow_Special",
+      "Unarmed",
+      "Unarmed_Heavy",
+      "Unarmed_Special",
+      "Scythe",
+      "Scythe_Heavy",
+      "Scythe_Special",
+      "Npc_Talk",
+      "Npc_Sit",
+      "Npc_SitTalk",
+      "Npc_Drink",
+      "Npc_Eat",
+      "Npc_Read",
+      "Npc_Counter",
+      "Npc_Work",
+      "Npc_Farm",
+      "Npc_Repair",
+      "Npc_Rest",
+      "Npc_SitEnter",
+      "Npc_SitExit"
+    ],
+    "missingRoles": []
+  },
   "bones": [
     "root",
     "pelvis",
@@ -183,5 +874,5 @@
     "ball_r",
     "ball_leaf_r"
   ],
-  "outputSha256": "86324109f9c025402a3628704a0ed3dcc4ba0f53ef2829f71459a2e51a0e674b"
+  "outputSha256": "445d1cf7e9b192f823c7a2ac89eaee02fb4fb0aa88e5adfac16c67e8a9b04e5b"
 }

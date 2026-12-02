@@ -1,0 +1,124 @@
+{
+  "credit": "Powered by Poly Haven",
+  "license": "CC0-1.0",
+  "provider": "Poly Haven",
+  "schema": 1,
+  "species": {
+    "oak": {
+      "files": {
+        "albedo.png": "4bbbde80ca3c7c080be2a425a6e6273701f2efbac23998a205c0265c9814659c",
+        "normal.png": "5bddab3fc4e7ed04b5383503f50d5e439935b7b53d28c0c9a0cea2cf8f683f47",
+        "surface.png": "eebd8a23e726e0d8f67f390ad8034dd54265d15ff89a446b062681a9a534aa8c"
+      },
+      "originals": {
+        "ao": {
+          "format": "png",
+          "md5": "d803e9af50d8d8ff34281d269b867a8e",
+          "provider_channel": "AO",
+          "sha256": "45c79dda0b177cfef87086d5f19f06d09700ad27e73179a956f601aabedce85a",
+          "size": 12845,
+          "source_resolution": "2k",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/tree_bark_03/tree_bark_03_ao_2k.png"
+        },
+        "diff": {
+          "format": "jpg",
+          "md5": "5ca9ee65b42be92e1c7800385721ff56",
+          "provider_channel": "Diffuse",
+          "sha256": "8e8e2f2f4cf3fb09d91203e688c4f5fd3e14b3044d45236ad1f192452f55b34c",
+          "size": 3807797,
+          "source_resolution": "2k",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/tree_bark_03/tree_bark_03_diff_2k.jpg"
+        },
+        "disp": {
+          "format": "png",
+          "md5": "774077f3ec95e88b9778bf971909fa82",
+          "provider_channel": "Displacement",
+          "sha256": "12aa9b0951c402c338e83994694c22490e9d2867c6594bc10cf4ed2a0c3a7cf3",
+          "size": 6284691,
+          "source_resolution": "2k",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/tree_bark_03/tree_bark_03_disp_2k.png"
+        },
+        "metal": {
+          "default": 0
+        },
+        "nor_gl": {
+          "format": "png",
+          "md5": "17fddc05ec4263d43d5d97083251f17c",
+          "provider_channel": "nor_gl",
+          "sha256": "15fc8f6b1aa6fab60e7821fab66ba4d4da20b8f97c283c9b35988727e2d030f0",
+          "size": 26913291,
+          "source_resolution": "2k",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/tree_bark_03/tree_bark_03_nor_gl_2k.png"
+        },
+        "rough": {
+          "format": "png",
+          "md5": "52a6e110edb03f175fc968749803d731",
+          "provider_channel": "Rough",
+          "sha256": "38780ce4b35b3df6a0147c6d92b65aeceb93282c4602a93af288a48aff4a5802",
+          "size": 6765973,
+          "source_resolution": "2k",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/tree_bark_03/tree_bark_03_rough_2k.png"
+        }
+      },
+      "source": "https://polyhaven.com/a/tree_bark_03"
+    },
+    "pine": {
+      "files": {
+        "albedo.png": "5c30b8c8d68f05895a9ae43c6ef8e9d8e80bcf4531f292336dca8a4016a01588",
+        "normal.png": "3b4fa0cdc4f2aa0cf959c4d13cf2c753d22475580fc3926c0af6dc4d85513d74",
+        "surface.png": "dfd386fb794c1f4ef27e9556df301936667f24af94b503765620beae742464c9"
+      },
+      "originals": {
+        "ao": {
+          "format": "png",
+          "md5": "ebd1764811207779f29254c42de5a75d",
+          "provider_channel": "AO",
+          "sha256": "5a43f48d6e21e49b1fd593a52682af2647372bbdbfd0fad2b6d24b45c59d303a",
+          "size": 7461732,
+          "source_resolution": "2k",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/pine_bark/pine_bark_ao_2k.png"
+        },
+        "diff": {
+          "format": "jpg",
+          "md5": "d10980446d36a65a73081cf61bc84992",
+          "provider_channel": "Diffuse",
+          "sha256": "741f333ab9f8a0996d8a53905b5ac792fab77d7ccb8cac5fbaed8c99b9f6abd5",
+          "size": 3167561,
+          "source_resolution": "2k",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/pine_bark/pine_bark_diff_2k.jpg"
+        },
+        "disp": {
+          "format": "png",
+          "md5": "7a63428effcf14a5cb4cbe7d62c8d94d",
+          "provider_channel": "Displacement",
+          "sha256": "3cab0dd9efa1972168d6ad7245a5b561f7a700a039f9c1313d882b638d5d0925",
+          "size": 6454207,
+          "source_resolution": "2k",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/pine_bark/pine_bark_disp_2k.png"
+        },
+        "metal": {
+          "default": 0
+        },
+        "nor_gl": {
+          "format": "png",
+          "md5": "6142fcfc3f2f7b7d34e9de4ba7d5ff04",
+          "provider_channel": "nor_gl",
+          "sha256": "a2c1783e4190480d2b5eb4fd5da0ba828ba70c940d64614c60cfe4e997a0749e",
+          "size": 23305492,
+          "source_resolution": "2k",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/pine_bark/pine_bark_nor_gl_2k.png"
+        },
+        "rough": {
+          "format": "png",
+          "md5": "cbd4b77bb13ef7dd59cd3e34257e9390",
+          "provider_channel": "Rough",
+          "sha256": "4db8016d2cbdb5196b200198726c971adfceed50b7ffd9933ca03213b09cb261",
+          "size": 9796810,
+          "source_resolution": "2k",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/pine_bark/pine_bark_rough_2k.png"
+        }
+      },
+      "source": "https://polyhaven.com/a/pine_bark"
+    }
+  }
+}
