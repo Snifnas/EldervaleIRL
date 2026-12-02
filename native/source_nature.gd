@@ -34,6 +34,7 @@ const AAA9=preload("res://aaa9_lighting.gd")
 const AAA13=preload("res://aaa13_budget.gd")
 const AAA14=preload("res://aaa14_polish.gd")
 const HF1=preload("res://hf1_trees.gd")
+const HF_GROUND=preload("res://hf1_ground_models.gd")
 var hf1=HF1.new()
 var hf1_active: int=0
 var hf1_active_plants: int=0
@@ -291,9 +292,10 @@ func _build_batch(parent: Node3D,key: String,instances: Array) -> void:
 	var defs: Array=_template(key)
 	# Install the artist batch at cell construction. No legacy meshes are
 	# instantiated for a supported and successfully fitted family.
-	if hf1.eligible(key):
-		var far: ArrayMesh=hf1.fit(key,defs,true)
-		var near: ArrayMesh=hf1.fit(key,defs,false)
+	var scan: ArrayMesh=HF_GROUND.fit_template(key,defs)
+	if scan!=null or hf1.eligible(key):
+		var far: ArrayMesh=scan if scan!=null else hf1.fit(key,defs,true)
+		var near: ArrayMesh=scan if scan!=null else hf1.fit(key,defs,false)
 		if far!=null and near!=null:
 			var mm:=MultiMesh.new()
 			mm.transform_format=MultiMesh.TRANSFORM_3D

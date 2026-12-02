@@ -1,6 +1,9 @@
 extends RefCounted
 # I4 visual layer: no collision or gameplay changes.
 const BOTANY=preload("res://region_botany.gd")
+const HF_GROUND=preload("res://hf1_ground_models.gd")
+const HF1=preload("res://hf1_trees.gd")
+var authored_grass=HF1.new()
 const FIELD_RES: int=512
 const MAX_DETAILS: int=96
 const MAX_ROOT_TREES: int=12
@@ -293,6 +296,15 @@ func mesh_for(kind: String) -> ArrayMesh:
 		"twigs": mesh=BOTANY.make("driftwood",Color("#78634a"),1)
 		"shale": mesh=_stone_patch(true)
 		_: mesh=_stone_patch(false)
+	var approved: ArrayMesh=null
+	if kind=="grass" and authored_grass.eligible("grass:0:near"):
+		approved=authored_grass.fit("grass:0:near",[mesh],true)
+	else:
+		var id: String=str({"gravel":"boulder","shale":"boulder","moss":"moss","twigs":"log"}.get(kind,""))
+		if not id.is_empty(): approved=HF_GROUND.fit(id,mesh.get_aabb())
+	if approved!=null:
+		meshes[kind]=approved
+		return approved
 	mesh.surface_set_material(0,plant_material if kind=="grass" else rigid_material)
 	meshes[kind]=mesh
 	return mesh
@@ -420,6 +432,7 @@ func presentation(p: Vector3,profile: String,wind: Vector2,reduce: bool,wet: flo
 		land_material.set_shader_parameter("snow_cover",snow)
 		plant_material.set_shader_parameter("wind",wind)
 		plant_material.set_shader_parameter("motion",0.0 if reduce else 1.0)
+		authored_grass.climate(wind,reduce,wet,snow)
 		for mat in [plant_material,rigid_material]:
 			mat.set_shader_parameter("wet",wet)
 			mat.set_shader_parameter("snow",snow)

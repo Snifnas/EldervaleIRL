@@ -11,7 +11,8 @@ import sharp from 'sharp';
 const [sourceDir,outDir]=process.argv.slice(2);
 if(!sourceDir||!outDir)throw Error('Usage: build-hf-artist.mjs SOURCE_DIR OUT_DIR');
 const cfg=JSON.parse(await fs.readFile(path.join(sourceDir,'manifest.json'),'utf8'));
-if(cfg.schema!==1||cfg.license!=='CC0-1.0'||cfg.models.length!==6)throw Error('Unexpected artist catalog');
+if(cfg.schema!==1||cfg.license!=='CC0-1.0'||!Array.isArray(cfg.models)||cfg.models.length<1||cfg.models.length>32)throw Error('Unexpected artist catalog');
+const originalOnly=cfg.mode==='original-only';
 const hash=(algorithm,bytes)=>createHash(algorithm).update(bytes).digest('hex');
 const hosts=new Set(['api.polyhaven.com','dl.polyhaven.org','cdn.polyhaven.com']);
 function safeUrl(input){
@@ -55,10 +56,13 @@ const io=new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({'
 const result=[],rejected=[];
 await fs.mkdir(outDir,{recursive:true});
 for(const m of cfg.models){
- if(!/^[a-z0-9_]+$/.test(m.name)||!/^([a-f0-9]{40})$/.test(m.git_blob)||!(/^[a-zA-Z0-9_]+$/.test(m.slug)))throw Error('Unsafe identity');
- const audit=await fs.readFile(path.join(sourceDir,m.name+'.glb.source'));
- const blob=createHash('sha1').update('blob '+audit.length+'\0').update(audit).digest('hex');
- if(blob!==m.git_blob)throw Error('Pinned derivative hash mismatch '+m.name);
+ if(!/^[a-z0-9_]+$/.test(m.name)||!(/^[a-zA-Z0-9_]+$/.test(m.slug)))throw Error('Unsafe identity');
+ if(!originalOnly){
+  if(!/^([a-f0-9]{40})$/.test(m.git_blob))throw Error('Missing derivative hash');
+  const audit=await fs.readFile(path.join(sourceDir,m.name+'.glb.source'));
+  const blob=createHash('sha1').update('blob '+audit.length+'\0').update(audit).digest('hex');
+  if(blob!==m.git_blob)throw Error('Pinned derivative hash mismatch '+m.name);
+ }
  const temp=await fs.mkdtemp(path.join(os.tmpdir(),'hf-model-'));
  try{
   const meta=JSON.parse((await download('https://api.polyhaven.com/files/'+m.slug,4*1024*1024)).toString('utf8'));
@@ -123,4 +127,4 @@ for(const m of cfg.models){
  }finally{await fs.rm(temp,{recursive:true,force:true});}
 }
 await fs.writeFile(path.join(outDir,'manifest.json'),JSON.stringify({...cfg,models:result,rejected},null,2)+'\n');
-if(result.length<3)throw Error('Fewer than three original artist models passed; bank not publishable');
+if(result.length<(originalOnly?cfg.models.length:3))throw Error('Required original artist model coverage failed; bank not publishable');

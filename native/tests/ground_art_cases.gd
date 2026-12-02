@@ -3,7 +3,7 @@ static func run(source: Node3D) -> String:
 	var art: RefCounted=source.get("ground_art")
 	if art==null or not art.get("ready"): return "I4 art field missing"
 	var field: ImageTexture=art.get("field")
-	if field==null or field.get_width()!=384 or field.get_height()!=384: return "I4 field dimensions"
+	if field==null or field.get_width()!=512 or field.get_height()!=512: return "I4 field dimensions"
 	var shader: ShaderMaterial=art.get("land_material")
 	if shader==null or shader.shader==null or not shader.shader.resource_path.ends_with("ground_surface.gdshader"): return "I4 dedicated shader missing"
 	var rules=preload("res://ground_art.gd")
@@ -34,7 +34,7 @@ static func run(source: Node3D) -> String:
 	if not coverage.has("alderwick") or coverage.size()<10 or kinds.size()!=rules.KINDS.size() or count<250: return "I4 insufficient biome or prop coverage: "+str(coverage.keys())+" / "+str(kinds.keys())
 	for kind in rules.KINDS:
 		var mesh: ArrayMesh=art.call("mesh_for",kind)
-		if mesh==null or mesh.get_surface_count()!=1 or not mesh.get_aabb().size.is_finite() or mesh.surface_get_array_len(0)>8000: return "I4 invalid prop "+kind
+		if mesh==null or mesh.get_surface_count()<1 or not mesh.get_aabb().size.is_finite() or mesh.surface_get_array_len(0)>300000: return "I4 invalid prop "+kind
 	var placement: Dictionary=check_instances(source)
 	if not str(placement["error"]).is_empty(): return str(placement["error"])
 	var chunks: int=int(placement["chunks"])
