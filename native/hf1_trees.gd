@@ -1,4 +1,5 @@
 extends RefCounted
+const FITTED_LODS=preload("res://fitted_mesh_lods.gd")
 # Authored vegetation bank. Once a family is installed, all its visible LODs remain authored.
 const ROOT="res://assets/hf1/"
 const MAX_TRIS: int=18000
@@ -121,6 +122,7 @@ func fit(key: String,original: Array,far: bool=false) -> ArrayMesh:
 	var s:=Vector3(minf(factor,bounds.size.x*1.12/maxf(imported.size.x,0.01)),factor,minf(factor,bounds.size.z*1.12/maxf(imported.size.z,0.01)))
 	var anchor:=Vector3(0,imported.position.y,0)
 	if is_plant: anchor=Vector3(imported.get_center().x,imported.position.y,imported.get_center().z)
+	var surfaces: Array=mesh.get("_surfaces")
 	var result:=ArrayMesh.new()
 	for i in range(mesh.get_surface_count()):
 		var arrays: Array=mesh.surface_get_arrays(i)
@@ -132,7 +134,8 @@ func fit(key: String,original: Array,far: bool=false) -> ArrayMesh:
 		arrays[Mesh.ARRAY_VERTEX]=points
 		arrays[Mesh.ARRAY_NORMAL]=normals
 		arrays[Mesh.ARRAY_TANGENT]=null
-		result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+		var lods: Dictionary=FITTED_LODS.transformed(surfaces[i],s[s.max_axis_index()])
+		result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays,[],lods)
 		var imported_mat: StandardMaterial3D=mesh.surface_get_material(i)
 		var mat:=ShaderMaterial.new()
 		mat.shader=preload("res://hf1_tree.gdshader")

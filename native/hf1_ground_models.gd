@@ -1,4 +1,5 @@
 extends RefCounted
+const FITTED_LODS=preload("res://fitted_mesh_lods.gd")
 # Scan-based object geometry, preserving source materials and mesh transforms.
 const ROOT="res://assets/hf1_ground/"
 const MAP={"rock":"boulder","pebbles":"stone_set","microstone":"stone_set","stump":"stump","log":"log","root":"root","twig":"bark_debris","moss":"moss","clover":"weed","litter":"leaf","planter":"planter","oak":"oak","birch":"birch","willow":"willow","mushrooms":"mushroom","cone":"cone","crop":"wheat","reed":"reed","hay":"hay","straw":"hay","feather":"feather","shell":"shell","woodpile":"log"}
@@ -33,12 +34,15 @@ static func _collect(node: Node3D, xf: Transform3D, dest: ArrayMesh) -> void:
 		var part: MeshInstance3D=node as MeshInstance3D
 		if part.mesh is ArrayMesh:
 			var source: ArrayMesh=part.mesh as ArrayMesh
+			var surfaces: Array=source.get("_surfaces")
 			for i in range(source.get_surface_count()):
 				if source.surface_get_primitive_type(i)!=Mesh.PRIMITIVE_TRIANGLES: continue
 				var arrays: Array=source.surface_get_arrays(i)
 				var points: PackedVector3Array=arrays[Mesh.ARRAY_VERTEX]
 				var normals: PackedVector3Array=arrays[Mesh.ARRAY_NORMAL]
 				if points.is_empty() or normals.size()!=points.size(): continue
+				var scale_axes: Vector3=xf.basis.get_scale().abs()
+				var mirrored: bool=xf.basis.determinant()<0.0
 				var normal_xf: Basis=xf.basis.inverse().transposed()
 				for j in range(points.size()):
 					points[j]=xf*points[j]
@@ -52,9 +56,9 @@ static func _collect(node: Node3D, xf: Transform3D, dest: ArrayMesh) -> void:
 						tangents[j*4]=t.x
 						tangents[j*4+1]=t.y
 						tangents[j*4+2]=t.z
-						if xf.basis.determinant()<0.0: tangents[j*4+3]*=-1.0
+						if mirrored: tangents[j*4+3]*=-1.0
 					arrays[Mesh.ARRAY_TANGENT]=tangents
-				if xf.basis.determinant()<0.0:
+				if mirrored:
 					var indices: PackedInt32Array=arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX]!=null else PackedInt32Array()
 					if indices.is_empty():
 						indices.resize(points.size())
@@ -64,7 +68,8 @@ static func _collect(node: Node3D, xf: Transform3D, dest: ArrayMesh) -> void:
 						indices[j+1]=indices[j+2]
 						indices[j+2]=tmp
 					arrays[Mesh.ARRAY_INDEX]=indices
-				dest.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+				var lods: Dictionary=FITTED_LODS.transformed(surfaces[i],scale_axes[scale_axes.max_axis_index()],mirrored)
+				dest.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays,[],lods)
 				dest.surface_set_material(dest.get_surface_count()-1,part.get_active_material(i))
 	for child in node.get_children():
 		if child is Node3D:
@@ -194,12 +199,13 @@ static func fit(id: String,target: AABB) -> ArrayMesh:
 	var shift: Vector3=target.get_center()-box.get_center()*factor
 	shift.y=target.position.y-box.position.y*factor
 	var mesh:=ArrayMesh.new()
+	var surfaces: Array=model.get("_surfaces")
 	for i in range(model.get_surface_count()):
 		var arrays: Array=model.surface_get_arrays(i)
 		var points: PackedVector3Array=arrays[Mesh.ARRAY_VERTEX]
 		for j in range(points.size()): points[j]=points[j]*factor+shift
 		arrays[Mesh.ARRAY_VERTEX]=points
-		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays,[],FITTED_LODS.transformed(surfaces[i],factor))
 		mesh.surface_set_material(i,model.surface_get_material(i))
 	fits[key]=mesh
 	return mesh
