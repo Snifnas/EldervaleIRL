@@ -2,7 +2,7 @@ extends RefCounted
 const A=preload("res://hf2_architecture_assets.gd")
 # Preserve specialized building typologies until a matching authored kit
 # passes its own aperture and footprint checks.
-const SPECIAL=["glasshouse","tower","keep","observatory","arcane","aviary","kite"]
+const SPECIAL=["glasshouse","tower","observatory","arcane","aviary","kite"]
 const ROLE_FRAMES=["interior_windows_windowsrectdoubleblackframe","interior_windows_windowsdoubleplasterframe","interior_windows_windowtavernframe"]
 static func _module(root: Node3D,id: String,box: AABB,angle: float=0.0,uniform: bool=false) -> bool:
 	var model: MeshInstance3D=A.fitted(A.source(id),box,angle,uniform)
@@ -36,8 +36,39 @@ static func _pane(root: Node3D,center: Vector3,width: float,height: float,side: 
 	node.set_meta("real_glazing",true)
 	root.add_child(node,true)
 
+# The fort kit's gate is an actual arched opening through the stone mesh.
+# These named parts have been checked individually, never the staging scene.
+static func _keep(row: Dictionary,inventory: Dictionary) -> Node3D:
+	var w: float=float(row.get("w",0.0))
+	var d: float=float(row.get("d",0.0))
+	if minf(w,d)<1.2: return null
+	var h: float=2.88
+	var bounds: Dictionary=inventory.get("bounds",{})
+	if bounds.has("min") and bounds.has("max"):
+		h=clampf(float(bounds["max"][1])-float(bounds["min"][1]),2.0,5.0)
+	var gate: ArrayMesh=A.source("fort","modular_fort_01_wall_thin_gate_01")
+	var stone: ArrayMesh=A.source("fort","modular_fort_01_wall_thin_straight_04")
+	if gate==null or stone==null: return null
+	var root:=Node3D.new()
+	root.name="HF2_ArtistKeep"
+	var t: float=minf(w,d)*0.18
+	var sign_value: float=1.0 if int(row.get("door",1))>=0 else -1.0
+	for entry in [[gate,_box(Vector3(0,h*0.5,sign_value*(d-t)*0.5),Vector3(w,h,t)),PI*0.5],[stone,_box(Vector3(0,h*0.5,-sign_value*(d-t)*0.5),Vector3(w,h,t)),PI*0.5],[stone,_box(Vector3((w-t)*0.5,h*0.5,0),Vector3(t,h,d-2.0*t)),0.0],[stone,_box(Vector3(-(w-t)*0.5,h*0.5,0),Vector3(t,h,d-2.0*t)),0.0]]:
+		var part: MeshInstance3D=A.fitted(entry[0],entry[1],float(entry[2]))
+		if part==null:
+			root.free()
+			return null
+		part.name="HF2_FortPart"
+		root.add_child(part,true)
+	root.set_meta("hf2_artist_shell",true)
+	root.set_meta("hf2_wall_height",h)
+	root.set_meta("hf2_apertures",1)
+	root.set_meta("hf2_wall_source","fort:modular_fort_01_wall_thin_gate_01")
+	return root
+
 static func build(row: Dictionary,inventory: Dictionary) -> Node3D:
 	var type: String=str(row.get("type",""))
+	if type=="keep": return _keep(row,inventory)
 	if type in SPECIAL: return null
 	var w: float=float(row.get("w",0.0))
 	var d: float=float(row.get("d",0.0))

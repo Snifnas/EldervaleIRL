@@ -35,6 +35,7 @@ jobs:
           set -euo pipefail
           python native/tools/prepare-hf2-review.py /tmp/hf2-source-review /tmp/hf2-review
           mkdir -p /tmp/hf2-review/tests
+          cp -a native/assets/hf2_stone /tmp/hf2-review/assets/
           cp native/hf1_ground_models.gd native/hf2_architecture_assets.gd native/hf2_modular_architecture.gd /tmp/hf2-review/
           cp native/tests/hf2_original_import.gd native/tests/hf2_modular_cases.gd /tmp/hf2-review/tests/
           printf '[application]\nconfig/name="HF2 Artist Architecture"\n[rendering]\nrenderer/rendering_method="gl_compatibility"\n' >/tmp/hf2-review/project.godot

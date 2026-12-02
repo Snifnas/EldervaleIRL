@@ -2,7 +2,7 @@ extends SceneTree
 const S=preload("res://hf2_modular_architecture.gd")
 func _initialize() -> void: call_deferred("_run")
 func _run() -> void:
-	var rooms: Array=[{"id":"player-home","type":"player-home","w":4.3,"d":3.8,"door":1,"plans":[{}, {}, {}]},{"id":"brickwright","type":"brick","w":4.9,"d":3.94,"door":-1,"plans":[{}]},{"id":"fox-fig","type":"inn","w":5.6,"d":4.8,"door":1,"plans":[{},{},{}]},{"id":"test-wide","type":"home","w":7.5,"d":4.5,"door":1,"plans":[{}]}]
+	var rooms: Array=[{"id":"player-home","type":"player-home","w":4.3,"d":3.8,"door":1,"plans":[{}, {}, {}]},{"id":"brickwright","type":"brick","w":4.9,"d":3.94,"door":-1,"plans":[{}]},{"id":"fox-fig","type":"inn","w":5.6,"d":4.8,"door":1,"plans":[{},{},{}]},{"id":"test-keep","type":"keep","w":1.7,"d":1.55,"door":1,"plans":[{}]},{"id":"test-wide","type":"home","w":7.5,"d":4.5,"door":1,"plans":[{}]}]
 	var missing: Array=[]
 	for row in rooms:
 		var shell: Node3D=S.build(row,{})
@@ -15,7 +15,7 @@ func _run() -> void:
 			if not node.get_meta("hf2_artist_authored",false) and not node.get_meta("real_glazing",false):
 				missing.append(str(row["id"])+":legacy mesh")
 			if node.get_meta("real_glazing",false): count+=1
-		if count==0: missing.append(str(row["id"])+":missing real glazing")
+		if count==0 and row["type"]!="keep": missing.append(str(row["id"])+":missing real glazing")
 		shell.free()
 	print("HF2_UNCONVERTED_FIXTURES ",missing)
 	if not missing.is_empty():
