@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "license": "CC0-1.0",
+  "mode": "original-only",
+  "models": [
+    {
+      "name": "fort",
+      "slug": "modular_fort_01",
+      "author": "Rico Cilliers",
+      "source": "https://polyhaven.com/a/modular_fort_01"
+    },
+    {
+      "name": "castle_door",
+      "slug": "large_castle_door",
+      "author": "Tina",
+      "source": "https://polyhaven.com/a/large_castle_door"
+    },
+    {
+      "name": "wooden_pier",
+      "slug": "modular_wooden_pier",
+      "author": "Rico Cilliers",
+      "source": "https://polyhaven.com/a/modular_wooden_pier",
+      "required": false
+    }
+  ]
+}

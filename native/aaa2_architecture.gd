@@ -129,7 +129,8 @@ func _pane(root: Node3D,p: Vector3,size_value: Vector2,turn: Basis) -> void:
 	var mesh:=BoxMesh.new()
 	mesh.size=Vector3(size_value.x,size_value.y,0.018)
 	var node:=MeshInstance3D.new()
-	node.name="AAA2_TransparentPane"
+	node.name="AAA2_TransparentPane_"+str(root.get_child_count())
+	node.set_meta("real_glazing",true)
 	node.mesh=mesh
 	node.material_override=glass
 	node.transform=Transform3D(turn,p)
@@ -349,7 +350,7 @@ func build(world: Node3D,data: Dictionary,catalog: Dictionary,state: Dictionary)
 			palette["tile"+str(i)]=_material(roof_id,Color(colors[i]),0.88)
 		for face in range(4):
 			var angle: float=float(face)*PI*0.5
-			_face(root,w if face%2==0 else d,d if face%2==0 else w,h,angle,face==0,rng)
+			_face(root,w if face%2==0 else d,d if face%2==0 else w,h,angle,face==(0 if int(row.get("door",1))>=0 else 2),rng)
 		_roof(root,w,d,h,1.13,rng)
 		if row.get("type")=="player-home":
 			_batch("oak",Vector3(0,2.24,d*0.5+0.16),Vector3(0.82,0.22,0.065))
