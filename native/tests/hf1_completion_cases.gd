@@ -7,7 +7,9 @@ const REQUIRED_SCANS=["boulder","root","log","stump","moss","weed","leaf","bark_
 
 static func run(source: Node3D) -> String:
 	for id in REQUIRED_SCANS:
-		if G.source(id)==null: return "HF1 missing validated artist source "+id
+		var model: ArrayMesh=G.source(id)
+		if model==null: return "HF1 missing validated artist source "+id
+		if id in ["oak","birch","willow"] and not G.has_living_crown(model): return "HF1 living crown missing: "+id
 	var nature: Node3D=source.get("nature")
 	var matrix: Array=[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]
 	var seen: Dictionary={}
