@@ -1,0 +1,106 @@
+{
+  "schema": 1,
+  "author": "Quaternius",
+  "license": "CC0-1.0",
+  "source": "https://quaternius.com/packs/universalanimationlibrary.html",
+  "source2": "https://quaternius.itch.io/universal-animation-library-2",
+  "mirror": "https://github.com/tilakpatell/tilakverse-assets",
+  "revision": "85064399bbdacc0e8cc50807179490314bc4ff1c",
+  "packs": [
+    {
+      "id": "UAL1",
+      "path": "quaternius/universal-animation-library/Unreal-Godot/UAL1.glb",
+      "size": 21378992,
+      "gitBlob": "df3d91e3ec69cd2ac61a91f83c8cf81f1bd44c22"
+    },
+    {
+      "id": "UAL2",
+      "path": "quaternius/universal-animation-library-2/Unreal-Godot/UAL2.glb",
+      "size": 20717364,
+      "gitBlob": "e6add803561a0491cd0b8db8b1dc75dc77b3bee1"
+    }
+  ],
+  "roles": {
+    "Sword": [
+      [
+        "UAL1",
+        "Sword_Attack",
+        0.45
+      ],
+      [
+        "UAL2",
+        "Sword_Regular_A",
+        0.45
+      ]
+    ],
+    "Heavy": [
+      [
+        "UAL2",
+        "Sword_Regular_B",
+        0.45
+      ],
+      [
+        "UAL2",
+        "Sword_Regular_C",
+        0.45
+      ]
+    ],
+    "Sword_Special": [
+      [
+        "UAL2",
+        "Sword_Dash",
+        0.45
+      ],
+      [
+        "UAL2",
+        "Sword_Regular_C",
+        0.45
+      ]
+    ],
+    "Guard": [
+      [
+        "UAL2",
+        "Sword_Block",
+        0.45
+      ],
+      [
+        "UAL2",
+        "Shield_OneShot",
+        0.45
+      ]
+    ],
+    "Dodge": [
+      [
+        "UAL1",
+        "Roll",
+        0.45
+      ]
+    ],
+    "Hit": [
+      [
+        "UAL1",
+        "Hit_Chest",
+        0.45
+      ],
+      [
+        "UAL2",
+        "Hit_Knockback",
+        0.45
+      ]
+    ],
+    "Cast": [
+      [
+        "UAL1",
+        "Spell_Simple_Shoot",
+        0.45
+      ]
+    ],
+    "Ward": [
+      [
+        "UAL1",
+        "Spell_Simple_Enter",
+        0.45
+      ]
+    ]
+  }
+}

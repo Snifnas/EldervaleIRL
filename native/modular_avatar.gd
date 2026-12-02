@@ -57,6 +57,11 @@ var built: bool = false
 var combat_pose: String=""
 var combat_rate: float=1.0
 var timed_attack: bool=false
+var motion_graph: Node
+var graph_requested: bool=false
+var graph_pose: Dictionary={}
+var graph_blend: float=0.0
+var graph_mode: String="idle"
 const COMBAT_TIMING=preload("res://combat_timing.gd")
 var skin_tint:=Color("#c89c78")
 var hair_tint:=Color("#49352c")
@@ -856,6 +861,27 @@ func _fit_leg(node: Node3D,knee: Vector3,ankle: Vector3) -> void:
 	if axis.length_squared()>0.1:
 		node.quaternion=Quaternion(Vector3.UP,axis)
 
+func enable_motion_graph() -> void:
+	if graph_requested or not model_status.begins_with("Modular") or controller==null: return
+	graph_requested=true
+	motion_graph=preload("res://pc_motion_graph.gd").new()
+	add_child(motion_graph)
+	if not bool(motion_graph.call("configure",controller,clips)):
+		motion_graph.queue_free()
+		motion_graph=null
+		return
+	motion_graph.call("begin","idle")
+
+func motion_cursor() -> Dictionary:
+	return motion_graph.call("cursor") if is_instance_valid(motion_graph) else {}
+
+func _capture_graph_pose() -> void:
+	if not is_instance_valid(target) or not is_instance_valid(motion_graph): return
+	graph_pose.clear()
+	for i in range(target.get_bone_count()):
+		graph_pose[i]=target.get_bone_pose_rotation(i)
+	graph_blend=0.12
+
 func play_combat(role: String,duration: float) -> bool:
 	if controller==null: return false
 	if not clips.has(role):
@@ -866,6 +892,9 @@ func play_combat(role: String,duration: float) -> bool:
 		elif role in ["axe","dagger"]: role="sword"
 	if not clips.has(role): return false
 	var clip: StringName=clips[role]
+	if is_instance_valid(motion_graph) and bool(motion_graph.get("enabled")):
+		_capture_graph_pose()
+		motion_graph.call("stop")
 	timed_attack=false
 	combat_pose=role
 	pace=0
@@ -929,6 +958,9 @@ func cancel_combat() -> void:
 		pose_modifier.call("reset_feet")
 	if controller!=null:
 		controller.speed_scale=1.0
+		if is_instance_valid(motion_graph):
+			_capture_graph_pose()
+			motion_graph.call("stop")
 		if clips.has("idle"): controller.play(clips["idle"],0.12)
 
 func move_animation(mode: String,speed: float) -> void:
@@ -938,6 +970,15 @@ func move_animation(mode: String,speed: float) -> void:
 	pace=speed
 	if cape_mat!=null: cape_mat.set_shader_parameter("pace",pace)
 	if controller==null:
+		return
+	if is_instance_valid(motion_graph):
+		if not bool(motion_graph.get("enabled")):
+			_capture_graph_pose()
+			motion_graph.call("begin",mode)
+		graph_mode=mode
+		locomotion_mode=mode
+		locomotion_rate=AAA11.approach(locomotion_rate,AAA11.rate(speed,mode),get_process_delta_time())
+		if is_instance_valid(pose_modifier): pose_modifier.set("active_speed",speed)
 		return
 	var clip: StringName = clips.get(mode,clips.get("idle",&""))
 	if clip==&"":
@@ -957,6 +998,11 @@ func move_animation(mode: String,speed: float) -> void:
 	if is_instance_valid(pose_modifier): pose_modifier.set("active_speed",speed)
 
 func _process(delta: float) -> void:
+	if graph_blend>0.0:
+		graph_blend=maxf(0.0,graph_blend-delta)
+		if graph_blend==0.0: graph_pose.clear()
+	if is_instance_valid(motion_graph) and bool(motion_graph.get("enabled")):
+		motion_graph.call("tick",graph_mode,locomotion_rate,delta)
 	if built:
 		if is_visible_in_tree() and not cloth_reduce and not blink_materials.is_empty():
 			appearance_clock+=delta

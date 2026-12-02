@@ -10,10 +10,12 @@ var feet: Dictionary={}
 var previous_clip: StringName=&""
 var previous_position: float=0.0
 var active_speed: float=0.0
+var motion_source: Node
 
 func bind_rig(skeleton: Skeleton3D, player: AnimationPlayer, clips: Dictionary) -> void:
 	rig=skeleton
 	animation=player
+	motion_source=null
 	phases.clear()
 	feet.clear()
 	reset()
@@ -97,11 +99,12 @@ func _process(_delta: float) -> void:
 	if not is_instance_valid(animation) or not is_instance_valid(rig) or active_speed<0.15:
 		previous_clip=&""
 		return
-	var clip: StringName=animation.current_animation
+	var cursor: Dictionary=motion_source.call("motion_cursor") if is_instance_valid(motion_source) else {}
+	var clip: StringName=cursor["clip"] if not cursor.is_empty() else animation.current_animation
 	if not phases.has(clip):
 		previous_clip=&""
 		return
-	var now: float=animation.current_animation_position
+	var now: float=float(cursor["position"]) if not cursor.is_empty() else animation.current_animation_position
 	if clip!=previous_clip:
 		previous_clip=clip
 		previous_position=now

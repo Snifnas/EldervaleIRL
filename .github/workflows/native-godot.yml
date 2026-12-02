@@ -61,7 +61,8 @@ jobs:
       - name: Convert the browser's compressed character assets
         run: |
           node native/tools/test-refine-head.mjs
-          node native/tools/build-avatar.mjs /tmp/eldervale-web
+          node native/tools/fetch-pc-animations.mjs /tmp/eldervale-pc-animations
+          ELDERVALE_PC_ANIMATIONS=/tmp/eldervale-pc-animations node native/tools/build-avatar.mjs /tmp/eldervale-web
       - name: Cache native soundtrack renders
         uses: actions/cache@v4
         with:
@@ -137,7 +138,7 @@ jobs:
           timeout 90 "$G" --headless --path native --script res://tests/launcher_fixture.gd -- --native-launcher-fixture 2>&1 | tee /tmp/godot-launcher.log
           if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed to load script' /tmp/godot-launcher.log; then exit 1; fi
           grep -q '^N7_LAUNCHER_OK:' /tmp/godot-launcher.log
-          ELDERVALE_REQUIRE_PBR=1 ELDERVALE_REQUIRE_AAA4=1 ELDERVALE_REQUIRE_AAA5=1 timeout 300 "$G" --headless --path native --script res://tests/smoke.gd 2>&1 | tee /tmp/godot-smoke.log
+          ELDERVALE_REQUIRE_PBR=1 ELDERVALE_REQUIRE_AAA4=1 ELDERVALE_REQUIRE_AAA5=1 ELDERVALE_REQUIRE_PC3=1 timeout 300 "$G" --headless --path native --script res://tests/smoke.gd 2>&1 | tee /tmp/godot-smoke.log
           if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed to load script' /tmp/godot-smoke.log; then exit 1; fi
           grep -q '^Avatar, equipment, journal, village, NPC, map, foot contacts, all room entry and isolated practice UI tests passed' /tmp/godot-smoke.log
       - name: Validate I4 land shader and instance transforms on real software OpenGL

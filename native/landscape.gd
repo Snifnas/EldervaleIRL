@@ -317,6 +317,8 @@ func _bind_gait() -> void:
 	if not is_instance_valid(gait): return
 	if is_instance_valid(modular):
 		gait.call("bind_rig",modular.get("target"),modular.get("controller"),modular.get("clips"))
+		modular.call("enable_motion_graph")
+		gait.set("motion_source",modular)
 	elif is_instance_valid(avatar):
 		var rigs: Array[Node]=avatar.find_children("*","Skeleton3D",true,false)
 		if not rigs.is_empty():

@@ -226,6 +226,66 @@ for(const [name,pose] of Object.entries(poses)){
  if(matched<2)throw Error('Missing combat pose joints for '+name);
  j.animations.push(out);
 }
+// PC3: prefer authored non-root-motion clips where the source has a suitable
+// action. Bow/axe/dagger families remain explicit PC5 fallbacks.
+const pcDir=process.env.ELDERVALE_PC_ANIMATIONS;
+if(pcDir){
+ const specification=JSON.parse(await fs.readFile(path.join(root,'native/tools/pc-animation-sources.json'),'utf8'));
+ const docs=new Map();
+ for(const pack of specification.packs){
+  const bytes=await fs.readFile(path.join(pcDir,pack.id+'.glb'));
+  if(bytes.length!==pack.size||createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex')!==pack.gitBlob)throw Error('PC3 source provenance mismatch '+pack.id);
+  docs.set(pack.id,parse(bytes));
+ }
+ const key=name=>String(name||'').split(/[|:]/).pop().toLowerCase().replace(/[^a-z0-9]/g,'');
+ const targetByName=new Map([...bones].map(([n,i])=>[key(n),i]));
+ const essential=['pelvis','spine_01','spine_03','upperarm_l','upperarm_r','lowerarm_l','lowerarm_r','hand_l','hand_r','thigh_l','thigh_r','calf_l','calf_r','foot_l','foot_r'];
+ provenance.authoredCombat={revision:specification.revision,license:specification.license,clips:[]};
+ for(const [role,candidates] of Object.entries(specification.roles)){
+  let chosen=null;
+  for(const [pack,clip,marker] of candidates){
+   const doc=docs.get(pack);
+   const anim=doc.j.animations.find(a=>key(a.name)===key(clip));
+   if(anim){chosen={pack,clip,marker,doc,anim};break;}
+  }
+  if(!chosen)throw Error('PC3 missing authored clip: '+role+'; available: '+[...docs.values()].flatMap(d=>d.j.animations.map(a=>a.name)).join(', '));
+  const {pack,clip,marker,doc,anim}=chosen;
+  const out={name:role,samplers:[],channels:[]},seen=new Set();
+  let end=0;
+  for(const c of anim.channels){
+   const times=read(doc,anim.samplers[c.sampler].input).flat();
+   if(times.length)end=Math.max(end,times.at(-1));
+  }
+  if(!(end>0.1&&end<15))throw Error('PC3 clip duration '+role);
+  const warp=t=>{const x=Math.max(0,Math.min(1,t/end));return end*(x<=marker?0.45*x/marker:0.45+0.55*(x-marker)/(1-marker));};
+  for(const ch of anim.channels){
+   const n=doc.j.nodes[ch.target.node],id=targetByName.get(key(n.name)),kind=ch.target.path;
+   if(id===undefined||key(n.name)==='root'||kind!=='rotation'||seen.has(id))continue;
+   const sm=anim.samplers[ch.sampler];
+   if(sm.interpolation&&sm.interpolation!=='LINEAR')throw Error('PC3 unsupported interpolation '+role);
+   const times=read(doc,sm.input),sourceValues=read(doc,sm.output),rest=j.nodes[id];
+   if(times.length!==sourceValues.length||times.length===0)throw Error('PC3 invalid track '+role);
+   if(sourceValues.some(q=>q.some(x=>!Number.isFinite(x))||Math.hypot(...q)<0.5))throw Error('PC3 invalid quaternion '+role);
+   const relative=qmul(norm(rest.rotation||ident),qinv(norm(n.rotation||ident)));
+   const values=sourceValues.map(q=>norm(qmul(relative,norm(q))));
+   for(let i=1;i<values.length;i++)if(values[i].reduce((sum,x,k)=>sum+x*values[i-1][k],0)<0)values[i]=values[i].map(x=>-x);
+   const input=accessor(times.map(t=>[warp(t[0])]),'SCALAR',5126);
+   j.accessors[input].min=[warp(times[0][0])];j.accessors[input].max=[warp(times.at(-1)[0])];
+   const output=accessor(values,'VEC4',5126);
+   out.channels.push({sampler:out.samplers.push({input,output,interpolation:'LINEAR'})-1,target:{node:id,path:'rotation'}});
+   seen.add(id);
+  }
+  if(essential.some(n=>!seen.has(bones.get(n)))||seen.size<35)throw Error('PC3 incompatible skeleton '+role+' ('+seen.size+' tracks)');
+  // Prevent a previous action's pelvis position from leaking into this clip.
+  const pelvis=bones.get('pelvis'),p=j.nodes[pelvis].translation||[0,0,0];
+  const input=accessor([[0],[end]],'SCALAR',5126);j.accessors[input].min=[0];j.accessors[input].max=[end];
+  const output=accessor([p,p],'VEC3',5126);
+  out.channels.push({sampler:out.samplers.push({input,output,interpolation:'LINEAR'})-1,target:{node:pelvis,path:'translation'}});
+  j.animations=j.animations.filter(a=>a.name!==role);j.animations.push(out);
+  provenance.authoredCombat.clips.push({role,pack,clip,channels:out.channels.length,seconds:end,releaseFraction:0.45,contactReviewed:false});
+ }
+ console.log('PC3 authored combat',provenance.authoredCombat.clips.map(c=>c.role+':'+c.clip).join(', '));
+}
 j.buffers=[{byteLength:offset}];
 j.asset.generator='Eldervale native asset compiler (Quaternius source, CC0)';
 const jsonRaw=Buffer.from(JSON.stringify(j),'utf8'),json=Buffer.concat([jsonRaw,Buffer.alloc(align(jsonRaw.length)-jsonRaw.length,32)]),bin=Buffer.concat(bins);

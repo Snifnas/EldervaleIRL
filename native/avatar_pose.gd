@@ -201,6 +201,15 @@ func _idle_head(s: Skeleton3D) -> void:
 func _process_modification() -> void:
 	var s: Skeleton3D=get_skeleton()
 	if s==null or not is_instance_valid(avatar) or not avatar.is_visible_in_tree(): return
+	# Blend only the local graph/attack boundary, before grip and foot IK.
+	var remaining: float=float(avatar.get("graph_blend"))
+	if remaining>0.0:
+		var old: Dictionary=avatar.get("graph_pose")
+		var weight: float=smoothstep(0.0,0.12,remaining)
+		for index in old:
+			var current: Quaternion=s.get_bone_pose_rotation(int(index))
+			s.set_bone_pose_rotation(int(index),current.slerp(old[index],weight).normalized())
+		s.force_update_all_bone_transforms()
 	if not corrections_enabled:
 		finger_count=0
 		last_grip_error=-1.0
