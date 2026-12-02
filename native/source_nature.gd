@@ -289,6 +289,34 @@ static func far_distance(kind: String,quality: String) -> float:
 
 func _build_batch(parent: Node3D,key: String,instances: Array) -> void:
 	var defs: Array=_template(key)
+	# Install the artist batch at cell construction. No legacy meshes are
+	# instantiated for a supported and successfully fitted family.
+	if hf1.eligible(key):
+		var far: ArrayMesh=hf1.fit(key,defs,true)
+		var near: ArrayMesh=hf1.fit(key,defs,false)
+		if far!=null and near!=null:
+			var mm:=MultiMesh.new()
+			mm.transform_format=MultiMesh.TRANSFORM_3D
+			mm.mesh=far
+			mm.instance_count=instances.size()
+			for i in range(instances.size()):
+				var p: Dictionary=instances[i]
+				var a: Array=p["matrix"]
+				var basis:=Basis(Vector3(a[0],a[1],a[2]),Vector3(a[4],a[5],a[6]),Vector3(a[8],a[9],a[10]))
+				if p.has("_height_factor"): basis.y*=float(p["_height_factor"])
+				var origin: Vector3=p["_terrain_origin"] if p.has("_terrain_origin") else grounded_origin(a)
+				mm.set_instance_transform(i,Transform3D(basis,origin))
+			var node:=MultiMeshInstance3D.new()
+			node.name="HF1Authored"
+			node.multimesh=mm
+			node.extra_cull_margin=0.8
+			node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			parent.add_child(node)
+			parent.set_meta("artist_direct",true)
+			parent.set_meta("artist_far",far)
+			parent.set_meta("artist_near",near)
+			uniforms_dirty=true
+			return
 	for part in range(defs.size()):
 		var mm:=MultiMesh.new()
 		mm.transform_format=MultiMesh.TRANSFORM_3D
@@ -353,6 +381,7 @@ func presentation(p: Vector3,reduce: bool,quality: String,wind: Vector2=Vector2(
 	var hf_remaining: int=HF1.MAX_INSTANCES
 	var plant_remaining: int=HF1.MAX_PLANTS
 	var hf_created: bool=false
+	var cover_near_remaining: int=192
 	hf1_active=0
 	hf1_active_plants=0
 	var ordered: Array=live.keys()
@@ -370,6 +399,23 @@ func presentation(p: Vector3,reduce: bool,quality: String,wind: Vector2=Vector2(
 				group.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON if distance==0 and quality in ["ultra","cinematic"] else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				continue
 			var kind: String=str(group.get_meta("kind",""))
+			if bool(group.get_meta("artist_direct",false)):
+				var authored: MultiMeshInstance3D=group.get_node("HF1Authored") as MultiMeshInstance3D
+				var mm: MultiMesh=authored.multimesh
+				var plant: bool=HF1.plant(HF1.variant(str(group.get_meta("near_key"))))
+				var near_mesh: ArrayMesh=group.get_meta("artist_near")
+				var far_mesh: ArrayMesh=group.get_meta("artist_far")
+				var use_near: bool=quality!="classic" and meters<(12.0 if plant else 24.0)
+				if plant and near_mesh!=far_mesh:
+					use_near=use_near and mm.instance_count<=cover_near_remaining
+					if use_near: cover_near_remaining-=mm.instance_count
+				var selected: ArrayMesh=near_mesh if use_near else far_mesh
+				if mm.mesh!=selected: mm.mesh=selected
+				mm.visible_instance_count=visible_count(mm.instance_count,kind,quality)
+				authored.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON if not plant and distance<=1 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				if plant: hf1_active_plants+=mm.visible_instance_count
+				else: hf1_active+=mm.visible_instance_count
+				continue
 			var threshold: float=far_distance(kind,quality)
 			var far_key: String=str(group.get_meta("far_key",""))
 			var was_far: bool=bool(group.get_meta("using_far",false))

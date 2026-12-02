@@ -1,5 +1,5 @@
 extends RefCounted
-# Optional artist-model bank. Fail closed to source templates if incomplete.
+# Authored vegetation bank. Once a family is installed, all its visible LODs remain authored.
 const ROOT="res://assets/hf1/"
 const MAX_TRIS: int=18000
 const MAX_INSTANCES: int=24
@@ -15,14 +15,16 @@ var checked: bool=false
 
 static func variant(key: String) -> String:
 	var species: String=key.get_slice(":",0)
-	if species=="pine": return "fir"
+	if species=="pine": return "noel"
 	if species=="oak": return "maple"+str(posmod(int(key.get_slice(":",1)),2))
 	if species=="fern": return "fern_02"
 	if species in ["bush","shrub"]: return "shrub_04"
+	if species=="grass": return ["grass_a","grass_c","grass_d"][posmod(int(key.get_slice(":",1)),3)]
+	if species=="flowers": return ["flower_a","flower_b"][posmod(int(key.get_slice(":",1)),2)]
 	return ""
 
 static func plant(name: String) -> bool:
-	return name in ["fern_02","shrub_04"]
+	return name.begins_with("fern_") or name.begins_with("shrub_") or name.begins_with("grass_") or name.begins_with("flower_") or name.begins_with("nettle_")
 
 static func allowed(count: int,remaining: int,meters: float,active: bool,quality: String,is_plant: bool=false) -> bool:
 	return quality!="classic" and count>0 and count<=(MAX_PLANT_GROUP if is_plant else MAX_GROUP) and count<=remaining and meters<((17.0 if active else 13.0) if is_plant else (26.0 if active else 22.0))
@@ -30,8 +32,10 @@ static func allowed(count: int,remaining: int,meters: float,active: bool,quality
 func eligible(key: String) -> bool:
 	var name: String=variant(key)
 	if name.is_empty() or failed_fits.has(key) or failed.has(name) or not available(): return false
-	if plant(name): return manifest.get("plants",{}).has(name) and ResourceLoader.exists(ROOT+name+".glb")
-	return true
+	if plant(name):
+		var row: Dictionary=manifest.get("plants",{}).get(name,{})
+		return not row.is_empty() and ResourceLoader.exists(ROOT+str(row.get("file",name))+".glb")
+	return manifest.get("models",{}).has(name) and ResourceLoader.exists(ROOT+name+".glb")
 
 func available() -> bool:
 	if checked: return not manifest.is_empty()
@@ -45,15 +49,17 @@ func available() -> bool:
 		if int(row.get("triangles",0))<1 or int(row.get("triangles",0))>MAX_TRIS or int(row.get("bytes",0))>8*1024*1024: return false
 		if not ResourceLoader.exists(ROOT+name+".glb"): return false
 	manifest=data
-	print("HF1 trees: Maple trees pack by LOLIPOP (https://skfb.ly/p9tGx); Fir tree by Georgeous (https://skfb.ly/pA8TG). CC BY 4.0 https://creativecommons.org/licenses/by/4.0/. Modified from mcfletch/openglcontext-forest.")
+	print("HF1 trees: Maple trees pack by LOLIPOP (https://skfb.ly/p9tGx); Fir tree by Georgeous (https://skfb.ly/pA8TG). CC BY 4.0 https://creativecommons.org/licenses/by/4.0/. Modified from mcfletch/openglcontext-forest. Noel Pine Tree by 3D Error 404 (https://skfb.ly/6XHoJ), CC BY 4.0.")
 	return true
 
 func source(name: String) -> ArrayMesh:
 	if sources.has(name): return sources[name]
-	if failed.has(name) or not available() or name not in ["maple0","maple1","fir","fern_02","shrub_04"]: return null
+	if failed.has(name) or not available(): return null
+	if not manifest.get("models",{}).has(name) and not manifest.get("plants",{}).has(name): return null
 	var is_plant: bool=plant(name)
 	if is_plant and not manifest.get("plants",{}).has(name): return null
-	var packed: PackedScene=load(ROOT+name+".glb") as PackedScene
+	var file: String=str(manifest.get("plants",{}).get(name,{}).get("file",name)) if is_plant else name
+	var packed: PackedScene=load(ROOT+file+".glb") as PackedScene
 	if packed==null:
 		failed[name]=true
 		return null
@@ -87,15 +93,17 @@ func source(name: String) -> ArrayMesh:
 	sources[name]=mesh
 	return mesh
 
-func fit(key: String,original: Array) -> ArrayMesh:
-	if fitted.has(key): return fitted[key]
+func fit(key: String,original: Array,far: bool=false) -> ArrayMesh:
+	var cache_key: String=key+(":artist_far" if far else ":artist_near")
+	if fitted.has(cache_key): return fitted[cache_key]
 	if failed_fits.has(key): return null
 	var name: String=variant(key)
 	var is_plant: bool=plant(name)
 	if name.is_empty() or original.is_empty():
 		failed_fits[key]=true
 		return null
-	var mesh: ArrayMesh=source(name)
+	var mesh: ArrayMesh=source(name+"_far") if far and plant(name) else null
+	if mesh==null: mesh=source(name)
 	if mesh==null: return null
 	var bounds: AABB=original[0].get_aabb()
 	for part in original: bounds=bounds.merge(part.get_aabb())
@@ -134,7 +142,7 @@ func fit(key: String,original: Array) -> ArrayMesh:
 		mat.set_shader_parameter("base_y",bounds.position.y)
 		mat.set_shader_parameter("plant",is_plant)
 		result.surface_set_material(i,mat)
-	fitted[key]=result
+	fitted[cache_key]=result
 	return result
 
 func climate(wind: Vector2,reduce: bool,wet: float,snow: float) -> void:

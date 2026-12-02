@@ -44,7 +44,7 @@ func _render() -> void:
 		node.mesh=fitted
 		node.position=Vector3((i-1)*3.9,proxy.size.y*0.5,0)
 		stage.add_child(node)
-	for row in [["fern:0:near",-1.3],["bush:0:near",1.3]]:
+	for row in [["fern:0:near",-2.5],["bush:0:near",2.5],["grass:0:near",-0.8],["flowers:0:near",0.8]]:
 		if not bank.eligible(row[0]): continue
 		var proxy:=BoxMesh.new()
 		proxy.size=Vector3(0.9,0.65,0.9)

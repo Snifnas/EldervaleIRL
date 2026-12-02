@@ -27,8 +27,8 @@ jobs:
           GIT_LFS_SKIP_SMUDGE=1 git clone --filter=blob:none --no-checkout https://github.com/mcfletch/openglcontext-forest.git /tmp/hf1-source
           cd /tmp/hf1-source
           GIT_LFS_SKIP_SMUDGE=1 git checkout c2f13cace6397595146c72a340b08616740c8a64
-          git lfs pull --include="src/openglcontext_forest_demo/assets/maple0.npz,src/openglcontext_forest_demo/assets/maple1.npz,src/openglcontext_forest_demo/assets/fir.npz,src/openglcontext_forest_demo/assets/maple_bark.png,src/openglcontext_forest_demo/assets/maple_leaves.png,src/openglcontext_forest_demo/assets/fir_bark.png,src/openglcontext_forest_demo/assets/fir_branch.png" --exclude=""
-          git lfs pull --include="src/openglcontext_forest_demo/assets/fern_02.glb,src/openglcontext_forest_demo/assets/shrub_04.glb" --exclude="" || echo 'Optional plant download unavailable'
+          git lfs pull --include="src/openglcontext_forest_demo/assets/maple0.npz,src/openglcontext_forest_demo/assets/maple1.npz,src/openglcontext_forest_demo/assets/fir.npz,src/openglcontext_forest_demo/assets/maple_bark.png,src/openglcontext_forest_demo/assets/maple_leaves.png,src/openglcontext_forest_demo/assets/fir_bark.png,src/openglcontext_forest_demo/assets/fir_branch.png,src/openglcontext_forest_demo/assets/noel.npz,src/openglcontext_forest_demo/assets/noel_bark.png,src/openglcontext_forest_demo/assets/noel_branch.png" --exclude=""
+          git lfs pull --include="src/openglcontext_forest_demo/assets/fern_02.glb,src/openglcontext_forest_demo/assets/shrub_04.glb,src/openglcontext_forest_demo/assets/grass_medium_01.glb,src/openglcontext_forest_demo/assets/grass_medium_02.glb,src/openglcontext_forest_demo/assets/periwinkle_plant.glb,src/openglcontext_forest_demo/assets/nettle_plant.glb" --exclude=""
       - name: Verify source hashes and build game models
         run: |
           python -m pip install numpy==2.2.6 Pillow==11.3.0
@@ -49,21 +49,8 @@ jobs:
           "$G" --headless --path /tmp/hf1-check --editor --import 2>&1 | tee /tmp/hf1-import.log
           if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed to load script' /tmp/hf1-import.log; then exit 1; fi
           timeout 90 "$G" --headless --path /tmp/hf1-check --script res://tests/hf1_import.gd 2>&1 | tee /tmp/hf1-test.log
-          python - <<'PY'
-          import json, pathlib
-          bank=pathlib.Path('native/assets/hf1')
-          manifest=json.loads((bank/'manifest.json').read_text())
-          rejected=[line.split('HF1_OPTIONAL_REJECT: ',1)[1].strip() for line in pathlib.Path('/tmp/hf1-test.log').read_text().splitlines() if 'HF1_OPTIONAL_REJECT: ' in line]
-          for name in rejected:
-              if name not in manifest['plants']: continue
-              manifest['plants'].pop(name)
-              (bank/(name+'.glb')).unlink(missing_ok=True)
-              p=pathlib.Path('/tmp/hf1-check/assets/hf1')/(name+'.glb')
-              p.unlink(missing_ok=True)
-          payload=json.dumps(manifest,indent=2)+'\n'
-          (bank/'manifest.json').write_text(payload)
-          pathlib.Path('/tmp/hf1-check/assets/hf1/manifest.json').write_text(payload)
-          PY
+          grep -q 'HF1 imported all available artist assets' /tmp/hf1-test.log
+          if grep -Eq 'SCRIPT ERROR:|Parse Error:|HF1_OPTIONAL_REJECT:' /tmp/hf1-test.log; then exit 1; fi
       - name: Render actual imported artist models
         run: |
           set -euo pipefail
@@ -91,8 +78,8 @@ jobs:
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f native/assets/hf1/{maple0,maple1,fir}.glb native/assets/hf1/manifest.json native/assets/hf1/CREDITS.txt
-          for file in native/assets/hf1/fern_02.glb native/assets/hf1/shrub_04.glb; do if test -s "$file"; then git add -f "$file"; fi; done
+          git add -f native/assets/hf1/{maple0,maple1,fir,noel}.glb native/assets/hf1/manifest.json native/assets/hf1/CREDITS.txt
+          git add -f native/assets/hf1/{fern_02,shrub_04,grass_medium_01,grass_medium_02,periwinkle_plant,nettle_plant}.glb
           if ! git diff --cached --quiet; then
             git commit -m "Publish validated HF1 artist tree bank"
             git push origin HEAD:main

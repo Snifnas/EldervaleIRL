@@ -13,6 +13,9 @@ from PIL import Image
 
 SOURCE_REV = "c2f13cace6397595146c72a340b08616740c8a64"
 LOCK = {
+ "noel.npz": "a58ee1399fc2339f95e66de789934e620fce8158681c9174a291893f467d0f03",
+ "noel_bark.png": "987fc3e46f901a1cc3e7d7e613b2fb0b8812cb92bed9efdbc9ed6d9025d605a0",
+ "noel_branch.png": "2dad43caa9ede2d4871f45c7b7cf723c07e6b5117339c26f0b212c013a187cbc",
  "maple0.npz": "8716a70a606000c56b4881e921eae9db6831a8dc7e0bab172d42fbfa04990b89",
  "maple1.npz": "b74c95dc01d5e5603ce82e369514305df56bb100db1864082767a3eb01422b77",
  "fir.npz": "eff6b7ef015e5671a2f761e8eb2d31fa877bdd2fb0a6c2fcba620bb883408f6a",
@@ -22,6 +25,7 @@ LOCK = {
  "fir_branch.png": "36a4a008b9f4fa17759a37a45303ef7003267b6a285a2e296dd00027ab31607e",
 }
 SPECS = {
+ "noel": ("o","b","noel_bark.png","noel_branch.png"),
  "maple0": ("b","c","maple_bark.png","maple_leaves.png"),
  "maple1": ("b","c","maple_bark.png","maple_leaves.png"),
  "fir": ("o","b","fir_bark.png","fir_branch.png"),
@@ -29,6 +33,16 @@ SPECS = {
 PLANTS={
  "fern_02": ("d9f4d55fa027959b67fff3decbc176c2e1fe1fef93f627bb941bf9a773fc7aa5","fern_02_b"),
  "shrub_04": ("8baf21dbd465a000e3400522661ac8485fea3d05092961b0e38d76b274505e94","shrub_04"),
+}
+# Each alias points to one exact named artist mesh, not a generated substitute.
+COVER = {
+ "grass_a": ("grass_medium_01", "c90cf4a5bae82084f99c5c57479eda32932545aaa2c5e658d279806d4a898695", "grass_medium_01_large_a"),
+ "grass_c": ("grass_medium_01", "c90cf4a5bae82084f99c5c57479eda32932545aaa2c5e658d279806d4a898695", "grass_medium_01_large_c"),
+ "grass_b": ("grass_medium_02", "0f6a6046a93a15951b6eb12ae12f166b37f358ddfbc8f0cae97a41fc2a13c024", "grass_medium_02_b"),
+ "grass_d": ("grass_medium_02", "0f6a6046a93a15951b6eb12ae12f166b37f358ddfbc8f0cae97a41fc2a13c024", "grass_medium_02_d"),
+ "flower_a": ("periwinkle_plant", "f07566661c77c6ffa5c7ba176a6a07efd74b6e966d8e6d3215c7869a206471ad", "periwinkle_plant_01"),
+ "flower_b": ("periwinkle_plant", "f07566661c77c6ffa5c7ba176a6a07efd74b6e966d8e6d3215c7869a206471ad", "periwinkle_plant_02"),
+ "nettle_a": ("nettle_plant", "fd4bc01eb17e02a0869e48c93d499f95b07be8c7f9c86ffd5d81e7aa2632f350", "nettle_plant_tall_a"),
 }
 MAX_TRIS=18000
 MAX_FILE=8*1024*1024
@@ -169,6 +183,19 @@ def build(source,out):
         except (ValueError, KeyError, IndexError, struct.error, OSError) as exc:
             print(f"Optional plant rejected: {name}: {exc}")
             (out/(name+".glb")).unlink(missing_ok=True)
+    # Require the complete expansion pack before publishing. Both distance meshes
+    # are checked against the same immutable upstream binary.
+    for alias,(file,sha,mesh_name) in COVER.items():
+        for suffix in ("","_far"):
+            row=plant_record(source,out,file,sha,mesh_name+suffix)
+            if not row: raise ValueError(f"Required authored cover missing: {alias}{suffix}")
+            plants[alias+suffix]={**row,"file":file}
+    for name in PLANTS:
+        if name not in plants: raise ValueError(f"Required original cover missing: {name}")
+        sha,mesh_name=PLANTS[name]
+        row=plant_record(source,out,name,sha,mesh_name+"_far")
+        if not row: raise ValueError(f"Required authored LOD missing: {name}")
+        plants[name+"_far"]={**row,"file":name}
     manifest={"plants":plants,"schema":1,"source":"mcfletch/openglcontext-forest","revision":SOURCE_REV,"inputs":LOCK,"models":records,"license":"CC-BY-4.0","changes":"UV convention, rooted unit scale, 1K textures, glTF packaging"}
     (out/"manifest.json").write_text(json.dumps(manifest,indent=2)+"\n")
 

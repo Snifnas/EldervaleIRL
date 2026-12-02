@@ -8,7 +8,7 @@ func _check() -> void:
 		push_error("HF1 missing validated asset bank")
 		quit(1)
 		return
-	for name in ["maple0","maple1","fir"]:
+	for name in ["maple0","maple1","fir","noel"]:
 		var mesh: ArrayMesh=bank.source(name)
 		if mesh==null or mesh.get_surface_count()!=2:
 			push_error("HF1 import failed: "+name)
@@ -16,8 +16,14 @@ func _check() -> void:
 			return
 	for name in bank.manifest.get("plants",{}):
 		if bank.source(name)==null:
-			# Report optional failures for the publishing step to remove.
-			print("HF1_OPTIONAL_REJECT: "+str(name))
+			push_error("HF1 required artist mesh import failed: "+str(name))
+			quit(1)
+			return
+	for key in ["grass:0:near","grass:1:near","grass:2:near","flowers:0:near","fern:0:near","bush:0:near"]:
+		if not bank.eligible(key) or bank.source(HF.variant(key)+"_far")==null:
+			push_error("HF1 required authored LOD missing: "+key)
+			quit(1)
+			return
 	var original:=BoxMesh.new()
 	original.size=Vector3(3.0,4.0,3.0)
 	var fitted: ArrayMesh=bank.fit("oak:0:near",[original])
