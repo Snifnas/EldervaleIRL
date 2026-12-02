@@ -13,12 +13,143 @@
       "triangles": 2999,
       "bytes": 1251084,
       "license": "CC0-1.0"
+    },
+    "grass_a": {
+      "sha256": "c90cf4a5bae82084f99c5c57479eda32932545aaa2c5e658d279806d4a898695",
+      "mesh": "grass_medium_01_large_a",
+      "triangles": 600,
+      "bytes": 993644,
+      "license": "CC0-1.0",
+      "file": "grass_medium_01"
+    },
+    "grass_a_far": {
+      "sha256": "c90cf4a5bae82084f99c5c57479eda32932545aaa2c5e658d279806d4a898695",
+      "mesh": "grass_medium_01_large_a_far",
+      "triangles": 150,
+      "bytes": 993644,
+      "license": "CC0-1.0",
+      "file": "grass_medium_01"
+    },
+    "grass_c": {
+      "sha256": "c90cf4a5bae82084f99c5c57479eda32932545aaa2c5e658d279806d4a898695",
+      "mesh": "grass_medium_01_large_c",
+      "triangles": 600,
+      "bytes": 993644,
+      "license": "CC0-1.0",
+      "file": "grass_medium_01"
+    },
+    "grass_c_far": {
+      "sha256": "c90cf4a5bae82084f99c5c57479eda32932545aaa2c5e658d279806d4a898695",
+      "mesh": "grass_medium_01_large_c_far",
+      "triangles": 150,
+      "bytes": 993644,
+      "license": "CC0-1.0",
+      "file": "grass_medium_01"
+    },
+    "grass_b": {
+      "sha256": "0f6a6046a93a15951b6eb12ae12f166b37f358ddfbc8f0cae97a41fc2a13c024",
+      "mesh": "grass_medium_02_b",
+      "triangles": 600,
+      "bytes": 404568,
+      "license": "CC0-1.0",
+      "file": "grass_medium_02"
+    },
+    "grass_b_far": {
+      "sha256": "0f6a6046a93a15951b6eb12ae12f166b37f358ddfbc8f0cae97a41fc2a13c024",
+      "mesh": "grass_medium_02_b_far",
+      "triangles": 150,
+      "bytes": 404568,
+      "license": "CC0-1.0",
+      "file": "grass_medium_02"
+    },
+    "grass_d": {
+      "sha256": "0f6a6046a93a15951b6eb12ae12f166b37f358ddfbc8f0cae97a41fc2a13c024",
+      "mesh": "grass_medium_02_d",
+      "triangles": 600,
+      "bytes": 404568,
+      "license": "CC0-1.0",
+      "file": "grass_medium_02"
+    },
+    "grass_d_far": {
+      "sha256": "0f6a6046a93a15951b6eb12ae12f166b37f358ddfbc8f0cae97a41fc2a13c024",
+      "mesh": "grass_medium_02_d_far",
+      "triangles": 150,
+      "bytes": 404568,
+      "license": "CC0-1.0",
+      "file": "grass_medium_02"
+    },
+    "flower_a": {
+      "sha256": "f07566661c77c6ffa5c7ba176a6a07efd74b6e966d8e6d3215c7869a206471ad",
+      "mesh": "periwinkle_plant_01",
+      "triangles": 600,
+      "bytes": 945388,
+      "license": "CC0-1.0",
+      "file": "periwinkle_plant"
+    },
+    "flower_a_far": {
+      "sha256": "f07566661c77c6ffa5c7ba176a6a07efd74b6e966d8e6d3215c7869a206471ad",
+      "mesh": "periwinkle_plant_01_far",
+      "triangles": 231,
+      "bytes": 945388,
+      "license": "CC0-1.0",
+      "file": "periwinkle_plant"
+    },
+    "flower_b": {
+      "sha256": "f07566661c77c6ffa5c7ba176a6a07efd74b6e966d8e6d3215c7869a206471ad",
+      "mesh": "periwinkle_plant_02",
+      "triangles": 600,
+      "bytes": 945388,
+      "license": "CC0-1.0",
+      "file": "periwinkle_plant"
+    },
+    "flower_b_far": {
+      "sha256": "f07566661c77c6ffa5c7ba176a6a07efd74b6e966d8e6d3215c7869a206471ad",
+      "mesh": "periwinkle_plant_02_far",
+      "triangles": 150,
+      "bytes": 945388,
+      "license": "CC0-1.0",
+      "file": "periwinkle_plant"
+    },
+    "nettle_a": {
+      "sha256": "fd4bc01eb17e02a0869e48c93d499f95b07be8c7f9c86ffd5d81e7aa2632f350",
+      "mesh": "nettle_plant_tall_a",
+      "triangles": 600,
+      "bytes": 957260,
+      "license": "CC0-1.0",
+      "file": "nettle_plant"
+    },
+    "nettle_a_far": {
+      "sha256": "fd4bc01eb17e02a0869e48c93d499f95b07be8c7f9c86ffd5d81e7aa2632f350",
+      "mesh": "nettle_plant_tall_a_far",
+      "triangles": 150,
+      "bytes": 957260,
+      "license": "CC0-1.0",
+      "file": "nettle_plant"
+    },
+    "fern_02_far": {
+      "sha256": "d9f4d55fa027959b67fff3decbc176c2e1fe1fef93f627bb941bf9a773fc7aa5",
+      "mesh": "fern_02_b_far",
+      "triangles": 150,
+      "bytes": 960560,
+      "license": "CC0-1.0",
+      "file": "fern_02"
+    },
+    "shrub_04_far": {
+      "sha256": "8baf21dbd465a000e3400522661ac8485fea3d05092961b0e38d76b274505e94",
+      "mesh": "shrub_04_far",
+      "triangles": 800,
+      "bytes": 1251084,
+      "license": "CC0-1.0",
+      "file": "shrub_04"
     }
   },
   "schema": 1,
   "source": "mcfletch/openglcontext-forest",
   "revision": "c2f13cace6397595146c72a340b08616740c8a64",
   "inputs": {
+    "noel.npz": "a58ee1399fc2339f95e66de789934e620fce8158681c9174a291893f467d0f03",
+    "noel_bark.png": "987fc3e46f901a1cc3e7d7e613b2fb0b8812cb92bed9efdbc9ed6d9025d605a0",
+    "noel_branch.png": "2dad43caa9ede2d4871f45c7b7cf723c07e6b5117339c26f0b212c013a187cbc",
     "maple0.npz": "8716a70a606000c56b4881e921eae9db6831a8dc7e0bab172d42fbfa04990b89",
     "maple1.npz": "b74c95dc01d5e5603ce82e369514305df56bb100db1864082767a3eb01422b77",
     "fir.npz": "eff6b7ef015e5671a2f761e8eb2d31fa877bdd2fb0a6c2fcba620bb883408f6a",
@@ -28,6 +159,11 @@
     "fir_branch.png": "36a4a008b9f4fa17759a37a45303ef7003267b6a285a2e296dd00027ab31607e"
   },
   "models": {
+    "noel": {
+      "sha256": "b29780bde3b6fe95f09016da81a1444268435c96c9977bdac2d47a45ab82ff64",
+      "triangles": 5192,
+      "bytes": 2318172
+    },
     "maple0": {
       "sha256": "cae1a3f0e2d0464731e7d1251f119981973553507d785a3fdcdf6901ecaf2209",
       "triangles": 2584,
