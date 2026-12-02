@@ -1,0 +1,70 @@
+name: HF2 exact native world export and integration
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - native/tools/export-world.mjs
+      - native/tools/verify-hf2-world.mjs
+      - native/tools/prepare-hf2-world.py
+      - native/tests/hf2_world_fixture.gd
+      - .github/workflows/native-hf2-world.yml
+permissions:
+  contents: write
+concurrency:
+  group: native-hf2-world
+  cancel-in-progress: false
+jobs:
+  world:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Export authoritative map, exact building ownership and existing interiors
+        run: |
+          set -euo pipefail
+          git worktree add --detach /tmp/eldervale-web HEAD
+          node native/tools/check-source-audit.mjs /tmp/eldervale-web
+          npm install --no-save --package-lock=false playwright@1.51.1 three@0.160.1
+          npx playwright install --with-deps chromium
+          node --max-old-space-size=4096 native/tools/export-world.mjs /tmp/eldervale-web
+          node native/tools/verify-hf2-world.mjs
+      - name: Prepare isolated actual-world architecture integration
+        run: |
+          set -euo pipefail
+          python native/tools/prepare-hf2-world.py native /tmp/hf2-world
+          curl -fsSL --retry 3 https://github.com/godotengine/godot/releases/download/4.5.1-stable/Godot_v4.5.1-stable_linux.x86_64.zip -o /tmp/godot.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          chmod +x /tmp/godot/Godot_v4.5.1-stable_linux.x86_64
+      - name: Run actual room assembly, interiors and all graphics presets
+        run: |
+          set -euo pipefail
+          G=/tmp/godot/Godot_v4.5.1-stable_linux.x86_64
+          timeout 420 "$G" --headless --path /tmp/hf2-world --editor --import 2>&1 | tee /tmp/hf2-world-import.log
+          if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed to load script' /tmp/hf2-world-import.log; then exit 1; fi
+          timeout 300 "$G" --headless --path /tmp/hf2-world --script res://tests/hf2_world_fixture.gd 2>&1 | tee /tmp/hf2-world-runtime.log
+          if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed to load script' /tmp/hf2-world-runtime.log; then exit 1; fi
+      - name: Publish only actual runtime-validated export to main
+        run: |
+          set -euo pipefail
+          git fetch origin main
+          if ! git diff --quiet HEAD origin/main -- native/tools/export-world.mjs native/hf2_architecture_assets.gd native/hf2_modular_architecture.gd native/aaa2_architecture.gd native/tests/hf2_world_fixture.gd native/assets/hf2_special native/assets/hf2_components native/assets/hf2_stone; then
+            echo "Architecture changed during validation; generated world retained as artifact"
+            exit 1
+          fi
+          git add native/assets/world native/data
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish HF2 validated native world ownership and interiors"
+            git rebase origin/main
+            git push origin HEAD:main
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: HF2-actual-world-integration
+          path: |
+            native/assets/world/world.json
+            /tmp/hf2-world-import.log
+            /tmp/hf2-world-runtime.log
