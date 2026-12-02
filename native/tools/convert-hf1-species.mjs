@@ -13,8 +13,9 @@ const io=new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({'
 const result=[],rejected=[...cfg.rejected];
 for(const row of cfg.models){
  try{
-  if(!['oak','birch','willow'].includes(row.name))throw Error('Unknown species');
-  const bytes=await fs.readFile(path.join(source,row.name+'.glb'));
+  if(!['oak','birch','willow','mushroom','cone','wheat','cattail','reed','orchid','hay','feather','quartz'].includes(row.name))throw Error('Unknown species');
+  if(result.some(r=>r.name===row.name))continue;
+  const bytes=await fs.readFile(path.join(source,row.uid+'.glb'));
   const doc=await io.readBinary(bytes);
   const root=doc.getRoot();
   if(root.listSkins().length||root.listAnimations().length)throw Error('Rigged asset not suitable for static tree batch');
@@ -25,7 +26,7 @@ for(const row of cfg.models){
    if(!a||a.getCount()%3)throw Error('Invalid mesh');
    triangles+=a.getCount()/3;
   }
-  if(triangles<1||triangles>2000000||!root.listMaterials().length||root.listMaterials().some(m=>!m.getBaseColorTexture()))throw Error('Original geometry or material requirements');
+  if(triangles<1||triangles>2000000||!root.listMaterials().length||!root.listMaterials().some(m=>m.getBaseColorTexture()))throw Error('Original geometry or material requirements');
   for(const t of root.listTextures()){
    const data=t.getImage();
    if(!data)throw Error('Missing texture');

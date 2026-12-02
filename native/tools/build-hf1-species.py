@@ -11,13 +11,16 @@ for row in cfg["models"]:
         annotation=objaverse.load_annotations(uids=[uid]).get(uid)
         if not annotation: raise ValueError("Not in Objaverse annotation index")
         license=annotation.get("license",{})
+        if isinstance(license,str):
+            if license!="by": raise ValueError("Not CC BY")
+            license={"slug":"by","url":"https://creativecommons.org/licenses/by/4.0","label":"CC BY 4.0"}
         if not isinstance(license,dict): raise ValueError("Missing license metadata")
         url=license.get("url","")
         slug=license.get("slug","")
         if url.rstrip("/") not in ("https://creativecommons.org/licenses/by/4.0","http://creativecommons.org/licenses/by/4.0") and not (slug=="by" and "4.0" in str(license.get("label",""))):
             raise ValueError("License not verified as CC BY 4.0")
         title=str(annotation.get("name",""))
-        if row["name"] not in title.lower(): raise ValueError("Species identity mismatch")
+        if row.get("match",row["name"]) not in title.lower(): raise ValueError("Species identity mismatch")
         user=annotation.get("user",{})
         if not isinstance(user,dict): raise ValueError("Missing author")
         author=str(user.get("displayName") or user.get("username") or "")
@@ -25,7 +28,7 @@ for row in cfg["models"]:
         files=objaverse.load_objects(uids=[uid],download_processes=1)
         p=pathlib.Path(files[uid])
         if not p.is_file() or p.stat().st_size>90*1024*1024: raise ValueError("Source unavailable or too large")
-        shutil.copyfile(p,out/(row["name"]+".glb"))
+        shutil.copyfile(p,out/(uid+".glb"))
         accepted.append({**row,"author":author,"annotation_license":license})
         print("SOURCE_OK",row["name"],author,flush=True)
     except Exception as exc:

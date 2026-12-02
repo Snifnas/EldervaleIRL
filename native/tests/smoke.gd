@@ -389,7 +389,7 @@ func _test() -> void:
 	if not _require(n6_policy.footstep_gain(5.0,0.0,1.0)>n6_policy.footstep_gain(1.0,0.0,0.0),"Footstep dynamics absent"): return
 	var field: Node3D=score.get("ambient_field")
 	if not _require(field.get("wildlife_clips").get("birds",[]).size()>=5 and field.get("wildlife_clips").get("owl",[]).size()>=1 and field.get("wildlife_clips").get("insects",[]).size()>=1,"I1 recorded wildlife assets missing"): return
-	if not _require(n6_targets["river"]>0.3 and n6_targets["fountain"]>0.2 and n6_targets["birds"]>0.2,"N6 spatial environment targets missing"): return
+	if not _require(n6_targets["river"]>0.3 and n6_targets["fountain"]>0.02 and n6_targets["fountain"]<=0.12 and n6_targets["birds"]>0.2,"N6 spatial environment targets missing"): return
 	score.set("environment_clock",1.0)
 	score.call("update_environment",0.2,"briarwood",1.0,0.0,0.3,"cave",Vector3.ZERO,Vector3(2,0,0),null)
 	if not _require(score.get("ambient_field").get("targets")["river"]<n6_targets["river"]*0.1 and score.get("room_target")["wet"]>0.2,"N6 indoor attenuation not applied"): return

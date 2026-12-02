@@ -22,6 +22,146 @@
       "title": "Willow Tree",
       "author": "EmreAlkan",
       "source": "https://sketchfab.com/3d-models/2378d616b9da4ba39b5ccbe157e22e86"
+    },
+    {
+      "name": "oak",
+      "uid": "337641cb274845b39f7944aa880ff686",
+      "author": "kungphil",
+      "match": "oak",
+      "source": "https://sketchfab.com/3d-models/337641cb274845b39f7944aa880ff686"
+    },
+    {
+      "name": "oak",
+      "uid": "caf081828df84d7cbb07b4107991facc",
+      "author": "BB ARTS",
+      "match": "oak",
+      "source": "https://sketchfab.com/3d-models/caf081828df84d7cbb07b4107991facc"
+    },
+    {
+      "name": "birch",
+      "uid": "23a16e74154443d7b67149db31eee816",
+      "author": "blend.file",
+      "match": "birch",
+      "source": "https://sketchfab.com/3d-models/23a16e74154443d7b67149db31eee816"
+    },
+    {
+      "name": "birch",
+      "uid": "de6263e5400b4a52a795decf84f06575",
+      "author": "Igor_K.",
+      "match": "birch",
+      "source": "https://sketchfab.com/3d-models/de6263e5400b4a52a795decf84f06575"
+    },
+    {
+      "name": "willow",
+      "uid": "48c090ce93d543cf8b19d3c6f2b6788a",
+      "author": "adam127",
+      "match": "willow",
+      "source": "https://sketchfab.com/3d-models/48c090ce93d543cf8b19d3c6f2b6788a"
+    },
+    {
+      "name": "willow",
+      "uid": "19e1f62d75c14a77b6ceb8f3258fc8d8",
+      "author": "Mr. The Rich",
+      "match": "willow",
+      "source": "https://sketchfab.com/3d-models/19e1f62d75c14a77b6ceb8f3258fc8d8"
+    },
+    {
+      "name": "mushroom",
+      "uid": "aededce1ec0f48f8b0f50cc1762a3f86",
+      "author": "SanForge Studio",
+      "match": "mushroom",
+      "source": "https://sketchfab.com/3d-models/aededce1ec0f48f8b0f50cc1762a3f86"
+    },
+    {
+      "name": "mushroom",
+      "uid": "b03581fa0ea843a5af072b396f3131f9",
+      "author": "AVZ",
+      "match": "mushroom",
+      "source": "https://sketchfab.com/3d-models/b03581fa0ea843a5af072b396f3131f9"
+    },
+    {
+      "name": "cone",
+      "uid": "55372cc6491d438db509bd17b016c75c",
+      "author": "Nik",
+      "match": "pine cone",
+      "source": "https://sketchfab.com/3d-models/55372cc6491d438db509bd17b016c75c"
+    },
+    {
+      "name": "cone",
+      "uid": "d4810efa0b394467a0efa989687e5351",
+      "author": "daicha2021",
+      "match": "pinus strobus",
+      "source": "https://sketchfab.com/3d-models/d4810efa0b394467a0efa989687e5351"
+    },
+    {
+      "name": "wheat",
+      "uid": "ddff74ac0661414a9478bd4d7581c854",
+      "author": "Yaroslav Karas",
+      "match": "wheat",
+      "source": "https://sketchfab.com/3d-models/ddff74ac0661414a9478bd4d7581c854"
+    },
+    {
+      "name": "wheat",
+      "uid": "1e4643b88a1f4683a9765287ff2871cb",
+      "author": "ljungman",
+      "match": "wheat",
+      "source": "https://sketchfab.com/3d-models/1e4643b88a1f4683a9765287ff2871cb"
+    },
+    {
+      "name": "cattail",
+      "uid": "2f35ed566d3d4d74abd6e7c48d82f8eb",
+      "author": "AlkaliDragon",
+      "match": "cattail",
+      "source": "https://sketchfab.com/3d-models/2f35ed566d3d4d74abd6e7c48d82f8eb"
+    },
+    {
+      "name": "reed",
+      "uid": "bc77ea5218e44f2dbc23b2a4aef0c898",
+      "author": "Nicholas-3D",
+      "match": "reed",
+      "source": "https://sketchfab.com/3d-models/bc77ea5218e44f2dbc23b2a4aef0c898"
+    },
+    {
+      "name": "orchid",
+      "uid": "75d19624c0d04b65975e011a04ae77a0",
+      "author": "Lassi Kaukonen",
+      "match": "orchid",
+      "source": "https://sketchfab.com/3d-models/75d19624c0d04b65975e011a04ae77a0"
+    },
+    {
+      "name": "hay",
+      "uid": "61912c1e6c044f6eabca19b6d4546ac1",
+      "author": "sondre_groterud",
+      "match": "hay",
+      "source": "https://sketchfab.com/3d-models/61912c1e6c044f6eabca19b6d4546ac1"
+    },
+    {
+      "name": "hay",
+      "uid": "93eb7ff7ffe871e460fb108493750bc83d8",
+      "author": "flewfatoo",
+      "match": "hay",
+      "source": "https://sketchfab.com/3d-models/93eb7ff7ffe871e460fb108493750bc83d8"
+    },
+    {
+      "name": "feather",
+      "uid": "90e9f8ae197b4cf5843f6a4b4494e375",
+      "author": "C",
+      "match": "feather",
+      "source": "https://sketchfab.com/3d-models/90e9f8ae197b4cf5843f6a4b4494e375"
+    },
+    {
+      "name": "quartz",
+      "uid": "4546d7565e634cc7923f72d881f90923",
+      "author": "UQ School of the Environment",
+      "match": "quartz",
+      "source": "https://sketchfab.com/3d-models/4546d7565e634cc7923f72d881f90923"
+    },
+    {
+      "name": "quartz",
+      "uid": "1bbb7685aeba4b9f97f5b6b4de42ea50",
+      "author": "Thorus3D",
+      "match": "quartz",
+      "source": "https://sketchfab.com/3d-models/1bbb7685aeba4b9f97f5b6b4de42ea50"
     }
   ]
 }

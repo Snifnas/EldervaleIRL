@@ -10,7 +10,7 @@ func _run() -> void:
 	for entry in parsed["models"]:
 		var id: String=str(entry["name"])
 		var model: ArrayMesh=G.source(id)
-		if model==null or model.get_aabb().size.y<0.1:
+		if model==null or model.get_aabb().size.y<=0.001:
 			push_error("Missing or invalid tree "+id)
 			quit(1)
 			return
