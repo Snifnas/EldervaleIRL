@@ -234,7 +234,13 @@ func walkable(world_point: Vector2) -> bool:
 		if rect.has_point(p): return false
 	return true
 
-func update_cutaway(world_camera: Vector3) -> void:
+func update_cutaway(world_camera: Vector3,first_person: bool=false) -> void:
+	if first_person:
+		for n in cutaway_nodes:
+			if is_instance_valid(n): n.show()
+		for group in wall_groups:
+			if is_instance_valid(group): group.show()
+		return
 	var p: Vector3=to_local(world_camera)
 	if is_instance_valid(imported):
 		for n in cutaway_nodes:

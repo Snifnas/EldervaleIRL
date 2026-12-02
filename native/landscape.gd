@@ -162,6 +162,16 @@ var visual_gait: String="idle"
 const AAA11=preload("res://aaa11_motion.gd")
 const AAA12=preload("res://aaa12_camera.gd")
 var camera_focus:=Vector3.INF
+const PERSPECTIVE=preload("res://perspective.gd")
+var perspective: Dictionary=PERSPECTIVE.DEFAULTS.duplicate()
+var first_pitch: float=0.0
+var first_bob_phase: float=0.0
+var first_bob: float=0.0
+var first_mouse_free: bool=false
+var first_crosshair: Label
+var first_masked: Dictionary={}
+var first_mask_active: bool=false
+var third_near: float=0.05
 var photo_pan:=Vector2.ZERO
 var photo_height: float=0.90
 var photo_guides: Control
@@ -251,6 +261,8 @@ func _ready() -> void:
 	minimap_radius=prefs["range"]
 	bookmarks=NAV.load_bookmarks(position_owner,practice_mode,_navigation_edge())
 	_hud()
+	perspective=PERSPECTIVE.load_settings()
+	_apply_perspective()
 	_build_encounter_markers()
 	battle_fx=BATTLE_FX.new()
 	add_child(battle_fx)
@@ -624,6 +636,7 @@ func _create_player() -> void:
 	add_child(camera)
 	camera.current = true
 	camera.fov = 52.0
+	third_near=camera.near
 	_update_camera(1.0)
 
 func _setup_source_map() -> void:
@@ -748,7 +761,7 @@ func _nearest_npc() -> Dictionary:
 		var d: float=here.distance_to(entry["point"])
 		var tag: Label3D=entry["label"]
 		tag.visible=d<13.0
-		if d<distance:
+		if d<distance and (not _first_person() or PERSPECTIVE.facing(yaw,here,entry["point"])):
 			distance=d
 			best=entry
 	return best
@@ -898,6 +911,27 @@ func _open_controls() -> void:
 			_close_modal()
 			_open_graphics(_open_controls))
 	_mixer_link(stack,_open_controls)
+	UI_STYLE.section(stack,"Perspective")
+	var first_check:=CheckButton.new()
+	first_check.text="First-person view (F4)"
+	first_check.button_pressed=bool(perspective["first"])
+	stack.add_child(first_check)
+	first_check.toggled.connect(func(value: bool): _set_first_person(value))
+	UI_STYLE.label(stack,"Tab releases or captures the mouse; V remains dodge.")
+	for field in [["fov","First-person field of view",70.0,110.0,1.0],["sensitivity","Mouse sensitivity",0.001,0.008,0.00025],["bob","Head movement",0.0,1.0,0.05]]:
+		var key: String=field[0]
+		var title_label:=UI_STYLE.label(stack,str(field[1]))
+		var slider:=HSlider.new()
+		slider.min_value=float(field[2])
+		slider.max_value=float(field[3])
+		slider.step=float(field[4])
+		slider.value=float(perspective[key])
+		stack.add_child(slider)
+		slider.value_changed.connect(func(value: float):
+			perspective[key]=value
+			if key=="fov" and _first_person(): camera.fov=value)
+		slider.drag_ended.connect(func(_changed: bool): _save_perspective())
+		slider.focus_exited.connect(_save_perspective)
 	UI_STYLE.section(stack,"Navigation & controls")
 	var show_map:=CheckButton.new()
 	show_map.text="Show minimap"
@@ -1054,6 +1088,21 @@ func _hud() -> void:
 	hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	hud.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	_add_overlay_child(hud)
+	first_crosshair=Label.new()
+	first_crosshair.text="·"
+	first_crosshair.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	first_crosshair.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
+	first_crosshair.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	first_crosshair.add_theme_font_size_override("font_size",24)
+	first_crosshair.add_theme_color_override("font_color",Color(1.0,0.96,0.84,0.85))
+	first_crosshair.add_theme_constant_override("outline_size",3)
+	hud.add_child(first_crosshair)
+	first_crosshair.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	first_crosshair.offset_left=-12
+	first_crosshair.offset_right=12
+	first_crosshair.offset_top=-16
+	first_crosshair.offset_bottom=16
+	first_crosshair.hide()
 	var panel := PanelContainer.new()
 	panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	panel.offset_left=8
@@ -1511,6 +1560,9 @@ func _replace_avatar(equipment: Dictionary) -> bool:
 	if is_instance_valid(atmosphere):
 		modular.call("cloth_quality",str(atmosphere.get("profile")),bool(atmosphere.get("reduced_motion")),atmosphere.get("wind_vector"))
 	candidate.show()
+	first_masked.clear()
+	first_mask_active=false
+	_refresh_first_mask()
 	_bind_gait()
 	return true
 
@@ -1954,10 +2006,15 @@ func _toggle_photo() -> void:
 		zoom_target=float(photo_previous.get("zoom",zoom_target))
 		yaw=float(photo_previous.get("yaw",yaw))
 		zoom=zoom_target
+		_refresh_first_mask()
+		_sync_perspective_mouse()
 		_update_camera(1.0)
 		return
 	if not is_instance_valid(atmosphere) or not is_instance_valid(camera): return
 	photo_active=true
+	_refresh_first_mask()
+	_sync_perspective_mouse()
+	if bool(perspective["first"]): camera.fov=52.0
 	if is_instance_valid(level_up_fx): level_up_fx.call("cancel")
 	orbit_drag=false
 	photo_previous={"fov":camera.fov,"time":atmosphere.get("time_mode"),"weather":atmosphere.get("weather"),"pitch":pitch,"zoom":zoom_target,"yaw":yaw,"exposure":atmosphere.get("photo_exposure")}
@@ -2424,6 +2481,7 @@ func _toggle_performance_capture() -> void:
 func _process(delta: float) -> void:
 	if player == null:
 		return
+	_sync_perspective_mouse()
 	if is_instance_valid(level_up_fx) and bool(level_up_fx.call("active")):
 		var visual: String=LEVEL_PRESENTATION.visual(str(atmosphere.get("level_up_effects")),bool(atmosphere.get("reduced_motion"))) if is_instance_valid(atmosphere) else "full"
 		if photo_active or visual=="off": level_up_fx.call("cancel")
@@ -2571,7 +2629,17 @@ func _process(delta: float) -> void:
 	var travelled := destination-before
 	var actual_speed := travelled.length()/maxf(delta,0.001)
 	player.position = Vector3(destination.x,_walk_height(destination),destination.y)
-	if travelled.length_squared()>0.000001:
+	if _first_person():
+		# Keep the world avatar facing the camera direction when strafing.
+		# An active authored combat pose retains its target-facing orientation.
+		if not battle_live or not is_instance_valid(modular) or str(modular.get("combat_pose")).is_empty():
+			heading=PERSPECTIVE.body_heading(yaw)
+			player.rotation.y=heading
+		var reduced: bool=is_instance_valid(atmosphere) and bool(atmosphere.get("reduced_motion"))
+		var amount: float=0.0 if reduced else float(perspective["bob"])
+		first_bob_phase=fposmod(first_bob_phase+actual_speed*delta*4.5,TAU)
+		first_bob=lerpf(first_bob,sin(first_bob_phase)*0.024*amount*clampf(actual_speed/3.0,0.0,1.0),1.0-exp(-delta*12.0))
+	elif travelled.length_squared()>0.000001:
 		heading=lerp_angle(heading,atan2(travelled.x,travelled.y),1.0-exp(-delta*14.0))
 		player.rotation.y=heading
 	var moving := actual_speed>0.15
@@ -2598,7 +2666,7 @@ func _process(delta: float) -> void:
 		room.call("update_resident",delta,player.position)
 		door_hint.text=_key("Enter")+"  •  Return outside"
 		waypoint_label.text=""
-		room.call("update_cutaway",camera.global_position)
+		room.call("update_cutaway",camera.global_position,_first_person())
 		room.call("archive_cutaway",camera.global_position,player.global_position)
 		_update_minimap(delta)
 		_update_live(delta,moving,mode=="run")
@@ -3490,7 +3558,87 @@ func _apply_equipment_tints() -> void:
 			copy.albedo_color=Color(str(PALETTE.COLORS[item_name]))
 			mesh_node.set_surface_override_material(surface,copy)
 
+func _first_person() -> bool:
+	return bool(perspective["first"]) and not photo_active
+
+func _save_perspective() -> void:
+	if not PERSPECTIVE.save_settings(perspective): _notice("Camera preferences could not be saved.")
+
+func _set_first_person(value: bool) -> void:
+	if bool(perspective["first"])==value: return
+	perspective["first"]=value
+	_apply_perspective()
+	_save_perspective()
+	_notice("First-person • F4 to switch, Tab for cursor" if value else "Third-person view")
+
+func _apply_perspective() -> void:
+	first_pitch=0.0
+	first_bob=0.0
+	first_bob_phase=0.0
+	first_mouse_free=false
+	orbit_drag=false
+	orbit_button=0
+	camera_focus=Vector3.INF
+	_refresh_first_mask()
+	_update_camera(1.0)
+	_sync_perspective_mouse()
+
+func _refresh_first_mask() -> void:
+	var active: bool=_first_person()
+	if active==first_mask_active: return
+	first_mask_active=active
+	if not active:
+		for mesh in first_masked:
+			if is_instance_valid(mesh): mesh.cast_shadow=first_masked[mesh]
+		first_masked.clear()
+		return
+	if not is_instance_valid(avatar): return
+	var head: Node3D=modular.get("helmet") if is_instance_valid(modular) else null
+	var legacy: bool=not is_instance_valid(modular) or not str(modular.get("model_status")).begins_with("Modular")
+	for node in avatar.find_children("*","MeshInstance3D",true,false):
+		var mesh:=node as MeshInstance3D
+		if legacy or PERSPECTIVE.head_part(str(mesh.name)) or (is_instance_valid(head) and (mesh==head or head.is_ancestor_of(mesh))):
+			first_masked[mesh]=mesh.cast_shadow
+			mesh.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+
+func _sync_perspective_mouse() -> void:
+	var capture: bool=_first_person() and not first_mouse_free and not is_instance_valid(modal) and DisplayServer.get_name()!="headless" and DisplayServer.window_is_focused()
+	if _first_person() or Input.mouse_mode==Input.MOUSE_MODE_CAPTURED:
+		var wanted: Input.MouseMode=Input.MOUSE_MODE_CAPTURED if capture else Input.MOUSE_MODE_VISIBLE
+		if Input.mouse_mode!=wanted: Input.mouse_mode=wanted
+	if is_instance_valid(first_crosshair): first_crosshair.visible=capture
+
+func _input(event: InputEvent) -> void:
+	if not is_instance_valid(camera) or photo_active or is_instance_valid(modal): return
+	if event is InputEventKey and event.pressed and not event.echo and not event.alt_pressed and not event.ctrl_pressed and not event.meta_pressed:
+		if event.physical_keycode==KEY_F4:
+			_set_first_person(not bool(perspective["first"]))
+			get_viewport().set_input_as_handled()
+		elif event.physical_keycode==KEY_TAB and _first_person():
+			first_mouse_free=not first_mouse_free
+			_sync_perspective_mouse()
+			get_viewport().set_input_as_handled()
+	if _first_person() and Input.mouse_mode==Input.MOUSE_MODE_CAPTURED and event is InputEventMouseMotion:
+		yaw=wrapf(yaw-event.screen_relative.x*float(perspective["sensitivity"]),-PI,PI)
+		first_pitch=PERSPECTIVE.look_pitch(first_pitch,event.screen_relative.y,float(perspective["sensitivity"]))
+		get_viewport().set_input_as_handled()
+
 func _update_camera(weight: float) -> void:
+	if _first_person():
+		var forward: Vector3=PERSPECTIVE.forward(yaw)
+		var ahead: Vector3=player.position+forward*PERSPECTIVE.EYE_FORWARD
+		var advance: bool=_walkable(Vector2(ahead.x,ahead.z))
+		camera.position=player.position+PERSPECTIVE.eye_offset(yaw,advance,first_bob)
+		camera.rotation=Vector3(first_pitch,yaw,0)
+		camera.fov=float(perspective["fov"])
+		camera.near=0.045
+		camera_focus=Vector3.INF
+		if is_instance_valid(audio_listener):
+			audio_listener.global_position=camera.global_position
+			audio_listener.global_rotation=Vector3(0,yaw,0)
+		return
+	camera.near=third_near
+	if not photo_active: camera.fov=52.0
 	var offset := Vector3(0,zoom*pitch,zoom).rotated(Vector3.UP,yaw)
 	var reduced: bool=is_instance_valid(atmosphere) and bool(atmosphere.get("reduced_motion"))
 	var lead_enabled: bool=is_instance_valid(atmosphere) and bool(atmosphere.get("camera_lead")) and not reduced
@@ -3575,6 +3723,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_F11:
 				var fullscreen: bool=DisplayServer.window_get_mode()==DisplayServer.WINDOW_MODE_FULLSCREEN
 				DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if fullscreen else DisplayServer.WINDOW_MODE_FULLSCREEN)
+	if _first_person() and event is InputEventMouseButton:
+		if Input.mouse_mode==Input.MOUSE_MODE_CAPTURED and event.pressed and event.button_index==MOUSE_BUTTON_LEFT:
+			var target: String=_clicked_creature(get_viewport().get_visible_rect().get_center())
+			if not target.is_empty(): _combat_command("attack",target)
+		return
 	if event is InputEventMouseButton:
 		if event.button_index in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT]:
 			if event.pressed:
@@ -3606,7 +3759,11 @@ func _back() -> void:
 	if battle_live: await _stop_live("Left encounter.")
 	if is_instance_valid(live_world): live_world.call("stop")
 	_save_position()
+	if _first_person(): Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
 	queue_free()
+
+func _exit_tree() -> void:
+	if bool(perspective["first"]) and Input.mouse_mode==Input.MOUSE_MODE_CAPTURED: Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
 
 func _notification(what: int) -> void:
 	if what==NOTIFICATION_WM_CLOSE_REQUEST:
@@ -3757,7 +3914,7 @@ func _nearest_curiosity() -> Dictionary:
 	var dist: float=3.05
 	for item in curiosities:
 		var d: float=p.distance_to(Vector2(float(item["x"]),float(item["z"])))
-		if d<dist:
+		if d<dist and (not _first_person() or PERSPECTIVE.facing(yaw,p,Vector2(float(item["x"]),float(item["z"])))):
 			dist=d
 			best=item
 	return best
