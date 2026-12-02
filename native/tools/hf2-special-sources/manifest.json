@@ -1,0 +1,79 @@
+{
+  "schema": 1,
+  "license": "CC-BY-4.0",
+  "models": [
+    {
+      "name": "glasshouse",
+      "uid": "bf455e7e9c434bd0abc2351fb3d24975",
+      "match": "greenhouse",
+      "author": "Ally Furnish",
+      "allow_color_materials": true,
+      "source": "https://sketchfab.com/3d-models/bf455e7e9c434bd0abc2351fb3d24975"
+    },
+    {
+      "name": "glasshouse",
+      "uid": "078e160c854b4f49b7b0da938e36a60a",
+      "match": "greenhouse",
+      "author": "WizeyDizey",
+      "allow_color_materials": true,
+      "source": "https://sketchfab.com/3d-models/078e160c854b4f49b7b0da938e36a60a"
+    },
+    {
+      "name": "glasshouse",
+      "uid": "175b42562d334e19b909e212cdc138c4",
+      "match": "greenhouse",
+      "author": "1-3D.com",
+      "allow_color_materials": true,
+      "expected_license": "by-sa",
+      "source": "https://sketchfab.com/3d-models/175b42562d334e19b909e212cdc138c4"
+    },
+    {
+      "name": "glasshouse",
+      "uid": "76df9cd74ba6498b91046b4bbb574239",
+      "match": "greenhouse",
+      "author": "MinorEarth",
+      "allow_color_materials": true,
+      "source": "https://sketchfab.com/3d-models/76df9cd74ba6498b91046b4bbb574239"
+    },
+    {
+      "name": "tower",
+      "uid": "6c821f2aae3b4e8db5d94c6f48fb568b",
+      "match": "medieval tower",
+      "author": "Den",
+      "allow_color_materials": false,
+      "source": "https://sketchfab.com/3d-models/6c821f2aae3b4e8db5d94c6f48fb568b"
+    },
+    {
+      "name": "tower",
+      "uid": "45a6c29ac5b44c608fea237840e31cca",
+      "match": "medieval tower",
+      "author": "Aleksandr Boitsun",
+      "allow_color_materials": false,
+      "source": "https://sketchfab.com/3d-models/45a6c29ac5b44c608fea237840e31cca"
+    },
+    {
+      "name": "aviary",
+      "uid": "6ec26ba5630f40c4a241c0c28872aea4",
+      "match": "aviary",
+      "author": "johpichler",
+      "allow_color_materials": true,
+      "source": "https://sketchfab.com/3d-models/6ec26ba5630f40c4a241c0c28872aea4"
+    },
+    {
+      "name": "observatory",
+      "uid": "73f9ddfa1e96447093718cb3a6bc11fd",
+      "match": "optical ground station",
+      "author": "Fig Fogg",
+      "allow_color_materials": true,
+      "source": "https://sketchfab.com/3d-models/73f9ddfa1e96447093718cb3a6bc11fd"
+    },
+    {
+      "name": "pavilion",
+      "uid": "321921ff0b7544ef8c0add17a62c9a5d",
+      "match": "gazebo",
+      "author": "Andrew Weems",
+      "allow_color_materials": true,
+      "source": "https://sketchfab.com/3d-models/321921ff0b7544ef8c0add17a62c9a5d"
+    }
+  ]
+}

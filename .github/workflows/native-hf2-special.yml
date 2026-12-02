@@ -1,0 +1,53 @@
+name: HF2 specialty architecture candidate review
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - native/tools/hf2-special-sources/**
+      - native/tools/convert-hf2-special.mjs
+      - native/tests/hf2_special_import.gd
+      - .github/workflows/native-hf2-special.yml
+permissions:
+  contents: read
+concurrency:
+  group: native-hf2-special
+  cancel-in-progress: true
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Acquire and verify individual artist licenses and original files
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/hf-build /tmp/hf-review/assets/hf2_special_candidates /tmp/hf-review/tests
+          cp native/tools/convert-hf2-special.mjs /tmp/hf-build/
+          python -m pip install objaverse==0.1.7
+          python native/tools/build-hf1-species.py native/tools/hf2-special-sources/manifest.json /tmp/hf-special-original
+          npm install --prefix /tmp/hf-build --no-package-lock --no-audit --no-fund @gltf-transform/core@4.2.1 @gltf-transform/extensions@4.2.1 meshoptimizer@0.22.0 sharp@0.33.5
+          node /tmp/hf-build/convert-hf2-special.mjs /tmp/hf-special-original /tmp/hf-review/assets/hf2_special_candidates
+      - name: Inspect candidates in Godot
+        run: |
+          set -euo pipefail
+          cp native/tests/hf2_special_import.gd /tmp/hf-review/tests/
+          printf '[application]\nconfig/name="HF2 Specialty Review"\n[rendering]\nrenderer/rendering_method="gl_compatibility"\n' >/tmp/hf-review/project.godot
+          curl -fsSL --retry 3 https://github.com/godotengine/godot/releases/download/4.5.1-stable/Godot_v4.5.1-stable_linux.x86_64.zip -o /tmp/godot.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          G=/tmp/godot/Godot_v4.5.1-stable_linux.x86_64
+          chmod +x "$G"
+          timeout 420 "$G" --headless --path /tmp/hf-review --editor --import 2>&1 | tee /tmp/hf-import.log
+          if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed to load script' /tmp/hf-import.log; then exit 1; fi
+          timeout 180 "$G" --headless --path /tmp/hf-review --script res://tests/hf2_special_import.gd 2>&1 | tee /tmp/hf-special.log
+          grep -q '^HF2_SPECIAL_CANDIDATES_OK' /tmp/hf-special.log
+          if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed to load script' /tmp/hf-special.log; then exit 1; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: HF2-specialty-candidates
+          path: |
+            /tmp/hf-review/assets/hf2_special_candidates/
+            /tmp/hf-review/hf2-special-review.json
+            /tmp/hf-import.log
+            /tmp/hf-special.log
