@@ -33,7 +33,7 @@ func _run() -> void:
 			quit(1)
 			return
 	var chunk: Dictionary={"kind":"objects","triangles":40,"aaa2Owners":[["room",0,12]],"hf4Owners":[["prop",15,12]]}
-	var synthetic: Dictionary={"hf4Version":2,"hf4Counts":{"prop":12},"chunks":[chunk]}
+	var synthetic: Dictionary={"hf4Version":3,"hf4Counts":{"prop":12},"chunks":[chunk]}
 	if S.valid_owners(synthetic).size()!=1:
 		quit(1)
 		return
@@ -68,6 +68,11 @@ func _run() -> void:
 				return
 			report["families"][kind]["artist"]+=1
 		report["rows"].append({"id":id,"kind":kind,"site":row.get("site",""),"subtype":row.get("subtype",""),"status":result})
+	var deck: Dictionary=report["families"].get("bridge_deck",{})
+	if int(deck.get("total",0))!=16 or int(deck.get("artist",0))!=16:
+		push_error("HF4 exact authored bridge deck did not assemble")
+		quit(1)
+		return
 	var out:=FileAccess.open("res://hf4-audit.json",FileAccess.WRITE)
 	if out==null or installed.is_empty():
 		quit(1)

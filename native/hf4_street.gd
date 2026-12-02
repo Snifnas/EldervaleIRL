@@ -2,6 +2,7 @@ extends Node3D
 # HF4: artist meshes installed only after exact source ownership and
 # uniform proportion/anchor checks. Unconverted families stay explicit.
 const HF=preload("res://hf_artist_models.gd")
+const ARCH=preload("res://hf2_architecture_assets.gd")
 const ROOT="res://assets/hf4_props/"
 const MODELS=["bench","barrel","crate","crate_b","picnic_table","lantern","bucket","basket","axe","hammer","pomegranate","bowl","jug","cutting_board","lemon","onion"]
 const FAMILIES={"bench:backless":["bench"],"barrel":["barrel"],"crate:floor":["crate","crate_b"],"basket:floor":["basket"],"food:lemon":["lemon"],"food:onion":["onion"],"food:jug":["jug"],"food:lantern":["lantern"]}
@@ -37,7 +38,7 @@ static func scene_for(id: String) -> PackedScene:
 	return packed
 
 static func valid_owners(data: Dictionary) -> Dictionary:
-	if int(data.get("hf4Version",0))!=2: return {}
+	if int(data.get("hf4Version",0))!=3: return {}
 	var totals: Dictionary={}
 	var declared: Dictionary=data.get("hf4Counts",{})
 	for chunk in data.get("chunks",[]):
@@ -121,14 +122,77 @@ static func fit_prop(row: Dictionary) -> Node3D:
 	root.set_meta("hf4_model",chosen)
 	return root
 
+# The original CC0 pier bank was imported in run 46918088736, with
+# a separately named modular_wooden_pier_planks mesh. Use only that piece,
+# not the staging scene or the tall supports. Trim authored triangles at
+# seams without stretching the grain or changing the navigation surface.
+static func bridge_deck(rows: Array) -> Node3D:
+	if rows.size()!=16: return null
+	var spans: Array[AABB]=[]
+	for row in rows:
+		var s: Array=row.get("size",[])
+		var a: Array=row.get("anchor",[])
+		if s.size()!=3 or a.size()!=3 or absf(float(row.get("angle",0.0)))>0.001: return null
+		var size:=Vector3(float(s[0]),float(s[1]),float(s[2]))
+		var at:=Vector3(float(a[0]),float(a[1]),float(a[2]))
+		if not at.is_finite() or not HF.valid_box(AABB(at,size)): return null
+		var b:=AABB(at-Vector3(size.x*0.5,0,size.z*0.5),size)
+		if absf(b.end.y-0.34)>0.025: return null
+		spans.append(b)
+	spans.sort_custom(func(a: AABB,b: AABB): return a.position.x<b.position.x)
+	var envelope: AABB=spans[0]
+	for i in range(1,spans.size()):
+		var prev: AABB=spans[i-1]
+		var current: AABB=spans[i]
+		var gap: float=current.position.x-prev.end.x
+		if gap<-0.025 or gap>0.08 or absf(current.position.z-prev.position.z)>0.025 or absf(current.end.z-prev.end.z)>0.025: return null
+		envelope=envelope.merge(current)
+	var raw: ArrayMesh=ARCH.source("wooden_pier","modular_wooden_pier_planks")
+	if raw==null: return null
+	var original: AABB=raw.get_aabb()
+	if not HF.valid_box(original): return null
+	# Cover the full existing width; subdivide and trim the length equally
+	# rather than squash a single pier module across the whole river.
+	var scale_factor: float=envelope.size.z/original.size.z
+	if scale_factor<0.25 or scale_factor>5.0: return null
+	var count: int=ceili(envelope.size.x/(original.size.x*scale_factor))
+	if count<2 or count>12: return null
+	var segment: float=envelope.size.x/float(count)
+	var half: float=segment/(2.0*scale_factor)
+	var center: float=original.get_center().x
+	var trimmed: ArrayMesh=ARCH.clipped(raw,[[Vector3.RIGHT,center+half],[Vector3.LEFT,-center+half]],false)
+	if trimmed==null: return null
+	var bounds: AABB=trimmed.get_aabb()
+	if not HF.valid_box(bounds) or absf(bounds.size.x*scale_factor-segment)>0.025 or absf(bounds.size.z*scale_factor-envelope.size.z)>0.04: return null
+	var root:=Node3D.new()
+	root.name="HF4_ArtistBridgeDeck"
+	for i in range(count):
+		var node:=MeshInstance3D.new()
+		node.name="HF4_PierPlanks"
+		node.mesh=trimmed
+		node.scale=Vector3.ONE*scale_factor
+		node.position=Vector3(envelope.position.x+(float(i)+0.5)*segment-bounds.get_center().x*scale_factor,envelope.end.y-bounds.end.y*scale_factor,envelope.get_center().z-bounds.get_center().z*scale_factor)
+		node.set_meta("hf4_artist_authored",true)
+		root.add_child(node,true)
+	root.set_meta("hf4_artist_authored",true)
+	root.set_meta("hf4_model","wooden_pier:modular_wooden_pier_planks")
+	root.set_meta("hf4_walk_height",0.35)
+	root.set_meta("hf4_deck_top",envelope.end.y)
+	return root
+
 func build(data: Dictionary) -> void:
 	var owners: Dictionary=valid_owners(data)
+	var deck_rows: Array=[]
 	for row in data.get("hf4Inventory",[]):
 		var id: String=str(row.get("id",""))
 		var kind: String=family_key(row)
 		if id.is_empty() or status.has(id): continue
 		if not row.get("owned",false) or not owners.has(id):
 			status[id]=str(row.get("reason","no exact ownership"))
+			continue
+		if kind=="bridge_deck":
+			deck_rows.append(row)
+			status[id]="bridge deck pending assembly"
 			continue
 		if not FAMILIES.has(kind):
 			status[id]="awaiting reviewed family asset"
@@ -140,3 +204,13 @@ func build(data: Dictionary) -> void:
 		add_child(candidate,true)
 		installed[id]=candidate
 		status[id]="artist"
+	if not deck_rows.is_empty():
+		var deck: Node3D=bridge_deck(deck_rows)
+		if deck!=null:
+			add_child(deck)
+			for row in deck_rows:
+				var id: String=str(row["id"])
+				installed[id]=deck
+				status[id]="artist"
+		else:
+			for row in deck_rows: status[str(row["id"]) ]="bridge module or seam validation failed"
