@@ -168,6 +168,7 @@ var first_pitch: float=0.0
 var first_bob_phase: float=0.0
 var first_bob: float=0.0
 var first_mouse_free: bool=false
+var action_lock: String=""
 var first_crosshair: Label
 var first_masked: Dictionary={}
 var first_mask_active: bool=false
@@ -920,6 +921,12 @@ func _open_controls() -> void:
 	stack.add_child(first_check)
 	first_check.toggled.connect(func(value: bool): _set_first_person(value))
 	UI_STYLE.label(stack,"Tab releases or captures the mouse; V remains dodge.")
+	var action_check:=CheckButton.new()
+	action_check.text="Action combat (F5)"
+	action_check.button_pressed=bool(perspective.get("action",false))
+	stack.add_child(action_check)
+	action_check.toggled.connect(func(value: bool): _set_action_combat(value))
+	UI_STYLE.label(stack,"Left click attacks; Shift + click heavy; right click guards; middle click locks target. Classic shortcuts remain.")
 	for field in [["fov","First-person field of view",70.0,110.0,1.0],["sensitivity","Mouse sensitivity",0.001,0.008,0.00025],["bob","Head movement",0.0,1.0,0.05]]:
 		var key: String=field[0]
 		var title_label:=UI_STYLE.label(stack,str(field[1]))
@@ -2483,6 +2490,7 @@ func _toggle_performance_capture() -> void:
 func _process(delta: float) -> void:
 	if player == null:
 		return
+	if not battle_live and not action_lock.is_empty() and _direct_target(action_lock).is_empty(): action_lock=""
 	_sync_perspective_mouse()
 	if is_instance_valid(level_up_fx) and bool(level_up_fx.call("active")):
 		var visual: String=LEVEL_PRESENTATION.visual(str(atmosphere.get("level_up_effects")),bool(atmosphere.get("reduced_motion"))) if is_instance_valid(atmosphere) else "full"
@@ -3236,7 +3244,7 @@ func _live_action(action: String) -> void:
 		if action in ["attack","heavy","special"]:
 			var plan: Dictionary=battle.get("pending")
 			var type: String=plan.get("type","sword")
-			role=HD9_TIMING.attack_role(type,action)
+			role=modular.call("weapon_attack_role",type,action)
 			duration=float(plan.get("total",0.9))
 		elif action=="prayer": role="ward"
 		elif action=="dodge": duration=0.70
@@ -3566,6 +3574,53 @@ func _first_person() -> bool:
 func _save_perspective() -> void:
 	if not PERSPECTIVE.save_settings(perspective): _notice("Camera preferences could not be saved.")
 
+func _set_action_combat(value: bool) -> void:
+	perspective["action"]=value
+	action_lock=""
+	_save_perspective()
+	_notice("Action combat • mouse attacks, guard and target lock" if value else "Classic combat")
+
+func _action_mode() -> bool:
+	return bool(perspective.get("action",false))
+
+func _aimed_target(screen: Vector2) -> String:
+	var target: String=_clicked_creature(screen)
+	if battle_live and battle!=null:
+		if target.is_empty(): return ""
+		var p:=Vector2(player.position.x,player.position.z)
+		var enemy: Vector2=battle.call("enemy_position")
+		if not _combat_line(p,enemy): return ""
+		return target
+	if target.is_empty() or _direct_target(target).is_empty(): return ""
+	return target
+
+func _action_pointer(event: InputEventMouseButton) -> bool:
+	if not _action_mode() or not event.pressed or cloud_busy or cloud_blocked or is_instance_valid(room): return false
+	if event.button_index not in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT,MOUSE_BUTTON_MIDDLE]: return false
+	if _first_person() and Input.mouse_mode!=Input.MOUSE_MODE_CAPTURED: return false
+	var screen: Vector2=get_viewport().get_visible_rect().get_center() if _first_person() else event.position
+	if event.button_index==MOUSE_BUTTON_MIDDLE:
+		if not action_lock.is_empty(): action_lock=""; _notice("Target lock released")
+		else:
+			action_lock=_aimed_target(screen)
+			if not action_lock.is_empty(): _notice("Target locked")
+		return true
+	if event.button_index==MOUSE_BUTTON_RIGHT:
+		if not battle_live: return _first_person()
+		_combat_command("guard")
+		return true
+	var selected: String=action_lock
+	if not selected.is_empty():
+		if battle_live and battle!=null:
+			if selected!=str(battle.get("e")["site"]["id"]): selected=""
+		elif _direct_target(selected).is_empty(): selected=""
+	if selected.is_empty(): selected=_aimed_target(screen)
+	if selected.is_empty():
+		if _first_person(): _notice("Aim at a creature within weapon range.")
+		return _first_person() or battle_live
+	_combat_command("heavy" if event.shift_pressed else "attack",selected)
+	return true
+
 func _set_first_person(value: bool) -> void:
 	if bool(perspective["first"])==value: return
 	perspective["first"]=value
@@ -3616,10 +3671,15 @@ func _input(event: InputEvent) -> void:
 		if event.physical_keycode==KEY_F4:
 			_set_first_person(not bool(perspective["first"]))
 			get_viewport().set_input_as_handled()
+		elif event.physical_keycode==KEY_F5:
+			_set_action_combat(not _action_mode())
+			get_viewport().set_input_as_handled()
 		elif event.physical_keycode==KEY_TAB and _first_person():
 			first_mouse_free=not first_mouse_free
 			_sync_perspective_mouse()
 			get_viewport().set_input_as_handled()
+	if _first_person() and Input.mouse_mode==Input.MOUSE_MODE_CAPTURED and event is InputEventMouseButton:
+		if _action_pointer(event): get_viewport().set_input_as_handled(); return
 	if _first_person() and Input.mouse_mode==Input.MOUSE_MODE_CAPTURED and event is InputEventMouseMotion:
 		yaw=wrapf(yaw-event.screen_relative.x*float(perspective["sensitivity"]),-PI,PI)
 		first_pitch=PERSPECTIVE.look_pitch(first_pitch,event.screen_relative.y,float(perspective["sensitivity"]))
@@ -3634,11 +3694,13 @@ func _update_camera(weight: float) -> void:
 		camera.rotation=Vector3(first_pitch,yaw,0)
 		camera.fov=float(perspective["fov"])
 		camera.near=0.045
+		if is_instance_valid(modular): modular.call("set_first_view",true,camera.global_transform)
 		camera_focus=Vector3.INF
 		if is_instance_valid(audio_listener):
 			audio_listener.global_position=camera.global_position
 			audio_listener.global_rotation=Vector3(0,yaw,0)
 		return
+	if is_instance_valid(modular): modular.call("set_first_view",false,Transform3D.IDENTITY)
 	camera.near=third_near
 	if not photo_active: camera.fov=52.0
 	var offset := Vector3(0,zoom*pitch,zoom).rotated(Vector3.UP,yaw)
@@ -3725,6 +3787,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_F11:
 				var fullscreen: bool=DisplayServer.window_get_mode()==DisplayServer.WINDOW_MODE_FULLSCREEN
 				DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if fullscreen else DisplayServer.WINDOW_MODE_FULLSCREEN)
+	if event is InputEventMouseButton and not photo_active and _action_mode():
+		if _action_pointer(event): get_viewport().set_input_as_handled(); return
 	if _first_person() and event is InputEventMouseButton:
 		if Input.mouse_mode==Input.MOUSE_MODE_CAPTURED and event.pressed and event.button_index==MOUSE_BUTTON_LEFT:
 			var target: String=_clicked_creature(get_viewport().get_visible_rect().get_center())

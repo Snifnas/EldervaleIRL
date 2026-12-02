@@ -57,6 +57,10 @@ var built: bool = false
 var combat_pose: String=""
 var combat_rate: float=1.0
 var timed_attack: bool=false
+const PC_WEAPON=preload("res://pc_weapon_pose.gd")
+var first_view_active: bool=false
+var first_view_transform: Transform3D=Transform3D.IDENTITY
+var first_view_weight: float=0.0
 var motion_graph: Node
 var graph_requested: bool=false
 var graph_pose: Dictionary={}
@@ -181,7 +185,7 @@ func _configure_clips() -> void:
 				var anim: Animation = controller.get_animation(clip)
 				if anim!=null:
 					anim.loop_mode=Animation.LOOP_LINEAR
-		for role in ["sword_special","axe_heavy","axe_special","dagger_heavy","dagger_special","cast_heavy","cast_special","bow_heavy","bow_special","sword","axe","dagger","heavy","cast","bow","guard","dodge","hit","ward"]:
+		for role in ["greatsword_heavy","greatsword_special","hammer_heavy","hammer_special","polearm_heavy","polearm_special","crossbow_heavy","crossbow_special","unarmed_heavy","unarmed_special","scythe_heavy","scythe_special","sword_special","axe_heavy","axe_special","dagger_heavy","dagger_special","cast_heavy","cast_special","bow_heavy","bow_special","greatsword","hammer","polearm","crossbow","unarmed","scythe","sword","axe","dagger","heavy","cast","bow","guard","dodge","hit","ward"]:
 			if lower==role or (not clips.has(role) and lower.ends_with("_"+role)):
 				clips[role]=clip
 				controller.get_animation(clip).loop_mode=Animation.LOOP_NONE
@@ -882,6 +886,21 @@ func _capture_graph_pose() -> void:
 		graph_pose[i]=target.get_bone_pose_rotation(i)
 	graph_blend=0.12
 
+func visual_weapon_family(type: String="sword") -> String:
+	var name: String=str(gear.get("weapon",""))
+	var design: String=str(source_index.get(name,_catalog_colors.get(name,{})).get("design",""))
+	return PC_WEAPON.family(name,design,type)
+
+func weapon_attack_role(type: String,action: String) -> String:
+	var name: String=str(gear.get("weapon",""))
+	var design: String=str(source_index.get(name,_catalog_colors.get(name,{})).get("design",""))
+	return PC_WEAPON.resolve(name,design,type,action,clips)
+
+func set_first_view(active: bool,view: Transform3D) -> void:
+	first_view_active=active
+	if active: first_view_transform=view
+	else: first_view_weight=0.0
+
 func play_combat(role: String,duration: float) -> bool:
 	if controller==null: return false
 	if not clips.has(role):
@@ -916,8 +935,8 @@ func sync_attack(plan: Dictionary,elapsed: float) -> void:
 	if plan.is_empty():
 		if timed_attack: cancel_combat()
 		return
-	var wanted: String=COMBAT_TIMING.attack_role(str(plan.get("type","sword")),str(plan.get("action","attack")))
-	if not is_attack_pose() or not controller.is_playing():
+	var wanted: String=weapon_attack_role(str(plan.get("type","sword")),str(plan.get("action","attack")))
+	if not is_attack_pose() or combat_pose!=wanted or not controller.is_playing():
 		if not play_combat(wanted,float(plan.get("total",0.9))): return
 	var clip: StringName=clips.get(combat_pose,&"")
 	if clip==&"": return
@@ -931,7 +950,7 @@ func sync_attack(plan: Dictionary,elapsed: float) -> void:
 	_update_attachments()
 
 func is_attack_pose() -> bool:
-	return combat_pose=="heavy" or combat_pose.split("_")[0] in ["sword","axe","dagger","bow","cast"]
+	return PC_WEAPON.is_attack(combat_pose)
 
 # Sample the actual equipped mesh in world space after HD3 grip correction.
 # Source gear has its grip at the origin and positive Y toward the blade.
@@ -998,6 +1017,8 @@ func move_animation(mode: String,speed: float) -> void:
 	if is_instance_valid(pose_modifier): pose_modifier.set("active_speed",speed)
 
 func _process(delta: float) -> void:
+	var ready_weight: float=0.82 if first_view_active and (combat_pose.is_empty() or combat_pose=="guard") else 0.0
+	first_view_weight=lerpf(first_view_weight,ready_weight,1.0-exp(-clampf(delta,0.0,0.05)*14.0))
 	if graph_blend>0.0:
 		graph_blend=maxf(0.0,graph_blend-delta)
 		if graph_blend==0.0: graph_pose.clear()

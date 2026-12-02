@@ -198,6 +198,21 @@ func _idle_head(s: Skeleton3D) -> void:
 	s.set_bone_pose_rotation(head,(delta*s.get_bone_pose_rotation(head)).normalized())
 	s.force_update_bone_child_transform(head)
 
+func _first_person_ready(s: Skeleton3D) -> void:
+	if not bool(avatar.get("first_view_active")): return
+	var weight: float=float(avatar.get("first_view_weight"))
+	if weight<0.015 or bool(avatar.call("is_attack_pose")): return
+	var view: Transform3D=avatar.get("first_view_transform")
+	var f: String=avatar.call("visual_weapon_family",preload("res://combat_rules.gd").weapon(str(avatar.get("gear").get("weapon",""))))
+	var guard: bool=str(avatar.get("combat_pose"))=="guard"
+	for side in ["r","l"]:
+		if side=="l" and not guard and f not in ["bow","crossbow","greatsword","polearm","hammer","scythe","unarmed"] and not is_instance_valid(avatar.get("shield")): continue
+		var goal: Vector3=s.to_local(view*preload("res://pc_weapon_pose.gd").ready_offset(f,side,guard))
+		var shoulder: int=s.find_bone("upperarm_"+side)
+		var elbow: int=s.find_bone("lowerarm_"+side)
+		var hand: int=s.find_bone("hand_"+side)
+		_solve(s,shoulder,elbow,hand,goal,weight)
+
 func _process_modification() -> void:
 	var s: Skeleton3D=get_skeleton()
 	if s==null or not is_instance_valid(avatar) or not avatar.is_visible_in_tree(): return
@@ -221,6 +236,7 @@ func _process_modification() -> void:
 	var two: bool=design in TWO_HAND and is_instance_valid(avatar.get("weapon"))
 	var bow: bool=design=="longbow"
 	var attack: String=str(avatar.get("combat_pose"))
+	_first_person_ready(s)
 	finger_count=0
 	if is_instance_valid(avatar.get("weapon")) and (two or (bow and attack.begins_with("bow"))): _secondary_grip(s,design)
 	else: last_grip_error=-1.0

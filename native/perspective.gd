@@ -1,7 +1,7 @@
 extends RefCounted
 # Local presentation only; never create a second animated character.
 const PATH="user://perspective.cfg"
-const DEFAULTS={"first":false,"fov":90.0,"sensitivity":0.003,"bob":0.25}
+const DEFAULTS={"first":false,"fov":90.0,"sensitivity":0.003,"bob":0.25,"action":false}
 const EYE_HEIGHT=1.63
 const EYE_FORWARD=0.11
 const PITCH_LIMIT=1.42
@@ -11,7 +11,7 @@ static func number(raw: Variant, fallback: float, low: float, high: float) -> fl
 	return clampf(float(raw),low,high)
 
 static func validated(raw: Dictionary) -> Dictionary:
-	return {"first":raw.get("first",false) == true,"fov":number(raw.get("fov"),90.0,70.0,110.0),"sensitivity":number(raw.get("sensitivity"),0.003,0.001,0.008),"bob":number(raw.get("bob"),0.25,0.0,1.0)}
+	return {"first":raw.get("first",false) == true,"fov":number(raw.get("fov"),90.0,70.0,110.0),"sensitivity":number(raw.get("sensitivity"),0.003,0.001,0.008),"bob":number(raw.get("bob"),0.25,0.0,1.0),"action":raw.get("action",false)==true}
 
 static func load_settings() -> Dictionary:
 	var config:=ConfigFile.new()

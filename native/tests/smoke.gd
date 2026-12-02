@@ -218,9 +218,13 @@ func _test() -> void:
 	if not _require(manifest is Dictionary and int(manifest.get("schema",0))==2 and not manifest.get("head",[]).is_empty(),"HD2 mesh provenance missing"): return
 	if OS.get_environment("ELDERVALE_REQUIRE_PC3")=="1":
 		var authored: Dictionary=manifest.get("authoredCombat",{})
-		if not _require(authored.get("license")=="CC0-1.0" and authored.get("clips",[]).size()==8,"PC3 missing verified authored clips"): return
+		if not _require(authored.get("license")=="CC0-1.0" and authored.get("clips",[]).size()>=8,"PC3 missing verified authored clips"): return
 		for entry in authored["clips"]:
 			if not _require(int(entry["channels"])>=36 and float(entry["seconds"])>0.1,"PC3 invalid retarget coverage"): return
+		var authored_roles: Array=[]
+		for entry in authored["clips"]: authored_roles.append(entry["role"])
+		for required in ["Bow","Dagger","Axe","Greatsword","Hammer","Polearm","Crossbow","Unarmed","Scythe"]:
+			if not _require(required in authored_roles,"PC5 missing core source role: "+required): return
 	for entry in manifest["head"]:
 		if not _require(int(entry["after"])==4*int(entry["before"]),"Head refinement ratio invalid"): return
 	if OS.get_environment("ELDERVALE_REQUIRE_AAA5")=="1" or int(manifest.get("appearanceRevision",0))>=5:

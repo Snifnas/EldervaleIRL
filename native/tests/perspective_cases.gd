@@ -10,4 +10,13 @@ static func run() -> String:
 	if P.look_pitch(0.0,10000.0,0.003)!=-P.PITCH_LIMIT: return "PC pitch limits"
 	if P.eye_offset(0.0,false,0.0).distance_to(Vector3.UP*P.EYE_HEIGHT)>0.001: return "PC wall clearance"
 	if not P.head_part("EV_FACE_superhero") or not P.head_part("ev_hood_ranger") or P.head_part("ev_arms_ranger"): return "PC local body mask"
+	var w=preload("res://pc_weapon_pose.gd")
+	if w.family("Iron greatsword","greatsword","sword")!="greatsword" or w.family("Bronze crossbow","crossbow","bow")!="crossbow" or w.family("","", "sword")!="unarmed": return "PC5 weapon family"
+	if w.resolve("Iron warhammer","warhammer","axe","heavy",{"hammer_heavy":"h","axe_heavy":"a"})!="hammer_heavy": return "PC5 authored selection"
+	if w.resolve("Iron warhammer","warhammer","axe","heavy",{"axe_heavy":"a"})!="axe_heavy": return "PC5 fallback selection"
+	if not w.is_attack("crossbow_special") or w.is_attack("guard"): return "PC5 action classification"
+	if not P.validated({"action":true})["action"] or P.validated({})["action"]: return "PC6 input preference"
+	for f in w.FAMILIES:
+		for side in ["l","r"]:
+			if not w.ready_offset(f,side,false).is_finite(): return "PC6 invalid hand target"
 	return ""

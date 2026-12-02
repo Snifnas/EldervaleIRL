@@ -1,5 +1,5 @@
 {
-  "schema": 1,
+  "schema": 2,
   "author": "Quaternius",
   "license": "CC0-1.0",
   "source": "https://quaternius.com/packs/universalanimationlibrary.html",
@@ -36,12 +36,12 @@
     "Heavy": [
       [
         "UAL2",
-        "Sword_Regular_B",
+        "Sword_Heavy_A",
         0.45
       ],
       [
         "UAL2",
-        "Sword_Regular_C",
+        "Sword_Regular_B",
         0.45
       ]
     ],
@@ -101,6 +101,286 @@
         "Spell_Simple_Enter",
         0.45
       ]
+    ],
+    "Bow": [
+      [
+        "UAL2",
+        "Bow_Shoot",
+        0.45
+      ]
+    ],
+    "Bow_Heavy": [
+      [
+        "UAL2",
+        "Bow_Shoot",
+        0.45
+      ]
+    ],
+    "Bow_Special": [
+      [
+        "UAL2",
+        "Bow_Shoot",
+        0.45
+      ]
+    ],
+    "Cast_Heavy": [
+      [
+        "UAL1",
+        "Spell_Double_Shoot_Loop",
+        0.45
+      ],
+      [
+        "UAL1",
+        "Spell_Simple_Shoot",
+        0.45
+      ]
+    ],
+    "Cast_Special": [
+      [
+        "UAL1",
+        "Spell_Double_Shoot_Loop",
+        0.45
+      ],
+      [
+        "UAL1",
+        "Spell_Simple_Shoot",
+        0.45
+      ]
+    ],
+    "Dagger": [
+      [
+        "UAL2",
+        "Sword_Light_A",
+        0.45
+      ]
+    ],
+    "Dagger_Heavy": [
+      [
+        "UAL2",
+        "Sword_Light_B",
+        0.45
+      ]
+    ],
+    "Dagger_Special": [
+      [
+        "UAL2",
+        "Sword_Light_C",
+        0.45
+      ]
+    ],
+    "Axe": [
+      [
+        "UAL2",
+        "Sword_Heavy_B",
+        0.45
+      ]
+    ],
+    "Axe_Heavy": [
+      [
+        "UAL2",
+        "Sword_Heavy_C",
+        0.45
+      ]
+    ],
+    "Axe_Special": [
+      [
+        "UAL2",
+        "Sword_GroundPound",
+        0.45
+      ]
+    ],
+    "Greatsword": [
+      [
+        "UAL2",
+        "Sword_Heavy_A",
+        0.45
+      ]
+    ],
+    "Greatsword_Heavy": [
+      [
+        "UAL2",
+        "Sword_Heavy_B",
+        0.45
+      ]
+    ],
+    "Greatsword_Special": [
+      [
+        "UAL2",
+        "Sword_Heavy_C",
+        0.45
+      ]
+    ],
+    "Hammer": [
+      [
+        "UAL2",
+        "Sword_GroundPound",
+        0.45
+      ]
+    ],
+    "Hammer_Heavy": [
+      [
+        "UAL2",
+        "Sword_Heavy_D",
+        0.45
+      ]
+    ],
+    "Hammer_Special": [
+      [
+        "UAL2",
+        "Sword_Heavy_C",
+        0.45
+      ]
+    ],
+    "Polearm": [
+      [
+        "UAL2",
+        "Sword_Regular_A",
+        0.45
+      ]
+    ],
+    "Polearm_Heavy": [
+      [
+        "UAL2",
+        "Sword_UpperCut",
+        0.45
+      ]
+    ],
+    "Polearm_Special": [
+      [
+        "UAL2",
+        "Sword_Regular_C",
+        0.45
+      ]
+    ],
+    "Crossbow": [
+      [
+        "UAL2",
+        "Bow_Shoot",
+        0.45
+      ]
+    ],
+    "Crossbow_Heavy": [
+      [
+        "UAL2",
+        "Bow_Shoot",
+        0.45
+      ]
+    ],
+    "Crossbow_Special": [
+      [
+        "UAL2",
+        "Bow_Shoot",
+        0.45
+      ]
+    ],
+    "Unarmed": [
+      [
+        "UAL1",
+        "Punch_Jab",
+        0.45
+      ]
+    ],
+    "Unarmed_Heavy": [
+      [
+        "UAL1",
+        "Punch_Cross",
+        0.45
+      ]
+    ],
+    "Unarmed_Special": [
+      [
+        "UAL2",
+        "Melee_Hook",
+        0.45
+      ],
+      [
+        "UAL1",
+        "Punch_Cross",
+        0.45
+      ]
+    ],
+    "Scythe": [
+      [
+        "UAL2",
+        "Sword_Regular_B",
+        0.45
+      ]
+    ],
+    "Scythe_Heavy": [
+      [
+        "UAL2",
+        "Sword_Heavy_C",
+        0.45
+      ]
+    ],
+    "Scythe_Special": [
+      [
+        "UAL2",
+        "Sword_Regular_C",
+        0.45
+      ]
     ]
-  }
+  },
+  "roleKinds": {
+    "Bow": "authored",
+    "Bow_Heavy": "authored_retimed",
+    "Bow_Special": "authored_retimed",
+    "Cast_Heavy": "authored_retimed",
+    "Cast_Special": "authored_retimed",
+    "Dagger": "adapted_light_blade",
+    "Dagger_Heavy": "adapted_light_blade",
+    "Dagger_Special": "adapted_light_blade",
+    "Axe": "adapted_chop",
+    "Axe_Heavy": "adapted_chop",
+    "Axe_Special": "adapted_chop",
+    "Greatsword": "adapted_two_hand",
+    "Greatsword_Heavy": "adapted_two_hand",
+    "Greatsword_Special": "adapted_two_hand",
+    "Hammer": "adapted_blunt",
+    "Hammer_Heavy": "adapted_blunt",
+    "Hammer_Special": "adapted_blunt",
+    "Polearm": "adapted_polearm",
+    "Polearm_Heavy": "adapted_polearm",
+    "Polearm_Special": "adapted_polearm",
+    "Crossbow": "adapted_crossbow",
+    "Crossbow_Heavy": "adapted_crossbow",
+    "Crossbow_Special": "adapted_crossbow",
+    "Unarmed": "authored",
+    "Unarmed_Heavy": "authored",
+    "Unarmed_Special": "authored",
+    "Scythe": "adapted_sweep",
+    "Scythe_Heavy": "adapted_sweep",
+    "Scythe_Special": "adapted_sweep"
+  },
+  "optionalRoles": [
+    "Bow",
+    "Bow_Heavy",
+    "Bow_Special",
+    "Cast_Heavy",
+    "Cast_Special",
+    "Dagger",
+    "Dagger_Heavy",
+    "Dagger_Special",
+    "Axe",
+    "Axe_Heavy",
+    "Axe_Special",
+    "Greatsword",
+    "Greatsword_Heavy",
+    "Greatsword_Special",
+    "Hammer",
+    "Hammer_Heavy",
+    "Hammer_Special",
+    "Polearm",
+    "Polearm_Heavy",
+    "Polearm_Special",
+    "Crossbow",
+    "Crossbow_Heavy",
+    "Crossbow_Special",
+    "Unarmed",
+    "Unarmed_Heavy",
+    "Unarmed_Special",
+    "Scythe",
+    "Scythe_Heavy",
+    "Scythe_Special"
+  ]
 }

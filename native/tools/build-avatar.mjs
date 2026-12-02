@@ -226,8 +226,7 @@ for(const [name,pose] of Object.entries(poses)){
  if(matched<2)throw Error('Missing combat pose joints for '+name);
  j.animations.push(out);
 }
-// PC3: prefer authored non-root-motion clips where the source has a suitable
-// action. Bow/axe/dagger families remain explicit PC5 fallbacks.
+// PC3/PC5: authored non-root-motion action clips; source adaptations are explicitly labelled.
 const pcDir=process.env.ELDERVALE_PC_ANIMATIONS;
 if(pcDir){
  const specification=JSON.parse(await fs.readFile(path.join(root,'native/tools/pc-animation-sources.json'),'utf8'));
@@ -248,7 +247,7 @@ if(pcDir){
    const anim=doc.j.animations.find(a=>key(a.name)===key(clip));
    if(anim){chosen={pack,clip,marker,doc,anim};break;}
   }
-  if(!chosen)throw Error('PC3 missing authored clip: '+role+'; available: '+[...docs.values()].flatMap(d=>d.j.animations.map(a=>a.name)).join(', '));
+  if(!chosen){if(specification.optionalRoles?.includes(role)){console.warn('PC5 source clip unavailable, retain legacy/family fallback: '+role);continue;}throw Error('PC3 missing authored clip: '+role+'; available: '+[...docs.values()].flatMap(d=>d.j.animations.map(a=>a.name)).join(', '));}
   const {pack,clip,marker,doc,anim}=chosen;
   const out={name:role,samplers:[],channels:[]},seen=new Set();
   let end=0;
@@ -282,9 +281,11 @@ if(pcDir){
   const output=accessor([p,p],'VEC3',5126);
   out.channels.push({sampler:out.samplers.push({input,output,interpolation:'LINEAR'})-1,target:{node:pelvis,path:'translation'}});
   j.animations=j.animations.filter(a=>a.name!==role);j.animations.push(out);
-  provenance.authoredCombat.clips.push({role,pack,clip,channels:out.channels.length,seconds:end,releaseFraction:0.45,contactReviewed:false});
+  provenance.authoredCombat.clips.push({role,pack,clip,channels:out.channels.length,seconds:end,releaseFraction:0.45,contactReviewed:false,kind:specification.roleKinds?.[role]||'authored'});
  }
- console.log('PC3 authored combat',provenance.authoredCombat.clips.map(c=>c.role+':'+c.clip).join(', '));
+ provenance.authoredCombat.requestedRoles=Object.keys(specification.roles);
+ provenance.authoredCombat.missingRoles=Object.keys(specification.roles).filter(role=>!provenance.authoredCombat.clips.some(c=>c.role===role));
+ console.log('PC3/PC5 authored combat',provenance.authoredCombat.clips.map(c=>c.role+':'+c.clip).join(', '));
 }
 j.buffers=[{byteLength:offset}];
 j.asset.generator='Eldervale native asset compiler (Quaternius source, CC0)';
