@@ -1,0 +1,210 @@
+{
+  "schema": 1,
+  "license": "CC0-1.0",
+  "mode": "original-only",
+  "models": [
+    {
+      "name": "fort",
+      "slug": "modular_fort_01",
+      "author": "Rico Cilliers",
+      "source": "https://polyhaven.com/a/modular_fort_01",
+      "quality": "original-1k",
+      "triangles": 28218,
+      "sourceTriangles": 28218,
+      "bytes": 10605508,
+      "sha256": "e7a391d7e784d0ebc74836e3fda8d411a03068d675a5960c2d71f63c7adac27b",
+      "original": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/modular_fort_01/modular_fort_01_1k.gltf",
+        "md5": "340e7883860599c6b17ab73a893ff9b3",
+        "sha256": "829ac97d4c5c5672d3055d772e0ef4b545ad93cb4b639296f34e3ddf04cf9faf",
+        "dependencies": [
+          {
+            "path": "modular_fort_01.bin",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/modular_fort_01/modular_fort_01.bin",
+            "md5": "49bfa2a55e65c997840799099ad6ffa5",
+            "sha256": "de86e71af4cd5b37006914a8e7ae7de59b245b73364317f1886285a6aa797f57",
+            "bytes": 1288144
+          },
+          {
+            "path": "textures/modular_fort_01_wall_nor_gl_1k.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_fort_01/modular_fort_01_wall_nor_gl_1k.jpg",
+            "md5": "2164dad0582c2ec60e757e6565b1f257",
+            "sha256": "6e8b0e1abac9c6ab0f9a36c04300ea3d0ca83dede3b49485c969a71494ce8d53",
+            "bytes": 1194253
+          },
+          {
+            "path": "textures/modular_fort_01_wall_diff_1k.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_fort_01/modular_fort_01_wall_diff_1k.jpg",
+            "md5": "c3958a33d456a5f2b776dde465024072",
+            "sha256": "8bdefadca0688e9b3fd91b4d12f341918b0a3670c25537c18a777fa51bb90bea",
+            "bytes": 978641
+          },
+          {
+            "path": "textures/modular_fort_01_wall_arm_1k.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_fort_01/modular_fort_01_wall_arm_1k.jpg",
+            "md5": "9e667ae75549188caa03da56aa276fdb",
+            "sha256": "6d3327658794a90fc1b52c19dfbb57059b7ea9801f59abd13417e4be7bf40a34",
+            "bytes": 936858
+          },
+          {
+            "path": "textures/modular_fort_01_trim_nor_gl_1k.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_fort_01/modular_fort_01_trim_nor_gl_1k.jpg",
+            "md5": "4e87ba7c3ac854d64a6d0de56362f76a",
+            "sha256": "c5a21bd71f1ed0186fedaad18edb74713527a9426f5d136a5b21c3e09a71e1c3",
+            "bytes": 1070875
+          },
+          {
+            "path": "textures/modular_fort_01_trim_diff_1k.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_fort_01/modular_fort_01_trim_diff_1k.jpg",
+            "md5": "1e5e6e32e599ebaa6471c4c1ce3023fd",
+            "sha256": "fe5811560cf0471321fe6af08114f279a7f957412b8aa6e2c224112990760556",
+            "bytes": 945345
+          },
+          {
+            "path": "textures/modular_fort_01_trim_arm_1k.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_fort_01/modular_fort_01_trim_arm_1k.jpg",
+            "md5": "2ad72ca33693932204ffe68ee7232120",
+            "sha256": "d6a9e67be3f171857bb06af436ebaefedd1fd3ca4e1212c8ad42be7ef6038c91",
+            "bytes": 807245
+          },
+          {
+            "path": "textures/modular_fort_01_plaster_nor_gl_1k.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_fort_01/modular_fort_01_plaster_nor_gl_1k.jpg",
+            "md5": "b76724f4bb1ec196728c1a4d704f322c",
+            "sha256": "567953f0b7da39f6d4f173cc98ff948d31e07b516c8d2e0e0b0ec69de35cab3e",
+            "bytes": 1478355
+          },
+          {
+            "path": "textures/modular_fort_01_plaster_diff_1k.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_fort_01/modular_fort_01_plaster_diff_1k.jpg",
+            "md5": "c2b8f298926cb63a8d926cffcab863c8",
+            "sha256": "d453b45cec06da3da9e67b38d016f6358c7c310a99db9b066e07e3a494731f4d",
+            "bytes": 995332
+          },
+          {
+            "path": "textures/modular_fort_01_plaster_arm_1k.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_fort_01/modular_fort_01_plaster_arm_1k.jpg",
+            "md5": "a367aa0d7b6307df5b961f4d339c593c",
+            "sha256": "d51902ce06084dd828cf82d60fcbc733160cc27ada41d5e57b38bafbe5d12327",
+            "bytes": 872242
+          }
+        ]
+      }
+    },
+    {
+      "name": "castle_door",
+      "slug": "large_castle_door",
+      "author": "Tina",
+      "source": "https://polyhaven.com/a/large_castle_door",
+      "quality": "original-1k",
+      "triangles": 12640,
+      "sourceTriangles": 12640,
+      "bytes": 3268380,
+      "sha256": "02a0fa1eab4e1b0c58f5804bd0289411c97429605d6972a7e4bbc7f406319ac5",
+      "original": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/large_castle_door/large_castle_door_1k.gltf",
+        "md5": "40c7debfb0e9f51826b294d642bc0bfe",
+        "sha256": "e43e0a7bf56cb4f37402a133ae8bed3a010120362ef1a52ff4e59b0d83b2d656",
+        "dependencies": [
+          {
+            "path": "large_castle_door.bin",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/large_castle_door/large_castle_door.bin",
+            "md5": "ed0cee2626677b1a520de7bd868d09cc",
+            "sha256": "7db2eb9d2b81207a30c849ba5de0f2c25085add88e437bc69764ce792758ff76",
+            "bytes": 422436
+          },
+          {
+            "path": "textures/large_castle_door_nor_gl_1k.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/large_castle_door/large_castle_door_nor_gl_1k.jpg",
+            "md5": "4a0e452157d95c0d18a2f79429ec471d",
+            "sha256": "297929524f3a2e6634543ec1c6f0278369d3649a2eba888fa3bf9caf72ab2af1",
+            "bytes": 1023095
+          },
+          {
+            "path": "textures/large_castle_door_diff_1k.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/large_castle_door/large_castle_door_diff_1k.jpg",
+            "md5": "641c090895f68f3be02f8db278385174",
+            "sha256": "06b9640df9702ceee23cfd042e858ca03b8c68818a691c55d4ea2a65258db97a",
+            "bytes": 803253
+          },
+          {
+            "path": "textures/large_castle_door_arm_1k.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/large_castle_door/large_castle_door_arm_1k.jpg",
+            "md5": "e742bcceba429ca946edc788dac922ff",
+            "sha256": "2b1e832840d7393ac8a4d058630f8a8378254ad56f6601da08f1135851861955",
+            "bytes": 1016111
+          }
+        ]
+      }
+    },
+    {
+      "name": "wooden_pier",
+      "slug": "modular_wooden_pier",
+      "author": "Rico Cilliers",
+      "source": "https://polyhaven.com/a/modular_wooden_pier",
+      "required": false,
+      "quality": "original-1k",
+      "triangles": 84780,
+      "sourceTriangles": 84780,
+      "bytes": 7832604,
+      "sha256": "541b4ebd1187bbed8f65c70802642886c0a80fdba85811256ec6344964a695a0",
+      "original": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/modular_wooden_pier/modular_wooden_pier_1k.gltf",
+        "md5": "5a5c75c7711b8804c680970a60bd382f",
+        "sha256": "eeea9853deb63e43510f8d9d6af21963c88adab77e17ccac9f9b8d3a7d34a923",
+        "dependencies": [
+          {
+            "path": "modular_wooden_pier.bin",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/modular_wooden_pier/modular_wooden_pier.bin",
+            "md5": "dbdbeca4676a3012a64b4daa75d1f97c",
+            "sha256": "6ec10b84aaaa02800b095850fc92cf850632e5becd76698dc6609f40f05e1b60",
+            "bytes": 2651092
+          },
+          {
+            "path": "textures/modular_wooden_pier_poles_nor_gl_1k.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_wooden_pier/modular_wooden_pier_poles_nor_gl_1k.jpg",
+            "md5": "2a6f536ed9057bb8e2a813b7755cc534",
+            "sha256": "9b2d7ca04642e249428969fa32189f36fcea8577a282dbccca1ac15d59dce18e",
+            "bytes": 978238
+          },
+          {
+            "path": "textures/modular_wooden_pier_poles_diff_1k.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_wooden_pier/modular_wooden_pier_poles_diff_1k.jpg",
+            "md5": "7aade157e5892017ee86a6e13074b727",
+            "sha256": "da9e017b41e052d5e47558bb98e61b577f66e9d44eb2d26dc9b085e317bede9e",
+            "bytes": 836152
+          },
+          {
+            "path": "textures/modular_wooden_pier_poles_arm_1k.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_wooden_pier/modular_wooden_pier_poles_arm_1k.jpg",
+            "md5": "feb305e6fc0f59f48c57e0e5e591b637",
+            "sha256": "dacaff86f936bef10220aa60843efadae53039f064ad1a6fad735b912f1ba285",
+            "bytes": 813524
+          },
+          {
+            "path": "textures/modular_wooden_pier_planks_nor_gl_1k.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_wooden_pier/modular_wooden_pier_planks_nor_gl_1k.jpg",
+            "md5": "b752108fe7504d5dd4ae0f4701b1218b",
+            "sha256": "b23d7b0c23c9a41d50b7e1691e183902765aa4c21ac6ca6da678e874c4ddfb04",
+            "bytes": 1055218
+          },
+          {
+            "path": "textures/modular_wooden_pier_planks_diff_1k.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_wooden_pier/modular_wooden_pier_planks_diff_1k.jpg",
+            "md5": "f3fef39b0ec16e4006678c846d3601ab",
+            "sha256": "2670a7eae2a3104e8537e61d90a8d8b169c7eb0f69b51622bec10e9472dc4573",
+            "bytes": 764066
+          },
+          {
+            "path": "textures/modular_wooden_pier_planks_arm_1k.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_wooden_pier/modular_wooden_pier_planks_arm_1k.jpg",
+            "md5": "e6ffdf7314cc015aaa5c0899326b42a7",
+            "sha256": "4c03bcee7d0fb9708be5e5ebc4dd5fd73789f4eb24b6391dff6167f11c3ce95d",
+            "bytes": 722511
+          }
+        ]
+      }
+    }
+  ],
+  "rejected": []
+}
