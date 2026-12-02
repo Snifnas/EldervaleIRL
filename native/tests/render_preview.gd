@@ -495,6 +495,80 @@ func _combat_gallery(catalog: Dictionary,quick: bool) -> void:
 
 # Real exported architectural detail, not synthetic substitutes. Freeze only
 # the player's camera/movement during the short fixed-camera QA frames.
+# Revisit the actual troublesome source props in the stable graphics path.
+# These are review frames, not synthetic substitutes for world geometry.
+func _aaa14_review(world: Node3D,prefix: String) -> void:
+	var source: Node3D=world.get("source_map")
+	var climate: Node3D=world.get("atmosphere")
+	var camera: Camera3D=world.get("camera")
+	var player: Node3D=world.get("player")
+	var pose: Transform3D=camera.global_transform
+	var was_processing: bool=world.is_processing()
+	var original: Vector2=Vector2(player.position.x,player.position.z)
+	world.set_process(false)
+	climate.call("set_option","effect_mode","off")
+	var center: Vector2=preload("res://aaa11_well.gd").site(float(source.get("scale_factor")))
+	source.call("stream_at",center,true)
+	var y: float=float(source.call("base_height",center.x,center.y))
+	var focus:=Vector3(center.x,y,center.y)
+	source.call("presentation",focus,0.0,false,"high",Vector2(0.35,0.12),1.0,0.0,climate.call("sky_state"))
+	var liner: Node3D=source.find_child("AAA11WellLining",true,false) as Node3D
+	if liner==null:
+		push_error("AAA14 well lining missing from actual streamed source geometry")
+	else:
+		var aim: Vector3=liner.global_position+Vector3.UP*0.23
+		camera.global_position=aim+Vector3(1.65,2.55,1.70)
+		camera.look_at(aim)
+		await _frame(prefix+"aaa14-well.png",8)
+	var fence_point:=Vector3.ZERO
+	var fence_normal:=Vector3.ZERO
+	var closest: float=INF
+	for entry in source.get("loaded").values():
+		if entry.get("kind")!="objects": continue
+		var node: MeshInstance3D=entry["node"]
+		if node.mesh==null or node.mesh.get_surface_count()==0: continue
+		var arrays: Array=node.mesh.surface_get_arrays(0)
+		var vertices: PackedVector3Array=arrays[Mesh.ARRAY_VERTEX]
+		var normals: PackedVector3Array=arrays[Mesh.ARRAY_NORMAL]
+		var tags: PackedVector2Array=arrays[Mesh.ARRAY_TEX_UV2]
+		for i in range(0,vertices.size()-2,3):
+			if int(tags[i].x) not in [23,24,25] or absf(normals[i].y)>0.3: continue
+			var point: Vector3=(vertices[i]+vertices[i+1]+vertices[i+2])/3.0
+			var distance: float=point.distance_squared_to(focus)
+			if distance<closest:
+				closest=distance
+				fence_point=point
+				fence_normal=normals[i].normalized()
+	if is_finite(closest):
+		camera.global_position=fence_point+fence_normal*1.65+Vector3.UP*0.65+Vector3.UP.cross(fence_normal)*0.45
+		camera.look_at(fence_point)
+		await _frame(prefix+"aaa14-fence.png",8)
+	else: push_error("AAA14 no tagged fence surface in review cells")
+	var nature: Node3D=source.get("nature")
+	var tree_point:=Vector3.ZERO
+	var nearest_tree: float=INF
+	for holder in nature.get("live").values():
+		for batch in holder.find_children("*","MultiMeshInstance3D",true,false):
+			var mm: MultiMesh=batch.multimesh
+			if mm==null or mm.mesh==null or mm.mesh.get_surface_count()==0: continue
+			var mat: ShaderMaterial=mm.mesh.surface_get_material(0) as ShaderMaterial
+			if mat==null or int(mat.get_shader_parameter("material_kind"))!=1: continue
+			for i in range(mini(mm.instance_count,32)):
+				var origin: Vector3=batch.to_global(mm.get_instance_transform(i).origin)
+				var distance: float=origin.distance_squared_to(focus)
+				if distance<nearest_tree:
+					nearest_tree=distance
+					tree_point=origin
+	if is_finite(nearest_tree):
+		var aim: Vector3=tree_point+Vector3.UP*0.95
+		camera.global_position=aim+Vector3(1.65,0.35,2.1)
+		camera.look_at(aim)
+		await _frame(prefix+"aaa14-bark.png",8)
+	else: push_error("AAA14 no standard bark material in review cells")
+	source.call("stream_at",original,true)
+	camera.global_transform=pose
+	world.set_process(was_processing)
+
 func _feature_review(world: Node3D,quick: bool) -> void:
 	var source: Node3D=world.get("source_map")
 	var features: Node3D=source.get("features")
@@ -696,6 +770,7 @@ func _render() -> void:
 		preview_climate.set("profile","high")
 		preview_climate.call("apply_quality")
 	preview_climate.call("set_option","effect_mode","off")
+	await _aaa14_review(world,"forward-" if quick else "")
 	await _window_review(world,"forward-" if quick else "")
 	preview_climate.call("set_option","effect_mode","water")
 	for i in range(20): preview_climate.call("update_frame",0.1,"alderwick",false)

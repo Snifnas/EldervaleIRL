@@ -92,13 +92,10 @@ void fragment(){
  SPECULAR=glass>0.5?0.65:0.31+wet*0.20;
  // Height gradients in view space, independent of UV tangents.
  vec3 dxp=dFdx(VERTEX),dyp=dFdy(VERTEX),nn=normalize(NORMAL);
- vec3 r1=cross(dyp,nn),r2=cross(nn,dxp);
- float det=dot(dxp,r1);
- float footprint=max(length(world_dx),length(world_dy));
+  float footprint=max(length(world_dx),length(world_dy));
  float relief_fade=1.0-smoothstep(0.025,0.18,footprint);
  float amplitude=id==15.0?0.0015:id==11.0||id==3.0?0.0035:id==10.0?0.0040:0.009;
  float height_map=detail.y*amplitude*relief_fade;
- vec3 gradient=dFdx(height_map)*r1+dFdy(height_map)*r2;
  NORMAL=aaa_gradient(nn,dxp,dyp,dFdx(height_map)*relief_strength*(1.0-glass),dFdy(height_map)*relief_strength*(1.0-glass));
  if(has_photos&&photo_strength>0.001&&id<23.0){
   int index=int(clamp(id,0.0,25.0));

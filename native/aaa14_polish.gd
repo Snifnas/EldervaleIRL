@@ -33,7 +33,3 @@ static func smooth_wood(vertices: PackedVector3Array,normals: PackedVector3Array
 			if sum.length_squared()>0.01: result[i]=sum.normalized()
 	return result
 
-static func well_height(scale_value: float) -> float:
-	# Authored height difference from water (0.18) to cap (0.61);
-	# the exporter expands the world horizontally, not the height.
-	return 0.43 if scale_value>0.0 else 0.0
