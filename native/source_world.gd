@@ -455,7 +455,7 @@ func _load_chunk(chunk: Dictionary) -> void:
 		if not mask.is_empty():
 			var keep: int=0
 			for i in range(0,positions.size(),3):
-				if mask[int(i/3)]!=0: continue
+				if mask[int(i/3)]!=0 and int(semantic[i].x)!=26: continue
 				for j in range(i,i+3):
 					positions[keep]=positions[j]
 					normals[keep]=normals[j]
@@ -509,7 +509,7 @@ func _load_chunk(chunk: Dictionary) -> void:
 	node.material_override=(transparent_water if water_premium else water) if chunk["kind"]=="water" else ground_art.get("land_material") if chunk["kind"]=="ground" and ground_art!=null else material
 	node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED if chunk["kind"]=="objects" else GeometryInstance3D.SHADOW_CASTING_SETTING_ON if chunk["kind"]=="ground" and terrain_shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(node)
-	if is_finite(well_y):
+	if is_finite(well_y) and (not is_instance_valid(hf4_street) or not bool(hf4_street.get("well_installed"))):
 		var well_center: Vector2=preload("res://aaa11_well.gd").site(scale_factor)
 		# The disk is centred in a single cell; only that cell owns the lining.
 		if Vector2i(floori(well_center.x/chunk_size),floori(well_center.y/chunk_size))==Vector2i(int(chunk["x"]),int(chunk["z"])):

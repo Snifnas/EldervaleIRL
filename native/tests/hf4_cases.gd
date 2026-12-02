@@ -33,7 +33,7 @@ func _run() -> void:
 			quit(1)
 			return
 	var chunk: Dictionary={"kind":"objects","triangles":40,"aaa2Owners":[["room",0,12]],"hf4Owners":[["prop",15,12]]}
-	var synthetic: Dictionary={"hf4Version":3,"hf4Counts":{"prop":12},"chunks":[chunk]}
+	var synthetic: Dictionary={"hf4Version":4,"hf4Counts":{"prop":12},"chunks":[chunk]}
 	if S.valid_owners(synthetic).size()!=1:
 		quit(1)
 		return

@@ -3,6 +3,7 @@ extends Node3D
 # uniform proportion/anchor checks. Unconverted families stay explicit.
 const HF=preload("res://hf_artist_models.gd")
 const ARCH=preload("res://hf2_architecture_assets.gd")
+const SPECIAL=preload("res://hf4_special.gd")
 const ROOT="res://assets/hf4_props/"
 const MODELS=["bench","barrel","crate","crate_b","picnic_table","lantern","bucket","basket","axe","hammer","pomegranate","bowl","jug","cutting_board","lemon","onion"]
 const FAMILIES={"bench:backless":["bench"],"barrel":["barrel"],"crate:floor":["crate","crate_b"],"basket:floor":["basket"],"food:lemon":["lemon"],"food:onion":["onion"],"food:jug":["jug"],"food:lantern":["lantern"]}
@@ -16,6 +17,8 @@ static func family_key(row: Dictionary) -> String:
 	return kind
 var installed: Dictionary={}
 var status: Dictionary={}
+var installed_sites: Dictionary={}
+var well_installed: bool=false
 static var approved: Dictionary={}
 static var cache: Dictionary={}
 static var checked: bool=false
@@ -38,7 +41,7 @@ static func scene_for(id: String) -> PackedScene:
 	return packed
 
 static func valid_owners(data: Dictionary) -> Dictionary:
-	if int(data.get("hf4Version",0))!=3: return {}
+	if int(data.get("hf4Version",0))!=4: return {}
 	var totals: Dictionary={}
 	var declared: Dictionary=data.get("hf4Counts",{})
 	for chunk in data.get("chunks",[]):
@@ -183,6 +186,8 @@ static func bridge_deck(rows: Array) -> Node3D:
 func build(data: Dictionary) -> void:
 	var owners: Dictionary=valid_owners(data)
 	var deck_rows: Array=[]
+	var rail_rows: Dictionary={}
+	var scale_value: float=float(data.get("scale",1.0))
 	for row in data.get("hf4Inventory",[]):
 		var id: String=str(row.get("id",""))
 		var kind: String=family_key(row)
@@ -194,16 +199,21 @@ func build(data: Dictionary) -> void:
 			deck_rows.append(row)
 			status[id]="bridge deck pending assembly"
 			continue
-		if not FAMILIES.has(kind):
-			status[id]="awaiting reviewed family asset"
+		if kind=="bridge_rail":
+			var side: String=str(row.get("site",""))
+			if not rail_rows.has(side): rail_rows[side]=[]
+			rail_rows[side].append(row)
+			status[id]="awaiting complete rail run"
 			continue
-		var candidate: Node3D=fit_prop(row)
+		var candidate: Node3D=fit_prop(row) if FAMILIES.has(kind) else SPECIAL.build(row)
 		if candidate==null:
 			status[id]="missing model or proportion mismatch"
 			continue
 		add_child(candidate,true)
 		installed[id]=candidate
 		status[id]="artist"
+		if kind=="well": well_installed=true
+		installed_sites[kind+":"+str(row.get("site",""))]=candidate
 	if not deck_rows.is_empty():
 		var deck: Node3D=bridge_deck(deck_rows)
 		if deck!=null:
@@ -214,3 +224,24 @@ func build(data: Dictionary) -> void:
 				status[id]="artist"
 		else:
 			for row in deck_rows: status[str(row["id"]) ]="bridge module or seam validation failed"
+
+	# Rail assemblies are transactional per side. All original rail
+	# posts, caps, rails and braces must be covered by the same model run.
+	for side in rail_rows:
+		var rows: Array=rail_rows[side]
+		if rows.size()!=33: continue
+		var bounds: AABB=SPECIAL.box(rows[0])
+		for row in rows:
+			var b: AABB=SPECIAL.box(row)
+			if not HF.valid_box(b): continue
+			bounds=bounds.merge(b)
+		var at: Vector3=bounds.get_center()
+		at.y=bounds.position.y
+		var run_row: Dictionary={"kind":"bridge_rail_run","anchor":[at.x,at.y,at.z],"size":[bounds.size.x,bounds.size.y,bounds.size.z],"angle":0.0,"segments":5,"site":side}
+		var rail: Node3D=SPECIAL.build(run_row)
+		if rail==null: continue
+		add_child(rail,true)
+		for row in rows:
+			var id: String=str(row["id"])
+			installed[id]=rail
+			status[id]="artist"

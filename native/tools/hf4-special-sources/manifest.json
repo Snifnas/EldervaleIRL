@@ -1,0 +1,182 @@
+{
+  "schema": 1,
+  "license": "CC-BY-4.0",
+  "models": [
+    {
+      "name": "fence",
+      "uid": "7562812325144302a1a1669a562a7c64",
+      "match": "log fence",
+      "author": "Sunbox Games",
+      "source": "https://sketchfab.com/3d-models/7562812325144302a1a1669a562a7c64",
+      "allow_color_materials": false
+    },
+    {
+      "name": "fence",
+      "uid": "1514b58714ba4532af673b69804a1755",
+      "match": "wooden fence",
+      "author": "Aparicio Silva 3D",
+      "source": "https://sketchfab.com/3d-models/1514b58714ba4532af673b69804a1755",
+      "allow_color_materials": false
+    },
+    {
+      "name": "fence",
+      "uid": "0ce6497f8daf426c83ec51733632ce25",
+      "match": "wooden fence",
+      "author": "Artyooooom",
+      "source": "https://sketchfab.com/3d-models/0ce6497f8daf426c83ec51733632ce25",
+      "allow_color_materials": false
+    },
+    {
+      "name": "rail",
+      "uid": "15029f93dea24cdbb66625a4dc02a323",
+      "match": "wooden railing",
+      "author": "Allan-Jay Branscombe",
+      "source": "https://sketchfab.com/3d-models/15029f93dea24cdbb66625a4dc02a323",
+      "allow_color_materials": false
+    },
+    {
+      "name": "rail",
+      "uid": "293190e5169947c1a374a9ec850264d3",
+      "match": "old bridge",
+      "author": "NoodlePoodle",
+      "source": "https://sketchfab.com/3d-models/293190e5169947c1a374a9ec850264d3",
+      "allow_color_materials": false
+    },
+    {
+      "name": "well",
+      "uid": "21f69f9c63ce45f99a640e5629e05a67",
+      "match": "medieval well",
+      "author": "Gennar0",
+      "source": "https://sketchfab.com/3d-models/21f69f9c63ce45f99a640e5629e05a67",
+      "allow_color_materials": false
+    },
+    {
+      "name": "well",
+      "uid": "c6b9d2012e3a4b4086e4835b7a2dd9dc",
+      "match": "medieval well",
+      "author": "RyeNguyen",
+      "source": "https://sketchfab.com/3d-models/c6b9d2012e3a4b4086e4835b7a2dd9dc",
+      "allow_color_materials": false
+    },
+    {
+      "name": "well",
+      "uid": "866d8fa769844e0fa3aebb4327f4a921",
+      "match": "medieval water well",
+      "author": "Leomanish",
+      "source": "https://sketchfab.com/3d-models/866d8fa769844e0fa3aebb4327f4a921",
+      "allow_color_materials": false
+    },
+    {
+      "name": "fountain",
+      "uid": "952a9c257db641229902c36abb97e8bc",
+      "match": "medieval fountain",
+      "author": "wolfgar74",
+      "source": "https://sketchfab.com/3d-models/952a9c257db641229902c36abb97e8bc",
+      "allow_color_materials": false
+    },
+    {
+      "name": "fountain",
+      "uid": "053770e41c414dd0b0a0c2d54c9ccf1e",
+      "match": "medieval fountain",
+      "author": "b0ho",
+      "source": "https://sketchfab.com/3d-models/053770e41c414dd0b0a0c2d54c9ccf1e",
+      "allow_color_materials": false
+    },
+    {
+      "name": "stall",
+      "uid": "006ffc4ac5f34a1782f567b07e6605f2",
+      "match": "medieval market asset pack",
+      "author": "vmatthew",
+      "source": "https://sketchfab.com/3d-models/006ffc4ac5f34a1782f567b07e6605f2",
+      "allow_color_materials": false
+    },
+    {
+      "name": "stall",
+      "uid": "4a5a40e78e4b481bafbb576303f992cd",
+      "match": "medieval stall",
+      "author": "Cyril43",
+      "source": "https://sketchfab.com/3d-models/4a5a40e78e4b481bafbb576303f992cd",
+      "allow_color_materials": false
+    },
+    {
+      "name": "stall",
+      "uid": "7d9b2922dd0941dab820c4763078c789",
+      "match": "medieval food stall",
+      "author": "SpatialNeglect",
+      "source": "https://sketchfab.com/3d-models/7d9b2922dd0941dab820c4763078c789",
+      "allow_color_materials": false
+    },
+    {
+      "name": "clock",
+      "uid": "cef39f1bd3df43578236f273f273a873",
+      "match": "grandfather clock",
+      "author": "Lyskilde",
+      "source": "https://sketchfab.com/3d-models/cef39f1bd3df43578236f273f273a873",
+      "allow_color_materials": false
+    },
+    {
+      "name": "orrery",
+      "uid": "d0458d3a7d544596893891fc227d23d2",
+      "match": "orrery",
+      "author": "korolevalidia",
+      "source": "https://sketchfab.com/3d-models/d0458d3a7d544596893891fc227d23d2",
+      "allow_color_materials": false
+    },
+    {
+      "name": "orrery",
+      "uid": "ed99cee50ebc4ee6993ad72d45273f2b",
+      "match": "orrery",
+      "author": "korolevalidia",
+      "source": "https://sketchfab.com/3d-models/ed99cee50ebc4ee6993ad72d45273f2b",
+      "allow_color_materials": false
+    },
+    {
+      "name": "orrery",
+      "uid": "ca0a6f6971a94fcc8d47421342dc6f40",
+      "match": "orrery",
+      "author": "Smoggybeard",
+      "source": "https://sketchfab.com/3d-models/ca0a6f6971a94fcc8d47421342dc6f40",
+      "allow_color_materials": false
+    },
+    {
+      "name": "cat",
+      "uid": "818f5cc337a8421193e29b77f702ed21",
+      "match": "cat statue",
+      "author": "szelepszarszimering",
+      "source": "https://sketchfab.com/3d-models/818f5cc337a8421193e29b77f702ed21",
+      "allow_color_materials": false
+    },
+    {
+      "name": "fox",
+      "uid": "283e23abc44d4384bdbb01beab3e61fe",
+      "match": "ghost fox sculpture",
+      "author": "Dawnstar-Chronicles",
+      "source": "https://sketchfab.com/3d-models/283e23abc44d4384bdbb01beab3e61fe",
+      "allow_color_materials": false
+    },
+    {
+      "name": "book",
+      "uid": "3bbd0f6acc074ca29437cc14cee0990a",
+      "match": "medieval open book",
+      "author": "J0Y",
+      "source": "https://sketchfab.com/3d-models/3bbd0f6acc074ca29437cc14cee0990a",
+      "allow_color_materials": false
+    },
+    {
+      "name": "sword",
+      "uid": "dab6271e020b4839869f8fe81823d315",
+      "match": "sword in the stone",
+      "author": "alejandroelisei",
+      "source": "https://sketchfab.com/3d-models/dab6271e020b4839869f8fe81823d315",
+      "allow_color_materials": false
+    },
+    {
+      "name": "bell",
+      "uid": "659d124e115148e7b7605cd1129292c4",
+      "match": "clock bell",
+      "author": "Virtual Museums of Małopolska",
+      "source": "https://sketchfab.com/3d-models/659d124e115148e7b7605cd1129292c4",
+      "allow_color_materials": false
+    }
+  ]
+}

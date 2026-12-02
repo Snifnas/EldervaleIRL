@@ -29,6 +29,7 @@ jobs:
           npx playwright install --with-deps chromium
           node --max-old-space-size=4096 native/tools/export-world.mjs /tmp/eldervale-web
           node native/tools/verify-hf2-world.mjs
+          node native/tools/verify-hf4-world.mjs
       - name: Prepare isolated actual-world architecture integration
         run: |
           set -euo pipefail
@@ -48,7 +49,7 @@ jobs:
         run: |
           set -euo pipefail
           git fetch origin main
-          if ! git diff --quiet HEAD origin/main -- native/tools/export-world.mjs native/hf2_architecture_assets.gd native/hf2_modular_architecture.gd native/aaa2_architecture.gd native/tests/hf2_world_fixture.gd native/assets/hf2_special native/assets/hf2_components native/assets/hf2_stone; then
+          if ! git diff --quiet HEAD origin/main -- native/tools/export-world.mjs native/tools/verify-hf4-world.mjs native/hf2_architecture_assets.gd native/hf2_modular_architecture.gd native/aaa2_architecture.gd native/tests/hf2_world_fixture.gd native/assets/hf2_special native/assets/hf2_components native/assets/hf2_stone; then
             echo "Architecture changed during validation; generated world retained as artifact"
             exit 1
           fi

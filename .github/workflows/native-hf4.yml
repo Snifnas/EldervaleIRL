@@ -8,6 +8,7 @@ on:
       - native/tools/export-world.mjs
       - native/tools/build-hf-artist.mjs
       - native/hf4_street.gd
+      - native/hf4_special.gd
       - native/tests/hf4_*.gd
       - native/tools/verify-hf4-world.mjs
       - .github/workflows/native-hf4.yml
@@ -39,7 +40,7 @@ jobs:
           node --max-old-space-size=4096 native/tools/export-world.mjs /tmp/hf4-web
           node native/tools/verify-hf4-world.mjs
           cp native/assets/world/world.json /tmp/hf4-review/
-          cp native/hf4_street.gd native/hf_artist_models.gd native/hf2_architecture_assets.gd native/hf1_ground_models.gd /tmp/hf4-review/
+          cp native/hf4_street.gd native/hf4_special.gd native/hf_artist_models.gd native/hf2_architecture_assets.gd native/hf1_ground_models.gd /tmp/hf4-review/
           cp -a native/assets/hf2_stone /tmp/hf4-review/assets/
           cp native/tests/hf4_*.gd /tmp/hf4-review/tests/
           printf '[application]\nconfig/name="HF4 Street Review"\n[rendering]\nrenderer/rendering_method="gl_compatibility"\n' >/tmp/hf4-review/project.godot
@@ -76,7 +77,7 @@ jobs:
           set -euo pipefail
           git restore --worktree -- native/assets/world native/data
           git fetch origin main
-          if ! git diff --quiet HEAD origin/main -- native/tools/hf4-sources native/tools/build-hf-artist.mjs native/tools/export-world.mjs native/hf4_street.gd native/hf_artist_models.gd native/tests/hf4_cases.gd native/tests/hf4_gallery.gd native/tools/verify-hf4-world.mjs native/assets/hf4_props native/assets/hf2_stone native/hf2_architecture_assets.gd native/hf1_ground_models.gd .github/workflows/native-hf4.yml; then exit 1; fi
+          if ! git diff --quiet HEAD origin/main -- native/tools/hf4-sources native/tools/build-hf-artist.mjs native/tools/export-world.mjs native/hf4_street.gd native/hf4_special.gd native/hf_artist_models.gd native/tests/hf4_cases.gd native/tests/hf4_gallery.gd native/tools/verify-hf4-world.mjs native/assets/hf4_props native/assets/hf2_stone native/hf2_architecture_assets.gd native/hf1_ground_models.gd .github/workflows/native-hf4.yml; then exit 1; fi
           mkdir -p native/assets/hf4_props
           cp /tmp/hf4-review/assets/hf4_props/*.glb /tmp/hf4-review/assets/hf4_props/manifest.json native/assets/hf4_props/
           git config user.name "github-actions[bot]"
