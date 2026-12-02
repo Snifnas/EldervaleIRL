@@ -383,7 +383,7 @@ func presentation(p: Vector3,reduce: bool,quality: String,wind: Vector2=Vector2(
 	var hf_remaining: int=HF1.MAX_INSTANCES
 	var plant_remaining: int=HF1.MAX_PLANTS
 	var hf_created: bool=false
-	var cover_near_remaining: int=192
+	var cover_near_remaining: int=4096 if quality in ["ultra","cinematic"] else 1024 if quality=="high" else 192
 	hf1_active=0
 	hf1_active_plants=0
 	var ordered: Array=live.keys()
@@ -407,7 +407,8 @@ func presentation(p: Vector3,reduce: bool,quality: String,wind: Vector2=Vector2(
 				var plant: bool=HF1.plant(HF1.variant(str(group.get_meta("near_key"))))
 				var near_mesh: ArrayMesh=group.get_meta("artist_near")
 				var far_mesh: ArrayMesh=group.get_meta("artist_far")
-				var use_near: bool=quality!="classic" and meters<(12.0 if plant else 24.0)
+				var near_distance: float=(24.0 if plant else 42.0) if quality in ["ultra","cinematic"] else (18.0 if plant else 32.0) if quality=="high" else (12.0 if plant else 24.0)
+				var use_near: bool=quality!="classic" and meters<near_distance
 				if plant and near_mesh!=far_mesh:
 					use_near=use_near and mm.instance_count<=cover_near_remaining
 					if use_near: cover_near_remaining-=mm.instance_count

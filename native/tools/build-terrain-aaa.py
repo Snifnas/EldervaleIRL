@@ -12,7 +12,7 @@ ROOT=HERE.parents[1]
 spec=importlib.util.spec_from_file_location("pbr",HERE/"build-pbr.py")
 pbr=importlib.util.module_from_spec(spec)
 spec.loader.exec_module(pbr)
-LAYERS=["rock_wall_05","forest_sand_01","brown_mud_rocks_01","cobblestone_floor_07"]
+LAYERS=["rock_wall_05","forrest_sand_01","brown_mud_rocks_01","cobblestone_floor_07"]
 SIZE=2048
 NAMES=("albedo.png","normal.png","surface.png")
 IMPORT=pbr.import_settings().replace("slices/horizontal=4","slices/horizontal=2").replace("slices/vertical=4","slices/vertical=2")

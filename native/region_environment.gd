@@ -204,7 +204,7 @@ func _mesh_for(id: String,motif: int) -> ArrayMesh:
 		var artist_key: String=source_key+":"+str(motif%2)+":near"
 		if authored.eligible(artist_key): approved=authored.fit(artist_key,[mesh],true)
 	else:
-		var scan: String=str({"moss":"moss","lichen":"moss","rubble":"boulder","driftwood":"log","shavings":"log"}.get(kind,""))
+		var scan: String=str({"moss":"moss","lichen":"moss","rubble":"boulder","driftwood":"log","shavings":"bark_debris","autumn":"leaf","quartz":"stone_set"}.get(kind,""))
 		if not scan.is_empty(): approved=HF_GROUND.fit(scan,mesh.get_aabb())
 	if approved!=null:
 		meshes[key]=approved

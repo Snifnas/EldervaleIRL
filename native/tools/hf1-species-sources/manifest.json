@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "license": "CC-BY-4.0",
+  "models": [
+    {
+      "name": "oak",
+      "uid": "08d54891025d4fc6957bbb9ca9ed3050",
+      "title": "Oak Tree",
+      "author": "Asia Matusik",
+      "source": "https://sketchfab.com/3d-models/08d54891025d4fc6957bbb9ca9ed3050"
+    },
+    {
+      "name": "birch",
+      "uid": "a6cb17b168e14f12beca371a2ab801d0",
+      "title": "Birch tree",
+      "author": "IAM_YX",
+      "source": "https://sketchfab.com/3d-models/a6cb17b168e14f12beca371a2ab801d0"
+    },
+    {
+      "name": "willow",
+      "uid": "2378d616b9da4ba39b5ccbe157e22e86",
+      "title": "Willow Tree",
+      "author": "EmreAlkan",
+      "source": "https://sketchfab.com/3d-models/2378d616b9da4ba39b5ccbe157e22e86"
+    }
+  ]
+}

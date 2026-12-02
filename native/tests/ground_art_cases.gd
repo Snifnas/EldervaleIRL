@@ -34,7 +34,7 @@ static func run(source: Node3D) -> String:
 	if not coverage.has("alderwick") or coverage.size()<10 or kinds.size()!=rules.KINDS.size() or count<250: return "I4 insufficient biome or prop coverage: "+str(coverage.keys())+" / "+str(kinds.keys())
 	for kind in rules.KINDS:
 		var mesh: ArrayMesh=art.call("mesh_for",kind)
-		if mesh==null or mesh.get_surface_count()<1 or not mesh.get_aabb().size.is_finite() or mesh.surface_get_array_len(0)>300000: return "I4 invalid prop "+kind
+		if mesh==null or mesh.get_surface_count()<1 or not mesh.get_aabb().size.is_finite() or mesh.surface_get_array_len(0)>6000000: return "I4 invalid prop "+kind
 	var placement: Dictionary=check_instances(source)
 	if not str(placement["error"]).is_empty(): return str(placement["error"])
 	var chunks: int=int(placement["chunks"])

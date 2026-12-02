@@ -6,7 +6,7 @@ import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {NodeIO} from '@gltf-transform/core';
 import {ALL_EXTENSIONS} from '@gltf-transform/extensions';
-import {MeshoptDecoder,MeshoptSimplifier} from 'meshoptimizer';
+import {MeshoptDecoder} from 'meshoptimizer';
 import sharp from 'sharp';
 const [sourceDir,outDir]=process.argv.slice(2);
 if(!sourceDir||!outDir)throw Error('Usage: build-hf-artist.mjs SOURCE_DIR OUT_DIR');
@@ -46,13 +46,12 @@ function safeFile(root,name){
  return path.join(root,cleaned);
 }
 async function checkedRecord(record){
- if(!record||!Number.isInteger(record.size)||record.size<=0||record.size>40*1024*1024||!/^([a-f0-9]{32})$/i.test(record.md5||''))throw Error('Missing provider checksums');
+ if(!record||!Number.isInteger(record.size)||record.size<=0||record.size>90*1024*1024||!/^([a-f0-9]{32})$/i.test(record.md5||''))throw Error('Missing provider checksums');
  const bytes=await download(record.url,record.size);
  if(bytes.length!==record.size||hash('md5',bytes)!==record.md5.toLowerCase())throw Error('Provider integrity mismatch');
  return bytes;
 }
 await MeshoptDecoder.ready;
-await MeshoptSimplifier.ready;
 const io=new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({'meshopt.decoder':MeshoptDecoder});
 const result=[],rejected=[];
 await fs.mkdir(outDir,{recursive:true});
@@ -101,21 +100,9 @@ for(const m of cfg.models){
   }
   let triangles=countTriangles();
   const sourceTriangles=triangles;
-  if(originalOnly&&triangles>0){
-   const cap=Number(m.target_triangles||6000);
-   if(!Number.isInteger(cap)||cap<128||cap>18000||triangles>2000000)throw Error('Original geometry budget');
-   if(triangles>cap){
-    const {weld,simplify}=await import('@gltf-transform/functions');
-    await doc.transform(weld(),simplify({simplifier:MeshoptSimplifier,ratio:Math.min(1,cap/triangles),error:0.10}));
-    triangles=countTriangles();
-    if(triangles>cap*1.25){
-     await doc.transform(simplify({simplifier:MeshoptSimplifier,ratio:Math.min(1,cap/triangles),error:0.25}));
-     triangles=countTriangles();
-    }
-    if(triangles>cap*1.25)throw Error('Optimized geometry budget '+triangles+' / '+cap);
-   }
-  }
-  if(triangles<1||triangles>100000||!root.listMaterials().some(mat=>mat.getBaseColorTexture())||!root.listTextures().length)throw Error('Asset geometry/texture budget');
+  // RTX 5070 quality target: retain the provider's game-ready original.
+  const cap=originalOnly?2000000:100000;
+  if(triangles<1||triangles>cap||!root.listMaterials().some(mat=>mat.getBaseColorTexture())||!root.listTextures().length)throw Error('Asset geometry/texture budget '+triangles);
   for(const t of root.listTextures()){
    const data=t.getImage();
    if(!data)throw Error('Missing texture');
@@ -134,7 +121,7 @@ for(const m of cfg.models){
    }
   }
   const glb=Buffer.from(await io.writeBinary(doc));
-  if(glb.length>20*1024*1024||glb.readUInt32LE(0)!==0x46546c67)throw Error('Output budget');
+  if(glb.length>(originalOnly?90:20)*1024*1024||glb.readUInt32LE(0)!==0x46546c67)throw Error('Output budget');
   const output=JSON.parse(glb.subarray(20,20+glb.readUInt32LE(12)).toString('utf8'));
   if((output.extensionsUsed||[]).some(e=>['EXT_meshopt_compression','EXT_texture_webp','KHR_mesh_quantization'].includes(e)))throw Error('Unsupported output extension');
   if((output.images||[]).some(i=>i.uri||i.bufferView===undefined))throw Error('External texture');
@@ -147,4 +134,4 @@ for(const m of cfg.models){
  }finally{await fs.rm(temp,{recursive:true,force:true});}
 }
 await fs.writeFile(path.join(outDir,'manifest.json'),JSON.stringify({...cfg,models:result,rejected},null,2)+'\n');
-if(result.length<(originalOnly?cfg.models.length:3))throw Error('Required original artist model coverage failed; bank not publishable');
+if(result.length<(originalOnly?cfg.models.filter(m=>m.required!==false).length:3)||originalOnly&&cfg.models.some(m=>m.required!==false&&!result.some(r=>r.name===m.name)))throw Error('Required original artist model coverage failed; bank not publishable');

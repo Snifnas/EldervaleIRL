@@ -722,4 +722,4 @@ func presentation(p: Vector3,wet: float,reduce: bool,quality: String,wind: Vecto
 			mat.set_shader_parameter("sky_horizon",sky.get("horizon",Color("#b8d7e9")))
 			mat.set_shader_parameter("sun_dir",sky.get("sun_dir",Vector3.UP))
 			mat.set_shader_parameter("cloud_cover",float(sky.get("cloud",0.1)))
-	if is_instance_valid(nature): nature.call("presentation",p,reduce,quality if effect=="trees" or quality=="classic" else "balanced",wind,wet,float(sky.get("snow",0.0)),bool(sky.get("artist_vegetation",true)))
+	if is_instance_valid(nature): nature.call("presentation",p,reduce,quality,wind,wet,float(sky.get("snow",0.0)),bool(sky.get("artist_vegetation",true)))

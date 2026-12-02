@@ -300,8 +300,9 @@ func mesh_for(kind: String) -> ArrayMesh:
 	if kind=="grass" and authored_grass.eligible("grass:0:near"):
 		approved=authored_grass.fit("grass:0:near",[mesh],true)
 	else:
-		var id: String=str({"gravel":"boulder","shale":"boulder","moss":"moss","twigs":"log"}.get(kind,""))
+		var id: String=str({"gravel":"boulder","shale":"boulder","moss":"moss","twigs":"bark_debris","leaves":"leaf"}.get(kind,""))
 		if not id.is_empty(): approved=HF_GROUND.fit(id,mesh.get_aabb())
+		if approved==null and kind=="twigs": approved=HF_GROUND.fit("log",mesh.get_aabb())
 	if approved!=null:
 		meshes[kind]=approved
 		return approved

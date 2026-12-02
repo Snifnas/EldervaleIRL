@@ -1,8 +1,10 @@
 extends RefCounted
 # Scan-based object geometry, preserving source materials and mesh transforms.
 const ROOT="res://assets/hf1_ground/"
-const MAP={"rock":"boulder","pebbles":"boulder","microstone":"boulder","stump":"stump","log":"log","root":"root","twig":"log","moss":"moss","clover":"weed"}
-const NAMES=["boulder","root","log","stump","moss","weed"]
+const MAP={"rock":"boulder","pebbles":"stone_set","microstone":"stone_set","stump":"stump","log":"log","root":"root","twig":"bark_debris","moss":"moss","clover":"weed","litter":"leaf","planter":"planter","oak":"oak","birch":"birch","willow":"willow"}
+const NAMES=["boulder","root","log","stump","moss","weed","leaf","bark_debris","stone_set","planter","white_flower","oak","birch","willow"]
+const REQUIRED=["boulder","root","log","stump","moss","weed"]
+const SPECIES_ROOT="res://assets/hf1_species/"
 static var checked: bool=false
 static var approved: Dictionary={}
 static var meshes: Dictionary={}
@@ -10,13 +12,17 @@ static var fits: Dictionary={}
 static func load_manifest() -> void:
 	if checked: return
 	checked=true
-	if not FileAccess.file_exists(ROOT+"manifest.json"): return
-	var data: Variant=JSON.parse_string(FileAccess.get_file_as_string(ROOT+"manifest.json"))
-	if not data is Dictionary or data.get("schema",0)!=1 or data.get("license","")!="CC0-1.0": return
-	for entry in data.get("models",[]):
-		var id: String=str(entry.get("name",""))
-		if id in NAMES and entry.get("quality","")=="original-1k" and str(entry.get("sha256","")).length()==64:
-			approved[id]=true
+	for bank in [ROOT,SPECIES_ROOT]:
+		if not FileAccess.file_exists(bank+"manifest.json"): continue
+		var data: Variant=JSON.parse_string(FileAccess.get_file_as_string(bank+"manifest.json"))
+		if not data is Dictionary or data.get("schema",0)!=1: continue
+		if data.get("license","")!=("CC0-1.0" if bank==ROOT else "CC-BY-4.0"): continue
+		for entry in data.get("models",[]):
+			var id: String=str(entry.get("name",""))
+			if id not in NAMES or str(entry.get("sha256","")).length()!=64: continue
+			if entry.get("quality","")!=("original-1k" if bank==ROOT else "artist-original"): continue
+			approved[id]=bank
+			if bank==SPECIES_ROOT: print("HF1 CC BY 4.0: "+str(entry.get("author",""))+" "+str(entry.get("source",""))+" https://creativecommons.org/licenses/by/4.0/; imported and fitted for Eldervale.")
 
 static func _collect(node: Node3D, xf: Transform3D, dest: ArrayMesh) -> void:
 	if node is MeshInstance3D:
@@ -65,7 +71,7 @@ static func source(id: String) -> ArrayMesh:
 	load_manifest()
 	if meshes.has(id): return meshes[id] as ArrayMesh
 	if not approved.has(id): return null
-	var path: String=ROOT+id+".glb"
+	var path: String=str(approved[id])+id+".glb"
 	if not ResourceLoader.exists(path): return null
 	var packed: PackedScene=load(path) as PackedScene
 	if packed==null: return null
@@ -110,4 +116,7 @@ static func fit_template(key: String,defs: Array) -> ArrayMesh:
 	if id.is_empty() or defs.is_empty(): return null
 	var bounds: AABB=defs[0].get_aabb()
 	for part in defs: bounds=bounds.merge(part.get_aabb())
-	return fit(id,bounds)
+	var fitted: ArrayMesh=fit(id,bounds)
+	if fitted==null and id=="stone_set": fitted=fit("boulder",bounds)
+	if fitted==null and id=="bark_debris": fitted=fit("log",bounds)
+	return fitted
