@@ -14,6 +14,7 @@
       "source": "https://polyhaven.com/a/painted_wooden_chair_01",
       "quality": "original-1k",
       "triangles": 724,
+      "sourceTriangles": 724,
       "bytes": 491572,
       "sha256": "92790196a078f0cce09db3fa63d0bc7dbf2c2794caff69ebb8f15b8bcfc533db",
       "original": {
@@ -60,6 +61,7 @@
       "source": "https://polyhaven.com/a/wine_barrel_01",
       "quality": "original-1k",
       "triangles": 10820,
+      "sourceTriangles": 10820,
       "bytes": 921920,
       "sha256": "2c781034fdc6c5b9ae3dcf0c47cd790e356968e0b233793d80bfbf4c54817fa5",
       "original": {
@@ -106,6 +108,7 @@
       "source": "https://polyhaven.com/a/wooden_crate_01",
       "quality": "original-1k",
       "triangles": 6576,
+      "sourceTriangles": 6576,
       "bytes": 2274660,
       "sha256": "456a3c82aa43f2ba009610b3911cc074832f1f2e4de024f66c02a2ddbe3759be",
       "original": {
@@ -152,6 +155,7 @@
       "source": "https://polyhaven.com/a/wooden_crate_02",
       "quality": "original-1k",
       "triangles": 5176,
+      "sourceTriangles": 5176,
       "bytes": 2234632,
       "sha256": "814890eb666a8e878cc3b5213eb6168e97ef466a43065d55f06b854380786bd4",
       "original": {
@@ -198,6 +202,7 @@
       "source": "https://polyhaven.com/a/wooden_stool_01",
       "quality": "original-1k",
       "triangles": 10946,
+      "sourceTriangles": 10946,
       "bytes": 960764,
       "sha256": "8e28b95ba3a2c8dd83fcfe3df3de84a6a35cfbe1a83959f00e2af8298b851b3b",
       "original": {
