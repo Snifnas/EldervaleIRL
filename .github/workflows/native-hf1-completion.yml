@@ -1,0 +1,65 @@
+name: HF1 complete artist-only coverage
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - native/source_nature.gd
+      - native/ground_art.gd
+      - native/region_environment.gd
+      - native/hf1_*.gd
+      - native/assets/hf1/**
+      - native/assets/hf1_ground/**
+      - native/assets/hf1_species/**
+      - native/tests/hf1_*gd
+      - native/tools/prepare-hf1-review.py
+      - .github/workflows/native-hf1-completion.yml
+permissions:
+  contents: read
+concurrency:
+  group: native-hf1-completion
+  cancel-in-progress: true
+jobs:
+  coverage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Prepare actual native template and artist model review
+        run: |
+          set -euo pipefail
+          python native/tools/prepare-hf1-review.py native /tmp/hf1-review
+          curl -fsSL --retry 3 https://github.com/godotengine/godot/releases/download/4.5.1-stable/Godot_v4.5.1-stable_linux.x86_64.zip -o /tmp/godot.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          chmod +x /tmp/godot/Godot_v4.5.1-stable_linux.x86_64
+      - name: Import and assert zero legacy geometry in every natural family
+        run: |
+          set -euo pipefail
+          G=/tmp/godot/Godot_v4.5.1-stable_linux.x86_64
+          timeout 420 "$G" --headless --path /tmp/hf1-review --editor --import 2>&1 | tee /tmp/hf1-import.log
+          if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed to load script' /tmp/hf1-import.log; then exit 1; fi
+          timeout 300 "$G" --headless --path /tmp/hf1-review --script res://tests/hf1_native_fixture.gd 2>&1 | tee /tmp/hf1-coverage.log
+          grep -q '^HF1_ARTIST_ONLY_OK:' /tmp/hf1-coverage.log
+          grep -q '^HF1_FIXTURE_OK' /tmp/hf1-coverage.log
+          if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed to load script|HF1 missing' /tmp/hf1-coverage.log; then exit 1; fi
+      - name: Render imported nature assets by daylight and dusk
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y xvfb libgl1-mesa-dri
+          G=/tmp/godot/Godot_v4.5.1-stable_linux.x86_64
+          LIBGL_ALWAYS_SOFTWARE=1 timeout 300 xvfb-run -a -s '-screen 0 1280x720x24' "$G" --path /tmp/hf1-review --rendering-method gl_compatibility --script res://tests/hf1_gallery.gd 2>&1 | tee /tmp/hf1-gallery.log
+          grep -q '^HF1_GALLERY_OK' /tmp/hf1-gallery.log
+          if grep -Eq 'SCRIPT ERROR:|Parse Error:|SHADER ERROR:' /tmp/hf1-gallery.log; then exit 1; fi
+          test -s /tmp/hf1-review/hf1-day.png
+          test -s /tmp/hf1-review/hf1-dusk.png
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: HF1-artist-only-review
+          path: |
+            /tmp/hf1-import.log
+            /tmp/hf1-coverage.log
+            /tmp/hf1-gallery.log
+            /tmp/hf1-review/hf1-day.png
+            /tmp/hf1-review/hf1-dusk.png
