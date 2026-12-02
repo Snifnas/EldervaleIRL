@@ -1,0 +1,1772 @@
+{
+  "schema": 1,
+  "license": "CC0-1.0",
+  "models": [
+    {
+      "id": "small_housesmallbeamslower",
+      "source_id": "small",
+      "source": "https://opengameart.org/content/medieval-small-house-interior",
+      "author": "Daniel Andersson; adapted by AnyRPG",
+      "license": "CC0-1.0",
+      "source_sha256": "f391fd59cd6cfddc86bec795506fcf7333cd9ef3645dd05b04efc4cc831bfcdc",
+      "source_file": "small/housesmall.blend",
+      "object": "HouseSmallBeamsLower",
+      "dimensions": [
+        4.288255214691162,
+        3.481093406677246,
+        2.642869234085083
+      ],
+      "materials": [
+        "Wood"
+      ],
+      "polygons": 156,
+      "source_bounds_blender": [
+        [
+          -2.3283069133758545,
+          -1.948717474937439,
+          -0.017413735389709473
+        ],
+        [
+          1.9599483013153076,
+          1.5323759317398071,
+          2.625455379486084
+        ]
+      ],
+      "bytes": 536152,
+      "sha256": "c31fc3afc1e3ed865aa861f4031631fdd0d9aa245d03f4c1c2f45f2bbea1bb36"
+    },
+    {
+      "id": "small_housesmallseparatorupper",
+      "source_id": "small",
+      "source": "https://opengameart.org/content/medieval-small-house-interior",
+      "author": "Daniel Andersson; adapted by AnyRPG",
+      "license": "CC0-1.0",
+      "source_sha256": "f391fd59cd6cfddc86bec795506fcf7333cd9ef3645dd05b04efc4cc831bfcdc",
+      "source_file": "small/housesmall.blend",
+      "object": "HouseSmallSeparatorUpper",
+      "dimensions": [
+        4.666790962219238,
+        3.928201675415039,
+        0.17284592986106873
+      ],
+      "materials": [
+        "Wood"
+      ],
+      "polygons": 24,
+      "source_bounds_blender": [
+        [
+          -2.4768567085266113,
+          -2.1411943435668945,
+          2.5926687717437744
+        ],
+        [
+          2.189934253692627,
+          1.787007212638855,
+          2.765514612197876
+        ]
+      ],
+      "bytes": 517672,
+      "sha256": "ef281071ea5c4286a73edd88515eea46be902676388958c497671e1f1332d85e"
+    },
+    {
+      "id": "small_housesmallwallsupper",
+      "source_id": "small",
+      "source": "https://opengameart.org/content/medieval-small-house-interior",
+      "author": "Daniel Andersson; adapted by AnyRPG",
+      "license": "CC0-1.0",
+      "source_sha256": "f391fd59cd6cfddc86bec795506fcf7333cd9ef3645dd05b04efc4cc831bfcdc",
+      "source_file": "small/housesmall.blend",
+      "object": "HouseSmallWallsUpper",
+      "dimensions": [
+        4.374571323394775,
+        3.666146993637085,
+        4.021673679351807
+      ],
+      "materials": [
+        "Plaster"
+      ],
+      "polygons": 36,
+      "source_bounds_blender": [
+        [
+          -2.3893702030181885,
+          -2.03995943069458,
+          2.7026615142822266
+        ],
+        [
+          1.985201120376587,
+          1.6261874437332153,
+          6.724335193634033
+        ]
+      ],
+      "bytes": 774528,
+      "sha256": "da2c1a46f125201d2f178554d6e7fca09871548bca88ca674124fa7e01db5d92"
+    },
+    {
+      "id": "small_housesmallbeamsupper",
+      "source_id": "small",
+      "source": "https://opengameart.org/content/medieval-small-house-interior",
+      "author": "Daniel Andersson; adapted by AnyRPG",
+      "license": "CC0-1.0",
+      "source_sha256": "f391fd59cd6cfddc86bec795506fcf7333cd9ef3645dd05b04efc4cc831bfcdc",
+      "source_file": "small/housesmall.blend",
+      "object": "HouseSmallBeamsUpper",
+      "dimensions": [
+        4.484950065612793,
+        3.8857054710388184,
+        3.9115452766418457
+      ],
+      "materials": [
+        "Wood"
+      ],
+      "polygons": 142,
+      "source_bounds_blender": [
+        [
+          -2.412029504776001,
+          -2.1302928924560547,
+          2.657860279083252
+        ],
+        [
+          2.072920322418213,
+          1.7554125785827637,
+          6.569405555725098
+        ]
+      ],
+      "bytes": 534192,
+      "sha256": "f12274203bccd82ad3519556080ba0a56c64da4ede66ec3432d16923a84b8902"
+    },
+    {
+      "id": "small_housesmallroof",
+      "source_id": "small",
+      "source": "https://opengameart.org/content/medieval-small-house-interior",
+      "author": "Daniel Andersson; adapted by AnyRPG",
+      "license": "CC0-1.0",
+      "source_sha256": "f391fd59cd6cfddc86bec795506fcf7333cd9ef3645dd05b04efc4cc831bfcdc",
+      "source_file": "small/housesmall.blend",
+      "object": "HouseSmallRoof",
+      "dimensions": [
+        5.177653789520264,
+        4.342416286468506,
+        1.8116717338562012
+      ],
+      "materials": [
+        "RoofTiles"
+      ],
+      "polygons": 8,
+      "source_bounds_blender": [
+        [
+          -2.7343549728393555,
+          -2.381443977355957,
+          5.112366199493408
+        ],
+        [
+          2.443298816680908,
+          1.9609724283218384,
+          6.924037933349609
+        ]
+      ],
+      "bytes": 197384,
+      "sha256": "3f954a0c901f8dad3acdab879bff18a83db6d81304343e81f41a0be75d66b749"
+    },
+    {
+      "id": "small_housesmallroofframe",
+      "source_id": "small",
+      "source": "https://opengameart.org/content/medieval-small-house-interior",
+      "author": "Daniel Andersson; adapted by AnyRPG",
+      "license": "CC0-1.0",
+      "source_sha256": "f391fd59cd6cfddc86bec795506fcf7333cd9ef3645dd05b04efc4cc831bfcdc",
+      "source_file": "small/housesmall.blend",
+      "object": "HouseSmallRoofFrame",
+      "dimensions": [
+        5.226489543914795,
+        4.457359790802002,
+        2.025780439376831
+      ],
+      "materials": [
+        "Wood"
+      ],
+      "polygons": 44,
+      "source_bounds_blender": [
+        [
+          -2.7533326148986816,
+          -2.438915729522705,
+          4.953818321228027
+        ],
+        [
+          2.4731569290161133,
+          2.018444061279297,
+          6.979598522186279
+        ]
+      ],
+      "bytes": 520464,
+      "sha256": "9801c925515a40b5441513df9fa414616de0cb879bdc53a4e0a935dca0327097"
+    },
+    {
+      "id": "small_housesmallwallslower",
+      "source_id": "small",
+      "source": "https://opengameart.org/content/medieval-small-house-interior",
+      "author": "Daniel Andersson; adapted by AnyRPG",
+      "license": "CC0-1.0",
+      "source_sha256": "f391fd59cd6cfddc86bec795506fcf7333cd9ef3645dd05b04efc4cc831bfcdc",
+      "source_file": "small/housesmall.blend",
+      "object": "HouseSmallWallsLower",
+      "dimensions": [
+        4.125351428985596,
+        3.404268741607666,
+        2.623750925064087
+      ],
+      "materials": [
+        "Plaster"
+      ],
+      "polygons": 84,
+      "source_bounds_blender": [
+        [
+          -2.2647602558135986,
+          -1.9090205430984497,
+          1.1920928955078125e-07
+        ],
+        [
+          1.860591173171997,
+          1.4952481985092163,
+          2.623751163482666
+        ]
+      ],
+      "bytes": 776700,
+      "sha256": "ff2a9b5d6f9749135af1be1f7e55d3d6f10f5ff0c20fa0e9d58c442292356306"
+    },
+    {
+      "id": "small_housesmallfloor",
+      "source_id": "small",
+      "source": "https://opengameart.org/content/medieval-small-house-interior",
+      "author": "Daniel Andersson; adapted by AnyRPG",
+      "license": "CC0-1.0",
+      "source_sha256": "f391fd59cd6cfddc86bec795506fcf7333cd9ef3645dd05b04efc4cc831bfcdc",
+      "source_file": "small/housesmall.blend",
+      "object": "HouseSmallFloor",
+      "dimensions": [
+        4.125350475311279,
+        3.404268741607666,
+        0.0
+      ],
+      "materials": [
+        "Wood"
+      ],
+      "polygons": 1,
+      "source_bounds_blender": [
+        [
+          -2.2647597789764404,
+          -1.9090204238891602,
+          1.1920928955078125e-07
+        ],
+        [
+          1.8605906963348389,
+          1.4952481985092163,
+          1.1920928955078125e-07
+        ]
+      ],
+      "bytes": 514424,
+      "sha256": "29a4a4af7c1e995f020911fdead6980039a96f79323b4d8442e6aa69960b6dff"
+    },
+    {
+      "id": "small_housesmallwallslowerbrick",
+      "source_id": "small",
+      "source": "https://opengameart.org/content/medieval-small-house-interior",
+      "author": "Daniel Andersson; adapted by AnyRPG",
+      "license": "CC0-1.0",
+      "source_sha256": "f391fd59cd6cfddc86bec795506fcf7333cd9ef3645dd05b04efc4cc831bfcdc",
+      "source_file": "small/housesmall.blend",
+      "object": "HouseSmallWallsLowerBrick",
+      "dimensions": [
+        4.125351428985596,
+        3.404268741607666,
+        2.623750925064087
+      ],
+      "materials": [
+        "GreyBricks"
+      ],
+      "polygons": 84,
+      "source_bounds_blender": [
+        [
+          -2.2647602558135986,
+          -1.9090205430984497,
+          1.1920928955078125e-07
+        ],
+        [
+          1.860591173171997,
+          1.4952481985092163,
+          2.623751163482666
+        ]
+      ],
+      "bytes": 147720,
+      "sha256": "c1fc105bd2567735de8d1cf8e8e5844a783e88af1c8ec92d47f0f6b66c8c3fb9"
+    },
+    {
+      "id": "small_housesmallwallsupperbrick",
+      "source_id": "small",
+      "source": "https://opengameart.org/content/medieval-small-house-interior",
+      "author": "Daniel Andersson; adapted by AnyRPG",
+      "license": "CC0-1.0",
+      "source_sha256": "f391fd59cd6cfddc86bec795506fcf7333cd9ef3645dd05b04efc4cc831bfcdc",
+      "source_file": "small/housesmall.blend",
+      "object": "HouseSmallWallsUpperBrick",
+      "dimensions": [
+        4.374571323394775,
+        3.666146993637085,
+        4.021673679351807
+      ],
+      "materials": [
+        "GreyBricks"
+      ],
+      "polygons": 36,
+      "source_bounds_blender": [
+        [
+          -2.3893702030181885,
+          -2.03995943069458,
+          2.7026615142822266
+        ],
+        [
+          1.985201120376587,
+          1.6261874437332153,
+          6.724335193634033
+        ]
+      ],
+      "bytes": 145544,
+      "sha256": "f9f2b19a10dfbfab9f3f36195ec9e80bf91a80ac6b8f8e94daf47153b1f519bd"
+    },
+    {
+      "id": "small_chimneyhearth",
+      "source_id": "small",
+      "source": "https://opengameart.org/content/medieval-small-house-interior",
+      "author": "Daniel Andersson; adapted by AnyRPG",
+      "license": "CC0-1.0",
+      "source_sha256": "f391fd59cd6cfddc86bec795506fcf7333cd9ef3645dd05b04efc4cc831bfcdc",
+      "source_file": "small/housesmall.blend",
+      "object": "ChimneyHearth",
+      "dimensions": [
+        2.067046642303467,
+        2.262986183166504,
+        9.351578712463379
+      ],
+      "materials": [
+        "GreyBrick2"
+      ],
+      "polygons": 258,
+      "source_bounds_blender": [
+        [
+          -4.1062140464782715,
+          -1.271252989768982,
+          -0.024346351623535156
+        ],
+        [
+          -1.8432279825210571,
+          0.7957937717437744,
+          9.327232360839844
+        ]
+      ],
+      "bytes": 324428,
+      "sha256": "845077bbbb1f7b4b0cf8268ff64c5c016246d1c6916c01b9931f1f42b8300d29"
+    },
+    {
+      "id": "small_chimneyhearthtop",
+      "source_id": "small",
+      "source": "https://opengameart.org/content/medieval-small-house-interior",
+      "author": "Daniel Andersson; adapted by AnyRPG",
+      "license": "CC0-1.0",
+      "source_sha256": "f391fd59cd6cfddc86bec795506fcf7333cd9ef3645dd05b04efc4cc831bfcdc",
+      "source_file": "small/housesmall.blend",
+      "object": "ChimneyHearthTop",
+      "dimensions": [
+        0.9774608612060547,
+        0.41144129633903503,
+        0.1325531005859375
+      ],
+      "materials": [
+        "RustedMetal"
+      ],
+      "polygons": 26,
+      "source_bounds_blender": [
+        [
+          -3.574612617492676,
+          -0.43012332916259766,
+          9.216520309448242
+        ],
+        [
+          -2.597151756286621,
+          -0.018682032823562622,
+          9.34907341003418
+        ]
+      ],
+      "bytes": 303188,
+      "sha256": "d44ce90900c9182bbba453f653038be3873c05e3cc54c9ade0895f0aac0b31fb"
+    },
+    {
+      "id": "medium_housemediumfloor",
+      "source_id": "medium",
+      "source": "https://opengameart.org/content/medieval-medium-house-interior",
+      "author": "Daniel Andersson; adapted by AnyRPG",
+      "license": "CC0-1.0",
+      "source_sha256": "1591da942d7a5444fa6c504c45523c14658915cc7a30a85a59f1b3e4111bbec8",
+      "source_file": "medium/housemedium.blend",
+      "object": "HouseMediumFloor",
+      "dimensions": [
+        7.480705738067627,
+        4.579225063323975,
+        0.0
+      ],
+      "materials": [
+        "Wood"
+      ],
+      "polygons": 1,
+      "source_bounds_blender": [
+        [
+          -3.7403528690338135,
+          -0.7497237920761108,
+          1.1920928955078125e-07
+        ],
+        [
+          3.7403528690338135,
+          3.829501152038574,
+          1.1920928955078125e-07
+        ]
+      ],
+      "bytes": 514408,
+      "sha256": "a277b5766c5c48fd5f34528b7667e6cdf0c261e17cdcb4398e76ff8723c75d10"
+    },
+    {
+      "id": "medium_housemediumwallslower",
+      "source_id": "medium",
+      "source": "https://opengameart.org/content/medieval-medium-house-interior",
+      "author": "Daniel Andersson; adapted by AnyRPG",
+      "license": "CC0-1.0",
+      "source_sha256": "1591da942d7a5444fa6c504c45523c14658915cc7a30a85a59f1b3e4111bbec8",
+      "source_file": "medium/housemedium.blend",
+      "object": "HouseMediumWallsLower",
+      "dimensions": [
+        7.480705738067627,
+        4.579225063323975,
+        2.623750925064087
+      ],
+      "materials": [
+        "Plaster"
+      ],
+      "polygons": 116,
+      "source_bounds_blender": [
+        [
+          -3.7403528690338135,
+          -0.7497237920761108,
+          1.1920928955078125e-07
+        ],
+        [
+          3.7403528690338135,
+          3.829501152038574,
+          2.623751163482666
+        ]
+      ],
+      "bytes": 778668,
+      "sha256": "bfa8f40855c25901345e9f9111a61e18d19f7de47fec20d9c401b18ca2b2b605"
+    },
+    {
+      "id": "medium_housemediumbeamslower",
+      "source_id": "medium",
+      "source": "https://opengameart.org/content/medieval-medium-house-interior",
+      "author": "Daniel Andersson; adapted by AnyRPG",
+      "license": "CC0-1.0",
+      "source_sha256": "1591da942d7a5444fa6c504c45523c14658915cc7a30a85a59f1b3e4111bbec8",
+      "source_file": "medium/housemedium.blend",
+      "object": "HouseMediumBeamsLower",
+      "dimensions": [
+        7.671658515930176,
+        4.767862796783447,
+        2.642869234085083
+      ],
+      "materials": [
+        "Wood"
+      ],
+      "polygons": 209,
+      "source_bounds_blender": [
+        [
+          -3.8346729278564453,
+          -0.8414454460144043,
+          -0.017413735389709473
+        ],
+        [
+          3.8369855880737305,
+          3.926417350769043,
+          2.625455379486084
+        ]
+      ],
+      "bytes": 543580,
+      "sha256": "8d60379c77b30dc6ec79eee053cfb424275a5e280f4d046399bfce8fadde71c3"
+    },
+    {
+      "id": "medium_housemediumseparatorupper",
+      "source_id": "medium",
+      "source": "https://opengameart.org/content/medieval-medium-house-interior",
+      "author": "Daniel Andersson; adapted by AnyRPG",
+      "license": "CC0-1.0",
+      "source_sha256": "1591da942d7a5444fa6c504c45523c14658915cc7a30a85a59f1b3e4111bbec8",
+      "source_file": "medium/housemedium.blend",
+      "object": "HouseMediumSeparatorUpper",
+      "dimensions": [
+        8.066943168640137,
+        5.15656852722168,
+        0.17284592986106873
+      ],
+      "materials": [
+        "Wood"
+      ],
+      "polygons": 24,
+      "source_bounds_blender": [
+        [
+          -4.033471584320068,
+          -1.0328235626220703,
+          2.5926687717437744
+        ],
+        [
+          4.033471584320068,
+          4.123744964599609,
+          2.765514612197876
+        ]
+      ],
+      "bytes": 517648,
+      "sha256": "bb2de915708974be5da58610fe63a63ec7aa8fcbc6a83c2d12ee69a6c97b425f"
+    },
+    {
+      "id": "medium_housemediumwallsupper",
+      "source_id": "medium",
+      "source": "https://opengameart.org/content/medieval-medium-house-interior",
+      "author": "Daniel Andersson; adapted by AnyRPG",
+      "license": "CC0-1.0",
+      "source_sha256": "1591da942d7a5444fa6c504c45523c14658915cc7a30a85a59f1b3e4111bbec8",
+      "source_file": "medium/housemedium.blend",
+      "object": "HouseMediumWallsUpper",
+      "dimensions": [
+        7.789046287536621,
+        4.989690780639648,
+        4.507444381713867
+      ],
+      "materials": [
+        "Plaster"
+      ],
+      "polygons": 60,
+      "source_bounds_blender": [
+        [
+          -3.8945231437683105,
+          -0.9549565315246582,
+          5.303528785705566
+        ],
+        [
+          3.8945231437683105,
+          4.03473424911499,
+          9.810973167419434
+        ]
+      ],
+      "bytes": 776060,
+      "sha256": "7f5f138f3e5e0220930d06321a045db2a579875a190cc487beaa5870608dfa15"
+    },
+    {
+      "id": "medium_housemediumbeamsupper",
+      "source_id": "medium",
+      "source": "https://opengameart.org/content/medieval-medium-house-interior",
+      "author": "Daniel Andersson; adapted by AnyRPG",
+      "license": "CC0-1.0",
+      "source_sha256": "1591da942d7a5444fa6c504c45523c14658915cc7a30a85a59f1b3e4111bbec8",
+      "source_file": "medium/housemedium.blend",
+      "object": "HouseMediumBeamsUpper",
+      "dimensions": [
+        7.918602466583252,
+        5.103958606719971,
+        4.299283981323242
+      ],
+      "materials": [
+        "Wood"
+      ],
+      "polygons": 216,
+      "source_bounds_blender": [
+        [
+          -3.968644618988037,
+          -0.9884002208709717,
+          5.258727073669434
+        ],
+        [
+          3.949957847595215,
+          4.115558624267578,
+          9.558011054992676
+        ]
+      ],
+      "bytes": 544560,
+      "sha256": "8d9f3c34072cfbf44c90e2da1f2f75630a484eafcceba0cb153fd5a25ba1c894"
+    },
+    {
+      "id": "medium_housemediumroof",
+      "source_id": "medium",
+      "source": "https://opengameart.org/content/medieval-medium-house-interior",
+      "author": "Daniel Andersson; adapted by AnyRPG",
+      "license": "CC0-1.0",
+      "source_sha256": "1591da942d7a5444fa6c504c45523c14658915cc7a30a85a59f1b3e4111bbec8",
+      "source_file": "medium/housemedium.blend",
+      "object": "HouseMediumRoof",
+      "dimensions": [
+        8.728578567504883,
+        5.424217700958252,
+        2.1590237617492676
+      ],
+      "materials": [
+        "RoofTiles"
+      ],
+      "polygons": 2,
+      "source_bounds_blender": [
+        [
+          -4.341232776641846,
+          1.5365391969680786,
+          7.773013114929199
+        ],
+        [
+          4.387345314025879,
+          4.248648166656494,
+          9.932037353515625
+        ]
+      ],
+      "bytes": 196520,
+      "sha256": "0898d2a03b2bb09bf375efe32df692fa389d568913282232f66308c7375acb71"
+    },
+    {
+      "id": "medium_housemediumroofframe",
+      "source_id": "medium",
+      "source": "https://opengameart.org/content/medieval-medium-house-interior",
+      "author": "Daniel Andersson; adapted by AnyRPG",
+      "license": "CC0-1.0",
+      "source_sha256": "1591da942d7a5444fa6c504c45523c14658915cc7a30a85a59f1b3e4111bbec8",
+      "source_file": "medium/housemedium.blend",
+      "object": "HouseMediumRoofFrame",
+      "dimensions": [
+        8.777414321899414,
+        5.539161205291748,
+        2.3731322288513184
+      ],
+      "materials": [
+        "Wood"
+      ],
+      "polygons": 44,
+      "source_bounds_blender": [
+        [
+          -4.360210418701172,
+          -1.2330414056777954,
+          7.614465236663818
+        ],
+        [
+          4.417203426361084,
+          4.306119918823242,
+          9.987597465515137
+        ]
+      ],
+      "bytes": 520464,
+      "sha256": "ebcc482d892227d85a7bf44809c623b4f241ced1a93ecdc359c9324f6ecf0b93"
+    },
+    {
+      "id": "medium_housemediumwallsmid",
+      "source_id": "medium",
+      "source": "https://opengameart.org/content/medieval-medium-house-interior",
+      "author": "Daniel Andersson; adapted by AnyRPG",
+      "license": "CC0-1.0",
+      "source_sha256": "1591da942d7a5444fa6c504c45523c14658915cc7a30a85a59f1b3e4111bbec8",
+      "source_file": "medium/housemedium.blend",
+      "object": "HouseMediumWallsMid",
+      "dimensions": [
+        7.789046287536621,
+        4.989690780639648,
+        2.623751640319824
+      ],
+      "materials": [
+        "Plaster"
+      ],
+      "polygons": 64,
+      "source_bounds_blender": [
+        [
+          -3.882157802581787,
+          -0.9549565315246582,
+          2.70266056060791
+        ],
+        [
+          3.906888484954834,
+          4.03473424911499,
+          5.326412200927734
+        ]
+      ],
+      "bytes": 775420,
+      "sha256": "1c4cef46ef20eaae681e0dcbd3b48b46360f6d92abbe673a72a25a673fa92122"
+    },
+    {
+      "id": "medium_housemediumbeamsmiddle",
+      "source_id": "medium",
+      "source": "https://opengameart.org/content/medieval-medium-house-interior",
+      "author": "Daniel Andersson; adapted by AnyRPG",
+      "license": "CC0-1.0",
+      "source_sha256": "1591da942d7a5444fa6c504c45523c14658915cc7a30a85a59f1b3e4111bbec8",
+      "source_file": "medium/housemedium.blend",
+      "object": "HouseMediumBeamsMiddle",
+      "dimensions": [
+        7.918602466583252,
+        5.103958606719971,
+        2.639007806777954
+      ],
+      "materials": [
+        "Wood"
+      ],
+      "polygons": 216,
+      "source_bounds_blender": [
+        [
+          -3.956279754638672,
+          -0.9884002208709717,
+          2.6662545204162598
+        ],
+        [
+          3.96232271194458,
+          4.115558624267578,
+          5.305262565612793
+        ]
+      ],
+      "bytes": 544556,
+      "sha256": "a1b3d35729ae710e261278b6ae597ad4c15c023b15b53a938308eff70721c4e9"
+    },
+    {
+      "id": "medium_housemediumstairupper",
+      "source_id": "medium",
+      "source": "https://opengameart.org/content/medieval-medium-house-interior",
+      "author": "Daniel Andersson; adapted by AnyRPG",
+      "license": "CC0-1.0",
+      "source_sha256": "1591da942d7a5444fa6c504c45523c14658915cc7a30a85a59f1b3e4111bbec8",
+      "source_file": "medium/housemedium.blend",
+      "object": "HouseMediumStairUpper",
+      "dimensions": [
+        3.466053009033203,
+        4.821874141693115,
+        2.5122408866882324
+      ],
+      "materials": [
+        "Wood",
+        "LogEdgeWeathered"
+      ],
+      "polygons": 580,
+      "source_bounds_blender": [
+        [
+          -0.9601796269416809,
+          0.9347988367080688,
+          2.7265827655792236
+        ],
+        [
+          3.8616912364959717,
+          4.400851726531982,
+          5.238823890686035
+        ]
+      ],
+      "bytes": 847644,
+      "sha256": "36837894387167dbb37bb08e6dfa5b27f6244dacd54daf6e900498889300e886"
+    },
+    {
+      "id": "medium_housemediumwallslowerbrick",
+      "source_id": "medium",
+      "source": "https://opengameart.org/content/medieval-medium-house-interior",
+      "author": "Daniel Andersson; adapted by AnyRPG",
+      "license": "CC0-1.0",
+      "source_sha256": "1591da942d7a5444fa6c504c45523c14658915cc7a30a85a59f1b3e4111bbec8",
+      "source_file": "medium/housemedium.blend",
+      "object": "HouseMediumWallsLowerBrick",
+      "dimensions": [
+        7.480705738067627,
+        4.579225063323975,
+        2.623750925064087
+      ],
+      "materials": [
+        "GreyBricks"
+      ],
+      "polygons": 116,
+      "source_bounds_blender": [
+        [
+          -3.7403528690338135,
+          -0.7497237920761108,
+          1.1920928955078125e-07
+        ],
+        [
+          3.7403528690338135,
+          3.829501152038574,
+          2.623751163482666
+        ]
+      ],
+      "bytes": 149692,
+      "sha256": "a27db3cbac536a3d55327a39d9def8bd41878932e818a7099071f3d888b6e3fa"
+    },
+    {
+      "id": "medium_housemediumwallsmidbrick",
+      "source_id": "medium",
+      "source": "https://opengameart.org/content/medieval-medium-house-interior",
+      "author": "Daniel Andersson; adapted by AnyRPG",
+      "license": "CC0-1.0",
+      "source_sha256": "1591da942d7a5444fa6c504c45523c14658915cc7a30a85a59f1b3e4111bbec8",
+      "source_file": "medium/housemedium.blend",
+      "object": "HouseMediumWallsMidBrick",
+      "dimensions": [
+        7.789046287536621,
+        4.989690780639648,
+        2.623751640319824
+      ],
+      "materials": [
+        "GreyBricks"
+      ],
+      "polygons": 64,
+      "source_bounds_blender": [
+        [
+          -3.882157802581787,
+          -0.9549565315246582,
+          2.70266056060791
+        ],
+        [
+          3.906888484954834,
+          4.03473424911499,
+          5.326412200927734
+        ]
+      ],
+      "bytes": 146440,
+      "sha256": "0e466dd51f9afd91b34691052f9c5198322be40192df5bf2b886175700c3de31"
+    },
+    {
+      "id": "medium_housemediumwallsupperbrick",
+      "source_id": "medium",
+      "source": "https://opengameart.org/content/medieval-medium-house-interior",
+      "author": "Daniel Andersson; adapted by AnyRPG",
+      "license": "CC0-1.0",
+      "source_sha256": "1591da942d7a5444fa6c504c45523c14658915cc7a30a85a59f1b3e4111bbec8",
+      "source_file": "medium/housemedium.blend",
+      "object": "HouseMediumWallsUpperBrick",
+      "dimensions": [
+        7.789046287536621,
+        4.989690780639648,
+        4.507444381713867
+      ],
+      "materials": [
+        "GreyBricks"
+      ],
+      "polygons": 60,
+      "source_bounds_blender": [
+        [
+          -3.8945231437683105,
+          -0.9549565315246582,
+          5.303528785705566
+        ],
+        [
+          3.8945231437683105,
+          4.03473424911499,
+          9.810973167419434
+        ]
+      ],
+      "bytes": 147076,
+      "sha256": "6917d7ed510a208b51505e99e42aabbb46d1747a3f953f0aaa909d7417916f67"
+    },
+    {
+      "id": "medium_housemediumbeamsupper2",
+      "source_id": "medium",
+      "source": "https://opengameart.org/content/medieval-medium-house-interior",
+      "author": "Daniel Andersson; adapted by AnyRPG",
+      "license": "CC0-1.0",
+      "source_sha256": "1591da942d7a5444fa6c504c45523c14658915cc7a30a85a59f1b3e4111bbec8",
+      "source_file": "medium/housemedium.blend",
+      "object": "HouseMediumBeamsUpper2",
+      "dimensions": [
+        7.918602466583252,
+        5.114058971405029,
+        3.9885635375976562
+      ],
+      "materials": [
+        "Wood"
+      ],
+      "polygons": 312,
+      "source_bounds_blender": [
+        [
+          -3.923309326171875,
+          -0.988400936126709,
+          5.251022815704346
+        ],
+        [
+          3.995293140411377,
+          4.12565803527832,
+          9.239585876464844
+        ]
+      ],
+      "bytes": 558004,
+      "sha256": "5e1217c0af6cf3b05c22a041936d4e853ecdc449d326e8840812545246c8fe29"
+    },
+    {
+      "id": "medium_housemediumroof2",
+      "source_id": "medium",
+      "source": "https://opengameart.org/content/medieval-medium-house-interior",
+      "author": "Daniel Andersson; adapted by AnyRPG",
+      "license": "CC0-1.0",
+      "source_sha256": "1591da942d7a5444fa6c504c45523c14658915cc7a30a85a59f1b3e4111bbec8",
+      "source_file": "medium/housemedium.blend",
+      "object": "HouseMediumRoof2",
+      "dimensions": [
+        8.159748077392578,
+        5.803924083709717,
+        2.1590237617492676
+      ],
+      "materials": [
+        "RoofTiles"
+      ],
+      "polygons": 8,
+      "source_bounds_blender": [
+        [
+          -4.034538269042969,
+          -1.3708630800247192,
+          7.765308380126953
+        ],
+        [
+          4.125209808349609,
+          4.433061122894287,
+          9.924331665039062
+        ]
+      ],
+      "bytes": 197384,
+      "sha256": "6c6286c3d72e8c75a2f01da52e1cf42b711210c34060a2115351d34c67f280ed"
+    },
+    {
+      "id": "medium_housemediumroofframe2",
+      "source_id": "medium",
+      "source": "https://opengameart.org/content/medieval-medium-house-interior",
+      "author": "Daniel Andersson; adapted by AnyRPG",
+      "license": "CC0-1.0",
+      "source_sha256": "1591da942d7a5444fa6c504c45523c14658915cc7a30a85a59f1b3e4111bbec8",
+      "source_file": "medium/housemedium.blend",
+      "object": "HouseMediumRoofFrame2",
+      "dimensions": [
+        8.28425407409668,
+        5.852760314941406,
+        2.411437511444092
+      ],
+      "materials": [
+        "Wood"
+      ],
+      "polygons": 60,
+      "source_bounds_blender": [
+        [
+          -4.092009544372559,
+          -1.3898409605026245,
+          7.568454742431641
+        ],
+        [
+          4.192244529724121,
+          4.462919235229492,
+          9.97989273071289
+        ]
+      ],
+      "bytes": 522704,
+      "sha256": "a3db883b228c8a4add9ee51fe4f086b1cd9383d4ba7a5eb8fce02203099689a0"
+    },
+    {
+      "id": "medium_housemediumwallsupper2",
+      "source_id": "medium",
+      "source": "https://opengameart.org/content/medieval-medium-house-interior",
+      "author": "Daniel Andersson; adapted by AnyRPG",
+      "license": "CC0-1.0",
+      "source_sha256": "1591da942d7a5444fa6c504c45523c14658915cc7a30a85a59f1b3e4111bbec8",
+      "source_file": "medium/housemedium.blend",
+      "object": "HouseMediumWallsUpper2",
+      "dimensions": [
+        7.789046287536621,
+        4.989691257476807,
+        4.540754795074463
+      ],
+      "materials": [
+        "Plaster"
+      ],
+      "polygons": 152,
+      "source_bounds_blender": [
+        [
+          -3.849189281463623,
+          -0.9549565315246582,
+          5.295823574066162
+        ],
+        [
+          3.939857006072998,
+          4.034734725952148,
+          9.836578369140625
+        ]
+      ],
+      "bytes": 783776,
+      "sha256": "4f6ccb8e4e8f0a1929588df233bfb5437aed94502996bf49af13d89ac828f14c"
+    },
+    {
+      "id": "medium_housemediumwallsupper2brick",
+      "source_id": "medium",
+      "source": "https://opengameart.org/content/medieval-medium-house-interior",
+      "author": "Daniel Andersson; adapted by AnyRPG",
+      "license": "CC0-1.0",
+      "source_sha256": "1591da942d7a5444fa6c504c45523c14658915cc7a30a85a59f1b3e4111bbec8",
+      "source_file": "medium/housemedium.blend",
+      "object": "HouseMediumWallsUpper2Brick",
+      "dimensions": [
+        7.789046287536621,
+        4.989691257476807,
+        4.540754795074463
+      ],
+      "materials": [
+        "GreyBricks"
+      ],
+      "polygons": 152,
+      "source_bounds_blender": [
+        [
+          -3.849189281463623,
+          -0.9549565315246582,
+          5.295823574066162
+        ],
+        [
+          3.939857006072998,
+          4.034734725952148,
+          9.836578369140625
+        ]
+      ],
+      "bytes": 154796,
+      "sha256": "76048bba6e20bfdd921d87457829df91720a6a3fda9b3dc1bb5a0932f5734b24"
+    },
+    {
+      "id": "medium_housemediumstairslower",
+      "source_id": "medium",
+      "source": "https://opengameart.org/content/medieval-medium-house-interior",
+      "author": "Daniel Andersson; adapted by AnyRPG",
+      "license": "CC0-1.0",
+      "source_sha256": "1591da942d7a5444fa6c504c45523c14658915cc7a30a85a59f1b3e4111bbec8",
+      "source_file": "medium/housemedium.blend",
+      "object": "HouseMediumStairsLower",
+      "dimensions": [
+        5.518449783325195,
+        1.3774797916412354,
+        2.782198429107666
+      ],
+      "materials": [
+        "Wood",
+        "LogEdgeWeathered"
+      ],
+      "polygons": 526,
+      "source_bounds_blender": [
+        [
+          -4.174793243408203,
+          2.3780393600463867,
+          -0.02822411060333252
+        ],
+        [
+          1.3436551094055176,
+          3.755520820617676,
+          2.753974199295044
+        ]
+      ],
+      "bytes": 840168,
+      "sha256": "58549dba641ba8ba3b507bbab5ba6b882644b03c662f4df2afb280bbaef769a1"
+    },
+    {
+      "id": "interior_windows_windowtavernframe",
+      "source_id": "interior_windows",
+      "source": "https://opengameart.org/content/medieval-windows-interiors",
+      "author": "Daniel Andersson; adapted by AnyRPG",
+      "license": "CC0-1.0",
+      "source_sha256": "a5a6236dc809703b782053ddcb55a4e3f278bfe4b7e43c171e9b8767187f3e7d",
+      "source_file": "interior_windows/medievalwindows.blend",
+      "object": "WindowTavernFrame",
+      "dimensions": [
+        1.1289162635803223,
+        0.10245513916015625,
+        1.1289162635803223
+      ],
+      "materials": [
+        "LogEdgeWeathered"
+      ],
+      "polygons": 30,
+      "source_bounds_blender": [
+        [
+          -2.5644569396972656,
+          -0.0651102066040039,
+          -0.584293007850647
+        ],
+        [
+          -1.4355406761169434,
+          0.037344932556152344,
+          0.5446232557296753
+        ]
+      ],
+      "bytes": 266496,
+      "sha256": "b8574d4702b4a35c0404a2a8ed9fe38a1aa56f80e94427247a819967c0b4ace8"
+    },
+    {
+      "id": "interior_windows_windowsquareyellowframe",
+      "source_id": "interior_windows",
+      "source": "https://opengameart.org/content/medieval-windows-interiors",
+      "author": "Daniel Andersson; adapted by AnyRPG",
+      "license": "CC0-1.0",
+      "source_sha256": "a5a6236dc809703b782053ddcb55a4e3f278bfe4b7e43c171e9b8767187f3e7d",
+      "source_file": "interior_windows/medievalwindows.blend",
+      "object": "WindowSquareYellowframe",
+      "dimensions": [
+        0.5486373901367188,
+        0.09075507521629333,
+        0.6133667230606079
+      ],
+      "materials": [
+        "Wood"
+      ],
+      "polygons": 20,
+      "source_bounds_blender": [
+        [
+          -3.2743186950683594,
+          -0.04537758603692055,
+          -0.30668333172798157
+        ],
+        [
+          -2.7256813049316406,
+          0.04537748917937279,
+          0.30668339133262634
+        ]
+      ],
+      "bytes": 517196,
+      "sha256": "b87e617602e7f69499e4264289a27004167e8e60afb1da75ed0ac85cbe2aae98"
+    },
+    {
+      "id": "interior_windows_windowsquareboards",
+      "source_id": "interior_windows",
+      "source": "https://opengameart.org/content/medieval-windows-interiors",
+      "author": "Daniel Andersson; adapted by AnyRPG",
+      "license": "CC0-1.0",
+      "source_sha256": "a5a6236dc809703b782053ddcb55a4e3f278bfe4b7e43c171e9b8767187f3e7d",
+      "source_file": "interior_windows/medievalwindows.blend",
+      "object": "WindowSquareBoards",
+      "dimensions": [
+        0.6968355178833008,
+        0.045954301953315735,
+        0.6301716566085815
+      ],
+      "materials": [
+        "Wood",
+        "WindowDark1",
+        "Wood"
+      ],
+      "polygons": 36,
+      "source_bounds_blender": [
+        [
+          -3.357633590698242,
+          -0.09503135830163956,
+          -0.33603331446647644
+        ],
+        [
+          -2.6607980728149414,
+          -0.04907705634832382,
+          0.2941383421421051
+        ]
+      ],
+      "bytes": 519280,
+      "sha256": "2843506bfbea689660bcc0ab767e885a0f25ec90df31304b1983435cf15353e6"
+    },
+    {
+      "id": "interior_windows_windowsdoublelow1frame",
+      "source_id": "interior_windows",
+      "source": "https://opengameart.org/content/medieval-windows-interiors",
+      "author": "Daniel Andersson; adapted by AnyRPG",
+      "license": "CC0-1.0",
+      "source_sha256": "a5a6236dc809703b782053ddcb55a4e3f278bfe4b7e43c171e9b8767187f3e7d",
+      "source_file": "interior_windows/medievalwindows.blend",
+      "object": "WindowsDoubleLow1Frame",
+      "dimensions": [
+        1.0,
+        0.09075507521629333,
+        0.6133667230606079
+      ],
+      "materials": [
+        "Wood"
+      ],
+      "polygons": 26,
+      "source_bounds_blender": [
+        [
+          -4.5,
+          -0.04537758231163025,
+          -0.30668333172798157
+        ],
+        [
+          -3.5,
+          0.045377492904663086,
+          0.30668339133262634
+        ]
+      ],
+      "bytes": 518160,
+      "sha256": "479ea0d5b4d38af5ed0b7ca5266db9d7a7b0c9066d53b6210ea2de08ce59b571"
+    },
+    {
+      "id": "interior_windows_windowsrectdoubleboards",
+      "source_id": "interior_windows",
+      "source": "https://opengameart.org/content/medieval-windows-interiors",
+      "author": "Daniel Andersson; adapted by AnyRPG",
+      "license": "CC0-1.0",
+      "source_sha256": "a5a6236dc809703b782053ddcb55a4e3f278bfe4b7e43c171e9b8767187f3e7d",
+      "source_file": "interior_windows/medievalwindows.blend",
+      "object": "WindowsRectDoubleBoards",
+      "dimensions": [
+        1.273063063621521,
+        0.04595435410737991,
+        0.9455149173736572
+      ],
+      "materials": [
+        "Wood",
+        "WindowDark2",
+        "Wood"
+      ],
+      "polygons": 114,
+      "source_bounds_blender": [
+        [
+          3.3547720909118652,
+          -0.10197776556015015,
+          -0.4778749942779541
+        ],
+        [
+          4.627835273742676,
+          -0.05602341145277023,
+          0.4676399528980255
+        ]
+      ],
+      "bytes": 530208,
+      "sha256": "6e5539a85b43231f4c1c3bc193000c562354d532c6ea05372cdeb8cfebcd110d"
+    },
+    {
+      "id": "interior_windows_windowsrectdoubleblackframe",
+      "source_id": "interior_windows",
+      "source": "https://opengameart.org/content/medieval-windows-interiors",
+      "author": "Daniel Andersson; adapted by AnyRPG",
+      "license": "CC0-1.0",
+      "source_sha256": "a5a6236dc809703b782053ddcb55a4e3f278bfe4b7e43c171e9b8767187f3e7d",
+      "source_file": "interior_windows/medievalwindows.blend",
+      "object": "WindowsRectDoubleBlackFrame",
+      "dimensions": [
+        1.0,
+        0.09075507521629333,
+        1.0
+      ],
+      "materials": [
+        "Wood"
+      ],
+      "polygons": 26,
+      "source_bounds_blender": [
+        [
+          3.5,
+          -0.04537758231163025,
+          -0.5
+        ],
+        [
+          4.5,
+          0.045377492904663086,
+          0.5
+        ]
+      ],
+      "bytes": 518132,
+      "sha256": "c72d2287041951386fb75377214ed870b112292757cc3300fe399aa40d013f2a"
+    },
+    {
+      "id": "interior_windows_windowcircleframe",
+      "source_id": "interior_windows",
+      "source": "https://opengameart.org/content/medieval-windows-interiors",
+      "author": "Daniel Andersson; adapted by AnyRPG",
+      "license": "CC0-1.0",
+      "source_sha256": "a5a6236dc809703b782053ddcb55a4e3f278bfe4b7e43c171e9b8767187f3e7d",
+      "source_file": "interior_windows/medievalwindows.blend",
+      "object": "WindowCircleFrame",
+      "dimensions": [
+        0.8268673419952393,
+        0.11437536031007767,
+        0.8268673419952393
+      ],
+      "materials": [
+        "Wood"
+      ],
+      "polygons": 96,
+      "source_bounds_blender": [
+        [
+          1.5865665674209595,
+          -0.05718768388032913,
+          0.5865663290023804
+        ],
+        [
+          2.4134340286254883,
+          0.057187676429748535,
+          1.4134336709976196
+        ]
+      ],
+      "bytes": 524612,
+      "sha256": "882682d84e237f7b617ec1307a0242a6e49a12318e69e4e3a5be81af431f57c1"
+    },
+    {
+      "id": "interior_windows_windowssinglehigh1frame",
+      "source_id": "interior_windows",
+      "source": "https://opengameart.org/content/medieval-windows-interiors",
+      "author": "Daniel Andersson; adapted by AnyRPG",
+      "license": "CC0-1.0",
+      "source_sha256": "a5a6236dc809703b782053ddcb55a4e3f278bfe4b7e43c171e9b8767187f3e7d",
+      "source_file": "interior_windows/medievalwindows.blend",
+      "object": "WindowsSingleHigh1Frame",
+      "dimensions": [
+        0.5478999614715576,
+        0.09075507521629333,
+        1.0
+      ],
+      "materials": [
+        "Wood"
+      ],
+      "polygons": 20,
+      "source_bounds_blender": [
+        [
+          -2.2745747566223145,
+          -0.04537759721279144,
+          1.5
+        ],
+        [
+          -1.7266747951507568,
+          0.04537747800350189,
+          2.5
+        ]
+      ],
+      "bytes": 517164,
+      "sha256": "268e1798a413eb1bef672c3186872f440ea7b577df3d331fe96b685b6f59532e"
+    },
+    {
+      "id": "interior_windows_windowsdoubleplasterframe",
+      "source_id": "interior_windows",
+      "source": "https://opengameart.org/content/medieval-windows-interiors",
+      "author": "Daniel Andersson; adapted by AnyRPG",
+      "license": "CC0-1.0",
+      "source_sha256": "a5a6236dc809703b782053ddcb55a4e3f278bfe4b7e43c171e9b8767187f3e7d",
+      "source_file": "interior_windows/medievalwindows.blend",
+      "object": "WindowsDoublePlasterFrame",
+      "dimensions": [
+        1.0,
+        0.09075507521629333,
+        1.0
+      ],
+      "materials": [
+        "DarkPlaster"
+      ],
+      "polygons": 32,
+      "source_bounds_blender": [
+        [
+          1.5,
+          -0.04444420710206032,
+          2.4754018783569336
+        ],
+        [
+          2.5,
+          0.04631086811423302,
+          3.4754018783569336
+        ]
+      ],
+      "bytes": 67664,
+      "sha256": "200bd3895e284347a476210dd72646467c5a92482e67c12163e4257e4096de2d"
+    },
+    {
+      "id": "interior_windows_windowhalfroundframe",
+      "source_id": "interior_windows",
+      "source": "https://opengameart.org/content/medieval-windows-interiors",
+      "author": "Daniel Andersson; adapted by AnyRPG",
+      "license": "CC0-1.0",
+      "source_sha256": "a5a6236dc809703b782053ddcb55a4e3f278bfe4b7e43c171e9b8767187f3e7d",
+      "source_file": "interior_windows/medievalwindows.blend",
+      "object": "WindowHalfRoundFrame",
+      "dimensions": [
+        0.7750630378723145,
+        0.04779398441314697,
+        0.40299439430236816
+      ],
+      "materials": [
+        "Wood"
+      ],
+      "polygons": 52,
+      "source_bounds_blender": [
+        [
+          -3.387531042098999,
+          -0.0238969624042511,
+          1.7670273780822754
+        ],
+        [
+          -2.6124680042266846,
+          0.023897022008895874,
+          2.1700217723846436
+        ]
+      ],
+      "bytes": 519860,
+      "sha256": "5d7d46203520ee88d26fcb211a72588db935f0f29f9a181fec9f254af4a429b0"
+    },
+    {
+      "id": "interior_windows_windowrect2blueframe",
+      "source_id": "interior_windows",
+      "source": "https://opengameart.org/content/medieval-windows-interiors",
+      "author": "Daniel Andersson; adapted by AnyRPG",
+      "license": "CC0-1.0",
+      "source_sha256": "a5a6236dc809703b782053ddcb55a4e3f278bfe4b7e43c171e9b8767187f3e7d",
+      "source_file": "interior_windows/medievalwindows.blend",
+      "object": "WindowRect2BlueFrame",
+      "dimensions": [
+        0.5478999614715576,
+        0.09075507521629333,
+        1.0509278774261475
+      ],
+      "materials": [
+        "Wood"
+      ],
+      "polygons": 24,
+      "source_bounds_blender": [
+        [
+          -4.2746195793151855,
+          -0.045377589762210846,
+          1.4280445575714111
+        ],
+        [
+          -3.726719617843628,
+          0.04537748545408249,
+          2.4789724349975586
+        ]
+      ],
+      "bytes": 517780,
+      "sha256": "fc5af742df337bd1a6543e19346ca1600911fee1faa215a0df7c63cb72106cc1"
+    },
+    {
+      "id": "interior_windows_windowout4yellowframe",
+      "source_id": "interior_windows",
+      "source": "https://opengameart.org/content/medieval-windows-interiors",
+      "author": "Daniel Andersson; adapted by AnyRPG",
+      "license": "CC0-1.0",
+      "source_sha256": "a5a6236dc809703b782053ddcb55a4e3f278bfe4b7e43c171e9b8767187f3e7d",
+      "source_file": "interior_windows/medievalwindows.blend",
+      "object": "WindowOut4YellowFrame",
+      "dimensions": [
+        1.771169662475586,
+        0.45527464151382446,
+        1.0
+      ],
+      "materials": [
+        "DarkPlaster"
+      ],
+      "polygons": 90,
+      "source_bounds_blender": [
+        [
+          3.105123996734619,
+          -0.2279062420129776,
+          1.506528615951538
+        ],
+        [
+          4.876293659210205,
+          0.22736839950084686,
+          2.506528615951538
+        ]
+      ],
+      "bytes": 78380,
+      "sha256": "c0c9a95121fa064e984634c5fd8602c237e674f64248818371bae4a11289ea76"
+    }
+  ],
+  "sources": [
+    {
+      "id": "windows",
+      "file": "74694_Windows1Upload_blend.zip",
+      "url": "https://opengameart.org/sites/default/files/74694_Windows1Upload_blend.zip",
+      "source": "https://opengameart.org/content/modular-medieval-building-pack",
+      "author": "Daniel Andersson",
+      "license": "CC0-1.0",
+      "archive": true,
+      "sha256": "895547bbc0d61090b94d13626a063541b6ed2d456ad0a618df333aed2f4f8b00",
+      "bytes": 4564042,
+      "blends": [
+        "windows/74694_Windows1Upload_blend/Windows1Upload.blend"
+      ]
+    },
+    {
+      "id": "doors",
+      "file": "74695_Doors1Upload_blend.zip",
+      "url": "https://opengameart.org/sites/default/files/74695_Doors1Upload_blend.zip",
+      "source": "https://opengameart.org/content/modular-medieval-building-pack",
+      "author": "Daniel Andersson",
+      "license": "CC0-1.0",
+      "archive": true,
+      "sha256": "d739d9e441344a6b49b3f10afb36619368fb11100d5d56893d3c54e1e5a515f9",
+      "bytes": 5188926,
+      "blends": [
+        "doors/74695_Doors1Upload_blend/Doors1Upload.blend"
+      ]
+    },
+    {
+      "id": "houses_a",
+      "file": "74696_HousePack1_2Upload_blend.zip",
+      "url": "https://opengameart.org/sites/default/files/74696_HousePack1_2Upload_blend.zip",
+      "source": "https://opengameart.org/content/modular-medieval-building-pack",
+      "author": "Daniel Andersson",
+      "license": "CC0-1.0",
+      "archive": true,
+      "sha256": "8898b6a150e1b8cabe82e38f5ea64bfcec4488714473de93dcabe5934fa9b8b5",
+      "bytes": 2860605,
+      "blends": [
+        "houses_a/74696_HousePack1_2Upload_blend/HousePack1_2Upload.blend"
+      ]
+    },
+    {
+      "id": "houses_b",
+      "file": "74697_HousePack2_2Upload_blend.zip",
+      "url": "https://opengameart.org/sites/default/files/74697_HousePack2_2Upload_blend.zip",
+      "source": "https://opengameart.org/content/modular-medieval-building-pack",
+      "author": "Daniel Andersson",
+      "license": "CC0-1.0",
+      "archive": true,
+      "sha256": "a0e1fad57e741e712717c661982cdc45fe5f735bbff05598ff8f234c6e45e363",
+      "bytes": 2871471,
+      "blends": [
+        "houses_b/74697_HousePack2_2Upload_blend/HousePack2_2Upload.blend"
+      ]
+    },
+    {
+      "id": "balconies",
+      "file": "74698_BalconyUpload_blend.zip",
+      "url": "https://opengameart.org/sites/default/files/74698_BalconyUpload_blend.zip",
+      "source": "https://opengameart.org/content/modular-medieval-building-pack",
+      "author": "Daniel Andersson",
+      "license": "CC0-1.0",
+      "archive": true,
+      "sha256": "f6f8d63eb0c02ca9a93a64ec68dd9882fd3eb8f3937d8dad8a2bed2437b51dd1",
+      "bytes": 1453825,
+      "blends": [
+        "balconies/74698_BalconyUpload_blend/BalconyUpload.blend"
+      ]
+    },
+    {
+      "id": "chimneys",
+      "file": "74699_ChimneyUpload_blend.zip",
+      "url": "https://opengameart.org/sites/default/files/74699_ChimneyUpload_blend.zip",
+      "source": "https://opengameart.org/content/modular-medieval-building-pack",
+      "author": "Daniel Andersson",
+      "license": "CC0-1.0",
+      "archive": true,
+      "sha256": "22ddbf0feab4116650c02358cdb0410cdb8862b223c3be4ea26a6d917fc6f960",
+      "bytes": 931201,
+      "blends": [
+        "chimneys/74699_ChimneyUpload_blend/ChimneyUpload.blend"
+      ]
+    },
+    {
+      "id": "extensions",
+      "file": "74700_BuildingExtensionsUpload_blend.zip",
+      "url": "https://opengameart.org/sites/default/files/74700_BuildingExtensionsUpload_blend.zip",
+      "source": "https://opengameart.org/content/modular-medieval-building-pack",
+      "author": "Daniel Andersson",
+      "license": "CC0-1.0",
+      "archive": true,
+      "sha256": "4b303ac25e51f9b0aef5760984e512407581cc4c6f22c4ec39c82455b669cc1d",
+      "bytes": 4809626,
+      "blends": [
+        "extensions/74700_BuildingExtensionsUpload_blend/BuildingExtensionsUpload.blend"
+      ]
+    },
+    {
+      "id": "stairs",
+      "file": "74701_StairsUpload_blend.zip",
+      "url": "https://opengameart.org/sites/default/files/74701_StairsUpload_blend.zip",
+      "source": "https://opengameart.org/content/modular-medieval-building-pack",
+      "author": "Daniel Andersson",
+      "license": "CC0-1.0",
+      "archive": true,
+      "sha256": "f21ee0dab32a75e5e0bf43a50a9958990f5590d3b2f0065e5f8d500766b6475c",
+      "bytes": 1354521,
+      "blends": [
+        "stairs/74701_StairsUpload_blend/StairsUpload.blend"
+      ]
+    },
+    {
+      "id": "roofs",
+      "file": "74702_ExtraRoof1Upload_blend.zip",
+      "url": "https://opengameart.org/sites/default/files/74702_ExtraRoof1Upload_blend.zip",
+      "source": "https://opengameart.org/content/modular-medieval-building-pack",
+      "author": "Daniel Andersson",
+      "license": "CC0-1.0",
+      "archive": true,
+      "sha256": "85814107ba2a99f9c3187593fc36e94110c42bca1c0aef2bd4915fe8e7ac9e80",
+      "bytes": 2368431,
+      "blends": [
+        "roofs/74702_ExtraRoof1Upload_blend/ExtraRoof1Upload.blend"
+      ]
+    },
+    {
+      "id": "small",
+      "file": "housesmall.blend",
+      "url": "https://opengameart.org/sites/default/files/housesmall.blend",
+      "source": "https://opengameart.org/content/medieval-small-house-interior",
+      "author": "Daniel Andersson; adapted by AnyRPG",
+      "license": "CC0-1.0",
+      "archive": false,
+      "sha256": "f391fd59cd6cfddc86bec795506fcf7333cd9ef3645dd05b04efc4cc831bfcdc",
+      "bytes": 4136120,
+      "blends": [
+        "small/housesmall.blend"
+      ]
+    },
+    {
+      "id": "medium",
+      "file": "housemedium.blend",
+      "url": "https://opengameart.org/sites/default/files/housemedium.blend",
+      "source": "https://opengameart.org/content/medieval-medium-house-interior",
+      "author": "Daniel Andersson; adapted by AnyRPG",
+      "license": "CC0-1.0",
+      "archive": false,
+      "sha256": "1591da942d7a5444fa6c504c45523c14658915cc7a30a85a59f1b3e4111bbec8",
+      "bytes": 5046516,
+      "blends": [
+        "medium/housemedium.blend"
+      ]
+    },
+    {
+      "id": "interior_windows",
+      "file": "medievalwindows.blend",
+      "url": "https://opengameart.org/sites/default/files/medievalwindows.blend",
+      "source": "https://opengameart.org/content/medieval-windows-interiors",
+      "author": "Daniel Andersson; adapted by AnyRPG",
+      "license": "CC0-1.0",
+      "archive": false,
+      "sha256": "a5a6236dc809703b782053ddcb55a4e3f278bfe4b7e43c171e9b8767187f3e7d",
+      "bytes": 3165276,
+      "blends": [
+        "interior_windows/medievalwindows.blend"
+      ]
+    }
+  ],
+  "rejected": [
+    {
+      "id": "doors_door4right",
+      "reason": "missing authored texture or geometry"
+    },
+    {
+      "id": "doors_door4left",
+      "reason": "missing authored texture or geometry"
+    },
+    {
+      "id": "doors_door4frame",
+      "reason": "missing authored texture or geometry"
+    },
+    {
+      "id": "doors_door3frame",
+      "reason": "missing authored texture or geometry"
+    },
+    {
+      "id": "doors_door3",
+      "reason": "missing authored texture or geometry"
+    },
+    {
+      "id": "doors_door3handle",
+      "reason": "missing authored texture or geometry"
+    },
+    {
+      "id": "doors_door2handle",
+      "reason": "missing authored texture or geometry"
+    },
+    {
+      "id": "doors_door2",
+      "reason": "missing authored texture or geometry"
+    },
+    {
+      "id": "doors_door2frame",
+      "reason": "missing authored texture or geometry"
+    },
+    {
+      "id": "doors_door1step",
+      "reason": "missing authored texture or geometry"
+    },
+    {
+      "id": "doors_door1handle",
+      "reason": "missing authored texture or geometry"
+    },
+    {
+      "id": "doors_door1frame",
+      "reason": "missing authored texture or geometry"
+    },
+    {
+      "id": "doors_door1",
+      "reason": "missing authored texture or geometry"
+    },
+    {
+      "id": "doors_door1boards",
+      "reason": "missing authored texture or geometry"
+    },
+    {
+      "id": "balconies_balcony3support",
+      "reason": "missing authored texture or geometry"
+    },
+    {
+      "id": "balconies_balcony3handles",
+      "reason": "missing authored texture or geometry"
+    },
+    {
+      "id": "balconies_balcony3",
+      "reason": "missing authored texture or geometry"
+    },
+    {
+      "id": "chimneys_chimney3top",
+      "reason": "missing authored texture or geometry"
+    },
+    {
+      "id": "chimneys_chimney3",
+      "reason": "missing authored texture or geometry"
+    },
+    {
+      "id": "chimneys_chimney1",
+      "reason": "missing authored texture or geometry"
+    },
+    {
+      "id": "chimneys_chimney2",
+      "reason": "missing authored texture or geometry"
+    },
+    {
+      "id": "extensions_buildingextension2roofframe",
+      "reason": "missing authored texture or geometry"
+    },
+    {
+      "id": "extensions_buildingextension2roof",
+      "reason": "missing authored texture or geometry"
+    },
+    {
+      "id": "extensions_buildingextension2",
+      "reason": "missing authored texture or geometry"
+    },
+    {
+      "id": "extensions_buildingextension3",
+      "reason": "missing authored texture or geometry"
+    },
+    {
+      "id": "extensions_buildingextension3top",
+      "reason": "missing authored texture or geometry"
+    },
+    {
+      "id": "extensions_buildingextension3roof",
+      "reason": "missing authored texture or geometry"
+    },
+    {
+      "id": "extensions_buildingextension3roofframe",
+      "reason": "missing authored texture or geometry"
+    },
+    {
+      "id": "stairs_stair1wide",
+      "reason": "missing authored texture or geometry"
+    },
+    {
+      "id": "stairs_stair1thin",
+      "reason": "missing authored texture or geometry"
+    },
+    {
+      "id": "roofs_roof2frame",
+      "reason": "missing authored texture or geometry"
+    },
+    {
+      "id": "roofs_roof2outer",
+      "reason": "missing authored texture or geometry"
+    },
+    {
+      "id": "roofs_roof1outer",
+      "reason": "missing authored texture or geometry"
+    },
+    {
+      "id": "roofs_roof1frame",
+      "reason": "missing authored texture or geometry"
+    }
+  ]
+}
