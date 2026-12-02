@@ -10,6 +10,7 @@ func _run() -> void:
 			missing.append(row["id"])
 			continue
 		root.add_child(shell)
+		if row["type"]!="keep" and not bool(shell.get_meta("hf2_entry_centered",false)): missing.append(str(row["id"])+":entry not aligned")
 		var count: int=0
 		for node in shell.find_children("*","MeshInstance3D",true,false):
 			if not node.get_meta("hf2_artist_authored",false) and not node.get_meta("real_glazing",false):

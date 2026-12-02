@@ -74,17 +74,20 @@ static func build(row: Dictionary,inventory: Dictionary) -> Node3D:
 	var d: float=float(row.get("d",0.0))
 	if minf(w,d)<1.6: return null
 	var variant: int=posmod(str(row["id"]).hash(),3)
-	var large: bool=w/d>1.45
+	var large: bool=w/d>1.45 or type in ["inn","guild","library","museum","musicroom"]
 	var prefix: String="medium_housemedium" if large else "small_housesmall"
 	var brick: String="brick" if type in ["forge","brick","workshop"] or variant==0 else ""
 	var wall: String=prefix+"wallslower"+brick
 	var holes: Array=A.openings(wall)
 	var door_side: int=-1
+	var entrance:=Rect2()
 	var windows: int=0
 	for hole in holes:
 		if bool(hole["door"]):
 			var r: Rect2=hole["rect"]
-			if absf(r.get_center().x-0.5)<0.13 and int(hole["side"])%2==0: door_side=int(hole["side"])
+			if int(hole["side"])%2==0 and door_side<0:
+				door_side=int(hole["side"])
+				entrance=r
 		else: windows+=1
 	if door_side<0 or windows<1: return null
 	var root:=Node3D.new()
@@ -99,26 +102,49 @@ static func build(row: Dictionary,inventory: Dictionary) -> Node3D:
 	root.add_child(stage)
 	# The artist wall already has physical openings. Its entire floor shell is
 	# fitted as one coherent unit, with the original roof/upper story modules.
-	if not _module(stage,wall,shell_box):
+	var raw: ArrayMesh=A.source(wall)
+	var beams: ArrayMesh=A.source(prefix+"beamslower")
+	if raw==null or beams==null:
 		root.free();return null
-	var upper: String=prefix+"wallsupper"+brick
-	var roof: String=prefix+"roof"
-	var frame: String=prefix+"roofframe"
-	var beams: String=prefix+"beamslower"
-	var upper_beams: String=prefix+"beamsupper"
-	var separator: String=prefix+"separatorupper"
-	var upper_height: float=h*(0.78 if row.get("plans",[]).size()<=1 else 1.28)
-	var roof_height: float=clampf(h*0.62,1.05,2.35)
-	var upper_box:=AABB(Vector3(-w*0.53,h-0.035,-d*0.53),Vector3(w*1.06,upper_height,d*1.06))
-	var roof_box:=AABB(Vector3(-w*0.61,h+upper_height-roof_height,-d*0.61),Vector3(w*1.22,roof_height,d*1.22))
-	for entry in [[beams,AABB(Vector3(-w*0.52,0,-d*0.52),Vector3(w*1.04,h,d*1.04))],[upper,upper_box],[upper_beams,upper_box],[separator,AABB(Vector3(-w*0.55,h-0.075,-d*0.55),Vector3(w*1.10,0.15,d*1.10))],[roof,roof_box],[frame,roof_box]]:
-		if not _module(stage,str(entry[0]),entry[1]):
+	var reference: AABB=raw.get_aabb()
+	for original in [raw,beams]:
+		var aligned: ArrayMesh=A.recentered(original,reference,entrance.position.x,entrance.end.x)
+		var node: MeshInstance3D=A.relative(aligned,reference,shell_box)
+		if node==null:
 			root.free();return null
+		node.name="HF2_AlignedArtistWall"
+		stage.add_child(node,true)
+	# The medium roof variant 2 is complete on both slopes; variant 1 is
+	# a half-roof source and must never be treated as a complete roof.
+	var upper_variant: String="2" if large else ""
+	var upper: String=prefix+"wallsupper"+upper_variant+brick
+	var upper_mesh: ArrayMesh=A.source(upper)
+	var roof: String=prefix+"roof"+upper_variant
+	var frame: String=prefix+"roofframe"+upper_variant
+	var upper_beams: String=prefix+"beamsupper"+upper_variant
+	var separator: String=prefix+"separatorupper"
+	if upper_mesh==null:
+		root.free();return null
+	var upper_height: float=h*(0.78 if row.get("plans",[]).size()<=1 else 1.28)
+	var upper_box:=AABB(Vector3(-w*0.53,h-0.035,-d*0.53),Vector3(w*1.06,upper_height,d*1.06))
+	var upper_ref: AABB=upper_mesh.get_aabb()
+	for id in [upper,upper_beams,roof,frame]:
+		var node: MeshInstance3D=A.relative(A.source(id),upper_ref,upper_box)
+		if node==null:
+			root.free();return null
+		node.name="HF2_"+id
+		stage.add_child(node,true)
+	if not _module(stage,separator,AABB(Vector3(-w*0.55,h-0.075,-d*0.55),Vector3(w*1.10,0.15,d*1.10))):
+		root.free();return null
 	var front: int=0 if int(row.get("door",1))>=0 else 2
 	stage.rotation.y=0.0 if front==door_side else PI
 	for hole in holes:
 		var side: int=int(hole["side"])
 		var rect: Rect2=hole["rect"]
+		if side%2==0:
+			var left: float=A.recenter_x(rect.position.x,entrance.position.x,entrance.end.x)
+			var right: float=A.recenter_x(rect.end.x,entrance.position.x,entrance.end.x)
+			rect=Rect2(left,rect.position.y,right-left,rect.size.y)
 		var span: float=w if side%2==0 else d
 		var center_u: float=(rect.get_center().x-0.5)*span
 		var center_y: float=rect.get_center().y*h
@@ -128,15 +154,24 @@ static func build(row: Dictionary,inventory: Dictionary) -> Node3D:
 		var center:=Vector3(center_u,center_y,sign_value*d*0.5) if side%2==0 else Vector3(sign_value*w*0.5,center_y,center_u)
 		var angle: float=0.0 if side%2==0 else PI*0.5
 		if bool(hole["door"]):
-			var door_box: AABB=_box(center,Vector3(size_x,size_y,0.12) if side%2==0 else Vector3(0.12,size_y,size_x))
-			var door: MeshInstance3D=A.fitted(A.source("doors_door1"),door_box,angle)
-			if door==null:
-				root.free();return null
-			door.name="HF2_ArtistDoor"
-			stage.add_child(door,true)
+			# The original OGA door leaf failed texture export. Use the
+			# verified textured Poly Haven door pieces, each with its own pivot.
+			for i in range(2):
+				var u: float=(-0.25 if i==0 else 0.25)*size_x
+				var offset:=Vector3(u,0,0) if side%2==0 else Vector3(0,0,u)
+				var door_box: AABB=_box(center+offset,Vector3(size_x*0.5,size_y,0.12) if side%2==0 else Vector3(0.12,size_y,size_x*0.5))
+				var part: String="large_castle_door_left" if i==0 else "large_castle_door_right"
+				var door: MeshInstance3D=A.fitted(A.source("castle_door",part),door_box,angle)
+				if door==null:
+					root.free();return null
+				door.name="HF2_ArtistDoor"
+				stage.add_child(door,true)
 			var door_frame: AABB=_box(center,Vector3(size_x*1.10,size_y*1.06,0.24) if side%2==0 else Vector3(0.24,size_y*1.06,size_x*1.10))
-			if not _module(stage,"doors_door1frame",door_frame,angle):
+			var door_trim: MeshInstance3D=A.fitted(A.source("castle_door","large_castle_door_frame"),door_frame,angle)
+			if door_trim==null:
 				root.free();return null
+			door_trim.name="HF2_ArtistDoorFrame"
+			stage.add_child(door_trim,true)
 		else:
 			var frame_box: AABB=_box(center,Vector3(size_x*1.10,size_y*1.10,0.14) if side%2==0 else Vector3(0.14,size_y*1.10,size_x*1.10))
 			if not _module(stage,ROLE_FRAMES[variant],frame_box,angle):
@@ -146,4 +181,5 @@ static func build(row: Dictionary,inventory: Dictionary) -> Node3D:
 	root.set_meta("hf2_wall_height",h)
 	root.set_meta("hf2_apertures",holes.size())
 	root.set_meta("hf2_wall_source",wall)
+	root.set_meta("hf2_entry_centered",true)
 	return root

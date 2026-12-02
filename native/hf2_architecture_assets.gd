@@ -140,3 +140,54 @@ static func openings(id: String) -> Array:
 			result.append({"side":side,"rect":rect,"door":lo.y<=2 and sz.y>=GRID*0.40})
 	opening_cache[id]=result
 	return result
+
+# Recenter the imported front entrance by a monotone remap of its authored
+# vertices. Door width is preserved; only the neighboring wall bays change.
+static func recenter_x(value: float,left: float,right: float) -> float:
+	var half: float=(right-left)*0.5
+	var new_left: float=0.5-half
+	var new_right: float=0.5+half
+	if value<left: return value*new_left/left
+	if value>right: return new_right+(value-right)*(1.0-new_right)/(1.0-right)
+	return value-left+new_left
+
+static func recentered(mesh: ArrayMesh,reference: AABB,left: float,right: float) -> ArrayMesh:
+	if mesh==null or left<=0.01 or right>=0.99: return null
+	var dest:=ArrayMesh.new()
+	for i in range(mesh.get_surface_count()):
+		var arrays: Array=mesh.surface_get_arrays(i)
+		var points: PackedVector3Array=arrays[Mesh.ARRAY_VERTEX]
+		var normals: PackedVector3Array=arrays[Mesh.ARRAY_NORMAL]
+		var tangents: PackedFloat32Array=arrays[Mesh.ARRAY_TANGENT] if arrays[Mesh.ARRAY_TANGENT]!=null else PackedFloat32Array()
+		for j in range(points.size()):
+			var x: float=(points[j].x-reference.position.x)/reference.size.x
+			var slope: float=1.0
+			if x<left: slope=(0.5-(right-left)*0.5)/left
+			elif x>right: slope=(0.5-(right-left)*0.5)/(1.0-right)
+			points[j].x=reference.position.x+recenter_x(x,left,right)*reference.size.x
+			if normals.size()==points.size():
+				normals[j].x/=slope
+				normals[j]=normals[j].normalized()
+			if tangents.size()==points.size()*4:
+				var v:=Vector3(tangents[j*4]*slope,tangents[j*4+1],tangents[j*4+2]).normalized()
+				tangents[j*4]=v.x
+				tangents[j*4+1]=v.y
+				tangents[j*4+2]=v.z
+		arrays[Mesh.ARRAY_VERTEX]=points
+		arrays[Mesh.ARRAY_NORMAL]=normals
+		if not tangents.is_empty(): arrays[Mesh.ARRAY_TANGENT]=tangents
+		dest.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+		dest.surface_set_material(dest.get_surface_count()-1,mesh.surface_get_material(i))
+	return dest
+
+# Place related original components with one shared transformation, preserving
+# the relationship between the authored beams, roof, wall and aperture edges.
+static func relative(mesh: ArrayMesh,reference: AABB,target: AABB) -> MeshInstance3D:
+	if mesh==null or minf(reference.size.x,minf(reference.size.y,reference.size.z))<=0.001: return null
+	var factor: Vector3=target.size/reference.size
+	var basis: Basis=Basis.IDENTITY.scaled(factor)
+	var node:=MeshInstance3D.new()
+	node.mesh=mesh
+	node.transform=Transform3D(basis,target.position-basis*reference.position)
+	node.set_meta("hf2_artist_authored",true)
+	return node
