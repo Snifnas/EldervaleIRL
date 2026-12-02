@@ -16,7 +16,7 @@ static func effect_limit(profile: String) -> int:
 
 static func impact_count(profile: String,strong: bool) -> int:
 	var high: int=10 if profile=="cinematic" else 8 if profile in ["high","ultra"] else 5
-	return high if strong else maxi(2,high/2)
+	return high if strong else maxi(2,floori(float(high)*0.5))
 
 static func trail_rate(profile: String) -> float:
 	return 60.0 if profile in ["ultra","cinematic"] else 45.0 if profile=="high" else 30.0

@@ -238,8 +238,8 @@ func _event(kind: String,damage: int=0,source: String="player") -> void:
 	if events.size()>64: events.pop_front()
 
 func drain_events() -> Array:
-	var batch: Array=events.duplicate(true)
-	events.clear()
+	var batch: Array=events
+	events=[]
 	return batch
 
 func can_live_action(action: String) -> bool:

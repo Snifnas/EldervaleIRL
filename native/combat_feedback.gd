@@ -8,6 +8,13 @@ var effect_limit: int=48
 var trail_debt: float=0.0
 var ring_shape: TorusMesh
 var projectile_shapes: Dictionary={}
+const PC8=preload("res://creature_choreography.gd")
+const POOL_LIMIT=64
+var sprite_pool: Array[Sprite3D]=[]
+var label_pool: Array[Label3D]=[]
+var pooled_reuses: int=0
+var effect_allocations: int=0
+var retire_duration: float=0.72
 const MAX_TRAIL=18
 const TRAIL_LIFE=0.18
 var effects: Array=[]
@@ -69,14 +76,22 @@ func set_budget(quality: String) -> void:
 	effect_limit=PC10.effect_limit(quality)
 
 func _sprite(p: Vector3,color: Color,scale_factor: float) -> Sprite3D:
-	var sprite:=Sprite3D.new()
+	var sprite: Sprite3D
+	if sprite_pool.is_empty():
+		sprite=Sprite3D.new()
+		add_child(sprite)
+		effect_allocations+=1
+	else:
+		sprite=sprite_pool.pop_back()
+		pooled_reuses+=1
+	sprite.show()
 	sprite.texture=glow
 	sprite.billboard=BaseMaterial3D.BILLBOARD_ENABLED
 	sprite.shaded=false
 	sprite.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	sprite.pixel_size=0.008*scale_factor
 	sprite.modulate=color
-	add_child(sprite)
+	sprite.scale=Vector3.ONE
 	sprite.global_position=p
 	return sprite
 
@@ -94,6 +109,15 @@ func _mesh(p: Vector3,shape: Mesh,tint: Color) -> MeshInstance3D:
 	node.global_position=p
 	return node
 
+func _recycle(node: Node3D) -> void:
+	if not is_instance_valid(node): return
+	node.hide()
+	if node is Sprite3D and sprite_pool.size()<POOL_LIMIT:
+		sprite_pool.append(node)
+	elif node is Label3D and label_pool.size()<12:
+		label_pool.append(node)
+	else: node.queue_free()
+
 func _add(node: Node3D,start: Vector3,finish: Vector3,life: float,arc: float=0.0,fade: bool=true,kind: String="plain") -> void:
 	var alpha: float=1.0
 	if node is Sprite3D or node is Label3D: alpha=node.modulate.a
@@ -101,9 +125,7 @@ func _add(node: Node3D,start: Vector3,finish: Vector3,life: float,arc: float=0.0
 	effects.append({"node":node,"from":start,"to":finish,"life":maxf(0.05,life),"age":0.0,"arc":arc,"fade":fade,"kind":kind,"scale":node.scale,"alpha":alpha})
 	while effects.size()>mini(MAX_EFFECTS,effect_limit):
 		var old: Dictionary=effects.pop_front()
-		if is_instance_valid(old["node"]):
-			remove_child(old["node"])
-			old["node"].queue_free()
+		_recycle(old["node"])
 
 func _ring(p: Vector3,tint: Color,radius: float,life: float) -> void:
 	var ring:=_mesh(p,ring_shape,tint)
@@ -132,24 +154,32 @@ func _projectile(start: Vector3,finish: Vector3,travel: float,magic: bool) -> vo
 				var side: Vector3=Vector3.UP.rotated(direction.normalized() if direction.length_squared()>0.001 else Vector3.FORWARD,t*30.0)*t
 				_add(_sprite(start+side,tint,0.38),start+side,finish,travel+0.05,0.1,true)
 
-func _impact(p: Vector3,tint: Color,strong: bool) -> void:
+func _impact(p: Vector3,tint: Color,strong: bool,direction: Vector3=Vector3.ZERO) -> void:
 	_add(_sprite(p,tint,1.15 if strong else 0.72),p,p,0.16)
 	if reduced: return
 	for i in range(PC10.impact_count(profile,strong)):
 		var angle: float=rng.randf_range(0,TAU)
-		var offset:=Vector3(cos(angle),rng.randf_range(0.1,0.85),sin(angle))*rng.randf_range(0.25,0.85)
+		var offset:=Vector3(cos(angle),rng.randf_range(0.1,0.85),sin(angle))*rng.randf_range(0.25,0.85)+direction*0.25
 		_add(_sprite(p,tint,0.24 if strong else 0.16),p,p+offset,0.25+rng.randf_range(0,0.15),0.14)
 
 func _damage(p: Vector3,amount: int,tint: Color) -> void:
 	if amount<=0: return
-	var label:=Label3D.new()
+	var label: Label3D
+	if label_pool.is_empty():
+		label=Label3D.new()
+		add_child(label)
+		effect_allocations+=1
+	else:
+		label=label_pool.pop_back()
+		pooled_reuses+=1
+	label.show()
+	label.scale=Vector3.ONE
 	label.text="−"+str(amount)
 	label.font_size=42
 	label.outline_size=7
 	label.pixel_size=0.009
 	label.modulate=tint
 	label.billboard=BaseMaterial3D.BILLBOARD_ENABLED
-	add_child(label)
 	label.global_position=p+Vector3.UP*0.42
 	_add(label,label.global_position,label.global_position+Vector3.UP*(0.0 if reduced else 0.65),0.75)
 
@@ -211,19 +241,21 @@ func retire_actor(actor: Node3D) -> void:
 	retired.reparent(self,true)
 	retire_origin=actor.global_position
 	retire_fallback=not actor.get("clips").has("death")
-	retire_left=0.72
+	retire_duration=0.72
+	retire_left=retire_duration
 	if not retire_fallback:
 		actor.call("pose","death",1.0)
 		var anim: AnimationPlayer=actor.get("controller")
-		if anim!=null: anim.speed_scale=anim.current_animation_length/retire_left
+		if anim!=null:
+			retire_duration=PC8.death_time(anim.current_animation_length,not str(actor.get("boss_gate")).is_empty())
+			retire_left=retire_duration
+			anim.speed_scale=anim.current_animation_length/retire_duration
 
 func clear_all() -> void:
 	clear_trail()
 	trail_actor=null
 	for e in effects:
-		if is_instance_valid(e["node"]):
-			e["node"].hide()
-			e["node"].queue_free()
+		_recycle(e["node"])
 	effects.clear()
 	if is_instance_valid(retired):
 		retired.hide()
@@ -245,7 +277,9 @@ func emit_event(event: Dictionary,player: Vector3,enemy: Vector3,boss: bool=fals
 			var p: Vector3=player if kind=="take" or source=="enemy" else enemy
 			var tint:=Color("#bde5ff") if kind=="block" else Color("#ffb8a5") if kind=="take" else Color("#ffe4ac")
 			if source=="enemy" and kind=="take": tint=spell_color(event.get("intent",""))
-			_impact(p,tint,strong)
+			if source=="player" and kind=="hit": tint=PC8.impact_color(str(event.get("material","sword")))
+			var direction: Vector3=(enemy-player).normalized() if source=="player" else (player-enemy).normalized()
+			_impact(p,tint,strong,direction)
 			_damage(p,int(event["damage"]),Color("#ffb8a5") if kind=="take" else Color("#ffe4ac"))
 			if kind=="block": _ring(p-Vector3.UP*0.35,tint,0.32,0.25)
 		"victory":
@@ -289,9 +323,7 @@ func _process(delta: float) -> void:
 		e["age"]+=delta
 		var t: float=clampf(e["age"]/e["life"],0,1)
 		if t>=1 or not is_instance_valid(node):
-			if is_instance_valid(node):
-				node.hide()
-				node.queue_free()
+			_recycle(node)
 			effects.remove_at(i)
 			continue
 		var displacement: Vector3=e["to"]-e["from"]
@@ -310,7 +342,7 @@ func _process(delta: float) -> void:
 	if is_instance_valid(retired):
 		retire_left-=delta
 		if retire_fallback and not reduced:
-			retired.global_position=retire_origin-Vector3.UP*0.30*clampf(1.0-retire_left/0.72,0.0,1.0)
+			retired.global_position=retire_origin-Vector3.UP*0.30*clampf(1.0-retire_left/retire_duration,0.0,1.0)
 		if retire_left<=0.0:
 			retired.hide()
 			retired.queue_free()

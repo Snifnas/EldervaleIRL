@@ -29,6 +29,7 @@ const BATTLE_PANEL=preload("res://combat_panel.gd")
 const CREATURE=preload("res://combat_creature.gd")
 const PC9=preload("res://boss_choreography.gd")
 const PC10=preload("res://pc_performance.gd")
+const PC8=preload("res://creature_choreography.gd")
 var actor_lod_clock: float=0.0
 var lock_check_clock: float=0.0
 var boss_interrupted_serial: int=-1
@@ -2505,7 +2506,7 @@ func _performance_metrics() -> Dictionary:
 		if is_instance_valid(entry.get("rig")):
 			var rate: int=int(entry["rig"].get("animation_lod"))
 			lod_counts["full" if rate==0 else str(rate)+"hz"]+=1
-	return {"actor_lod":lod_counts,"combat_effects":battle_fx.get("effects").size() if is_instance_valid(battle_fx) else 0,"draw_calls":int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)),"primitives":int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)),"video_mib":Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED)/1048576.0,"texture_mib":Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED)/1048576.0,"static_mib":Performance.get_monitor(Performance.MEMORY_STATIC)/1048576.0,"chunks":source_map.get("loaded").size() if is_instance_valid(source_map) else 0,"stream_pending":int(source_map.call("pending_jobs")) if is_instance_valid(source_map) else 0,"stream_peak_ms":float(source_map.get("peak_stream_ms")) if is_instance_valid(source_map) else 0.0,"stream_jobs":source_map.get("stream_completed").duplicate() if is_instance_valid(source_map) else [0,0,0],"uniform_updates":int(source_map.get("uniform_updates")) if is_instance_valid(source_map) else 0,"creatures":active_count,"render_scale":float(atmosphere.get("render_scale")),"window_reflections":source_map.call("window_budget_metrics") if is_instance_valid(source_map) else {}}
+	return {"actor_lod":lod_counts,"combat_effects":battle_fx.get("effects").size() if is_instance_valid(battle_fx) else 0,"fx_pool_reuses":int(battle_fx.get("pooled_reuses")) if is_instance_valid(battle_fx) else 0,"fx_allocations":int(battle_fx.get("effect_allocations")) if is_instance_valid(battle_fx) else 0,"draw_calls":int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)),"primitives":int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)),"video_mib":Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED)/1048576.0,"texture_mib":Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED)/1048576.0,"static_mib":Performance.get_monitor(Performance.MEMORY_STATIC)/1048576.0,"chunks":source_map.get("loaded").size() if is_instance_valid(source_map) else 0,"stream_pending":int(source_map.call("pending_jobs")) if is_instance_valid(source_map) else 0,"stream_peak_ms":float(source_map.get("peak_stream_ms")) if is_instance_valid(source_map) else 0.0,"stream_jobs":source_map.get("stream_completed").duplicate() if is_instance_valid(source_map) else [0,0,0],"uniform_updates":int(source_map.get("uniform_updates")) if is_instance_valid(source_map) else 0,"creatures":active_count,"render_scale":float(atmosphere.get("render_scale")),"window_reflections":source_map.call("window_budget_metrics") if is_instance_valid(source_map) else {}}
 
 func _toggle_performance_capture() -> void:
 	if not is_instance_valid(atmosphere): return
@@ -2827,7 +2828,7 @@ func _patrol_allowed(point: Vector2,gate: String) -> bool:
 	return is_instance_valid(source_map) and _walkable(point) and source_map.call("gate",point)==gate
 
 func _creature_space(point: Vector2,except_id: String) -> bool:
-	for other in encounter_markers:
+	for other in encounter_candidates:
 		if str(other["site"]["id"])==except_id or not is_instance_valid(other["creature"]) or not other["creature"].visible: continue
 		var other_position: Vector3=other["creature"].position
 		if point.distance_squared_to(Vector2(other_position.x,other_position.z))<1.45*1.45: return false
@@ -3337,11 +3338,13 @@ func _render_live(dt: float=0.0) -> void:
 		if e["state"]=="windup":
 			var intent: Dictionary=e.get("intent",{})
 			var serial: int=int(battle.get("attack_serial"))
-			if not bool(battle_actor.call("boss_windup",intent,float(e["timer"]),int(e["phase"]),serial)):
+			if not bool(battle_actor.call("boss_windup",intent,float(e["timer"]),int(e["phase"]),serial)) and not bool(battle_actor.call("creature_windup",intent,float(e["timer"]),serial)):
 				var rate: float=battle_actor.call("attack_rate",float(intent.get("wind",0.75)))
 				battle_actor.call("pose","attack",rate,serial)
 			battle_actor.call("present_motion",dt,reduced)
 		elif e["state"]=="recover" and bool(e["def"]["boss"]) and bool(battle_actor.call("boss_recover",float(e["timer"]),int(battle.get("attack_serial")),boss_interrupted_serial==int(battle.get("attack_serial")))):
+			battle_actor.call("present_motion",dt,reduced)
+		elif e["state"]=="recover" and speed<0.15 and bool(battle_actor.call("creature_recover",float(e["timer"]),int(battle.get("attack_serial")),boss_interrupted_serial==int(battle.get("attack_serial")))):
 			battle_actor.call("present_motion",dt,reduced)
 		elif float(battle_actor.get("reaction_left"))>0.0 and battle_actor.get("clips").has("hit"):
 			battle_actor.call("pose","hit",1.0,int(battle_actor.get("reaction_serial")))
@@ -3387,8 +3390,11 @@ func _tick_live(delta: float,p: Vector2) -> void:
 		if not _accept_battle_snapshot():
 			_stop_live("Encounter state invalidated.")
 			return
+	var presentation_events: Array=battle.call("drain_events")
+	for event in presentation_events:
+		if event["kind"]=="interrupt": boss_interrupted_serial=int(event["attack_id"])
 	_render_live(delta)
-	_play_battle_events()
+	_play_battle_events(presentation_events)
 	if battle.get("outcome")!="":
 		var outcome: String=battle.get("outcome")
 		if outcome=="Victory" and is_instance_valid(battle_fx) and is_instance_valid(battle_actor):
@@ -3423,10 +3429,11 @@ func _tick_live(delta: float,p: Vector2) -> void:
 		modal.set("rehearsal",battle_rehearsal)
 		modal.call("show_battle",battle)
 
-func _play_battle_events() -> void:
+func _play_battle_events(batch: Variant=null) -> void:
 	if battle==null: return
 	var d: Dictionary=battle.get("e")["def"]
-	for event in battle.call("drain_events"):
+	var pending_events: Array=battle.call("drain_events") if batch==null else batch
+	for event in pending_events:
 		var kind: String=event["kind"]
 		if kind=="interrupt": boss_interrupted_serial=int(event["attack_id"])
 		if kind=="phase" and bool(d["boss"]): _notice(str(d["name"])+" · Phase "+str(event["phase"])+" · "+str(PC9.profile(str(d["gate"]))["title"]))
@@ -3443,7 +3450,8 @@ func _play_battle_events() -> void:
 				var bounds: AABB=held_mesh.mesh.get_aabb()
 				muzzle=held_mesh.to_global(Vector3(bounds.get_center().x,bounds.end.y,bounds.get_center().z))
 		if is_instance_valid(battle_actor) and kind=="hit" and int(event["damage"])>0:
-			battle_actor.call("react",event["action"] in ["heavy","special"],int(event["serial"]))
+			battle_actor.call("react",event["action"] in ["heavy","special"],int(event["serial"]),user)
+		event["material"]=PC8.surface(str(d["shape"]))
 		if is_instance_valid(battle_fx): battle_fx.call("emit_event",event,user,enemy,d["boss"],muzzle)
 		var cue: String=""
 		var at: Vector3=enemy
@@ -3452,7 +3460,7 @@ func _play_battle_events() -> void:
 				cue="magic" if event["type"]=="staff" else "bow" if event["type"]=="bow" else "sword"
 				at=muzzle
 			"hit":
-				cue="heavy" if event["action"] in ["heavy","special"] else "stone" if d["shape"] in ["golem","gargoyle","elemental"] else "metal" if d["shape"] in ["knight","automaton","mimic","crab"] else "beast" if d["shape"] in ["wolf","fox","boar","rat","stag","dragon"] else "sword"
+				cue="heavy" if event["action"] in ["heavy","special"] else str(event["material"])
 			"take":
 				cue="damage";at=user
 				if modular!=null and battle.get("pending").is_empty(): modular.call("play_combat","hit",0.45)

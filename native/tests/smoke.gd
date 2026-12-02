@@ -84,9 +84,14 @@ func _test() -> void:
 	root.add_child(fx)
 	var fx_event: Dictionary={"kind":"hit","type":"sword","action":"heavy","damage":12,"source":"player","travel":0.0}
 	for i in range(25): fx.call("emit_event",fx_event,Vector3.ZERO,Vector3.ONE,true)
-	if not _require(fx.get("effects").size()<=96,"HD9 effects budget exceeded"): return
+	if not _require(fx.get("effects").size()<=int(fx.get("effect_limit")),"PC7 effects budget exceeded"): return
+	if not _require(int(fx.get("pooled_reuses"))>0,"PC7 effects were not reused"): return
 	fx.call("clear_all")
 	if not _require(fx.get("effects").is_empty() and fx.get("trail_samples").is_empty(),"HD9 feedback cleanup failed"): return
+	var allocations: int=int(fx.get("effect_allocations"))
+	fx.call("emit_event",fx_event,Vector3.ZERO,Vector3.ONE,true)
+	if not _require(int(fx.get("effect_allocations"))==allocations,"PC7 warm pool allocated new sprites"): return
+	fx.call("clear_all")
 	fx.queue_free()
 	var aaa7_failure: String=preload("res://tests/aaa7_cases.gd").run()
 	if not _require(aaa7_failure.is_empty(),aaa7_failure): return

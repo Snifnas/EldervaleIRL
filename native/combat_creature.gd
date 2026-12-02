@@ -48,6 +48,14 @@ var boss_phase_seen: int=1
 static var boss_libraries: Dictionary={}
 var animation_lod: int=0
 var animation_debt: float=0.0
+const PC8=preload("res://creature_choreography.gd")
+static var creature_libraries: Dictionary={}
+var combat_serial: int=-1
+var combat_clip: StringName=&""
+var contact_fraction: float=0.52
+var recoil_direction:=Vector2.ZERO
+var contact_clock: float=0.0
+var contact_goal: float=0.0
 const FOOT_BONES={
 	"wolf":["FrontLowerLeg.L_end","FrontLowerLeg.R_end","BackLowerLeg.L_end","BackLowerLeg.R_end"],
 	"deer":["FrontLowerLeg.L_end","FrontLowerLeg.R_end","BackLowerLeg.L_end","BackLowerLeg.R_end"],
@@ -159,6 +167,7 @@ func build(def: Dictionary,rare: bool=false) -> bool:
 		return false
 	_prepare_roles(info)
 	if not boss_gate.is_empty(): _prepare_boss_roles()
+	else: _prepare_creature_roles()
 	if not clips.has("idle"):
 		failure_reason="Idle role could not resolve"
 		return false
@@ -227,6 +236,59 @@ func _prepare_roles(info: Dictionary) -> void:
 		prepared_libraries[identity]=library
 	controller.add_animation_library("hd8",library)
 	for role in library.get_animation_list(): clips[str(role)]=StringName("hd8/"+str(role))
+
+func _prepare_creature_roles() -> void:
+	if creature_libraries.has(identity):
+		controller.add_animation_library("pc8",creature_libraries[identity])
+		return
+	var bank:=AnimationLibrary.new()
+	var moves: Dictionary=PC8.MOVES.get(identity,{})
+	for mechanic in moves:
+		for candidate in moves[mechanic]:
+			var key: StringName=_clip(str(candidate))
+			if key==&"" or not controller.has_animation(key): continue
+			var motion: Animation=controller.get_animation(key).duplicate(true) as Animation
+			motion.loop_mode=Animation.LOOP_NONE
+			_in_place(motion)
+			bank.add_animation(StringName(mechanic),motion)
+			break
+	if clips.has("attack"):
+		var fallback: Animation=controller.get_animation(clips["attack"]).duplicate(true) as Animation
+		fallback.loop_mode=Animation.LOOP_NONE
+		_in_place(fallback)
+		bank.add_animation(&"fallback",fallback)
+	if not bank.get_animation_list().is_empty():
+		creature_libraries[identity]=bank
+		controller.add_animation_library("pc8",bank)
+
+func creature_windup(intent: Dictionary,timer: float,serial: int) -> bool:
+	if not boss_gate.is_empty() or controller==null: return false
+	var kind: String=str(intent.get("kind",""))
+	var key: String=str(intent.get("key",kind))
+	if serial!=combat_serial or combat_clip==&"":
+		var chosen:=StringName("pc8/"+key)
+		if not controller.has_animation(chosen): chosen=StringName("pc8/"+kind)
+		if not controller.has_animation(chosen): chosen=&"pc8/fallback"
+		if not controller.has_animation(chosen): return false
+		combat_serial=serial
+		combat_clip=chosen
+		contact_fraction=PC8.contact(identity,key)
+		active="attack"
+		controller.play(chosen,0.0)
+		controller.advance(0.0)
+	controller.speed_scale=0.0
+	controller.seek(controller.get_animation(combat_clip).length*PC8.wind_cursor(timer,float(intent.get("wind",1.0)),contact_fraction),true)
+	return true
+
+func creature_recover(timer: float,serial: int,interrupted: bool) -> bool:
+	if not boss_gate.is_empty() or controller==null or combat_serial!=serial or combat_clip==&"" or active!="attack": return false
+	if interrupted:
+		combat_clip=&""
+		pose("hit" if clips.has("hit") else "idle",1.0,reaction_serial)
+		return false
+	controller.speed_scale=0.0
+	controller.seek(controller.get_animation(combat_clip).length*PC8.recovery_cursor(timer,0.63,contact_fraction),true)
+	return true
 
 func _prepare_boss_roles() -> void:
 	var cache_key: String=identity+"/"+boss_gate
@@ -412,25 +474,33 @@ func _lowest_contact() -> float:
 
 # Recoil is a presentation layer on the fitted visual root, not world
 # movement. It never interrupts the enemy's authoritative windup.
-func react(heavy: bool,serial: int) -> void:
+func react(heavy: bool,serial: int,attacker: Vector3=Vector3.INF) -> void:
+	if serial==reaction_serial: return
 	reaction_duration=0.24 if heavy else 0.17
 	reaction_left=reaction_duration
 	reaction_serial=serial
 	reaction_strength=0.085 if heavy else 0.045
 	reaction_sign=1.0 if serial%2==0 else -1.0
+	var local: Vector3=to_local(attacker) if attacker.is_finite() else Vector3(reaction_sign,0,1)
+	recoil_direction=Vector2(local.x,local.z).normalized()
 
 func present_motion(dt: float,reduced: bool=false) -> void:
 	if fit==null: return
 	reaction_left=maxf(0.0,reaction_left-maxf(dt,0.0))
 	var recoil: float=sin(PI*clampf(reaction_left/reaction_duration,0.0,1.0))*reaction_strength if not reduced else 0.0
-	fit.rotation.z=recoil*reaction_sign
-	fit.rotation.x=-recoil*0.55
+	fit.rotation.z=recoil*recoil_direction.x
+	fit.rotation.x=-recoil*recoil_direction.y
+	fit.position.x=-recoil_direction.x*recoil*0.38
+	fit.position.z=-recoil_direction.y*recoil*0.38
 	if not reduced: motion_clock+=maxf(dt,0.0)
 	var bob: float=sin(motion_clock*2.3)*0.035 if hover_motion and not reduced else 0.0
-	var correction: float=0.0
-	if not reduced and not contact_bones.is_empty() and active=="walk":
-		correction=clampf(contact_reference-_lowest_contact(),-0.045,0.065)
-	contact_offset=lerpf(contact_offset,correction,1.0-exp(-maxf(dt,0.0)*12.0))
+	contact_clock+=dt
+	if not reduced and not contact_bones.is_empty() and active in ["walk","run"]:
+		if contact_clock>=1.0/30.0:
+			contact_clock=0.0
+			contact_goal=clampf(contact_reference-_lowest_contact(),-0.045,0.065)
+	else: contact_goal=0.0
+	contact_offset=lerpf(contact_offset,contact_goal,1.0-exp(-maxf(dt,0.0)*12.0))
 	fit.position.y=base_fit_y+bob+contact_offset
 
 func overhead() -> float:
