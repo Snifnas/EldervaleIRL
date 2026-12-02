@@ -2,7 +2,24 @@ extends SceneTree
 const G=preload("res://hf1_ground_models.gd")
 func _initialize() -> void:
 	call_deferred("_run")
+func _lod_indices_valid() -> bool:
+	var helper=preload("res://fitted_mesh_lods.gd")
+	var small:=PackedByteArray()
+	small.resize(6)
+	small.encode_u16(0,0)
+	small.encode_u16(2,65535)
+	small.encode_u16(4,17)
+	var large:=PackedInt32Array([0,65536,17]).to_byte_array()
+	for data in [{"vertex_count":65536,"lods":[2.0,small]},{"vertex_count":65537,"lods":[2.0,large]}]:
+		var mirrored: Dictionary=helper.transformed(data,0.5,true)
+		if mirrored.get(1.0)!=PackedInt32Array([0,17,int(data.vertex_count)-1]): return false
+	return true
+
 func _run() -> void:
+	if not _lod_indices_valid():
+		push_error("Mirrored LOD winding, index width or fitted distance is incorrect")
+		quit(1)
+		return
 	var parsed: Variant=JSON.parse_string(FileAccess.get_file_as_string("res://assets/hf1_ground/manifest.json"))
 	if not parsed is Dictionary:
 		quit(1)
@@ -21,6 +38,12 @@ func _run() -> void:
 			push_error("Authored ground fit invalid "+id)
 			quit(1)
 			return
+		if id=="boulder":
+			var levels: Array=fit.get("_surfaces")[0].get("lods",[])
+			if levels.is_empty() or levels.size()!=model.get("_surfaces")[0].get("lods",[]).size():
+				push_error("Boulder lost its imported distance geometry during fitting")
+				quit(1)
+				return
 	for id in G.REQUIRED:
 		if id not in present:
 			push_error("Required scan missing "+id)

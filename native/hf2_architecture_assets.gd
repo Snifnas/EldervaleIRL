@@ -1,4 +1,5 @@
 extends RefCounted
+const FITTED_LODS=preload("res://fitted_mesh_lods.gd")
 # Exact selected artist components. Flatten imported transforms, then fit only
 # the approved object; never display an entire asset-pack staging scene.
 const ROOT="res://assets/hf2_components/"
@@ -157,7 +158,10 @@ static func recenter_x(value: float,left: float,right: float) -> float:
 
 static func recentered(mesh: ArrayMesh,reference: AABB,left: float,right: float) -> ArrayMesh:
 	if mesh==null or left<=0.01 or right>=0.99: return null
+	var surfaces: Array=mesh.get("_surfaces")
 	var dest:=ArrayMesh.new()
+	var side_width: float=(1.0-(right-left))*0.5
+	var max_scale: float=maxf(1.0,maxf(side_width/left,side_width/(1.0-right)))
 	for i in range(mesh.get_surface_count()):
 		var arrays: Array=mesh.surface_get_arrays(i)
 		var points: PackedVector3Array=arrays[Mesh.ARRAY_VERTEX]
@@ -180,7 +184,7 @@ static func recentered(mesh: ArrayMesh,reference: AABB,left: float,right: float)
 		arrays[Mesh.ARRAY_VERTEX]=points
 		arrays[Mesh.ARRAY_NORMAL]=normals
 		if not tangents.is_empty(): arrays[Mesh.ARRAY_TANGENT]=tangents
-		dest.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+		dest.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays,[],FITTED_LODS.transformed(surfaces[i],max_scale))
 		dest.surface_set_material(dest.get_surface_count()-1,mesh.surface_get_material(i))
 	return dest
 

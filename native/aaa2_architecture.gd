@@ -9,6 +9,9 @@ var hf2_installed: int=0
 const HF_ARTIST=preload("res://hf_artist_models.gd")
 var buildings: Dictionary={}
 var building_lights: Dictionary={}
+var last_view_position:=Vector2.INF
+var last_day_step: int=-1
+var last_lamp_shadows: bool=false
 
 static func valid_spans(data: Dictionary) -> Dictionary:
 	var declared: Dictionary=data.get("aaa2Owners",{})
@@ -119,6 +122,7 @@ func _room(root: Node3D,row: Dictionary,catalog: Dictionary,state: Dictionary,w:
 	return true
 
 func build(world: Node3D,data: Dictionary,catalog: Dictionary,state: Dictionary) -> void:
+	last_view_position=Vector2.INF
 	var owners: Dictionary=valid_spans(data)
 	if owners.is_empty():
 		for row in data.get("rooms",[]): hf2_status[str(row["id"])]="no exact owned source range"
@@ -163,24 +167,32 @@ func coverage_errors(rows: Array) -> Array:
 	return failures
 
 func presentation(player: Vector3,day: float,quality: String="high") -> void:
+	var position_xz:=Vector2(player.x,player.z)
+	var day_step: int=roundi(day*255.0)
+	var lamp_shadows: bool=day<0.82 and quality in ["high","ultra","cinematic"]
+	if day_step==last_day_step and lamp_shadows==last_lamp_shadows and last_view_position.distance_squared_to(position_xz)<0.0625:
+		return
+	last_view_position=position_xz
+	last_day_step=day_step
+	last_lamp_shadows=lamp_shadows
 	var nearest: String=""
-	var closest: float=14.0
+	var closest: float=14.0*14.0
 	for id in buildings:
 		var building: Node3D=buildings[id]
-		var d: float=Vector2(building.position.x,building.position.z).distance_to(Vector2(player.x,player.z))
+		var d: float=Vector2(building.position.x,building.position.z).distance_squared_to(position_xz)
 		if d<closest:
 			closest=d
 			nearest=id
 	for id in buildings:
 		var node: Node3D=buildings[id]
-		var distance: float=Vector2(node.position.x,node.position.z).distance_to(Vector2(player.x,player.z))
+		var distance_squared: float=Vector2(node.position.x,node.position.z).distance_squared_to(position_xz)
 		# The original shell has been removed from the exported chunks, so
 		# hiding the replacement at distance would leave a hole in the town.
 		node.visible=true
 		var room: Node3D=node.get_node_or_null("AAA2_ActualRoom") as Node3D
-		if is_instance_valid(room): room.visible=distance<26.0
+		if is_instance_valid(room): room.visible=distance_squared<26.0*26.0
 		var lamp: OmniLight3D=building_lights.get(id)
 		if is_instance_valid(lamp):
-			lamp.visible=distance<15.0
+			lamp.visible=distance_squared<15.0*15.0
 			lamp.light_energy=lerpf(1.35,0.18,day)
-			lamp.shadow_enabled=id==nearest and day<0.82 and quality in ["high","ultra","cinematic"]
+			lamp.shadow_enabled=id==nearest and lamp_shadows

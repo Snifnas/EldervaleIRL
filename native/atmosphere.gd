@@ -78,14 +78,14 @@ var viewport: Viewport
 var label: String="Day · Clear"
 const AAA9=preload("res://aaa9_lighting.gd")
 var illumination_tier: Dictionary={}
-const BUDGET={"classic":[false,false,0.75,0.0],"balanced":[true,false,0.85,0.0],"high":[true,true,1.0,0.18],"ultra":[true,true,1.0,0.24],"cinematic":[true,true,1.10,0.28]}
+const BUDGET={"classic":[false,false,0.75,0.0],"balanced":[true,false,0.85,0.0],"high":[true,true,1.0,0.18],"ultra":[true,true,1.0,0.24],"cinematic":[true,true,1.0,0.28]}
 # Separate hardware budgets, all verified against Godot 4.5.1.
 const LIGHTING={
 	"classic":{"atlas":2048,"distance":32.0,"ao":0,"ssr":24,"gi_rays":0,"fog_xy":48,"fog_z":48,"clouds":0.0},
 	"balanced":{"atlas":2048,"distance":40.0,"ao":1,"ssr":32,"gi_rays":1,"fog_xy":48,"fog_z":48,"clouds":0.45},
 	"high":{"atlas":4096,"distance":52.0,"ao":2,"ssr":64,"gi_rays":2,"fog_xy":64,"fog_z":64,"clouds":0.72},
 	"ultra":{"atlas":4096,"distance":64.0,"ao":3,"ssr":96,"gi_rays":3,"fog_xy":80,"fog_z":96,"clouds":1.0},
-	"cinematic":{"atlas":8192,"distance":78.0,"ao":4,"ssr":128,"gi_rays":4,"fog_xy":96,"fog_z":128,"clouds":1.0}
+	"cinematic":{"atlas":8192,"distance":78.0,"ao":3,"ssr":128,"gi_rays":4,"fog_xy":96,"fog_z":128,"clouds":1.0}
 }
 static func lighting_budget(quality: String) -> Dictionary:
 	return LIGHTING.get(quality,LIGHTING["high"]).duplicate()
@@ -369,7 +369,7 @@ func apply_quality() -> void:
 	# Global renderer budgets apply only to the actual desktop renderer.
 	if forward_plus:
 		RenderingServer.directional_shadow_atlas_set_size(AAA13.atlas(int(lighting_tier["atlas"])),false)
-		RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_ULTRA if profile=="cinematic" else RenderingServer.SHADOW_QUALITY_SOFT_HIGH if premium else RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM)
+		RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_HIGH if premium else RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM)
 		RenderingServer.environment_set_ssao_quality(int(lighting_tier["ao"]),not premium,0.55,3 if premium else 2,35.0,65.0)
 		RenderingServer.environment_set_ssil_quality(int(lighting_tier["ao"]),not premium,0.55,3 if premium else 2,30.0,58.0)
 		RenderingServer.environment_set_sdfgi_ray_count(int(lighting_tier["gi_rays"]))
@@ -380,6 +380,7 @@ func apply_quality() -> void:
 	last_sky_signature=""
 	viewport.scaling_3d_mode=Viewport.SCALING_3D_MODE_BILINEAR
 	viewport.use_taa=false
+	viewport.screen_space_aa=Viewport.SCREEN_SPACE_AA_SMAA if forward_plus and profile=="cinematic" else Viewport.SCREEN_SPACE_AA_DISABLED
 	viewport.msaa_3d=Viewport.MSAA_2X if not forward_plus and profile in ["high","ultra","cinematic"] else Viewport.MSAA_DISABLED
 	render_scale=AAA13.scale(float(b[2]))
 	viewport.scaling_3d_scale=render_scale
