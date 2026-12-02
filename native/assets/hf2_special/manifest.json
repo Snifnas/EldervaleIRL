@@ -1,0 +1,72 @@
+{
+  "schema": 1,
+  "license": "mixed-CC",
+  "models": [
+    {
+      "name": "glasshouse",
+      "uid": "bf455e7e9c434bd0abc2351fb3d24975",
+      "match": "greenhouse",
+      "author": "Ally Furnish",
+      "allow_color_materials": true,
+      "source": "https://sketchfab.com/3d-models/bf455e7e9c434bd0abc2351fb3d24975",
+      "annotation_license": {
+        "slug": "by",
+        "url": "https://creativecommons.org/licenses/by/4.0",
+        "label": "CC BY 4.0"
+      },
+      "license": "CC-BY-4.0",
+      "candidate_file": "glasshouse_bf455e7e9c434bd0abc2351fb3d24975",
+      "quality": "artist-original",
+      "triangles": 331604,
+      "bytes": 16408180,
+      "sha256": "f2082677b2be196e22f8481933c69f7b553d778b63f3cf4691b6207615e7254e",
+      "source_sha256": "143be3b532e6ea675a5f7d9f9ab61810617777a12f1c86ab58c406028ef114a4",
+      "id": "glasshouse",
+      "adaptation": "selected original mesh parts, fitted to game footprint; display scene excluded"
+    },
+    {
+      "name": "tower",
+      "uid": "45a6c29ac5b44c608fea237840e31cca",
+      "match": "medieval tower",
+      "author": "Aleksandr Boitsun",
+      "allow_color_materials": false,
+      "source": "https://sketchfab.com/3d-models/45a6c29ac5b44c608fea237840e31cca",
+      "annotation_license": {
+        "slug": "by",
+        "url": "https://creativecommons.org/licenses/by/4.0",
+        "label": "CC BY 4.0"
+      },
+      "license": "CC-BY-4.0",
+      "candidate_file": "tower_45a6c29ac5b44c608fea237840e31cca",
+      "quality": "artist-original",
+      "triangles": 8787,
+      "bytes": 10436800,
+      "sha256": "4df455484560a1454213d0f985c63cbfd68a3ddd43d77f907c4c62a8da2d8465",
+      "source_sha256": "5e501defc917b23b8bd753d86a209cf749ba15ba87cbd8d8a60cb1cbc8dd6c0b",
+      "id": "tower",
+      "adaptation": "selected original mesh parts, fitted to game footprint; display scene excluded"
+    },
+    {
+      "name": "observatory",
+      "uid": "73f9ddfa1e96447093718cb3a6bc11fd",
+      "match": "optical ground station",
+      "author": "Fig Fogg",
+      "allow_color_materials": true,
+      "source": "https://sketchfab.com/3d-models/73f9ddfa1e96447093718cb3a6bc11fd",
+      "annotation_license": {
+        "slug": "by",
+        "url": "https://creativecommons.org/licenses/by/4.0",
+        "label": "CC BY 4.0"
+      },
+      "license": "CC-BY-4.0",
+      "candidate_file": "observatory_73f9ddfa1e96447093718cb3a6bc11fd",
+      "quality": "artist-original",
+      "triangles": 34814,
+      "bytes": 4186908,
+      "sha256": "ca4145d0b3887bf54f77cac8e598e0091f4afc351c70c1a287e8f13d0d31bea8",
+      "source_sha256": "be73966f13325011738bf175be645f5c4239797c73e61f9bca583a01429ed430",
+      "id": "observatory",
+      "adaptation": "selected original mesh parts, fitted to game footprint; display scene excluded"
+    }
+  ]
+}
