@@ -3,6 +3,10 @@ const S=preload("res://hf4_street.gd")
 const HF=preload("res://hf_artist_models.gd")
 func _initialize() -> void: call_deferred("_run")
 func _run() -> void:
+	if S.family_key({"kind":"bench","subtype":"backed"}) in S.FAMILIES or S.family_key({"kind":"crate","subtype":"filled"}) in S.FAMILIES or S.family_key({"kind":"food","site":"fish"}) in S.FAMILIES:
+		push_error("HF4 semantically incorrect substitution")
+		quit(1)
+		return
 	var manifest: Variant=JSON.parse_string(FileAccess.get_file_as_string("res://assets/hf4_props/manifest.json"))
 	if not manifest is Dictionary or manifest.get("models",[]).size()!=S.MODELS.size():
 		quit(1)
@@ -29,7 +33,7 @@ func _run() -> void:
 			quit(1)
 			return
 	var chunk: Dictionary={"kind":"objects","triangles":40,"aaa2Owners":[["room",0,12]],"hf4Owners":[["prop",15,12]]}
-	var synthetic: Dictionary={"hf4Version":1,"hf4Counts":{"prop":12},"chunks":[chunk]}
+	var synthetic: Dictionary={"hf4Version":2,"hf4Counts":{"prop":12},"chunks":[chunk]}
 	if S.valid_owners(synthetic).size()!=1:
 		quit(1)
 		return
@@ -63,7 +67,7 @@ func _run() -> void:
 				quit(1)
 				return
 			report["families"][kind]["artist"]+=1
-		report["rows"].append({"id":id,"kind":kind,"status":result})
+		report["rows"].append({"id":id,"kind":kind,"site":row.get("site",""),"subtype":row.get("subtype",""),"status":result})
 	var out:=FileAccess.open("res://hf4-audit.json",FileAccess.WRITE)
 	if out==null or installed.is_empty():
 		quit(1)

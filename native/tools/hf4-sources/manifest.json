@@ -20,13 +20,6 @@
       "resolution": "2k"
     },
     {
-      "name": "barrel_b",
-      "slug": "barrel_03",
-      "author": "Serhii Khromov",
-      "source": "https://polyhaven.com/a/barrel_03",
-      "resolution": "2k"
-    },
-    {
       "name": "crate",
       "slug": "wooden_crate_01",
       "author": "James Ray Cock",
@@ -63,9 +56,9 @@
     },
     {
       "name": "basket",
-      "slug": "wicker_basket_02",
+      "slug": "wicker_basket_01",
       "author": "Kuutti Siitonen",
-      "source": "https://polyhaven.com/a/wicker_basket_02",
+      "source": "https://polyhaven.com/a/wicker_basket_01",
       "resolution": "2k"
     },
     {
@@ -108,6 +101,20 @@
       "slug": "wooden_cutting_board",
       "author": "Kuutti Siitonen",
       "source": "https://polyhaven.com/a/wooden_cutting_board",
+      "resolution": "2k"
+    },
+    {
+      "name": "lemon",
+      "slug": "lemon",
+      "author": "Kuutti Siitonen",
+      "source": "https://polyhaven.com/a/lemon",
+      "resolution": "2k"
+    },
+    {
+      "name": "onion",
+      "slug": "yellow_onion",
+      "author": "Kuutti Siitonen",
+      "source": "https://polyhaven.com/a/yellow_onion",
       "resolution": "2k"
     }
   ]

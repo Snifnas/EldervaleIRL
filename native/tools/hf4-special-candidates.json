@@ -41,6 +41,26 @@
       "url": "https://polyhaven.com/a/modular_wooden_pier",
       "license": "CC0",
       "notes": "Already acquired HF2 stone bank; select individual deck and support modules; preserve authoritative walk height and rail collider"
+    },
+    {
+      "family": "bench",
+      "title": "Old Wooden Bench",
+      "author": "Nikoleta.Zhecheva",
+      "url": "https://sketchfab.com/3d-models/old-wooden-bench-24b9598122574fb689157df4fcd1dce3",
+      "license": "CC BY",
+      "notes": "Slatted backrest, outdoor bench; candidate for backed bench type, do not use backless indoor bench"
+    }
+  ],
+  "rejected": [
+    {
+      "name": "barrel_03",
+      "source": "https://polyhaven.com/a/barrel_03",
+      "reason": "Blue industrial steel fuel drum; inappropriate for medieval fantasy."
+    },
+    {
+      "name": "wicker_basket_02",
+      "source": "https://polyhaven.com/a/wicker_basket_02",
+      "reason": "Lidded basket; wrong for open produce display."
     }
   ]
 }

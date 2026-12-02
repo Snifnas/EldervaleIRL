@@ -3,8 +3,16 @@ extends Node3D
 # uniform proportion/anchor checks. Unconverted families stay explicit.
 const HF=preload("res://hf_artist_models.gd")
 const ROOT="res://assets/hf4_props/"
-const MODELS=["bench","barrel","barrel_b","crate","crate_b","picnic_table","lantern","bucket","basket","axe","hammer","pomegranate","bowl","jug","cutting_board"]
-const FAMILIES={"bench":["bench"],"barrel":["barrel","barrel_b"]}
+const MODELS=["bench","barrel","crate","crate_b","picnic_table","lantern","bucket","basket","axe","hammer","pomegranate","bowl","jug","cutting_board","lemon","onion"]
+const FAMILIES={"bench:backless":["bench"],"barrel":["barrel"],"crate:floor":["crate","crate_b"],"basket:floor":["basket"],"food:lemon":["lemon"],"food:onion":["onion"],"food:jug":["jug"],"food:lantern":["lantern"]}
+const SHARED={"bench":"bench","barrel":"cask","crate":"crate_a","crate_b":"crate_b"}
+# Source identity matters: never turn a wooden medieval barrel into an
+# industrial oil drum or cover market goods with a closed container.
+static func family_key(row: Dictionary) -> String:
+	var kind: String=str(row.get("kind",""))
+	if kind in ["bench","crate","basket"]: return kind+":"+str(row.get("subtype",""))
+	if kind=="food": return kind+":"+str(row.get("site",""))
+	return kind
 var installed: Dictionary={}
 var status: Dictionary={}
 static var approved: Dictionary={}
@@ -29,7 +37,7 @@ static func scene_for(id: String) -> PackedScene:
 	return packed
 
 static func valid_owners(data: Dictionary) -> Dictionary:
-	if int(data.get("hf4Version",0))!=1: return {}
+	if int(data.get("hf4Version",0))!=2: return {}
 	var totals: Dictionary={}
 	var declared: Dictionary=data.get("hf4Counts",{})
 	for chunk in data.get("chunks",[]):
@@ -71,7 +79,7 @@ static func combine_masks(a: PackedByteArray,b: PackedByteArray) -> PackedByteAr
 	return a
 
 static func fit_prop(row: Dictionary) -> Node3D:
-	var kind: String=str(row.get("kind",""))
+	var kind: String=family_key(row)
 	if not FAMILIES.has(kind): return null
 	var size: Array=row.get("size",[])
 	var anchor: Array=row.get("anchor",[])
@@ -83,11 +91,12 @@ static func fit_prop(row: Dictionary) -> Node3D:
 	var target:=AABB(Vector3(-dimensions.x*0.5,0,-dimensions.z*0.5),dimensions)
 	var best: Node3D=null
 	var score: float=-1.0
+	var chosen: String=""
 	for id in FAMILIES[kind]:
 		var packed: PackedScene=scene_for(str(id))
-		if packed==null:
-			# Shared original asset, not the low-poly legacy art bank.
-			packed=HF.scene_for("cask" if kind=="barrel" else "bench")
+		if packed==null and SHARED.has(id):
+			# Shared original asset, never the low-poly legacy art bank.
+			packed=HF.scene_for(str(SHARED[id]))
 		if packed==null: continue
 		for turn in [0.0,PI*0.5]:
 			var candidate: Node3D=HF.fitted(packed,target,float(turn))
@@ -101,6 +110,7 @@ static func fit_prop(row: Dictionary) -> Node3D:
 			if best!=null: best.free()
 			best=candidate
 			score=fit
+			chosen=str(id)
 	if best==null: return null
 	var root:=Node3D.new()
 	root.name="HF4_"+str(row["id"]).replace(":","_")
@@ -108,13 +118,14 @@ static func fit_prop(row: Dictionary) -> Node3D:
 	root.rotation.y=-angle
 	root.add_child(best)
 	root.set_meta("hf4_artist_authored",true)
+	root.set_meta("hf4_model",chosen)
 	return root
 
 func build(data: Dictionary) -> void:
 	var owners: Dictionary=valid_owners(data)
 	for row in data.get("hf4Inventory",[]):
 		var id: String=str(row.get("id",""))
-		var kind: String=str(row.get("kind",""))
+		var kind: String=family_key(row)
 		if id.is_empty() or status.has(id): continue
 		if not row.get("owned",false) or not owners.has(id):
 			status[id]=str(row.get("reason","no exact ownership"))

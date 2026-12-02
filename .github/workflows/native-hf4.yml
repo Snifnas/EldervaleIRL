@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - native/tools/hf4-sources/**
+      - native/tools/export-world.mjs
+      - native/tools/build-hf-artist.mjs
       - native/hf4_street.gd
       - native/tests/hf4_*.gd
       - native/tools/verify-hf4-world.mjs

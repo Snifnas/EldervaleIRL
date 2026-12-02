@@ -18,7 +18,8 @@ const original=await fs.readFile(path.join(source,'world-v8.js'),'utf8');
 // Native-only exact prop instrumentation; never edit browser files.
 function hf4Source(js){
  const patch=(a,b)=>{if(js.split(a).length!==2)throw Error('HF4 ownership source anchor '+a);js=js.replace(a,b)};
- patch('// Render continuous paths and riverbanks across tile boundaries in both graphics modes.',"const nativePropRanges=[];let nativePropDepth=0;\nfunction nativeProp(kind,fn,describe){return function(...args){\n if(dest!==verts||nativePropDepth)return fn.apply(this,args);\n const start=verts.length;nativePropDepth++;\n try{const value=fn.apply(this,args);if(verts.length>start){const info=describe?describe(args):{};nativePropRanges.push({kind,...info,start,end:verts.length})}return value}\n finally{nativePropDepth--}\n}}\nbench=nativeProp('bench',bench,a=>({angle:Number(a[2]||0)}));\nbarrel=nativeProp('barrel',barrel);\nfence=nativeProp('fence',fence,a=>({angle:a[3]?Math.PI/2:0,segments:a[2]}));\nstall=nativeProp('stall',stall);\nwell=nativeProp('well',well);\nlantern=nativeProp('lantern',lantern);\nmerchantBuilding=nativeProp('merchant',merchantBuilding,a=>({site:String(a[0].id||'')}));\nartisanStall=nativeProp('stall',artisanStall,a=>({site:String(a[7]||'')}));\nartisanCrate=nativeProp('crate',artisanCrate);\nartisanFood=nativeProp('food',artisanFood,a=>({site:String(a[1]||'')}));\nplaceTownDiscovery=nativeProp('curiosity',placeTownDiscovery,a=>({site:String(a[0].id),subtype:String(a[0].kind)}));\n"+'\n// Render continuous paths and riverbanks across tile boundaries in both graphics modes.');
+ patch('// Render continuous paths and riverbanks across tile boundaries in both graphics modes.',"const nativePropRanges=[];let nativePropDepth=0;\nfunction nativeProp(kind,fn,describe,leaf=false){return function(...args){\n if(dest!==verts||(nativePropDepth&&!leaf))return fn.apply(this,args);\n const start=verts.length;nativePropDepth++;\n try{const value=fn.apply(this,args);if(verts.length>start){const info=describe?describe(args):{};nativePropRanges.push({kind,leaf,...info,start,end:verts.length})}return value}\n finally{nativePropDepth--}\n}}\nbench=nativeProp('bench',bench,a=>({angle:Number(a[2]||0),subtype:Math.abs(Math.round(a[0]*13+a[1]*19))%3===0?'backless':'backed'}),true);\nbarrel=nativeProp('barrel',barrel,undefined,true);\nfence=nativeProp('fence',fence,a=>({angle:a[3]?Math.PI/2:0,segments:a[2]}));\nstall=nativeProp('stall',stall);\nwell=nativeProp('well',well);\nlantern=nativeProp('lantern',lantern);\nmerchantBuilding=nativeProp('merchant',merchantBuilding,a=>({site:String(a[0].id||'')}));\nartisanStall=nativeProp('stall',artisanStall,a=>({site:String(a[7]||'')}));\nartisanCrate=nativeProp('crate',artisanCrate,a=>({angle:Number(a[0].rot||0),subtype:Number(a[2])<.4?'floor':'filled'}),true);\nartisanBasket=nativeProp('basket',artisanBasket,a=>({angle:Number(a[0].rot||0),subtype:Number(a[2])<.4?'floor':'filled'}),true);\nartisanFood=nativeProp('food',artisanFood,a=>({angle:Number(a[0].rot||0),site:String(a[1]||'')}),true);\nplaceTownDiscovery=nativeProp('curiosity',placeTownDiscovery,a=>({site:String(a[0].id),subtype:String(a[0].kind)}));\n"+'\n// Render continuous paths and riverbanks across tile boundaries in both graphics modes.');
+ patch('return {P,B,E,L,Q,T,ring,vessel,s}', 'return {P,B,E,L,Q,T,ring,vessel,s,rot}');
  patch('function artisanDiscard(start){verts.length=start;', 'function artisanDiscard(start){for(let i=nativePropRanges.length-1;i>=0;i--)if(nativePropRanges[i].end>start)nativePropRanges.splice(i,1);verts.length=start;');
  patch('let bx=riverCenter(bridgeZ);for(let i=0;i<16;i++)','const nativeBridgeStart=verts.length;let bx=riverCenter(bridgeZ);for(let i=0;i<16;i++)');
  patch('// Forest and scattered oaks, clear all roads and buildings.',"nativePropRanges.push({kind:'bridge',start:nativeBridgeStart,end:verts.length});\n// Forest and scattered oaks, clear all roads and buildings.");
@@ -534,15 +535,17 @@ const capture=String.raw`
   // Never claim overlaps with an architectural shell or another prop.
   const hf4Candidates=nativePropRanges.map((r,index)=>{
    const id='hf4:'+r.kind+':'+index,angle=Number(r.angle||0);
-   const item={id,kind:r.kind,site:r.site||'',subtype:r.subtype||'',angle,segments:r.segments||0,start:r.start,end:r.end,owned:false};
+   const item={id,kind:r.kind,leaf:!!r.leaf,site:r.site||'',subtype:r.subtype||'',angle,segments:r.segments||0,start:r.start,end:r.end,owned:false};
    if(!Number.isInteger(r.start)||!Number.isInteger(r.end)||r.start<groundVertexEnd||r.end<=r.start||r.start%18||r.end%18||r.end>verts.length){item.reason='invalid exact range';return item}
    if(owners.some(o=>r.start<o.end&&o.start<r.end)){item.reason='inside architectural owner';return item}
    // Derive local bounds from the FINAL transformed geometry, excluding
    // source fake shadows and independently streamed nature triangles.
    let lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity],count=0;
    const co=Math.cos(angle),si=Math.sin(angle);
+   let sk=0;while(sk<skip.length&&skip[sk].end<=r.start)sk++;
    for(let i=r.start;i<r.end;i+=18){
-    if(skip.some(s=>i>=s.start&&i<s.end))continue;
+    while(sk<skip.length&&skip[sk].end<=i)sk++;
+    if(sk<skip.length&&i>=skip[sk].start&&i<skip[sk].end)continue;
     count++;
     for(let j=i;j<i+18;j+=6){
      const x=verts[j],z=verts[j+2],p=[co*x+si*z,verts[j+1],-si*x+co*z];
@@ -556,7 +559,12 @@ const capture=String.raw`
   });
   const hf4Sorted=hf4Candidates.filter(r=>r.owned).sort((a,b)=>a.start-b.start);
   for(let i=0;i<hf4Sorted.length;i++)for(let j=i+1;j<hf4Sorted.length&&hf4Sorted[j].start<hf4Sorted[i].end;j++){
-   hf4Sorted[i].owned=false;hf4Sorted[j].owned=false;hf4Sorted[i].reason=hf4Sorted[j].reason='overlapping prop range';
+   const a=hf4Sorted[i],b=hf4Sorted[j];
+   // A parent inventory remains useful, but cannot own the same triangles
+   // as its individually captured goods. Strict leaf containment is safe.
+   if(!a.leaf&&b.leaf&&a.start<=b.start&&a.end>=b.end){a.owned=false;a.reason='contains individually owned props';}
+   else if(a.leaf&&!b.leaf&&b.start<=a.start&&b.end>=a.end){b.owned=false;b.reason='contains individually owned props';}
+   else{a.owned=false;b.owned=false;a.reason=b.reason='overlapping prop range';}
   }
   const hf4Owners=hf4Sorted.filter(r=>r.owned);
   const hf4Counts=Object.fromEntries(hf4Owners.map(r=>[r.id,0]));
@@ -648,7 +656,7 @@ const capture=String.raw`
    if(g!==gateFor(x,z+.5)){ctx.moveTo(pix(x-.25),pix(z+.25));ctx.lineTo(pix(x+.25),pix(z+.25))}
   }ctx.stroke();ctx.globalAlpha=1;
   await window.__nativeAtlas(atlas.toDataURL('image/png').split(',')[1]);
-  await window.__nativeMeta({edge:WORLD_EDGE,playEdge:WORLD_PLAY_EDGE,scale:worldScale,riverWidth,bridgeZ,gridStep,gridSize,chunkSize,chunks,triangles,aaa2Owners:ownerCounts,aaa2Pilot:pilotIds,hf2Inventory,hf4Version:1,hf4Inventory,hf4Counts,regions:REGION_DATA,landmarks:names,curiosities,rooms:roomData,people,questSites:QUEST_SITES.map(s=>({q:s.q,hub:s.hub,x:s.x,z:s.z,gate:s.gate,placed:!s.townNew||!!s.townPlaced})),colliders:solid,mapObjects,districts,publicGreens,frontierLandmarks,frontier:FRONTIER,hubStructures,groundLinks,accessGates,lanterns,chimneys,fountains:fountainSites,artisanSites,artisanBunting,natureCells:Object.keys(natureCells),boss:BOSS_SITE,counts:{rooms:roomData.length,people:people.length,curiosities:curiosities.length,placedCuriosities:curiosities.length-missing.length,regions:REGION_DATA.length,questSites:QUEST_SITES.length,props:mapObjects.length,triangles,natureInstances:nature.nativePoints.length,natureTemplates:Object.keys(templates).length,floors,interiorDetails,unreachable}});
+  await window.__nativeMeta({edge:WORLD_EDGE,playEdge:WORLD_PLAY_EDGE,scale:worldScale,riverWidth,bridgeZ,gridStep,gridSize,chunkSize,chunks,triangles,aaa2Owners:ownerCounts,aaa2Pilot:pilotIds,hf2Inventory,hf4Version:2,hf4Inventory,hf4Counts,regions:REGION_DATA,landmarks:names,curiosities,rooms:roomData,people,questSites:QUEST_SITES.map(s=>({q:s.q,hub:s.hub,x:s.x,z:s.z,gate:s.gate,placed:!s.townNew||!!s.townPlaced})),colliders:solid,mapObjects,districts,publicGreens,frontierLandmarks,frontier:FRONTIER,hubStructures,groundLinks,accessGates,lanterns,chimneys,fountains:fountainSites,artisanSites,artisanBunting,natureCells:Object.keys(natureCells),boss:BOSS_SITE,counts:{rooms:roomData.length,people:people.length,curiosities:curiosities.length,placedCuriosities:curiosities.length-missing.length,regions:REGION_DATA.length,questSites:QUEST_SITES.length,props:mapObjects.length,triangles,natureInstances:nature.nativePoints.length,natureTemplates:Object.keys(templates).length,floors,interiorDetails,unreachable}});
   window.__nativeDone=true;
  }catch(e){window.__nativeError=String(e.stack||e);console.error(e)}
 })();
