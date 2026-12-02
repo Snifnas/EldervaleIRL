@@ -575,7 +575,7 @@ const capture=String.raw`
     for(const n of a.anim){if(n.kind==='dust')n.m.removeFromParent()}
     const bytes=await new GLTFExporter().parseAsync(a.root,{binary:true,onlyVisible:false});
     const file='interior_'+i+'_'+f+'.glb.gz';let raw='';const b=new Uint8Array(bytes);for(let n=0;n<b.length;n+=16384)raw+=String.fromCharCode(...b.subarray(n,n+16384));
-    await window.__nativeBinary(file,btoa(raw));r.plans.push({...p,file,validation:check});
+    await window.__nativeBinary(file,btoa(raw));r.plans.push({...p,file,validation:check,hf3OwnershipVersion:1});
     a.root.traverse(n=>{if(n.geometry)n.geometry.dispose()});
     floors++;interiorDetails+=p.spots.length;
    }
@@ -622,7 +622,7 @@ const server=http.createServer(async(req,res)=>{try{
   patch("rz=0){g.rotateX(rx);g.rotateY(ry);g.rotateZ(rz);g.translate(x,y,z);","rz=0){if(r.type==='player-home'&&nativeHomePart)part='home-slot-'+nativeHomePart;else if(nativeArtistPart)part=nativeArtistPart;g.rotateX(rx);g.rotateY(ry);g.rotateZ(rz);g.translate(x,y,z);");
   patch('let rug=cloth(p.home.rug','nativeHomePart="rug";let rug=cloth(p.home.rug');
   patch('function furniture(a){','nativeHomePart="";function furniture(a){');
-  patch("for(let a of p.items){let scanned=r.type!=='player-home'&&scanObject(a);if(scanned)root.add(scanned);else furniture(a)}","for(let [nativeIndex,a] of p.items.entries()){let scanned=r.type!=='player-home'&&scanObject(a);if(scanned)root.add(scanned);else {nativeHomePart=({bed:'bed',hearth:'hearth',table:'table',books:'shelf',shelf:'shelf'})[a.kind]||'';nativeArtistPart=['chair','barrel','chest','bench'].includes(a.kind)?'hf-artist-'+a.kind+'-'+nativeIndex+'-'+(a.turn?1:0):'';nativeTablePart=r.type!=='player-home'&&['table','desk','map','workbench','lab'].includes(a.kind)?'hf-artist-tablebase-'+nativeIndex+'-'+(a.turn?1:0):'';furniture(a);nativeArtistPart='';nativeHomePart='';nativeTablePart=''}}");
+  patch("for(let a of p.items){let scanned=r.type!=='player-home'&&scanObject(a);if(scanned)root.add(scanned);else furniture(a)}","for(let [nativeIndex,a] of p.items.entries()){let scanned=r.type!=='player-home'&&scanObject(a);if(scanned){scanned.name='hf3-scan-'+a.kind+'-'+nativeIndex;root.add(scanned)}else {nativeHomePart=({bed:'bed',hearth:'hearth',table:'table',books:'shelf',shelf:'shelf'})[a.kind]||'';nativeArtistPart=['chair','barrel','chest','bench'].includes(a.kind)?'hf-artist-'+a.kind+'-'+nativeIndex+'-'+(a.turn?1:0):'';nativeTablePart=r.type!=='player-home'&&['table','desk','map','workbench','lab'].includes(a.kind)?'hf-artist-tablebase-'+nativeIndex+'-'+(a.turn?1:0):'';furniture(a);nativeArtistPart='';nativeHomePart='';nativeTablePart=''}}");
   patch("legs();if(kind==='desk'||kind==='map'){","nativeArtistPart=nativeTablePart;legs();nativeArtistPart='';if(kind==='desk'||kind==='map'){");
   patch("if(a.kind==='chandelier'){cyl(a.x,2.47","if(a.kind==='chandelier'){nativeHomePart='lamp';cyl(a.x,2.47");
   patch("):fire)}}else if(a.kind==='window')","):fire)}nativeHomePart=''}else if(a.kind==='window')");

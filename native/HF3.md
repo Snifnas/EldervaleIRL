@@ -33,3 +33,5 @@ Existing five original GLBs stay active until the all-model acquisition/import/r
 
 ## Remaining gate
 Fresh native export plus every room/floor/tier tag audit, fit correction with alternate original models where necessary, source furniture coverage beyond tagged sections, visual review including actual interiors, no visible legacy HF3 furniture and RTX 5070 frame/memory review. Keep HF2 and HF3 open until their gates pass; specialized interior furniture is HF5.
+
+The acquisition workflow now produces `hf3-world-audit.json` from a fresh actual export, covering 83 current room floors plus 12 cottage variants (95 files), with exact per-item outcomes and separate existing-scan counts. Unowned and failed-fit rows explicitly block HF3 acceptance; report success only establishes valid audit accounting.

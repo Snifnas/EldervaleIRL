@@ -9,6 +9,8 @@ on:
       - native/hf_artist_models.gd
       - native/tests/hf_artist_import.gd
       - native/tests/hf3_gallery.gd
+      - native/tests/hf3_world_audit.gd
+      - native/tools/export-world.mjs
       - .github/workflows/native-hf-artist.yml
 permissions:
   contents: write
@@ -18,7 +20,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
       - name: Fetch and verify original Poly Haven models
@@ -33,7 +35,7 @@ jobs:
         run: |
           set -euo pipefail
           cp native/hf_artist_models.gd /tmp/hf-review/
-          cp native/tests/hf_artist_import.gd native/tests/hf3_gallery.gd /tmp/hf-review/tests/
+          cp native/tests/hf_artist_import.gd native/tests/hf3_gallery.gd native/tests/hf3_world_audit.gd /tmp/hf-review/tests/
           printf '[application]\nconfig/name="HF Artist Import"\n[rendering]\nrenderer/rendering_method="gl_compatibility"\n' >/tmp/hf-review/project.godot
           curl -fsSL --retry 3 https://github.com/godotengine/godot/releases/download/4.5.1-stable/Godot_v4.5.1-stable_linux.x86_64.zip -o /tmp/hf-godot.zip
           unzip -q /tmp/hf-godot.zip -d /tmp/hf-godot
@@ -53,6 +55,21 @@ jobs:
           LIBGL_ALWAYS_SOFTWARE=1 timeout 420 xvfb-run -a -s '-screen 0 1280x720x24' "$G" --path /tmp/hf-review --rendering-method gl_compatibility --script res://tests/hf3_gallery.gd 2>&1 | tee /tmp/hf3-gallery.log
           grep -q '^HF3_GALLERY_OK' /tmp/hf3-gallery.log
           if grep -Eq 'SCRIPT ERROR:|Parse Error:|SHADER ERROR:' /tmp/hf3-gallery.log; then exit 1; fi
+      - name: Export actual interiors and audit HF3 owned sections
+        run: |
+          set -euo pipefail
+          git worktree add --detach /tmp/hf3-web HEAD
+          node native/tools/check-source-audit.mjs /tmp/hf3-web
+          npm install --no-save --package-lock=false playwright@1.51.1 three@0.160.1
+          npx playwright install --with-deps chromium
+          node --max-old-space-size=4096 native/tools/export-world.mjs /tmp/hf3-web
+          mkdir -p /tmp/hf-review/assets/world /tmp/hf-review/data
+          cp native/assets/world/world.json native/assets/world/interior_*.glb.gz /tmp/hf-review/assets/world/
+          cp native/data/catalog.json native/data/cottage_*.glb.gz /tmp/hf-review/data/
+          G=/tmp/hf-godot/Godot_v4.5.1-stable_linux.x86_64
+          timeout 420 "$G" --headless --path /tmp/hf-review --script res://tests/hf3_world_audit.gd 2>&1 | tee /tmp/hf3-world-audit.log
+          grep -q '^HF3_WORLD_AUDIT_OK' /tmp/hf3-world-audit.log
+          if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed to load script' /tmp/hf3-world-audit.log; then exit 1; fi
       - uses: actions/upload-artifact@v4
         with:
           name: hf-original-artist-models
@@ -62,13 +79,16 @@ jobs:
             /tmp/hf-import.log
             /tmp/hf-test.log
             /tmp/hf3-gallery.log
+            /tmp/hf3-world-audit.log
+            /tmp/hf-review/hf3-world-audit.json
             /tmp/hf-review/hf3-review/*.png
       - name: Publish verified models without overwriting newer work
         if: github.ref == 'refs/heads/main'
         run: |
           set -euo pipefail
+          git restore --worktree -- native/assets/world native/data
           git fetch origin main
-          if ! git diff --quiet HEAD origin/main -- native/tools/build-hf-artist.mjs native/tools/hf3-sources native/hf_artist_models.gd native/tests/hf_artist_import.gd native/tests/hf3_gallery.gd .github/workflows/native-hf-artist.yml native/assets/hf_artist; then
+          if ! git diff --quiet HEAD origin/main -- native/tools/build-hf-artist.mjs native/tools/hf3-sources native/hf_artist_models.gd native/tests/hf_artist_import.gd native/tests/hf3_gallery.gd native/tests/hf3_world_audit.gd native/tools/export-world.mjs .github/workflows/native-hf-artist.yml native/assets/hf_artist; then
             echo "Artist bank or its validation changed during review; refuse stale publication."
             exit 1
           fi
