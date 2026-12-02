@@ -8,37 +8,43 @@
       "name": "boulder",
       "slug": "boulder_01",
       "author": "Rico Cilliers",
-      "source": "https://polyhaven.com/a/boulder_01"
+      "source": "https://polyhaven.com/a/boulder_01",
+      "target_triangles": 1800
     },
     {
       "name": "root",
       "slug": "single_root",
       "author": "Poly Haven",
-      "source": "https://polyhaven.com/a/single_root"
+      "source": "https://polyhaven.com/a/single_root",
+      "target_triangles": 2200
     },
     {
       "name": "log",
       "slug": "dead_tree_trunk",
       "author": "Poly Haven",
-      "source": "https://polyhaven.com/a/dead_tree_trunk"
+      "source": "https://polyhaven.com/a/dead_tree_trunk",
+      "target_triangles": 2400
     },
     {
       "name": "stump",
       "slug": "tree_stump_01",
       "author": "Rob Tuytel",
-      "source": "https://polyhaven.com/a/tree_stump_01"
+      "source": "https://polyhaven.com/a/tree_stump_01",
+      "target_triangles": 3500
     },
     {
       "name": "moss",
       "slug": "moss_01",
       "author": "Poly Haven",
-      "source": "https://polyhaven.com/a/moss_01"
+      "source": "https://polyhaven.com/a/moss_01",
+      "target_triangles": 600
     },
     {
       "name": "weed",
       "slug": "weed_plant_02",
       "author": "Poly Haven",
-      "source": "https://polyhaven.com/a/weed_plant_02"
+      "source": "https://polyhaven.com/a/weed_plant_02",
+      "target_triangles": 1000
     }
   ]
 }

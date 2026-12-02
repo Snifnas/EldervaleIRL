@@ -365,7 +365,51 @@ func quality_detail(holder: Node3D,cell: Vector2i) -> void:
 		var casts: bool=distance==0 and quality in ["ultra","cinematic"] and str(node.get_meta("kind"))!="grass"
 		node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON if casts else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
+func _authored_roots(parent: Node3D,trees: Array,mesh: ArrayMesh) -> void:
+	var placements: Array[Transform3D]=[]
+	for tree in trees:
+		if placements.size()>=MAX_ROOT_TREES: break
+		var p: Vector2=tree["point"]
+		if world.call("bridge",p) or float(world.call("road_distance",p.x,p.y))<1.10: continue
+		var river_gap: float=absf(p.x-float(world.call("river_x",p.y)))-float(world.get("river_width"))
+		if river_gap<1.2: continue
+		var sx: int=roundi(p.x*100.0)
+		var sz: int=roundi(p.y*100.0)
+		if fraction(sx,sz,19)>0.42: continue
+		var scale_value: float=clampf(float(tree["scale"]),0.6,1.5)
+		var yaw: float=fraction(sx,sz,41)*TAU
+		var direction:=Vector2(cos(yaw),sin(yaw))
+		var q: Vector2=p+direction*0.32*scale_value
+		var okay: bool=true
+		for i in range(8):
+			var angle: float=float(i)*TAU/8.0
+			var sample: Vector2=q+Vector2(cos(angle),sin(angle))*0.48*scale_value
+			if float(world.call("road_distance",sample.x,sample.y))<0.90 or world.call("bridge",sample) or absf(sample.x-float(world.call("river_x",sample.y)))-float(world.get("river_width"))<0.7 or not safe(sample,"twigs",true):
+				okay=false
+				break
+		if not okay: continue
+		var y: float=float(world.call("height",q.x,q.y))
+		placements.append(Transform3D(_basis(q,yaw,"roots",scale_value),Vector3(q.x,y-0.01,q.y)))
+	if placements.is_empty(): return
+	var mm:=MultiMesh.new()
+	mm.transform_format=MultiMesh.TRANSFORM_3D
+	mm.mesh=mesh
+	mm.instance_count=placements.size()
+	for i in range(placements.size()): mm.set_instance_transform(i,placements[i])
+	var node:=MultiMeshInstance3D.new()
+	node.name="HF1AuthoredRoots"
+	node.multimesh=mm
+	node.set_meta("i4_roots",true)
+	node.set_meta("trees",placements.size())
+	node.set_meta("artist_authored",true)
+	node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(node)
+
 func build_roots(parent: Node3D,trees: Array) -> void:
+	var authored: ArrayMesh=HF_GROUND.fit("root",AABB(Vector3(-0.45,0,-0.45),Vector3(0.9,0.22,0.9)))
+	if authored!=null:
+		_authored_roots(parent,trees,authored)
+		return
 	var s:=SurfaceTool.new()
 	s.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var used: int=0

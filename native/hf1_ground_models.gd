@@ -1,7 +1,7 @@
 extends RefCounted
 # Scan-based object geometry, preserving source materials and mesh transforms.
 const ROOT="res://assets/hf1_ground/"
-const MAP={"rock":"boulder","pebbles":"boulder","microstone":"boulder","setts":"boulder","stump":"stump","log":"log","root":"root","twig":"log","moss":"moss","clover":"weed"}
+const MAP={"rock":"boulder","pebbles":"boulder","microstone":"boulder","stump":"stump","log":"log","root":"root","twig":"log","moss":"moss","clover":"weed"}
 const NAMES=["boulder","root","log","stump","moss","weed"]
 static var checked: bool=false
 static var approved: Dictionary={}

@@ -2,6 +2,9 @@ extends Node3D
 # Presentation-only decorations; the browser is still authoritative for all
 # gameplay positions, doors, collision, quest anchors and region gating.
 const BOTANY=preload("res://region_botany.gd")
+const HF_GROUND=preload("res://hf1_ground_models.gd")
+const HF1=preload("res://hf1_trees.gd")
+var authored=HF1.new()
 const STEP: float=3.0
 const FIELD_RES: int=128
 var world: Node3D
@@ -195,6 +198,17 @@ func _mesh_for(id: String,motif: int) -> ArrayMesh:
 	var style: Dictionary=profiles[id]
 	var kind: String=str(style["motifs"][motif])
 	var mesh: ArrayMesh=BOTANY.make(kind,Color(style["colors"][motif]),motif)
+	var approved: ArrayMesh=null
+	var source_key: String=str({"daisy":"flowers","alpine":"flowers","orchid":"flowers","fern":"fern","frostfern":"fern","sorrel":"bush"}.get(kind,""))
+	if not source_key.is_empty():
+		var artist_key: String=source_key+":"+str(motif%2)+":near"
+		if authored.eligible(artist_key): approved=authored.fit(artist_key,[mesh],true)
+	else:
+		var scan: String=str({"moss":"moss","lichen":"moss","rubble":"boulder","driftwood":"log","shavings":"log"}.get(kind,""))
+		if not scan.is_empty(): approved=HF_GROUND.fit(scan,mesh.get_aabb())
+	if approved!=null:
+		meshes[key]=approved
+		return approved
 	mesh.surface_set_material(0,plant_material if BOTANY.is_plant(kind) else rigid_material)
 	meshes[key]=mesh
 	return mesh
@@ -278,6 +292,7 @@ func presentation(p: Vector3,quality: String,wind: Vector2,reduce: bool,wet: flo
 	var signature: Array=[wind.snapped(Vector2.ONE*0.02),reduce,roundi(wet*100.0),roundi(snow*100.0)]
 	if signature!=uniform_signature:
 		uniform_signature=signature
+		authored.climate(wind,reduce,wet,snow)
 		plant_material.set_shader_parameter("wind",wind)
 		plant_material.set_shader_parameter("motion",0.0 if reduce else 1.0)
 		for mat in [plant_material,rigid_material]:
