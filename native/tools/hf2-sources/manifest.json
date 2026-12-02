@@ -1,0 +1,113 @@
+{
+  "schema": 1,
+  "sources": [
+    {
+      "id": "windows",
+      "file": "74694_Windows1Upload_blend.zip",
+      "url": "https://opengameart.org/sites/default/files/74694_Windows1Upload_blend.zip",
+      "source": "https://opengameart.org/content/modular-medieval-building-pack",
+      "author": "Daniel Andersson",
+      "license": "CC0-1.0",
+      "archive": true
+    },
+    {
+      "id": "doors",
+      "file": "74695_Doors1Upload_blend.zip",
+      "url": "https://opengameart.org/sites/default/files/74695_Doors1Upload_blend.zip",
+      "source": "https://opengameart.org/content/modular-medieval-building-pack",
+      "author": "Daniel Andersson",
+      "license": "CC0-1.0",
+      "archive": true
+    },
+    {
+      "id": "houses_a",
+      "file": "74696_HousePack1_2Upload_blend.zip",
+      "url": "https://opengameart.org/sites/default/files/74696_HousePack1_2Upload_blend.zip",
+      "source": "https://opengameart.org/content/modular-medieval-building-pack",
+      "author": "Daniel Andersson",
+      "license": "CC0-1.0",
+      "archive": true
+    },
+    {
+      "id": "houses_b",
+      "file": "74697_HousePack2_2Upload_blend.zip",
+      "url": "https://opengameart.org/sites/default/files/74697_HousePack2_2Upload_blend.zip",
+      "source": "https://opengameart.org/content/modular-medieval-building-pack",
+      "author": "Daniel Andersson",
+      "license": "CC0-1.0",
+      "archive": true
+    },
+    {
+      "id": "balconies",
+      "file": "74698_BalconyUpload_blend.zip",
+      "url": "https://opengameart.org/sites/default/files/74698_BalconyUpload_blend.zip",
+      "source": "https://opengameart.org/content/modular-medieval-building-pack",
+      "author": "Daniel Andersson",
+      "license": "CC0-1.0",
+      "archive": true
+    },
+    {
+      "id": "chimneys",
+      "file": "74699_ChimneyUpload_blend.zip",
+      "url": "https://opengameart.org/sites/default/files/74699_ChimneyUpload_blend.zip",
+      "source": "https://opengameart.org/content/modular-medieval-building-pack",
+      "author": "Daniel Andersson",
+      "license": "CC0-1.0",
+      "archive": true
+    },
+    {
+      "id": "extensions",
+      "file": "74700_BuildingExtensionsUpload_blend.zip",
+      "url": "https://opengameart.org/sites/default/files/74700_BuildingExtensionsUpload_blend.zip",
+      "source": "https://opengameart.org/content/modular-medieval-building-pack",
+      "author": "Daniel Andersson",
+      "license": "CC0-1.0",
+      "archive": true
+    },
+    {
+      "id": "stairs",
+      "file": "74701_StairsUpload_blend.zip",
+      "url": "https://opengameart.org/sites/default/files/74701_StairsUpload_blend.zip",
+      "source": "https://opengameart.org/content/modular-medieval-building-pack",
+      "author": "Daniel Andersson",
+      "license": "CC0-1.0",
+      "archive": true
+    },
+    {
+      "id": "roofs",
+      "file": "74702_ExtraRoof1Upload_blend.zip",
+      "url": "https://opengameart.org/sites/default/files/74702_ExtraRoof1Upload_blend.zip",
+      "source": "https://opengameart.org/content/modular-medieval-building-pack",
+      "author": "Daniel Andersson",
+      "license": "CC0-1.0",
+      "archive": true
+    },
+    {
+      "id": "small",
+      "file": "housesmall.blend",
+      "url": "https://opengameart.org/sites/default/files/housesmall.blend",
+      "source": "https://opengameart.org/content/medieval-small-house-interior",
+      "author": "Daniel Andersson; adapted by AnyRPG",
+      "license": "CC0-1.0",
+      "archive": false
+    },
+    {
+      "id": "medium",
+      "file": "housemedium.blend",
+      "url": "https://opengameart.org/sites/default/files/housemedium.blend",
+      "source": "https://opengameart.org/content/medieval-medium-house-interior",
+      "author": "Daniel Andersson; adapted by AnyRPG",
+      "license": "CC0-1.0",
+      "archive": false
+    },
+    {
+      "id": "interior_windows",
+      "file": "medievalwindows.blend",
+      "url": "https://opengameart.org/sites/default/files/medievalwindows.blend",
+      "source": "https://opengameart.org/content/medieval-windows-interiors",
+      "author": "Daniel Andersson; adapted by AnyRPG",
+      "license": "CC0-1.0",
+      "archive": false
+    }
+  ]
+}

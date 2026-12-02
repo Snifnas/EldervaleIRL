@@ -1,0 +1,40 @@
+name: HF2 authored architecture acquisition
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - native/tools/hf2-sources/**
+      - native/tools/fetch-hf2-architecture.py
+      - native/tools/export-hf2-components.py
+      - .github/workflows/native-hf2-architecture.yml
+permissions:
+  contents: read
+concurrency:
+  group: native-hf2-architecture
+  cancel-in-progress: true
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Acquire original CC0 architecture
+        run: python native/tools/fetch-hf2-architecture.py native/tools/hf2-sources/manifest.json /tmp/hf2-originals
+      - name: Install Blender
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y blender
+      - name: Extract textured original artist components
+        run: |
+          set -euo pipefail
+          blender -b --disable-autoexec --python-exit-code 1 --python native/tools/export-hf2-components.py -- /tmp/hf2-originals /tmp/hf2-components 2>&1 | tee /tmp/hf2-extract.log
+          grep -q '^HF2_COMPONENTS' /tmp/hf2-extract.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: HF2-architecture-source-review
+          path: |
+            /tmp/hf2-originals/manifest.json
+            /tmp/hf2-components/
+            /tmp/hf2-extract.log
