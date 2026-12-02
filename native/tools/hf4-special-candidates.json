@@ -1,0 +1,46 @@
+{
+  "schema": 1,
+  "approved": false,
+  "candidates": [
+    {
+      "family": "fence",
+      "title": "Wooden Fence (game ready asset)",
+      "author": "Aparicio Silva 3D",
+      "url": "https://sketchfab.com/3d-models/wooden-fence-game-ready-asset-1514b58714ba4532af673b69804a1755",
+      "license": "CC BY",
+      "notes": "PBR candidate; review single modules, slope fitting and collision"
+    },
+    {
+      "family": "well",
+      "title": "Old Medieval Water Well",
+      "author": "Leomanish",
+      "url": "https://sketchfab.com/3d-models/old-medieval-water-well-low-poly-pbr-866d8fa769844e0fa3aebb4327f4a921",
+      "license": "CC BY",
+      "notes": "Inspect actual open basin and water level; no opaque lid or source water mesh"
+    },
+    {
+      "family": "stall",
+      "title": "Medieval Market Asset Pack",
+      "author": "vmatthew",
+      "url": "https://sketchfab.com/3d-models/medieval-market-asset-pack-006ffc4ac5f34a1782f567b07e6605f2",
+      "license": "CC BY",
+      "notes": "2K stall; separate individual authored goods from display scene"
+    },
+    {
+      "family": "fountain",
+      "title": "Fountain Scan",
+      "author": "fastslug08",
+      "url": "https://sketchfab.com/3d-models/fountain-scan-82b90a366f6c4580878a3a076f29a5e7",
+      "license": "CC BY",
+      "notes": "Inspect usable isolated stone shell and real basin geometry; not yet approved"
+    },
+    {
+      "family": "bridge",
+      "title": "Modular Wooden Pier",
+      "author": "Rico Cilliers",
+      "url": "https://polyhaven.com/a/modular_wooden_pier",
+      "license": "CC0",
+      "notes": "Already acquired HF2 stone bank; select individual deck and support modules; preserve authoritative walk height and rail collider"
+    }
+  ]
+}

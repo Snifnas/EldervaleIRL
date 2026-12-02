@@ -15,6 +15,15 @@ if(!catalogOnly)await clearGeneratedWorld(output);
 const exportVersion=7;
 const revision=execFileSync('git',['-C',source,'rev-parse','HEAD'],{encoding:'utf8'}).trim();
 const original=await fs.readFile(path.join(source,'world-v8.js'),'utf8');
+// Native-only exact prop instrumentation; never edit browser files.
+function hf4Source(js){
+ const patch=(a,b)=>{if(js.split(a).length!==2)throw Error('HF4 ownership source anchor '+a);js=js.replace(a,b)};
+ patch('// Render continuous paths and riverbanks across tile boundaries in both graphics modes.',"const nativePropRanges=[];let nativePropDepth=0;\nfunction nativeProp(kind,fn,describe){return function(...args){\n if(dest!==verts||nativePropDepth)return fn.apply(this,args);\n const start=verts.length;nativePropDepth++;\n try{const value=fn.apply(this,args);if(verts.length>start){const info=describe?describe(args):{};nativePropRanges.push({kind,...info,start,end:verts.length})}return value}\n finally{nativePropDepth--}\n}}\nbench=nativeProp('bench',bench,a=>({angle:Number(a[2]||0)}));\nbarrel=nativeProp('barrel',barrel);\nfence=nativeProp('fence',fence,a=>({angle:a[3]?Math.PI/2:0,segments:a[2]}));\nstall=nativeProp('stall',stall);\nwell=nativeProp('well',well);\nlantern=nativeProp('lantern',lantern);\nmerchantBuilding=nativeProp('merchant',merchantBuilding,a=>({site:String(a[0].id||'')}));\nartisanStall=nativeProp('stall',artisanStall,a=>({site:String(a[7]||'')}));\nartisanCrate=nativeProp('crate',artisanCrate);\nartisanFood=nativeProp('food',artisanFood,a=>({site:String(a[1]||'')}));\nplaceTownDiscovery=nativeProp('curiosity',placeTownDiscovery,a=>({site:String(a[0].id),subtype:String(a[0].kind)}));\n"+'\n// Render continuous paths and riverbanks across tile boundaries in both graphics modes.');
+ patch('function artisanDiscard(start){verts.length=start;', 'function artisanDiscard(start){for(let i=nativePropRanges.length-1;i>=0;i--)if(nativePropRanges[i].end>start)nativePropRanges.splice(i,1);verts.length=start;');
+ patch('let bx=riverCenter(bridgeZ);for(let i=0;i<16;i++)','const nativeBridgeStart=verts.length;let bx=riverCenter(bridgeZ);for(let i=0;i<16;i++)');
+ patch('// Forest and scattered oaks, clear all roads and buildings.',"nativePropRanges.push({kind:'bridge',start:nativeBridgeStart,end:verts.length});\n// Forest and scattered oaks, clear all roads and buildings.");
+ return js;
+}
 const anchor='\nconnectGroundLinks();';
 if(original.split(anchor).length!==2)throw Error('World export anchor changed');
 const regionalStart=original.indexOf('function regionalRestoration66(');
@@ -521,6 +530,37 @@ const capture=String.raw`
   const hf2Inventory=Object.fromEntries(hf2Candidates.map(({start,end,...r})=>[r.id,r]));
   const owners=hf2Sorted.filter(r=>r.owned);
   const ownerCounts=Object.fromEntries(owners.map(r=>[r.id,0]));
+  // Exact HF4 ranges are captured at the original object construction call.
+  // Never claim overlaps with an architectural shell or another prop.
+  const hf4Candidates=nativePropRanges.map((r,index)=>{
+   const id='hf4:'+r.kind+':'+index,angle=Number(r.angle||0);
+   const item={id,kind:r.kind,site:r.site||'',subtype:r.subtype||'',angle,segments:r.segments||0,start:r.start,end:r.end,owned:false};
+   if(!Number.isInteger(r.start)||!Number.isInteger(r.end)||r.start<groundVertexEnd||r.end<=r.start||r.start%18||r.end%18||r.end>verts.length){item.reason='invalid exact range';return item}
+   if(owners.some(o=>r.start<o.end&&o.start<r.end)){item.reason='inside architectural owner';return item}
+   // Derive local bounds from the FINAL transformed geometry, excluding
+   // source fake shadows and independently streamed nature triangles.
+   let lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity],count=0;
+   const co=Math.cos(angle),si=Math.sin(angle);
+   for(let i=r.start;i<r.end;i+=18){
+    if(skip.some(s=>i>=s.start&&i<s.end))continue;
+    count++;
+    for(let j=i;j<i+18;j+=6){
+     const x=verts[j],z=verts[j+2],p=[co*x+si*z,verts[j+1],-si*x+co*z];
+     for(let k=0;k<3;k++){lo[k]=Math.min(lo[k],p[k]);hi[k]=Math.max(hi[k],p[k])}
+    }
+   }
+   if(count<12||lo.some((v,i)=>!Number.isFinite(v)||hi[i]-v<.001)){item.reason='empty exported range';return item}
+   const cx=(lo[0]+hi[0])*.5,cz=(lo[2]+hi[2])*.5;
+   item.anchor=[co*cx-si*cz,lo[1],si*cx+co*cz];item.size=hi.map((v,i)=>v-lo[i]);item.owned=true;
+   return item;
+  });
+  const hf4Sorted=hf4Candidates.filter(r=>r.owned).sort((a,b)=>a.start-b.start);
+  for(let i=0;i<hf4Sorted.length;i++)for(let j=i+1;j<hf4Sorted.length&&hf4Sorted[j].start<hf4Sorted[i].end;j++){
+   hf4Sorted[i].owned=false;hf4Sorted[j].owned=false;hf4Sorted[i].reason=hf4Sorted[j].reason='overlapping prop range';
+  }
+  const hf4Owners=hf4Sorted.filter(r=>r.owned);
+  const hf4Counts=Object.fromEntries(hf4Owners.map(r=>[r.id,0]));
+  const hf4Inventory=hf4Candidates.map(({start,end,...r})=>r);
   const chunks=[];
   for(const [key,indices] of map){
    const buffer=new Uint8Array(indices.length*30),view=new DataView(buffer.buffer);let off=0;
@@ -547,6 +587,14 @@ const capture=String.raw`
      else spans.push([owner.id,j,1]);
     }
     if(spans.length)chunk.aaa2Owners=spans;
+    const propSpans=[];let pi=0;
+    for(let j=0;j<indices.length;j++){
+     while(pi<hf4Owners.length&&hf4Owners[pi].end<=indices[j])pi++;
+     const owner=hf4Owners[pi];if(!owner||indices[j]<owner.start||indices[j]>=owner.end)continue;
+     hf4Counts[owner.id]++;const last=propSpans.at(-1);
+     if(last&&last[0]===owner.id&&last[1]+last[2]===j)last[2]++;else propSpans.push([owner.id,j,1]);
+    }
+    if(propSpans.length)chunk.hf4Owners=propSpans;
    }
    chunks.push(chunk);
   }
@@ -600,7 +648,7 @@ const capture=String.raw`
    if(g!==gateFor(x,z+.5)){ctx.moveTo(pix(x-.25),pix(z+.25));ctx.lineTo(pix(x+.25),pix(z+.25))}
   }ctx.stroke();ctx.globalAlpha=1;
   await window.__nativeAtlas(atlas.toDataURL('image/png').split(',')[1]);
-  await window.__nativeMeta({edge:WORLD_EDGE,playEdge:WORLD_PLAY_EDGE,scale:worldScale,riverWidth,bridgeZ,gridStep,gridSize,chunkSize,chunks,triangles,aaa2Owners:ownerCounts,aaa2Pilot:pilotIds,hf2Inventory,regions:REGION_DATA,landmarks:names,curiosities,rooms:roomData,people,questSites:QUEST_SITES.map(s=>({q:s.q,hub:s.hub,x:s.x,z:s.z,gate:s.gate,placed:!s.townNew||!!s.townPlaced})),colliders:solid,mapObjects,districts,publicGreens,frontierLandmarks,frontier:FRONTIER,hubStructures,groundLinks,accessGates,lanterns,chimneys,fountains:fountainSites,artisanSites,artisanBunting,natureCells:Object.keys(natureCells),boss:BOSS_SITE,counts:{rooms:roomData.length,people:people.length,curiosities:curiosities.length,placedCuriosities:curiosities.length-missing.length,regions:REGION_DATA.length,questSites:QUEST_SITES.length,props:mapObjects.length,triangles,natureInstances:nature.nativePoints.length,natureTemplates:Object.keys(templates).length,floors,interiorDetails,unreachable}});
+  await window.__nativeMeta({edge:WORLD_EDGE,playEdge:WORLD_PLAY_EDGE,scale:worldScale,riverWidth,bridgeZ,gridStep,gridSize,chunkSize,chunks,triangles,aaa2Owners:ownerCounts,aaa2Pilot:pilotIds,hf2Inventory,hf4Version:1,hf4Inventory,hf4Counts,regions:REGION_DATA,landmarks:names,curiosities,rooms:roomData,people,questSites:QUEST_SITES.map(s=>({q:s.q,hub:s.hub,x:s.x,z:s.z,gate:s.gate,placed:!s.townNew||!!s.townPlaced})),colliders:solid,mapObjects,districts,publicGreens,frontierLandmarks,frontier:FRONTIER,hubStructures,groundLinks,accessGates,lanterns,chimneys,fountains:fountainSites,artisanSites,artisanBunting,natureCells:Object.keys(natureCells),boss:BOSS_SITE,counts:{rooms:roomData.length,people:people.length,curiosities:curiosities.length,placedCuriosities:curiosities.length-missing.length,regions:REGION_DATA.length,questSites:QUEST_SITES.length,props:mapObjects.length,triangles,natureInstances:nature.nativePoints.length,natureTemplates:Object.keys(templates).length,floors,interiorDetails,unreachable}});
   window.__nativeDone=true;
  }catch(e){window.__nativeError=String(e.stack||e);console.error(e)}
 })();
@@ -628,7 +676,7 @@ const server=http.createServer(async(req,res)=>{try{
   patch("):fire)}}else if(a.kind==='window')","):fire)}nativeHomePart=''}else if(a.kind==='window')");
   bytes=Buffer.from(js);
  }
- if(u.pathname==='/world-v8.js')bytes=Buffer.from(original.replace(anchor,anchor+'\n'+capture));
+ if(u.pathname==='/world-v8.js')bytes=Buffer.from(hf4Source(original).replace(anchor,anchor+'\n'+capture));
  const mime=file.endsWith('.html')?'text/html; charset=utf-8':file.endsWith('.js')?'application/javascript':file.endsWith('.json')?'application/json':'application/octet-stream';
  res.writeHead(200,{'Content-Type':mime,'Cache-Control':'no-store'});res.end(bytes)
  }catch(e){res.writeHead(404);res.end()}});

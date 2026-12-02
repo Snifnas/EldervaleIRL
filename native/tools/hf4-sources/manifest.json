@@ -1,0 +1,114 @@
+{
+  "schema": 1,
+  "license": "CC0-1.0",
+  "license_url": "https://polyhaven.com/license",
+  "mode": "original-only",
+  "stage": "HF4",
+  "models": [
+    {
+      "name": "bench",
+      "slug": "painted_wooden_bench",
+      "author": "Kirill Sannikov",
+      "source": "https://polyhaven.com/a/painted_wooden_bench",
+      "resolution": "2k"
+    },
+    {
+      "name": "barrel",
+      "slug": "wine_barrel_01",
+      "author": "James Ray Cock",
+      "source": "https://polyhaven.com/a/wine_barrel_01",
+      "resolution": "2k"
+    },
+    {
+      "name": "barrel_b",
+      "slug": "barrel_03",
+      "author": "Serhii Khromov",
+      "source": "https://polyhaven.com/a/barrel_03",
+      "resolution": "2k"
+    },
+    {
+      "name": "crate",
+      "slug": "wooden_crate_01",
+      "author": "James Ray Cock",
+      "source": "https://polyhaven.com/a/wooden_crate_01",
+      "resolution": "2k"
+    },
+    {
+      "name": "crate_b",
+      "slug": "wooden_crate_02",
+      "author": "James Ray Cock, Jurita Burger",
+      "source": "https://polyhaven.com/a/wooden_crate_02",
+      "resolution": "2k"
+    },
+    {
+      "name": "picnic_table",
+      "slug": "wooden_picnic_table",
+      "author": "Ulan Cabanilla",
+      "source": "https://polyhaven.com/a/wooden_picnic_table",
+      "resolution": "2k"
+    },
+    {
+      "name": "lantern",
+      "slug": "wooden_lantern_01",
+      "author": "James Ray Cock",
+      "source": "https://polyhaven.com/a/wooden_lantern_01",
+      "resolution": "2k"
+    },
+    {
+      "name": "bucket",
+      "slug": "wooden_bucket_02",
+      "author": "James Ray Cock",
+      "source": "https://polyhaven.com/a/wooden_bucket_02",
+      "resolution": "2k"
+    },
+    {
+      "name": "basket",
+      "slug": "wicker_basket_02",
+      "author": "Kuutti Siitonen",
+      "source": "https://polyhaven.com/a/wicker_basket_02",
+      "resolution": "2k"
+    },
+    {
+      "name": "axe",
+      "slug": "wooden_axe_03",
+      "author": "Ulan Cabanilla",
+      "source": "https://polyhaven.com/a/wooden_axe_03",
+      "resolution": "2k"
+    },
+    {
+      "name": "hammer",
+      "slug": "wooden_hammer_01",
+      "author": "James Ray Cock",
+      "source": "https://polyhaven.com/a/wooden_hammer_01",
+      "resolution": "2k"
+    },
+    {
+      "name": "pomegranate",
+      "slug": "food_pomegranate_01",
+      "author": "Oliver Harries",
+      "source": "https://polyhaven.com/a/food_pomegranate_01",
+      "resolution": "2k"
+    },
+    {
+      "name": "bowl",
+      "slug": "wooden_bowl_01",
+      "author": "Oliver Harries",
+      "source": "https://polyhaven.com/a/wooden_bowl_01",
+      "resolution": "2k"
+    },
+    {
+      "name": "jug",
+      "slug": "jug_01",
+      "author": "Kuutti Siitonen",
+      "source": "https://polyhaven.com/a/jug_01",
+      "resolution": "2k"
+    },
+    {
+      "name": "cutting_board",
+      "slug": "wooden_cutting_board",
+      "author": "Kuutti Siitonen",
+      "source": "https://polyhaven.com/a/wooden_cutting_board",
+      "resolution": "2k"
+    }
+  ]
+}

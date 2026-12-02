@@ -10,6 +10,8 @@ const ARCHIVE_ART=preload("res://lantern_archive_exterior.gd")
 var archive_exterior: Node3D
 const AAA2=preload("res://aaa2_architecture.gd")
 var aaa2_architecture: Node3D
+const HF4=preload("res://hf4_street.gd")
+var hf4_street: Node3D
 var archive_installed: bool=false
 var terrain_geometry: RefCounted
 static var terrain_cache: RefCounted
@@ -202,6 +204,9 @@ func open(snapshot: Dictionary) -> bool:
 	aaa2_architecture=AAA2.new()
 	add_child(aaa2_architecture)
 	aaa2_architecture.call("build",self,data,gameplay_catalog,state)
+	hf4_street=HF4.new()
+	add_child(hf4_street)
+	hf4_street.call("build",data)
 	valid=true
 	return true
 
@@ -445,6 +450,8 @@ func _load_chunk(chunk: Dictionary) -> void:
 	# Old source geometry is removed only for successfully built replacements.
 	if chunk["kind"]=="objects" and is_instance_valid(aaa2_architecture):
 		var mask: PackedByteArray=AAA2.removal_mask(chunk,aaa2_architecture.get("buildings"))
+		if is_instance_valid(hf4_street):
+			mask=HF4.combine_masks(mask,HF4.removal_mask(chunk,hf4_street.get("installed")))
 		if not mask.is_empty():
 			var keep: int=0
 			for i in range(0,positions.size(),3):
