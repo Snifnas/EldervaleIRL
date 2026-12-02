@@ -32,6 +32,7 @@ const PBR=preload("res://pbr_library.gd")
 const AAA3=preload("res://aaa3_trees.gd")
 const AAA9=preload("res://aaa9_lighting.gd")
 const AAA13=preload("res://aaa13_budget.gd")
+const AAA14=preload("res://aaa14_polish.gd")
 var last_lod_ms: int=-1000
 var bark_cache: Dictionary={}
 
@@ -108,6 +109,8 @@ func _template(key: String) -> Array:
 			vertices[i]=Vector3(pos[src*3],pos[src*3+1],pos[src*3+2])
 			normals[i]=Vector3(norm[src*3],norm[src*3+1],norm[src*3+2])
 			uvs[i]=Vector2(uv[src*2],uv[src*2+1])
+		var woody: bool=AAA14.woody_part(key,result.is_empty(),d["color"],float(d.get("alpha",0)))
+		if woody: normals=AAA14.smooth_wood(vertices,normals)
 		var arrays: Array=[]
 		arrays.resize(Mesh.ARRAY_MAX)
 		arrays[Mesh.ARRAY_VERTEX]=vertices
@@ -135,11 +138,10 @@ func _template(key: String) -> Array:
 				mat.set_shader_parameter("tex",texture_cache[texture])
 				mat.set_shader_parameter("textured",true)
 		mat.set_shader_parameter("alpha_cut",float(d.get("alpha",0)))
-		mat.set_shader_parameter("foliage",float(d.get("alpha",0))>0.0 or key.begins_with("grass") or key.begins_with("fern") or key.begins_with("flowers"))
-		mat.set_shader_parameter("wind",0.30 if key.begins_with("grass") or key.begins_with("fern") or key.begins_with("reed") or key.begins_with("flowers") else 0.008 if float(d.get("alpha",0))>0 else 0.0)
-		var tree: bool=key.begins_with("oak") or key.begins_with("pine")
-		# Source trunk is the first opaque template part; foliage may also be opaque.
-		var material_kind: int=1 if tree and result.is_empty() and float(d.get("alpha",0))<=0.0 else 2 if key.begins_with("rock") or key.begins_with("pebbles") else 0
+		var crown: bool=not woody and key.get_slice(":",0) in ["oak","pine","birch","willow","tree"]
+		mat.set_shader_parameter("foliage",crown or float(d.get("alpha",0))>0.0 or key.begins_with("grass") or key.begins_with("fern") or key.begins_with("flowers"))
+		mat.set_shader_parameter("wind",0.30 if key.begins_with("grass") or key.begins_with("fern") or key.begins_with("reed") or key.begins_with("flowers") else 0.004 if crown or float(d.get("alpha",0))>0 else 0.0)
+		var material_kind: int=1 if woody else 2 if key.begins_with("rock") or key.begins_with("pebbles") else 0
 		mat.set_shader_parameter("material_kind",material_kind)
 		var photos: Dictionary=PBR.get_bundle()
 		if material_kind>0 and not photos.is_empty():

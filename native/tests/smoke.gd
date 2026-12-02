@@ -446,6 +446,8 @@ func _test() -> void:
 	if not _require(not climate.get("env").fog_enabled and climate.get("env").fog_density==0.0,"Clear weather still has fog"): return
 	var aaa8_failure: String=preload("res://tests/aaa8_cases.gd").run()
 	if not _require(aaa8_failure.is_empty(),aaa8_failure): return
+	var aaa14_failure: String=preload("res://tests/aaa14_cases.gd").run()
+	if not _require(aaa14_failure.is_empty(),aaa14_failure): return
 	var aaa13_failure: String=preload("res://tests/aaa13_cases.gd").run()
 	if not _require(aaa13_failure.is_empty(),aaa13_failure): return
 	var aaa12_failure: String=preload("res://tests/aaa12_cases.gd").run()

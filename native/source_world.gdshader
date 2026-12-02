@@ -94,10 +94,13 @@ void fragment(){
  vec3 dxp=dFdx(VERTEX),dyp=dFdy(VERTEX),nn=normalize(NORMAL);
  vec3 r1=cross(dyp,nn),r2=cross(nn,dxp);
  float det=dot(dxp,r1);
- float height_map=detail.y*0.025;
+ float footprint=max(length(world_dx),length(world_dy));
+ float relief_fade=1.0-smoothstep(0.025,0.18,footprint);
+ float amplitude=id==15.0?0.0015:id==11.0||id==3.0?0.0035:id==10.0?0.0040:0.009;
+ float height_map=detail.y*amplitude*relief_fade;
  vec3 gradient=dFdx(height_map)*r1+dFdy(height_map)*r2;
- NORMAL=normalize(max(abs(det),0.000001)*nn-sign(det)*gradient*relief_strength*(1.0-glass));
- if(has_photos&&photo_strength>0.001){
+ NORMAL=aaa_gradient(nn,dxp,dyp,dFdx(height_map)*relief_strength*(1.0-glass),dFdy(height_map)*relief_strength*(1.0-glass));
+ if(has_photos&&photo_strength>0.001&&id<23.0){
   int index=int(clamp(id,0.0,25.0));
   float layer=photo_layers[index];
   if(layer>=0.0){
@@ -156,7 +159,7 @@ void fragment(){
    vec3 wn=normalize(world_n);
    vec3 perturb=vec3(0.0,-bx.y,bx.x)*weights.x+vec3(by.x,0.0,-by.y)*weights.y+vec3(bz.x,-bz.y,0.0)*weights.z;
    perturb-=wn*dot(perturb,wn);
-   vec3 bumped=normalize(wn+perturb*relief_strength);
+   vec3 bumped=normalize(wn+perturb*relief_strength*relief_fade*(metal>0.0?0.30:0.70));
    vec3 view_bumped=normalize(mat3(VIEW_MATRIX)*bumped);
    if(dot(view_bumped,NORMAL)<0.0)view_bumped=-view_bumped;
    NORMAL=normalize(mix(NORMAL,view_bumped,amount));
@@ -243,7 +246,7 @@ void fragment(){
   float fine=n(vec2(q.x*135.0+warp*3.4,q.y*7.0))*aaa_aa(q,135.0);
   float fissure=smoothstep(0.73,0.93,coarse);
   float endgrain=smoothstep(0.82,0.98,abs(dot(normalize(world_n),axis)));
-  float rings=0.5+0.5*sin(length(cross_coord)*140.0+warp*2.8);
+  float rings=0.5+0.5*sin(length(cross_coord)*100.0+warp*2.8)*aaa_aa(cross_coord,100.0);
   vec3 timber=vec3(0.23,0.128,0.063)*(0.79+coarse*0.48+fine*0.12);
   if(has_photos){
    float layer=photo_layers[11];
@@ -254,12 +257,14 @@ void fragment(){
     timber*=tone;
    }
   }
+  float weathered=n(vec2(q.x*4.0,q.y*0.65));
+  timber=mix(timber,timber*vec3(1.13,1.30,1.42),smoothstep(0.50,0.86,weathered)*0.34);
   ALBEDO=timber*(1.0-fissure*0.19)*(1.0-wet*0.22);
   EMISSION=vec3(0.0);
   ALBEDO=mix(ALBEDO,timber*(0.78+rings*0.25),endgrain*0.8);
   ROUGHNESS=mix(0.85,0.50,wet);
   METALLIC=0.0; SPECULAR=0.27; AO=1.0-fissure*0.12;
-  float wood_h=coarse*0.0012+fine*0.00022;
+  float wood_h=(coarse*0.00085+fine*0.00012)*relief_fade;
   NORMAL=aaa_gradient(normalize(nn),dxp,dyp,dFdx(wood_h),dFdy(wood_h));
  }
  if(id==26.0){

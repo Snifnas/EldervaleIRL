@@ -81,13 +81,14 @@ void fragment(){
    ROUGHNESS=mix(0.74,0.42,wetness*0.55);
    SPECULAR=0.32;
   }
-  float variation_tint=mix(0.78,1.19,variation);
+  float variation_tint=mix(0.84,1.15,variation);
   ALBEDO*=mix(1.0,variation_tint,detail_strength);
   ALBEDO*=mix(vec3(1.0),regional_tint,detail_strength*0.75);
   AO=mix(0.76,1.0,smoothstep(0.0,0.38,height_tint));
   AO_LIGHT_AFFECT=0.25;
-  BACKLIGHT=ALBEDO*mix(0.24,hero_leaf?0.68:0.48,height_tint);
-  EMISSION=ALBEDO*(hero_leaf?0.008:0.022);
+  // Keep leaf transmission soft and eliminate the neon self-lit look.
+  BACKLIGHT=ALBEDO*mix(0.16,hero_leaf?0.48:0.34,height_tint);
+  EMISSION=ALBEDO*0.004;
  }
  if(hero_tree&&!hero_leaf&&has_bark){
   vec3 bark=texture(bark_color,UV).rgb;
@@ -132,14 +133,16 @@ void fragment(){
   float cracks=smoothstep(0.64,0.88,grain);
   float fine=aaa_noise(p.xy*vec2(110.0,18.0))*aaa_aa(p.xy,110.0);
   float mottling=aaa_noise(p.xz*4.0+p.y*2.1);
-  vec3 bark=mix(vec3(0.11,0.066,0.038),vec3(0.27,0.19,0.12),grain);
+  float tone=mix(0.85,1.15,variation);
+  vec3 bark=mix(vec3(0.095,0.061,0.035),vec3(0.24,0.17,0.105),grain)*tone;
   if(has_photos){
    vec3 q=p*vec3(3.2,0.75,3.2);
    vec3 photo=texture(photo_albedo,vec3(q.zy,photo_layer)).rgb*w.x+texture(photo_albedo,vec3(q.xz,photo_layer)).rgb*w.y+texture(photo_albedo,vec3(q.xy,photo_layer)).rgb*w.z;
    bark*=clamp(dot(photo,vec3(0.2126,0.7152,0.0722))*1.3+0.55,0.70,1.22);
   }
   float moss=(1.0-smoothstep(0.13,0.65,p.y))*smoothstep(0.44,0.78,mottling)*0.45;
-  ALBEDO=mix(bark*(0.91+fine*0.20)*(1.0-cracks*0.40),vec3(0.09,0.13,0.045),moss)*(1.0-wetness*0.18);
+  ALBEDO=mix(bark*(0.91+fine*0.16)*(1.0-cracks*0.28),vec3(0.09,0.13,0.045),moss)*(1.0-wetness*0.18);
+  ALBEDO=mix(ALBEDO,vec3(0.67,0.73,0.77),smoothstep(0.25,0.85,local_n.y)*snow_cover*0.36);
   ROUGHNESS=mix(0.92,0.55,wetness);
   SPECULAR=0.24; AO=1.0-cracks*0.32;
   float fade=1.0-smoothstep(0.015,0.09,max(length(dFdx(p)),length(dFdy(p))));

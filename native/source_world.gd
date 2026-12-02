@@ -498,6 +498,7 @@ func _load_chunk(chunk: Dictionary) -> void:
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
 	var node:=MeshInstance3D.new()
 	node.mesh=mesh
+	node.name="WorldChunk_"+key
 	node.material_override=(transparent_water if water_premium else water) if chunk["kind"]=="water" else ground_art.get("land_material") if chunk["kind"]=="ground" and ground_art!=null else material
 	node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED if chunk["kind"]=="objects" else GeometryInstance3D.SHADOW_CASTING_SETTING_ON if chunk["kind"]=="ground" and terrain_shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(node)
@@ -716,8 +717,9 @@ func presentation(p: Vector3,wet: float,reduce: bool,quality: String,wind: Vecto
 			mat.set_shader_parameter("wind",wind)
 			mat.set_shader_parameter("daylight",daylight)
 		transparent_water.set_shader_parameter("water_detail",0.65 if quality=="high" else 1.0)
-		transparent_water.set_shader_parameter("sky_zenith",sky.get("zenith",Color("#397cb9")))
-		transparent_water.set_shader_parameter("sky_horizon",sky.get("horizon",Color("#b8d7e9")))
-		transparent_water.set_shader_parameter("sun_dir",sky.get("sun_dir",Vector3.UP))
-		transparent_water.set_shader_parameter("cloud_cover",float(sky.get("cloud",0.1)))
+		for mat in [water,transparent_water]:
+			mat.set_shader_parameter("sky_zenith",sky.get("zenith",Color("#397cb9")))
+			mat.set_shader_parameter("sky_horizon",sky.get("horizon",Color("#b8d7e9")))
+			mat.set_shader_parameter("sun_dir",sky.get("sun_dir",Vector3.UP))
+			mat.set_shader_parameter("cloud_cover",float(sky.get("cloud",0.1)))
 	if is_instance_valid(nature): nature.call("presentation",p,reduce,quality if effect=="trees" or quality=="classic" else "balanced",wind,wet,float(sky.get("snow",0.0)))
