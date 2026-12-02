@@ -1,6 +1,7 @@
 extends Node3D
 # Separate, walkable indoor spaces. Deliberately isolated from cloud writes.
 const ART=preload("res://world_art.gd")
+const HF_ARTIST=preload("res://hf_artist_models.gd")
 const HD=preload("res://architecture_hd.gd")
 const HEARTH=preload("res://hearth_art.gd")
 const BOTANICAL=preload("res://botanical_trophy.gd")
@@ -309,6 +310,7 @@ func refresh_home(s: Dictionary) -> void:
 			if root!=null:
 				add_child(root)
 				hd_surface_count+=HD.dress_interior(root)
+				HF_ARTIST.replace_tagged(root)
 				_dress_fire(root)
 				_mark_reflection_geometry(root)
 				variant_roots[tier]=root
@@ -368,6 +370,7 @@ func load_floor(index: int) -> bool:
 		if label in ["wall-north","wall-south","wall-east","wall-west","ceiling"] or label.begins_with("partition-"): cutaway_nodes.append(child)
 	plan=next.duplicate(true)
 	hd_surface_count=HD.dress_interior(imported)
+	HF_ARTIST.replace_tagged(imported)
 	_dress_fire(imported)
 	_mark_reflection_geometry(imported)
 	floor_index=index

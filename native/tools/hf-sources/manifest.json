@@ -1,0 +1,52 @@
+{
+  "schema": 1,
+  "license": "CC0-1.0",
+  "license_url": "https://polyhaven.com/license",
+  "derivative_repository": "https://github.com/marginsystems/the-lost-storm",
+  "revision": "e09f745d0527ab9d19351c74d006b2642ac47ac1",
+  "credits": "https://github.com/marginsystems/the-lost-storm/blob/e09f745d0527ab9d19351c74d006b2642ac47ac1/ASSETS.md",
+  "models": [
+    {
+      "name": "chair",
+      "slug": "painted_wooden_chair_01",
+      "author": "Kuutti Siitonen",
+      "git_blob": "248bc9d3ef0fcc2bc8b6696f0520f3703c3bf2a2",
+      "source": "https://polyhaven.com/a/painted_wooden_chair_01"
+    },
+    {
+      "name": "cask",
+      "slug": "wine_barrel_01",
+      "author": "James Ray Cock",
+      "git_blob": "683c72610e98cf4f5e2789ef57e73cb4eb49c135",
+      "source": "https://polyhaven.com/a/wine_barrel_01"
+    },
+    {
+      "name": "chest",
+      "slug": "treasure_chest",
+      "author": "Rico Cilliers",
+      "git_blob": "c33b1fb37e4cff033b2818fe498e44239753e786",
+      "source": "https://polyhaven.com/a/treasure_chest"
+    },
+    {
+      "name": "crate_a",
+      "slug": "wooden_crate_01",
+      "author": "James Ray Cock",
+      "git_blob": "4b30ebcf2369e31abf8b78d0f3c9c66ae79af76c",
+      "source": "https://polyhaven.com/a/wooden_crate_01"
+    },
+    {
+      "name": "crate_b",
+      "slug": "wooden_crate_02",
+      "author": "James Ray Cock, Jurita Burger",
+      "git_blob": "6bdc01220d3fc9df65cbcd03e241dbe47939fe11",
+      "source": "https://polyhaven.com/a/wooden_crate_02"
+    },
+    {
+      "name": "stool",
+      "slug": "wooden_stool_01",
+      "author": "Kuutti Siitonen",
+      "git_blob": "bb1654f635e2c401cd53f9f79c5dd8f3904ef15b",
+      "source": "https://polyhaven.com/a/wooden_stool_01"
+    }
+  ]
+}

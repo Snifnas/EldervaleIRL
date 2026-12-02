@@ -1,5 +1,6 @@
 extends RefCounted
 const ROOT = "res://assets/art/"
+const HF_ARTIST=preload("res://hf_artist_models.gd")
 static var cache: Dictionary = {}
 static func place(parent: Node3D,id: String,p: Vector3,width: float,angle: float,tint: Color) -> Node3D:
 	var root := Node3D.new()
@@ -9,7 +10,8 @@ static func place(parent: Node3D,id: String,p: Vector3,width: float,angle: float
 	if not cache.has(id):
 		var path: String = ROOT+id+".glb"
 		cache[id]=load(path)
-	var packed: PackedScene = cache.get(id)
+	var packed: PackedScene = HF_ARTIST.for_prop(id)
+	if packed==null: packed=cache.get(id)
 	if packed==null:
 		return root
 	var model := packed.instantiate() as Node3D

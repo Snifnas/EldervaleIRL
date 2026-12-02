@@ -4,6 +4,7 @@ extends Node3D
 const HD=preload("res://architecture_hd.gd")
 const HOME=preload("res://home_rules.gd")
 const HF2=preload("res://hf2_architecture_mesh.gd")
+const HF_ARTIST=preload("res://hf_artist_models.gd")
 var relief_meshes: Dictionary={}
 var style_index: int=0
 var buildings: Dictionary={}
@@ -280,6 +281,7 @@ func _room(root: Node3D,row: Dictionary,catalog: Dictionary,state: Dictionary,w:
 	contents.add_child(model)
 	_strip_shell(model)
 	HD.dress_interior(model)
+	HF_ARTIST.replace_tagged(model)
 	if files.size()==4:
 		var groups: Dictionary={}
 		_slots(model,0,groups)

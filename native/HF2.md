@@ -1,4 +1,6 @@
-# HF2 — Architectural relief and cottage identity
+# HF2 legacy fallback — Architectural relief and cottage identity
+
+**Superseded by [HF_MASTER.md](HF_MASTER.md).** This geometry work is not the final HF2 artist-authored architecture pass and must not be counted as completion.
 Native only. Builds on the AAA2 exact-ownership cottage pilot; no changes to browser, collision, quest IDs, entrances, room plans or glass apertures.
 - Reusable closed chamfered meshes for stone, timber, iron and roof tiles replace sharp cubes in material-batched geometry. Three cached meshes and the original backing box are shared across the pilot; no new textures, captures, physics or per-frame mesh work.
 - Staggered roof courses with trimmed eave tiles, gable timber framing, recessed windows, projecting weather hoods and sill corbels. Deterministic masonry, plaster/half-timber or clay-roof profiles differentiate the cottages. The existing CC0 photographic PBR bank supplies slate, clay, plaster, oak and masonry maps (see tools/pbr_catalog.json and assets/pbr/manifest.json).
