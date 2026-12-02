@@ -4,3 +4,5 @@ Fir tree by Georgeous: https://skfb.ly/pA8TG
 License: https://creativecommons.org/licenses/by/4.0/
 Baked mesh/texture derivatives from https://github.com/mcfletch/openglcontext-forest/tree/c2f13cace6397595146c72a340b08616740c8a64 ; upstream ASSET-LICENSES.md.
 Eldervale changes: rooted unit-scale normalization, UV convention conversion, 1024 px texture cap, glTF packaging, instance fit, custom weather/wind shading. These assets remain CC BY 4.0, not relicensed under the game's code license.
+
+Optional ground cover (CC0 1.0): Fern 02 by Rob Tuytel and Rico Cilliers (https://polyhaven.com/a/fern_02), Shrub 04 by Rico Cilliers (https://polyhaven.com/a/shrub_04). Baked derivative GLBs from the same pinned forest demo; license https://creativecommons.org/publicdomain/zero/1.0/. Eldervale fits selected meshes to existing ground cover anchors.

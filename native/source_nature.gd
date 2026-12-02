@@ -345,6 +345,7 @@ func presentation(p: Vector3,reduce: bool,quality: String,wind: Vector2=Vector2(
 	var deferred_templates: bool=false
 	var hero_remaining: int=AAA13.HERO_INSTANCES
 	var hf_remaining: int=HF1.MAX_INSTANCES
+	var plant_remaining: int=HF1.MAX_PLANTS
 	var hf_created: bool=false
 	hf1_active=0
 	var ordered: Array=live.keys()
@@ -372,7 +373,8 @@ func presentation(p: Vector3,reduce: bool,quality: String,wind: Vector2=Vector2(
 				var first: MultiMeshInstance3D=group.get_child(0) as MultiMeshInstance3D
 				if first!=null and first.multimesh!=null: count=first.multimesh.instance_count
 			var hf_batch: MultiMeshInstance3D=group.get_node_or_null("HF1ArtistTree") as MultiMeshInstance3D
-			var use_hf: bool=not HF1.variant(near_key).is_empty() and hf1.available() and HF1.allowed(count,hf_remaining,meters,is_instance_valid(hf_batch) and hf_batch.visible,quality)
+			var is_plant: bool=HF1.plant(HF1.variant(near_key))
+			var use_hf: bool=hf1.eligible(near_key) and HF1.allowed(count,plant_remaining if is_plant else hf_remaining,meters,is_instance_valid(hf_batch) and hf_batch.visible,quality,is_plant)
 			if use_hf and hf_batch==null:
 				if hf_created:
 					use_hf=false
@@ -393,13 +395,17 @@ func presentation(p: Vector3,reduce: bool,quality: String,wind: Vector2=Vector2(
 						hf_batch.extra_cull_margin=0.8
 						group.add_child(hf_batch)
 						hf1.climate(wind,reduce,wet,snow)
-					else: use_hf=false
+					else:
+						use_hf=false
+						hf1.failed_fits[near_key]=true
 			if is_instance_valid(hf_batch):
 				hf_batch.visible=use_hf
-				hf_batch.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON if use_hf and distance<=1 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				hf_batch.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON if use_hf and not is_plant and distance<=1 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			if use_hf:
-				hf_remaining-=count
-				hf1_active+=count
+				if is_plant: plant_remaining-=count
+				else:
+					hf_remaining-=count
+					hf1_active+=count
 			var hero: bool=not use_hf and AAA3.lod(near_key,quality,meters,current.begins_with("aaa3:")) and AAA13.hero_allowed(count,hero_remaining)
 			if hero: hero_remaining-=count
 			var use_far: bool=not hero and not far_key.is_empty() and distance>0 and meters>threshold+(2.0 if not was_far else -2.0)

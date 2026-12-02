@@ -26,6 +26,10 @@ SPECS = {
  "maple1": ("b","c","maple_bark.png","maple_leaves.png"),
  "fir": ("o","b","fir_bark.png","fir_branch.png"),
 }
+PLANTS={
+ "fern_02": ("d9f4d55fa027959b67fff3decbc176c2e1fe1fef93f627bb941bf9a773fc7aa5","fern_02_b"),
+ "shrub_04": ("8baf21dbd465a000e3400522661ac8485fea3d05092961b0e38d76b274505e94","shrub_04"),
+}
 MAX_TRIS=18000
 MAX_FILE=8*1024*1024
 
@@ -113,6 +117,40 @@ def pack_tree(npz,textures):
     if len(blob)>MAX_FILE: raise ValueError("GLB size limit")
     return blob,tris
 
+def plant_record(source,out,name,expected,mesh_name):
+    path=source/(name+".glb")
+    if not path.exists(): return None
+    data=path.read_bytes()
+    if data.startswith(b"version https://git-lfs.github.com/spec/v1"):
+        print(f"Optional plant unavailable: {name}")
+        return None
+    if digest(data)!=expected or len(data)>4*1024*1024:
+        raise ValueError(f"Plant integrity/size failure: {name}")
+    magic,version,length=struct.unpack_from("<4sII",data)
+    size,kind=struct.unpack_from("<I4s",data,12)
+    if magic!=b"glTF" or version!=2 or length!=len(data) or kind!=b"JSON":
+        raise ValueError(f"Not glTF 2: {name}")
+    doc=json.loads(data[20:20+size])
+    if any("uri" in entry for entry in doc.get("buffers",[])+doc.get("images",[])):
+        raise ValueError("External plant dependencies")
+    if doc.get("skins") or doc.get("animations") or doc.get("extensionsRequired"):
+        raise ValueError("Unsupported plant extensions")
+    candidates=[m for m in doc.get("meshes",[]) if m.get("name")==mesh_name]
+    if not candidates:
+        matches=[n for n in doc.get("nodes",[]) if n.get("name")==mesh_name and "mesh" in n]
+        candidates=[doc["meshes"][n["mesh"]] for n in matches]
+    if len(candidates)!=1: raise ValueError(f"Missing named plant mesh {mesh_name}")
+    tris=0
+    for part in candidates[0]["primitives"]:
+        if part.get("mode",4)!=4: raise ValueError("Nontriangle plant")
+        index=part.get("indices")
+        count=doc["accessors"][index if index is not None else part["attributes"]["POSITION"]]["count"]
+        if count%3: raise ValueError("Malformed plant index")
+        tris+=count//3
+    if not 0<tris<=6000: raise ValueError(f"Plant triangle budget: {name} {tris}")
+    (out/(name+".glb")).write_bytes(data)
+    return {"sha256":expected,"mesh":mesh_name,"triangles":tris,"bytes":len(data),"license":"CC0-1.0"}
+
 def build(source,out):
     inputs={name:verified(source,name) for name in LOCK}
     out.mkdir(parents=True,exist_ok=True)
@@ -123,7 +161,11 @@ def build(source,out):
             blob,tris=pack_tree(parts,[png(inputs[bt],False),png(inputs[lt],True)])
         (out/(name+".glb")).write_bytes(blob)
         records[name]={"sha256":digest(blob),"triangles":tris,"bytes":len(blob)}
-    manifest={"schema":1,"source":"mcfletch/openglcontext-forest","revision":SOURCE_REV,"inputs":LOCK,"models":records,"license":"CC-BY-4.0","changes":"UV convention, rooted unit scale, 1K textures, glTF packaging"}
+    plants={}
+    for name,(expected,mesh_name) in PLANTS.items():
+        row=plant_record(source,out,name,expected,mesh_name)
+        if row: plants[name]=row
+    manifest={"plants":plants,"schema":1,"source":"mcfletch/openglcontext-forest","revision":SOURCE_REV,"inputs":LOCK,"models":records,"license":"CC-BY-4.0","changes":"UV convention, rooted unit scale, 1K textures, glTF packaging"}
     (out/"manifest.json").write_text(json.dumps(manifest,indent=2)+"\n")
 
 def main():

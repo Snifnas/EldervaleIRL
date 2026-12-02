@@ -27,6 +27,7 @@ jobs:
           cd /tmp/hf1-source
           GIT_LFS_SKIP_SMUDGE=1 git checkout c2f13cace6397595146c72a340b08616740c8a64
           git lfs pull --include="src/openglcontext_forest_demo/assets/maple0.npz,src/openglcontext_forest_demo/assets/maple1.npz,src/openglcontext_forest_demo/assets/fir.npz,src/openglcontext_forest_demo/assets/maple_bark.png,src/openglcontext_forest_demo/assets/maple_leaves.png,src/openglcontext_forest_demo/assets/fir_bark.png,src/openglcontext_forest_demo/assets/fir_branch.png" --exclude=""
+          git lfs pull --include="src/openglcontext_forest_demo/assets/fern_02.glb,src/openglcontext_forest_demo/assets/shrub_04.glb" --exclude="" || echo 'Optional plant download unavailable'
       - name: Verify source hashes and build game models
         run: |
           python -m pip install numpy==2.2.6 Pillow==11.3.0
@@ -63,6 +64,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -f native/assets/hf1/{maple0,maple1,fir}.glb native/assets/hf1/manifest.json native/assets/hf1/CREDITS.txt
+          for file in native/assets/hf1/fern_02.glb native/assets/hf1/shrub_04.glb; do if test -s "$file"; then git add -f "$file"; fi; done
           if ! git diff --cached --quiet; then
             git commit -m "Publish validated HF1 artist tree bank"
             git push origin HEAD:main

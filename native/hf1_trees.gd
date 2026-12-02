@@ -4,6 +4,9 @@ const ROOT="res://assets/hf1/"
 const MAX_TRIS: int=18000
 const MAX_INSTANCES: int=24
 const MAX_GROUP: int=8
+const MAX_PLANTS: int=32
+const MAX_PLANT_GROUP: int=16
+var failed_fits: Dictionary={}
 var sources: Dictionary={}
 var fitted: Dictionary={}
 var failed: Dictionary={}
@@ -14,10 +17,22 @@ static func variant(key: String) -> String:
 	var species: String=key.get_slice(":",0)
 	if species=="pine": return "fir"
 	if species=="oak": return "maple"+str(posmod(int(key.get_slice(":",1)),2))
+	if species=="fern": return "fern_02"
+	if species in ["bush","shrub"]: return "shrub_04"
 	return ""
 
-static func allowed(count: int,remaining: int,meters: float,active: bool,quality: String) -> bool:
-	return quality!="classic" and count>0 and count<=MAX_GROUP and count<=remaining and meters<(26.0 if active else 22.0)
+static func plant(name: String) -> bool:
+	return name in ["fern_02","shrub_04"]
+
+static func allowed(count: int,remaining: int,meters: float,active: bool,quality: String,is_plant: bool=false) -> bool:
+	return quality!="classic" and count>0 and count<=(MAX_PLANT_GROUP if is_plant else MAX_GROUP) and count<=remaining and meters<((17.0 if active else 13.0) if is_plant else (26.0 if active else 22.0))
+
+func eligible(key: String) -> bool:
+	if failed_fits.has(key) or not available(): return false
+	var name: String=variant(key)
+	if name.is_empty() or failed.has(name): return false
+	if plant(name): return manifest.get("plants",{}).has(name) and ResourceLoader.exists(ROOT+name+".glb")
+	return true
 
 func available() -> bool:
 	if checked: return not manifest.is_empty()
@@ -36,22 +51,36 @@ func available() -> bool:
 
 func source(name: String) -> ArrayMesh:
 	if sources.has(name): return sources[name]
-	if failed.has(name) or not available() or name not in ["maple0","maple1","fir"]: return null
+	if failed.has(name) or not available() or name not in ["maple0","maple1","fir","fern_02","shrub_04"]: return null
+	var is_plant: bool=plant(name)
+	if is_plant and not manifest.get("plants",{}).has(name): return null
 	var packed: PackedScene=load(ROOT+name+".glb") as PackedScene
 	if packed==null:
 		failed[name]=true
 		return null
 	var root: Node=packed.instantiate()
 	var model: MeshInstance3D=root as MeshInstance3D
-	if model==null:
+	if is_plant:
+		model=null
+		var target: String=str(manifest["plants"][name]["mesh"])
+		for child in root.find_children("*","MeshInstance3D",true,false):
+			var candidate: MeshInstance3D=child as MeshInstance3D
+			if candidate.mesh!=null and (str(candidate.name)==target or candidate.mesh.resource_name==target):
+				model=candidate
+				break
+	elif model==null:
 		var children: Array[Node]=root.find_children("*","MeshInstance3D",true,false)
 		if children.size()==1: model=children[0] as MeshInstance3D
 	var mesh: ArrayMesh=model.mesh as ArrayMesh if model!=null else null
-	var valid: bool=mesh!=null and mesh.get_surface_count()==2 and absf(mesh.get_aabb().size.y-1.0)<0.02
+	var valid: bool=mesh!=null and (mesh.get_surface_count()==1 if is_plant else mesh.get_surface_count()==2 and absf(mesh.get_aabb().size.y-1.0)<0.02)
 	if valid:
-		for i in range(2):
+		var tris: int=0
+		for i in range(mesh.get_surface_count()):
 			var mat: StandardMaterial3D=mesh.surface_get_material(i) as StandardMaterial3D
 			if mat==null or mat.albedo_texture==null: valid=false
+			var index_count: int=mesh.surface_get_array_index_len(i)
+			tris+=int((index_count if index_count>0 else mesh.surface_get_array_len(i))/3)
+		if tris<=0 or tris>(6000 if is_plant else MAX_TRIS): valid=false
 	root.free()
 	if not valid:
 		failed[name]=true
@@ -61,25 +90,37 @@ func source(name: String) -> ArrayMesh:
 
 func fit(key: String,original: Array) -> ArrayMesh:
 	if fitted.has(key): return fitted[key]
+	if failed_fits.has(key): return null
 	var name: String=variant(key)
-	if name.is_empty() or original.is_empty(): return null
+	var is_plant: bool=plant(name)
+	if name.is_empty() or original.is_empty():
+		failed_fits[key]=true
+		return null
 	var mesh: ArrayMesh=source(name)
 	if mesh==null: return null
 	var bounds: AABB=original[0].get_aabb()
 	for part in original: bounds=bounds.merge(part.get_aabb())
 	var original_height: float=bounds.size.y
-	if original_height<0.3 or original_height>12.0: return null
+	if original_height<(0.06 if is_plant else 0.3) or original_height>12.0:
+		failed_fits[key]=true
+		return null
 	var imported: AABB=mesh.get_aabb()
+	if imported.size.y<0.03:
+		failed_fits[key]=true
+		return null
 	# Match the authored height, preserve the original trunk centre and
 	# prevent an unusually wide imported crown from obscuring adjacent paths.
-	var s:=Vector3(minf(original_height,bounds.size.x*1.12/maxf(imported.size.x,0.01)),original_height,minf(original_height,bounds.size.z*1.12/maxf(imported.size.z,0.01)))
+	var factor: float=original_height/imported.size.y
+	var s:=Vector3(minf(factor,bounds.size.x*1.12/maxf(imported.size.x,0.01)),factor,minf(factor,bounds.size.z*1.12/maxf(imported.size.z,0.01)))
+	var anchor:=Vector3(0,imported.position.y,0)
+	if is_plant: anchor=Vector3(imported.get_center().x,imported.position.y,imported.get_center().z)
 	var result:=ArrayMesh.new()
-	for i in range(2):
+	for i in range(mesh.get_surface_count()):
 		var arrays: Array=mesh.surface_get_arrays(i)
 		var points: PackedVector3Array=arrays[Mesh.ARRAY_VERTEX]
 		var normals: PackedVector3Array=arrays[Mesh.ARRAY_NORMAL]
 		for j in range(points.size()):
-			points[j]=points[j]*s+Vector3.UP*bounds.position.y
+			points[j]=(points[j]-anchor)*s+Vector3.UP*bounds.position.y
 			normals[j]=(normals[j]/s).normalized()
 		arrays[Mesh.ARRAY_VERTEX]=points
 		arrays[Mesh.ARRAY_NORMAL]=normals
@@ -89,8 +130,10 @@ func fit(key: String,original: Array) -> ArrayMesh:
 		var mat:=ShaderMaterial.new()
 		mat.shader=preload("res://hf1_tree.gdshader")
 		mat.set_shader_parameter("diffuse_tex",imported_mat.albedo_texture)
-		mat.set_shader_parameter("leaves",i==1)
+		mat.set_shader_parameter("leaves",is_plant or imported_mat.transparency==BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR or imported_mat.resource_name.to_lower().contains("foliage"))
 		mat.set_shader_parameter("tree_height",original_height)
+		mat.set_shader_parameter("base_y",bounds.position.y)
+		mat.set_shader_parameter("plant",is_plant)
 		result.surface_set_material(i,mat)
 	fitted[key]=result
 	return result

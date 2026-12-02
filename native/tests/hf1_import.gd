@@ -14,6 +14,11 @@ func _check() -> void:
 			push_error("HF1 import failed: "+name)
 			quit(1)
 			return
+	for name in bank.manifest.get("plants",{}):
+		if bank.source(name)==null:
+			push_error("HF1 optional plant import failed: "+str(name))
+			quit(1)
+			return
 	var original:=BoxMesh.new()
 	original.size=Vector3(3.0,4.0,3.0)
 	var fitted: ArrayMesh=bank.fit("oak:0:near",[original])
@@ -25,5 +30,9 @@ func _check() -> void:
 		push_error("HF1 instance cap failed")
 		quit(1)
 		return
-	print("HF1 imported all artist trees and verified fit")
+	if not HF.allowed(12,32,8.0,false,"balanced",true) or HF.allowed(17,32,8.0,false,"balanced",true) or HF.allowed(12,32,20.0,false,"balanced",true):
+		push_error("HF1 plant instance cap failed")
+		quit(1)
+		return
+	print("HF1 imported all available artist assets and verified fit")
 	quit(0)

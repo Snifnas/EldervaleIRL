@@ -2103,6 +2103,11 @@ func _open_graphics(return_to: Callable=Callable()) -> void:
 	stack.add_child(label)
 	_add_graphics_quality(stack)
 	_add_look_choice(stack)
+	var artist_credits:=Label.new()
+	artist_credits.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	artist_credits.text="HF1 models: Maple trees pack by LOLIPOP; Fir tree by Georgeous (CC BY 4.0, modified). Fern 02 and Shrub 04 by Poly Haven artists (CC0). Full source and licence credits in assets/hf1/CREDITS.txt."
+	artist_credits.add_theme_font_size_override("font_size",11)
+	stack.add_child(artist_credits)
 	_mixer_link(stack,_open_graphics)
 	for row in [["Time preview","time",["day","dawn","dusk","night","live"]],["Weather","weather",["porto","clear","cloudy","rain","fog","snow"]]]:
 		var caption:=Label.new()
