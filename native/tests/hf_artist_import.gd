@@ -4,12 +4,18 @@ func _initialize() -> void:
 	call_deferred("_run")
 func _run() -> void:
 	var parsed: Variant=JSON.parse_string(FileAccess.get_file_as_string("res://assets/hf_artist/manifest.json"))
-	if not parsed is Dictionary or parsed.get("models",[]).size()<3:
+	if not parsed is Dictionary or parsed.get("models",[]).size()!=HF.NAMES.size():
 		push_error("Missing or incomplete HF artist manifest")
 		quit(1)
 		return
+	var seen: Dictionary={}
 	for entry in parsed["models"]:
 		var id: String=str(entry["name"])
+		if seen.has(id) or id not in HF.NAMES or entry.get("quality","")!="original-2k" or entry.get("textureDimensions",[]).is_empty() or int(entry.get("triangles",0))!=int(entry.get("sourceTriangles",-1)):
+			push_error("HF3 missing original geometry/texture provenance "+id)
+			quit(1)
+			return
+		seen[id]=true
 		var packed: PackedScene=HF.scene_for(id)
 		if packed==null:
 			push_error("Missing HF artist model "+id)
@@ -44,5 +50,35 @@ func _run() -> void:
 			return
 		model.free()
 		fit.free()
+	var source: PackedScene=HF.scene_for("chair")
+	var reference: Node3D=source.instantiate() as Node3D
+	var target: AABB=HF.bounds(reference,true)
+	reference.free()
+	var scene:=Node3D.new()
+	var owned:=Node3D.new()
+	owned.name="hf-artist-chair-0-0"
+	scene.add_child(owned)
+	var dummy:=MeshInstance3D.new()
+	var box:=BoxMesh.new()
+	box.size=target.size
+	dummy.mesh=box
+	dummy.position=target.get_center()
+	owned.add_child(dummy)
+	var neighbor:=Node3D.new()
+	neighbor.name="KeepDecoration"
+	scene.add_child(neighbor)
+	var report: Dictionary=HF.replace_tagged_report(scene)
+	if report["replaced"]!=1 or owned.get_child_count()!=1 or not owned.has_node("HFArtistReplacement") or not is_instance_valid(neighbor):
+		scene.free()
+		push_error("HF3 exact section replacement failed")
+		quit(1)
+		return
+	var again: Dictionary=HF.replace_tagged_report(scene)
+	if again["already"]!=1 or again["replaced"]!=0:
+		scene.free()
+		push_error("HF3 replacement is not idempotent")
+		quit(1)
+		return
+	scene.free()
 	print("HF_ARTIST_IMPORT_OK")
 	quit(0)

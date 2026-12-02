@@ -618,11 +618,12 @@ const server=http.createServer(async(req,res)=>{try{
   let js=bytes.toString();
   const patch=(a,b)=>{if(!js.includes(a))throw Error('Cottage source anchor '+a);js=js.replace(a,b)};
   patch('return {show,hide,update,load,','return {nativeBuild:build,show,hide,update,load,');
-  patch('const batches=new Map(),sections=new Map(),anim=[],lightPoints=[],solids=[];','const batches=new Map(),sections=new Map(),anim=[],lightPoints=[],solids=[];let nativeHomePart="",nativeArtistPart="";');
+  patch('const batches=new Map(),sections=new Map(),anim=[],lightPoints=[],solids=[];','const batches=new Map(),sections=new Map(),anim=[],lightPoints=[],solids=[];let nativeHomePart="",nativeArtistPart="",nativeTablePart="";');
   patch("rz=0){g.rotateX(rx);g.rotateY(ry);g.rotateZ(rz);g.translate(x,y,z);","rz=0){if(r.type==='player-home'&&nativeHomePart)part='home-slot-'+nativeHomePart;else if(nativeArtistPart)part=nativeArtistPart;g.rotateX(rx);g.rotateY(ry);g.rotateZ(rz);g.translate(x,y,z);");
   patch('let rug=cloth(p.home.rug','nativeHomePart="rug";let rug=cloth(p.home.rug');
   patch('function furniture(a){','nativeHomePart="";function furniture(a){');
-  patch("for(let a of p.items){let scanned=r.type!=='player-home'&&scanObject(a);if(scanned)root.add(scanned);else furniture(a)}","for(let [nativeIndex,a] of p.items.entries()){let scanned=r.type!=='player-home'&&scanObject(a);if(scanned)root.add(scanned);else {nativeHomePart=({bed:'bed',hearth:'hearth',table:'table',books:'shelf',shelf:'shelf'})[a.kind]||'';nativeArtistPart=['chair','barrel','chest'].includes(a.kind)?'hf-artist-'+a.kind+'-'+nativeIndex+'-'+(a.turn?1:0):'';furniture(a);nativeArtistPart='';nativeHomePart=''}}");
+  patch("for(let a of p.items){let scanned=r.type!=='player-home'&&scanObject(a);if(scanned)root.add(scanned);else furniture(a)}","for(let [nativeIndex,a] of p.items.entries()){let scanned=r.type!=='player-home'&&scanObject(a);if(scanned)root.add(scanned);else {nativeHomePart=({bed:'bed',hearth:'hearth',table:'table',books:'shelf',shelf:'shelf'})[a.kind]||'';nativeArtistPart=['chair','barrel','chest','bench'].includes(a.kind)?'hf-artist-'+a.kind+'-'+nativeIndex+'-'+(a.turn?1:0):'';nativeTablePart=r.type!=='player-home'&&['table','desk','map','workbench','lab'].includes(a.kind)?'hf-artist-tablebase-'+nativeIndex+'-'+(a.turn?1:0):'';furniture(a);nativeArtistPart='';nativeHomePart='';nativeTablePart=''}}");
+  patch("legs();if(kind==='desk'||kind==='map'){","nativeArtistPart=nativeTablePart;legs();nativeArtistPart='';if(kind==='desk'||kind==='map'){");
   patch("if(a.kind==='chandelier'){cyl(a.x,2.47","if(a.kind==='chandelier'){nativeHomePart='lamp';cyl(a.x,2.47");
   patch("):fire)}}else if(a.kind==='window')","):fire)}nativeHomePart=''}else if(a.kind==='window')");
   bytes=Buffer.from(js);

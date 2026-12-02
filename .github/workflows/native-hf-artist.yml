@@ -5,9 +5,10 @@ on:
     branches: [main]
     paths:
       - native/tools/build-hf-artist.mjs
-      - native/tools/hf-sources/**
+      - native/tools/hf3-sources/**
       - native/hf_artist_models.gd
       - native/tests/hf_artist_import.gd
+      - native/tests/hf3_gallery.gd
       - .github/workflows/native-hf-artist.yml
 permissions:
   contents: write
@@ -17,7 +18,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
       - name: Fetch and verify original Poly Haven models
@@ -26,23 +27,32 @@ jobs:
           mkdir -p /tmp/hf-build /tmp/hf-review/assets/hf_artist /tmp/hf-review/tests
           cp native/tools/build-hf-artist.mjs /tmp/hf-build/
           npm install --prefix /tmp/hf-build --no-package-lock --no-audit --no-fund @gltf-transform/core@4.2.1 @gltf-transform/extensions@4.2.1 meshoptimizer@0.22.0 sharp@0.33.5
-          node /tmp/hf-build/build-hf-artist.mjs "$PWD/native/tools/hf-sources" /tmp/hf-review/assets/hf_artist
+          node /tmp/hf-build/build-hf-artist.mjs "$PWD/native/tools/hf3-sources" /tmp/hf-review/assets/hf_artist
           cat /tmp/hf-review/assets/hf_artist/manifest.json
       - name: Validate actual Godot scene imports and fitting
         run: |
           set -euo pipefail
           cp native/hf_artist_models.gd /tmp/hf-review/
-          cp native/tests/hf_artist_import.gd /tmp/hf-review/tests/
+          cp native/tests/hf_artist_import.gd native/tests/hf3_gallery.gd /tmp/hf-review/tests/
           printf '[application]\nconfig/name="HF Artist Import"\n[rendering]\nrenderer/rendering_method="gl_compatibility"\n' >/tmp/hf-review/project.godot
           curl -fsSL --retry 3 https://github.com/godotengine/godot/releases/download/4.5.1-stable/Godot_v4.5.1-stable_linux.x86_64.zip -o /tmp/hf-godot.zip
           unzip -q /tmp/hf-godot.zip -d /tmp/hf-godot
           G=/tmp/hf-godot/Godot_v4.5.1-stable_linux.x86_64
           chmod +x "$G"
-          timeout 180 "$G" --headless --path /tmp/hf-review --editor --import 2>&1 | tee /tmp/hf-import.log
+          timeout 420 "$G" --headless --path /tmp/hf-review --editor --import 2>&1 | tee /tmp/hf-import.log
           if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed to load script' /tmp/hf-import.log; then exit 1; fi
-          timeout 90 "$G" --headless --path /tmp/hf-review --script res://tests/hf_artist_import.gd 2>&1 | tee /tmp/hf-test.log
+          timeout 180 "$G" --headless --path /tmp/hf-review --script res://tests/hf_artist_import.gd 2>&1 | tee /tmp/hf-test.log
           grep -q 'HF_ARTIST_IMPORT_OK' /tmp/hf-test.log
           if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed to load script' /tmp/hf-test.log; then exit 1; fi
+      - name: Render every original model individually
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y xvfb libgl1-mesa-dri
+          G=/tmp/hf-godot/Godot_v4.5.1-stable_linux.x86_64
+          LIBGL_ALWAYS_SOFTWARE=1 timeout 420 xvfb-run -a -s '-screen 0 1280x720x24' "$G" --path /tmp/hf-review --rendering-method gl_compatibility --script res://tests/hf3_gallery.gd 2>&1 | tee /tmp/hf3-gallery.log
+          grep -q '^HF3_GALLERY_OK' /tmp/hf3-gallery.log
+          if grep -Eq 'SCRIPT ERROR:|Parse Error:|SHADER ERROR:' /tmp/hf3-gallery.log; then exit 1; fi
       - uses: actions/upload-artifact@v4
         with:
           name: hf-original-artist-models
@@ -51,14 +61,16 @@ jobs:
             /tmp/hf-review/assets/hf_artist/manifest.json
             /tmp/hf-import.log
             /tmp/hf-test.log
+            /tmp/hf3-gallery.log
+            /tmp/hf-review/hf3-review/*.png
       - name: Publish verified models without overwriting newer work
         if: github.ref == 'refs/heads/main'
         run: |
           set -euo pipefail
           git fetch origin main
-          if [ "$(git rev-parse origin/main)" != "$(git rev-parse HEAD)" ]; then
-            echo "Newer main exists; review bank remains in workflow artifact. Rerun against current main."
-            exit 0
+          if ! git diff --quiet HEAD origin/main -- native/tools/build-hf-artist.mjs native/tools/hf3-sources native/hf_artist_models.gd native/tests/hf_artist_import.gd native/tests/hf3_gallery.gd .github/workflows/native-hf-artist.yml native/assets/hf_artist; then
+            echo "Artist bank or its validation changed during review; refuse stale publication."
+            exit 1
           fi
           mkdir -p native/assets/hf_artist
           cp /tmp/hf-review/assets/hf_artist/*.glb /tmp/hf-review/assets/hf_artist/manifest.json native/assets/hf_artist/
@@ -66,6 +78,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -f native/assets/hf_artist/*.glb native/assets/hf_artist/manifest.json
           if ! git diff --cached --quiet; then
-            git commit -m "Publish validated original HF artist models"
+            git commit -m "Publish validated HF3 original 2K artist models"
+            git rebase origin/main
             git push origin HEAD:main
           fi

@@ -66,8 +66,10 @@ for(const m of cfg.models){
  const temp=await fs.mkdtemp(path.join(os.tmpdir(),'hf-model-'));
  try{
   const meta=JSON.parse((await download('https://api.polyhaven.com/files/'+m.slug,4*1024*1024)).toString('utf8'));
-  const record=meta.gltf?.['1k']?.gltf;
-  if(!record)throw Error('Original 1K glTF unavailable');
+  const resolution=m.resolution||'1k';
+  if(!['1k','2k'].includes(resolution))throw Error('Unsupported original resolution');
+  const record=meta.gltf?.[resolution]?.gltf;
+  if(!record)throw Error('Original '+resolution+' glTF unavailable');
   const sourceBytes=await checkedRecord(record);
   const inputPath=safeFile(temp,path.basename(new URL(record.url).pathname));
   if(!inputPath.endsWith('.gltf'))throw Error('Unexpected model format');
@@ -103,11 +105,13 @@ for(const m of cfg.models){
   // RTX 5070 quality target: retain the provider's game-ready original.
   const cap=originalOnly?2000000:100000;
   if(triangles<1||triangles>cap||!root.listMaterials().some(mat=>mat.getBaseColorTexture())||!root.listTextures().length)throw Error('Asset geometry/texture budget '+triangles);
+  const textureDimensions=[];
   for(const t of root.listTextures()){
    const data=t.getImage();
    if(!data)throw Error('Missing texture');
    const metadata=await sharp(data).metadata();
    if(!metadata.width||!metadata.height||metadata.width>2048||metadata.height>2048)throw Error('Texture budget');
+   textureDimensions.push({name:t.getName(),width:metadata.width,height:metadata.height});
    if(t.getMimeType()==='image/webp'){
     t.setImage(new Uint8Array(await sharp(data).png().toBuffer()));
     t.setMimeType('image/png');
@@ -126,7 +130,7 @@ for(const m of cfg.models){
   if((output.extensionsUsed||[]).some(e=>['EXT_meshopt_compression','EXT_texture_webp','KHR_mesh_quantization'].includes(e)))throw Error('Unsupported output extension');
   if((output.images||[]).some(i=>i.uri||i.bufferView===undefined))throw Error('External texture');
   await fs.writeFile(path.join(outDir,m.name+'.glb'),glb);
-  result.push({...m,quality:'original-1k',triangles,sourceTriangles,bytes:glb.length,sha256:hash('sha256',glb),original:{url:record.url,md5:record.md5,sha256:hash('sha256',sourceBytes),dependencies:deps}});
+  result.push({...m,quality:'original-'+resolution,textureDimensions,triangles,sourceTriangles,bytes:glb.length,sha256:hash('sha256',glb),original:{url:record.url,md5:record.md5,sha256:hash('sha256',sourceBytes),dependencies:deps}});
   console.log(m.name,triangles,glb.length);
  }catch(e){
   rejected.push({name:m.name,reason:String(e.message||e)});

@@ -7,24 +7,27 @@ static func place(parent: Node3D,id: String,p: Vector3,width: float,angle: float
 	parent.add_child(root)
 	root.position=p
 	root.rotation.y=angle
-	if not cache.has(id):
-		var path: String = ROOT+id+".glb"
-		cache[id]=load(path)
-	var packed: PackedScene = HF_ARTIST.for_prop(id)
-	if packed==null: packed=cache.get(id)
+	var packed: PackedScene=HF_ARTIST.for_prop(id)
+	if packed==null:
+		if not cache.has(id):
+			var path: String=ROOT+id+".glb"
+			cache[id]=load(path) if ResourceLoader.exists(path) else null
+		packed=cache.get(id)
 	if packed==null:
 		return root
-	var model := packed.instantiate() as Node3D
-	root.add_child(model)
-	var bounds := AABB()
-	var found := false
-	for node in model.find_children("*","MeshInstance3D",true,false):
-		var mesh := node as MeshInstance3D
-		var box: AABB = (root.global_transform.affine_inverse()*mesh.global_transform)*mesh.get_aabb()
-		bounds=bounds.merge(box) if found else box
-		found=true
-	if found:
-		var factor: float = width/maxf(maxf(bounds.size.x,bounds.size.z),0.01)
-		model.scale*=factor
-		model.position=Vector3(-bounds.get_center().x*factor,-bounds.position.y*factor,-bounds.get_center().z*factor)
+	var model: Node3D=packed.instantiate() as Node3D
+	if model==null: return root
+	var box: AABB=HF_ARTIST.bounds(model,true)
+	if not HF_ARTIST.valid_box(box):
+		model.free()
+		return root
+	var factor: float=width/maxf(box.size.x,box.size.z)
+	if not is_finite(factor) or factor<=0.0:
+		model.free()
+		return root
+	var fit:=Node3D.new()
+	fit.scale=Vector3.ONE*factor
+	fit.position=Vector3(-box.get_center().x*factor,-box.position.y*factor,-box.get_center().z*factor)
+	root.add_child(fit)
+	fit.add_child(model)
 	return root

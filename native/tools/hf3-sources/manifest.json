@@ -1,0 +1,142 @@
+{
+  "schema": 1,
+  "license": "CC0-1.0",
+  "license_url": "https://polyhaven.com/license",
+  "mode": "original-only",
+  "stage": "HF3",
+  "models": [
+    {
+      "name": "chair",
+      "slug": "painted_wooden_chair_01",
+      "author": "Kuutti Siitonen",
+      "source": "https://polyhaven.com/a/painted_wooden_chair_01",
+      "resolution": "2k"
+    },
+    {
+      "name": "cask",
+      "slug": "wine_barrel_01",
+      "author": "James Ray Cock",
+      "source": "https://polyhaven.com/a/wine_barrel_01",
+      "resolution": "2k"
+    },
+    {
+      "name": "chest",
+      "slug": "treasure_chest",
+      "author": "Rico Cilliers",
+      "source": "https://polyhaven.com/a/treasure_chest",
+      "resolution": "2k"
+    },
+    {
+      "name": "crate_a",
+      "slug": "wooden_crate_01",
+      "author": "James Ray Cock",
+      "source": "https://polyhaven.com/a/wooden_crate_01",
+      "resolution": "2k"
+    },
+    {
+      "name": "crate_b",
+      "slug": "wooden_crate_02",
+      "author": "James Ray Cock, Jurita Burger",
+      "source": "https://polyhaven.com/a/wooden_crate_02",
+      "resolution": "2k"
+    },
+    {
+      "name": "stool",
+      "slug": "wooden_stool_01",
+      "author": "Kuutti Siitonen",
+      "source": "https://polyhaven.com/a/wooden_stool_01",
+      "resolution": "2k"
+    },
+    {
+      "name": "chair_b",
+      "slug": "painted_wooden_chair_02",
+      "author": "Kirill Sannikov",
+      "source": "https://polyhaven.com/a/painted_wooden_chair_02",
+      "resolution": "2k"
+    },
+    {
+      "name": "bench",
+      "slug": "painted_wooden_bench",
+      "author": "Kirill Sannikov",
+      "source": "https://polyhaven.com/a/painted_wooden_bench",
+      "resolution": "2k"
+    },
+    {
+      "name": "table",
+      "slug": "wooden_table_02",
+      "author": "Fran Calvente",
+      "source": "https://polyhaven.com/a/wooden_table_02",
+      "resolution": "2k"
+    },
+    {
+      "name": "table_b",
+      "slug": "painted_wooden_table",
+      "author": "Kirill Sannikov",
+      "source": "https://polyhaven.com/a/painted_wooden_table",
+      "resolution": "2k"
+    },
+    {
+      "name": "round_table",
+      "slug": "round_wooden_table_01",
+      "author": "Ulan Cabanilla",
+      "source": "https://polyhaven.com/a/round_wooden_table_01",
+      "resolution": "2k"
+    },
+    {
+      "name": "shelf",
+      "slug": "wooden_bookshelf_worn",
+      "author": "Ulan Cabanilla",
+      "source": "https://polyhaven.com/a/wooden_bookshelf_worn",
+      "resolution": "2k"
+    },
+    {
+      "name": "shelf_b",
+      "slug": "painted_wooden_shelves",
+      "author": "Kirill Sannikov",
+      "source": "https://polyhaven.com/a/painted_wooden_shelves",
+      "resolution": "2k"
+    },
+    {
+      "name": "cabinet",
+      "slug": "GothicCabinet_01",
+      "author": "Kirill Sannikov",
+      "source": "https://polyhaven.com/a/GothicCabinet_01",
+      "resolution": "2k"
+    },
+    {
+      "name": "bed",
+      "slug": "GothicBed_01",
+      "author": "Kirill Sannikov",
+      "source": "https://polyhaven.com/a/GothicBed_01",
+      "resolution": "2k"
+    },
+    {
+      "name": "basket",
+      "slug": "wicker_basket_01",
+      "author": "Kuutti Siitonen",
+      "source": "https://polyhaven.com/a/wicker_basket_01",
+      "resolution": "2k"
+    },
+    {
+      "name": "bucket",
+      "slug": "wooden_bucket_01",
+      "author": "James Ray Cock",
+      "source": "https://polyhaven.com/a/wooden_bucket_01",
+      "resolution": "2k"
+    },
+    {
+      "name": "bowl",
+      "slug": "wooden_bowl_02",
+      "author": "Kuutti Siitonen",
+      "source": "https://polyhaven.com/a/wooden_bowl_02",
+      "resolution": "2k"
+    },
+    {
+      "name": "lantern",
+      "slug": "wooden_lantern_01",
+      "author": "James Ray Cock",
+      "source": "https://polyhaven.com/a/wooden_lantern_01",
+      "resolution": "2k"
+    }
+  ]
+}

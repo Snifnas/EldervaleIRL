@@ -99,6 +99,7 @@ func _room(root: Node3D,row: Dictionary,catalog: Dictionary,state: Dictionary,w:
 			contents.add_child(variant)
 			_strip_shell(variant)
 			HD.dress_interior(variant)
+			HF_ARTIST.replace_tagged(variant)
 			_slots(variant,int(tier),groups)
 		for key in groups:
 			var selected: int=clampi(int(equipped.get(key,0)),0,3)
