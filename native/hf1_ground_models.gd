@@ -71,6 +71,62 @@ static func _collect(node: Node3D, xf: Transform3D, dest: ArrayMesh) -> void:
 			var n: Node3D=child as Node3D
 			_collect(n,xf*n.transform,dest)
 
+# Lady Lion's pack is a display scene, not a single tree. The verified tree.005_4
+# branch contains both its authored bark and canopy; the sibling sphere is a
+# photographic backdrop, other siblings are separate trees and staging objects.
+static func _birch_branch(root: Node3D) -> Node3D:
+	for child in root.find_children("*","Node3D",true,false):
+		if str(child.name).replace(".","_")=="tree_005_4": return child as Node3D
+	return null
+
+static func _scene_transform(node: Node3D) -> Transform3D:
+	var xf: Transform3D=node.transform
+	var ancestor: Node=node.get_parent()
+	while ancestor is Node3D:
+		xf=(ancestor as Node3D).transform*xf
+		ancestor=ancestor.get_parent()
+	return xf
+
+# Material finishing only; all trunk, branch and leaf geometry is the artist's.
+# The complete willow has individually modeled leaves and no UVs. Its bark uses
+# the approved oak artist's original tiled bark material via triplanar mapping.
+static func _finish_tree_materials(id: String, mesh: ArrayMesh) -> void:
+	var kind: String=id.get_slice("_",0)
+	if kind not in ["oak","birch","willow"]: return
+	var bark: StandardMaterial3D
+	if kind=="willow":
+		var oak: ArrayMesh=source("oak")
+		if oak!=null:
+			for i in range(oak.get_surface_count()):
+				var original: StandardMaterial3D=oak.surface_get_material(i) as StandardMaterial3D
+				if original!=null and original.albedo_texture!=null and original.resource_name.to_lower().contains("trunk"):
+					bark=original
+					break
+	for i in range(mesh.get_surface_count()):
+		var original: StandardMaterial3D=mesh.surface_get_material(i) as StandardMaterial3D
+		if original==null: continue
+		var material: StandardMaterial3D=original.duplicate() as StandardMaterial3D
+		var label: String=original.resource_name.to_lower()
+		material.metallic=0.0
+		material.roughness=0.94
+		if kind=="willow":
+			if label.contains("trunk") and bark!=null:
+				material=bark.duplicate() as StandardMaterial3D
+				material.uv1_triplanar=true
+				material.uv1_scale=Vector3(0.65,0.65,0.65)
+				material.albedo_color=Color("#a99b88")
+				material.roughness=0.94
+			elif label.contains("leav"):
+				material.albedo_color=Color("#39571e")
+			elif label.contains("stem"):
+				material.albedo_color=Color("#50512f")
+			else:
+				material.albedo_color=Color("#514533")
+			material.vertex_color_use_as_albedo=false
+		elif kind=="oak" and label.contains("leaf"):
+			material.albedo_color=Color("#8caa80")
+		mesh.surface_set_material(i,material)
+
 static func source(id: String) -> ArrayMesh:
 	load_manifest()
 	if meshes.has(id): return meshes[id] as ArrayMesh
@@ -82,7 +138,11 @@ static func source(id: String) -> ArrayMesh:
 	var node: Node3D=packed.instantiate() as Node3D
 	if node==null: return null
 	var mesh:=ArrayMesh.new()
-	_collect(node,node.transform,mesh)
+	if id=="birch" or id=="birch_a90b8cca57b44f5492e796cf94d64e80":
+		var branch: Node3D=_birch_branch(node)
+		if branch!=null: _collect(branch,_scene_transform(branch),mesh)
+	else:
+		_collect(node,node.transform,mesh)
 	node.free()
 	if mesh.get_surface_count()==0:
 		print("HF1_SOURCE_REJECT no surfaces ",id)
@@ -103,6 +163,7 @@ static func source(id: String) -> ArrayMesh:
 	if not textured and not color_materials.has(id):
 		print("HF1_SOURCE_REJECT missing texture ",id)
 		return null
+	_finish_tree_materials(id,mesh)
 	meshes[id]=mesh
 	return mesh
 

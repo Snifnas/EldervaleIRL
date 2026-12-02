@@ -10,6 +10,7 @@ static func run(source: Node3D) -> String:
 		var model: ArrayMesh=G.source(id)
 		if model==null: return "HF1 missing validated artist source "+id
 		if id in ["oak","birch","willow"] and not G.has_living_crown(model): return "HF1 living crown missing: "+id
+		if id=="birch" and model.get_surface_count()!=2: return "HF1 birch display-scene geometry leaked into runtime"
 	var nature: Node3D=source.get("nature")
 	var matrix: Array=[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]
 	var seen: Dictionary={}
