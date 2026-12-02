@@ -4,7 +4,7 @@ const HD=preload("res://architecture_hd.gd")
 const PBR=preload("res://pbr_library.gd")
 # Preserve specialized building typologies until a matching authored kit
 # passes its own aperture and footprint checks.
-const SPECIAL=["glasshouse","tower","observatory","arcane","aviary","kite"]
+const SPECIAL=["glasshouse","tower","observatory","arcane"]
 const ROLE_FRAMES=["interior_windows_windowsrectdoubleblackframe","interior_windows_windowsdoubleplasterframe","interior_windows_windowtavernframe"]
 # Keep artist geometry and modernize the original diffuse-only kit with
 # licensed photographic normals, roughness, AO and albedo.
@@ -102,7 +102,8 @@ static func _keep(row: Dictionary,inventory: Dictionary) -> Node3D:
 static func build(row: Dictionary,inventory: Dictionary) -> Node3D:
 	var type: String=str(row.get("type",""))
 	if type=="keep": return _keep(row,inventory)
-	if type in SPECIAL: return null
+	if type=="glasshouse": return _glasshouse(row,inventory)
+	if type in ["tower","observatory","arcane"]: return _tower(row,inventory)
 	var w: float=float(row.get("w",0.0))
 	var d: float=float(row.get("d",0.0))
 	if minf(w,d)<1.6: return null
@@ -255,3 +256,95 @@ static func add_chimney(root: Node3D,point: Vector3) -> bool:
 	_finish(body,0);_finish(cap,0)
 	root.add_child(body,true);root.add_child(cap,true)
 	return true
+
+static func _height(inventory: Dictionary,default_height: float) -> float:
+	var bounds: Dictionary=inventory.get("bounds",{})
+	if bounds.has("min") and bounds.has("max"):
+		return clampf(float(bounds["max"][1])-float(bounds["min"][1]),1.8,7.0)
+	return default_height
+
+static func _glasshouse(row: Dictionary,inventory: Dictionary) -> Node3D:
+	var w: float=float(row["w"])
+	var d: float=float(row["d"])
+	var h: float=_height(inventory,2.4)
+	var frame: ArrayMesh=A.parts("glasshouse",["Object_14","Object_18","Object_16"])
+	var panes: ArrayMesh=A.parts("glasshouse",["Object_32"])
+	if frame==null or panes==null: return null
+	var reference: AABB=frame.get_aabb()
+	var target:=AABB(Vector3(-w*0.5,0,-d*0.5),Vector3(w,h,d))
+	var root:=Node3D.new()
+	root.name="HF2_ArtistGlasshouse"
+	var stage:=Node3D.new()
+	root.add_child(stage)
+	# Source entrance faces -Z. Maintain the original game's door direction.
+	stage.rotation.y=PI if int(row.get("door",1))>=0 else 0.0
+	var shell: MeshInstance3D=A.relative(frame,reference,target)
+	var glass_node: MeshInstance3D=A.relative(panes,reference,target)
+	if shell==null or glass_node==null:
+		if shell!=null: shell.free()
+		if glass_node!=null: glass_node.free()
+		root.free();return null
+	shell.name="HF2_GreenhouseOriginal"
+	stage.add_child(shell)
+	var glass:=StandardMaterial3D.new()
+	glass.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+	glass.albedo_color=Color(0.82,0.93,0.96,0.13)
+	glass.metallic=0.0
+	glass.roughness=0.17
+	glass.metallic_specular=0.42
+	glass.cull_mode=BaseMaterial3D.CULL_DISABLED
+	glass_node.name="AAA2_TransparentPane_Greenhouse"
+	glass_node.material_override=glass
+	glass_node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	glass_node.set_meta("real_glazing",true)
+	stage.add_child(glass_node)
+	root.set_meta("hf2_artist_shell",true)
+	root.set_meta("hf2_entry_centered",true)
+	root.set_meta("hf2_wall_height",h*0.78)
+	root.set_meta("hf2_wall_source","glasshouse")
+	return root
+
+static func _tower(row: Dictionary,inventory: Dictionary) -> Node3D:
+	var w: float=float(row["w"])
+	var d: float=float(row["d"])
+	var type: String=str(row["type"])
+	var h: float=_height(inventory,4.2 if type=="tower" else 3.6)
+	var root:=Node3D.new()
+	root.name="HF2_ArtistTower" if type=="tower" else "HF2_ArtistObservatory"
+	var stage:=Node3D.new()
+	root.add_child(stage)
+	stage.rotation.y=0.0 if int(row.get("door",1))>=0 else PI
+	# The author has separate door, stone shaft, framing, windows and roof.
+	# Ground_Ground_0 is a display plane and is deliberately never imported.
+	var body: ArrayMesh=A.parts("tower",["TowerBase_low_Tower_0","WoodCircle_low_Tower_0","Wood_low_Tower_0","Door1_low_Tower_0","Door2_low_Tower_0","Windows_low_Tower_0"])
+	if body==null:
+		root.free();return null
+	var reference: AABB=body.get_aabb()
+	var base_h: float=h*(0.68 if type=="tower" else 0.66)
+	var box:=AABB(Vector3(-w*0.5,0,-d*0.5),Vector3(w,base_h,d))
+	var shaft: MeshInstance3D=A.relative(body,reference,box)
+	if shaft==null:
+		root.free();return null
+	shaft.name="HF2_OriginalTowerShaft"
+	stage.add_child(shaft)
+	var roof: ArrayMesh
+	if type=="tower":
+		roof=A.parts("tower",["Roof_low_Tower_0"])
+	else:
+		# Use only the observed upper dome triangles from the licensed
+		# observatory shell; remove the modern base and attached equipment.
+		var original: ArrayMesh=A.parts("observatory",["Object_2"],Basis(Vector3.RIGHT,-PI*0.5))
+		roof=A.upper_crop(original,0.62)
+	var top: MeshInstance3D=A.fitted(roof,AABB(Vector3(-w*0.58,base_h-0.05,-d*0.58),Vector3(w*1.16,h-base_h+0.05,d*1.16)))
+	if top==null:
+		root.free();return null
+	top.name="HF2_ArtistTowerRoof"
+	stage.add_child(top)
+	root.set_meta("hf2_artist_shell",true)
+	root.set_meta("hf2_entry_centered",true)
+	root.set_meta("hf2_wall_height",base_h)
+	root.set_meta("hf2_wall_source","tower" if type=="tower" else "tower+observatory")
+	# Original tower windows are textured artist geometry, not yet validated
+	# as see-through apertures; the full coverage test reports this separately.
+	root.set_meta("hf2_glazing_review_required",true)
+	return root

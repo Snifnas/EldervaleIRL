@@ -1,0 +1,43 @@
+name: HF2 selected specialty architecture
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - native/tools/select-hf2-special.py
+      - .github/workflows/native-hf2-special-install.yml
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: native-hf2-special-install
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/download-artifact@v4
+        with:
+          name: HF2-specialty-candidates
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: 46922185108
+          path: /tmp/hf2-special
+      - name: Verify and select reviewed original artist files
+        run: python native/tools/select-hf2-special.py /tmp/hf2-special /tmp/hf2-selected
+      - name: Publish reviewed original models
+        run: |
+          set -euo pipefail
+          git fetch origin main
+          if ! git diff --quiet HEAD origin/main -- native/tools/select-hf2-special.py .github/workflows/native-hf2-special-install.yml; then exit 1; fi
+          git checkout --detach origin/main
+          mkdir -p native/assets/hf2_special
+          cp /tmp/hf2-selected/* native/assets/hf2_special/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f native/assets/hf2_special/
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish HF2 visually selected licensed specialty architecture"
+            git push origin HEAD:main
+          fi

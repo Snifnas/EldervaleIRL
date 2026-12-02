@@ -3,6 +3,7 @@ extends RefCounted
 # the approved object; never display an entire asset-pack staging scene.
 const ROOT="res://assets/hf2_components/"
 const STONE_ROOT="res://assets/hf2_stone/"
+const SPECIAL_ROOT="res://assets/hf2_special/"
 const COLLECT=preload("res://hf1_ground_models.gd")
 static var approved: Dictionary={}
 static var checked: bool=false
@@ -12,13 +13,16 @@ const GRID: int=96
 static func _manifest() -> void:
 	if checked: return
 	checked=true
-	for bank in [ROOT,STONE_ROOT]:
+	for bank in [ROOT,STONE_ROOT,SPECIAL_ROOT]:
 		if not FileAccess.file_exists(bank+"manifest.json"): continue
 		var m: Variant=JSON.parse_string(FileAccess.get_file_as_string(bank+"manifest.json"))
-		if not m is Dictionary or m.get("schema",0)!=1 or m.get("license","")!="CC0-1.0": continue
+		if not m is Dictionary or m.get("schema",0)!=1: continue
+		if bank==SPECIAL_ROOT and m.get("license","")!="mixed-CC": continue
+		if bank!=SPECIAL_ROOT and m.get("license","")!="CC0-1.0": continue
 		for row in m.get("models",[]):
 			var id: String=str(row.get("id",row.get("name","")))
 			if id.is_empty() or str(row.get("sha256","")).length()!=64: continue
+			if bank==SPECIAL_ROOT and row.get("license","") not in ["CC-BY-4.0","CC-BY-SA-4.0"]: continue
 			approved[id]=bank
 static func source(id: String,part: String="") -> ArrayMesh:
 	_manifest()
@@ -225,3 +229,28 @@ static func upper_crop(mesh: ArrayMesh,fraction: float) -> ArrayMesh:
 		st.commit(result)
 		result.surface_set_material(result.get_surface_count()-1,mesh.surface_get_material(i))
 	return result if result.get_surface_count()>0 else null
+
+# Select the actual inspected object names, honoring ancestor transforms.
+# This excludes the artist's terrain, staging and unrelated objects.
+static func parts(id: String,names: Array,rotation: Basis=Basis.IDENTITY) -> ArrayMesh:
+	_manifest()
+	var key: String=id+":"+str(names)+":"+str(rotation)
+	if cache.has(key): return cache[key] as ArrayMesh
+	if not approved.has(id): return null
+	var packed: PackedScene=load(str(approved[id])+id+".glb") as PackedScene
+	if packed==null: return null
+	var node: Node3D=packed.instantiate() as Node3D
+	if node==null: return null
+	var mesh:=ArrayMesh.new()
+	for part_name in names:
+		var selected: Node3D=node.find_child(str(part_name),true,false) as Node3D
+		if selected==null:
+			node.free()
+			return null
+		var xf: Transform3D=COLLECT._scene_transform(selected)
+		COLLECT._collect(selected,Transform3D(rotation,Vector3.ZERO)*xf,mesh)
+	node.free()
+	if mesh.get_surface_count()==0: return null
+	if not mesh.get_aabb().size.is_finite(): return null
+	cache[key]=mesh
+	return mesh
