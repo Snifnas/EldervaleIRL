@@ -1,0 +1,6 @@
+HF1 artist models (CC BY 4.0)
+Maple trees pack (lowpoly, game ready, LODs) by LOLIPOP: https://skfb.ly/p9tGx
+Fir tree by Georgeous: https://skfb.ly/pA8TG
+License: https://creativecommons.org/licenses/by/4.0/
+Baked mesh/texture derivatives from https://github.com/mcfletch/openglcontext-forest/tree/c2f13cace6397595146c72a340b08616740c8a64 ; upstream ASSET-LICENSES.md.
+Eldervale changes: rooted unit-scale normalization, UV convention conversion, 1024 px texture cap, glTF packaging, instance fit, custom weather/wind shading. These assets remain CC BY 4.0, not relicensed under the game's code license.

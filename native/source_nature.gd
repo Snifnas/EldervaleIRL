@@ -33,6 +33,9 @@ const AAA3=preload("res://aaa3_trees.gd")
 const AAA9=preload("res://aaa9_lighting.gd")
 const AAA13=preload("res://aaa13_budget.gd")
 const AAA14=preload("res://aaa14_polish.gd")
+const HF1=preload("res://hf1_trees.gd")
+var hf1=HF1.new()
+var hf1_active: int=0
 var last_lod_ms: int=-1000
 var bark_cache: Dictionary={}
 
@@ -322,6 +325,7 @@ func presentation(p: Vector3,reduce: bool,quality: String,wind: Vector2=Vector2(
 				mat.set_shader_parameter("wetness",wet)
 				mat.set_shader_parameter("snow_cover",snow)
 				mat.set_shader_parameter("detail_strength",0.0 if quality=="classic" else 0.55 if quality=="balanced" else 1.0)
+		hf1.climate(wind,reduce,wet,snow)
 		uniforms_dirty=false
 		last_uniform_pos=p
 		last_uniform_wind=wind
@@ -340,6 +344,9 @@ func presentation(p: Vector3,reduce: bool,quality: String,wind: Vector2=Vector2(
 	var new_templates: int=0
 	var deferred_templates: bool=false
 	var hero_remaining: int=AAA13.HERO_INSTANCES
+	var hf_remaining: int=HF1.MAX_INSTANCES
+	var hf_created: bool=false
+	hf1_active=0
 	var ordered: Array=live.keys()
 	var origin:=Vector2(p.x,p.z)
 	ordered.sort_custom(func(a: Vector2i,b: Vector2i): return (Vector2(a)+Vector2(0.5,0.5)).distance_squared_to(origin/16.0)<(Vector2(b)+Vector2(0.5,0.5)).distance_squared_to(origin/16.0))
@@ -364,7 +371,36 @@ func presentation(p: Vector3,reduce: bool,quality: String,wind: Vector2=Vector2(
 			if group.get_child_count()>0:
 				var first: MultiMeshInstance3D=group.get_child(0) as MultiMeshInstance3D
 				if first!=null and first.multimesh!=null: count=first.multimesh.instance_count
-			var hero: bool=AAA3.lod(near_key,quality,meters,current.begins_with("aaa3:")) and AAA13.hero_allowed(count,hero_remaining)
+			var hf_batch: MultiMeshInstance3D=group.get_node_or_null("HF1ArtistTree") as MultiMeshInstance3D
+			var use_hf: bool=not HF1.variant(near_key).is_empty() and hf1.available() and HF1.allowed(count,hf_remaining,meters,is_instance_valid(hf_batch) and hf_batch.visible,quality)
+			if use_hf and hf_batch==null:
+				if hf_created:
+					use_hf=false
+					deferred_templates=true
+				else:
+					hf_created=true
+					var fitted: ArrayMesh=hf1.fit(near_key,_template(near_key))
+					if fitted!=null:
+						var original_batch: MultiMeshInstance3D=group.get_child(0) as MultiMeshInstance3D
+						var replacement:=MultiMesh.new()
+						replacement.transform_format=MultiMesh.TRANSFORM_3D
+						replacement.mesh=fitted
+						replacement.instance_count=count
+						for i in range(count): replacement.set_instance_transform(i,original_batch.multimesh.get_instance_transform(i))
+						hf_batch=MultiMeshInstance3D.new()
+						hf_batch.name="HF1ArtistTree"
+						hf_batch.multimesh=replacement
+						hf_batch.extra_cull_margin=0.8
+						group.add_child(hf_batch)
+						hf1.climate(wind,reduce,wet,snow)
+					else: use_hf=false
+			if is_instance_valid(hf_batch):
+				hf_batch.visible=use_hf
+				hf_batch.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON if use_hf and distance<=1 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			if use_hf:
+				hf_remaining-=count
+				hf1_active+=count
+			var hero: bool=not use_hf and AAA3.lod(near_key,quality,meters,current.begins_with("aaa3:")) and AAA13.hero_allowed(count,hero_remaining)
 			if hero: hero_remaining-=count
 			var use_far: bool=not hero and not far_key.is_empty() and distance>0 and meters>threshold+(2.0 if not was_far else -2.0)
 			var lod_key: String=("aaa3:"+near_key) if hero else far_key if use_far else near_key
@@ -374,13 +410,15 @@ func presentation(p: Vector3,reduce: bool,quality: String,wind: Vector2=Vector2(
 			if lod_key!=current:
 				if hero and not AAA3.is_cached(near_key): new_templates+=1
 				var defs: Array=_template(lod_key)
-				if defs.size()==group.get_child_count():
+				if defs.size()==group.get_child_count()-(1 if is_instance_valid(hf_batch) else 0):
 					for i in range(defs.size()):
 						var batch: MultiMeshInstance3D=group.get_child(i) as MultiMeshInstance3D
 						batch.multimesh.mesh=defs[i]
 					group.set_meta("using_far",use_far)
 					group.set_meta("current_lod",lod_key)
 			for node in group.get_children():
+				if node==hf_batch: continue
+				node.visible=not use_hf
 				var mm: MultiMesh=node.multimesh
 				var visible: int=visible_count(mm.instance_count,kind,quality)
 				if mm.visible_instance_count!=visible: mm.visible_instance_count=visible
