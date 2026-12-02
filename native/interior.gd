@@ -60,6 +60,14 @@ var guest_catalog: Dictionary={}
 var guests: Array=[]
 var guest_key: String=""
 var guest_clock: float=0
+const ROUTINE=preload("res://npc_routine.gd")
+const PC10=preload("res://pc_performance.gd")
+var routine_mode: String="live"
+var social_clock: float=0.0
+var social_refresh: float=1.0
+var resident_social: Dictionary={}
+var seat_assignments: Dictionary={}
+var chat_pair: String=""
 const SOURCE_GEAR=preload("res://source_gear.gd")
 var trophy_root: Node3D
 var trophy_key: String=""
@@ -352,6 +360,9 @@ func load_floor(index: int) -> bool:
 	guests.clear()
 	guest_key=""
 	guest_clock=0
+	resident_social.clear()
+	seat_assignments.clear()
+	chat_pair=""
 	trophy_root=null
 	trophy_key=""
 	room_details=null
@@ -735,12 +746,13 @@ func _spawn_resident() -> void:
 	resident_tag.outline_size=5
 	actor.add_child(resident_tag)
 	resident_tag.position=Vector3(0,2.1,0)
+	resident_social={"data":resident_data,"node":resident,"label":resident_tag,"rig":resident_rig,"anchor":Vector2(resident.position.x,resident.position.z),"activity":"","seat":{},"role":""}
 
 func nearest_resident(world_point: Vector2) -> Dictionary:
 	var best: Dictionary={}
 	var distance: float=3.0
 	var entries: Array=guests.duplicate()
-	if is_instance_valid(resident): entries.append({"data":resident_data,"node":resident,"label":resident_tag})
+	if is_instance_valid(resident): entries.append({"data":resident_data,"node":resident,"label":resident_tag,"rig":resident_rig})
 	for entry in entries:
 		if not is_instance_valid(entry["node"]): continue
 		var p:=Vector2(entry["node"].global_position.x,entry["node"].global_position.z)
@@ -751,25 +763,129 @@ func nearest_resident(world_point: Vector2) -> Dictionary:
 			best["point"]=p
 	return best
 
+func set_routine_mode(mode: String) -> void:
+	routine_mode=mode
+
+func _social_seat(entry: Dictionary,bed: bool=false) -> Dictionary:
+	var actor: Node3D=entry["node"]
+	var anchor: Vector2=entry.get("anchor",Vector2(actor.position.x,actor.position.z))
+	var best: Dictionary={}
+	var distance: float=3.0
+	for index in range(plan.get("items",[]).size()):
+		var item: Dictionary=plan["items"][index]
+		if (item.get("kind")!="bed" if bed else item.get("kind") not in ["chair","bench"]) or seat_assignments.has(index): continue
+		var point:=Vector2(float(item["x"]),float(item["z"]))
+		var heading: float=PI*0.5 if item.get("turn",false) else 0.0
+		var forward:=Vector2(sin(heading),cos(heading))
+		var approach: Vector2=point+(Vector2(forward.y,-forward.x)*(float(item.get("w",1.12))*0.5+0.42) if bed else forward*(float(item.get("d",0.5))*0.5+0.38))
+		if not _plan_allowed(approach) or not ROUTINE.clear(anchor,approach,Callable(self,"_plan_allowed")): continue
+		var d: float=anchor.distance_to(approach)
+		if d>=distance: continue
+		distance=d
+		best={"index":index,"point":point,"approach":approach,"heading":heading,"bed":bed}
+	if not best.is_empty(): seat_assignments[best["index"]]=str(entry["data"].get("id",entry["data"].get("name","")))
+	return best
+
+func _release_seat(entry: Dictionary) -> void:
+	var seat: Dictionary=entry.get("seat",{})
+	if not seat.is_empty(): seat_assignments.erase(seat["index"])
+	entry["seat"]={}
+
+func _indoor_actor(entry: Dictionary,dt: float,user: Vector3,hour: float,refresh: bool,partner: Node3D) -> void:
+	var actor: Node3D=entry["node"]
+	var rig: Node3D=entry["rig"]
+	if not is_instance_valid(actor) or not is_instance_valid(rig): return
+	var data: Dictionary=entry["data"]
+	var id: String=str(data.get("id",data.get("name","resident")))
+	var local_user: Vector3=to_local(user)
+	var toward: Vector3=local_user-actor.position
+	var nearby: bool=toward.length()<2.4
+	var activity: String=ROUTINE.activity(id,hour)
+	var visitor: bool=bool(data.get("tavern_guest",false))
+	if visitor: activity="Taking a break"
+	if refresh or entry.get("activity","")!=activity:
+		entry["activity"]=activity
+		if activity in ["Resting","Taking a break","Evening stroll"] and not nearby and not local_reduce and rig.call("has_npc_activity","sit"):
+			if entry.get("seat",{}).is_empty():
+				entry["seat"]=_social_seat(entry,activity=="Resting" and not visitor)
+				if entry["seat"].is_empty(): entry["seat"]=_social_seat(entry)
+		else: _release_seat(entry)
+	var seat: Dictionary=entry.get("seat",{})
+	var seated: bool=not seat.is_empty() and not nearby and not local_reduce
+	var anchor: Vector2=entry.get("anchor",Vector2(actor.position.x,actor.position.z))
+	var target: Vector2=seat["approach"] if seated else anchor
+	var point:=Vector2(actor.position.x,actor.position.z)
+	var delta: Vector2=target-point
+	var next_step: Vector2=ROUTINE.step(point,target,dt)
+	var moving: bool=delta.length()>0.05 and _plan_allowed(next_step)
+	if moving and not nearby:
+		var next: Vector2=next_step
+		actor.position=Vector3(next.x,0.02,next.y)
+		actor.rotation.y=lerp_angle(actor.rotation.y,atan2(delta.x,delta.y),1.0-exp(-dt*8.0))
+		rig.call("move_animation","walk",0.82)
+		entry["role"]=""
+	else:
+		var aligned: bool=seated and delta.length()<0.07
+		var station: String=str(plan.get("activity",{}).get("kind",""))
+		var has_partner: bool=is_instance_valid(partner) and actor.position.distance_to(partner.position)<4.0
+		var reclining: bool=aligned and bool(seat.get("bed",false))
+		var role: String=ROUTINE.social_role(activity,station,aligned and not reclining,social_clock,id,has_partner)
+		if reclining: role="rest"
+		if nearby: role="talk" if not local_reduce else ""
+		if local_reduce: role=""
+		if aligned:
+			actor.rotation.y=lerp_angle(actor.rotation.y,float(seat["heading"]),1.0-exp(-dt*7.0))
+		elif nearby and toward.length()>0.05:
+			actor.rotation.y=lerp_angle(actor.rotation.y,atan2(toward.x,toward.z),1.0-exp(-dt*5.0))
+		elif role=="talk" and has_partner:
+			var face: Vector3=partner.position-actor.position
+			actor.rotation.y=lerp_angle(actor.rotation.y,atan2(face.x,face.z),1.0-exp(-dt*5.0))
+		elif activity=="Working" and plan.has("activity"):
+			var station_point: Dictionary=plan["activity"]
+			var face:=Vector2(float(station_point["x"]),float(station_point["z"]))-point
+			if face.length()>0.05: actor.rotation.y=lerp_angle(actor.rotation.y,atan2(face.x,face.y),1.0-exp(-dt*5.0))
+		var offset:=Vector3.ZERO
+		if aligned:
+			var world_offset: Vector2=seat["point"]-point
+			offset=Vector3(world_offset.x,0.65 if reclining else 0.0,world_offset.y).rotated(Vector3.UP,-actor.rotation.y)
+			if reclining: offset.z+=0.68
+		rig.position=rig.position.lerp(offset,1.0-exp(-dt*10.0))
+		rig.rotation.x=lerpf(rig.rotation.x,-PI*0.5 if reclining else 0.0,1.0-exp(-dt*6.0))
+		if role!=entry.get("role",""):
+			if role.is_empty() or not rig.call("npc_activity",role,role in ["work","farm","drink","eat"]):
+				rig.call("end_npc_activity")
+			entry["role"]=role
+		elif refresh and role in ["work","farm","drink","eat"] and fposmod(social_clock+float(posmod(hash(id),19)),9.0)<1.0:
+			rig.call("npc_activity",role,true)
+	if moving or not seated:
+		rig.position=rig.position.lerp(Vector3.ZERO,1.0-exp(-dt*12.0))
+		rig.rotation.x=lerpf(rig.rotation.x,0.0,1.0-exp(-dt*8.0))
+	if refresh:
+		rig.call("set_animation_lod",PC10.actor_rate(actor.global_position.distance_to(user),int(rig.get("animation_lod")),nearby,local_quality=="cinematic"))
+		var label: Label3D=entry["label"]
+		label.text=str(data.get("name","Resident"))+" · "+("Talking" if entry.get("role") in ["talk","sittalk"] else "Sleeping" if seated and bool(seat.get("bed",false)) else activity)
+		if not nearby and is_instance_valid(partner) and actor.position.distance_to(partner.position)<4.0 and entry.get("role") in ["talk","sittalk"]:
+			var lines: Array=ROUTINE.lines("work" if activity=="Working" else "rest" if activity=="Resting" else "social")
+			label.text+="\n"+str(lines[int(floor(social_clock/2.5))%lines.size()])
+		label.visible=actor.global_position.distance_to(user)<8.0
+
 func update_resident(dt: float,user: Vector3) -> void:
+	social_clock+=minf(dt,0.1)
+	social_refresh+=dt
+	var refresh: bool=social_refresh>=0.5
+	if refresh: social_refresh=0.0
 	guest_clock+=dt
 	if guest_clock>=15.0:
 		guest_clock=0
 		_refresh_guests(int(Time.get_unix_time_from_system()))
-	for entry in guests:
-		var actor: Node3D=entry["node"]
-		if not is_instance_valid(actor): continue
-		var toward: Vector3=to_local(user)-actor.position
-		if toward.length()<5.0 and toward.length()>0.05: actor.rotation.y=lerp_angle(actor.rotation.y,atan2(toward.x,toward.z),1.0-exp(-dt*5.0))
-		entry["label"].visible=toward.length()<8.0
-	if not is_instance_valid(resident): return
-	var direction: Vector3=to_local(user)-resident.position
-	if direction.length()>3.1 and plan.has("activity"):
-		var activity: Dictionary=plan["activity"]
-		direction=Vector3(activity["x"],0,activity["z"])-resident.position
-	if direction.length()>0.05:
-		resident.rotation.y=lerp_angle(resident.rotation.y,atan2(direction.x,direction.z),1.0-exp(-dt*5.0))
-	resident_tag.visible=resident.global_position.distance_to(user)<8.0
+	var hour: float=ROUTINE.hour(routine_mode,Time.get_time_dict_from_system())
+	var entries: Array=guests.duplicate()
+	if is_instance_valid(resident) and not resident_social.is_empty(): entries.append(resident_social)
+	for i in range(entries.size()):
+		var entry: Dictionary=entries[i]
+		var partner: Node3D=null
+		if entries.size()>1: partner=entries[(i+1)%entries.size()].get("node")
+		_indoor_actor(entry,dt,user,hour,refresh,partner)
 
 # Accessible room-local grid, with reserved spacing around spawn and keepers.
 func _guest_point(goal: Vector2,occupied: Array) -> Variant:
@@ -803,7 +919,10 @@ func _refresh_guests(unix: int) -> void:
 	if key==guest_key: return
 	guest_key=key
 	for entry in guests:
-		if is_instance_valid(entry["node"]): entry["node"].queue_free()
+		_release_seat(entry)
+		if is_instance_valid(entry["node"]):
+			entry["node"].hide()
+			entry["node"].queue_free()
 	guests.clear()
 	var occupied: Array=[Vector2(spawn_point.x,spawn_point.z)]
 	if is_instance_valid(resident): occupied.append(Vector2(resident.position.x,resident.position.z))
@@ -835,7 +954,7 @@ func _refresh_guests(unix: int) -> void:
 		var guest: Dictionary=data.duplicate(true)
 		guest["tavern_guest"]=true
 		rig.call("cloth_quality",local_quality,local_reduce,Vector2.ZERO)
-		guests.append({"data":guest,"node":actor,"label":tag,"rig":rig})
+		guests.append({"data":guest,"node":actor,"label":tag,"rig":rig,"anchor":point,"activity":"","seat":{},"role":""})
 
 func _refresh_trophies() -> void:
 	if room_source.get("type")!="player-home" or plan.is_empty(): return

@@ -277,8 +277,20 @@ if(pcDir){
   if(essential.some(n=>!seen.has(bones.get(n)))||seen.size<35)throw Error('PC3 incompatible skeleton '+role+' ('+seen.size+' tracks)');
   // Prevent a previous action's pelvis position from leaking into this clip.
   const pelvis=bones.get('pelvis'),p=j.nodes[pelvis].translation||[0,0,0];
-  const input=accessor([[0],[end]],'SCALAR',5126);j.accessors[input].min=[0];j.accessors[input].max=[end];
-  const output=accessor([p,p],'VEC3',5126);
+  let pelvisTimes=[[0],[end]],pelvisValues=[p,p];
+  // Social poses require the authored pelvis height (especially sitting).
+  // Retarget bounded relative translation; never import a root track.
+  if(role.startsWith('Npc_')){
+   const channel=anim.channels.find(ch=>key(doc.j.nodes[ch.target.node].name)==='pelvis'&&ch.target.path==='translation');
+   if(channel){
+    const sm=anim.samplers[channel.sampler],sourceRest=doc.j.nodes[channel.target.node].translation||[0,0,0];
+    const raw=read(doc,sm.output);
+    pelvisTimes=read(doc,sm.input).map(t=>[warp(t[0])]);
+    pelvisValues=raw.map(v=>p.map((x,i)=>x+Math.max(-0.9,Math.min(0.9,v[i]-sourceRest[i]))));
+   }
+  }
+  const input=accessor(pelvisTimes,'SCALAR',5126);j.accessors[input].min=[pelvisTimes[0][0]];j.accessors[input].max=[pelvisTimes.at(-1)[0]];
+  const output=accessor(pelvisValues,'VEC3',5126);
   out.channels.push({sampler:out.samplers.push({input,output,interpolation:'LINEAR'})-1,target:{node:pelvis,path:'translation'}});
   j.animations=j.animations.filter(a=>a.name!==role);j.animations.push(out);
   provenance.authoredCombat.clips.push({role,pack,clip,channels:out.channels.length,seconds:end,releaseFraction:0.45,contactReviewed:false,kind:specification.roleKinds?.[role]||'authored'});

@@ -804,7 +804,8 @@ func _update_npc_routines(delta: float,here: Vector2) -> void:
 			else: target=home
 		# Remain accessible when the player is speaking or standing nearby.
 		if point.distance_to(here)<2.2 or point.distance_to(target)<0.04:
-			rig.call("move_animation","idle",0.0)
+			var role: String="talk" if point.distance_to(here)<2.2 else ROUTINE.social_role(activity,str(data.get("role","")).to_lower(),false,float(Time.get_ticks_msec())/1000.0,id,false)
+			if not bool(rig.call("npc_activity",role,role in ["work","farm","drink","eat"])): rig.call("move_animation","idle",0.0)
 			continue
 		var next: Vector2=ROUTINE.step(point,target,delta)
 		if not allowed.call(next):
@@ -1903,6 +1904,7 @@ func _talk_to_npc() -> void:
 	var npc: Dictionary = _nearest_npc()
 	if npc.is_empty(): return
 	var data: Dictionary = npc["data"]
+	if is_instance_valid(npc.get("rig")): npc["rig"].call("npc_activity","talk")
 	if preload("res://lantern_archivist.gd").identity(data):
 		_talk_to_archivist(data)
 		return
@@ -2813,6 +2815,7 @@ func _process(delta: float) -> void:
 		var resident_entry: Dictionary=_nearest_npc()
 		proximity_label.text=_key("Talk")+"  •  Talk to "+str(resident_entry["data"]["name"]) if not resident_entry.is_empty() else ""
 		curiosity_hint.text="" if detail.is_empty() else _key("Inspect")+"  •  "+str(detail["label"])
+		room.call("set_routine_mode",str(atmosphere.get("time_mode")) if is_instance_valid(atmosphere) else "live")
 		room.call("update_resident",delta,player.position)
 		door_hint.text=_key("Enter")+"  •  Return outside"
 		waypoint_label.text=""

@@ -33,3 +33,28 @@ static func clear(a: Vector2,b: Vector2,allowed: Callable) -> bool:
 	return true
 static func step(point: Vector2,target: Vector2,dt: float) -> Vector2:
 	return point.move_toward(target,0.82*clampf(dt,0.0,0.08))
+
+# Indoor activities are deterministic, sparse, and independent of quests.
+static func occupation(kind: String) -> String:
+	if kind in ["books","desk","map","post","evidence"]: return "read"
+	if kind in ["bar","counter","display"]: return "counter"
+	if kind in ["herbs","planter"]: return "farm"
+	if kind in ["anvil","forge","workbench","tools","loom","lab"]: return "work"
+	return "work"
+
+static func conversation_slot(seconds: float,id: String) -> bool:
+	return fposmod(seconds+float(posmod(hash(id),170))/10.0,23.0)<5.0
+
+static func social_role(activity_name: String,station: String,seated: bool,seconds: float,id: String,partner: bool) -> String:
+	if activity_name=="Resting": return "sit" if seated else "rest"
+	if partner and conversation_slot(seconds,id): return "sittalk" if seated else "talk"
+	if activity_name in ["Taking a break","Evening stroll"]:
+		if fposmod(seconds+float(posmod(hash(id),113))/10.0,37.0)<2.5: return "sit" if seated else ("eat" if posmod(hash(id),2)==0 else "drink")
+		return "sit" if seated else "rest"
+	if activity_name=="Working": return occupation(station)
+	return "rest"
+
+static func lines(kind: String) -> Array:
+	if kind=="work": return ["The work will still be here tomorrow.","Only if we leave it unfinished."]
+	if kind=="rest": return ["The village is quieter at this hour.","Best enjoy it while it lasts."]
+	return ["Anything interesting on the road today?","A few stories. None worth betting on."]

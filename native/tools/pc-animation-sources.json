@@ -319,6 +319,212 @@
         "Sword_Regular_C",
         0.45
       ]
+    ],
+    "Npc_Talk": [
+      [
+        "UAL1",
+        "Idle_Talking_Loop",
+        0.45
+      ],
+      [
+        "UAL2",
+        "Idle_Talking_Loop",
+        0.45
+      ]
+    ],
+    "Npc_Sit": [
+      [
+        "UAL1",
+        "Sitting_Idle_Loop",
+        0.45
+      ],
+      [
+        "UAL2",
+        "Sitting_Idle_Loop",
+        0.45
+      ],
+      [
+        "UAL1",
+        "Sitting_Idle",
+        0.45
+      ],
+      [
+        "UAL2",
+        "Sitting_Idle",
+        0.45
+      ]
+    ],
+    "Npc_SitTalk": [
+      [
+        "UAL1",
+        "Sitting_Talking_Loop",
+        0.45
+      ],
+      [
+        "UAL2",
+        "Sitting_Talking_Loop",
+        0.45
+      ],
+      [
+        "UAL1",
+        "Sitting_Talking",
+        0.45
+      ],
+      [
+        "UAL2",
+        "Sitting_Talking",
+        0.45
+      ]
+    ],
+    "Npc_Drink": [
+      [
+        "UAL1",
+        "Drink",
+        0.45
+      ],
+      [
+        "UAL2",
+        "Drink",
+        0.45
+      ]
+    ],
+    "Npc_Eat": [
+      [
+        "UAL1",
+        "Consume",
+        0.45
+      ],
+      [
+        "UAL2",
+        "Consume",
+        0.45
+      ]
+    ],
+    "Npc_Read": [
+      [
+        "UAL1",
+        "Idle_Paper",
+        0.45
+      ],
+      [
+        "UAL2",
+        "Idle_Paper",
+        0.45
+      ]
+    ],
+    "Npc_Counter": [
+      [
+        "UAL1",
+        "Counter_Idle_Loop",
+        0.45
+      ],
+      [
+        "UAL2",
+        "Counter_Idle_Loop",
+        0.45
+      ]
+    ],
+    "Npc_Work": [
+      [
+        "UAL1",
+        "Interact",
+        0.45
+      ],
+      [
+        "UAL2",
+        "Interact",
+        0.45
+      ],
+      [
+        "UAL1",
+        "PickUp_Table",
+        0.45
+      ],
+      [
+        "UAL2",
+        "PickUp_Table",
+        0.45
+      ]
+    ],
+    "Npc_Farm": [
+      [
+        "UAL1",
+        "Farm_Harvest",
+        0.45
+      ],
+      [
+        "UAL2",
+        "Farm_Harvest",
+        0.45
+      ],
+      [
+        "UAL1",
+        "Farm_Watering",
+        0.45
+      ],
+      [
+        "UAL2",
+        "Farm_Watering",
+        0.45
+      ]
+    ],
+    "Npc_Repair": [
+      [
+        "UAL1",
+        "Fixing_Kneeling",
+        0.45
+      ],
+      [
+        "UAL2",
+        "Fixing_Kneeling",
+        0.45
+      ]
+    ],
+    "Npc_Rest": [
+      [
+        "UAL1",
+        "Idle_Tired_Loop",
+        0.45
+      ],
+      [
+        "UAL2",
+        "Idle_Tired_Loop",
+        0.45
+      ],
+      [
+        "UAL1",
+        "Idle_LookAround_Loop",
+        0.45
+      ],
+      [
+        "UAL2",
+        "Idle_LookAround_Loop",
+        0.45
+      ]
+    ],
+    "Npc_SitEnter": [
+      [
+        "UAL1",
+        "Sitting_Enter",
+        0.45
+      ],
+      [
+        "UAL2",
+        "Sitting_Enter",
+        0.45
+      ]
+    ],
+    "Npc_SitExit": [
+      [
+        "UAL1",
+        "Sitting_Exit",
+        0.45
+      ],
+      [
+        "UAL2",
+        "Sitting_Exit",
+        0.45
+      ]
     ]
   },
   "roleKinds": {
@@ -350,7 +556,20 @@
     "Unarmed_Special": "authored",
     "Scythe": "adapted_sweep",
     "Scythe_Heavy": "adapted_sweep",
-    "Scythe_Special": "adapted_sweep"
+    "Scythe_Special": "adapted_sweep",
+    "Npc_Talk": "authored_social",
+    "Npc_Sit": "authored_social",
+    "Npc_SitTalk": "authored_social",
+    "Npc_Drink": "authored_social",
+    "Npc_Eat": "authored_social",
+    "Npc_Read": "authored_social",
+    "Npc_Counter": "authored_social",
+    "Npc_Work": "authored_social",
+    "Npc_Farm": "authored_social",
+    "Npc_Repair": "authored_social",
+    "Npc_Rest": "authored_social",
+    "Npc_SitEnter": "authored_social",
+    "Npc_SitExit": "authored_social"
   },
   "optionalRoles": [
     "Bow",
@@ -381,6 +600,19 @@
     "Unarmed_Special",
     "Scythe",
     "Scythe_Heavy",
-    "Scythe_Special"
+    "Scythe_Special",
+    "Npc_Talk",
+    "Npc_Sit",
+    "Npc_SitTalk",
+    "Npc_Drink",
+    "Npc_Eat",
+    "Npc_Read",
+    "Npc_Counter",
+    "Npc_Work",
+    "Npc_Farm",
+    "Npc_Repair",
+    "Npc_Rest",
+    "Npc_SitEnter",
+    "Npc_SitExit"
   ]
 }

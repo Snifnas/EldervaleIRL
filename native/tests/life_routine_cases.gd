@@ -15,4 +15,7 @@ static func run() -> String:
 	var target: Vector2=N.anchor(Vector2.ZERO,"test","Evening stroll",allowed)
 	if not allowed.call(target) or not N.clear(Vector2.ZERO,target,allowed): return "NPC route invalid"
 	if N.step(Vector2.ZERO,Vector2(4,0),1.0).length()>0.07: return "NPC step spike"
+	if N.occupation("anvil")!="work" or N.occupation("books")!="read" or N.occupation("planter")!="farm": return "NR2 occupation mapping"
+	if N.social_role("Resting","",true,0.0,"test",false)!="sit": return "NR2 seated rest"
+	if N.lines("work").size()!=2: return "NR2 conversation pair"
 	return ""

@@ -62,6 +62,8 @@ var first_view_active: bool=false
 var first_view_transform: Transform3D=Transform3D.IDENTITY
 var first_view_weight: float=0.0
 var animation_lod: int=0
+var npc_activity_role: String=""
+var npc_activity_once: bool=false
 var lod_clock: float=0.0
 var lod_pose_frame: int=-1
 var bone_indices: Dictionary={}
@@ -181,6 +183,10 @@ func _configure_clips() -> void:
 		return
 	for clip in controller.get_animation_list():
 		var lower: String = str(clip).to_lower().replace("|","_").replace("/","_")
+		for social in ["talk","sit","sittalk","drink","eat","read","counter","work","farm","repair","rest","sitenter","sitexit"]:
+			if lower=="npc_"+social or lower.ends_with("_npc_"+social):
+				clips["npc_"+social]=clip
+				controller.get_animation(clip).loop_mode=Animation.LOOP_NONE if social in ["drink","eat","work","farm","sitenter","sitexit"] else Animation.LOOP_LINEAR
 		for mode in ["idle","walk","run"]:
 			var n: String = str(mode)
 			var alternate: String = "walking" if n=="walk" else n
@@ -998,7 +1004,31 @@ func cancel_combat() -> void:
 			motion_graph.call("stop")
 		if clips.has("idle"): controller.play(clips["idle"],0.12)
 
+func has_npc_activity(role: String) -> bool:
+	return bool(gear.get("_npc",false)) and controller!=null and clips.has("npc_"+role)
+
+func npc_activity(role: String,once: bool=false) -> bool:
+	if not has_npc_activity(role): return false
+	var key: StringName=clips["npc_"+role]
+	if npc_activity_role!=role or (once and not controller.is_playing()):
+		npc_activity_role=role
+		npc_activity_once=once
+		locomotion_mode="social"
+		pace=0.0
+		controller.speed_scale=1.0
+		controller.play(key,0.20)
+		if is_instance_valid(pose_modifier): pose_modifier.set("active_speed",0.0)
+	return true
+
+func end_npc_activity() -> void:
+	if npc_activity_role.is_empty(): return
+	npc_activity_role=""
+	npc_activity_once=false
+	move_animation("idle",0.0)
+
 func move_animation(mode: String,speed: float) -> void:
+	npc_activity_role=""
+	npc_activity_once=false
 	if not combat_pose.is_empty():
 		if timed_attack or (controller!=null and controller.is_playing()): return
 		combat_pose=""

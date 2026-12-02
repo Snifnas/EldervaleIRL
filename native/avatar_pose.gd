@@ -243,4 +243,6 @@ func _process_modification() -> void:
 	if is_instance_valid(avatar.get("weapon")) and (not bow or attack.begins_with("bow")): _curl(s,"r",0.9)
 	if (bow and is_instance_valid(avatar.get("weapon"))) or two or is_instance_valid(avatar.get("shield")): _curl(s,"l",0.9)
 	_idle_head(s)
-	_feet(s)
+	# Authored seated/resting poses must not be pulled back to standing by foot IK.
+	if str(avatar.get("npc_activity_role")).is_empty(): _feet(s)
+	else: solved_feet=0
