@@ -1,0 +1,49 @@
+{
+  "plants": {
+    "fern_02": {
+      "sha256": "d9f4d55fa027959b67fff3decbc176c2e1fe1fef93f627bb941bf9a773fc7aa5",
+      "mesh": "fern_02_b",
+      "triangles": 600,
+      "bytes": 960560,
+      "license": "CC0-1.0"
+    },
+    "shrub_04": {
+      "sha256": "8baf21dbd465a000e3400522661ac8485fea3d05092961b0e38d76b274505e94",
+      "mesh": "shrub_04",
+      "triangles": 2999,
+      "bytes": 1251084,
+      "license": "CC0-1.0"
+    }
+  },
+  "schema": 1,
+  "source": "mcfletch/openglcontext-forest",
+  "revision": "c2f13cace6397595146c72a340b08616740c8a64",
+  "inputs": {
+    "maple0.npz": "8716a70a606000c56b4881e921eae9db6831a8dc7e0bab172d42fbfa04990b89",
+    "maple1.npz": "b74c95dc01d5e5603ce82e369514305df56bb100db1864082767a3eb01422b77",
+    "fir.npz": "eff6b7ef015e5671a2f761e8eb2d31fa877bdd2fb0a6c2fcba620bb883408f6a",
+    "maple_bark.png": "a423bb0a897d466257bcd72e485e65969aeb4e99774d15264f0cb3319196db56",
+    "maple_leaves.png": "59441fec8a6fa771339202297219a8e0728704540e8f10b94bb926a9a70b6293",
+    "fir_bark.png": "5a6e6161241c78d96b0c780e2e6c5b4790f1b546f154aa6c94a1aa591838ee96",
+    "fir_branch.png": "36a4a008b9f4fa17759a37a45303ef7003267b6a285a2e296dd00027ab31607e"
+  },
+  "models": {
+    "maple0": {
+      "sha256": "cae1a3f0e2d0464731e7d1251f119981973553507d785a3fdcdf6901ecaf2209",
+      "triangles": 2584,
+      "bytes": 3015532
+    },
+    "maple1": {
+      "sha256": "e7208e2683755964aa8487d6e1030bef18ce476a69ccc7217b198f287ed0aeb5",
+      "triangles": 1848,
+      "bytes": 2983244
+    },
+    "fir": {
+      "sha256": "9314368d43081dc86a12ea160da6cd48150fc78ed78a1aa1919f974b37f5cc8e",
+      "triangles": 7784,
+      "bytes": 2029548
+    }
+  },
+  "license": "CC-BY-4.0",
+  "changes": "UV convention, rooted unit scale, 1K textures, glTF packaging"
+}
