@@ -20,7 +20,7 @@ func _run() -> void:
 	sun.shadow_enabled=true
 	stage.add_child(sun)
 	var terrain:=PlaneMesh.new()
-	terrain.size=Vector2(45,34)
+	terrain.size=Vector2(54,34)
 	var floor_node:=MeshInstance3D.new()
 	floor_node.mesh=terrain
 	var material:=StandardMaterial3D.new()
@@ -29,7 +29,7 @@ func _run() -> void:
 	floor_node.material_override=material
 	stage.add_child(floor_node)
 	var rooms: Array=[{"id":"player-home","type":"player-home","w":4.3,"d":3.8,"door":1,"plans":[{},{},{}]},{"id":"brickwright","type":"brick","w":4.9,"d":3.94,"door":-1,"plans":[{}]},{"id":"fox-fig","type":"inn","w":5.6,"d":4.8,"door":1,"plans":[{},{},{}]},{"id":"keep","type":"keep","w":2.4,"d":2.1,"door":1,"plans":[{}]},{"id":"glasshouse","type":"glasshouse","w":3.8,"d":3.25,"door":1,"plans":[{}]},{"id":"tower","type":"tower","w":2.6,"d":2.4,"door":1,"plans":[{},{}]},{"id":"observatory","type":"observatory","w":3.8,"d":3.25,"door":1,"plans":[{},{}]}]
-	var positions: Array[Vector3]=[Vector3(-6,0,1),Vector3(-0.2,0,-2),Vector3(6,0,0),Vector3(0,0,-7),Vector3(-10,0,-6),Vector3(2,0,-8),Vector3(9,0,-7)]
+	var positions: Array[Vector3]=[Vector3(-12,0,4),Vector3(-5,0,4),Vector3(3,0,4),Vector3(11,0,4),Vector3(-9,0,-5),Vector3(0,0,-5),Vector3(9,0,-5)]
 	for i in range(rooms.size()):
 		var shell: Node3D=S.build(rooms[i],{})
 		if shell==null:
@@ -40,9 +40,9 @@ func _run() -> void:
 		stage.add_child(shell)
 	var camera:=Camera3D.new()
 	stage.add_child(camera)
-	camera.position=Vector3(13,9.5,26)
-	camera.look_at(Vector3(0,2.1,-0.5))
-	camera.fov=50.0
+	camera.position=Vector3(0,22,32)
+	camera.look_at(Vector3(0,1.8,0))
+	camera.fov=35.0
 	camera.current=true
 	for i in range(25): await process_frame
 	await RenderingServer.frame_post_draw
