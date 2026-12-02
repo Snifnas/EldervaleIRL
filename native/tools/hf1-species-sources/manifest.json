@@ -3,18 +3,28 @@
   "license": "CC-BY-4.0",
   "models": [
     {
+      "name": "birch",
+      "uid": "a90b8cca57b44f5492e796cf94d64e80",
+      "author": "Lady Lion Studios",
+      "match": "birch",
+      "source": "https://sketchfab.com/3d-models/a90b8cca57b44f5492e796cf94d64e80"
+    },
+    {
+      "name": "willow",
+      "uid": "73b48a47808c40c2b55456243f5c75c4",
+      "author": "Wolfram Diestel; uploaded by 1-3D.com",
+      "match": "willow",
+      "source": "https://sketchfab.com/3d-models/73b48a47808c40c2b55456243f5c75c4",
+      "expected_license": "by-sa",
+      "allow_color_materials": true,
+      "original_credit": "Wolfram Diestel, Weeping Willow, Sweet Home 3D; conversion to GLB and placement fitting for Eldervale under CC BY-SA 4.0"
+    },
+    {
       "name": "oak",
       "uid": "08d54891025d4fc6957bbb9ca9ed3050",
       "title": "Oak Tree",
       "author": "Asia Matusik",
       "source": "https://sketchfab.com/3d-models/08d54891025d4fc6957bbb9ca9ed3050"
-    },
-    {
-      "name": "birch",
-      "uid": "a6cb17b168e14f12beca371a2ab801d0",
-      "title": "Birch tree",
-      "author": "IAM_YX",
-      "source": "https://sketchfab.com/3d-models/a6cb17b168e14f12beca371a2ab801d0"
     },
     {
       "name": "willow",
@@ -57,13 +67,6 @@
       "author": "adam127",
       "match": "willow",
       "source": "https://sketchfab.com/3d-models/48c090ce93d543cf8b19d3c6f2b6788a"
-    },
-    {
-      "name": "willow",
-      "uid": "19e1f62d75c14a77b6ceb8f3258fc8d8",
-      "author": "Mr. The Rich",
-      "match": "willow",
-      "source": "https://sketchfab.com/3d-models/19e1f62d75c14a77b6ceb8f3258fc8d8"
     },
     {
       "name": "mushroom",

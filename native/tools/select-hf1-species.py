@@ -18,6 +18,7 @@ for p in root.glob("*.glb"):
     if p.stem not in {row["name"] for row in rows}:
         p.unlink()
 manifest["models"]=rows
+manifest["license"]="mixed-CC" if any(row.get("license")=="CC-BY-SA-4.0" for row in rows) else "CC-BY-4.0"
 manifest["rejected"]+=review["rejected"]
 (root/"manifest.json").write_text(json.dumps(manifest,indent=2)+"\n")
 print("Engine-validated models:",", ".join(row["name"] for row in rows))

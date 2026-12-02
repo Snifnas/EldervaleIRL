@@ -16,10 +16,15 @@ func _run() -> void:
 		if chosen.has(id): continue
 		var candidate: String=str(entry["candidate_file"])
 		G.approved[candidate]=G.SPECIES_ROOT
+		if bool(entry.get("allow_color_materials",false)): G.color_materials[candidate]=true
 		var model: ArrayMesh=G.source(candidate)
 		if model==null or model.get_aabb().size.y<=0.001:
 			failures.append({"name":id,"candidate":candidate,"reason":"invalid imported mesh"})
 			print("HF1_CANDIDATE_REJECT ",candidate)
+			continue
+		if id in ["oak","birch","willow"] and not G.has_living_crown(model):
+			failures.append({"name":id,"candidate":candidate,"reason":"missing broad living crown"})
+			print("HF1_CANDIDATE_REJECT ",candidate," crown")
 			continue
 		var fit: ArrayMesh=G.fit(candidate,AABB(Vector3(-2,0,-2),Vector3(4,5,4)))
 		if fit==null or absf(fit.get_aabb().position.y)>0.001:
@@ -32,7 +37,7 @@ func _run() -> void:
 	var out:=FileAccess.open("res://candidate-review.json",FileAccess.WRITE)
 	out.store_string(JSON.stringify(result))
 	out.close()
-	if chosen.is_empty():
+	if not chosen.has("oak") or not chosen.has("birch") or not chosen.has("willow") or chosen.size()<11:
 		push_error("No licensed models passed engine import")
 		quit(1)
 		return

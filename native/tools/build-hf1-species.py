@@ -11,13 +11,17 @@ for row in cfg["models"]:
         annotation=objaverse.load_annotations(uids=[uid]).get(uid)
         if not annotation: raise ValueError("Not in Objaverse annotation index")
         license=annotation.get("license",{})
+        expected=row.get("expected_license","by")
+        if expected not in ("by","by-sa"): raise ValueError("Unsupported license")
+        label="CC BY-SA 4.0" if expected=="by-sa" else "CC BY 4.0"
+        license_url="https://creativecommons.org/licenses/"+expected+"/4.0"
         if isinstance(license,str):
-            if license!="by": raise ValueError("Not CC BY")
-            license={"slug":"by","url":"https://creativecommons.org/licenses/by/4.0","label":"CC BY 4.0"}
+            if license!=expected: raise ValueError("License mismatch")
+            license={"slug":expected,"url":license_url,"label":label}
         if not isinstance(license,dict): raise ValueError("Missing license metadata")
         url=license.get("url","")
         slug=license.get("slug","")
-        if url.rstrip("/") not in ("https://creativecommons.org/licenses/by/4.0","http://creativecommons.org/licenses/by/4.0") and not (slug=="by" and "4.0" in str(license.get("label",""))):
+        if url.rstrip("/") not in (license_url,license_url.replace("https:","http:")) and not (slug==expected and "4.0" in str(license.get("label",""))):
             raise ValueError("License not verified as CC BY 4.0")
         title=str(annotation.get("name",""))
         if row.get("match",row["name"]) not in title.lower(): raise ValueError("Species identity mismatch")
@@ -29,7 +33,7 @@ for row in cfg["models"]:
         p=pathlib.Path(files[uid])
         if not p.is_file() or p.stat().st_size>90*1024*1024: raise ValueError("Source unavailable or too large")
         shutil.copyfile(p,out/(uid+".glb"))
-        accepted.append({**row,"author":author,"annotation_license":license})
+        accepted.append({**row,"author":author,"annotation_license":license,"license":"CC-BY-SA-4.0" if expected=="by-sa" else "CC-BY-4.0"})
         print("SOURCE_OK",row["name"],author,flush=True)
     except Exception as exc:
         rejected.append({"name":row["name"],"reason":str(exc)})

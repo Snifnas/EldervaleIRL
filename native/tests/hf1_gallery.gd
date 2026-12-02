@@ -78,7 +78,8 @@ func _run() -> void:
 	hf.climate(Vector2(0.35,0.15),true,0.0,0.0)
 	var camera:=Camera3D.new()
 	stage.add_child(camera)
-	camera.position=Vector3(0,3.8,15.2)
+	camera.position=Vector3(0,3.6,15.2)
+	camera.fov=43.0
 	camera.look_at(Vector3(0,2.2,-1.0))
 	camera.current=true
 	for i in range(20): await process_frame

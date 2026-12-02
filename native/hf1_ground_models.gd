@@ -7,6 +7,7 @@ const REQUIRED=["boulder","root","log","stump","moss","weed"]
 const SPECIES_ROOT="res://assets/hf1_species/"
 static var checked: bool=false
 static var approved: Dictionary={}
+static var color_materials: Dictionary={}
 static var meshes: Dictionary={}
 static var fits: Dictionary={}
 static func load_manifest() -> void:
@@ -16,13 +17,16 @@ static func load_manifest() -> void:
 		if not FileAccess.file_exists(bank+"manifest.json"): continue
 		var data: Variant=JSON.parse_string(FileAccess.get_file_as_string(bank+"manifest.json"))
 		if not data is Dictionary or data.get("schema",0)!=1: continue
-		if data.get("license","")!=("CC0-1.0" if bank==ROOT else "CC-BY-4.0"): continue
+		if bank==ROOT and data.get("license","")!="CC0-1.0": continue
+		if bank==SPECIES_ROOT and data.get("license","") not in ["CC-BY-4.0","mixed-CC"]: continue
 		for entry in data.get("models",[]):
 			var id: String=str(entry.get("name",""))
 			if id not in NAMES or str(entry.get("sha256","")).length()!=64: continue
 			if entry.get("quality","")!=("original-1k" if bank==ROOT else "artist-original"): continue
+			if bank==SPECIES_ROOT and entry.get("license","CC-BY-4.0") not in ["CC-BY-4.0","CC-BY-SA-4.0"]: continue
 			approved[id]=bank
-			if bank==SPECIES_ROOT: print("HF1 CC BY 4.0: "+str(entry.get("author",""))+" "+str(entry.get("source",""))+" https://creativecommons.org/licenses/by/4.0/; imported and fitted for Eldervale.")
+			if bool(entry.get("allow_color_materials",false)): color_materials[id]=true
+			if bank==SPECIES_ROOT: print("HF1 "+str(entry.get("license","CC-BY-4.0"))+": "+str(entry.get("author",""))+" "+str(entry.get("source",""))+" "+str(entry.get("original_credit",""))+"; imported and fitted for Eldervale.")
 
 static func _collect(node: Node3D, xf: Transform3D, dest: ArrayMesh) -> void:
 	if node is MeshInstance3D:
@@ -96,11 +100,26 @@ static func source(id: String) -> ArrayMesh:
 	for i in range(mesh.get_surface_count()):
 		var mat: StandardMaterial3D=mesh.surface_get_material(i) as StandardMaterial3D
 		if mat!=null and mat.albedo_texture!=null: textured=true
-	if not textured:
+	if not textured and not color_materials.has(id):
 		print("HF1_SOURCE_REJECT missing texture ",id)
 		return null
 	meshes[id]=mesh
 	return mesh
+
+static func has_living_crown(mesh: ArrayMesh) -> bool:
+	var bounds: AABB=mesh.get_aabb()
+	var upper_min:=Vector3(INF,INF,INF)
+	var upper_max:=Vector3(-INF,-INF,-INF)
+	var upper_count: int=0
+	for i in range(mesh.get_surface_count()):
+		var points: PackedVector3Array=mesh.surface_get_arrays(i)[Mesh.ARRAY_VERTEX]
+		for point in points:
+			if point.y<bounds.position.y+bounds.size.y*0.48: continue
+			upper_min=upper_min.min(point)
+			upper_max=upper_max.max(point)
+			upper_count+=1
+	var span: Vector3=upper_max-upper_min
+	return upper_count>100 and minf(span.x,span.z)>bounds.size.y*0.19
 
 static func fit(id: String,target: AABB) -> ArrayMesh:
 	var key: String=id+":"+str(target)

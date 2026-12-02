@@ -26,7 +26,7 @@ for(const row of cfg.models){
    if(!a||a.getCount()%3)throw Error('Invalid mesh');
    triangles+=a.getCount()/3;
   }
-  if(triangles<1||triangles>2000000||!root.listMaterials().length||!root.listMaterials().some(m=>m.getBaseColorTexture()))throw Error('Original geometry or material requirements');
+  if(triangles<1||triangles>2000000||!root.listMaterials().length||(!row.allow_color_materials&&!root.listMaterials().some(m=>m.getBaseColorTexture())))throw Error('Original geometry or material requirements');
   for(const t of root.listTextures()){
    const data=t.getImage();
    if(!data)throw Error('Missing texture');
