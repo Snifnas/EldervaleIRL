@@ -20,6 +20,9 @@ function hf4Source(js){
  const patch=(a,b)=>{if(js.split(a).length!==2)throw Error('HF4 ownership source anchor '+a);js=js.replace(a,b)};
  patch('// Render continuous paths and riverbanks across tile boundaries in both graphics modes.',"const nativePropRanges=[];let nativePropDepth=0;\nfunction nativeProp(kind,fn,describe,leaf=false){return function(...args){\n if(dest!==verts||(nativePropDepth&&!leaf))return fn.apply(this,args);\n const start=verts.length;nativePropDepth++;\n try{const value=fn.apply(this,args);if(verts.length>start){const info=describe?describe(args):{};nativePropRanges.push({kind,leaf,...info,start,end:verts.length})}return value}\n finally{nativePropDepth--}\n}}\nbench=nativeProp('bench',bench,a=>({angle:Number(a[2]||0),subtype:Math.abs(Math.round(a[0]*13+a[1]*19))%3===0?'backless':'backed'}),true);\nbarrel=nativeProp('barrel',barrel,undefined,true);\nfence=nativeProp('fence',fence,a=>({angle:a[3]?Math.PI/2:0,segments:a[2]}),true);\nstall=nativeProp('stall',stall);\nwell=nativeProp('well',well);\nlantern=nativeProp('lantern',lantern);\nmerchantBuilding=nativeProp('merchant',merchantBuilding,a=>({site:String(a[0].id||'')}));\nartisanStall=nativeProp('stall',artisanStall,a=>({site:String(a[7]||'')}));\nartisanCrate=nativeProp('crate',artisanCrate,a=>({angle:Number(a[0].rot||0),subtype:Number(a[2])<.4?'floor':'filled'}),true);\nartisanBasket=nativeProp('basket',artisanBasket,a=>({angle:Number(a[0].rot||0),subtype:Number(a[2])<.4?'floor':'filled'}),true);\nartisanFood=nativeProp('food',artisanFood,a=>({angle:Number(a[0].rot||0),site:String(a[1]||'')}),true);\nplaceTownDiscovery=nativeProp('curiosity',placeTownDiscovery,a=>({site:String(a[0].id),subtype:String(a[0].kind)}));\nbasin=nativeProp('fountain_shell',basin,a=>({site:String(fountainSites.length-1),radius:a[3],base:a[1]}),true);\nartisanStallGeometry=nativeProp('stall_shell',artisanStallGeometry,a=>({site:String(a[6]),counter:a[3]>1.4?.83:.70,base:a[1],width:a[3],depth:a[4],variant:a[7]||0}),true);\nartisanCuriosity=nativeProp('curiosity_model',artisanCuriosity,a=>({site:String(a[0].id),subtype:String(a[0].kind),base:a[2]}),true);\nfunction nativeRail(side,fn,...args){return nativeProp('bridge_rail',fn,()=>({site:String(side)}),true)(...args)}\n\n"+'\n// Render continuous paths and riverbanks across tile boundaries in both graphics modes.');
  patch('return {P,B,E,L,Q,T,ring,vessel,s}', 'return {P,B,E,L,Q,T,ring,vessel,s,rot}');
+ patch("B(0,roof-.31,D+.035,w*.44,.21,.045,wood);B(0,roof-.285,D+.063,w*.39,.15,.009,'#c3a779',ARCH.inlay);artisanLettering(k,artisanTradeSigns[kind]||'GOODS',0,roof-.265,D+.075,w*.34,.10,'#4e493a');","{const nativeSignStart=verts.length;B(0,roof-.31,D+.035,w*.44,.21,.045,wood);B(0,roof-.285,D+.063,w*.39,.15,.009,'#c3a779',ARCH.inlay);artisanLettering(k,artisanTradeSigns[kind]||'GOODS',0,roof-.265,D+.075,w*.34,.10,'#4e493a');nativePropRanges.push({kind:'stall_sign',leaf:true,start:nativeSignStart,end:verts.length})}");
+ patch("for(let i=0;i<5;i++)B((i-2)*.116,.13,0,.108,1.61,.14,i%2?'#907154':'#745940');for(let h of [.30,1.43])B(0,h,.084,.59,.049,.028,iron,ARCH.iron);","{const nativeDoorStart=verts.length;for(let i=0;i<5;i++)B((i-2)*.116,.13,0,.108,1.61,.14,i%2?'#907154':'#745940');for(let h of [.30,1.43])B(0,h,.084,.59,.049,.028,iron,ARCH.iron);nativePropRanges.push({kind:'curiosity_door_leaf',site:String(a.id),leaf:true,start:nativeDoorStart,end:verts.length})}");
+
  patch('function artisanDiscard(start){verts.length=start;', 'function artisanDiscard(start){for(let i=nativePropRanges.length-1;i>=0;i--)if(nativePropRanges[i].end>start)nativePropRanges.splice(i,1);verts.length=start;');
  patch('let bx=riverCenter(bridgeZ);for(let i=0;i<16;i++)','const nativeBridgeStart=verts.length;const nativeBridgeDeck=nativeProp(\'bridge_deck\',cub,undefined,true);let bx=riverCenter(bridgeZ);for(let i=0;i<16;i++)');
  patch("cub(x,.19,bridgeZ,.49,.15,2.6,i%2?'#96774c':'#a08253')","nativeBridgeDeck(x,.19,bridgeZ,.49,.15,2.6,i%2?'#96774c':'#a08253')");
@@ -548,7 +551,7 @@ const capture=String.raw`
    // A stall's structural shell excludes each exact nested container and
    // good. Curiosities are whole assemblies: nested goods are not separately
    // owned when the full identity is required (chest, stage).
-   const exclusions=r.kind==='stall_shell'?nativePropRanges.filter(o=>o!==r&&['crate','basket','food'].includes(o.kind)&&o.start>=r.start&&o.end<=r.end).sort((a,b)=>a.start-b.start):[];
+   const exclusions=r.kind==='stall_shell'||r.kind==='curiosity_model'?nativePropRanges.filter(o=>o!==r&&(r.kind==='stall_shell'?['crate','basket','food','stall_sign'].includes(o.kind):o.kind==='curiosity_door_leaf')&&o.start>=r.start&&o.end<=r.end).sort((a,b)=>a.start-b.start):[];
    if(['crate','basket','food'].includes(r.kind)&&nativePropRanges.some(o=>o.kind==='curiosity_model'&&r.start>=o.start&&r.end<=o.end)){item.reason='part of complete curiosity assembly';return item}
    let cursor=r.start;const slices=[];
    for(const o of exclusions){if(o.start>cursor)slices.push([cursor,o.start]);cursor=Math.max(cursor,o.end)}
@@ -569,6 +572,15 @@ const capture=String.raw`
    if(count<12||lo.some((v,i)=>!Number.isFinite(v)||hi[i]-v<.001)){item.reason='empty exported range';return item}
    const cx=(lo[0]+hi[0])*.5,cz=(lo[2]+hi[2])*.5;
    item.anchor=[co*cx-si*cz,lo[1],si*cx+co*cz];item.size=hi.map((v,i)=>v-lo[i]);item.owned=true;
+   if(r.kind==='fence'&&Number.isInteger(r.segments)&&r.segments>0){
+    const heights=Array(r.segments+1).fill(Infinity),pitch=(hi[0]-lo[0])/(r.segments+1/6),first=lo[0]+pitch/12;
+    for(let i=r.start;i<r.end;i+=6){
+     const x=verts[i]*co+verts[i+2]*si,idx=Math.round((x-first)/pitch);
+     if(idx>=0&&idx<heights.length&&Math.abs(x-(first+idx*pitch))<pitch*.15)heights[idx]=Math.min(heights[idx],verts[i+1]);
+    }
+    if(heights.every(Number.isFinite))item.ground=heights.map(y=>y-lo[1]);
+    else{item.owned=false;item.reason='missing exact fence post elevations'}
+   }
    return item;
   });
   const hf4Sorted=hf4Candidates.filter(r=>r.owned).sort((a,b)=>a.start-b.start);

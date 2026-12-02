@@ -45,7 +45,9 @@ static func mesh_for(id: String) -> ArrayMesh:
 	if meshes.has(id): return meshes[id] as ArrayMesh
 	if not selection.has(id): return null
 	var row: Dictionary=selection[id]
-	var path: String=ROOT+id+".glb"
+	var file: String=str(row.get("file",id.replace(":","_")+".glb"))
+	if not file.is_valid_filename(): return null
+	var path: String=ROOT+file
 	if not ResourceLoader.exists(path): return null
 	var mesh: ArrayMesh=flatten(load(path) as PackedScene,str(row.get("part","")))
 	if mesh!=null: meshes[id]=mesh
@@ -156,6 +158,7 @@ static func run(row: Dictionary,mesh: ArrayMesh,points: Array=[]) -> Node3D:
 	if not HF.valid_box(b): return null
 	var n: int=int(row.get("segments",0))
 	if n<=0 or n>100: return null
+	if row.get("kind")=="fence" and points.size()!=n+1: return null
 	var angle: float=float(row.get("angle",0.0))
 	var length: float=b.size.x
 	var raw: AABB=mesh.get_aabb()
@@ -185,7 +188,33 @@ static func run(row: Dictionary,mesh: ArrayMesh,points: Array=[]) -> Node3D:
 	root.set_meta("hf4_artist_authored",true)
 	return root
 
+# Reuse an existing original artist-made castle door, with no new asset
+# download. The puzzle's three locks and stone surround stay in place.
+static func door_leaf(row: Dictionary) -> Node3D:
+	var mesh: ArrayMesh=ARCH.source("castle_door","large_castle_door_left")
+	if mesh==null: return null
+	var b: AABB=box(row)
+	if not HF.valid_box(b): return null
+	var local:=AABB(Vector3(-b.size.x*0.5,0,-b.size.z*0.5),b.size)
+	var part: MeshInstance3D=ARCH.fitted(mesh,local,0.0,true)
+	if part==null: return null
+	var fit: AABB=part.transform*mesh.get_aabb()
+	if fit.size.x<b.size.x*0.85 or fit.size.y<b.size.y*0.85:
+		part.free()
+		return null
+	part.position.y-=fit.position.y
+	part.position.z+=local.end.z-fit.end.z
+	var root:=Node3D.new()
+	root.position=b.get_center()
+	root.position.y=b.position.y
+	root.rotation.y=-float(row.get("angle",0.0))
+	root.add_child(part)
+	root.set_meta("hf4_artist_authored",true)
+	root.set_meta("hf4_model","castle_door:large_castle_door_left")
+	return root
+
 static func build(row: Dictionary) -> Node3D:
+	if row.get("kind")=="curiosity_door_leaf": return door_leaf(row)
 	_load()
 	var kind: String=str(row.get("kind",""))
 	var subtype: String=str(row.get("subtype",""))
@@ -199,11 +228,11 @@ static func build(row: Dictionary) -> Node3D:
 	var root: Node3D=null
 	match kind:
 		"well","fountain_shell": root=water(row,mesh,kind,profile)
-		"stall_shell": root=stall(row,mesh) if profile.get("empty_structure",false) else null
+		"stall_shell": root=stall(row,mesh) if profile.get("empty_structure",false) and profile.get("awning_compatible",false) else null
 		"fence","bridge_rail_run": root=run(row,mesh,row.get("ground",[])) if profile.get("single_module",false) else null
 		"curiosity_model":
 			# Complete identity required: never replace a council of three
 			# cats with a single cat, or an archive chest with a closed box.
-			if profile.get("complete_assembly",false): root=single(row,mesh)
+			if profile.get("complete_assembly",false) and (subtype not in ["clock","orrery","vane","kite"] or profile.get("motion_compatible",false)): root=single(row,mesh)
 	if root!=null: root.set_meta("hf4_model",id)
 	return root
