@@ -241,7 +241,7 @@ static func build(row: Dictionary,inventory: Dictionary) -> Node3D:
 	return root
 
 static func add_chimney(root: Node3D,point: Vector3) -> bool:
-	var shaft: ArrayMesh=A.upper_crop(A.source("small_chimneyhearth"),0.55)
+	var shaft: ArrayMesh=A.upper_section(A.source("small_chimneyhearth"),0.55)
 	var top: ArrayMesh=A.source("small_chimneyhearthtop")
 	if shaft==null or top==null: return false
 	var height: float=maxf(0.7,point.y-float(root.get_meta("hf2_wall_height",2.5))*0.85)
@@ -316,10 +316,28 @@ static func _tower(row: Dictionary,inventory: Dictionary) -> Node3D:
 	stage.rotation.y=0.0 if int(row.get("door",1))>=0 else PI
 	# The author has separate door, stone shaft, framing, windows and roof.
 	# Ground_Ground_0 is a display plane and is deliberately never imported.
-	var body: ArrayMesh=A.parts("tower",["TowerBase_low_Tower_0","WoodCircle_low_Tower_0","Wood_low_Tower_0","Door1_low_Tower_0","Door2_low_Tower_0","Windows_low_Tower_0"])
+	var body: ArrayMesh=A.parts("tower",["TowerBase_low_Tower_0","WoodCircle_low_Tower_0","Wood_low_Tower_0","Door1_low_Tower_0","Door2_low_Tower_0"])
 	if body==null:
 		root.free();return null
 	var reference: AABB=body.get_aabb()
+	# Original window centers measured from the author's separate window
+	# meshes. The closed shutters are replaced with actual artist frames.
+	var centers: Array[Vector3]=[Vector3(2.14,5.30,0.63),Vector3(-1.63,5.30,1.53),Vector3(-0.52,5.30,-2.17)]
+	var shaft_key: String="hf2_tower_openings"
+	if A.cache.has(shaft_key):
+		body=A.cache[shaft_key]
+	else:
+		for point in centers:
+			var radial:=Vector3(point.x,0,point.z).normalized()
+			var turn:=Basis(Vector3.UP,atan2(radial.x,radial.z))
+			body=A.window_cut(body,point-radial*0.55,turn,Vector3(0.39,0.67,1.35))
+			if body==null:
+				root.free();return null
+		for point in centers:
+			var radial:=Vector3(point.x,0,point.z).normalized()
+			if not A.clear_ray(body,point+radial*0.65,point-radial*0.95):
+				root.free();return null
+		A.cache[shaft_key]=body
 	var base_h: float=h*(0.68 if type=="tower" else 0.66)
 	var box:=AABB(Vector3(-w*0.5,0,-d*0.5),Vector3(w,base_h,d))
 	var shaft: MeshInstance3D=A.relative(body,reference,box)
@@ -334,7 +352,7 @@ static func _tower(row: Dictionary,inventory: Dictionary) -> Node3D:
 		# Use only the observed upper dome triangles from the licensed
 		# observatory shell; remove the modern base and attached equipment.
 		var original: ArrayMesh=A.parts("observatory",["Object_2"],Basis(Vector3.RIGHT,-PI*0.5))
-		roof=A.upper_crop(original,0.62)
+		roof=A.upper_section(original,0.62)
 	var top: MeshInstance3D=A.fitted(roof,AABB(Vector3(-w*0.58,base_h-0.05,-d*0.58),Vector3(w*1.16,h-base_h+0.05,d*1.16)))
 	if top==null:
 		root.free();return null
@@ -344,7 +362,23 @@ static func _tower(row: Dictionary,inventory: Dictionary) -> Node3D:
 	root.set_meta("hf2_entry_centered",true)
 	root.set_meta("hf2_wall_height",base_h)
 	root.set_meta("hf2_wall_source","tower" if type=="tower" else "tower+observatory")
-	# Original tower windows are textured artist geometry, not yet validated
-	# as see-through apertures; the full coverage test reports this separately.
-	root.set_meta("hf2_glazing_review_required",true)
+	var scale_value: Vector3=box.size/reference.size
+	for point in centers:
+		var radial:=Vector3(point.x,0,point.z).normalized()
+		var center: Vector3=shaft.transform*point
+		var direction: Vector3=(radial*scale_value).normalized()
+		var angle: float=atan2(direction.x,direction.z)
+		var turn:=Basis(Vector3.UP,angle)
+		var sx: float=0.78*Vector3(scale_value.x,0,scale_value.z).length()/sqrt(2.0)
+		var sy: float=1.34*scale_value.y
+		var frame: MeshInstance3D=A.fitted(A.source("interior_windows_windowssinglehigh1frame"),_box(Vector3.ZERO,Vector3(sx*1.14,sy*1.14,0.09)))
+		if frame==null:
+			root.free();return null
+		frame.name="HF2_ArtistTowerWindow"
+		frame.transform=Transform3D(turn,center+direction*0.02)*frame.transform
+		stage.add_child(frame,true)
+		_pane(stage,center,sx,sy,0)
+		var pane: MeshInstance3D=stage.get_child(stage.get_child_count()-1) as MeshInstance3D
+		pane.rotation.y=angle
+	root.set_meta("hf2_apertures",centers.size())
 	return root

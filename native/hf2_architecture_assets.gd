@@ -254,3 +254,90 @@ static func parts(id: String,names: Array,rotation: Basis=Basis.IDENTITY) -> Arr
 	if not mesh.get_aabb().size.is_finite(): return null
 	cache[key]=mesh
 	return mesh
+
+# Clip existing artist triangles, retaining interpolated source normals/UVs.
+# No substitute wall mesh is generated. This makes real apertures in the
+# authored shaft and trims an authored dome or chimney at an exact plane.
+static func _clip_polygon(poly: Array,n: Vector3,k: float,inside: bool) -> Array:
+	var result: Array=[]
+	if poly.is_empty(): return result
+	for i in range(poly.size()):
+		var p: Dictionary=poly[i]
+		var q: Dictionary=poly[(i+1)%poly.size()]
+		var dp: float=n.dot(p["p"])-k
+		var dq: float=n.dot(q["p"])-k
+		var keep_p: bool=dp<=0.000001 if inside else dp>=-0.000001
+		var keep_q: bool=dq<=0.000001 if inside else dq>=-0.000001
+		if keep_p: result.append(p)
+		if keep_p!=keep_q and absf(dp-dq)>0.0000001:
+			var t: float=clampf(dp/(dp-dq),0.0,1.0)
+			result.append({"p":(p["p"] as Vector3).lerp(q["p"],t),"n":(p["n"] as Vector3).lerp(q["n"],t).normalized(),"uv":(p["uv"] as Vector2).lerp(q["uv"],t)})
+	return result
+
+static func _emit(st: SurfaceTool,poly: Array) -> int:
+	if poly.size()<3: return 0
+	var count: int=0
+	for i in range(1,poly.size()-1):
+		var a: Vector3=poly[0]["p"]
+		var b: Vector3=poly[i]["p"]
+		var c: Vector3=poly[i+1]["p"]
+		if (b-a).cross(c-a).length_squared()<0.00000000001: continue
+		for j in [0,i,i+1]:
+			var v: Dictionary=poly[j]
+			st.set_normal(v["n"])
+			st.set_uv(v["uv"])
+			st.add_vertex(v["p"])
+		count+=1
+	return count
+
+static func clipped(mesh: ArrayMesh,planes: Array,subtract: bool) -> ArrayMesh:
+	if mesh==null: return null
+	var dest:=ArrayMesh.new()
+	for i in range(mesh.get_surface_count()):
+		var arrays: Array=mesh.surface_get_arrays(i)
+		var points: PackedVector3Array=arrays[Mesh.ARRAY_VERTEX]
+		var norms: PackedVector3Array=arrays[Mesh.ARRAY_NORMAL]
+		var uv: PackedVector2Array=arrays[Mesh.ARRAY_TEX_UV] if arrays[Mesh.ARRAY_TEX_UV]!=null else PackedVector2Array()
+		var indices: PackedInt32Array=arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX]!=null else PackedInt32Array()
+		if indices.is_empty():
+			indices.resize(points.size())
+			for j in range(points.size()): indices[j]=j
+		var st:=SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var count: int=0
+		for j in range(0,indices.size(),3):
+			var poly: Array=[]
+			for x in [indices[j],indices[j+1],indices[j+2]]:
+				poly.append({"p":points[x],"n":norms[x],"uv":uv[x] if uv.size()==points.size() else Vector2.ZERO})
+			for plane in planes:
+				if poly.size()<3: break
+				var n: Vector3=plane[0]
+				var k: float=float(plane[1])
+				if subtract: count+=_emit(st,_clip_polygon(poly,n,k,false))
+				poly=_clip_polygon(poly,n,k,true)
+			if not subtract: count+=_emit(st,poly)
+		if count==0: continue
+		st.index()
+		if not uv.is_empty(): st.generate_tangents()
+		st.commit(dest)
+		dest.surface_set_material(dest.get_surface_count()-1,mesh.surface_get_material(i))
+	return dest if dest.get_surface_count()>0 else null
+
+static func window_cut(mesh: ArrayMesh,center: Vector3,turn: Basis,half: Vector3) -> ArrayMesh:
+	var planes: Array=[]
+	for axis in range(3):
+		for sign_value in [-1.0,1.0]:
+			var n: Vector3=turn[axis]*float(sign_value)
+			planes.append([n,n.dot(center)+half[axis]])
+	return clipped(mesh,planes,true)
+
+static func clear_ray(mesh: ArrayMesh,from: Vector3,to: Vector3) -> bool:
+	var faces: PackedVector3Array=mesh.get_faces()
+	for i in range(0,faces.size(),3):
+		if Geometry3D.segment_intersects_triangle(from,to,faces[i],faces[i+1],faces[i+2])!=null: return false
+	return true
+
+static func upper_section(mesh: ArrayMesh,fraction: float) -> ArrayMesh:
+	if mesh==null: return null
+	var box: AABB=mesh.get_aabb()
+	return clipped(mesh,[[Vector3.DOWN,-(box.position.y+box.size.y*fraction)]],false)
