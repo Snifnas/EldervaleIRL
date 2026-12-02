@@ -187,6 +187,28 @@ static func has_living_crown(mesh: ArrayMesh) -> bool:
 	var span: Vector3=upper_max-upper_min
 	return upper_count>100 and minf(span.x,span.z)>bounds.size.y*0.19
 
+# Only the fitted crown gets a wind shader. The source bank keeps its original
+# materials, including the oak bark reused by the willow.
+static func _is_canopy(kind: String, mat: StandardMaterial3D) -> bool:
+	match kind:
+		"oak": return mat.resource_name.to_lower().contains("leaf")
+		"willow": return mat.resource_name.to_lower().contains("leav")
+		# The selected birch has opaque bark and a masked leaf atlas.
+		"birch": return mat.transparency!=BaseMaterial3D.TRANSPARENCY_DISABLED
+	return false
+
+static func _canopy_material(kind: String, mat: StandardMaterial3D, box: AABB) -> ShaderMaterial:
+	var foliage:=ShaderMaterial.new()
+	foliage.shader=preload("res://shaders/scanned_tree_leaves.gdshader")
+	if mat.albedo_texture!=null:
+		foliage.set_shader_parameter("leaf_texture",mat.albedo_texture)
+	foliage.set_shader_parameter("leaf_tint",Color("#869354") if kind=="willow" else Color.WHITE)
+	if kind=="oak": foliage.set_shader_parameter("alpha_cutoff",0.38)
+	if kind=="birch": foliage.set_shader_parameter("alpha_cutoff",mat.alpha_scissor_threshold)
+	foliage.set_shader_parameter("height",box.size.y)
+	foliage.set_shader_parameter("base_y",box.position.y)
+	return foliage
+
 static func fit(id: String,target: AABB) -> ArrayMesh:
 	var key: String=id+":"+str(target)
 	if fits.has(key): return fits[key] as ArrayMesh
@@ -199,6 +221,10 @@ static func fit(id: String,target: AABB) -> ArrayMesh:
 	var shift: Vector3=target.get_center()-box.get_center()*factor
 	shift.y=target.position.y-box.position.y*factor
 	var mesh:=ArrayMesh.new()
+	var kind: String=id.get_slice("_",0)
+	var fitted_box:=AABB(box.position*factor+shift,box.size*factor)
+	# Each approved tree uses one leaf material across its crown surfaces.
+	var canopy: ShaderMaterial
 	var surfaces: Array=model.get("_surfaces")
 	for i in range(model.get_surface_count()):
 		var arrays: Array=model.surface_get_arrays(i)
@@ -206,7 +232,12 @@ static func fit(id: String,target: AABB) -> ArrayMesh:
 		for j in range(points.size()): points[j]=points[j]*factor+shift
 		arrays[Mesh.ARRAY_VERTEX]=points
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays,[],FITTED_LODS.transformed(surfaces[i],factor))
-		mesh.surface_set_material(i,model.surface_get_material(i))
+		var original: StandardMaterial3D=model.surface_get_material(i)
+		if _is_canopy(kind,original):
+			if canopy==null: canopy=_canopy_material(kind,original,fitted_box)
+			mesh.surface_set_material(i,canopy)
+		else:
+			mesh.surface_set_material(i,original)
 	fits[key]=mesh
 	return mesh
 

@@ -14,6 +14,7 @@ var effect_wait: float=0.0
 var effect_overload: float=0.0
 var effect_status: String="Off (stable)"
 var forward_plus: bool=false
+var previous_canopy_wind:=Vector2.INF
 var wind_vector:=Vector2(0.35,0.12)
 var precipitation_amount: float=0.0
 var photo_exposure: float=1.0
@@ -538,6 +539,10 @@ func update_frame(dt: float,gate: String,inside: bool) -> void:
 		bearing=float(live_weather.get("wind_direction_10m",235.0))
 	var angle: float=deg_to_rad(bearing+180.0)
 	wind_vector=wind_vector.lerp(Vector2(sin(angle),cos(angle))*clampf(wind_speed/25.0,0.05,2.0),1.0-exp(-minf(dt,0.2)))
+	var canopy_wind: Vector2=Vector2.ZERO if reduced_motion else wind_vector.snapped(Vector2(0.005,0.005))
+	if canopy_wind!=previous_canopy_wind:
+		RenderingServer.global_shader_parameter_set("tree_canopy_wind",canopy_wind)
+		previous_canopy_wind=canopy_wind
 	var p: Dictionary=profiles.get(gate,profiles.get("alderwick",{}))
 	var t: float=1-exp(-minf(dt,0.2)*2.1)
 	current_fog=current_fog.lerp(Color(p.get("fog","#b9c9ad")),t)

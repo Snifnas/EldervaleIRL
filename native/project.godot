@@ -16,3 +16,10 @@ window/stretch/mode="canvas_items"
 
 lights_and_shadows/directional_shadow/size=4096
 textures/default_filters/anisotropic_filtering_level=3
+
+[shader_globals]
+
+tree_canopy_wind={
+"type": "vec2",
+"value": Vector2(0.35, 0.12)
+}

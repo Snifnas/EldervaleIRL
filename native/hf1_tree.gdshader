@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled, diffuse_burley;
+#include "res://shaders/tree_leaf_colour.gdshaderinc"
 uniform sampler2D diffuse_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform bool leaves=false;
 uniform bool plant=false;
@@ -28,7 +29,8 @@ void vertex(){
 void fragment(){
  vec4 texel=texture(diffuse_tex,UV);
  if(leaves&&texel.a<0.45)discard;
- ALBEDO=texel.rgb*mix(0.87,1.09,variation)*(1.0-wetness*0.17);
+ vec3 base=(leaves && !plant)?tree_leaf_colour(texel.rgb,variation):texel.rgb;
+ ALBEDO=base*mix(0.87,1.09,variation)*(1.0-wetness*0.17);
  float snow=smoothstep(0.24,0.82,max(normalize(world_normal).y,0.0))*snow_cover*(leaves?0.48:0.20);
  ALBEDO=mix(ALBEDO,vec3(0.76,0.83,0.88),snow);
  ROUGHNESS=mix(leaves?0.79:0.88,0.53,wetness*0.6);
