@@ -535,7 +535,63 @@
           }
         ]
       }
+    },
+    {
+      "name": "shell",
+      "slug": "lambis_shell",
+      "author": "Kuutti Siitonen",
+      "source": "https://polyhaven.com/a/lambis_shell",
+      "required": true,
+      "quality": "original-1k",
+      "triangles": 12498,
+      "sourceTriangles": 12498,
+      "bytes": 2247632,
+      "sha256": "dc809c7ade2c076f0debf29f90d9adb3fa310fbe5bb4626822eac20e365f06ad",
+      "original": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/lambis_shell/lambis_shell_1k.gltf",
+        "md5": "ba61498d80a33845f25f1a16604e1f65",
+        "sha256": "3fbfbe990b12f33af079671bc9ea9b1dd46b50f823692b72aa0d89fe850328e3",
+        "dependencies": [
+          {
+            "path": "lambis_shell.bin",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/lambis_shell/lambis_shell.bin",
+            "md5": "b895fc766f2ef8adfeaa356833ec90c1",
+            "sha256": "3129e3a175dbeba8375b21b8f5dec3b559a173f116dc4c402d79afd8751df7aa",
+            "bytes": 310540
+          },
+          {
+            "path": "textures/lambis_shell_nor_gl_1k.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/lambis_shell/lambis_shell_nor_gl_1k.jpg",
+            "md5": "2499c0c824ecb4b58349ff88ec2a64c1",
+            "sha256": "285344a5bd1ea5710fdd0447be0fb7b86bd2b5a8d67f1c93d01d4201d8f3e369",
+            "bytes": 582208
+          },
+          {
+            "path": "textures/lambis_shell_diff_1k.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/lambis_shell/lambis_shell_diff_1k.jpg",
+            "md5": "9d73630d4436fc8afd1d314e1555a88f",
+            "sha256": "0b9296a51b8a157fff2245fced2a7723db9db4c7ea3e976802e1f9d3f93b7cc8",
+            "bytes": 785669
+          },
+          {
+            "path": "textures/lambis_shell_arm_1k.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/lambis_shell/lambis_shell_arm_1k.jpg",
+            "md5": "8b8ba38ce52a5eefcfa6c313d5ffdf54",
+            "sha256": "360e5e637404cd8999914ba679d4bcc726b73016b69697631ba7ab33b31b4d2c",
+            "bytes": 567463
+          }
+        ]
+      }
     }
   ],
-  "rejected": []
+  "rejected": [
+    {
+      "name": "pine_original",
+      "reason": "Missing provider checksums"
+    },
+    {
+      "name": "pine_sapling",
+      "reason": "Missing provider checksums"
+    }
+  ]
 }
