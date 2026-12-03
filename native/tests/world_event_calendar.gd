@@ -55,5 +55,22 @@ func _initialize() -> void:
 	var overflow: Dictionary={}
 	for i in range(100): overflow[ENGINE.occurrence(ENGINE.DEFINITIONS[0],i)["key"]]="noted"
 	assert(BOOK.normalized(overflow).size()==BOOK.LIMIT)
+	call_deferred("_panel_test")
+
+func _panel_test() -> void:
+	var book=BOOK.new()
+	book.configure("",true)
+	var panel=preload("res://world_event_panel.gd").new()
+	panel.configure(book,["alderwick"])
+	root.add_child(panel)
+	assert(is_instance_valid(panel.rows) and is_instance_valid(panel.timer))
+	assert(not panel.timer.is_stopped())
+	assert(panel.rows.get_child_count()>0)
+	panel.hide()
+	assert(panel.timer.is_stopped())
+	panel.show()
+	assert(not panel.timer.is_stopped())
+	root.remove_child(panel)
+	panel.free()
 	print("WE1_CALENDAR_OK")
 	quit(0)

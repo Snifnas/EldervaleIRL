@@ -59,7 +59,7 @@ func mark(key: String,follow: bool,now: int) -> bool:
 	candidate=normalized(candidate)
 	if not practice:
 		# Read latest local records before replacing to avoid stale journal overwrites.
-		var latest: RefCounted=load("res://world_event_book.gd").new()
+		var latest=load("res://world_event_book.gd").new()
 		latest.configure(account_key,false)
 		if not latest.writable:
 			_block()

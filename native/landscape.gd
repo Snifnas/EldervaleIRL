@@ -150,7 +150,7 @@ const ROUTINE=preload("res://npc_routine.gd")
 const LIFE=preload("res://life_chronicle.gd")
 var life_archive: Array=[]
 var life_archive_owner: String=""
-var world_event_book: RefCounted
+var world_event_book
 const EVENT_BOOK=preload("res://world_event_book.gd")
 var life_archive_revision: String=""
 var life_archive_status: String=""

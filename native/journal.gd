@@ -21,7 +21,7 @@ const CHRONICLE=preload("res://chronicle_pages.gd")
 const LIFE=preload("res://life_chronicle.gd")
 const EVENT_BOOK=preload("res://world_event_book.gd")
 const EVENT_PANEL=preload("res://world_event_panel.gd")
-var event_book: RefCounted
+var event_book
 var life_rows: Array=[]
 var life_archive: Array=[]
 var life_archive_status: String=""
@@ -1403,7 +1403,8 @@ func _scholarly_library(body: Control) -> void:
 
 func _world() -> void:
 	var body := _scroll_tab("World")
-	if event_book==null:
+	# A cleared snapshot must never expose the last signed-in account’s notes.
+	if event_book==null or (state.is_empty() and not snapshot.get("practice",false) and not event_book.account_key.is_empty()):
 		event_book=EVENT_BOOK.new()
 		event_book.configure("",snapshot.get("practice",false)==true and not cloud_play)
 	var event_regions: Array=[]

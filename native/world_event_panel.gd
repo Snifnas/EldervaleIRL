@@ -1,14 +1,14 @@
 extends VBoxContainer
 const ENGINE=preload("res://world_event_calendar.gd")
 const UI=preload("res://interface_style.gd")
-var book: RefCounted
+var book
 var allowed_regions: Array=[]
 var rows: VBoxContainer
 var message: Label
 var last_signature: String=""
 var timer: Timer
 
-func configure(notes: RefCounted,regions: Array) -> void:
+func configure(notes,regions: Array) -> void:
 	book=notes
 	allowed_regions=regions.duplicate()
 
