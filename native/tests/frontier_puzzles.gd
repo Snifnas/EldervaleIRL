@@ -29,10 +29,14 @@ func _test() -> void:
 		interior.call("build",row["name"],H.room_record(row))
 		var evidence: Node3D=interior.get("frontier_evidence_prop")
 		assert(is_instance_valid(evidence) and not evidence.visible)
+		var spawn: Vector3=interior.get("spawn_point")
 		for spot in P.spots(id):
 			var point:=Vector2(float(spot["x"]),float(spot["z"]))
 			assert(interior.call("walkable",point))
 			assert(interior.call("nearest_detail",point).get("action")==spot["action"])
+			assert(_reachable(interior,Vector2(spawn.x,spawn.z),point))
+		var mechanism: Array=p["point"]
+		assert(not interior.call("walkable",Vector2(float(mechanism[0])-0.75,float(mechanism[1]))))
 		var before: Dictionary=s.duplicate(true)
 		var result: Dictionary=PROG.apply(c,s,command,stamp,now)
 		assert(result.get("ok",false) and SAVE.same_json(before,s))
@@ -44,9 +48,32 @@ func _test() -> void:
 		var legacy: Dictionary=before.duplicate(true)
 		legacy["milestones"][H.key(id)]={"kind":"exploration"}
 		assert(P.released(legacy,id) and not P.solved(legacy,id))
+		interior.call("refresh_home",before)
+		assert(not evidence.visible)
+		interior.call("refresh_home",legacy)
+		assert(evidence.visible)
 		interior.queue_free()
 		await process_frame
 	for field in ["xp","coins","qp","inventory","equip","collection","relicsV65"]:
 		assert(SAVE.same_json(s.get(field),initial.get(field)))
 	print("EX3_PUZZLES_OK")
 	quit(0)
+
+# Local grid traversal proves a walking route, not merely a free point.
+func _reachable(interior: Node3D,start: Vector2,goal: Vector2) -> bool:
+	const STEP=0.25
+	var first:=Vector2i(roundi(start.x/STEP),roundi(start.y/STEP))
+	var queue: Array[Vector2i]=[first]
+	var seen: Dictionary={first:true}
+	var head: int=0
+	while head<queue.size() and head<5000:
+		var cell: Vector2i=queue[head]
+		head+=1
+		var pos: Vector2=Vector2(cell)*STEP
+		if pos.distance_to(goal)<0.40: return true
+		for direction in [Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN]:
+			var next: Vector2i=cell+direction
+			if seen.has(next): continue
+			seen[next]=true
+			if interior.call("walkable",Vector2(next)*STEP): queue.append(next)
+	return false

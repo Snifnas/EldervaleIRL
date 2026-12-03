@@ -463,6 +463,8 @@ func _load_frontier_interior(index: int,next: Dictionary) -> bool:
 	fixtures.clear()
 	hearths.clear()
 	cutaway_nodes.clear()
+	frontier_evidence_prop=null
+	frontier_mechanism_label=null
 	imported=null
 	room_probe=null
 	shadow_fixture=null
@@ -528,7 +530,9 @@ func _load_frontier_interior(index: int,next: Dictionary) -> bool:
 func _refresh_frontier_mechanism() -> void:
 	var id: String=str(room_source.get("id",""))
 	var released: bool=PUZZLES.released(home_state,id)
-	if is_instance_valid(frontier_evidence_prop): frontier_evidence_prop.visible=released
+	if is_instance_valid(frontier_evidence_prop) and frontier_evidence_prop.visible!=released:
+		frontier_evidence_prop.visible=released
+		_clear_room_probe()
 	if is_instance_valid(frontier_mechanism_label): frontier_mechanism_label.text="Released" if released else "Sealed"
 
 func _load_archive_interior(index: int,next: Dictionary) -> bool:

@@ -47,4 +47,8 @@ static func room_record(row: Dictionary) -> Dictionary:
 	var spot: Array=row["spot"]
 	var plan: Dictionary={"f":0,"w":row["w"],"d":row["d"],"name":row["name"],"theme":row["name"],"material":"stone","blocks":blocks,"walls":[],"doors":[],"items":props,"rooms":[{"name":row["name"],"x":0,"z":0}],"spawn":{"x":0,"z":float(row["d"])*0.5-0.8},"npc":{"x":0,"z":0},"lights":[],"spots":[{"x":spot[0],"z":spot[1],"label":row["evidence"],"action":"frontier_evidence","text":row["detail"]}]}
 	plan["spots"].append_array(PUZZLES.spots(row["id"]))
+	var mechanism: Dictionary=PUZZLES.definition(row["id"])
+	if not mechanism.is_empty():
+		var p: Array=mechanism["point"]
+		blocks.append({"x":float(p[0])-0.75,"z":p[1],"w":0.70,"d":0.70})
 	return {"id":row["id"],"name":row["name"],"type":row["type"],"gate":"alderwick","frontier_hidden":true,"w":row["w"],"d":row["d"],"plans":[plan]}
