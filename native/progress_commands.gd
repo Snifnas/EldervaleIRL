@@ -313,5 +313,7 @@ static func _glimpse(c: Dictionary,before: Dictionary,s: Dictionary,command: Dic
 	s["log"]=s["log"].slice(0,500)
 	s["actionCount"]=maxi(s["log"].size(),REWARD.num(s.get("actionCount",0))+1)
 	QUEST.message(s,"A moment of wonder recorded. +5 Prayer XP.","level",stamp)
+	for title in GLIMPSE.record_milestones(s,day):
+		QUEST.message(s,"Moment of wonder milestone: "+str(title)+".","system",stamp)
 	REWARD.unlocks(c,s,stamp)
 	return _result(c,before,s,{"xp":GLIMPSE.XP,"gp":0,"credited":0,"drop":null})

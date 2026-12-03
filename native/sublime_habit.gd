@@ -6,6 +6,11 @@ const NAME="Glimpses of the Sublime"
 const SKILL="Prayer"
 const XP=5
 const MAX_MEMORY=120
+const CATEGORY="Moments of Wonder"
+const MILESTONE_PREFIX="habit:sublime-glimpse:"
+const MILESTONES=[[1,"The First Glimpse"],[7,"Eyes Unveiled"],[30,"Beyond the Ordinary"],[90,"The Art of Seeing"],[180,"A Life of Wonder"],[365,"Keeper of the Sublime"],[1000,"The Infinite Within"]]
+const LANTERN_ID="wonder:lantern"
+const LANTERN_NAME="Lantern of Wonder"
 const MONTH_NAMES=["January","February","March","April","May","June","July","August","September","October","November","December"]
 const DESCRIPTION="Give something ordinary your undivided attention for a few seconds. Notice its beauty or complexity without forcing a feeling."
 
@@ -58,3 +63,60 @@ static func earliest_month(days: Dictionary,current: int) -> int:
 		var index: int=month_index(str(key))
 		if index>=12 and index<earliest: earliest=index
 	return earliest
+
+static func receipts(s: Dictionary) -> Dictionary:
+	if s.get("name")!=OWNER: return {}
+	var habits: Variant=s.get("habitCompletions")
+	if not habits is Dictionary: return {}
+	var days: Variant=habits.get(ID)
+	return days if days is Dictionary else {}
+
+static func recorded_dates(days: Dictionary) -> Array:
+	var result: Array=[]
+	for day in days:
+		if not day is String or month_index(day)<0: continue
+		var rec: Variant=days[day]
+		if not rec is Dictionary or rec.get("untimed")!=true or rec.get("minutes")!=0 or rec.get("xp")!=XP or rec.get("gp")!=0: continue
+		result.append(day)
+	result.sort()
+	return result
+
+static func count(s: Dictionary) -> int:
+	return recorded_dates(receipts(s)).size()
+
+static func milestone_id(threshold: int) -> String:
+	return MILESTONE_PREFIX+str(threshold)
+
+# Pure projection, including previously earned but not yet materialized awards.
+# Dates are from real receipts, never the current clock.
+static func earned_milestones(s: Dictionary) -> Array:
+	var days: Dictionary=receipts(s)
+	var dates: Array=recorded_dates(days)
+	var result: Array=[]
+	for tier in MILESTONES:
+		var threshold: int=int(tier[0])
+		if dates.size()<threshold: break
+		var day: String=str(dates[threshold-1])
+		var rec: Dictionary=days[day]
+		var stamp: Variant=rec.get("t")
+		if not stamp is String or str(stamp).length()<10 or month_index(str(stamp).left(10))<0: stamp=day
+		result.append({"id":milestone_id(threshold),"threshold":threshold,"kind":"habitMilestone","name":tier[1],"detail":NAME+" · "+str(threshold)+" lifetime moments","t":stamp,"day":day})
+	return result
+
+# Called only from an accepted ritual claim; old achievements are recovered
+# silently, without XP, gold, supplies, titles from other quests, or replays.
+static func record_milestones(s: Dictionary,today: String) -> Array:
+	var earned: Array=earned_milestones(s)
+	if earned.is_empty(): return []
+	var records: Dictionary=s.get("milestones",{}) if s.get("milestones") is Dictionary else {}
+	var fresh: Array=[]
+	for tier in earned:
+		var id: String=tier["id"]
+		if records.has(id): continue
+		records[id]={"kind":tier["kind"],"name":tier["name"],"detail":tier["detail"],"t":tier["t"]}
+		if tier["day"]==today: fresh.append(tier["name"])
+	s["milestones"]=records
+	return fresh
+
+static func lantern_earned(s: Dictionary) -> bool:
+	return count(s)>=7

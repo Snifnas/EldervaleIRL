@@ -833,7 +833,7 @@ func _glimpse_card(parent: Control,days: Dictionary,today: String) -> void:
 	UI.illustrated_title(ritual,UI.icon("sublime-glimpse"),GLIMPSE.NAME,"A quiet ritual · Prayer",56)
 	_label(ritual,GLIMPSE.DESCRIPTION)
 	UI.stat_line(ritual,"Reward","+5 Prayer XP · no gold",UI.GOLD)
-	UI.stat_line(ritual,"Moments remembered",str(days.size()))
+	UI.stat_line(ritual,"Moments remembered",str(GLIMPSE.recorded_dates(days).size()))
 	if done:
 		UI.label(ritual,"Today’s moment is recorded.",16,UI.GREEN)
 		var receipt: Dictionary=_dict(days[today])
@@ -857,8 +857,32 @@ func _glimpse_card(parent: Control,days: Dictionary,today: String) -> void:
 		if not cloud_play: _label(ritual,"Practice only. This moment will not be saved to your account.",true)
 	else:
 		_label(ritual,"Enable account saving to record this ritual.",true)
+	_glimpse_milestones(ritual,days)
 	var calendar: VBoxContainer=UI.card(ritual,Color("#75603d"))
 	_glimpse_calendar(calendar,days,today,GLIMPSE.month_index(today))
+
+func _glimpse_milestones(parent: Control,days: Dictionary) -> void:
+	var panel: VBoxContainer=UI.card(parent,Color("#75603d"))
+	UI.section(panel,"A lifetime of wonder")
+	var total: int=GLIMPSE.recorded_dates(days).size()
+	var earned: Array=GLIMPSE.earned_milestones(state)
+	var latest: String="Every moment counts" if earned.is_empty() else str(earned[-1]["name"])
+	UI.label(panel,latest,19,UI.GOLD)
+	for tier in GLIMPSE.MILESTONES:
+		var threshold: int=int(tier[0])
+		if total<threshold:
+			var progress:=ProgressBar.new()
+			progress.max_value=threshold
+			progress.value=total
+			progress.show_percentage=false
+			panel.add_child(progress)
+			UI.label(panel,"%d / %d · %s" % [total,threshold,tier[1]],14,UI.MUTED)
+			break
+	for tier in GLIMPSE.MILESTONES:
+		var reached: bool=total>=int(tier[0])
+		UI.stat_line(panel,str(tier[1]),("%d · Earned" if reached else "%d moments") % int(tier[0]),UI.GOLD if reached else UI.MUTED)
+	_label(panel,"Lifetime milestones. No streaks, no penalties, no extra XP.",true)
+	_label(panel,"Lantern of Wonder: earned at seven moments. Cottage display arrives in SU4.",true)
 
 func _glimpse_calendar(parent: VBoxContainer,days: Dictionary,today: String,index: int) -> void:
 	for child in parent.get_children():
@@ -948,7 +972,8 @@ func _history() -> void:
 	var dates: Dictionary={}
 	var minutes: int=0
 	for entry in life_rows:
-		if not str(entry["t"]).is_empty(): dates[str(entry["t"]).left(10)]=true
+		var recorded_day: String=LIFE.display_day(entry)
+		if not recorded_day.is_empty(): dates[recorded_day]=true
 		minutes+=int(entry["minutes"])
 	UI.label(summary,"%d records · %d recorded days · %.1f logged hours" % [life_rows.size(),dates.size(),float(minutes)/60.0],20,UI.GOLD)
 	_label(summary,"Includes older quest, habit, viewing and combat records where retained. Undated entries are not assigned invented dates.",true)
@@ -956,7 +981,7 @@ func _history() -> void:
 	var filters:=HBoxContainer.new()
 	body.add_child(filters)
 	var category:=OptionButton.new()
-	for kind in ["All","Quest","Study / practice","Habit","Daily","Viewing","Milestone","Combat"]:
+	for kind in ["All","Quest","Study / practice","Habit",GLIMPSE.CATEGORY,"Daily","Viewing","Milestone","Combat"]:
 		category.add_item(kind)
 		if kind==life_kind: category.select(category.item_count-1)
 	filters.add_child(category)
@@ -996,7 +1021,7 @@ func _life_render() -> void:
 	next.pressed.connect(func(): life_page+=1;_life_render())
 	var last_day: String="~"
 	for entry in filtered.slice(life_page*25,life_page*25+25):
-		var day: String=str(entry["t"]).left(10)
+		var day: String=LIFE.display_day(entry)
 		if day!=last_day:
 			UI.section(life_content,day if not day.is_empty() else "Date not retained")
 			last_day=day

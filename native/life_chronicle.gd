@@ -4,6 +4,7 @@ extends RefCounted
 const RULES=preload("res://game_rules.gd")
 const COMBAT=preload("res://combat_rules.gd")
 const MEDIA=preload("res://media_quest.gd")
+const GLIMPSE=preload("res://sublime_habit.gd")
 static func dict(v: Variant) -> Dictionary:
 	return v if v is Dictionary else {}
 static func arr(v: Variant) -> Array:
@@ -23,7 +24,15 @@ static func project(c: Dictionary,s: Dictionary) -> Array:
 	var rows: Dictionary={}
 	var habits: Dictionary={}
 	for h in c.get("habits",[]): habits[str(h["id"])]=h
+	# Wonder receipts are the authoritative source; keep notes out of the rolling log.
+	var wonder_days: Dictionary=GLIMPSE.receipts(s)
+	for day in GLIMPSE.recorded_dates(wonder_days):
+		var rec: Dictionary=wonder_days[day]
+		var memory: String=str(rec.get("memory",""))
+		var detail: String=memory if GLIMPSE.valid_memory(memory) and not memory.is_empty() else "A quiet moment recorded"
+		add(rows,"habit:"+GLIMPSE.ID+":"+str(day),GLIMPSE.CATEGORY,GLIMPSE.NAME,rec.get("t") if not date(rec.get("t")).is_empty() else day,detail,0,int(rec.get("xp",0)),GLIMPSE.SKILL)
 	for id in dict(s.get("habitCompletions")):
+		if id==GLIMPSE.ID: continue
 		var h: Dictionary=dict(habits.get(id))
 		for day in dict(s["habitCompletions"][id]):
 			if not s["habitCompletions"][id][day]: continue
@@ -38,8 +47,11 @@ static func project(c: Dictionary,s: Dictionary) -> Array:
 	for key in dict(s.get("quests")):
 		if RULES.done(c,s,str(key)): add(rows,"quest:"+str(key),"Quest",str(key),null,"Recovered completion; date not retained")
 	for key in dict(s.get("milestones")):
+		if str(key).begins_with(GLIMPSE.MILESTONE_PREFIX): continue
 		var m: Dictionary=dict(s["milestones"][key])
 		add(rows,"milestone:"+str(key),"Milestone",str(m.get("name",key)),m.get("t"),str(m.get("detail",m.get("kind",""))))
+	for tier in GLIMPSE.earned_milestones(s):
+		add(rows,"milestone:"+str(tier["id"]),"Milestone",str(tier["name"]),tier["t"],str(tier["detail"]))
 	for rec in arr(dict(s.get("combatV56")).get("ledger")):
 		if not rec is Dictionary or rec.get("practice",false): continue
 		var id: String=str(rec.get("id",""))
@@ -66,6 +78,7 @@ static func project(c: Dictionary,s: Dictionary) -> Array:
 		var kind: String="Study / practice"
 		var id: String="activity:"+preload("res://save_contract.gd").browser_json(rec).sha256_text()
 		if rec.has("habit"):
+			if rec["habit"]==GLIMPSE.ID: continue # Receipt wins even if a rolling log is newer.
 			kind="Habit"
 			id="habit:"+str(rec["habit"])+":"+str(rec.get("habitDay",date(rec.get("t")).left(10)))
 		elif rec.has("daily"):
@@ -95,9 +108,14 @@ static func project(c: Dictionary,s: Dictionary) -> Array:
 	result.sort_custom(func(a: Dictionary,b: Dictionary): return str(a["t"])>str(b["t"]) if a["t"]!=b["t"] else str(a["id"])<str(b["id"]))
 	return result
 
+static func display_day(row: Dictionary) -> String:
+	var id: String=str(row.get("id",""))
+	if id.begins_with("habit:"+GLIMPSE.ID+":"): return id.right(10)
+	return str(row.get("t","")).left(10)
+
 static func filtered(rows: Array,kind: String,query: String) -> Array:
 	var search: String=query.strip_edges().to_lower()
-	return rows.filter(func(row: Dictionary): return (kind=="All" or row["kind"]==kind) and (search.is_empty() or (str(row["name"])+" "+str(row["detail"])+" "+str(row["skill"])+" "+str(row["t"])).to_lower().contains(search)))
+	return rows.filter(func(row: Dictionary): return (kind=="All" or row["kind"]==kind) and (search.is_empty() or (str(row["name"])+" "+str(row["detail"])+" "+str(row["skill"])+" "+str(row["t"])+" "+display_day(row)).to_lower().contains(search)))
 
 # Local lifetime archive is independent of the capped account activity log.
 # Confirmed snapshots only. New authoritative projections supersede old copies.
@@ -128,9 +146,23 @@ static func load_archive(owner: String) -> Dictionary:
 	if not parsed is Dictionary or parsed.get("schema")!=1 or not parsed.get("rows") is Array: return {"ok":false,"rows":[]}
 	return {"ok":true,"rows":merge(parsed["rows"],[])}
 
+# Personal memory text remains in the account receipt, not the unencrypted
+# local lifetime archive. Current projections restore it while signed in.
+static func archive_rows(rows: Array) -> Array:
+	var result: Array=[]
+	for row in rows:
+		if row is Dictionary and str(row.get("id","")).begins_with("habit:"+GLIMPSE.ID+":"):
+			var copy: Dictionary=row.duplicate(true)
+			copy["kind"]=GLIMPSE.CATEGORY
+			copy["name"]=GLIMPSE.NAME
+			copy["detail"]="A quiet moment recorded"
+			result.append(copy)
+		else: result.append(row)
+	return result
+
 static func save_archive(owner: String,rows: Array) -> bool:
 	if owner.is_empty(): return false
-	var raw: String=JSON.stringify({"schema":1,"rows":rows})
+	var raw: String=JSON.stringify({"schema":1,"rows":archive_rows(rows)})
 	if raw.to_utf8_buffer().size()>ARCHIVE_MAX_BYTES: return false
 	var path: String=archive_path(owner)
 	var file:=FileAccess.open(path+".tmp",FileAccess.WRITE)

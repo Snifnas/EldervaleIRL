@@ -18,4 +18,17 @@ static func run() -> String:
 	if N.occupation("anvil")!="work" or N.occupation("books")!="read" or N.occupation("planter")!="farm": return "NR2 occupation mapping"
 	if N.social_role("Resting","",true,0.0,"test",false)!="sit": return "NR2 seated rest"
 	if N.lines("work").size()!=2: return "NR2 conversation pair"
+	var g=preload("res://sublime_habit.gd")
+	var wonder: Dictionary={"name":g.OWNER,"habitCompletions":{g.ID:{"2026-07-02":{"t":"2026-07-01T23:10:00.000Z","minutes":0,"xp":5,"gp":0,"untimed":true,"memory":"Moonlight on water"}}},"log":[{"habit":g.ID,"habitDay":"2026-07-02","name":g.NAME,"t":"2026-07-01T23:10:00.000Z","m":0,"xp":5}]}
+	var original: Dictionary=wonder.duplicate(true)
+	var view: Array=C.project({},wonder)
+	var glimpses: Array=C.filtered(view,g.CATEGORY,"moonlight")
+	if view.size()!=2 or glimpses.size()!=1 or glimpses[0]["minutes"]!=0 or C.display_day(glimpses[0])!="2026-07-02": return "SU3 wonder projection duplicate, missing note or wrong day"
+	if wonder!=original: return "SU3 chronicle mutated account"
+	var local: Array=C.archive_rows(view)
+	if not C.filtered(local,g.CATEGORY,"moonlight").is_empty() or C.filtered(C.merge(local,view),g.CATEGORY,"moonlight").size()!=1: return "SU3 archive note isolation"
+	wonder["log"]=[]
+	if C.filtered(C.project({},wonder),g.CATEGORY,"moonlight").size()!=1: return "SU3 note lost after log eviction"
+	wonder["name"]="other"
+	if not C.filtered(C.project({},wonder),g.CATEGORY,"").is_empty(): return "SU3 leaked other-owner moments"
 	return ""

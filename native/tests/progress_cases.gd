@@ -60,6 +60,7 @@ static func _glimpse_case(source: Dictionary,fixture: Dictionary) -> String:
 	var after: Dictionary=result["state"]
 	if not SAVE.same_json(s,original): return "SU1 mutated input"
 	if after["xp"]["Prayer"]!=5 or after["coins"]!=s["coins"]: return "SU1 wrong reward"
+	if not after.get("milestones",{}).has(g.milestone_id(1)): return "SU3 first milestone missing"
 	var rec: Dictionary=after["habitCompletions"][g.ID]["2026-12-03"]
 	if rec["minutes"]!=0 or rec["xp"]!=5 or rec["gp"]!=0 or not rec["untimed"]: return "SU1 bad receipt"
 	if after["log"][0]["name"]!=g.NAME or after["log"][0]["m"]!=0: return "SU1 bad log"
@@ -91,4 +92,21 @@ static func _glimpse_case(source: Dictionary,fixture: Dictionary) -> String:
 	if g.weekday_offset(g.month_index("2026-12-01"))!=1: return "SU2 weekday calendar failed"
 	if g.month_prefix(g.month_index("2026-12-03")+1)!="2027-01": return "SU2 year rollover failed"
 	if g.earliest_month({"2024-02-29":{},"bad":{}},g.month_index("2026-12-03"))!=leap: return "SU2 earliest date failed"
+	var historic: Dictionary=s.duplicate(true)
+	var old_days: Dictionary={}
+	for i in range(1,7):
+		var old_day: String="2026-11-%02d" % (i*2)
+		old_days[old_day]={"t":old_day+"T10:00:00.000Z","minutes":0,"xp":5,"gp":0,"untimed":true}
+	old_days["2026-02-30"]={"minutes":0,"xp":5,"gp":0,"untimed":true}
+	historic["habitCompletions"]={g.ID:old_days}
+	historic["milestones"]={}
+	if g.count(historic)!=6 or g.lantern_earned(historic): return "SU3 invalid date counted or early lantern"
+	var projected: Array=g.earned_milestones(historic)
+	if projected.size()!=1 or projected[0]["t"]!="2026-11-02T10:00:00.000Z" or not historic["milestones"].is_empty(): return "SU3 retrospective projection failed"
+	var seventh: Dictionary=REDUCER.apply(c,historic,{"kind":"habit","id":g.ID,"day":"2026-12-03"},stamp,unix)
+	if not seventh.get("ok"): return "SU3 seventh claim rejected"
+	var seven: Dictionary=seventh["state"]
+	if not g.lantern_earned(seven) or g.count(seven)!=7 or seven["xp"]["Prayer"]!=5 or seven["coins"]!=historic["coins"]: return "SU3 milestone awarded extra currency or XP"
+	if seven["milestones"][g.milestone_id(1)]["t"]!="2026-11-02T10:00:00.000Z" or seven["milestones"][g.milestone_id(7)]["t"]!=stamp: return "SU3 milestone date not original"
+	if not g.record_milestones(seven,"2026-12-03").is_empty(): return "SU3 milestone replay"
 	return ""
