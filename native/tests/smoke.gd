@@ -832,6 +832,21 @@ func _test() -> void:
 	world.call("_refresh_phenomenon_at",we5_start+2*86400)
 	if not _require(world.get("phenomenon_root")==null and not world.get("phenomenon_live"),"WE5 expired sighting retained"): return
 	world.call("_refresh_phenomenon")
+	# Both narrative evidence sites must remain accessible to a fresh character.
+	for we5_step in preload("res://distant_lights.gd").STEPS:
+		if we5_step[0]!="inspect": continue
+		var we5_clue: Dictionary={}
+		for we5_item in world.get("curiosities"):
+			if we5_item.get("id")==we5_step[1]: we5_clue=we5_item;break
+		if not _require(not we5_clue.is_empty(),"WE5 evidence missing from world"): return
+		var we5_point:=Vector2(float(we5_clue["x"]),float(we5_clue["z"]))
+		if not _require(source.call("gate",we5_point)=="alderwick","WE5 evidence region-locked"): return
+		var we5_access: bool=false
+		for we5_i in range(16):
+			var we5_angle: float=TAU*float(we5_i)/16.0
+			var we5_neighbor: Vector2=we5_point+Vector2(cos(we5_angle),sin(we5_angle))*2.5
+			if source.call("gate",we5_neighbor)=="alderwick" and source.call("walkable",we5_neighbor): we5_access=true;break
+		if not _require(we5_access,"WE5 evidence has no walkable inspection position"): return
 	world.call("_open_journal","Skills")
 	await process_frame
 	if not _require(is_instance_valid(world.get("modal")),"Journal did not open"): return

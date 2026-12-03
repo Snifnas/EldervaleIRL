@@ -40,6 +40,10 @@ func _initialize() -> void:
 	assert(effect.get_child(0).mesh==effect.get_child(2).mesh)
 	for mote in effect.get_children():
 		assert(mote.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+	var mesh: Mesh=effect.get_child(0).mesh
 	effect.free()
+	var reload: Node3D=preload("res://distant_lights_art.gd").build()
+	assert(reload.get_child(0).mesh==mesh)
+	reload.free()
 	print("WE5_PHENOMENON_OK")
 	quit(0)
