@@ -12,6 +12,7 @@ const FESTIVAL=preload("res://lantern_festival.gd")
 const PHENOMENON=preload("res://distant_lights.gd")
 const EXPLORATION=preload("res://exploration_rules.gd")
 const HIDDEN=preload("res://hidden_interiors.gd")
+const PUZZLES=preload("res://frontier_puzzles.gd")
 const HOME=preload("res://home_rules.gd")
 const LORE=preload("res://lore_rules.gd")
 const COMBAT=preload("res://combat_progress.gd")
@@ -77,6 +78,12 @@ static func apply(c: Dictionary,before: Dictionary,command: Dictionary,stamp: St
 		return _result(c,before,s)
 	if kind in HOME.KINDS or kind in LORE.KINDS:
 		var reason: String=HOME.mutate(c,s,command,stamp) if kind in HOME.KINDS else LORE.mutate(c,s,command,stamp)
+		if not reason.is_empty(): return reject(reason)
+		return _result(c,before,s)
+	if kind=="frontier_puzzle":
+		var id: String=str(command.get("id",""))
+		if not HIDDEN.accessible(c,s,HIDDEN.definition(id)): return reject("hidden_room_locked")
+		var reason: String=PUZZLES.record(s,id,command.get("attempt"),stamp)
 		if not reason.is_empty(): return reject(reason)
 		return _result(c,before,s)
 	if kind=="hidden_evidence":

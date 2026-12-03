@@ -41,6 +41,11 @@ func _test() -> void:
 			assert(interior.call("walkable",Vector2(spawn.x,spawn.z)+delta*float(j)/20.0))
 		interior.queue_free()
 		await process_frame
+		assert(not PROG.apply(c,s,cmd,stamp,now).get("ok",false))
+		var puzzle: Dictionary=preload("res://frontier_puzzles.gd").definition(id)
+		var solved: Dictionary=PROG.apply(c,s,{"kind":"frontier_puzzle","id":id,"attempt":puzzle["answer"]},stamp,now)
+		assert(solved.get("ok",false))
+		s=solved["state"]
 		var result: Dictionary=PROG.apply(c,s,cmd,stamp,now)
 		assert(result.get("ok",false))
 		s=result["state"]

@@ -48,6 +48,9 @@ var fixtures: Array=[]
 var flame_material: ShaderMaterial
 var cutaway_nodes: Array[Node3D]=[]
 var frontier_ceiling: MeshInstance3D
+var frontier_evidence_prop: Node3D
+var frontier_mechanism_label: Label3D
+const PUZZLES=preload("res://frontier_puzzles.gd")
 var light_clock: float=0
 var light_budget_clock: float=0
 var shadow_fixture: OmniLight3D
@@ -316,6 +319,9 @@ func _register_home_groups(root: Node3D,tier: int) -> void:
 
 func refresh_home(s: Dictionary) -> void:
 	home_state=s.duplicate(true)
+	if room_source.get("frontier_hidden",false):
+		_refresh_frontier_mechanism()
+		return
 	if room_source.get("native_archive",false):
 		_refresh_archive_evidence()
 		return
@@ -498,11 +504,32 @@ func _load_frontier_interior(index: int,next: Dictionary) -> bool:
 	if is_instance_valid(evidence_table):
 		var box: AABB=HF_ARTIST.bounds(evidence_table,true)
 		if HF_ARTIST.valid_box(box):
-			ART.place(self,"Parchment",Vector3(box.get_center().x,box.end.y+0.006,box.get_center().z),0.38,0.2,Color.WHITE)
+			frontier_evidence_prop=ART.place(self,"Parchment",Vector3(box.get_center().x,box.end.y+0.006,box.get_center().z),0.38,0.2,Color.WHITE)
+	# Reuse authored props as physical mechanism and inscription supports.
+	var mechanism: Dictionary=PUZZLES.definition(str(room_source.get("id","")))
+	if not mechanism.is_empty():
+		var p: Array=mechanism["point"]
+		var clue: Array=mechanism["clue_point"]
+		var mechanism_prop: Node3D=ART.place(self,"Crate",Vector3(float(p[0])-0.75,0,float(p[1])),0.58,0.4,Color.WHITE)
+		ART.place(self,"Parchment",Vector3(float(clue[0]),0.025,float(clue[1])),0.48,0.4,Color.WHITE)
+		frontier_mechanism_label=Label3D.new()
+		frontier_mechanism_label.font_size=28
+		frontier_mechanism_label.pixel_size=0.004
+		frontier_mechanism_label.billboard=BaseMaterial3D.BILLBOARD_ENABLED
+		frontier_mechanism_label.modulate=Color("#e4c78c")
+		add_child(frontier_mechanism_label)
+		frontier_mechanism_label.position=mechanism_prop.position+Vector3(0,0.95,0)
+		_refresh_frontier_mechanism()
 	_lamp(Vector3(-2.2,2.5,1.8),Color("#ffc796"),0.85,6.0,false,"lamp")
 	_lamp(Vector3(2.2,2.5,-2.6),Color("#c1d9e8"),0.72,6.0,false,"lamp")
 	_mark_reflection_geometry(self)
 	return true
+
+func _refresh_frontier_mechanism() -> void:
+	var id: String=str(room_source.get("id",""))
+	var released: bool=PUZZLES.released(home_state,id)
+	if is_instance_valid(frontier_evidence_prop): frontier_evidence_prop.visible=released
+	if is_instance_valid(frontier_mechanism_label): frontier_mechanism_label.text="Released" if released else "Sealed"
 
 func _load_archive_interior(index: int,next: Dictionary) -> bool:
 	# Native interior, with the same plan API as imported floors.

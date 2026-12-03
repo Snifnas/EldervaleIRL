@@ -88,6 +88,7 @@ var source_map: Node3D
 var curiosities: Array=[]
 const EXPLORATION=preload("res://exploration_rules.gd")
 const HIDDEN=preload("res://hidden_interiors.gd")
+const PUZZLES=preload("res://frontier_puzzles.gd")
 var exploration_nodes: Dictionary={}
 var exploration_failed: Dictionary={}
 var inspected: Dictionary={}
@@ -4762,9 +4763,74 @@ func _inspect_or_exit() -> void:
 	stack.add_child(close)
 	close.pressed.connect(_close_modal)
 
+func _open_frontier_puzzle(source: Dictionary) -> void:
+	var id: String=source["id"]
+	var row: Dictionary=PUZZLES.definition(id)
+	if row.is_empty(): return
+	var ui=preload("res://interface_style.gd")
+	var dialog:=PanelContainer.new()
+	dialog.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	dialog.offset_left=-290
+	dialog.offset_right=290
+	dialog.offset_top=-215
+	dialog.offset_bottom=215
+	_add_overlay_child(dialog)
+	modal=dialog
+	var stack:=VBoxContainer.new()
+	stack.add_theme_constant_override("separation",10)
+	dialog.add_child(stack)
+	ui.heading(stack,row["name"],"Environmental mechanism")
+	var state: Dictionary=character_snapshot.get("state",{})
+	if PUZZLES.released(state,id):
+		ui.label(stack,"The compartment is already released.",16,ui.GREEN)
+	else:
+		ui.label(stack,row["hint"],15,ui.MUTED)
+		var values: Array=[-1,-1,-1]
+		var status: Label=ui.label(stack,"",14,ui.MUTED)
+		var submit:=Button.new()
+		submit.text="Test alignment"
+		submit.disabled=true
+		var picks: Array[OptionButton]=[]
+		for i in range(3):
+			var line:=HBoxContainer.new()
+			stack.add_child(line)
+			var label: Label=ui.label(line,"Seal "+str(i+1) if row["mode"]=="sequence" else row["labels"][i],15,ui.GOLD)
+			label.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+			var selector:=OptionButton.new()
+			line.add_child(selector)
+			selector.add_item("Choose…")
+			for option in row.get("options",row["labels"]): selector.add_item(option)
+			picks.append(selector)
+			selector.item_selected.connect(func(index: int):
+				values[i]=index-1
+				submit.disabled=values.has(-1) or not _can_progress()
+				status.text="")
+		stack.add_child(submit)
+		var revision: Variant=character_snapshot.get("revision")
+		submit.pressed.connect(func():
+			if not _can_progress() or revision!=character_snapshot.get("revision") or not is_instance_valid(room): return
+			if room.get("room_source").get("id")!=id or room.call("nearest_detail",Vector2(player.position.x,player.position.z)).get("action")!="frontier_puzzle": return
+			if not PUZZLES.correct(id,values):
+				status.text="The mechanism does not release. Reconsider the inscription."
+				return
+			_close_modal()
+			await _practice_command({"kind":"frontier_puzzle","id":id,"attempt":values.duplicate(),"_revision":revision,"_tab":"Exploration"})
+			if PUZZLES.solved(character_snapshot.get("state",{}),id): _notice(row["success"])
+			else: _notice("Solution not saved. Inspect the mechanism again."))
+	var close:=Button.new()
+	close.text="Leave mechanism"
+	stack.add_child(close)
+	close.pressed.connect(_close_modal)
+
 func _show_interior_detail(detail: Dictionary) -> void:
 	var action: String=str(detail.get("action",""))
 	var source: Dictionary=room.get("room_source")
+	if action=="frontier_puzzle" and source.get("frontier_hidden",false):
+		_open_frontier_puzzle(source)
+		return
+	if action=="frontier_evidence" and source.get("frontier_hidden",false) and not PUZZLES.released(character_snapshot.get("state",{}),str(source.get("id",""))):
+		_notice("The evidence compartment is sealed. Inspect the nearby mechanism.")
+		return
 	if action in ["archive_catalogue","archive_evidence","archive_theories"] and source.get("native_archive",false):
 		var media=preload("res://media_quest.gd")
 		if media.present(character_snapshot.get("state",{})):

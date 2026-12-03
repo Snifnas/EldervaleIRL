@@ -1488,7 +1488,9 @@ func _exploration() -> void:
 		interiors+=1
 		var card: VBoxContainer=UI.card(body,UI.GREEN if hidden.recorded(state,room["id"]) else UI.GOLD)
 		UI.label(card,room["name"],18,UI.GOLD)
-		_label(card,"Evidence recorded" if hidden.recorded(state,room["id"]) else "Entrance discovered · return to the secret site and descend.",true)
+		var puzzles=preload("res://frontier_puzzles.gd")
+		_label(card,"Evidence recorded" if hidden.recorded(state,room["id"]) else "Mechanism released · inspect the evidence." if puzzles.released(state,room["id"]) else "Entrance discovered · environmental mechanism sealed.",true)
+		if not puzzles.released(state,room["id"]): _label(card,puzzles.definition(room["id"]).get("hint",""))
 		if hidden.recorded(state,room["id"]): _label(card,room["detail"])
 	if interiors==0: _label(body,"Discover secret sites to uncover their hidden entrances.",true)
 	_label(body,"No XP or coins for walking. Discoveries are permanent narrative records.",true)

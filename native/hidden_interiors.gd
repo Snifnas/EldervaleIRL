@@ -2,6 +2,7 @@ extends RefCounted
 # EX2: independent, discovery-gated interiors. A plan is authored per room.
 const EXP=preload("res://exploration_rules.gd")
 const REWARD=preload("res://progress_rewards.gd")
+const PUZZLES=preload("res://frontier_puzzles.gd")
 const ROOMS=[
 	{"id":"frontier-refuge","site":"wayfarers-cache","name":"The Unrecorded Refuge","type":"cave","w":10.0,"d":12.0,"detail":"A surviving refuge register lists travellers who were sheltered here without payment. A later hand removed three names from the register.","evidence":"Refuge register","props":[["Rock_Moss_4",-3.7,-3.9,1.9,0.2],["Rock_Moss_4",3.7,-3.6,1.7,1.1],["Bed_Single",-3.5,1.1,1.25,1.57],["Crate",3.4,1.5,0.8,0.4],["Table_RoundLarge",0,-3.6,1.6,0.0],["Bench_1",3.6,-0.5,1.5,1.57]],"spot":[0,-2.1]},
 	{"id":"frontier-vault","site":"willow-testament","name":"The Nameless Vault","type":"vault","w":12.0,"d":10.0,"detail":"A preserved memorial ledger records the missing names as stewards rather than nobles. The entries use the same three-notch sign, but no explanation survives.","evidence":"Memorial ledger","props":[["Bookshelf",-4.65,-2.8,1.8,1.57],["Bookshelf",4.65,-2.8,1.8,-1.57],["Shelf_Large",-4.65,1.4,1.7,1.57],["Crate",4.3,1.7,1.0,0.0],["Table_RoundLarge",0,-2.8,1.8,0.0],["Bench_1",3.4,3.0,1.5,0.0]],"spot":[0,-1.3]},
@@ -30,6 +31,7 @@ static func mutate(c: Dictionary,s: Dictionary,cmd: Dictionary,stamp: String) ->
 	if not accessible(c,s,row): return "hidden_room_locked"
 	if cmd.get("evidence")!=row["evidence"]: return "hidden_evidence_unknown"
 	if recorded(s,id): return "already_discovered"
+	if not PUZZLES.released(s,id): return "hidden_mechanism_locked"
 	var records: Dictionary=REWARD.obj(s,"milestones")
 	if records.has(key(id)): return "hidden_record_conflict"
 	records[key(id)]={"kind":"exploration","name":row["name"]+" · "+row["evidence"],"detail":row["detail"],"t":stamp}
@@ -44,4 +46,5 @@ static func room_record(row: Dictionary) -> Dictionary:
 		props.append({"kind":item[0],"x":item[1],"z":item[2],"w":size,"d":size,"turn":false,"angle":item[4]})
 	var spot: Array=row["spot"]
 	var plan: Dictionary={"f":0,"w":row["w"],"d":row["d"],"name":row["name"],"theme":row["name"],"material":"stone","blocks":blocks,"walls":[],"doors":[],"items":props,"rooms":[{"name":row["name"],"x":0,"z":0}],"spawn":{"x":0,"z":float(row["d"])*0.5-0.8},"npc":{"x":0,"z":0},"lights":[],"spots":[{"x":spot[0],"z":spot[1],"label":row["evidence"],"action":"frontier_evidence","text":row["detail"]}]}
+	plan["spots"].append_array(PUZZLES.spots(row["id"]))
 	return {"id":row["id"],"name":row["name"],"type":row["type"],"gate":"alderwick","frontier_hidden":true,"w":row["w"],"d":row["d"],"plans":[plan]}

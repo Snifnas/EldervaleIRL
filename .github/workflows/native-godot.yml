@@ -153,6 +153,9 @@ jobs:
           timeout 45 "$G" --headless --path native --script res://tests/hidden_interiors.gd 2>&1 | tee /tmp/godot-ex2.log
           if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed to load script' /tmp/godot-ex2.log; then exit 1; fi
           grep -Fxq 'EX2_INTERIORS_OK' /tmp/godot-ex2.log
+          timeout 45 "$G" --headless --path native --script res://tests/frontier_puzzles.gd 2>&1 | tee /tmp/godot-ex3.log
+          if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed to load script' /tmp/godot-ex3.log; then exit 1; fi
+          grep -Fxq 'EX3_PUZZLES_OK' /tmp/godot-ex3.log
           if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed to load script' /tmp/godot-rules.log; then exit 1; fi
           grep -q '^Browser oracle parity:' /tmp/godot-rules.log
           timeout 45 "$G" --headless --path native --script res://tests/realtime_fixture.gd 2>&1 | tee /tmp/godot-realtime.log
