@@ -771,6 +771,9 @@ func _roadward_site() -> Dictionary:
 			if not clear: continue
 			for resident in npc_entries:
 				if p.distance_to(resident["authored_point"])<3.0 or cart.distance_to(resident["authored_point"])<3.0: clear=false;break
+			if not clear: continue
+			for hidden in source_map.get("exploration_sites"):
+				if p.distance_to(hidden["point"])<3.0 or cart.distance_to(hidden["point"])<3.0: clear=false;break
 			if clear: return {"point":p,"cart":cart}
 	return {}
 
@@ -811,6 +814,9 @@ func _festival_anchors() -> Array:
 			if not safe: continue
 			for item in curiosities:
 				if p.distance_to(Vector2(float(item["x"]),float(item["z"])))<2.8: safe=false;break
+			if not safe: continue
+			for hidden in source_map.get("exploration_sites"):
+				if p.distance_to(hidden["point"])<3.0: safe=false;break
 			if not safe: continue
 			for site in sites:
 				if p.distance_to(site)<4.0: safe=false;break

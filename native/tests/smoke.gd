@@ -878,6 +878,21 @@ func _test() -> void:
 	for ex1_site in source.get("exploration_sites"):
 		if not ex1_rules.discovered(world.get("character_snapshot").get("state",{}),ex1_site["id"]):
 			if not _require(not hd10_map.get("markers").any(func(m: Dictionary):return m["name"]==ex1_site["name"]),"EX1 undiscovered marker leaked"): return
+	# Confirmed discovery must add a marker, and swapping to a clean snapshot must remove it.
+	var ex1_original: Dictionary=hd10_map.get("snapshot")
+	var ex1_fixture: Dictionary=ex1_original.duplicate(true)
+	var ex1_first: Dictionary=source.get("exploration_sites")[0]
+	var ex1_state: Dictionary=ex1_fixture.get("state",{})
+	if not ex1_state.has("milestones"): ex1_state["milestones"]={}
+	ex1_state["milestones"][ex1_rules.key(ex1_first["id"])]={"kind":"exploration"}
+	ex1_fixture["state"]=ex1_state
+	hd10_map.set("snapshot",ex1_fixture)
+	hd10_map.call("_build_markers")
+	if not _require(hd10_map.get("markers").any(func(m: Dictionary):return m["name"]==ex1_first["name"] and m["point"]==ex1_first["point"]),"EX1 confirmed discovery marker missing"): return
+	hd10_map.set("snapshot",ex1_original)
+	hd10_map.call("_build_markers")
+	if not ex1_rules.discovered(ex1_original.get("state",{}),ex1_first["id"]):
+		if not _require(not hd10_map.get("markers").any(func(m: Dictionary):return m["name"]==ex1_first["name"]),"EX1 marker leaked between snapshots"): return
 	var hd10_atlas: Texture2D=hd10_map.get("atlas")
 	if not _require(hd10_atlas!=null and hd10_atlas.get_width()==2048 and hd10_atlas.get_height()==2048,"HD10 generated atlas unavailable or wrong dimensions"): return
 	# All quest-name markers must be discovered in this exact snapshot.
