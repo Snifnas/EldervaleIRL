@@ -965,6 +965,9 @@ func _refresh_guests(unix: int) -> void:
 		rig.call("cloth_quality",local_quality,local_reduce,Vector2.ZERO)
 		guests.append({"data":guest,"node":actor,"label":tag,"rig":rig,"anchor":point,"activity":"","seat":{},"role":""})
 
+func refresh_scholarly_art() -> void:
+	if floor_index==0 and room_source.get("type")=="player-home": _refresh_trophies()
+
 func _refresh_trophies() -> void:
 	if room_source.get("type")!="player-home" or plan.is_empty(): return
 	var displays: Array=HOME.displays(home_catalog,home_state)
@@ -973,9 +976,10 @@ func _refresh_trophies() -> void:
 	var volumes: Array=HOME.library(home_catalog,home_state) if floor_index==0 else []
 	var sphere: bool=floor_index==0 and HOME.sphere_exhibit(home_catalog,home_state)
 	var key: String=str(displays)+str(botanical)+str(cinema)
-	if floor_index==0: key+=LIBRARY.signature(home_state)
+	if floor_index==0: key+=LIBRARY.signature(home_state,volumes)
 	if trophy_key==key: return
 	trophy_key=key
+	_clear_room_probe()
 	if is_instance_valid(trophy_root):
 		trophy_root.hide()
 		trophy_root.queue_free()

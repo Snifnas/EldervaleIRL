@@ -22,6 +22,7 @@ static func _valid_stamp(stamp: String,unix: int) -> bool:
 	return stamp.length()==24 and stamp.ends_with("Z") and stamp.substr(0,19)==Time.get_datetime_string_from_unix_time(unix)
 
 static func _result(c: Dictionary,before: Dictionary,s: Dictionary,reward: Dictionary={}) -> Dictionary:
+	preload("res://sublime_history.gd").recover(s,before)
 	if SAVE.prepare("domain-fixture","revision",before,s,c.get("skills",[])).is_empty():
 		return reject("invalid_candidate")
 	return {"ok":true,"state":s,"reward":reward}

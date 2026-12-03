@@ -3,6 +3,8 @@ extends RefCounted
 # X width, Y height, Z thickness; no cover assets distributed with the game.
 const C=preload("res://sublime_catalog.gd")
 const S=preload("res://scholar_book.gd")
+const RENDER=preload("res://scholarly_render.gd")
+static var _import_revision: int=0
 const WIDTH=0.153
 const HEIGHT=0.234
 const DEPTH=0.048
@@ -26,7 +28,7 @@ static func texture_signature() -> String:
 	for face in FACE_PATHS:
 		var path: String=FACE_PATHS[face]
 		keys.append(str(FileAccess.get_modified_time(path)) if FileAccess.file_exists(path) else "missing")
-	return ":".join(keys)
+	return ":".join(keys)+":"+str(_import_revision)
 
 static func _valid_image(im: Image,face: String) -> bool:
 	if im==null or im.is_empty() or im.get_width()>4096 or im.get_height()>4096 or im.get_width()<32 or im.get_height()<64: return false
@@ -42,6 +44,7 @@ static func import_face(face: String,path: String) -> bool:
 	if im.load(path)!=OK or not _valid_image(im,face): return false
 	im.convert(Image.FORMAT_RGB8)
 	if im.save_png(FACE_PATHS[face])!=OK: return false
+	_import_revision+=1
 	_texture_keys.erase(face)
 	_texture_cache.erase(face)
 	_materials.erase("face:"+face)
@@ -59,8 +62,7 @@ static func _texture(face: String) -> Texture2D:
 			if file!=null and file.get_length()<=16*1024*1024:
 				var im:=Image.new()
 				if im.load(path)==OK and _valid_image(im,face):
-					im.generate_mipmaps()
-					_texture_cache[face]=ImageTexture.create_from_image(im)
+					_texture_cache[face]=RENDER.texture(im,RENDER.SPINE_LONG_EDGE if face=="spine" else RENDER.COVER_LONG_EDGE)
 	return _texture_cache.get(face)
 
 static func _plain(key: String,color: Color,rough: float,metal: float=0.0) -> StandardMaterial3D:
@@ -143,11 +145,11 @@ static func _spine_mesh() -> ArrayMesh:
 		var v: float=float(i+1)/32.0
 		# From front toward back; outward normals are smooth across the binding.
 		_vertex(st,Vector3(xa,0,za),na,Vector2(1-u,1))
-		_vertex(st,Vector3(xb,HEIGHT,zb),nb,Vector2(1-v,0))
 		_vertex(st,Vector3(xb,0,zb),nb,Vector2(1-v,1))
-		_vertex(st,Vector3(xa,0,za),na,Vector2(1-u,1))
-		_vertex(st,Vector3(xa,HEIGHT,za),na,Vector2(1-u,0))
 		_vertex(st,Vector3(xb,HEIGHT,zb),nb,Vector2(1-v,0))
+		_vertex(st,Vector3(xa,0,za),na,Vector2(1-u,1))
+		_vertex(st,Vector3(xb,HEIGHT,zb),nb,Vector2(1-v,0))
+		_vertex(st,Vector3(xa,HEIGHT,za),na,Vector2(1-u,0))
 	_meshes["spine"]=st.commit()
 	return _meshes["spine"]
 
@@ -305,10 +307,7 @@ static func inspector(parent: Control,s: Dictionary) -> void:
 	camera.projection=Camera3D.PROJECTION_ORTHOGONAL
 	camera.size=0.32
 	camera.current=true
-	var redraw:=func(): vp.render_target_update_mode=SubViewport.UPDATE_ONCE
-	host.resized.connect(redraw)
-	host.visibility_changed.connect(func():
-		if host.is_visible_in_tree(): redraw.call())
+	var redraw: Callable=preload("res://scholarly_render.gd").attach(host,vp)
 	var rotation:=HSlider.new()
 	rotation.min_value=-180
 	rotation.max_value=180

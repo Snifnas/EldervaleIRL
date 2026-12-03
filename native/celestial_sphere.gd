@@ -32,6 +32,7 @@ static func _lathe(key: String,profile: Array) -> ArrayMesh:
 			var q: Vector2=profile[j+1]
 			_face(st,Vector3(p.x*cos(a),p.y,p.x*sin(a)),Vector3(p.x*cos(b),p.y,p.x*sin(b)),Vector3(q.x*cos(b),q.y,q.x*sin(b)),Vector3(q.x*cos(a),q.y,q.x*sin(a)))
 	st.generate_normals()
+	st.index()
 	_cache[key]=st.commit()
 	return _cache[key]
 
@@ -53,6 +54,7 @@ static func _band(radius: float,width: float,thick: float) -> ArrayMesh:
 			var q: Vector2=profile[(j+1)%profile.size()]
 			_face(st,_point(p.x,a,p.y),_point(q.x,a,q.y),_point(q.x,b,q.y),_point(p.x,b,p.y))
 	st.generate_normals()
+	st.index()
 	_cache[key]=st.commit()
 	return _cache[key]
 
@@ -69,6 +71,7 @@ static func _marks(radius: float,width: float,depth: float) -> ArrayMesh:
 		for z in [-depth*0.5-0.00006,depth*0.5+0.00006]:
 			_face(st,_point(inner,a-half,z),_point(outer,a-half,z),_point(outer,a+half,z),_point(inner,a+half,z))
 	st.generate_normals()
+	st.index()
 	_cache[key]=st.commit()
 	return _cache[key]
 
@@ -89,8 +92,10 @@ static func build(s: Dictionary) -> Node3D:
 	var gold: Material=_mat("gold","#d4b775",0.32,0.84)
 	var ink: Material=_mat("ink","#51432f",0.64,0.35)
 	var wood: Material=_mat("walnut","#523521",0.69,0.0)
-	var timber: Material=preload("res://architecture_hd.gd").surface_material("timber",Color("#62422c"),0.74)
-	if timber!=null: wood=timber
+	if not _mats.has("timber"):
+		var timber: Material=preload("res://architecture_hd.gd").surface_material("timber",Color("#62422c"),0.74)
+		_mats["timber"]=timber if timber!=null else wood
+	wood=_mats["timber"]
 	_part(root,"TurnedWalnutPlinth",_lathe("wood",[Vector2(0,0),Vector2(0.079,0),Vector2(0.087,0.004),Vector2(0.087,0.013),Vector2(0.080,0.019),Vector2(0.068,0.022),Vector2(0.064,0.025),Vector2(0,0.025)]),wood)
 	_part(root,"TurnedBrassPedestal",_lathe("pedestal",[Vector2(0,0.022),Vector2(0.048,0.022),Vector2(0.049,0.027),Vector2(0.033,0.033),Vector2(0.023,0.041),Vector2(0.014,0.052),Vector2(0.016,0.061),Vector2(0.025,0.069),Vector2(0.026,0.075),Vector2(0,0.075)]),brass)
 	var assembly:=Node3D.new()
@@ -160,10 +165,7 @@ static func inspector(parent: Control,s: Dictionary) -> void:
 	camera.projection=Camera3D.PROJECTION_ORTHOGONAL
 	camera.size=0.41
 	camera.current=true
-	var redraw:=func(): vp.render_target_update_mode=SubViewport.UPDATE_ONCE
-	host.resized.connect(redraw)
-	host.visibility_changed.connect(func():
-		if host.is_visible_in_tree(): redraw.call())
+	var redraw: Callable=preload("res://scholarly_render.gd").attach(host,vp)
 	var rotation:=HSlider.new()
 	rotation.min_value=-180
 	rotation.max_value=180

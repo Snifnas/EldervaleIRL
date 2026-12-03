@@ -46,6 +46,11 @@ func _initialize() -> void:
 		quit(1)
 		return
 	print("SL5_EPILOGUE_OK")
+	if not _sl6(c):
+		push_error("SL6 cache/save regression")
+		quit(1)
+		return
+	print("SL6_INTEGRATION_OK")
 	print("Scholar catalog, owner gates, prerequisites and book mesh passed")
 
 	quit()
@@ -263,3 +268,42 @@ func _sl5(c: Dictionary) -> bool:
 	for id in ids:
 		if restored.filter(func(entry: Dictionary): return entry["id"]==id).size()!=1: return false
 	return true
+
+func _sl6(c: Dictionary) -> bool:
+	var sublime=preload("res://sublime_catalog.gd")
+	var render=preload("res://scholarly_render.gd")
+	var history=preload("res://sublime_history.gd")
+	var save=preload("res://save_contract.gd")
+	var s: Dictionary=c["base"].duplicate(true)
+	s["name"]=sublime.OWNER
+	s["quests"][SCHOLAR.NAME]=4
+	s["questCompletions"][SCHOLAR.NAME]={"xp":{"Magic":2700}}
+	var first: Node3D=BOOK.build(s)
+	var second: Node3D=BOOK.build(s)
+	var left: Array=first.find_children("*","MeshInstance3D",true,false)
+	var right: Array=second.find_children("*","MeshInstance3D",true,false)
+	var ok: bool=left.size()>0 and left.size()==right.size()
+	if ok:
+		for i in range(left.size()):
+			if left[i].mesh!=right[i].mesh or left[i].material_override!=right[i].material_override: ok=false
+	first.free()
+	second.free()
+	if not ok or render.shrink_for(Vector2(640,320))!=1 or render.shrink_for(Vector2(3840,2160))!=4: return false
+	var image:=Image.create(2048,1024,false,Image.FORMAT_RGB8)
+	var texture: Texture2D=render.texture(image)
+	if texture==null or texture.get_width()!=1536 or texture.get_height()!=768: return false
+	s["quests"][sublime.NAME]=2
+	var record: Dictionary={"quest":sublime.NAME,"step":0,"partial":false,"k":"Magic","xp":70,"name":"Preface","m":35,"t":"2026-12-03T08:00:00.000Z"}
+	s["log"]=[record,{"quest":sublime.NAME,"step":1,"partial":true,"k":"Magic","xp":0,"name":"Partial","m":5,"t":record["t"]}]
+	s["futureUnknown"]={"keep":[1,"test"]}
+	var before: Dictionary=s.duplicate(true)
+	history.recover(s,before)
+	if not s.get(history.MARKER,false) or s[history.KEY][sublime.NAME].size()!=1: return false
+	var recovered: Dictionary=s[history.KEY][sublime.NAME]["0"]
+	if recovered["id"]!="activity:"+save.browser_json(record).sha256_text() or recovered["t"]!=record["t"]: return false
+	if not save.same_json(s["xp"],before["xp"]) or not save.same_json(s["futureUnknown"],before["futureUnknown"]): return false
+	var snapshot: Dictionary=s.duplicate(true)
+	history.recover(s,before)
+	if not save.same_json(s,snapshot): return false
+	var restored: Variant=JSON.parse_string(save.browser_json(s))
+	return restored is Dictionary and save.same_json(restored,s)

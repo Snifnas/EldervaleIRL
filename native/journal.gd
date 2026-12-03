@@ -1752,6 +1752,9 @@ func _action_form(parent: Control,command: Dictionary,skill: String,minimum: int
 	UI.primary(submit)
 	card.add_child(submit)
 	var cap: float=maxf(0,ceilf(minimum*1.5)-prior) if kind=="quest" else ceilf(minimum*1.5)
+	var reading: Dictionary=RULES.quest(catalog,quest,str(state.get("name",""))) if kind=="quest" else {}
+	var fixed: bool=reading.has("fixedReadingXp")
+	var gear_bonus: float=0.0 if fixed else GEAR.bonus(catalog,state,skill)
 	estimate.add_theme_color_override("font_color",UI.GREEN)
 	submit.custom_minimum_size.y=36
 	var update := func():
@@ -1761,12 +1764,11 @@ func _action_form(parent: Control,command: Dictionary,skill: String,minimum: int
 					estimate.text="+%d %s XP · +%d gp · once per day" % [int(h["xp"]),str(h["skill"]),int(h["gp"])]
 					break
 		else:
-			var r: Dictionary=RULES.reward_estimate(minutes.value,effort.selected+1,1.15 if kind=="daily" else 1.0,cap,GEAR.bonus(catalog,state,skill))
-			var reading: Dictionary=RULES.quest(catalog,quest,str(state.get("name",""))) if kind=="quest" else {}
-			if reading.has("fixedReadingXp"):
-				r["xp"]=int(reading["fixedReadingXp"][int(command["step"])]) if finish.button_pressed else 0
-				r["gp"]=0
+			var r: Dictionary={}
+			if fixed:
+				r={"xp":int(reading["fixedReadingXp"][int(command["step"])]) if finish.button_pressed else 0,"gp":0,"credited":maxf(0,minf(minutes.value,minf(cap,180.0)))}
 				effort_field.hide()
+			else: r=RULES.reward_estimate(minutes.value,effort.selected+1,1.15 if kind=="daily" else 1.0,cap,gear_bonus)
 			estimate.text="+%d %s XP · +%d gp · %d credited min" % [r["xp"],skill,r["gp"],r["credited"]]
 			if kind=="quest":
 				estimate.text+=" · %d min previously credited" % int(prior)

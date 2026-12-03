@@ -1717,7 +1717,9 @@ func _open_journal(tab: String="Quests",quest: String="",skill: String="",media_
 	if not skill.is_empty(): modal.set("selected_skill",skill)
 	_add_overlay_child(modal)
 	modal.call("open_snapshot",character_snapshot,tab,quest)
-	modal.connect("closed",func(): modal=null)
+	modal.connect("closed",func():
+		modal=null
+		if is_instance_valid(room): room.call("refresh_scholarly_art"))
 	modal.connect("command_requested",func(command: Dictionary): call_deferred("_practice_command",command))
 
 func _can_progress() -> bool:
@@ -2667,6 +2669,7 @@ func _process(delta: float) -> void:
 		else: level_up_fx.call("context",room.get_instance_id() if is_instance_valid(room) else 0,visual=="subtle")
 	if is_instance_valid(level_up_toast):
 		level_up_toast.call("set_context",bool(atmosphere.get("reduced_motion")) if is_instance_valid(atmosphere) else false,photo_active)
+	if photo_active and is_instance_valid(sublime_toast) and sublime_toast.visible: sublime_toast.call("cancel")
 	if notice_clock>0.0:
 		notice_clock=maxf(0.0,notice_clock-delta)
 		if notice_clock==0.0 and is_instance_valid(notice_label): notice_label.hide()
