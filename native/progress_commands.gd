@@ -6,6 +6,7 @@ const QUEST=preload("res://quest_rules.gd")
 const REWARD=preload("res://progress_rewards.gd")
 const SAVE=preload("res://save_contract.gd")
 const ECONOMY=preload("res://economy_commands.gd")
+const ROADWARD=preload("res://roadward_merchant.gd")
 const HOME=preload("res://home_rules.gd")
 const LORE=preload("res://lore_rules.gd")
 const COMBAT=preload("res://combat_progress.gd")
@@ -71,6 +72,10 @@ static func apply(c: Dictionary,before: Dictionary,command: Dictionary,stamp: St
 		return _result(c,before,s)
 	if kind in HOME.KINDS or kind in LORE.KINDS:
 		var reason: String=HOME.mutate(c,s,command,stamp) if kind in HOME.KINDS else LORE.mutate(c,s,command,stamp)
+		if not reason.is_empty(): return reject(reason)
+		return _result(c,before,s)
+	if kind=="roadward_buy":
+		var reason: String=ROADWARD.buy(c,s,command,stamp,unix)
 		if not reason.is_empty(): return reject(reason)
 		return _result(c,before,s)
 	if kind in ECONOMY.KINDS:

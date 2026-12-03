@@ -146,6 +146,9 @@ var position_clock: float=0
 var last_position_record: Dictionary={}
 var last_safe_position: Vector2=Vector2.ZERO
 var npc_entries: Array[Dictionary] = []
+const ROADWARD=preload("res://roadward_merchant.gd")
+var roadward_occurrence: String=""
+var roadward_timer: Timer
 const ROUTINE=preload("res://npc_routine.gd")
 const LIFE=preload("res://life_chronicle.gd")
 var life_archive: Array=[]
@@ -274,6 +277,12 @@ func _ready() -> void:
 	_create_player()
 	_restore_position()
 	_spawn_npcs()
+	roadward_timer=Timer.new()
+	roadward_timer.wait_time=30.0
+	add_child(roadward_timer)
+	roadward_timer.timeout.connect(_refresh_roadward)
+	roadward_timer.start()
+	_refresh_roadward()
 	call_deferred("_capture_life_archive")
 	var prefs: Dictionary=NAV.load_ui()
 	key_bindings=prefs["keys"]
@@ -696,6 +705,52 @@ func _spawn_npcs() -> void:
 		npc_entries.append({"data":entry,"point":point,"authored_point":point,"node":null,"label":null,"rig":null,"failed":false})
 	_update_people(Vector2(player.position.x,player.position.z),true)
 
+# A single seasonal visitor joins the existing distance-streamed NPC pool.
+# Never spawn a second actor system or move the stall with a resident routine.
+func _refresh_roadward() -> void:
+	if not is_instance_valid(player) or is_instance_valid(room) or not is_instance_valid(source_map): return
+	var occurrence: Dictionary=ROADWARD.active(int(Time.get_unix_time_from_system()))
+	var key: String=str(occurrence.get("key",""))
+	if key==roadward_occurrence: return
+	for i in range(npc_entries.size()-1,-1,-1):
+		var old: Dictionary=npc_entries[i]
+		if not old["data"].has("roadward"): continue
+		if is_instance_valid(old["node"]):
+			old["node"].hide()
+			old["node"].queue_free()
+		npc_entries.remove_at(i)
+	roadward_occurrence=""
+	if not occurrence.is_empty():
+		var site: Dictionary=_roadward_site()
+		if not site.is_empty():
+			var point: Vector2=site["point"]
+			var data: Dictionary=ROADWARD.person(occurrence)
+			npc_entries.append({"data":data,"point":point,"authored_point":point,"cart_point":site["cart"],"node":null,"label":null,"rig":null,"failed":false})
+			roadward_occurrence=key
+	npc_pending=true
+
+func _roadward_site() -> Dictionary:
+	var origin:=Vector2(-1.75,7.0)
+	# Search near the established general store, away from doors and residents.
+	for radius in [4.5,6.0,7.5,9.0,10.5]:
+		for i in range(12):
+			var angle: float=float(i)*TAU/12.0
+			var p: Vector2=origin+Vector2(cos(angle),sin(angle))*float(radius)
+			var cart: Vector2=p+Vector2(cos(angle),sin(angle))*2.2
+			if not _walkable(p) or not _walkable(cart) or source_map.call("gate",p)!="alderwick" or source_map.call("gate",cart)!="alderwick": continue
+			var clear: bool=true
+			for j in range(8):
+				var corner: Vector2=cart+Vector2(cos(float(j)*TAU/8.0),sin(float(j)*TAU/8.0))*1.6
+				if not _walkable(corner) or source_map.call("gate",corner)!="alderwick": clear=false;break
+			if not clear: continue
+			for door in entrances:
+				if p.distance_to(door["point"])<3.0 or cart.distance_to(door["point"])<3.5: clear=false;break
+			if not clear: continue
+			for resident in npc_entries:
+				if p.distance_to(resident["authored_point"])<3.0 or cart.distance_to(resident["authored_point"])<3.0: clear=false;break
+			if clear: return {"point":p,"cart":cart}
+	return {}
+
 func _update_people(here: Vector2,force: bool=false) -> void:
 	var cell:=Vector2i(floori(here.x/4),floori(here.y/4))
 	if cell==last_npc_cell and not force and not npc_pending: return
@@ -709,6 +764,8 @@ func _update_people(here: Vector2,force: bool=false) -> void:
 		var allowed: bool=true
 		if is_instance_valid(source_map):
 			allowed=source_map.call("unlocked",str(data.get("gate","alderwick")))
+		if data.has("roadward"):
+			allowed=allowed and data["roadward"]==roadward_occurrence
 		if data.has("loreAct"):
 			allowed=allowed and int(data["loreAct"])==QUEST_RULES.chapter(catalog,character_snapshot.get("state",{})) and LORE.visible(catalog,character_snapshot.get("state",{}),str(data.get("gate","alderwick")))
 		var d: float=here.distance_to(point)
@@ -762,6 +819,10 @@ func _update_people(here: Vector2,force: bool=false) -> void:
 		entry["node"]=root
 		entry["label"]=tag
 		entry["rig"]=rig
+		if data.has("roadward"):
+			var cart: Vector2=entry["cart_point"]
+			var offset: Vector3=root.to_local(Vector3(cart.x,_walk_height(cart),cart.y))
+			preload("res://world_art.gd").place(root,"Cart",offset,2.4,-root.rotation.y,Color.WHITE)
 
 func _update_npc_routines(delta: float,here: Vector2) -> void:
 	if is_instance_valid(room) or photo_active: return
@@ -777,6 +838,9 @@ func _update_npc_routines(delta: float,here: Vector2) -> void:
 		if not is_instance_valid(node) or not is_instance_valid(rig): continue
 		var point: Vector2=entry["point"]
 		var data: Dictionary=entry["data"]
+		if data.has("roadward"):
+			if refresh: rig.call("move_animation","idle",0.0)
+			continue
 		var id: String=str(data.get("id",data.get("name","resident")))
 		var gate: String=str(data.get("gate","alderwick"))
 		if refresh or not entry.has("routine_desired"): entry["routine_desired"]=ROUTINE.activity(id,routine_hour)
@@ -1929,6 +1993,9 @@ func _talk_to_npc() -> void:
 	if npc.is_empty(): return
 	var data: Dictionary = npc["data"]
 	if is_instance_valid(npc.get("rig")): npc["rig"].call("npc_activity","talk")
+	if data.has("roadward"):
+		_talk_to_roadward(data)
+		return
 	if preload("res://lantern_archivist.gd").identity(data):
 		_talk_to_archivist(data)
 		return
@@ -2062,6 +2129,70 @@ func _talk_to_npc() -> void:
 		stack.add_child(daily)
 		daily.pressed.connect(func(): _close_modal(); _open_journal("Daily"))
 	var close := Button.new()
+	close.text="Leave"
+	stack.add_child(close)
+	close.pressed.connect(_close_modal)
+
+func _talk_to_roadward(data: Dictionary) -> void:
+	var occurrence: Dictionary=ROADWARD.active(int(Time.get_unix_time_from_system()))
+	if occurrence.is_empty() or data.get("roadward")!=occurrence["key"]:
+		_notice("The caravan has departed.")
+		_refresh_roadward()
+		return
+	var ui=preload("res://interface_style.gd")
+	var dialog:=PanelContainer.new()
+	dialog.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	dialog.offset_left=-340
+	dialog.offset_right=340
+	dialog.offset_top=-280
+	dialog.offset_bottom=280
+	dialog.add_theme_stylebox_override("panel",ui.surface(ui.INK,ui.GOLD,18.0,true))
+	_add_overlay_child(dialog)
+	modal=dialog
+	var scroll:=ScrollContainer.new()
+	scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	dialog.add_child(scroll)
+	var stack:=VBoxContainer.new()
+	stack.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	stack.add_theme_constant_override("separation",10)
+	scroll.add_child(stack)
+	ui.heading(stack,"Rowan Vale","The Roadward Visit · Travelling merchant")
+	var greeting:=Label.new()
+	greeting.text="I carry things worth carrying. Have a look; next week the cart may hold something different."
+	greeting.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	stack.add_child(greeting)
+	ui.label(stack,"Departs "+preload("res://world_event_calendar.gd").utc(occurrence["end"]),13,ui.MUTED)
+	var state: Dictionary=character_snapshot.get("state",{})
+	ui.label(stack,"Purse: "+str(int(state.get("coins",0)))+" gp",16,ui.GOLD)
+	for entry in ROADWARD.stock(catalog,occurrence):
+		var offer: Dictionary=ROADWARD.offer(catalog,state,occurrence,entry)
+		var card: VBoxContainer=ui.card(stack)
+		ui.label(card,offer["name"],17,ui.GOLD)
+		var detail: String="%d gp" % offer["cost"]
+		if not str(entry["skill"]).is_empty(): detail+=" · "+str(entry["skill"])+" "+str(entry["level"])
+		ui.label(card,detail,14,ui.MUTED)
+		var button:=Button.new()
+		button.text="Buy" if offer["allowed"] else "Requirements or funds not met"
+		button.disabled=not offer["allowed"] or not _can_progress()
+		card.add_child(button)
+		var name: String=offer["name"]
+		var key: String=occurrence["key"]
+		var revision: String=str(character_snapshot.get("revision",""))
+		button.pressed.connect(func():
+			if not _can_progress() or revision!=str(character_snapshot.get("revision","")): return
+			var nearby: Dictionary=_nearest_npc()
+			if nearby.is_empty() or nearby["data"].get("roadward")!=key: return
+			_close_modal()
+			await _practice_command({"kind":"roadward_buy","item":name,"occurrence":key,"_revision":revision,"_tab":"World"})
+			if _world_panel_available(): _talk_to_npc())
+	var rumor: VBoxContainer=ui.card(stack)
+	ui.section(rumor,"News from the road")
+	var line:=Label.new()
+	line.text=ROADWARD.rumor(occurrence)
+	line.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	rumor.add_child(line)
+	ui.label(stack,"Ordinary trade rules apply. Stock also exists at its regular merchants; no XP or exclusive rewards.",13,ui.MUTED)
+	var close:=Button.new()
 	close.text="Leave"
 	stack.add_child(close)
 	close.pressed.connect(_close_modal)
@@ -4156,6 +4287,7 @@ func _leave_interior() -> void:
 	if is_instance_valid(live_actors): live_actors.call("clear")
 	_update_live(0.0)
 	# Reevaluate eligibility after any indoor progression changes.
+	_refresh_roadward()
 	_update_people(Vector2(player.position.x,player.position.z),true)
 	encounter_refresh=1.0
 	velocity_flat=Vector2.ZERO

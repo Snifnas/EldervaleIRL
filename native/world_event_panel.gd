@@ -15,7 +15,7 @@ func configure(notes,regions: Array) -> void:
 func _ready() -> void:
 	UI.section(self,"Living Frontier · World calendar")
 	var intro:=Label.new()
-	intro.text="UTC schedules · Alderwick pilot. Calendar notices only; encounters, stalls and rewards arrive in later passes. Essential lore will remain discoverable."
+	intro.text="UTC schedules · Alderwick pilot. The Roadward Visit has a physical trader near the general store when active. Other entries are notices for future content. Essential lore will remain discoverable."
 	intro.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	add_child(intro)
 	message=Label.new()
