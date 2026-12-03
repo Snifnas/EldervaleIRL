@@ -1,5 +1,6 @@
 extends SceneTree
 const EXP=preload("res://exploration_rules.gd")
+const RARE=preload("res://rare_frontier.gd")
 const HIDDEN=preload("res://hidden_interiors.gd")
 const ENV=preload("res://frontier_environment.gd")
 const ART=preload("res://world_art.gd")
@@ -94,6 +95,31 @@ func _initialize() -> void:
 		s=result["state"]
 		assert(EXP.discovered(s,row["id"]))
 		assert(not PROG.apply(c,s,{"kind":"exploration","id":row["id"]},stamp,now).get("ok",false))
+	var rare_initial: Dictionary=s.duplicate(true)
+	var rare_ids: Dictionary={}
+	for row in RARE.ENCOUNTERS:
+		var id: String=row["id"]
+		assert(not rare_ids.has(id) and not EXP.definition(row["site"]).is_empty())
+		rare_ids[id]=true
+		var wrong: Dictionary=s.duplicate(true)
+		wrong["milestones"].erase(EXP.key(row["site"]))
+		assert(not PROG.apply(c,wrong,{"kind":"rare_observation","id":id,"site":row["site"]},stamp,now).get("ok",false))
+		assert(not PROG.apply(c,s,{"kind":"rare_observation","id":id,"site":"unknown"},stamp,now).get("ok",false))
+		var result: Dictionary=PROG.apply(c,s,{"kind":"rare_observation","id":id,"site":row["site"]},stamp,now)
+		assert(result.get("ok",false))
+		s=result["state"]
+		assert(RARE.recorded(s,id))
+		assert(not PROG.apply(c,s,{"kind":"rare_observation","id":id,"site":row["site"]},stamp,now).get("ok",false))
+	assert(rare_ids.size()==3)
+	assert(RARE.matches(RARE.definition("dusk-traveller"),"dusk","rain",0.4))
+	assert(not RARE.matches(RARE.definition("dusk-traveller"),"day","clear",1.0))
+	assert(RARE.matches(RARE.definition("mist-deer"),"day","fog",1.0))
+	assert(not RARE.matches(RARE.definition("mist-deer"),"day","clear",1.0))
+	assert(RARE.matches(RARE.definition("reed-lights"),"night","clear",0.0))
+	assert(not RARE.matches(RARE.definition("reed-lights"),"night","rain",0.0))
+	assert(not RARE.matches(RARE.definition("reed-lights"),"day","clear",1.0))
+	for field in ["xp","coins","qp","inventory","equip","collection","worldUnlocks"]:
+		assert(SAVE.same_json(s.get(field),rare_initial.get(field)))
 	var connections: Array=LINKS.project(c,s)
 	assert(connections.size()==4)
 	for thread in connections:
