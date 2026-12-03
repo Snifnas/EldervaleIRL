@@ -7,10 +7,10 @@ const LIGHTS=preload("res://distant_lights.gd")
 const FESTIVAL=preload("res://lantern_festival.gd")
 const RULES=preload("res://game_rules.gd")
 const THREADS=[
-	{"id":"shelter","title":"The unrecorded shelters","sites":["wayfarers-cache","seed-tally","merchant-counterseal","foresters-boundary","winter-cache"],"rooms":["frontier-refuge"],"reading":"Separate accounts suggest that shelter and supplies were sometimes kept outside official ledgers. They do not establish a single organisation."},
-	{"id":"stewards","title":"The unnamed stewards","sites":["willow-testament","watchmans-omission","menhir-testimony","ferrymans-account"],"rooms":["frontier-vault"],"reading":"Missing names recur in records of different duties. The omissions could have several causes; shared authorship is unproven."},
+	{"id":"shelter","title":"The unrecorded shelters","sites":["wayfarers-cache","seed-tally","merchant-counterseal","foresters-boundary","winter-cache","pilgrims-hearth","last-waystation"],"rooms":["frontier-refuge"],"reading":"Separate accounts suggest that shelter and supplies were sometimes kept outside official ledgers. They do not establish a single organisation."},
+	{"id":"stewards","title":"The unnamed stewards","sites":["willow-testament","watchmans-omission","menhir-testimony","ferrymans-account","garden-of-keepers"],"rooms":["frontier-vault"],"reading":"Missing names recur in records of different duties. The omissions could have several causes; shared authorship is unproven."},
 	{"id":"alignment","title":"The three-notch alignment","sites":["astronomers-deposit","builders-mark","crystal-witness","beacon-register","emberwood-inventory"],"rooms":["frontier-observatory"],"reading":"The records support repeated observations and alignment marks, not a confirmed explanation of the lights."},
-	{"id":"boundaries","title":"The changing boundaries","sites":["foresters-boundary","reedward-votive","menhir-testimony"],"rooms":[],"reading":"The surviving records distinguish stewardship from ownership. They do not reconstruct the original borders."}
+	{"id":"boundaries","title":"The changing boundaries","sites":["foresters-boundary","reedward-votive","menhir-testimony","ashward-wall"],"rooms":[],"reading":"The surviving records distinguish stewardship from ownership. They do not reconstruct the original borders."}
 ]
 static func project(c: Dictionary,s: Dictionary) -> Array:
 	var result: Array=[]
