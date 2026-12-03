@@ -87,6 +87,10 @@ const SOURCE_WORLD=preload("res://source_world.gd")
 var source_map: Node3D
 var curiosities: Array=[]
 const EXPLORATION=preload("res://exploration_rules.gd")
+const RARE_FRONTIER=preload("res://rare_frontier.gd")
+var rare_points: Dictionary={}
+var rare_nodes: Dictionary={}
+var rare_failed: Dictionary={}
 const HIDDEN=preload("res://hidden_interiors.gd")
 const PUZZLES=preload("res://frontier_puzzles.gd")
 var exploration_nodes: Dictionary={}
@@ -706,6 +710,7 @@ func _setup_source_map() -> void:
 	for item in data["curiosities"]:
 		if item.get("placed",false): curiosities.append(item)
 	source_map.set("exploration_sites",EXPLORATION.layout(source_map))
+	_resolve_rare_points()
 	source_map.call("stream_at",Vector2.ZERO,true)
 
 func _spawn_npcs() -> void:
@@ -880,6 +885,7 @@ func _stream_phenomenon(here: Vector2) -> void:
 	phenomenon_root.position=Vector3(phenomenon_site.x,_walk_height(phenomenon_site),phenomenon_site.y)
 
 func _clear_exploration() -> void:
+	_clear_rare()
 	for node in exploration_nodes.values():
 		if is_instance_valid(node):
 			node.hide()
@@ -924,6 +930,121 @@ func _stream_exploration(here: Vector2) -> void:
 			else: loaded+=1
 		group.set_meta("dressing_count",loaded)
 		exploration_nodes[id]=group
+
+func _resolve_rare_points() -> void:
+	rare_points.clear()
+	for encounter in RARE_FRONTIER.ENCOUNTERS:
+		for site in source_map.get("exploration_sites"):
+			if site["id"]!=encounter["site"]: continue
+			var point: Vector2=RARE_FRONTIER.locate(source_map,site)
+			if point.is_finite(): rare_points[encounter["id"]]=point
+			break
+
+func _rare_condition(row: Dictionary) -> bool:
+	return is_instance_valid(atmosphere) and RARE_FRONTIER.matches(row,str(atmosphere.get("time_mode")),str(atmosphere.call("effective_weather")),float(atmosphere.get("daylight")))
+
+func _clear_rare() -> void:
+	for node in rare_nodes.values():
+		if is_instance_valid(node):
+			node.hide()
+			node.queue_free()
+	rare_nodes.clear()
+	rare_failed.clear()
+
+func _stream_rare(here: Vector2) -> void:
+	if not is_instance_valid(source_map) or is_instance_valid(room) or photo_active:
+		_clear_rare()
+		return
+	var state: Dictionary=character_snapshot.get("state",{})
+	for row in RARE_FRONTIER.ENCOUNTERS:
+		var id: String=row["id"]
+		if not rare_points.has(id): continue
+		var point: Vector2=rare_points[id]
+		var current: Node3D=rare_nodes.get(id)
+		var distance: float=here.distance_to(point)
+		var allowed: bool=RARE_FRONTIER.eligible(catalog,state,row) and _rare_condition(row) and source_map.call("walkable",point)
+		if not allowed or distance>24.0:
+			if is_instance_valid(current):
+				current.hide()
+				current.queue_free()
+				rare_nodes.erase(id)
+			rare_failed.erase(id)
+			continue
+		if is_instance_valid(current) or distance>17.0 or rare_failed.has(id): continue
+		var creature: Dictionary={}
+		if row["kind"]=="creature":
+			creature=COMBAT_RULES.definition(catalog,row["creature"])
+			if creature.is_empty():
+				rare_failed[id]=true
+				continue
+			if not CREATURE.prefetch(creature): continue
+		var root:=Node3D.new()
+		root.name="Rare_"+id
+		add_child(root)
+		root.position=Vector3(point.x,_walk_height(point),point.y)
+		var ready: bool=true
+		match str(row["kind"]):
+			"traveller":
+				var actor: Node3D=MODULAR.new()
+				root.add_child(actor)
+				ready=bool(actor.call("build",preload("res://npc_appearance.gd").equipment(row["person"],catalog)))
+				if ready: actor.call("move_animation","idle",0.0)
+			"creature":
+				var animal: Node3D=CREATURE.new()
+				root.add_child(animal)
+				ready=bool(animal.call("build",creature,false))
+			"lights":
+				root.add_child(LIGHT_MOTES.build())
+			_: ready=false
+		if not ready:
+			root.hide()
+			root.queue_free()
+			rare_failed[id]=true
+			continue
+		rare_nodes[id]=root
+
+func _nearest_rare() -> Dictionary:
+	if is_instance_valid(room) or photo_active: return {}
+	var p:=Vector2(player.position.x,player.position.z)
+	var distance: float=2.3
+	var best: Dictionary={}
+	for id in rare_nodes:
+		if not is_instance_valid(rare_nodes[id]): continue
+		var point: Vector2=rare_points[id]
+		var d: float=p.distance_to(point)
+		if d<distance and (not _first_person() or PERSPECTIVE.facing(yaw,p,point)):
+			distance=d
+			best=RARE_FRONTIER.definition(id)
+	return best
+
+func _inspect_rare(row: Dictionary) -> void:
+	if not _world_panel_available() or _nearest_rare().get("id")!=row["id"] or not _rare_condition(row): return
+	if not RARE_FRONTIER.eligible(catalog,character_snapshot.get("state",{}),row): return
+	var id: String=row["id"]
+	if not RARE_FRONTIER.recorded(character_snapshot.get("state",{}),id) and _can_progress():
+		await _practice_command({"kind":"rare_observation","id":id,"site":row["site"],"_revision":character_snapshot.get("revision"),"_tab":"Exploration"})
+	if not _world_panel_available(): return
+	var ui=preload("res://interface_style.gd")
+	var panel:=PanelContainer.new()
+	panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	panel.offset_left=-290
+	panel.offset_right=290
+	panel.offset_top=-145
+	panel.offset_bottom=145
+	_add_overlay_child(panel)
+	modal=panel
+	var stack:=VBoxContainer.new()
+	panel.add_child(stack)
+	ui.heading(stack,row["name"],"Rare encounter")
+	var label:=Label.new()
+	label.text=row["detail"]
+	label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	stack.add_child(label)
+	ui.label(stack,"Observation preserved in your journal." if RARE_FRONTIER.recorded(character_snapshot.get("state",{}),id) else "Observation not saved.",14,ui.MUTED)
+	var close:=Button.new()
+	close.text="Continue exploring"
+	stack.add_child(close)
+	close.pressed.connect(_close_modal)
 
 func _nearest_exploration() -> Dictionary:
 	if not is_instance_valid(source_map) or is_instance_valid(room): return {}
@@ -993,6 +1114,7 @@ func _update_people(here: Vector2,force: bool=false) -> void:
 		_stream_festival(here)
 		_stream_phenomenon(here)
 		_stream_exploration(here)
+		_stream_rare(here)
 	last_npc_cell=cell
 	npc_pending=false
 	var spawned: int=0
@@ -3238,6 +3360,7 @@ func _process(delta: float) -> void:
 	if position_clock>=5.0:
 		position_clock=0.0
 		_save_position()
+		_stream_rare(Vector2(player.position.x,player.position.z))
 	var outdoors: Vector3=return_position if is_instance_valid(room) else player.position
 	var gate: String=source_map.call("gate",Vector2(outdoors.x,outdoors.z)) if is_instance_valid(source_map) else "alderwick"
 	if is_instance_valid(atmosphere):
@@ -3406,8 +3529,10 @@ func _process(delta: float) -> void:
 	door_hint.text="" if entry.is_empty() or battle_live else _key("Enter")+"  •  "+("View cottage deed" if entry.get("room",{}).get("type")=="player-home" and not HOME.state(catalog,character_snapshot.get("state",{}))["claimed"] else "Enter "+str(entry["name"]))
 	var curiosity: Dictionary=_nearest_curiosity()
 	var secret: Dictionary=_nearest_exploration()
+	var rare: Dictionary=_nearest_rare()
 	var secret_name: String=str(secret.get("name","")) if EXPLORATION.discovered(character_snapshot.get("state",{}),str(secret.get("id",""))) else "Unusual detail"
 	curiosity_hint.text="" if battle_live else _key("Inspect")+"  •  Inspect "+secret_name if not secret.is_empty() else "" if curiosity.is_empty() else _key("Inspect")+"  •  Inspect "+str(curiosity["name"])
+	if not battle_live and not rare.is_empty(): curiosity_hint.text=_key("Inspect")+"  •  Observe unusual encounter"
 	var best: String=str(source_map.call("region_name",source_map.call("gate",here))) if is_instance_valid(source_map) else "Alderwick outskirts"
 	var distance := 10.0
 	for name in spots:
@@ -4828,6 +4953,10 @@ func _inspect_or_exit() -> void:
 				room.call("toggle_door",int(detail["door"]))
 			_:
 				_show_interior_detail(detail)
+		return
+	var rare: Dictionary=_nearest_rare()
+	if not rare.is_empty():
+		await _inspect_rare(rare)
 		return
 	var secret: Dictionary=_nearest_exploration()
 	if not secret.is_empty():
