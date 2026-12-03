@@ -312,8 +312,11 @@ func blocked(p: Vector2) -> bool:
 		elif dx<float(o["w"])+0.19 and dz<float(o["d"])+0.19: return true
 	return false
 
+func physical_walkable(p: Vector2) -> bool:
+	return maxf(absf(p.x),absf(p.y))<play_edge and (absf(p.x-river_x(p.y))>river_width+0.18 or bridge(p)) and not blocked(p)
+
 func walkable(p: Vector2) -> bool:
-	return maxf(absf(p.x),absf(p.y))<play_edge and unlocked(gate(p)) and (absf(p.x-river_x(p.y))>river_width+0.18 or bridge(p)) and not blocked(p)
+	return unlocked(gate(p)) and physical_walkable(p)
 
 func road_distance(x: float,z: float) -> float:
 	var u: float=x/scale_factor

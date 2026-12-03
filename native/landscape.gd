@@ -944,7 +944,7 @@ func _inspect_exploration(site: Dictionary) -> void:
 	var stack:=VBoxContainer.new()
 	dialog.add_child(stack)
 	ui.section(stack,"Hidden discovery")
-	ui.heading(stack,site["name"],"Alderwick · field notes")
+	ui.heading(stack,site["name"],EXPLORATION.region_name(catalog,site["region"])+" · field notes")
 	var line:=Label.new()
 	line.text=site["detail"]
 	line.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART

@@ -853,13 +853,16 @@ func _test() -> void:
 	if not _require(ex1_sites.size()==ex1_rules.SITES.size() and ex1_sites==ex1_rules.layout(source),"EX1 missing or nondeterministic site layout"): return
 	for ex1_site in ex1_sites:
 		var ex1_point: Vector2=ex1_site["point"]
-		if not _require(source.call("walkable",ex1_point) and source.call("gate",ex1_point)==ex1_site["region"],"EX1 invalid site"): return
+		if not _require(source.call("physical_walkable",ex1_point) and source.call("gate",ex1_point)==ex1_site["region"],"EX1/EX5 invalid site"): return
 		world.call("_stream_exploration",ex1_point)
+		if not source.call("unlocked",ex1_site["region"]):
+			if not _require(not world.get("exploration_nodes").has(ex1_site["id"]),"EX5 locked site instantiated"): return
+			continue
 		var ex1_node: Node3D=world.get("exploration_nodes").get(ex1_site["id"])
 		if not _require(is_instance_valid(ex1_node) and ex1_node.get_child_count()>0,"EX1 authored prop missing"): return
 		world.call("_stream_exploration",ex1_point)
 		if not _require(world.get("exploration_nodes").get(ex1_site["id"])==ex1_node,"EX1 duplicate prop"): return
-	world.call("_stream_exploration",Vector2(100,100))
+	world.call("_stream_exploration",Vector2(150,150))
 	if not _require(world.get("exploration_nodes").is_empty(),"EX1 distance unload failed"): return
 	world.call("_stream_exploration",Vector2(world.get("player").position.x,world.get("player").position.z))
 	# Test actual descent, hidden room gating and restoration of the outdoor position.

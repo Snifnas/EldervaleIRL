@@ -14,6 +14,7 @@ func _initialize() -> void:
 		var id: String=site["id"]
 		assert(not ids.has(id) and not EXP.discovered(s,id))
 		ids.append(id)
+		if site["region"]!="alderwick": continue
 		assert(EXP.available(c,s,site))
 		var before: Dictionary=s.duplicate(true)
 		var r: Dictionary=PROG.apply(c,s,{"kind":"exploration","id":id},stamp,now)
@@ -24,7 +25,7 @@ func _initialize() -> void:
 	for field in ["xp","coins","qp","inventory","equip","collection","relicsV65"]:
 		assert(SAVE.same_json(s.get(field),initial.get(field)))
 	var history: Array=preload("res://life_chronicle.gd").project(c,s)
-	for id in ids:
-		assert(history.any(func(row: Dictionary):return row.get("id")=="milestone:"+EXP.key(id)))
+	for site in EXP.SITES:
+		if site["region"]=="alderwick": assert(history.any(func(row: Dictionary):return row.get("id")=="milestone:"+EXP.key(site["id"])))
 	print("EX1_DISCOVERY_OK")
 	quit(0)

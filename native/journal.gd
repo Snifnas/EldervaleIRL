@@ -1472,12 +1472,23 @@ func _exploration() -> void:
 		if not rules.available(catalog,state,site): continue
 		total+=1
 		if rules.discovered(state,site["id"]): found+=1
-	_label(body,"%d / %d accessible hidden discoveries recorded" % [found,total],true)
+	_label(body,"%d / %d accessible hidden discoveries recorded · %d across the realm" % [found,total,rules.SITES.size()],true)
+	var region_count: int=0
+	for region in catalog.get("regions",[]):
+		var sites: Array=rules.SITES.filter(func(site: Dictionary):return site["region"]==region["id"])
+		if sites.is_empty(): continue
+		var accessible: bool=RULES.region(catalog,state,region["id"])
+		var completed: int=sites.filter(func(site: Dictionary):return rules.discovered(state,site["id"])).size()
+		var region_card: VBoxContainer=UI.card(body,UI.GREEN if completed==sites.size() else UI.MUTED)
+		UI.label(region_card,region["name"],16,UI.GOLD if accessible else UI.MUTED)
+		_label(region_card,"%d / %d discoveries" % [completed,sites.size()] if accessible else "Region locked",true)
+		if completed==sites.size(): region_count+=1
+	_label(body,"%d / %d regional collections surveyed" % [region_count,catalog.get("regions",[]).size()],true)
 	_heading(body,"Unresolved leads")
 	for site in rules.SITES:
 		if not rules.available(catalog,state,site) or rules.discovered(state,site["id"]): continue
 		var card: VBoxContainer=UI.card(body)
-		UI.label(card,"Unresolved lead · Alderwick",17,UI.GOLD)
+		UI.label(card,"Unresolved lead · "+rules.region_name(catalog,site["region"]),17,UI.GOLD)
 		_label(card,site["hint"])
 	_heading(body,"Discovered places")
 	if found==0: _label(body,"Nothing recorded yet. Explore on foot; new sites only appear on the atlas once recorded.",true)
@@ -1487,7 +1498,7 @@ func _exploration() -> void:
 		UI.label(card,site["name"],18,UI.GOLD)
 		var record: Dictionary=state.get("milestones",{}).get(rules.key(site["id"]),{})
 		_label(card,site["detail"])
-		_label(card,"Recorded: "+str(record.get("t","")).replace("T"," ").left(16)+" UTC · Alderwick",true)
+		_label(card,"Recorded: "+str(record.get("t","")).replace("T"," ").left(16)+" UTC · "+rules.region_name(catalog,site["region"]),true)
 	_heading(body,"Hidden interiors")
 	var hidden=preload("res://hidden_interiors.gd")
 	var interiors: int=0
