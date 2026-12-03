@@ -2257,6 +2257,14 @@ func _talk_to_npc() -> void:
 	_add_incident_conversation(stack,hub)
 	_add_festival_action(stack,hub,false)
 	_add_phenomenon_action(stack,hub,false)
+	var frontier_referral: String=preload("res://frontier_connections.gd").referral(catalog,state,hub,int(Time.get_unix_time_from_system()))
+	if not frontier_referral.is_empty():
+		var frontier_card: VBoxContainer=ui.card(stack)
+		ui.section(frontier_card,"Historical leads")
+		var frontier_text:=Label.new()
+		frontier_text.text=frontier_referral
+		frontier_text.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+		frontier_card.add_child(frontier_text)
 	if hub in ["fox-fig","original-6"]:
 		var incident_rumor: String=INCIDENTS.rumor(catalog,state,int(Time.get_unix_time_from_system()))
 		if not incident_rumor.is_empty():
