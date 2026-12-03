@@ -1476,18 +1476,21 @@ func _exploration() -> void:
 		if not rules.available(catalog,state,site): continue
 		total+=1
 		if rules.discovered(state,site["id"]): found+=1
-	_label(body,"%d / %d accessible hidden discoveries recorded · %d across the realm" % [found,total,rules.SITES.size()],true)
+	var summary: VBoxContainer=UI.card(body,UI.GOLD)
+	UI.stat_line(summary,"Recorded discoveries","%d / %d" % [found,total],UI.GOLD)
+	UI.meter(summary,found,maxi(1,total))
+	_label(summary,"%d places across the realm · undiscovered coordinates stay hidden" % rules.SITES.size(),true)
 	var region_count: int=0
 	var survey_grid:=UI.adaptive_grid(body,body.get_parent(),210,3)
 	for region in catalog.get("regions",[]):
 		var sites: Array=rules.SITES.filter(func(site: Dictionary):return site["region"]==region["id"])
 		if sites.is_empty(): continue
 		var accessible: bool=RULES.region(catalog,state,region["id"])
-		var completed: int=sites.filter(func(site: Dictionary):return rules.discovered(state,site["id"])).size()
+		var completed: int=sites.filter(func(site: Dictionary):return rules.discovered(state,site["id"])).size() if accessible else 0
 		var region_card: VBoxContainer=UI.card(survey_grid,UI.GREEN if completed==sites.size() else UI.MUTED)
 		UI.label(region_card,region["name"],16,UI.GOLD if accessible else UI.MUTED)
 		_label(region_card,"%d / %d discoveries" % [completed,sites.size()] if accessible else "Region locked",true)
-		if completed==sites.size(): region_count+=1
+		if accessible and completed==sites.size(): region_count+=1
 	_label(body,"%d / %d regional collections surveyed" % [region_count,catalog.get("regions",[]).size()],true)
 	_heading(body,"Unresolved leads")
 	for site in rules.SITES:
@@ -1498,7 +1501,7 @@ func _exploration() -> void:
 	_heading(body,"Discovered places")
 	if found==0: _label(body,"Nothing recorded yet. Explore on foot; new sites only appear on the atlas once recorded.",true)
 	for site in rules.SITES:
-		if not rules.discovered(state,site["id"]): continue
+		if not rules.available(catalog,state,site) or not rules.discovered(state,site["id"]): continue
 		var card: VBoxContainer=UI.card(body,UI.GREEN)
 		UI.label(card,site["name"],18,UI.GOLD)
 		var record: Dictionary=state.get("milestones",{}).get(rules.key(site["id"]),{})
