@@ -16,7 +16,11 @@ const SCENES={
 	"emberwood-inventory":{"scene":"Salvage sorting ground","observation":"A barrel and a sack stand near the inventory chest, suggesting material was sorted before removal.","props":[["Barrel",0.42,0.5],["Bag",0.34,1.4]]},
 	"crystal-witness":{"scene":"Remote observation marker","observation":"Two low reference stones lie near the witness inscription, separate from the larger monument.","props":[["Rock_Moss_4",0.35,0.3],["Rock_Moss_4",0.30,1.8]]},
 	"beacon-register":{"scene":"Beacon maintenance cache","observation":"A modest crate and sack suggest maintenance supplies were kept away from the signal itself.","props":[["Crate",0.40,0.7],["Bag",0.34,1.2]]},
-	"menhir-testimony":{"scene":"Stewards' resting place","observation":"A pair of modest stones surrounds the testimony, dwarfed by the ceremonial menhirs.","props":[["Rock_Moss_4",0.32,0.6],["Rock_Moss_4",0.40,1.5]]}
+	"menhir-testimony":{"scene":"Stewards' resting place","observation":"A pair of modest stones surrounds the testimony, dwarfed by the ceremonial menhirs.","props":[["Rock_Moss_4",0.32,0.6],["Rock_Moss_4",0.40,1.5]]},
+	"pilgrims-hearth":{"scene":"The abandoned pilgrims' hearth","observation":"A standing masonry hearth, a bench and a small barrel frame a quiet stopping place.","props":[["FrontierHearth",1.25,0.2],["Bench_1",1.05,1.3],["Barrel",0.48,0.5]]},
+	"ashward-wall":{"scene":"An isolated frontier ruin","observation":"A section of ancient stone fortification stands beside salvage supplies and a weathered marker.","props":[["FrontierWall",1.6,0.6],["Barrel",0.48,0.3],["Rock_Moss_4",0.55,0.8]]},
+	"last-waystation":{"scene":"The deserted coastal waystation","observation":"A masonry arch, weathered seating and a supply sack remain beside the route.","props":[["FrontierGate",1.6,0.1],["Bench_1",1.05,1.4],["Bag",0.4,0.6]]},
+	"garden-of-keepers":{"scene":"The secluded stewards' court","observation":"A stone boundary fragment and two benches form a secluded resting place.","props":[["FrontierWall",1.5,0.8],["Bench_1",1,0.2],["Bench_1",1,1.4]]}
 }
 static func definition(id: String) -> Dictionary:
 	return SCENES.get(id,{})
@@ -28,7 +32,7 @@ static func dressing(world: Node3D,site: Dictionary) -> Array:
 	var scene: Dictionary=definition(site["id"])
 	var origin: Vector2=site["point"]
 	var compact: bool=site["id"]=="builders-mark"
-	var radius: float=0.46 if compact else 0.94
+	var radius: float=2.0 if site.get("forgotten",false) else (0.46 if compact else 0.94)
 	var start: float=float(str(site["id"]).hash()%360)*PI/180.0
 	for prop in scene.get("props",[]):
 		var width: float=float(prop[1])
@@ -53,6 +57,7 @@ static func _safe(world: Node3D,site: Dictionary,p: Vector2,width: float,prior: 
 		var edge: Vector2=p+Vector2(cos(TAU*float(i)/8.0),sin(TAU*float(i)/8.0))*half
 		if world.call("gate",edge)!=site["region"] or not world.call("physical_walkable",edge): return false
 		if absf(float(world.call("walk_height",edge))-y)>0.18: return false
+		if site.get("forgotten",false) and float(world.call("road_distance",edge.x,edge.y))<0.25: return false
 	for other in prior:
 		if p.distance_to(other["point"])<half+float(other["width"])*0.72+0.08: return false
 	return true
