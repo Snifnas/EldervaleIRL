@@ -934,6 +934,41 @@ func _test() -> void:
 	if not _require(is_instance_valid(world.get("room")) and world.get("room").get("room_source").get("frontier_hidden",false),"EX2 descent failed"): return
 	world.call("_leave_interior")
 	if not _require(not is_instance_valid(world.get("room")) and ex2_player.position.distance_to(ex2_return)<0.02,"EX2 return position failed"): return
+	# EX8: real corridor traversal must land at the destination surface,
+	# while an undiscovered or unrecorded chamber cannot be used as a shortcut.
+	world.call("_stream_exploration",ex2_point)
+	world.call("_enter_interior",ex2_entry)
+	if not _require(is_instance_valid(world.get("room")),"EX8 source chamber missing"): return
+	var ex8_link: Dictionary=ex2_rules.PASSAGES[0]
+	var ex8_source_room: Node3D=world.get("room")
+	var ex8_point: Array=ex8_link["a_point"]
+	ex2_player.position=ex8_source_room.to_global(Vector3(float(ex8_point[0]),0.02,float(ex8_point[1])))
+	var ex8_detail: Dictionary=ex8_source_room.call("nearest_detail",Vector2(ex2_player.position.x,ex2_player.position.z))
+	if not _require(ex8_detail.get("action")=="frontier_passage","EX8 source threshold missing"): return
+	world.call("_travel_frontier_passage",ex8_detail)
+	if not _require(world.get("room")==ex8_source_room,"EX8 sealed passage bypassed"): return
+	for ex8_chamber in ex2_rules.ROOMS:
+		ex2_state["milestones"][ex1_rules.key(ex8_chamber["site"])]={"kind":"exploration"}
+		ex2_state["milestones"][ex2_rules.key(ex8_chamber["id"])]={"kind":"exploration"}
+	ex2_fixture["state"]=ex2_state
+	world.set("character_snapshot",ex2_fixture)
+	world.call("_travel_frontier_passage",ex8_detail)
+	var ex8_corridor: Node3D=world.get("room")
+	if not _require(is_instance_valid(ex8_corridor) and ex8_corridor.get("room_source").get("frontier_passage",false),"EX8 corridor entry failed"): return
+	var ex8_far: Dictionary=ex8_corridor.get("plan")["spots"][1]
+	for ex8_z in range(-4,5):
+		var ex8_step: Vector3=ex8_corridor.to_global(Vector3(0,0.02,float(ex8_z)))
+		if not _require(ex8_corridor.call("walkable",Vector2(ex8_step.x,ex8_step.z)),"EX8 corridor centre blocked"): return
+	# Reject a distant exit interaction before walking to the far threshold.
+	world.call("_travel_frontier_passage",ex8_far)
+	if not _require(world.get("room")==ex8_corridor,"EX8 distant exit accepted"): return
+	ex2_player.position=ex8_corridor.to_global(Vector3(float(ex8_far["x"]),0.02,float(ex8_far["z"])))
+	world.call("_travel_frontier_passage",ex8_far)
+	var ex8_dest: Node3D=world.get("room")
+	if not _require(is_instance_valid(ex8_dest) and ex8_dest.get("room_source").get("id")==ex8_link["b"],"EX8 destination chamber failed"): return
+	var ex8_surface: Vector3=world.call("_frontier_surface",ex8_link["b"])
+	world.call("_leave_interior")
+	if not _require(not is_instance_valid(world.get("room")) and ex2_player.position.distance_to(ex8_surface)<0.02,"EX8 incorrect surface arrival"): return
 	world.set("character_snapshot",ex2_original_snapshot)
 	world.set("perspective",ex2_original_perspective)
 	ex2_player.position=ex2_original_pos
