@@ -143,13 +143,30 @@ static func _spine_mesh() -> ArrayMesh:
 		var v: float=float(i+1)/32.0
 		# From front toward back; outward normals are smooth across the binding.
 		_vertex(st,Vector3(xa,0,za),na,Vector2(1-u,1))
+		_vertex(st,Vector3(xb,HEIGHT,zb),nb,Vector2(1-v,0))
 		_vertex(st,Vector3(xb,0,zb),nb,Vector2(1-v,1))
-		_vertex(st,Vector3(xb,HEIGHT,zb),nb,Vector2(1-v,0))
 		_vertex(st,Vector3(xa,0,za),na,Vector2(1-u,1))
-		_vertex(st,Vector3(xb,HEIGHT,zb),nb,Vector2(1-v,0))
 		_vertex(st,Vector3(xa,HEIGHT,za),na,Vector2(1-u,0))
+		_vertex(st,Vector3(xb,HEIGHT,zb),nb,Vector2(1-v,0))
 	_meshes["spine"]=st.commit()
 	return _meshes["spine"]
+
+static func _binding_ends() -> ArrayMesh:
+	if _meshes.has("binding_ends"): return _meshes["binding_ends"]
+	var st:=SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for end in [0.0,HEIGHT]:
+		var n:=Vector3.UP if end>0.0 else Vector3.DOWN
+		for i in range(32):
+			var a: float=PI*float(i)/32.0
+			var b: float=PI*float(i+1)/32.0
+			var p:=Vector3(JOIN-SPINE_RADIUS*sin(a),end,DEPTH*0.5*cos(a))
+			var q:=Vector3(JOIN-SPINE_RADIUS*sin(b),end,DEPTH*0.5*cos(b))
+			var center:=Vector3(JOIN,end,0)
+			for point in ([center,p,q] if end>0.0 else [center,q,p]):
+				_vertex(st,point,n,Vector2.ZERO)
+	_meshes["binding_ends"]=st.commit()
+	return _meshes["binding_ends"]
 
 static func _part(root: Node3D,part_name: String,mesh: Mesh,mat: Material,at: Vector3=Vector3.ZERO,rotation: Vector3=Vector3.ZERO) -> MeshInstance3D:
 	var node:=MeshInstance3D.new()
@@ -227,6 +244,7 @@ static func build(s: Dictionary,stand: bool=true) -> Node3D:
 	book.position.y=0.018 if stand else 0.0
 	book.rotation.x=-0.08 if stand else 0.0
 	_page_edges(book)
+	_part(book,"BindingEnds",_binding_ends(),_plain("binding_end",Color("#d5c9b0"),0.84))
 	for face in ["front","back","spine"]:
 		var mesh: Mesh=_spine_mesh() if face=="spine" else _cover_mesh(1.0 if face=="front" else -1.0)
 		_part(book,face.capitalize()+"Cover",mesh,_face_mat(face))
@@ -289,7 +307,8 @@ static func inspector(parent: Control,s: Dictionary) -> void:
 	camera.current=true
 	var redraw:=func(): vp.render_target_update_mode=SubViewport.UPDATE_ONCE
 	host.resized.connect(redraw)
-	host.visibility_changed.connect(func(): if host.is_visible_in_tree(): redraw.call())
+	host.visibility_changed.connect(func():
+		if host.is_visible_in_tree(): redraw.call())
 	var rotation:=HSlider.new()
 	rotation.min_value=-180
 	rotation.max_value=180
