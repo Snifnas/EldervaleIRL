@@ -47,8 +47,49 @@ static func room_record(row: Dictionary) -> Dictionary:
 	var spot: Array=row["spot"]
 	var plan: Dictionary={"f":0,"w":row["w"],"d":row["d"],"name":row["name"],"theme":row["name"],"material":"stone","blocks":blocks,"walls":[],"doors":[],"items":props,"rooms":[{"name":row["name"],"x":0,"z":0}],"spawn":{"x":0,"z":float(row["d"])*0.5-0.8},"npc":{"x":0,"z":0},"lights":[],"spots":[{"x":spot[0],"z":spot[1],"label":row["evidence"],"action":"frontier_evidence","text":row["detail"]}]}
 	plan["spots"].append_array(PUZZLES.spots(row["id"]))
+	plan["spots"].append_array(passage_spots(row["id"]))
 	var mechanism: Dictionary=PUZZLES.definition(row["id"])
 	if not mechanism.is_empty():
 		var p: Array=mechanism["point"]
 		blocks.append({"x":float(p[0])-0.75,"z":p[1],"w":0.70,"d":0.70})
 	return {"id":row["id"],"name":row["name"],"type":row["type"],"gate":"alderwick","frontier_hidden":true,"w":row["w"],"d":row["d"],"plans":[plan]}
+
+# EX8: routes are derived from confirmed evidence at BOTH ends. No new save keys.
+const PASSAGES=[
+	{"id":"stewards-passage","name":"The Stewards' Passage","a":"frontier-refuge","b":"frontier-vault","a_point":[0,2.4],"b_point":[-2.0,2.8],"length":10.0},
+	{"id":"survey-passage","name":"The Survey Passage","a":"frontier-vault","b":"frontier-observatory","a_point":[2.0,2.8],"b_point":[0,2.2],"length":12.0}
+]
+static func passage(id: String) -> Dictionary:
+	for link in PASSAGES:
+		if link["id"]==id: return link
+	return {}
+static func other_end(link: Dictionary,from: String) -> String:
+	if from==link.get("a"): return str(link["b"])
+	if from==link.get("b"): return str(link["a"])
+	return ""
+static func passage_open(c: Dictionary,s: Dictionary,link: Dictionary) -> bool:
+	if link.is_empty(): return false
+	for id in [link["a"],link["b"]]:
+		if not accessible(c,s,definition(id)) or not recorded(s,id): return false
+	return true
+static func passage_spots(id: String) -> Array:
+	var result: Array=[]
+	for link in PASSAGES:
+		var point: Array=[]
+		if id==link["a"]: point=link["a_point"]
+		elif id==link["b"]: point=link["b_point"]
+		if point.is_empty(): continue
+		result.append({"x":point[0],"z":point[1],"label":"Sealed passage","action":"frontier_passage","passage":link["id"]})
+	return result
+static func corridor(link: Dictionary,from: String) -> Dictionary:
+	var to: String=other_end(link,from)
+	if to.is_empty(): return {}
+	var length: float=float(link["length"])
+	var end: float=length*0.5-1.0
+	var plan: Dictionary={"f":0,"w":3.4,"d":length,"name":link["name"],"theme":link["name"],"material":"stone","blocks":[],"walls":[],"doors":[],"items":[],"rooms":[{"name":link["name"],"x":0,"z":0}],"spawn":{"x":0,"z":end-1.3},"npc":{"x":0,"z":0},"lights":[],"spots":[{"x":0,"z":end,"label":"Return to previous chamber","action":"frontier_passage_exit","target":from},{"x":0,"z":-end,"label":"Continue to next chamber","action":"frontier_passage_exit","target":to}]}
+	return {"id":link["id"],"name":link["name"],"type":"vault","gate":"alderwick","frontier_hidden":true,"frontier_passage":true,"from":from,"to":to,"w":3.4,"d":length,"plans":[plan]}
+static func passage_valid(c: Dictionary,s: Dictionary,source: Dictionary) -> bool:
+	if not source.get("frontier_passage",false): return false
+	var link: Dictionary=passage(str(source.get("id","")))
+	var from: String=str(source.get("from",""))
+	return passage_open(c,s,link) and not from.is_empty() and other_end(link,from)==source.get("to")
