@@ -1,0 +1,48 @@
+/* MC3 companion-only compact ritual rows. */
+.mobile-skills-only .mc3{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:7px;color:#e4dfcd}
+.mobile-skills-only .mc3-heading{display:flex;align-items:center;justify-content:space-between;padding:1px 2px}
+.mobile-skills-only .mc3-heading h2{margin:0!important;font:600 20px/1.1 Georgia,serif!important;color:#e5c688}
+.mobile-skills-only .mc3-heading small,.mobile-skills-only .mc3-foot{font:11px/1.4 system-ui,sans-serif;color:#b1c2b5}
+.mobile-skills-only .mc3-heading strong{font:600 12px system-ui,sans-serif;color:#dfc58e}
+.mobile-skills-only .mc3-meter{height:4px;overflow:hidden;border-radius:4px;background:#152720}
+.mobile-skills-only .mc3-meter>i{height:100%;display:block;background:#bda86e}
+.mobile-skills-only .mc3-row{border:1px solid #53695d;border-radius:6px;background:#263b32;overflow:hidden}
+.mobile-skills-only .mc3-row.complete{background:#20332d;border-color:#485c50}
+.mobile-skills-only .mc3-main{display:flex;align-items:center;padding:5px;gap:5px;min-height:56px}
+.mobile-skills-only .mc3-info{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:7px;text-align:left;background:none;border:0;padding:3px;min-height:44px;color:#e9dfc6}
+.mobile-skills-only .mc3-info .mc2-icon{width:30px;height:30px}
+.mobile-skills-only .mc3-info>span:nth-child(2){min-width:0;flex:1 1 0}
+.mobile-skills-only .mc3-info b{display:block;font:600 13px/1.25 system-ui,sans-serif;overflow-wrap:anywhere}
+.mobile-skills-only .mc3-info small{display:block;color:#b9c9b8;font:10px/1.35 system-ui,sans-serif;margin-top:3px}
+.mobile-skills-only .mc3-chevron{color:#c4ac78;font:18px Georgia}
+.mobile-skills-only .mc3 button:not(.mc3-info):not(.mc3-text){min-height:44px;padding:5px 9px;border:1px solid #73836e;border-radius:4px;background:#334b3f;color:#e8dfc7;font:600 12px/1.2 system-ui,sans-serif;touch-action:manipulation}
+.mobile-skills-only .mc3 button.mc3-log{min-width:62px;background:#78643b;color:#fff0cd;border-color:#b9a16c}
+.mobile-skills-only .mc3 button.mc3-log:disabled{opacity:1;background:#2c4035;color:#a6baa4;border-color:#526859}
+.mobile-skills-only .mc3 button:disabled:not(.mc3-log){opacity:.5}
+.mobile-skills-only .mc3-form{display:flex;align-items:end;gap:5px;padding:6px;border-top:1px solid #496153;margin:0}
+.mobile-skills-only .mc3-form label{flex:1 1 0;min-width:0;font:11px system-ui;color:#c0cdbb;margin:0}
+.mobile-skills-only .mc3-form input{width:100%;min-height:44px;margin:3px 0 0;padding:7px;border:1px solid #637968;border-radius:4px;background:#162820;color:#f0e2c3;font:16px system-ui}
+.mobile-skills-only .mc3-text{display:block;min-height:44px;border:0;background:none;color:#d4be89;font:12px system-ui;padding:4px 10px;text-align:left}
+.mobile-skills-only .mc3-memory-preview{padding:0 10px 7px;margin:0;color:#b8c8b7;font:italic 11px/1.4 system-ui;overflow-wrap:anywhere}
+.mobile-skills-only .mc3-status,.mobile-skills-only .mc3-empty{font:12px/1.4 system-ui;color:#e0c58e;padding:5px;margin:0}
+.mobile-skills-only .mc3-detail{border-top:1px solid #51685a;padding:9px;display:grid;gap:7px}
+.mobile-skills-only .mc3-description,.mobile-skills-only .mc3-trophy{font:12px/1.4 system-ui;color:#d5c8a9;margin:0}
+.mobile-skills-only .mc3-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.mobile-skills-only .mc3-stats span{background:#1b3028;padding:6px;border-radius:4px}
+.mobile-skills-only .mc3-stats small,.mobile-skills-only .mc3-rank span{display:block;color:#adbfaf;font:10px/1.4 system-ui}
+.mobile-skills-only .mc3-stats b{display:block;font:600 14px Georgia;color:#e1c68e}
+.mobile-skills-only .mc3-rank{display:grid;gap:3px;font:12px system-ui}
+.mobile-skills-only .mc3-month{display:flex;justify-content:space-between;align-items:center;font:12px system-ui}
+.mobile-skills-only .mc3-calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;text-align:center;font:11px system-ui}
+.mobile-skills-only .mc3-calendar span,.mobile-skills-only .mc3-calendar small{padding:5px 1px;border-radius:3px;color:#bac8b6}
+.mobile-skills-only .mc3-calendar .logged{background:#59744f;color:#f0e9ce}
+.mobile-skills-only .mc3-calendar .today{outline:1px solid #d5bb78;outline-offset:-1px}
+.mobile-skills-only .mc3-detail h3{margin:0;font:600 13px Georgia;color:#e1c68e}
+.mobile-skills-only .mc3-milestones{display:flex;flex-wrap:wrap;gap:4px}
+.mobile-skills-only .mc3-milestones span{font:10px system-ui;background:#1a3028;padding:5px;color:#aebfae;border-radius:3px}
+.mobile-skills-only .mc3-milestones .earned{color:#e5ce94}
+.mobile-skills-only .mc3-history>div{display:flex;justify-content:space-between;gap:6px;padding:6px 0;border-bottom:1px solid #42584b;font:11px/1.4 system-ui}
+.mobile-skills-only .mc3-history>div>span:first-child{min-width:0;flex:1}
+.mobile-skills-only .mc3-history small{display:block;overflow-wrap:anywhere;color:#b6c4b4}
+.mobile-skills-only .mc3-history>div>span:last-child{flex:none;color:#c5b88d}
+.mobile-skills-only .mc3-foot{margin:2px 0}
