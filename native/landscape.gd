@@ -147,6 +147,7 @@ var last_position_record: Dictionary={}
 var last_safe_position: Vector2=Vector2.ZERO
 var npc_entries: Array[Dictionary] = []
 const ROADWARD=preload("res://roadward_merchant.gd")
+const INCIDENTS=preload("res://regional_incidents.gd")
 var roadward_occurrence: String=""
 var roadward_timer: Timer
 const ROUTINE=preload("res://npc_routine.gd")
@@ -2030,6 +2031,7 @@ func _talk_to_npc() -> void:
 	spoken.add_child(speech)
 	var state: Dictionary=character_snapshot.get("state",{})
 	var hub: String=str(data.get("id",data.get("hub","")))
+	_add_incident_conversation(stack,hub)
 	var quest: String=QUEST_RULES.hub_target(catalog,state,hub,str(data.get("quest","")))
 	var q: Dictionary=preload("res://game_rules.gd").quest(catalog,quest,str(state.get("name","")))
 	var offer := Label.new()
@@ -2136,6 +2138,59 @@ func _talk_to_npc() -> void:
 	close.text="Leave"
 	stack.add_child(close)
 	close.pressed.connect(_close_modal)
+
+func _add_incident_conversation(stack: VBoxContainer,hub: String) -> void:
+	var ui=preload("res://interface_style.gd")
+	var state: Dictionary=character_snapshot.get("state",{})
+	for incident in INCIDENTS.for_witness(catalog,state,hub,int(Time.get_unix_time_from_system())):
+		var id: String=incident["id"]
+		var step: int=INCIDENTS.stage(state,id)
+		var card: VBoxContainer=ui.card(stack,ui.GOLD)
+		ui.section(card,"Roadside Whispers")
+		ui.label(card,incident["name"],18,ui.GOLD)
+		var text:=Label.new()
+		text.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+		text.text=incident["intro"] if step==0 else incident["hints"][step-1] if step in [1,2] else "You have both accounts. Let us put the evidence together." if step==3 else incident["ending"]
+		card.add_child(text)
+		if step not in [0,3]: continue
+		var button:=Button.new()
+		button.text="Investigate" if step==0 else "Present evidence"
+		button.disabled=not _can_progress()
+		card.add_child(button)
+		var action: String="accept" if step==0 else "resolve"
+		var revision: String=str(character_snapshot.get("revision",""))
+		button.pressed.connect(func():
+			if not _can_progress() or revision!=str(character_snapshot.get("revision","")): return
+			var nearby: Dictionary=_nearest_npc()
+			if nearby.is_empty(): return
+			var person: Dictionary=nearby["data"]
+			if str(person.get("id",person.get("hub","")))!=hub: return
+			_close_modal()
+			await _practice_command({"kind":"incident","id":id,"action":action,"source":hub,"_revision":revision,"_tab":"World"})
+			if _world_panel_available(): _talk_to_npc())
+
+func _add_incident_evidence(stack: VBoxContainer,site: String) -> void:
+	var ui=preload("res://interface_style.gd")
+	var state: Dictionary=character_snapshot.get("state",{})
+	for incident in INCIDENTS.at_site(catalog,state,site,int(Time.get_unix_time_from_system())):
+		var id: String=incident["id"]
+		var step: int=INCIDENTS.stage(state,id)
+		var card: VBoxContainer=ui.card(stack,ui.GOLD)
+		ui.section(card,incident["name"]+" · Evidence")
+		var text:=Label.new()
+		text.text=incident["evidence"][step-1]
+		text.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+		card.add_child(text)
+		var button:=Button.new()
+		button.text="Record evidence"
+		button.disabled=not _can_progress()
+		card.add_child(button)
+		var revision: String=str(character_snapshot.get("revision",""))
+		button.pressed.connect(func():
+			if not _can_progress() or revision!=str(character_snapshot.get("revision","")) or _nearest_curiosity().get("id")!=site: return
+			_close_modal()
+			await _practice_command({"kind":"incident","id":id,"action":"inspect","source":site,"_revision":revision,"_tab":"World"})
+			if _world_panel_available(): _open_journal("World"))
 
 func _talk_to_roadward(data: Dictionary) -> void:
 	var occurrence: Dictionary=ROADWARD.active(int(Time.get_unix_time_from_system()))
@@ -4352,13 +4407,17 @@ func _inspect_or_exit() -> void:
 	dialog.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	dialog.offset_left=-300
 	dialog.offset_right=300
-	dialog.offset_top=-130
-	dialog.offset_bottom=130
+	dialog.offset_top=-240
+	dialog.offset_bottom=240
 	_add_overlay_child(dialog)
 	modal=dialog
+	var scroll:=ScrollContainer.new()
+	scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	dialog.add_child(scroll)
 	var stack:=VBoxContainer.new()
+	stack.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	stack.add_theme_constant_override("separation",14)
-	dialog.add_child(stack)
+	scroll.add_child(stack)
 	var name:=Label.new()
 	name.text=str(item["name"])
 	name.add_theme_font_size_override("font_size",24)
@@ -4373,6 +4432,7 @@ func _inspect_or_exit() -> void:
 	note.text=("Recorded in this practice session" if practice_mode else "Already discovered in cloud history") if state.get("milestones",{}).has("town:"+id) else "Inspected locally. Cloud discovery rewards are not yet enabled."
 	note.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	stack.add_child(note)
+	_add_incident_evidence(stack,id)
 	var close:=Button.new()
 	close.text="Continue exploring"
 	stack.add_child(close)

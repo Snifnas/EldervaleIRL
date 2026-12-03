@@ -1401,6 +1401,27 @@ func _scholarly_library(body: Control) -> void:
 	picker.item_selected.connect(func(index: int): show_entry.call(index,false))
 	show_entry.call(selection,requested_quest==rows[selection]["id"])
 
+func _render_incidents(body: VBoxContainer) -> void:
+	var incidents=preload("res://regional_incidents.gd")
+	var now: int=int(Time.get_unix_time_from_system())
+	_heading(body,"Roadside Whispers · Investigations")
+	var count: int=0
+	for d in incidents.CASES:
+		if not incidents.available(catalog,state,d,now): continue
+		count+=1
+		var step: int=incidents.stage(state,d["id"])
+		var card: VBoxContainer=UI.card(body,UI.GREEN if step==4 else UI.GOLD)
+		UI.label(card,d["name"],18,UI.GOLD)
+		UI.pill(card,["Rumour","First clue","Second clue","Return to witness","Resolved"][step],UI.GREEN if step==4 else UI.MUTED)
+		if step==0: _label(card,"Speak with "+str(d["witness"])+" in Alderwick.")
+		elif step in [1,2]: _label(card,d["hints"][step-1])
+		elif step==3: _label(card,"Return to "+str(d["witness"])+" with both accounts.")
+		else: _label(card,d["ending"])
+		for i in range(1,mini(step,3)):
+			_label(card,"Evidence "+str(i)+": "+str(d["evidence"][i-1]),true)
+	if count==0: _label(body,"No investigations have been introduced yet.",true)
+	_label(body,"Introduced cases remain available after the event. Narrative records only; no skill XP.",true)
+
 func _world() -> void:
 	var body := _scroll_tab("World")
 	# A cleared snapshot must never expose the last signed-in account’s notes.
@@ -1414,6 +1435,7 @@ func _world() -> void:
 	var event_panel: VBoxContainer=EVENT_PANEL.new()
 	event_panel.configure(event_book,event_regions)
 	body.add_child(event_panel)
+	_render_incidents(body)
 	body.add_child(HSeparator.new())
 	UI.illustrated_title(body,UI.icon("world"),"Regions","Recorded regional unlocks")
 	var regions:=UI.adaptive_grid(body,body.get_parent(),240,4)
