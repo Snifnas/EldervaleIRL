@@ -36,12 +36,29 @@ func _test() -> void:
 		assert(HOME.trophies(c,s).filter(func(t: Dictionary):return t["kind"]=="archaeology").size()==count)
 		assert(not PROG.apply(c,s,{"kind":"hidden_evidence","id":id,"evidence":room["evidence"]},stamp,now).get("ok",false))
 	assert(RELICS.complete(s))
+	# Check standard mount entitlement, not merely the trophy list.
+	var owned: Dictionary=s.duplicate(true)
+	var mount_catalog: Dictionary=c.duplicate(true)
+	mount_catalog["home"]["mounts"]=[["ex4-test","Archaeology mount",0]]
+	owned["home"]={"claimed":true,"displays":{}}
+	var missing: Dictionary=initial.duplicate(true)
+	missing["home"]={"claimed":true,"displays":{}}
+	for artifact in RELICS.collection(owned):
+		var trophy: String=RELICS.trophy_id(artifact["id"])
+		var cmd: Dictionary={"kind":"home_display","id":"ex4-test","value":trophy}
+		assert(HOME.mutate(mount_catalog,missing,cmd,stamp)=="unknown_trophy")
+		assert(HOME.mutate(mount_catalog,owned,cmd,stamp).is_empty())
+		assert(HOME.displays(mount_catalog,owned)[0]["trophy"]["id"]==trophy)
+	assert(HOME.mutate(mount_catalog,owned,{"kind":"home_display","id":"ex4-test","value":""},stamp).is_empty())
+	assert(HOME.displays(mount_catalog,owned)[0]["trophy"].is_empty())
 	var parent:=Node3D.new()
 	root.add_child(parent)
 	var seen: Dictionary={}
 	for row in RELICS.collection(s):
 		assert(not seen.has(row["id"]) and row["date"]==stamp)
 		seen[row["id"]]=true
+		if row.has("model"): assert(ResourceLoader.exists("res://assets/art/"+str(row["model"])+".glb"))
+		else: assert(HF.scene_for(row["artist"])!=null)
 		var model: Node3D=ART.place(parent,row["id"],Vector3.ZERO,0.4)
 		assert(is_instance_valid(model) and model.get_child_count()>0 and model.get_meta("frontier_relic")==row["id"])
 		var bounds: AABB=HF.bounds(model,true)
