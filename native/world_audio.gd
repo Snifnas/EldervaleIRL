@@ -308,8 +308,8 @@ static func candidates(list: Array,ctx: Dictionary,history: Array) -> Array:
 	if eligible.is_empty(): eligible=pool
 	return eligible
 
-func set_context(gate: String,day_mode: String,rain: bool,inside: bool,tavern: bool,combat: bool,boss: bool,cave: bool=false) -> void:
-	var signature: String="%s:%s:%s:%s:%s:%s:%s:%s:%s:%s:%s" % [gate,day_mode,rain,inside,tavern,combat,boss,cave,score_mode,score_combat,playback_mode]
+func set_context(gate: String,day_mode: String,rain: bool,inside: bool,tavern: bool,combat: bool,boss: bool,cave: bool=false,festival: bool=false) -> void:
+	var signature: String="%s:%s:%s:%s:%s:%s:%s:%s:%s:%s:%s:%s" % [gate,day_mode,rain,inside,tavern,combat,boss,cave,score_mode,score_combat,playback_mode,festival]
 	if signature==last_score_context and score_context_clock<1.0: return
 	last_score_context=signature
 	score_context_clock=0.0
@@ -325,9 +325,10 @@ func set_context(gate: String,day_mode: String,rain: bool,inside: bool,tavern: b
 	if gate in ["greywatch","crown"]: tags.append("ruins")
 	if gate=="alderwick": tags.append("home")
 	var actual_combat: bool=combat and score_combat and score_mode not in ["peaceful","ambient"] and playback_mode=="world"
-	var next_key: String=("boss:"+gate if boss else "combat") if actual_combat else "world"
+	var festival_score: bool=festival and not actual_combat and playback_mode=="world" and score_mode=="dynamic"
+	var next_key: String=("boss:"+gate if boss else "combat") if actual_combat else "festival" if festival_score else "world"
 	var hour: int=Time.get_datetime_dict_from_system()["hour"]
-	context={"tags":tags,"combat":actual_combat,"boss":boss,"gate":gate,"hour":hour,"rain":rain,"tavern":tavern,"cave":cave,"discovered":discovered}
+	context={"tags":tags,"combat":actual_combat,"boss":boss,"gate":gate,"hour":hour,"rain":rain,"tavern":tavern,"cave":cave,"discovered":discovered,"festival":festival_score}
 	discover_event({})
 	if music_context_key!=next_key:
 		music_context_key=next_key
@@ -364,6 +365,8 @@ func next_track() -> void:
 	elif playback_mode=="world" and not context.get("combat",false) and not boost.is_empty() and eligible(boost):
 		options=[track_by_id(boost)]
 		boost=""
+	elif playback_mode=="world" and context.get("festival",false):
+		options=preload("res://lantern_festival.gd").playlist(options,recent)
 	if options.is_empty(): return
 	var total: float=0
 	var weights: Array=[]

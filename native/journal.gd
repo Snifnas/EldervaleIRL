@@ -1295,6 +1295,8 @@ func _home() -> void:
 			if not current:
 				_command_button(line,"Use style" if owned else "Buy & furnish",{"kind":"home_equip" if owned else "home_purchase","id":id,"tier":tier},"Cottage",owned or (state["coins"]>=f[1] and RULES.level(float(state["xp"].get("Construction",0)))>=int(f[2])))
 	_heading(body,"Trophy gallery")
+	if preload("res://lantern_festival.gd").earned(state):
+		_label(body,"Lantern Gathering programme · seasonal keepsake. Select it in an unlocked trophy mount below.")
 	var botanical: Dictionary=HOME.botanical_exhibit(catalog,state)
 	if not botanical.is_empty():
 		UI.label(body,"Japanese Maple Bonsai · permanent exhibit",16,UI.GOLD)
@@ -1401,6 +1403,21 @@ func _scholarly_library(body: Control) -> void:
 	picker.item_selected.connect(func(index: int): show_entry.call(index,false))
 	show_entry.call(selection,requested_quest==rows[selection]["id"])
 
+func _render_festival(body: VBoxContainer) -> void:
+	var festival=preload("res://lantern_festival.gd")
+	var now: int=int(Time.get_unix_time_from_system())
+	var card: VBoxContainer=UI.card(body,UI.GOLD)
+	UI.section(card,"Seasonal traditions")
+	UI.label(card,festival.TITLE,18,UI.GOLD)
+	if not festival.available(catalog,state,now):
+		_label(card,"First gathering begins 7 December 2026 UTC.",true)
+		return
+	var step: int=festival.stage(state)
+	UI.pill(card,"Completed" if step==4 else "Tradition · %d / 4" % step,UI.GREEN if step==4 else UI.MUTED)
+	_label(card,"Festival active · decorations and themed score" if not festival.active(now).is_empty() else "Between gatherings · the tradition remains available.",true)
+	_label(card,festival.HINTS[step])
+	_label(card,"Keepsake: Lantern Gathering programme · no XP or currency.",true)
+
 func _render_incidents(body: VBoxContainer) -> void:
 	var incidents=preload("res://regional_incidents.gd")
 	var now: int=int(Time.get_unix_time_from_system())
@@ -1436,6 +1453,7 @@ func _world() -> void:
 	event_panel.configure(event_book,event_regions)
 	body.add_child(event_panel)
 	_render_incidents(body)
+	_render_festival(body)
 	body.add_child(HSeparator.new())
 	UI.illustrated_title(body,UI.icon("world"),"Regions","Recorded regional unlocks")
 	var regions:=UI.adaptive_grid(body,body.get_parent(),240,4)

@@ -148,6 +148,10 @@ var last_safe_position: Vector2=Vector2.ZERO
 var npc_entries: Array[Dictionary] = []
 const ROADWARD=preload("res://roadward_merchant.gd")
 const INCIDENTS=preload("res://regional_incidents.gd")
+const FESTIVAL=preload("res://lantern_festival.gd")
+var festival_live: bool=false
+var festival_root: Node3D
+var festival_sites: Array=[]
 var roadward_occurrence: String=""
 var roadward_timer: Timer
 const ROUTINE=preload("res://npc_routine.gd")
@@ -282,8 +286,10 @@ func _ready() -> void:
 	roadward_timer.wait_time=30.0
 	add_child(roadward_timer)
 	roadward_timer.timeout.connect(_refresh_roadward)
+	roadward_timer.timeout.connect(_refresh_festival)
 	roadward_timer.start()
 	_refresh_roadward()
+	_refresh_festival()
 	call_deferred("_capture_life_archive")
 	var prefs: Dictionary=NAV.load_ui()
 	key_bindings=prefs["keys"]
@@ -756,9 +762,72 @@ func _roadward_site() -> Dictionary:
 			if clear: return {"point":p,"cart":cart}
 	return {}
 
+# WE4: reuse the world timer and NPC-cell streaming cadence; no extra lights.
+func _refresh_festival() -> void:
+	_refresh_festival_at(int(Time.get_unix_time_from_system()))
+
+func _refresh_festival_at(now: int) -> void:
+	var live: bool=not FESTIVAL.active(now).is_empty()
+	if live!=festival_live:
+		festival_live=live
+		festival_sites.clear()
+	if not is_instance_valid(player): return
+	_stream_festival(Vector2(player.position.x,player.position.z))
+
+func _festival_anchors() -> Array:
+	var sites: Array=[]
+	if not is_instance_valid(source_map) or is_instance_valid(room): return sites
+	# Decorative stands and flowers on open ground, clear of doors and paths.
+	for radius in [5.0,7.0,9.0,11.0,13.0,15.0,17.0]:
+		for i in range(16):
+			var angle: float=TAU*float(i)/16.0
+			var p:=Vector2(cos(angle),sin(angle))*float(radius)
+			if source_map.call("gate",p)!="alderwick" or not _walkable(p) or float(source_map.call("road_distance",p.x,p.y))<1.6: continue
+			var safe: bool=true
+			for j in range(8):
+				var corner: Vector2=p+Vector2(cos(TAU*float(j)/8.0),sin(TAU*float(j)/8.0))*1.4
+				if source_map.call("gate",corner)!="alderwick" or not _walkable(corner): safe=false;break
+			if not safe: continue
+			for door in entrances:
+				if p.distance_to(door["point"])<3.0: safe=false;break
+			if not safe: continue
+			for npc in npc_entries:
+				if p.distance_to(npc["authored_point"])<3.0 or (npc.has("cart_point") and p.distance_to(npc["cart_point"])<3.0): safe=false;break
+			if not safe: continue
+			for item in curiosities:
+				if p.distance_to(Vector2(float(item["x"]),float(item["z"])))<2.8: safe=false;break
+			if not safe: continue
+			for site in sites:
+				if p.distance_to(site)<4.0: safe=false;break
+			if not safe: continue
+			sites.append(p)
+			if sites.size()>=3: return sites
+	return sites
+
+func _stream_festival(here: Vector2) -> void:
+	var should_show: bool=festival_live and not is_instance_valid(room) and is_instance_valid(source_map) and here.length()<(30.0 if is_instance_valid(festival_root) else 25.0)
+	if not should_show:
+		if is_instance_valid(festival_root):
+			festival_root.hide()
+			festival_root.queue_free()
+			festival_root=null
+		return
+	if is_instance_valid(festival_root): return
+	if festival_sites.is_empty(): festival_sites=_festival_anchors()
+	if festival_sites.is_empty(): return
+	festival_root=Node3D.new()
+	festival_root.name="LanternGatheringDecor"
+	add_child(festival_root)
+	for i in range(festival_sites.size()):
+		var p: Vector2=festival_sites[i]
+		var model: String="MarketStand_1" if i==0 else "Flowers"
+		var pos:=Vector3(p.x,_walk_height(p),p.y)
+		ART.place(festival_root,model,pos,2.1 if i==0 else 0.85,0.0,Color.WHITE)
+
 func _update_people(here: Vector2,force: bool=false) -> void:
 	var cell:=Vector2i(floori(here.x/4),floori(here.y/4))
 	if cell==last_npc_cell and not force and not npc_pending: return
+	if cell!=last_npc_cell or force: _stream_festival(here)
 	last_npc_cell=cell
 	npc_pending=false
 	var spawned: int=0
@@ -2032,6 +2101,7 @@ func _talk_to_npc() -> void:
 	var state: Dictionary=character_snapshot.get("state",{})
 	var hub: String=str(data.get("id",data.get("hub","")))
 	_add_incident_conversation(stack,hub)
+	_add_festival_action(stack,hub,false)
 	if hub in ["fox-fig","original-6"]:
 		var incident_rumor: String=INCIDENTS.rumor(catalog,state,int(Time.get_unix_time_from_system()))
 		if not incident_rumor.is_empty():
@@ -2147,6 +2217,41 @@ func _talk_to_npc() -> void:
 	close.text="Leave"
 	stack.add_child(close)
 	close.pressed.connect(_close_modal)
+
+func _add_festival_action(stack: VBoxContainer,source: String,site: bool) -> void:
+	var state: Dictionary=character_snapshot.get("state",{})
+	if not FESTIVAL.available(catalog,state,int(Time.get_unix_time_from_system())): return
+	var step: int=FESTIVAL.stage(state)
+	var ui=preload("res://interface_style.gd")
+	if step>=FESTIVAL.STEPS.size():
+		if source=="fox-fig" and not site: ui.label(stack,"Lantern Gathering · tradition remembered.",14,ui.MUTED)
+		return
+	var row: Array=FESTIVAL.STEPS[step]
+	if source!=row[1] or site!=(row[0]=="inspect"): return
+	var card: VBoxContainer=ui.card(stack,ui.GOLD)
+	ui.section(card,FESTIVAL.TITLE)
+	var line:=Label.new()
+	line.text=row[3]
+	line.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	card.add_child(line)
+	var button:=Button.new()
+	button.text=row[2]
+	button.disabled=not _can_progress()
+	card.add_child(button)
+	var action: String=row[0]
+	var revision: String=str(character_snapshot.get("revision",""))
+	button.pressed.connect(func():
+		if not _can_progress() or revision!=str(character_snapshot.get("revision","")): return
+		if site:
+			if _nearest_curiosity().get("id")!=source: return
+		else:
+			var nearby: Dictionary=_nearest_npc()
+			if nearby.is_empty(): return
+			var person: Dictionary=nearby["data"]
+			if str(person.get("id",person.get("hub","")))!=source: return
+		_close_modal()
+		await _practice_command({"kind":"festival","action":action,"source":source,"_revision":revision,"_tab":"World"})
+		if _world_panel_available(): _open_journal("World"))
 
 func _add_incident_conversation(stack: VBoxContainer,hub: String) -> void:
 	var ui=preload("res://interface_style.gd")
@@ -2938,7 +3043,7 @@ func _process(delta: float) -> void:
 			var boss: bool=fighting and bool(battle.get("e").get("def",{}).get("boss",false))
 			var time_mode: String=str(atmosphere.get("time_mode"))
 			if time_mode=="live": time_mode="night" if float(atmosphere.get("daylight"))<0.2 else "day"
-			soundscape.call("set_context",gate,time_mode,weather_kind=="rain",is_instance_valid(room),is_instance_valid(room) and room.get("room_source").get("type")=="inn",fighting,boss,is_instance_valid(room) and room.get("room_source").get("type") in ["cave","vault"])
+			soundscape.call("set_context",gate,time_mode,weather_kind=="rain",is_instance_valid(room),is_instance_valid(room) and room.get("room_source").get("type")=="inn",fighting,boss,is_instance_valid(room) and room.get("room_source").get("type") in ["cave","vault"],festival_live and gate=="alderwick" and not is_instance_valid(room))
 			audio_environment_clock+=delta
 			if audio_environment_clock>=0.20:
 				var elapsed: float=audio_environment_clock
@@ -4291,6 +4396,10 @@ func _toggle_interior() -> void:
 
 func _enter_interior(entry: Dictionary) -> void:
 	if battle_live or is_instance_valid(room): return
+	if is_instance_valid(festival_root):
+		festival_root.hide()
+		festival_root.queue_free()
+		festival_root=null
 	if is_instance_valid(level_up_fx): level_up_fx.call("cancel")
 	if is_instance_valid(source_map): source_map.call("set_outdoor_active",false)
 	if is_instance_valid(marker): marker.hide()
@@ -4356,6 +4465,7 @@ func _leave_interior() -> void:
 	_update_live(0.0)
 	# Reevaluate eligibility after any indoor progression changes.
 	_refresh_roadward()
+	_refresh_festival()
 	_update_people(Vector2(player.position.x,player.position.z),true)
 	encounter_refresh=1.0
 	velocity_flat=Vector2.ZERO
@@ -4442,6 +4552,7 @@ func _inspect_or_exit() -> void:
 	note.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	stack.add_child(note)
 	_add_incident_evidence(stack,id)
+	_add_festival_action(stack,id,true)
 	var close:=Button.new()
 	close.text="Continue exploring"
 	stack.add_child(close)

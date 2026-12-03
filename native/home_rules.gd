@@ -58,6 +58,8 @@ static func trophies(c: Dictionary,s: Dictionary) -> Array:
 		for crest in HABIT_TROPHIES:
 			var id: String="habit:v60:gym-strength:"+str(crest[0])
 			if s.get("milestones",{}).get(id): list.append({"id":id,"name":crest[1],"kind":"habit"})
+	var festival=preload("res://lantern_festival.gd")
+	if festival.earned(s): list.append({"id":festival.TROPHY_ID,"name":festival.TROPHY_NAME,"kind":"festival"})
 	return list
 
 static func mutate(c: Dictionary,s: Dictionary,cmd: Dictionary,stamp: String) -> String:

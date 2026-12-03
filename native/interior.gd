@@ -1040,7 +1040,7 @@ func _refresh_trophies() -> void:
 				replica.rotation.y=turn
 				replica.position=p-(box.position+Vector3(box.size.x*0.5,0,box.size.z*0.5)).rotated(Vector3.UP,turn)*factor
 		else:
-			var id: String="Parchment" if trophy["kind"]=="quest" else "Book1_Closed"
+			var id: String="Parchment" if trophy["kind"] in ["quest","festival"] else "Book1_Closed"
 			ART.place(trophy_root,id,p,0.20,turn,Color.WHITE)
 		var plaque:=Label3D.new()
 		plaque.text=title
