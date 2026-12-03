@@ -31,6 +31,11 @@ func _initialize() -> void:
 		quit(1)
 		return
 	print("SL2_REWARDS_OK")
+	if not _sl3(c):
+		push_error("SL3 book regression")
+		quit(1)
+		return
+	print("SL3_BOOK_OK")
 	print("Scholar catalog, owner gates, prerequisites and book mesh passed")
 
 	quit()
@@ -117,3 +122,36 @@ func _sl2(c: Dictionary) -> bool:
 	if commands.apply(c,next,claim,stamp,unix).get("ok"): return false
 	var restored: Variant=JSON.parse_string(save.browser_json(next))
 	return restored is Dictionary and sublime.claimed(restored) and not commands.apply(c,restored,claim,stamp,unix).get("ok")
+
+func _sl3(c: Dictionary) -> bool:
+	var sublime=preload("res://sublime_catalog.gd")
+	var art=preload("res://sublime_book.gd")
+	var s: Dictionary=c["base"].duplicate(true)
+	s["name"]=sublime.OWNER
+	s["home"]={"claimed":true}
+	var locked: Node3D=art.build(s,false)
+	var hidden: bool=locked.get_child_count()==0
+	locked.free()
+	if not hidden or not HOME.sublime_exhibit(c,s).is_empty(): return false
+	s["quests"][sublime.NAME]=13
+	s["questCompletions"][sublime.NAME]={"item":sublime.BOOK,"t":"2026-12-03T08:00:00.000Z"}
+	if HOME.sublime_exhibit(c,s).is_empty(): return false
+	var model: Node3D=art.build(s,false)
+	var second: Node3D=art.build(s,false)
+	var book: Node3D=model.get_node_or_null("Paperback")
+	var other: Node3D=second.get_node_or_null("Paperback")
+	var ok: bool=book!=null and other!=null
+	if ok:
+		var front: MeshInstance3D=book.get_node("FrontCover")
+		var back: MeshInstance3D=book.get_node("BackCover")
+		var spine: MeshInstance3D=book.get_node("SpineCover")
+		var bounds: AABB=front.get_aabb().merge(back.get_aabb()).merge(spine.get_aabb())
+		ok=bounds.size.is_equal_approx(art.dimensions()) and front.mesh==other.get_node("FrontCover").mesh and front.material_override==other.get_node("FrontCover").material_override
+		ok=ok and book.has_node("ForeEdge") and book.has_node("HeadEdge") and book.has_node("TailEdge")
+	model.free()
+	second.free()
+	s["name"]="other"
+	var foreign: Node3D=art.build(s,false)
+	ok=ok and foreign.get_child_count()==0 and HOME.sublime_exhibit(c,s).is_empty()
+	foreign.free()
+	return ok

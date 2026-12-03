@@ -1318,6 +1318,32 @@ func _home() -> void:
 				if _known_quest(next): open_snapshot(snapshot,"Quests",next)
 				else: _submit({"kind":"discover","quest":next},"Quests",next,case_button))
 		else: _label(library,"Beyond the Words · all six cases completed",true)
+	if not HOME.sublime_exhibit(catalog,state).is_empty():
+		var sublime=preload("res://sublime_catalog.gd")
+		var book_model=preload("res://sublime_book.gd")
+		var greene_library: VBoxContainer=UI.card(body,UI.GOLD,true)
+		UI.section(greene_library,"Scholarly collection")
+		UI.label(greene_library,sublime.BOOK+" · permanent exhibit",17,UI.GOLD)
+		_label(greene_library,"Robert Greene · "+book_model.SOURCE)
+		_label(greene_library,"234 × 153 × 48 mm · private cover art · no trophy mount required",true)
+		var greene_inspect:=Button.new()
+		greene_inspect.text="Inspect book in 3D"
+		greene_library.add_child(greene_inspect)
+		var greene_view:=VBoxContainer.new()
+		greene_library.add_child(greene_view)
+		greene_inspect.pressed.connect(func():
+			if greene_view.get_child_count()>0:
+				for child in greene_view.get_children():
+					greene_view.remove_child(child)
+					child.queue_free()
+				greene_inspect.text="Inspect book in 3D"
+			else:
+				book_model.inspector(greene_view,state)
+				greene_inspect.text="Close inspection")
+		var greene_history:=Button.new()
+		greene_history.text="Completed quest and rewards"
+		greene_library.add_child(greene_history)
+		greene_history.pressed.connect(func(): open_snapshot(snapshot,"Quests",sublime.NAME))
 	var trophies: Array=HOME.trophies(catalog,state)
 	for mount in catalog.get("home",{}).get("mounts",[]):
 		_heading(body,mount[1])

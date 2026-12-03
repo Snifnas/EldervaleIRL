@@ -129,6 +129,11 @@ static func scholarly_exhibit(c: Dictionary,s: Dictionary) -> Dictionary:
 	if not state(c,s)["claimed"] or not SCHOLAR.earned(s): return {}
 	return {"id":"scholar:shea","name":SCHOLAR.BOOK,"quest":SCHOLAR.NAME}
 
+static func sublime_exhibit(c: Dictionary,s: Dictionary) -> Dictionary:
+	var sublime=preload("res://sublime_catalog.gd")
+	if not state(c,s)["claimed"] or not sublime.earned(s): return {}
+	return {"id":"scholar:greene","name":sublime.BOOK,"quest":sublime.NAME}
+
 # Display only trophies actually earned, at unlocked mounts.
 static func displays(c: Dictionary,s: Dictionary) -> Array:
 	var h: Dictionary=state(c,s)
