@@ -4,6 +4,8 @@ const ROOT="res://assets/world/"
 const DATA=ROOT+"world.json"
 var data: Dictionary={}
 var exploration_sites: Array=[]
+var exploration_collision: Dictionary={}
+var exploration_cells: Dictionary={}
 var heights: PackedFloat32Array
 const TERRAIN=preload("res://terrain_geometry.gd")
 const ARCHIVE_SITE=preload("res://lantern_archive_site.gd")
@@ -317,13 +319,40 @@ func physical_walkable(p: Vector2) -> bool:
 
 func walkable(p: Vector2) -> bool:
 	if not unlocked(gate(p)) or not physical_walkable(p): return false
-	# EX7 architecture is outside the static export. Its small, fixed
-	# footprint is checked separately so physical layout stays deterministic.
-	for site in exploration_sites:
-		if not site.get("forgotten",false) or p.distance_squared_to(site["point"])>16.0: continue
-		for prop in site.get("dressing",[]):
-			if p.distance_to(prop["point"])<float(prop["width"])*0.72+0.15: return false
+	# EX10: only inspect obstacles overlapping this four-metre grid cell.
+	var cell:=Vector2i(floori(p.x/4.0),floori(p.y/4.0))
+	for obstacle in exploration_collision.get(cell,[]):
+		if p.distance_squared_to(obstacle["point"])<float(obstacle["radius2"]): return false
 	return true
+
+func install_exploration_sites(sites: Array) -> void:
+	exploration_sites=sites
+	exploration_collision.clear()
+	exploration_cells.clear()
+	navigation=null
+	for site in sites:
+		var p: Vector2=site["point"]
+		var cell:=Vector2i(floori(p.x/8.0),floori(p.y/8.0))
+		if not exploration_cells.has(cell): exploration_cells[cell]=[]
+		exploration_cells[cell].append(site)
+		if not site.get("forgotten",false): continue
+		for prop in site.get("dressing",[]):
+			var q: Vector2=prop["point"]
+			var radius: float=float(prop["width"])*0.72+0.15
+			var obstacle: Dictionary={"point":q,"radius2":radius*radius}
+			for x in range(floori((q.x-radius)/4.0),floori((q.x+radius)/4.0)+1):
+				for z in range(floori((q.y-radius)/4.0),floori((q.y+radius)/4.0)+1):
+					var key:=Vector2i(x,z)
+					if not exploration_collision.has(key): exploration_collision[key]=[]
+					exploration_collision[key].append(obstacle)
+
+func nearby_exploration(p: Vector2,radius: float) -> Array:
+	var result: Array=[]
+	for x in range(floori((p.x-radius)/8.0),floori((p.x+radius)/8.0)+1):
+		for z in range(floori((p.y-radius)/8.0),floori((p.y+radius)/8.0)+1):
+			for site in exploration_cells.get(Vector2i(x,z),[]):
+				if p.distance_squared_to(site["point"])<=radius*radius: result.append(site)
+	return result
 
 func road_distance(x: float,z: float) -> float:
 	var u: float=x/scale_factor
