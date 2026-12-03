@@ -872,12 +872,23 @@ func _test() -> void:
 	ex5_fixture["state"]=ex5_state
 	source.call("update_state",ex5_fixture)
 	if not _require(ex1_rules.layout(source)==ex1_sites,"EX5 layout changed after gate unlock"): return
+	var ex6_total: int=0
 	for ex5_site in ex1_sites:
 		var ex5_point: Vector2=ex5_site["point"]
 		if not _require(source.call("walkable",ex5_point),"EX5 unlocked site not walkable"): return
 		world.call("_stream_exploration",ex5_point)
 		var ex5_node: Node3D=world.get("exploration_nodes").get(ex5_site["id"])
 		if not _require(is_instance_valid(ex5_node) and ex5_node.get_child_count()>0,"EX5 unlocked prop missing"): return
+		var ex6_dressing: Array=ex5_site.get("dressing",[])
+		ex6_total+=ex6_dressing.size()
+		if not _require(ex6_node.get_meta("dressing_count",-1)==ex6_dressing.size(),"EX6 optional artist model failed to instantiate"): return
+		if not _require(ex6_node.get_child_count()==1+ex6_dressing.size(),"EX6 group has unexpected children"): return
+		for ex6_prop in ex6_dressing:
+			var ex6_p: Vector2=ex6_prop["point"]
+			if not _require(ex6_p.distance_to(ex5_point)<=1.0 and source.call("gate",ex6_p)==ex5_site["region"] and source.call("physical_walkable",ex6_p),"EX6 decoration outside its safe site"): return
+		world.call("_stream_exploration",ex5_point)
+		if not _require(world.get("exploration_nodes").get(ex5_site["id"])==ex5_node,"EX6 repeated streaming rebuilt a composition"): return
+	if not _require(ex6_total>=1,"EX6 no safe decorative placements resolved"): return
 	source.call("update_state",ex5_original)
 	world.call("_stream_exploration",Vector2(150,150))
 	if not _require(world.get("exploration_nodes").is_empty(),"EX1 distance unload failed"): return
