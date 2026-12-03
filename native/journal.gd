@@ -14,6 +14,7 @@ const GEAR=preload("res://reward_gear.gd")
 const ECONOMY_PANEL=preload("res://economy_panel.gd")
 const HOME=preload("res://home_rules.gd")
 const SCHOLAR=preload("res://scholar_catalog.gd")
+const GLIMPSE=preload("res://sublime_habit.gd")
 const SCHOLAR_BOOK=preload("res://scholar_book.gd")
 const LORE=preload("res://lore_rules.gd")
 const EVIDENCE_BOARD=preload("res://evidence_board.gd")
@@ -801,17 +802,31 @@ func _habits() -> void:
 		var ritual: VBoxContainer=UI.card(body,UI.GREEN if done else UI.GOLD,true)
 		UI.section(ritual,"Recorded today" if done else "Today's ritual")
 		UI.illustrated_title(ritual,UI.skill_art(str(h["skill"])),str(h.get("name",id)),str(h["skill"]))
-		UI.stat_line(ritual,"Minimum",str(int(h["minimum"]))+" min")
-		UI.stat_line(ritual,"Reward","+%d XP · %d gp" % [int(h["xp"]),int(h["gp"])],UI.GREEN)
+		if id==GLIMPSE.ID:
+			_label(ritual,GLIMPSE.DESCRIPTION)
+			UI.stat_line(ritual,"Duration","A few seconds · no timer")
+			UI.stat_line(ritual,"Reward","+5 Prayer XP · no gold",UI.GREEN)
+		else:
+			UI.stat_line(ritual,"Minimum",str(int(h["minimum"]))+" min")
+			UI.stat_line(ritual,"Reward","+%d XP · %d gp" % [int(h["xp"]),int(h["gp"])],UI.GREEN)
 		UI.stat_line(ritual,"Recorded completions",str(days.size()))
 		_habit_week(ritual,days,stamp)
 		if done: UI.label(ritual,"✓ Complete",16,UI.GREEN)
+		elif practice_mode and id==GLIMPSE.ID:
+			var record:=Button.new()
+			record.text="Record a moment of wonder" if cloud_play else "Record practice moment"
+			record.custom_minimum_size.y=36
+			UI.primary(record)
+			ritual.add_child(record)
+			record.disabled=command_pending
+			var command: Dictionary={"kind":"habit","id":id,"day":stamp}
+			record.pressed.connect(func(): _submit(command,"Habits","",record))
 		elif practice_mode: _action_form(ritual,{"kind":"habit","id":id,"day":stamp},h["skill"],int(h["minimum"]),0,"Habits")
 		else: _label(ritual,"Enable account saving to record this ritual.",true)
 	if assigned==0: _empty(body,"No rituals assigned to this adventurer.")
 	for key in records:
 		var history: VBoxContainer=UI.card(body)
-		_heading(history,"Iron Discipline" if str(key)=="gym-strength" else str(key))
+		_heading(history,GLIMPSE.NAME if str(key)==GLIMPSE.ID else ("Iron Discipline" if str(key)=="gym-strength" else str(key)))
 		var days: Dictionary = _dict(records[key])
 		var dates: Array = days.keys()
 		dates.sort()

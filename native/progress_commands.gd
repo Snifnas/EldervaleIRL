@@ -19,6 +19,7 @@ const LORE=preload("res://lore_rules.gd")
 const COMBAT=preload("res://combat_progress.gd")
 const COMBAT_RULES=preload("res://combat_rules.gd")
 const MEDIA=preload("res://media_quest.gd")
+const GLIMPSE=preload("res://sublime_habit.gd")
 
 static func reject(reason: String) -> Dictionary:
 	return {"ok":false,"reason":reason}
@@ -165,6 +166,9 @@ static func apply(c: Dictionary,before: Dictionary,command: Dictionary,stamp: St
 		return _result(c,before,s)
 	if kind not in ["quest","daily","habit"]:
 		return reject("unsupported_command")
+	# Momentary rituals are self-reported, not fabricated minute-based sessions.
+	if kind=="habit" and command.get("id")==GLIMPSE.ID:
+		return _glimpse(c,before,s,command,day,stamp)
 	if not _integer(command.get("minutes"),1,720):
 		return reject("invalid_minutes")
 	var minutes: int=int(command["minutes"])
@@ -284,3 +288,25 @@ static func apply(c: Dictionary,before: Dictionary,command: Dictionary,stamp: St
 	REWARD.unlocks(c,s,stamp)
 	REWARD.diaries(c,s,stamp)
 	return _result(c,before,s,result)
+
+static func _glimpse(c: Dictionary,before: Dictionary,s: Dictionary,command: Dictionary,day: String,stamp: String) -> Dictionary:
+	if command.get("day")!=day: return reject("day_changed")
+	if s.get("name")!=GLIMPSE.OWNER: return reject("habit_unavailable")
+	var assigned: bool=false
+	for h in c.get("habits",[]):
+		if h.get("id")==GLIMPSE.ID and h.get("owner")==GLIMPSE.OWNER and h.get("untimed")==true:
+			assigned=true
+			break
+	if not assigned or GLIMPSE.SKILL not in c.get("skills",[]): return reject("habit_unavailable")
+	if command.has("minutes") and not _integer(command["minutes"],0,0): return reject("invalid_minutes")
+	var history: Dictionary=REWARD.obj(REWARD.obj(s,"habitCompletions"),GLIMPSE.ID)
+	if history.has(day): return reject("already_completed")
+	history[day]={"t":stamp,"minutes":0,"xp":GLIMPSE.XP,"gp":0,"untimed":true}
+	REWARD.gain(c,s,GLIMPSE.SKILL,GLIMPSE.XP,stamp)
+	# No credited time, objective materials, random loot or gym crests.
+	s["log"].push_front({"k":GLIMPSE.SKILL,"name":GLIMPSE.NAME,"m":0,"credited":0,"xp":GLIMPSE.XP,"gp":0,"t":stamp,"rewardEpoch":18,"habit":GLIMPSE.ID,"habitDay":day})
+	s["log"]=s["log"].slice(0,500)
+	s["actionCount"]=maxi(s["log"].size(),REWARD.num(s.get("actionCount",0))+1)
+	QUEST.message(s,"A moment of wonder recorded. +5 Prayer XP.","level",stamp)
+	REWARD.unlocks(c,s,stamp)
+	return _result(c,before,s,{"xp":GLIMPSE.XP,"gp":0,"credited":0,"drop":null})
