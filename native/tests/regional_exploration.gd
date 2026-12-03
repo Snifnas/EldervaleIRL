@@ -1,5 +1,6 @@
 extends SceneTree
 const EXP=preload("res://exploration_rules.gd")
+const HIDDEN=preload("res://hidden_interiors.gd")
 const ENV=preload("res://frontier_environment.gd")
 const ART=preload("res://world_art.gd")
 const LINKS=preload("res://frontier_connections.gd")
@@ -14,6 +15,33 @@ func _initialize() -> void:
 	var now: int=1795996800
 	var stamp: String=Time.get_datetime_string_from_unix_time(now)+".000Z"
 	assert(LINKS.project(c,s).is_empty())
+	var route_fixture: Dictionary=s.duplicate(true)
+	route_fixture["milestones"]={}
+	for link in HIDDEN.PASSAGES:
+		assert(not HIDDEN.passage_open(c,route_fixture,link))
+		assert(HIDDEN.other_end(link,"unknown").is_empty())
+	for chamber in HIDDEN.ROOMS:
+		route_fixture["milestones"][EXP.key(chamber["site"])]={"kind":"exploration"}
+	for link in HIDDEN.PASSAGES:
+		assert(not HIDDEN.passage_open(c,route_fixture,link))
+	for chamber in HIDDEN.ROOMS:
+		route_fixture["milestones"][HIDDEN.key(chamber["id"])]={"kind":"exploration"}
+	for link in HIDDEN.PASSAGES:
+		assert(HIDDEN.passage_open(c,route_fixture,link))
+		for endpoint in [link["a"],link["b"]]:
+			var corridor: Dictionary=HIDDEN.corridor(link,endpoint)
+			assert(HIDDEN.passage_valid(c,route_fixture,corridor))
+			assert(corridor["from"]==endpoint and corridor["to"]==HIDDEN.other_end(link,endpoint))
+			assert(corridor["plans"][0]["spots"].size()==2)
+			var revoked: Dictionary=route_fixture.duplicate(true)
+			revoked["milestones"].erase(HIDDEN.key(endpoint))
+			assert(not HIDDEN.passage_valid(c,revoked,corridor))
+			var missing_site: Dictionary=route_fixture.duplicate(true)
+			missing_site["milestones"].erase(EXP.key(HIDDEN.definition(endpoint)["site"]))
+			assert(not HIDDEN.passage_valid(c,missing_site,corridor))
+			var forged: Dictionary=corridor.duplicate(true)
+			forged["to"]="unknown"
+			assert(not HIDDEN.passage_valid(c,route_fixture,forged))
 	assert(LINKS.referral(c,s,"star-watch",CAL.EPOCH).is_empty())
 	var fixture: Dictionary=s.duplicate(true)
 	fixture["milestones"]={}
