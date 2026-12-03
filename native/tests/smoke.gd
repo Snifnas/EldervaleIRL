@@ -862,6 +862,39 @@ func _test() -> void:
 	world.call("_stream_exploration",Vector2(100,100))
 	if not _require(world.get("exploration_nodes").is_empty(),"EX1 distance unload failed"): return
 	world.call("_stream_exploration",Vector2(world.get("player").position.x,world.get("player").position.z))
+	# Test actual descent, hidden room gating and restoration of the outdoor position.
+	var ex2_rules=preload("res://hidden_interiors.gd")
+	var ex2_site: Dictionary=ex1_sites[0]
+	var ex2_hidden: Dictionary=ex2_rules.for_site(ex2_site["id"])
+	var ex2_player: Node3D=world.get("player")
+	var ex2_original_pos: Vector3=ex2_player.position
+	var ex2_original_snapshot: Dictionary=world.get("character_snapshot")
+	var ex2_original_perspective: Dictionary=world.get("perspective").duplicate(true)
+	var ex2_third: Dictionary=ex2_original_perspective.duplicate(true)
+	ex2_third["first"]=false
+	world.set("perspective",ex2_third)
+	var ex2_point: Vector2=ex2_site["point"]
+	ex2_player.position=Vector3(ex2_point.x,world.call("_walk_height",ex2_point),ex2_point.y)
+	var ex2_return: Vector3=ex2_player.position
+	world.call("_stream_exploration",ex2_point)
+	var ex2_entry: Dictionary={"name":ex2_hidden["name"],"point":ex2_point,"room":ex2_rules.room_record(ex2_hidden)}
+	if not ex1_rules.discovered(ex2_original_snapshot.get("state",{}),ex2_site["id"]):
+		world.call("_enter_interior",ex2_entry)
+		if not _require(not is_instance_valid(world.get("room")),"EX2 entered before discovery"): return
+	var ex2_fixture: Dictionary=ex2_original_snapshot.duplicate(true)
+	var ex2_state: Dictionary=ex2_fixture.get("state",{})
+	if not ex2_state.has("milestones"): ex2_state["milestones"]={}
+	ex2_state["milestones"][ex1_rules.key(ex2_site["id"])]={"kind":"exploration"}
+	ex2_fixture["state"]=ex2_state
+	world.set("character_snapshot",ex2_fixture)
+	world.call("_enter_interior",ex2_entry)
+	if not _require(is_instance_valid(world.get("room")) and world.get("room").get("room_source").get("frontier_hidden",false),"EX2 descent failed"): return
+	world.call("_leave_interior")
+	if not _require(not is_instance_valid(world.get("room")) and ex2_player.position.distance_to(ex2_return)<0.02,"EX2 return position failed"): return
+	world.set("character_snapshot",ex2_original_snapshot)
+	world.set("perspective",ex2_original_perspective)
+	ex2_player.position=ex2_original_pos
+	world.call("_update_people",Vector2(ex2_original_pos.x,ex2_original_pos.z),true)
 	world.call("_open_journal","Exploration")
 	await process_frame
 	if not _require(is_instance_valid(world.get("modal")),"EX1 exploration journal failed"): return

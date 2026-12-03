@@ -1919,6 +1919,9 @@ func apply_snapshot(data: Dictionary,tab: String="Overview",quest: String="") ->
 		return
 	var before: Variant = character_snapshot.get("equipment",{})
 	character_snapshot=data.duplicate(true)
+	if is_instance_valid(room) and room.get("room_source").get("frontier_hidden",false):
+		var hidden: Dictionary=HIDDEN.definition(str(room.get("room_source").get("id","")))
+		if not HIDDEN.accessible(catalog,character_snapshot.get("state",{}),hidden): _leave_interior()
 	call_deferred("_capture_life_archive")
 	if character_snapshot.get("state",{}).is_empty():
 		if is_instance_valid(level_up_toast): level_up_toast.call("cancel")

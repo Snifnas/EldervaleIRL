@@ -47,6 +47,7 @@ var variant_roots: Dictionary={}
 var fixtures: Array=[]
 var flame_material: ShaderMaterial
 var cutaway_nodes: Array[Node3D]=[]
+var frontier_ceiling: MeshInstance3D
 var light_clock: float=0
 var light_budget_clock: float=0
 var shadow_fixture: OmniLight3D
@@ -264,6 +265,7 @@ func update_cutaway(world_camera: Vector3,first_person: bool=false) -> void:
 			elif k=="wall-east": n.visible=p.x<=0.1
 			elif k=="ceiling" or k.begins_with("partition-"): n.visible=false
 		return
+	if is_instance_valid(frontier_ceiling): frontier_ceiling.hide()
 	if wall_groups.size()!=4: return
 	wall_groups[0].visible=p.z>=-0.1
 	wall_groups[1].visible=p.z<=0.1
@@ -471,6 +473,9 @@ func _load_frontier_interior(index: int,next: Dictionary) -> bool:
 	if stone==null: stone=_material("#655f56")
 	if floor_mat==null: floor_mat=stone
 	_box(self,Vector3(0,-0.10,0),Vector3(half.x*2.0,0.20,half.y*2.0),floor_mat)
+	frontier_ceiling=_box(self,Vector3(0,3.4,0),Vector3(half.x*2.0,0.20,half.y*2.0),stone)
+	frontier_ceiling.hide()
+	cutaway_nodes.append(frontier_ceiling)
 	# Four independently cut-away structural walls, compatible with first person.
 	for i in range(4):
 		var group:=Node3D.new()
@@ -485,11 +490,15 @@ func _load_frontier_interior(index: int,next: Dictionary) -> bool:
 			# Irregular rock silhouettes are authored rock instances, not primitives.
 			for j in range(3):
 				ART.place(group,"Rock_Moss_4",Vector3(-length*0.32+float(j)*length*0.32,0,-0.2),1.75,0.7*float(i+j),Color.WHITE)
+	var evidence_table: Node3D=null
 	for item in plan["items"]:
-		ART.place(self,item["kind"],Vector3(float(item["x"]),0,float(item["z"])),float(item["w"]),float(item["angle"]),Color.WHITE)
-	# The evidence sheet lies on the central table; no new collectible model yet.
-	var evidence: Dictionary=plan["spots"][0]
-	ART.place(self,"Parchment",Vector3(float(evidence["x"]),0.77,float(evidence["z"])-1.5),0.38,0.2,Color.WHITE)
+		var prop: Node3D=ART.place(self,item["kind"],Vector3(float(item["x"]),0,float(item["z"])),float(item["w"]),float(item["angle"]),Color.WHITE)
+		if item["kind"]=="Table_RoundLarge": evidence_table=prop
+	# Measure the real imported tabletop to avoid hovering or buried evidence.
+	if is_instance_valid(evidence_table):
+		var box: AABB=HF_ARTIST.bounds(evidence_table,true)
+		if HF_ARTIST.valid_box(box):
+			ART.place(self,"Parchment",Vector3(box.get_center().x,box.end.y+0.006,box.get_center().z),0.38,0.2,Color.WHITE)
 	_lamp(Vector3(-2.2,2.5,1.8),Color("#ffc796"),0.85,6.0,false,"lamp")
 	_lamp(Vector3(2.2,2.5,-2.6),Color("#c1d9e8"),0.72,6.0,false,"lamp")
 	_mark_reflection_geometry(self)
