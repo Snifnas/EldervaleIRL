@@ -904,12 +904,26 @@ func _stream_exploration(here: Vector2) -> void:
 			continue
 		if distance>22.0: exploration_failed.erase(id)
 		if distance>16.0 or not allowed or exploration_failed.has(id): continue
-		var model: Node3D=ART.place(self,site["model"],Vector3(point.x,_walk_height(point),point.y),float(site["width"]),0.45,Color.WHITE)
+		var group:=Node3D.new()
+		group.name="Frontier_"+id
+		add_child(group)
+		group.position=Vector3(point.x,_walk_height(point),point.y)
+		var model: Node3D=ART.place(group,site["model"],Vector3.ZERO,float(site["width"]),0.45,Color.WHITE)
 		if model.get_child_count()==0:
-			model.queue_free()
+			group.queue_free()
 			exploration_failed[id]=true
 			continue
-		exploration_nodes[id]=model
+		var loaded: int=0
+		for prop in site.get("dressing",[]):
+			var p: Vector2=prop["point"]
+			var local:=Vector3(p.x-point.x,_walk_height(p)-group.position.y,p.y-point.y)
+			var decoration: Node3D=ART.place(group,prop["model"],local,float(prop["width"]),float(prop["angle"]),Color.WHITE)
+			if decoration.get_child_count()==0:
+				decoration.hide()
+				decoration.queue_free()
+			else: loaded+=1
+		group.set_meta("dressing_count",loaded)
+		exploration_nodes[id]=group
 
 func _nearest_exploration() -> Dictionary:
 	if not is_instance_valid(source_map) or is_instance_valid(room): return {}
@@ -943,10 +957,14 @@ func _inspect_exploration(site: Dictionary) -> void:
 	modal=dialog
 	var stack:=VBoxContainer.new()
 	dialog.add_child(stack)
-	ui.section(stack,"Hidden discovery")
+	var scene: Dictionary=preload("res://frontier_environment.gd").definition(id)
+	ui.section(stack,scene.get("scene","Hidden discovery"))
 	ui.heading(stack,site["name"],EXPLORATION.region_name(catalog,site["region"])+" · field notes")
 	var line:=Label.new()
 	line.text=site["detail"]
+	var rendered: Node3D=exploration_nodes.get(id)
+	if is_instance_valid(rendered) and not scene.is_empty() and int(rendered.get_meta("dressing_count",0))==scene.get("props",[]).size():
+		line.text=str(scene["observation"])+"\n\n"+line.text
 	line.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	stack.add_child(line)
 	ui.label(stack,"Recorded in your exploration journal and atlas." if saved else "Preview only; discovery has not been saved.",14,ui.MUTED)
