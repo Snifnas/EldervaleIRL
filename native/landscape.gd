@@ -1430,6 +1430,7 @@ func _room_live_key() -> Variant:
 	if not is_instance_valid(room): return null
 	var data: Dictionary=room.get("room_source")
 	if data.get("type")=="player-home" or str(data.get("id","")).is_empty() or room.get("plan").is_empty(): return "private-home"
+	if data.get("frontier_passage",false): return str(data["id"])+"-"+str(data["from"])+"#0"
 	return str(data["id"])+"#"+str(int(room.get("floor_index")))
 
 func _refresh_live_status() -> void:
@@ -3376,10 +3377,14 @@ func _process(delta: float) -> void:
 		var detail: Dictionary=room.call("nearest_detail",Vector2(player.position.x,player.position.z))
 		var resident_entry: Dictionary=_nearest_npc()
 		proximity_label.text=_key("Talk")+"  •  Talk to "+str(resident_entry["data"]["name"]) if not resident_entry.is_empty() else ""
-		curiosity_hint.text="" if detail.is_empty() else _key("Inspect")+"  •  "+str(detail["label"])
+		var interaction_label: String=str(detail.get("label",""))
+		if detail.get("action")=="frontier_passage":
+			var passage: Dictionary=HIDDEN.passage(str(detail.get("passage","")))
+			if HIDDEN.passage_open(catalog,character_snapshot.get("state",{}),passage): interaction_label=str(passage["name"])
+		curiosity_hint.text="" if detail.is_empty() else _key("Inspect")+"  •  "+interaction_label
 		room.call("set_routine_mode",str(atmosphere.get("time_mode")) if is_instance_valid(atmosphere) else "live")
 		room.call("update_resident",delta,player.position)
-		door_hint.text=_key("Enter")+"  •  Return outside"
+		door_hint.text=_key("Enter")+"  •  Retreat to surface entrance" if room.get("room_source").get("frontier_passage",false) else _key("Enter")+"  •  Return outside"
 		waypoint_label.text=""
 		room.call("update_cutaway",camera.global_position,_first_person())
 		room.call("archive_cutaway",camera.global_position,player.global_position)
