@@ -144,6 +144,13 @@ static func library(c: Dictionary,s: Dictionary) -> Array:
 static func sphere_exhibit(c: Dictionary,s: Dictionary) -> bool:
 	return state(c,s)["claimed"] and preload("res://scholarly_library.gd").sphere(s)
 
+static func wonder_exhibit(c: Dictionary,s: Dictionary) -> Dictionary:
+	var glimpse=preload("res://sublime_habit.gd")
+	if not state(c,s)["claimed"]: return {}
+	var total: int=glimpse.count(s)
+	if total<7: return {}
+	return {"id":glimpse.LANTERN_ID,"name":glimpse.LANTERN_NAME,"count":total}
+
 # Display only trophies actually earned, at unlocked mounts.
 static func displays(c: Dictionary,s: Dictionary) -> Array:
 	var h: Dictionary=state(c,s)

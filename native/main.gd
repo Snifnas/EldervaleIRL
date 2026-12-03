@@ -718,6 +718,18 @@ func _open_world() -> void:
 		data["cloud_play"]=true
 	await _launch(data,false)
 
+func _play_launcher_wonder() -> void:
+	if preview_only or DisplayServer.get_name()=="headless" or not is_instance_valid(launcher_level_voice) or launcher_level_voice.playing: return
+	var settings:=ConfigFile.new()
+	settings.load("user://audio.cfg")
+	var intensity: String=str(settings.get_value("audio","intensity","full"))
+	var master: float=clampf(float(settings.get_value("audio","master",0.8)),0.0,1.0)
+	var rewards: float=clampf(float(settings.get_value("audio","rewards",0.6)),0.0,1.0)
+	if master<=0.001 or rewards<=0.001 or intensity=="off": return
+	launcher_level_voice.stream=preload("res://wonder_chime.gd").stream()
+	launcher_level_voice.volume_db=preload("res://audio_policy.gd").gain(master*rewards*0.50*(0.5 if intensity=="quiet" else 1.0))
+	launcher_level_voice.play()
+
 func _stop_launcher_level_audio() -> void:
 	if is_instance_valid(launcher_level_voice): launcher_level_voice.stop()
 	if is_instance_valid(title_music): title_music.call("set_level_duck",1.0)
@@ -852,6 +864,8 @@ func _launcher_journal_command(journal: Control,command: Dictionary) -> void:
 	var confirmed: Dictionary=saved.get("snapshot",{})
 	if preload("res://save_contract.gd").same_json(result["state"],confirmed.get("state",{})):
 		level_up_director.accept(previous_snapshot,confirmed,c.get("skills",[]),str(saved.get("status","")),str(command.get("kind","journal")),c)
+		if command.get("kind")=="habit" and command.get("id")==preload("res://sublime_habit.gd").ID and preload("res://level_up_director.gd").transitions(previous_snapshot.get("state",{}),confirmed.get("state",{}),c.get("skills",[])).is_empty():
+			_play_launcher_wonder()
 	if not is_instance_valid(journal): return
 	if confirmed.is_empty():
 		var data: Dictionary=character_snapshot.duplicate(true)

@@ -882,7 +882,7 @@ func _glimpse_milestones(parent: Control,days: Dictionary) -> void:
 		var reached: bool=total>=int(tier[0])
 		UI.stat_line(panel,str(tier[1]),("%d · Earned" if reached else "%d moments") % int(tier[0]),UI.GOLD if reached else UI.MUTED)
 	_label(panel,"Lifetime milestones. No streaks, no penalties, no extra XP.",true)
-	_label(panel,"Lantern of Wonder: earned at seven moments. Cottage display arrives in SU4.",true)
+	_label(panel,"Lantern of Wonder: displayed in your cottage." if total>=7 and not HOME.wonder_exhibit(catalog,state).is_empty() else ("Lantern earned · claim your cottage to display it." if total>=7 else "Lantern of Wonder: unlocks at seven moments."),true)
 
 func _glimpse_calendar(parent: VBoxContainer,days: Dictionary,today: String,index: int) -> void:
 	for child in parent.get_children():
@@ -1470,10 +1470,13 @@ func _scholarly_library(body: Control) -> void:
 	var rows: Array=HOME.library(catalog,state)
 	if HOME.sphere_exhibit(catalog,state):
 		rows.append({"id":registry.SPHERE_ID,"name":"The Celestial Sphere","author":"Alderwick artisan","edition":"Brass armillary instrument · scholarly trophy","quest":"Beyond the Veil","builder":"sphere"})
+	var wonder: Dictionary=HOME.wonder_exhibit(catalog,state)
+	if not wonder.is_empty():
+		rows.append({"id":GLIMPSE.LANTERN_ID,"name":GLIMPSE.LANTERN_NAME,"author":"Alderwick artisan","edition":"A constellation of remembered moments","builder":"wonder","count":wonder["count"]})
 	var library: VBoxContainer=UI.card(body,UI.GOLD,true)
-	UI.section(library,"Personal library")
+	UI.section(library,"Personal library & keepsakes")
 	if rows.is_empty():
-		_label(library,"Complete a scholarly reading quest to add your first volume.")
+		_label(library,"Complete a scholarly reading quest or record seven moments of wonder to begin your collection.")
 		return
 	_label(library,"%d earned exhibits · permanent collection · no trophy mount consumed" % rows.size(),true)
 	var picker:=OptionButton.new()
@@ -1493,7 +1496,10 @@ func _scholarly_library(body: Control) -> void:
 		var row: Dictionary=rows[index]
 		UI.label(detail,str(row["name"]),21,UI.GOLD)
 		_label(detail,str(row["author"])+" · "+str(row["edition"]))
-		if row.get("builder")!="sphere":
+		if row.get("builder")=="wonder":
+			_label(detail,"%d recorded moments · %d visible stars" % [int(row["count"]),mini(1000,int(row["count"]))])
+			_label(detail,"Each remembered day lights a star, up to 1,000. Your lifetime count continues beyond the visible constellation. No trophy mount consumed.",true)
+		elif row.get("builder")!="sphere":
 			var completed: String=str(row.get("date",""))
 			_label(detail,"Completed: "+(completed.replace("T"," ").substr(0,16)+" UTC" if not completed.is_empty() else "Historical completion; date not recorded"),true)
 			var xp: Dictionary=row.get("xp",{})
@@ -1524,13 +1530,19 @@ func _scholarly_library(body: Control) -> void:
 					"shea": SCHOLAR_BOOK.inspector(viewer,state)
 					"greene": preload("res://sublime_book.gd").inspector(viewer,state)
 					"sphere": preload("res://celestial_sphere.gd").inspector(viewer,state)
+					"wonder": preload("res://wonder_lantern.gd").inspector(viewer,int(row["count"]))
 				inspect.text="Close inspection"
 		inspect.pressed.connect(toggle)
 		if auto_inspect: toggle.call()
 		var history:=Button.new()
-		history.text="Completed quest and rewards"
+		history.text="Revisit moments of wonder" if row["builder"]=="wonder" else "Completed quest and rewards"
 		detail.add_child(history)
-		history.pressed.connect(func(): open_snapshot(snapshot,"Quests",str(row["quest"])))
+		history.pressed.connect(func():
+			if row["builder"]=="wonder":
+				life_kind=GLIMPSE.CATEGORY
+				life_query=""
+				open_snapshot(snapshot,"History")
+			else: open_snapshot(snapshot,"Quests",str(row["quest"])))
 		if row["builder"]=="shea":
 			var next: String=SCHOLAR.next_case(state)
 			if not next.is_empty():

@@ -9,6 +9,9 @@ const MEDIA_ART=preload("res://media_collectible_art.gd")
 const SCHOLAR_BOOK=preload("res://scholar_book.gd")
 var library_anchors: Array=[]
 var library_root: Node3D
+var wonder_root: Node3D
+const WONDER=preload("res://wonder_lantern.gd")
+const GLIMPSE=preload("res://sublime_habit.gd")
 var library_art_key: String=""
 const LIBRARY=preload("res://scholarly_library.gd")
 const CELESTIAL=preload("res://celestial_sphere.gd")
@@ -385,6 +388,7 @@ func load_floor(index: int) -> bool:
 	trophy_root=null
 	trophy_key=""
 	library_root=null
+	wonder_root=null
 	library_art_key=""
 	library_anchors.clear()
 	room_details=null
@@ -1114,9 +1118,13 @@ func _refresh_trophies() -> void:
 	var cinema: Dictionary=HOME.media_exhibit(home_catalog,home_state) if floor_index==0 else {}
 	var volumes: Array=HOME.library(home_catalog,home_state) if floor_index==0 else []
 	var sphere: bool=floor_index==0 and HOME.sphere_exhibit(home_catalog,home_state)
-	var key: String=str(displays)+str(botanical)+str(cinema)+LIBRARY.layout_signature(volumes,sphere)
+	var wonder: Dictionary=HOME.wonder_exhibit(home_catalog,home_state) if floor_index==0 else {}
+	var has_wonder: bool=not wonder.is_empty()
+	var key: String=str(displays)+str(botanical)+str(cinema)+LIBRARY.layout_signature(volumes,sphere)+("|wonder" if has_wonder else "")
 	var art_key: String=LIBRARY.signature(home_state,volumes) if floor_index==0 else ""
 	var unchanged: bool=trophy_key==key and is_instance_valid(trophy_root)
+	if unchanged and has_wonder and is_instance_valid(wonder_root):
+		WONDER.update_count(wonder_root,int(wonder["count"]))
 	if unchanged and library_art_key==art_key: return
 	var cabinet: Dictionary={}
 	for item in plan.get("items",[]):
@@ -1127,7 +1135,7 @@ func _refresh_trophies() -> void:
 	var turn: float=PI/2 if cabinet.get("turn",false) else 0.0
 	_clear_room_probe()
 	library_art_key=art_key
-	var occupied: bool=not botanical.is_empty() or not cinema.is_empty() or sphere
+	var occupied: bool=not botanical.is_empty() or not cinema.is_empty() or sphere or has_wonder
 	if unchanged:
 		# Private cover replacement leaves expensive unrelated trophies intact.
 		if is_instance_valid(library_root):
@@ -1135,7 +1143,7 @@ func _refresh_trophies() -> void:
 			trophy_root.remove_child(library_root)
 			library_root.queue_free()
 		library_root=null
-		library_anchors=library_anchors.filter(func(entry: Dictionary): return entry["id"]==LIBRARY.SPHERE_ID)
+		library_anchors=library_anchors.filter(func(entry: Dictionary): return entry["id"] in [LIBRARY.SPHERE_ID,GLIMPSE.LANTERN_ID])
 		if not volumes.is_empty(): _place_library(volumes,cabinet,turn,occupied)
 		return
 	trophy_key=key
@@ -1144,18 +1152,27 @@ func _refresh_trophies() -> void:
 		trophy_root.queue_free()
 	trophy_root=Node3D.new()
 	library_root=null
+	wonder_root=null
 	library_anchors.clear()
 	add_child(trophy_root)
 	# Original cabinet and regular trophy placements are preserved.
-	if not botanical.is_empty(): _place_botanical(cabinet,turn,-0.43 if sphere or not cinema.is_empty() else 0.0)
-	if not cinema.is_empty(): _place_media_trophy(cabinet,turn,0.43 if sphere or not botanical.is_empty() else 0.0)
+	# Four non-overlapping reserved top bays when the small lantern is earned.
+	if not botanical.is_empty(): _place_botanical(cabinet,turn,-0.49 if has_wonder else (-0.43 if sphere or not cinema.is_empty() else 0.0))
+	if not cinema.is_empty(): _place_media_trophy(cabinet,turn,0.47 if has_wonder else (0.43 if sphere or not botanical.is_empty() else 0.0))
 	if sphere:
 		var instrument: Node3D=CELESTIAL.build(home_state)
 		trophy_root.add_child(instrument)
-		instrument.position=Vector3(float(cabinet["x"]),_cabinet_top(cabinet)+0.006,float(cabinet["z"]))
+		instrument.position=Vector3(float(cabinet["x"]),_cabinet_top(cabinet)+0.006,float(cabinet["z"]))+Vector3(-0.14 if has_wonder else 0.0,0,0).rotated(Vector3.UP,turn)
 		instrument.rotation.y=turn
 		_mark_reflection_geometry(instrument)
 		library_anchors.append({"id":LIBRARY.SPHERE_ID,"name":"The Celestial Sphere","point":Vector2(instrument.position.x,instrument.position.z)+Vector2(0,0.38).rotated(-turn)})
+	if has_wonder:
+		wonder_root=WONDER.build(int(wonder["count"]))
+		trophy_root.add_child(wonder_root)
+		wonder_root.position=Vector3(float(cabinet["x"]),_cabinet_top(cabinet)+0.006,float(cabinet["z"]))+Vector3(0.10,0,0).rotated(Vector3.UP,turn)
+		wonder_root.rotation.y=turn
+		_mark_reflection_geometry(wonder_root)
+		library_anchors.append({"id":GLIMPSE.LANTERN_ID,"name":GLIMPSE.LANTERN_NAME,"point":Vector2(wonder_root.position.x,wonder_root.position.z)+Vector2(0,0.38).rotated(-turn)})
 	if not volumes.is_empty(): _place_library(volumes,cabinet,turn,occupied)
 	for j in range(displays.size()):
 		var row: Dictionary=displays[j]

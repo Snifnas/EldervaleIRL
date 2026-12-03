@@ -903,8 +903,8 @@ func _test() -> void:
 		if not _require(is_instance_valid(ex5_node) and ex5_node.get_child_count()>0,"EX5 unlocked prop missing"): return
 		var ex6_dressing: Array=ex5_site.get("dressing",[])
 		ex6_total+=ex6_dressing.size()
-		if not _require(ex6_node.get_meta("dressing_count",-1)==ex6_dressing.size(),"EX6 optional artist model failed to instantiate"): return
-		if not _require(ex6_node.get_child_count()==1+ex6_dressing.size(),"EX6 group has unexpected children"): return
+		if not _require(ex5_node.get_meta("dressing_count",-1)==ex6_dressing.size(),"EX6 optional artist model failed to instantiate"): return
+		if not _require(ex5_node.get_child_count()==1+ex6_dressing.size(),"EX6 group has unexpected children"): return
 		for ex6_prop in ex6_dressing:
 			var ex6_p: Vector2=ex6_prop["point"]
 			if not _require(ex6_p.distance_to(ex5_point)<=(2.01 if ex5_site.get("forgotten",false) else 1.0) and source.call("gate",ex6_p)==ex5_site["region"] and source.call("physical_walkable",ex6_p),"EX6 decoration outside its safe site"): return

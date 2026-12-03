@@ -2286,6 +2286,7 @@ func _practice_command(command: Dictionary) -> void:
 		elif kind=="lore_ending": soundscape.call("discover_event",{"major":true})
 		var completed_quest: bool=kind=="quest" and preload("res://game_rules.gd").done(catalog,result["state"],str(command.get("quest","")))
 		var cue: String=preload("res://audio_policy.gd").reward(before,result["state"],kind,completed_quest)
+		if cue=="habit" and command.get("id")==preload("res://sublime_habit.gd").ID: cue="wonder"
 		if kind=="media_complete": cue="quest" if preload("res://media_quest.gd").done(result["state"]) else "action"
 		if kind=="quest" and command.get("quest")==preload("res://sublime_catalog.gd").NAME and completed_quest: cue=""
 		# Confirmed level-up batches own the level cue, even if queued behind another toast.

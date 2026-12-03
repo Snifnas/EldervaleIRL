@@ -31,4 +31,20 @@ static func run() -> String:
 	if C.filtered(C.project({},wonder),g.CATEGORY,"moonlight").size()!=1: return "SU3 note lost after log eviction"
 	wonder["name"]="other"
 	if not C.filtered(C.project({},wonder),g.CATEGORY,"").is_empty(): return "SU3 leaked other-owner moments"
+	var art=preload("res://wonder_lantern.gd")
+	if art.visible_count(100000)!=1000 or art.visible_count(7)!=7: return "SU4 star budget"
+	var first: Node3D=art.build(7)
+	var second: Node3D=art.build(30)
+	var a:=first.get_node("Constellation") as MultiMeshInstance3D
+	var b:=second.get_node("Constellation") as MultiMeshInstance3D
+	var good: bool=first.get_child_count()==5 and second.get_child_count()==5 and a.multimesh.mesh==b.multimesh.mesh and a.multimesh!=b.multimesh
+	art.update_count(first,8)
+	good=good and a.multimesh.visible_instance_count==8 and b.multimesh.visible_instance_count==30 and a.multimesh.instance_count==1000
+	good=good and first.find_children("*","Light3D",true,false).is_empty()
+	first.free()
+	second.free()
+	if not good: return "SU4 batching, mesh sharing or count isolation"
+	var chime=preload("res://wonder_chime.gd")
+	var clip: AudioStreamWAV=chime.stream()
+	if clip!=chime.stream() or clip.stereo or clip.get_length()>1.2: return "SU4 cached quiet cue"
 	return ""
