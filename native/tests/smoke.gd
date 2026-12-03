@@ -872,6 +872,28 @@ func _test() -> void:
 	ex5_fixture["state"]=ex5_state
 	source.call("update_state",ex5_fixture)
 	if not _require(ex1_rules.layout(source)==ex1_sites,"EX5 layout changed after gate unlock"): return
+	# EX10: compare indexed collision with the original exact predicate at
+	# site centres and across cell boundaries and obstacle footprints.
+	for ex10_site in ex1_sites:
+		var ex10_origin: Vector2=ex10_site["point"]
+		for ex10_x in range(-12,13):
+			for ex10_z in range(-12,13):
+				var ex10_p: Vector2=ex10_origin+Vector2(ex10_x,ex10_z)*0.25
+				var ex10_expected: bool=source.call("physical_walkable",ex10_p) and source.call("unlocked",source.call("gate",ex10_p))
+				if ex10_expected:
+					for ex10_other in ex1_sites:
+						if not ex10_other.get("forgotten",false): continue
+						for ex10_prop in ex10_other.get("dressing",[]):
+							if ex10_p.distance_to(ex10_prop["point"])<float(ex10_prop["width"])*0.72+0.15: ex10_expected=false
+				if not _require(source.call("walkable",ex10_p)==ex10_expected,"EX10 indexed collision differs from reference"): return
+		var ex10_near: Array=source.call("nearby_exploration",ex10_origin,16.0)
+		var ex10_expected_sites: Array=ex1_sites.filter(func(site: Dictionary):return ex10_origin.distance_squared_to(site["point"])<=256.0)
+		if not _require(ex10_near.size()==ex10_expected_sites.size() and ex10_near.all(func(site: Dictionary):return ex10_expected_sites.has(site)),"EX10 indexed discovery query differs from reference"): return
+	world.call("_clear_exploration")
+	var ex10_attempts: int=world.call("_stream_exploration",ex1_sites[0]["point"],1)
+	if not _require(ex10_attempts<=1 and world.get("exploration_nodes").size()<=1,"EX10 spawn budget exceeded"): return
+	world.call("_stream_exploration",ex1_sites[0]["point"])
+	if not _require(not world.get("exploration_pending"),"EX10 pending exploration not drained"): return
 	var ex6_total: int=0
 	for ex5_site in ex1_sites:
 		var ex5_point: Vector2=ex5_site["point"]
@@ -1034,7 +1056,7 @@ func _test() -> void:
 	ex1_fixture["state"]=ex1_state
 	hd10_map.set("snapshot",ex1_fixture)
 	hd10_map.call("_build_markers")
-	if not _require(hd10_map.get("markers").any(func(m: Dictionary):return m["name"]==ex1_first["name"] and m["point"]==ex1_first["point"]),"EX1 confirmed discovery marker missing"): return
+	if not _require(hd10_map.get("markers").any(func(m: Dictionary):return m["name"]==ex1_first["name"] and m["point"]==ex1_first["point"] and m["kind"]=="Discoveries"),"EX1 confirmed discovery marker missing"): return
 	hd10_map.set("snapshot",ex1_original)
 	hd10_map.call("_build_markers")
 	if not ex1_rules.discovered(ex1_original.get("state",{}),ex1_first["id"]):
