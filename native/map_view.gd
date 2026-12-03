@@ -341,6 +341,10 @@ func _build_markers() -> void:
 		var p:=Vector2(c["x"],c["z"])
 		_add_marker(p,str(c["name"]) if known else "Unexplored curiosity","Curiosities",_locked(p),false,not known)
 	if is_instance_valid(world):
+		var exploration=preload("res://exploration_rules.gd")
+		for site in world.get("exploration_sites"):
+			if exploration.discovered(save,site["id"]):
+				_add_marker(site["point"],site["name"],"Curiosities",_locked(site["point"]))
 		var catalog: Dictionary=world.get("gameplay_catalog")
 		var tracked: String=QUEST.target(catalog,save) if not save.is_empty() else ""
 		var archive=preload("res://lantern_archive_site.gd")

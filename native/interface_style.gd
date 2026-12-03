@@ -13,7 +13,7 @@ const TITLE=preload("res://assets/fonts/AlegreyaSC-Bold.ttf")
 const FRAME=preload("res://assets/hud/frame.svg")
 # Assign to UI roots, not ProjectSettings: cold Godot imports initialize ThemeDB before fonts/SVGs exist.
 const THEME=preload("res://eldervale_theme.tres")
-const PAGE_ART={"Overview":"account","Skills":"skills","Inventory":"gear","Cottage":"cottage","Quests":"quests","Daily":"daily","Habits":"habits","History":"history","Lore":"lore","World":"world","Bestiary":"bestiary"}
+const PAGE_ART={"Overview":"account","Skills":"skills","Inventory":"gear","Cottage":"cottage","Quests":"quests","Daily":"daily","Habits":"habits","History":"history","Lore":"lore","World":"world","Exploration":"guide","Bestiary":"bestiary"}
 static var art_cache: Dictionary={}
 const RARITY=[Color("#b9c5bd"),Color("#96c997"),Color("#81b9df"),Color("#c1a0e9"),Color("#e7ba6f")]
 

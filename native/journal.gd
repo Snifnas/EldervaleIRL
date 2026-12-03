@@ -30,11 +30,11 @@ var life_query: String=""
 var life_page: int=0
 var life_content: VBoxContainer
 const UI=preload("res://interface_style.gd")
-const NAV_GROUPS={"CHARACTER":["Overview","Skills","Inventory","Cottage"],"ADVENTURES":["Quests","Daily","Habits","History"],"THE REALM":["Lore","World","Bestiary"]}
-const NAV_LABELS={"Overview":"Overview","Skills":"Skills & mastery","Inventory":"Inventory & gear","Cottage":"Cottage","Quests":"Quest journal","Daily":"Daily commissions","Habits":"Recurring rituals","History":"Life chronicle","Lore":"Chronicle","World":"Regions","Bestiary":"Bestiary"}
+const NAV_GROUPS={"CHARACTER":["Overview","Skills","Inventory","Cottage"],"ADVENTURES":["Quests","Daily","Habits","History"],"THE REALM":["Lore","World","Exploration","Bestiary"]}
+const NAV_LABELS={"Overview":"Overview","Skills":"Skills & mastery","Inventory":"Inventory & gear","Cottage":"Cottage","Quests":"Quest journal","Daily":"Daily commissions","Habits":"Recurring rituals","History":"Life chronicle","Lore":"Chronicle","World":"Regions","Exploration":"Exploration journal","Bestiary":"Bestiary"}
 var navigation: Dictionary={}
 var nav_ready: bool=false
-const PAGE_ORDER=["Overview","Skills","Quests","Inventory","Daily","Habits","History","Lore","World","Cottage","Bestiary"]
+const PAGE_ORDER=["Overview","Skills","Quests","Inventory","Daily","Habits","History","Lore","World","Exploration","Cottage","Bestiary"]
 var pages: Dictionary={}
 var populated: Dictionary={}
 var quest_filter: String="All"
@@ -243,6 +243,7 @@ func _populate_page(key: String) -> void:
 		"History": _history()
 		"Lore": _lore()
 		"World": _world()
+		"Exploration": _exploration()
 		"Cottage": _home()
 		"Bestiary": _bestiary()
 
@@ -1452,6 +1453,34 @@ func _render_incidents(body: VBoxContainer) -> void:
 			_label(card,"Evidence "+str(i)+": "+str(d["evidence"][i-1]),true)
 	if count==0: _label(body,"No investigations have been introduced yet.",true)
 	_label(body,"Introduced cases remain available after the event. Narrative records only; no skill XP.",true)
+
+func _exploration() -> void:
+	var body:=_scroll_tab("Exploration")
+	var rules=preload("res://exploration_rules.gd")
+	UI.illustrated_title(body,UI.icon("world"),"Exploration journal","Hidden places and the stories they preserve")
+	var found: int=0
+	var total: int=0
+	for site in rules.SITES:
+		if not rules.available(catalog,state,site): continue
+		total+=1
+		if rules.discovered(state,site["id"]): found+=1
+	_label(body,"%d / %d accessible hidden discoveries recorded" % [found,total],true)
+	_heading(body,"Unresolved leads")
+	for site in rules.SITES:
+		if not rules.available(catalog,state,site) or rules.discovered(state,site["id"]): continue
+		var card: VBoxContainer=UI.card(body)
+		UI.label(card,"Unresolved lead · Alderwick",17,UI.GOLD)
+		_label(card,site["hint"])
+	_heading(body,"Discovered places")
+	if found==0: _label(body,"Nothing recorded yet. Explore on foot; new sites only appear on the atlas once recorded.",true)
+	for site in rules.SITES:
+		if not rules.discovered(state,site["id"]): continue
+		var card: VBoxContainer=UI.card(body,UI.GREEN)
+		UI.label(card,site["name"],18,UI.GOLD)
+		var record: Dictionary=state.get("milestones",{}).get(rules.key(site["id"]),{})
+		_label(card,site["detail"])
+		_label(card,"Recorded: "+str(record.get("t","")).replace("T"," ").left(16)+" UTC · Alderwick",true)
+	_label(body,"No XP or coins for walking. Discoveries are permanent narrative records.",true)
 
 func _world() -> void:
 	var body := _scroll_tab("World")

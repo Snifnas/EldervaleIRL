@@ -10,6 +10,7 @@ const ROADWARD=preload("res://roadward_merchant.gd")
 const INCIDENTS=preload("res://regional_incidents.gd")
 const FESTIVAL=preload("res://lantern_festival.gd")
 const PHENOMENON=preload("res://distant_lights.gd")
+const EXPLORATION=preload("res://exploration_rules.gd")
 const HOME=preload("res://home_rules.gd")
 const LORE=preload("res://lore_rules.gd")
 const COMBAT=preload("res://combat_progress.gd")
@@ -75,6 +76,10 @@ static func apply(c: Dictionary,before: Dictionary,command: Dictionary,stamp: St
 		return _result(c,before,s)
 	if kind in HOME.KINDS or kind in LORE.KINDS:
 		var reason: String=HOME.mutate(c,s,command,stamp) if kind in HOME.KINDS else LORE.mutate(c,s,command,stamp)
+		if not reason.is_empty(): return reject(reason)
+		return _result(c,before,s)
+	if kind=="exploration":
+		var reason: String=EXPLORATION.mutate(c,s,command,stamp)
 		if not reason.is_empty(): return reject(reason)
 		return _result(c,before,s)
 	if kind=="phenomenon":

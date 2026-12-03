@@ -3,6 +3,7 @@ extends Node3D
 const ROOT="res://assets/world/"
 const DATA=ROOT+"world.json"
 var data: Dictionary={}
+var exploration_sites: Array=[]
 var heights: PackedFloat32Array
 const TERRAIN=preload("res://terrain_geometry.gd")
 const ARCHIVE_SITE=preload("res://lantern_archive_site.gd")

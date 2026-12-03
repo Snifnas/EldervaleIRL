@@ -847,6 +847,25 @@ func _test() -> void:
 			var we5_neighbor: Vector2=we5_point+Vector2(cos(we5_angle),sin(we5_angle))*2.5
 			if source.call("gate",we5_neighbor)=="alderwick" and source.call("walkable",we5_neighbor): we5_access=true;break
 		if not _require(we5_access,"WE5 evidence has no walkable inspection position"): return
+	# EX1 physical sites and atlas share the same resolved data.
+	var ex1_rules=preload("res://exploration_rules.gd")
+	var ex1_sites: Array=source.get("exploration_sites")
+	if not _require(ex1_sites.size()==ex1_rules.SITES.size() and ex1_sites==ex1_rules.layout(source),"EX1 missing or nondeterministic site layout"): return
+	for ex1_site in ex1_sites:
+		var ex1_point: Vector2=ex1_site["point"]
+		if not _require(source.call("walkable",ex1_point) and source.call("gate",ex1_point)==ex1_site["region"],"EX1 invalid site"): return
+		world.call("_stream_exploration",ex1_point)
+		var ex1_node: Node3D=world.get("exploration_nodes").get(ex1_site["id"])
+		if not _require(is_instance_valid(ex1_node) and ex1_node.get_child_count()>0,"EX1 authored prop missing"): return
+		world.call("_stream_exploration",ex1_point)
+		if not _require(world.get("exploration_nodes").get(ex1_site["id"])==ex1_node,"EX1 duplicate prop"): return
+	world.call("_stream_exploration",Vector2(100,100))
+	if not _require(world.get("exploration_nodes").is_empty(),"EX1 distance unload failed"): return
+	world.call("_stream_exploration",Vector2(world.get("player").position.x,world.get("player").position.z))
+	world.call("_open_journal","Exploration")
+	await process_frame
+	if not _require(is_instance_valid(world.get("modal")),"EX1 exploration journal failed"): return
+	world.call("_close_modal")
 	world.call("_open_journal","Skills")
 	await process_frame
 	if not _require(is_instance_valid(world.get("modal")),"Journal did not open"): return
@@ -856,6 +875,9 @@ func _test() -> void:
 	await process_frame
 	if not _require(is_instance_valid(world.get("modal")),"Map did not open"): return
 	var hd10_map: Control=world.get("modal")
+	for ex1_site in source.get("exploration_sites"):
+		if not ex1_rules.discovered(world.get("character_snapshot").get("state",{}),ex1_site["id"]):
+			if not _require(not hd10_map.get("markers").any(func(m: Dictionary):return m["name"]==ex1_site["name"]),"EX1 undiscovered marker leaked"): return
 	var hd10_atlas: Texture2D=hd10_map.get("atlas")
 	if not _require(hd10_atlas!=null and hd10_atlas.get_width()==2048 and hd10_atlas.get_height()==2048,"HD10 generated atlas unavailable or wrong dimensions"): return
 	# All quest-name markers must be discovered in this exact snapshot.

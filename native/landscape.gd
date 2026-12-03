@@ -86,6 +86,9 @@ const INTERIOR = preload("res://interior.gd")
 const SOURCE_WORLD=preload("res://source_world.gd")
 var source_map: Node3D
 var curiosities: Array=[]
+const EXPLORATION=preload("res://exploration_rules.gd")
+var exploration_nodes: Dictionary={}
+var exploration_failed: Dictionary={}
 var inspected: Dictionary={}
 var curiosity_hint: Label
 var last_npc_cell:=Vector2i(999,999)
@@ -700,6 +703,7 @@ func _setup_source_map() -> void:
 		entrances.append({"name":str(item["name"]),"point":p,"room":item})
 	for item in data["curiosities"]:
 		if item.get("placed",false): curiosities.append(item)
+	source_map.set("exploration_sites",EXPLORATION.layout(source_map))
 	source_map.call("stream_at",Vector2.ZERO,true)
 
 func _spawn_npcs() -> void:
@@ -867,12 +871,93 @@ func _stream_phenomenon(here: Vector2) -> void:
 	add_child(phenomenon_root)
 	phenomenon_root.position=Vector3(phenomenon_site.x,_walk_height(phenomenon_site),phenomenon_site.y)
 
+func _clear_exploration() -> void:
+	for node in exploration_nodes.values():
+		if is_instance_valid(node):
+			node.hide()
+			node.queue_free()
+	exploration_nodes.clear()
+
+func _stream_exploration(here: Vector2) -> void:
+	if not is_instance_valid(source_map) or is_instance_valid(room):
+		_clear_exploration()
+		return
+	for site in source_map.get("exploration_sites"):
+		var id: String=site["id"]
+		var point: Vector2=site["point"]
+		var existing: Node3D=exploration_nodes.get(id)
+		var distance: float=here.distance_to(point)
+		var allowed: bool=source_map.call("unlocked",site["region"])
+		if is_instance_valid(existing):
+			if distance>22.0 or not allowed:
+				existing.hide()
+				existing.queue_free()
+				exploration_nodes.erase(id)
+			continue
+		if distance>22.0: exploration_failed.erase(id)
+		if distance>16.0 or not allowed or exploration_failed.has(id): continue
+		var model: Node3D=ART.place(self,site["model"],Vector3(point.x,_walk_height(point),point.y),float(site["width"]),0.45,Color.WHITE)
+		if model.get_child_count()==0:
+			model.queue_free()
+			exploration_failed[id]=true
+			continue
+		exploration_nodes[id]=model
+
+func _nearest_exploration() -> Dictionary:
+	if not is_instance_valid(source_map) or is_instance_valid(room): return {}
+	var p:=Vector2(player.position.x,player.position.z)
+	var distance: float=2.65
+	var best: Dictionary={}
+	for site in source_map.get("exploration_sites"):
+		if not is_instance_valid(exploration_nodes.get(site["id"])): continue
+		var point: Vector2=site["point"]
+		var d: float=p.distance_to(point)
+		if d<distance and (not _first_person() or PERSPECTIVE.facing(yaw,p,point)):
+			distance=d
+			best=site
+	return best
+
+func _inspect_exploration(site: Dictionary) -> void:
+	var id: String=site["id"]
+	if not EXPLORATION.discovered(character_snapshot.get("state",{}),id) and _can_progress():
+		await _practice_command({"kind":"exploration","id":id,"_revision":character_snapshot.get("revision"),"_tab":"Exploration"})
+	if not _world_panel_available(): return
+	var saved: bool=EXPLORATION.discovered(character_snapshot.get("state",{}),id)
+	var ui=preload("res://interface_style.gd")
+	var dialog:=PanelContainer.new()
+	dialog.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	dialog.offset_left=-310
+	dialog.offset_right=310
+	dialog.offset_top=-175
+	dialog.offset_bottom=175
+	dialog.add_theme_stylebox_override("panel",ui.surface(ui.INK,ui.GOLD,18.0,true))
+	_add_overlay_child(dialog)
+	modal=dialog
+	var stack:=VBoxContainer.new()
+	dialog.add_child(stack)
+	ui.section(stack,"Hidden discovery")
+	ui.heading(stack,site["name"],"Alderwick · field notes")
+	var line:=Label.new()
+	line.text=site["detail"]
+	line.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	stack.add_child(line)
+	ui.label(stack,"Recorded in your exploration journal and atlas." if saved else "Preview only; discovery has not been saved.",14,ui.MUTED)
+	var journal_button:=Button.new()
+	journal_button.text="Exploration journal"
+	stack.add_child(journal_button)
+	journal_button.pressed.connect(func(): _close_modal();_open_journal("Exploration"))
+	var close:=Button.new()
+	close.text="Continue exploring"
+	stack.add_child(close)
+	close.pressed.connect(_close_modal)
+
 func _update_people(here: Vector2,force: bool=false) -> void:
 	var cell:=Vector2i(floori(here.x/4),floori(here.y/4))
 	if cell==last_npc_cell and not force and not npc_pending: return
 	if cell!=last_npc_cell or force:
 		_stream_festival(here)
 		_stream_phenomenon(here)
+		_stream_exploration(here)
 	last_npc_cell=cell
 	npc_pending=false
 	var spawned: int=0
@@ -1160,6 +1245,10 @@ func _update_minimap(dt: float,force: bool=false) -> void:
 			if p.distance_squared_to(q)>float(minimap_radius*minimap_radius*3): continue
 			if is_instance_valid(source_map) and not source_map.call("unlocked",str(entry.get("room",{}).get("gate","alderwick"))): continue
 			markers.append({"point":q,"color":Color("#e9ac82")})
+		if is_instance_valid(source_map):
+			for site in source_map.get("exploration_sites"):
+				if EXPLORATION.discovered(character_snapshot.get("state",{}),site["id"]) and p.distance_squared_to(site["point"])<float(minimap_radius*minimap_radius*3):
+					markers.append({"point":site["point"],"color":Color("#d3bd85")})
 		if is_instance_valid(live_world) and live_world.get("mode")=="Connected":
 			for peer in live_world.get("peers"):
 				if peer.get("room")!=null: continue
@@ -3261,7 +3350,9 @@ func _process(delta: float) -> void:
 	var entry: Dictionary=_nearest_entrance()
 	door_hint.text="" if entry.is_empty() or battle_live else _key("Enter")+"  •  "+("View cottage deed" if entry.get("room",{}).get("type")=="player-home" and not HOME.state(catalog,character_snapshot.get("state",{}))["claimed"] else "Enter "+str(entry["name"]))
 	var curiosity: Dictionary=_nearest_curiosity()
-	curiosity_hint.text="" if curiosity.is_empty() or battle_live else _key("Inspect")+"  •  Inspect "+str(curiosity["name"])
+	var secret: Dictionary=_nearest_exploration()
+	var secret_name: String=str(secret.get("name","")) if EXPLORATION.discovered(character_snapshot.get("state",{}),str(secret.get("id",""))) else "Unusual detail"
+	curiosity_hint.text="" if battle_live else _key("Inspect")+"  •  Inspect "+secret_name if not secret.is_empty() else "" if curiosity.is_empty() else _key("Inspect")+"  •  Inspect "+str(curiosity["name"])
 	var best: String=str(source_map.call("region_name",source_map.call("gate",here))) if is_instance_valid(source_map) else "Alderwick outskirts"
 	var distance := 10.0
 	for name in spots:
@@ -4478,6 +4569,7 @@ func _toggle_interior() -> void:
 func _enter_interior(entry: Dictionary) -> void:
 	if battle_live or is_instance_valid(room): return
 	_clear_phenomenon()
+	_clear_exploration()
 	if is_instance_valid(festival_root):
 		festival_root.hide()
 		festival_root.queue_free()
@@ -4596,6 +4688,10 @@ func _inspect_or_exit() -> void:
 				room.call("toggle_door",int(detail["door"]))
 			_:
 				_show_interior_detail(detail)
+		return
+	var secret: Dictionary=_nearest_exploration()
+	if not secret.is_empty():
+		await _inspect_exploration(secret)
 		return
 	var item: Dictionary=_nearest_curiosity()
 	if item.is_empty():
