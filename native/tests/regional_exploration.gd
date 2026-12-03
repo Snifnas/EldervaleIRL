@@ -1,6 +1,7 @@
 extends SceneTree
 const EXP=preload("res://exploration_rules.gd")
 const ENV=preload("res://frontier_environment.gd")
+const ART=preload("res://world_art.gd")
 const LINKS=preload("res://frontier_connections.gd")
 const LIGHTS=preload("res://distant_lights.gd")
 const CAL=preload("res://world_event_calendar.gd")
@@ -37,10 +38,13 @@ func _initialize() -> void:
 	for row in EXP.SITES:
 		var scene: Dictionary=ENV.definition(row["id"])
 		assert(not scene.is_empty() and not str(scene["observation"]).is_empty())
-		assert(scene["props"].size() in [1,2])
+		assert(scene["props"].size() in ([3] if row.get("forgotten",false) else [1,2]))
 		for prop in scene["props"]:
-			assert(ResourceLoader.exists("res://assets/art/"+str(prop[0])+".glb"))
-			assert(float(prop[1])>0.0 and float(prop[1])<=0.5)
+			if ART.FRONTIER_ARCH.has(prop[0]):
+				assert(ART.frontier_mesh(prop[0])!=null)
+			else:
+				assert(ResourceLoader.exists("res://assets/art/"+str(prop[0])+".glb"))
+			assert(float(prop[1])>0.0 and float(prop[1])<=(1.6 if row.get("forgotten",false) else 0.5))
 		assert(not ids.has(row["id"]))
 		ids[row["id"]]=true
 		regions[row["region"]]=int(regions.get(row["region"],0))+1
@@ -48,7 +52,7 @@ func _initialize() -> void:
 		if row["region"]!="alderwick":
 			assert(not EXP.available(c,s,row))
 			assert(not PROG.apply(c,s,{"kind":"exploration","id":row["id"]},stamp,now).get("ok",false))
-	assert(regions.size()==13 and ids.size()==15)
+	assert(regions.size()==13 and ids.size()==19)
 	assert(ENV.SCENES.size()==ids.size() and ENV.definition("unknown").is_empty())
 	s["worldUnlocks"]={}
 	for region in c["regions"]:
