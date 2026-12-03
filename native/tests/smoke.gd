@@ -281,7 +281,7 @@ func _test() -> void:
 	if not _require(i6_failure.is_empty(),i6_failure): return
 	var n3_nav: Dictionary=journal.get("navigation")
 	var n3_tabs: TabContainer=journal.get("tabs")
-	if not _require(n3_nav.size()==11 and n3_tabs.get_tab_count()==11 and not n3_tabs.tabs_visible and journal.get("populated").size()==1 and n3_nav["Quests"].button_pressed,"N3 grouped lazy navigation failed"): return
+	if not _require(n3_nav.size()==12 and n3_tabs.get_tab_count()==12 and n3_nav.has("Exploration") and not n3_tabs.tabs_visible and journal.get("populated").size()==1 and n3_nav["Quests"].button_pressed,"N3 grouped lazy navigation failed"): return
 	journal.set("quest_filter","Tracked")
 	journal.call("_filter_quests","")
 	if not _require(journal.get("quest_keys").is_empty(),"N3 tracked filter revealed an unrelated quest"): return
@@ -308,9 +308,9 @@ func _test() -> void:
 	for n3_button in n3_bank.find_children("*","Button",true,false):
 		if n3_button.text in ["Unequip","Equip"] or n3_button.text.begins_with("Sell one"):
 			if not _require(n3_button.disabled,"N3 cloud action became writable"): return
-	for n3_page in ["Overview","Daily","Habits","History","Lore","World","Cottage","Bestiary"]:
+	for n3_page in ["Overview","Daily","Habits","History","Lore","World","Exploration","Cottage","Bestiary"]:
 		journal.call("select_page",n3_page)
-	if not _require(journal.get("populated").size()==11 and preload("res://save_contract.gd").same_json(journal.get("state"),state),"N3 page presentation changed character state"): return
+	if not _require(journal.get("populated").size()==12 and preload("res://save_contract.gd").same_json(journal.get("state"),state),"N3 page presentation changed character state"): return
 	journal.queue_free()
 	await process_frame
 	var world: Node3D = load("res://landscape.tscn").instantiate()

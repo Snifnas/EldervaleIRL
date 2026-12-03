@@ -1480,6 +1480,17 @@ func _exploration() -> void:
 		var record: Dictionary=state.get("milestones",{}).get(rules.key(site["id"]),{})
 		_label(card,site["detail"])
 		_label(card,"Recorded: "+str(record.get("t","")).replace("T"," ").left(16)+" UTC · Alderwick",true)
+	_heading(body,"Hidden interiors")
+	var hidden=preload("res://hidden_interiors.gd")
+	var interiors: int=0
+	for room in hidden.ROOMS:
+		if not hidden.accessible(catalog,state,room): continue
+		interiors+=1
+		var card: VBoxContainer=UI.card(body,UI.GREEN if hidden.recorded(state,room["id"]) else UI.GOLD)
+		UI.label(card,room["name"],18,UI.GOLD)
+		_label(card,"Evidence recorded" if hidden.recorded(state,room["id"]) else "Entrance discovered · return to the secret site and descend.",true)
+		if hidden.recorded(state,room["id"]): _label(card,room["detail"])
+	if interiors==0: _label(body,"Discover secret sites to uncover their hidden entrances.",true)
 	_label(body,"No XP or coins for walking. Discoveries are permanent narrative records.",true)
 
 func _world() -> void:

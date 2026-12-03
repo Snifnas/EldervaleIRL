@@ -87,6 +87,7 @@ const SOURCE_WORLD=preload("res://source_world.gd")
 var source_map: Node3D
 var curiosities: Array=[]
 const EXPLORATION=preload("res://exploration_rules.gd")
+const HIDDEN=preload("res://hidden_interiors.gd")
 var exploration_nodes: Dictionary={}
 var exploration_failed: Dictionary={}
 var inspected: Dictionary={}
@@ -934,8 +935,8 @@ func _inspect_exploration(site: Dictionary) -> void:
 	dialog.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	dialog.offset_left=-310
 	dialog.offset_right=310
-	dialog.offset_top=-175
-	dialog.offset_bottom=175
+	dialog.offset_top=-210
+	dialog.offset_bottom=210
 	dialog.add_theme_stylebox_override("panel",ui.surface(ui.INK,ui.GOLD,18.0,true))
 	_add_overlay_child(dialog)
 	modal=dialog
@@ -948,6 +949,15 @@ func _inspect_exploration(site: Dictionary) -> void:
 	line.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	stack.add_child(line)
 	ui.label(stack,"Recorded in your exploration journal and atlas." if saved else "Preview only; discovery has not been saved.",14,ui.MUTED)
+	var hidden: Dictionary=HIDDEN.for_site(id)
+	if saved and HIDDEN.accessible(catalog,character_snapshot.get("state",{}),hidden):
+		var enter:=Button.new()
+		enter.text="Descend into "+str(hidden["name"])
+		stack.add_child(enter)
+		enter.pressed.connect(func():
+			if _nearest_exploration().get("id")!=id or not HIDDEN.accessible(catalog,character_snapshot.get("state",{}),hidden): return
+			_close_modal()
+			_enter_interior({"name":hidden["name"],"point":site["point"],"room":HIDDEN.room_record(hidden)}))
 	var journal_button:=Button.new()
 	journal_button.text="Exploration journal"
 	stack.add_child(journal_button)
@@ -4574,6 +4584,11 @@ func _toggle_interior() -> void:
 
 func _enter_interior(entry: Dictionary) -> void:
 	if battle_live or is_instance_valid(room): return
+	var requested_room: Dictionary=entry.get("room",{})
+	if requested_room.get("frontier_hidden",false):
+		var hidden: Dictionary=HIDDEN.definition(str(requested_room.get("id","")))
+		if not HIDDEN.accessible(catalog,character_snapshot.get("state",{}),hidden) or _nearest_exploration().get("id")!=hidden["site"]: return
+		entry={"name":hidden["name"],"point":entry["point"],"room":HIDDEN.room_record(hidden)}
 	_clear_phenomenon()
 	_clear_exploration()
 	if is_instance_valid(festival_root):
@@ -4772,6 +4787,11 @@ func _show_interior_detail(detail: Dictionary) -> void:
 			_open_journal("Quests",name)
 			return
 	var recorded: bool=false
+	if action=="frontier_evidence" and source.get("frontier_hidden",false):
+		var hidden_id: String=source["id"]
+		if not HIDDEN.recorded(character_snapshot.get("state",{}),hidden_id) and _can_progress():
+			await _practice_command({"kind":"hidden_evidence","id":hidden_id,"evidence":detail["label"],"_revision":character_snapshot.get("revision"),"_tab":"Exploration"})
+		recorded=HIDDEN.recorded(character_snapshot.get("state",{}),hidden_id)
 	if action=="secret" and _can_progress():
 		var previous_revision: Variant=character_snapshot.get("revision")
 		await _practice_command({"kind":"interior_secret","room":source.get("id"),"floor":room.get("floor_index"),"_revision":previous_revision})
@@ -4793,7 +4813,7 @@ func _show_interior_detail(detail: Dictionary) -> void:
 	stack.add_child(label)
 	var body:=Label.new()
 	body.text=str(detail.get("text","A carefully made "+str(detail["label"]).to_lower()+" belonging to "+str(source.get("name","this building"))+"."))
-	if recorded: body.text+="\n\nDiscovery recorded in practice. No skill XP."
+	if recorded: body.text+="\n\nDiscovery recorded. No skill XP."
 	body.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	stack.add_child(body)
 	var close:=Button.new()

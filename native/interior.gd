@@ -353,6 +353,7 @@ func load_floor(index: int) -> bool:
 	if index<0 or index>=source_plans.size(): return false
 	var next: Dictionary=source_plans[index]
 	if room_source.get("native_archive",false): return _load_archive_interior(index,next)
+	if room_source.get("frontier_hidden",false): return _load_frontier_interior(index,next)
 	var files: Array=_home_files(index)
 	var file: String="res://data/"+str(files[0]["file"]) if files.size()==4 else "res://assets/world/"+str(next["file"])
 	var generated: Node3D=_load_glb(file)
@@ -442,6 +443,57 @@ func _refresh_room_details() -> void:
 	for root in variant_roots.values(): roots.append(root)
 	room_details=AAA10.decorate(self,roots,plan,str(room_source.get("type","")))
 	_mark_reflection_geometry(room_details)
+
+func _load_frontier_interior(index: int,next: Dictionary) -> bool:
+	# Architectural shell uses existing photographic stone surfaces. Furnishings
+	# use the authored artist asset bank; no placeholder furniture or NPCs.
+	for child in get_children():
+		remove_child(child)
+		child.queue_free()
+	wall_groups.clear()
+	furniture.clear()
+	fixtures.clear()
+	hearths.clear()
+	cutaway_nodes.clear()
+	imported=null
+	room_probe=null
+	shadow_fixture=null
+	secondary_shadow=null
+	resident=null
+	resident_tag=null
+	resident_rig=null
+	plan=next.duplicate(true)
+	floor_index=index
+	half=Vector2(float(plan["w"])*0.5,float(plan["d"])*0.5)
+	spawn_point=Vector3(float(plan["spawn"]["x"]),0.02,float(plan["spawn"]["z"]))
+	stone=HD.surface_material("stone_wall",Color("#817a6d"),0.96)
+	floor_mat=HD.surface_material("cobble",Color("#746d61"),0.96)
+	if stone==null: stone=_material("#655f56")
+	if floor_mat==null: floor_mat=stone
+	_box(self,Vector3(0,-0.10,0),Vector3(half.x*2.0,0.20,half.y*2.0),floor_mat)
+	# Four independently cut-away structural walls, compatible with first person.
+	for i in range(4):
+		var group:=Node3D.new()
+		add_child(group)
+		wall_groups.append(group)
+		var along_x: bool=i<2
+		var length: float=half.x*2.0 if along_x else half.y*2.0
+		group.position=Vector3(0,0,-half.y if i==0 else half.y) if along_x else Vector3(-half.x if i==2 else half.x,0,0)
+		if not along_x: group.rotation.y=PI*0.5
+		_box(group,Vector3(0,1.65,0),Vector3(length,3.3,0.38),stone)
+		if room_source.get("type")=="cave":
+			# Irregular rock silhouettes are authored rock instances, not primitives.
+			for j in range(3):
+				ART.place(group,"Rock_Moss_4",Vector3(-length*0.32+float(j)*length*0.32,0,-0.2),1.75,0.7*float(i+j),Color.WHITE)
+	for item in plan["items"]:
+		ART.place(self,item["kind"],Vector3(float(item["x"]),0,float(item["z"])),float(item["w"]),float(item["angle"]),Color.WHITE)
+	# The evidence sheet lies on the central table; no new collectible model yet.
+	var evidence: Dictionary=plan["spots"][0]
+	ART.place(self,"Parchment",Vector3(float(evidence["x"]),0.77,float(evidence["z"])-1.5),0.38,0.2,Color.WHITE)
+	_lamp(Vector3(-2.2,2.5,1.8),Color("#ffc796"),0.85,6.0,false,"lamp")
+	_lamp(Vector3(2.2,2.5,-2.6),Color("#c1d9e8"),0.72,6.0,false,"lamp")
+	_mark_reflection_geometry(self)
+	return true
 
 func _load_archive_interior(index: int,next: Dictionary) -> bool:
 	# Native interior, with the same plan API as imported floors.
