@@ -1,0 +1,31 @@
+/* MC5: short compositor animations, no routine blocking overlay. */
+.mobile-skills-only .mc5-reward{position:fixed;z-index:90;left:50%;bottom:calc(65px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(390px,calc(100% - 18px));max-height:42dvh;overflow:auto;display:flex;align-items:flex-start;gap:9px;padding:10px 9px;border:1px solid #a48f5d;border-radius:8px;background:#1e382e;color:#e9dfc6;box-shadow:0 6px 22px #091910b3;font:12px/1.35 system-ui,sans-serif;pointer-events:none;animation:mc5-in .26s ease-out both}
+.mobile-skills-only .mc5-reward.mc5-level,.mobile-skills-only .mc5-reward.mc5-milestone,.mobile-skills-only .mc5-reward.mc5-unlock{border-color:#e0c47e;background:linear-gradient(115deg,#354a36,#21392c)}
+.mobile-skills-only .mc5-emblem{position:relative;display:grid;place-items:center;flex:none;width:42px;height:42px;margin-top:3px;isolation:isolate}
+.mobile-skills-only .mc5-emblem>svg{width:36px;height:36px;z-index:1}
+.mobile-skills-only .mc5-copy{min-width:0;flex:1}
+.mobile-skills-only .mc5-copy>small{display:block;color:#cdb77d;font:600 9px/1.3 system-ui;letter-spacing:1.15px}
+.mobile-skills-only .mc5-copy>strong{display:block;color:#f1ddac;font:600 17px/1.2 Georgia,serif;overflow-wrap:anywhere}
+.mobile-skills-only .mc5-amounts{display:flex;flex-wrap:wrap;gap:3px 8px;margin-top:5px}
+.mobile-skills-only .mc5-amount{color:#c3dfab;animation:mc5-xp .45s ease-out both;font-variant-numeric:tabular-nums}
+.mobile-skills-only .mc5-amount b{font-size:15px}
+.mobile-skills-only .mc5-gold{color:#e9c977}
+.mobile-skills-only .mc5-detail{display:block;margin-top:3px;color:#c5cfbf;font-size:10px;overflow-wrap:anywhere}
+.mobile-skills-only .mc5-dismiss{pointer-events:auto;flex:none;width:44px;height:44px;margin:-4px -4px 0 0;border:0;background:transparent;color:#d9c596;font:23px Georgia}
+.mobile-skills-only .mc5-particles{position:absolute;inset:0;pointer-events:none;overflow:visible}
+.mobile-skills-only .mc5-particles i{position:absolute;left:50%;top:50%;width:var(--size);height:var(--size);border-radius:1px;background:#f2d794;opacity:0;animation:mc5-spark .82s cubic-bezier(.15,.55,.3,1) var(--delay) both}
+.mobile-skills-only .mc5-wonder .mc5-particles i{border-radius:50%;background:#ffedbb;animation-duration:1.1s}
+.mobile-skills-only .mc5-forge .mc5-particles i{background:#e5a56d}
+.mobile-skills-only .mc5-level .mc5-particles i:nth-child(3n){background:#b2d8ab}
+.mobile-skills-only .mc5-static,.mobile-skills-only .mc5-static .mc5-amount{animation:none}
+.mobile-skills-only .mc5-minimal .mc5-emblem,.mobile-skills-only .mc5-minimal .mc5-detail{display:none}
+.mobile-skills-only .mc5-confirmed{animation:mc5-row .65s ease-out}
+.mobile-skills-only .mc5-quest-motion .victory-seal{animation:mc5-seal .65s cubic-bezier(.2,.8,.25,1.15) both}
+.mobile-skills-only .mc5-quest-motion{position:relative;overflow:hidden}
+.mobile-skills-only .mc5-quest-burst{position:absolute;top:25px;left:50%;width:1px;height:1px;pointer-events:none}
+@keyframes mc5-in{from{transform:translate(-50%,9px);opacity:0}to{transform:translate(-50%,0);opacity:1}}
+@keyframes mc5-xp{from{transform:translateY(7px);opacity:0}to{transform:translateY(0);opacity:1}}
+@keyframes mc5-spark{0%{transform:translate(0,0) scale(.4);opacity:0}18%{opacity:1}100%{transform:translate(var(--dx),var(--dy)) rotate(110deg) scale(.1);opacity:0}}
+@keyframes mc5-row{0%{outline:2px solid #d5c285;outline-offset:-2px}100%{outline:2px solid transparent;outline-offset:-2px}}
+@keyframes mc5-seal{from{transform:scale(1.35) rotate(-8deg);opacity:.2}to{transform:scale(1) rotate(0);opacity:1}}
+@media(prefers-reduced-motion:reduce){.mobile-skills-only .mc5-reward,.mobile-skills-only .mc5-amount,.mobile-skills-only .mc5-confirmed,.mobile-skills-only .mc5-quest-motion .victory-seal{animation:none!important}.mobile-skills-only .mc5-particles{display:none}}
