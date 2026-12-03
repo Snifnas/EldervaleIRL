@@ -126,5 +126,13 @@ func _initialize() -> void:
 		assert(thread["sources"].size()>=2)
 	for field in ["xp","coins","qp","inventory","equip","collection","relicsV65","worldUnlocks"]:
 		assert(SAVE.same_json(s.get(field),initial.get(field)))
+	# Round-trip every confirmed milestone through the same browser-compatible
+	# serialization used by the native save contract.
+	var restored: Variant=JSON.parse_string(SAVE.browser_json(s))
+	assert(restored is Dictionary and SAVE.valid_state(restored,c["skills"]))
+	for row in EXP.SITES: assert(EXP.discovered(restored,row["id"]))
+	for row in RARE.ENCOUNTERS: assert(RARE.recorded(restored,row["id"]))
+	assert(SAVE.same_json(s,restored))
 	print("EX5_REGIONS_OK")
+	print("EX10_INTEGRATION_OK")
 	quit(0)
