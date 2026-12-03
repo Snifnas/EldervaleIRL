@@ -149,6 +149,11 @@ var npc_entries: Array[Dictionary] = []
 const ROADWARD=preload("res://roadward_merchant.gd")
 const INCIDENTS=preload("res://regional_incidents.gd")
 const FESTIVAL=preload("res://lantern_festival.gd")
+const PHENOMENON=preload("res://distant_lights.gd")
+const LIGHT_MOTES=preload("res://distant_lights_art.gd")
+var phenomenon_live: bool=false
+var phenomenon_root: Node3D
+var phenomenon_site: Vector2=Vector2.INF
 var festival_live: bool=false
 var festival_root: Node3D
 var festival_sites: Array=[]
@@ -288,9 +293,11 @@ func _ready() -> void:
 	add_child(roadward_timer)
 	roadward_timer.timeout.connect(_refresh_roadward)
 	roadward_timer.timeout.connect(_refresh_festival)
+	roadward_timer.timeout.connect(_refresh_phenomenon)
 	roadward_timer.start()
 	_refresh_roadward()
 	_refresh_festival()
+	_refresh_phenomenon()
 	call_deferred("_capture_life_archive")
 	var prefs: Dictionary=NAV.load_ui()
 	key_bindings=prefs["keys"]
@@ -830,10 +837,42 @@ func _stream_festival(here: Vector2) -> void:
 		var pos:=Vector3(p.x,_walk_height(p),p.y)
 		ART.place(festival_root,model,pos,2.1 if i==0 else 0.85,0.0,Color.WHITE)
 
+func _refresh_phenomenon() -> void:
+	_refresh_phenomenon_at(int(Time.get_unix_time_from_system()))
+
+func _refresh_phenomenon_at(now: int) -> void:
+	phenomenon_live=not PHENOMENON.active(now).is_empty()
+	if phenomenon_live and not phenomenon_site.is_finite() and is_instance_valid(source_map):
+		for item in curiosities:
+			if item.get("id")==PHENOMENON.SITE:
+				phenomenon_site=Vector2(float(item["x"]),float(item["z"]))
+				break
+	if not is_instance_valid(player): return
+	_stream_phenomenon(Vector2(player.position.x,player.position.z))
+
+func _clear_phenomenon() -> void:
+	if is_instance_valid(phenomenon_root):
+		phenomenon_root.hide()
+		phenomenon_root.queue_free()
+		phenomenon_root=null
+
+func _stream_phenomenon(here: Vector2) -> void:
+	var visible_here: bool=phenomenon_live and not is_instance_valid(room) and is_instance_valid(source_map) and phenomenon_site.is_finite() and here.distance_to(phenomenon_site)<(24.0 if is_instance_valid(phenomenon_root) else 19.0)
+	if not visible_here:
+		_clear_phenomenon()
+		return
+	if is_instance_valid(phenomenon_root): return
+	if not source_map.call("unlocked",source_map.call("gate",phenomenon_site)): return
+	phenomenon_root=LIGHT_MOTES.build()
+	add_child(phenomenon_root)
+	phenomenon_root.position=Vector3(phenomenon_site.x,_walk_height(phenomenon_site),phenomenon_site.y)
+
 func _update_people(here: Vector2,force: bool=false) -> void:
 	var cell:=Vector2i(floori(here.x/4),floori(here.y/4))
 	if cell==last_npc_cell and not force and not npc_pending: return
-	if cell!=last_npc_cell or force: _stream_festival(here)
+	if cell!=last_npc_cell or force:
+		_stream_festival(here)
+		_stream_phenomenon(here)
 	last_npc_cell=cell
 	npc_pending=false
 	var spawned: int=0
@@ -2108,6 +2147,7 @@ func _talk_to_npc() -> void:
 	var hub: String=str(data.get("id",data.get("hub","")))
 	_add_incident_conversation(stack,hub)
 	_add_festival_action(stack,hub,false)
+	_add_phenomenon_action(stack,hub,false)
 	if hub in ["fox-fig","original-6"]:
 		var incident_rumor: String=INCIDENTS.rumor(catalog,state,int(Time.get_unix_time_from_system()))
 		if not incident_rumor.is_empty():
@@ -2223,6 +2263,41 @@ func _talk_to_npc() -> void:
 	close.text="Leave"
 	stack.add_child(close)
 	close.pressed.connect(_close_modal)
+
+func _add_phenomenon_action(stack: VBoxContainer,source: String,site: bool) -> void:
+	var state: Dictionary=character_snapshot.get("state",{})
+	if not PHENOMENON.available(catalog,state,int(Time.get_unix_time_from_system())): return
+	var step: int=PHENOMENON.stage(state)
+	var ui=preload("res://interface_style.gd")
+	if source=="fox-fig" and not site and step<PHENOMENON.STEPS.size():
+		ui.label(stack,"Distant Lights · Lyra at the star watch has been recording unusual observations.",14,ui.MUTED)
+	if step>=PHENOMENON.STEPS.size(): return
+	var row: Array=PHENOMENON.STEPS[step]
+	if source!=row[1] or site!=(row[0]=="inspect"): return
+	var card: VBoxContainer=ui.card(stack,ui.GOLD)
+	ui.section(card,PHENOMENON.TITLE)
+	var line:=Label.new()
+	line.text=row[3]
+	line.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	card.add_child(line)
+	var button:=Button.new()
+	button.text=row[2]
+	button.disabled=not _can_progress()
+	card.add_child(button)
+	var action: String=row[0]
+	var revision: String=str(character_snapshot.get("revision",""))
+	button.pressed.connect(func():
+		if not _can_progress() or revision!=str(character_snapshot.get("revision","")): return
+		if site:
+			if _nearest_curiosity().get("id")!=source: return
+		else:
+			var nearby: Dictionary=_nearest_npc()
+			if nearby.is_empty(): return
+			var person: Dictionary=nearby["data"]
+			if str(person.get("id",person.get("hub","")))!=source: return
+		_close_modal()
+		await _practice_command({"kind":"phenomenon","action":action,"source":source,"_revision":revision,"_tab":"World"})
+		if _world_panel_available(): _open_journal("World"))
 
 func _add_festival_action(stack: VBoxContainer,source: String,site: bool) -> void:
 	var state: Dictionary=character_snapshot.get("state",{})
@@ -4402,6 +4477,7 @@ func _toggle_interior() -> void:
 
 func _enter_interior(entry: Dictionary) -> void:
 	if battle_live or is_instance_valid(room): return
+	_clear_phenomenon()
 	if is_instance_valid(festival_root):
 		festival_root.hide()
 		festival_root.queue_free()
@@ -4472,6 +4548,7 @@ func _leave_interior() -> void:
 	# Reevaluate eligibility after any indoor progression changes.
 	_refresh_roadward()
 	_refresh_festival()
+	_refresh_phenomenon()
 	_update_people(Vector2(player.position.x,player.position.z),true)
 	encounter_refresh=1.0
 	velocity_flat=Vector2.ZERO
@@ -4559,6 +4636,7 @@ func _inspect_or_exit() -> void:
 	stack.add_child(note)
 	_add_incident_evidence(stack,id)
 	_add_festival_action(stack,id,true)
+	_add_phenomenon_action(stack,id,true)
 	var close:=Button.new()
 	close.text="Continue exploring"
 	stack.add_child(close)

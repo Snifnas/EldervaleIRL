@@ -15,7 +15,7 @@ func configure(notes,regions: Array) -> void:
 func _ready() -> void:
 	UI.section(self,"Living Frontier · World calendar")
 	var intro:=Label.new()
-	intro.text="UTC schedules · Alderwick pilot. The Roadward Visit has a physical trader near the general store when active. Roadside Whispers introduces permanent investigations; the Lantern Gathering brings seasonal decorations and a permanent tradition. Distant Lights is a notice for future content."
+	intro.text="UTC schedules · Alderwick pilot. The Roadward Visit has a physical trader near the general store when active. Roadside Whispers introduces permanent investigations; the Lantern Gathering brings seasonal decorations and a permanent tradition. Distant Lights introduces a rare sighting and a permanent investigation."
 	intro.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	add_child(intro)
 	message=Label.new()

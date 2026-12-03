@@ -1403,6 +1403,20 @@ func _scholarly_library(body: Control) -> void:
 	picker.item_selected.connect(func(index: int): show_entry.call(index,false))
 	show_entry.call(selection,requested_quest==rows[selection]["id"])
 
+func _render_phenomenon(body: VBoxContainer) -> void:
+	var lights=preload("res://distant_lights.gd")
+	var now: int=int(Time.get_unix_time_from_system())
+	if not lights.available(catalog,state,now): return
+	var card: VBoxContainer=UI.card(body,UI.GOLD)
+	UI.section(card,"Unexplained phenomena")
+	UI.label(card,lights.TITLE,18,UI.GOLD)
+	var step: int=lights.stage(state)
+	UI.pill(card,"Account preserved" if step==lights.STEPS.size() else "Observations · %d / %d" % [step,lights.STEPS.size()],UI.GREEN if step==lights.STEPS.size() else UI.MUTED)
+	_label(card,"Lights reported · active occurrence" if not lights.active(now).is_empty() else "Between sightings · archived testimony available",true)
+	_label(card,lights.HINTS[step])
+	for i in range(step):
+		_label(card,lights.STEPS[i][3],true)
+
 func _render_festival(body: VBoxContainer) -> void:
 	var festival=preload("res://lantern_festival.gd")
 	var now: int=int(Time.get_unix_time_from_system())
@@ -1454,6 +1468,7 @@ func _world() -> void:
 	body.add_child(event_panel)
 	_render_incidents(body)
 	_render_festival(body)
+	_render_phenomenon(body)
 	body.add_child(HSeparator.new())
 	UI.illustrated_title(body,UI.icon("world"),"Regions","Recorded regional unlocks")
 	var regions:=UI.adaptive_grid(body,body.get_parent(),240,4)

@@ -816,6 +816,22 @@ func _test() -> void:
 	world.call("_refresh_festival_at",we4_start+7*86400)
 	if not _require(world.get("festival_root")==null and not world.get("festival_live"),"WE4 expired decorations retained"): return
 	world.call("_refresh_festival")
+	var we5_start: int=we2_epoch+12*86400
+	world.call("_refresh_phenomenon_at",we5_start)
+	var we5_site: Vector2=world.get("phenomenon_site")
+	if not _require(we5_site.is_finite() and source.call("gate",we5_site)=="alderwick","WE5 missing or region-locked sighting"): return
+	world.call("_stream_phenomenon",we5_site)
+	var we5_root: Node3D=world.get("phenomenon_root")
+	if not _require(is_instance_valid(we5_root) and we5_root.get_child_count()==3,"WE5 sighting did not instantiate"): return
+	world.call("_stream_phenomenon",we5_site)
+	if not _require(world.get("phenomenon_root")==we5_root,"WE5 duplicate effect rebuild"): return
+	world.call("_stream_phenomenon",Vector2(100,100))
+	if not _require(world.get("phenomenon_root")==null,"WE5 sighting retained at distance"): return
+	world.call("_stream_phenomenon",we5_site)
+	if not _require(is_instance_valid(world.get("phenomenon_root")),"WE5 sighting failed to reload"): return
+	world.call("_refresh_phenomenon_at",we5_start+2*86400)
+	if not _require(world.get("phenomenon_root")==null and not world.get("phenomenon_live"),"WE5 expired sighting retained"): return
+	world.call("_refresh_phenomenon")
 	world.call("_open_journal","Skills")
 	await process_frame
 	if not _require(is_instance_valid(world.get("modal")),"Journal did not open"): return
