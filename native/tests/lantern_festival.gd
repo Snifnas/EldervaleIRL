@@ -34,6 +34,12 @@ func _initialize() -> void:
 	var tracks: Array=[{"id":"lanterns"},{"id":"home"},{"id":"boss"},{"id":"victories"}]
 	assert(FEST.playlist(tracks,["lanterns"]).size()==2)
 	assert(FEST.playlist([{"id":"boss"}],[]).size()==1)
+	var manifest: Variant=JSON.parse_string(FileAccess.get_file_as_string("res://assets/audio/manifest.json"))
+	assert(manifest is Dictionary)
+	for id in FEST.MUSIC:
+		assert(manifest["tracks"].any(func(track: Dictionary):return track.get("id")==id and track.get("kind")=="world" and ResourceLoader.exists("res://assets/audio/"+str(track.get("file","")))))
+	var history: Array=preload("res://life_chronicle.gd").project(c,s)
+	assert(history.any(func(row: Dictionary):return row.get("id")=="milestone:"+FEST.key(3)))
 	for path in ["MarketStand_1","Flowers","Parchment"]:
 		assert(ResourceLoader.exists("res://assets/art/"+path+".glb"))
 	print("WE4_FESTIVAL_OK")

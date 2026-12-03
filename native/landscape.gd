@@ -152,6 +152,7 @@ const FESTIVAL=preload("res://lantern_festival.gd")
 var festival_live: bool=false
 var festival_root: Node3D
 var festival_sites: Array=[]
+var festival_anchor_attempted: bool=false
 var roadward_occurrence: String=""
 var roadward_timer: Timer
 const ROUTINE=preload("res://npc_routine.gd")
@@ -771,6 +772,9 @@ func _refresh_festival_at(now: int) -> void:
 	if live!=festival_live:
 		festival_live=live
 		festival_sites.clear()
+		festival_anchor_attempted=false
+	# An unsuccessful search retries only on the shared timer, not every movement cell.
+	if festival_live and festival_sites.is_empty(): festival_anchor_attempted=false
 	if not is_instance_valid(player): return
 	_stream_festival(Vector2(player.position.x,player.position.z))
 
@@ -813,7 +817,9 @@ func _stream_festival(here: Vector2) -> void:
 			festival_root=null
 		return
 	if is_instance_valid(festival_root): return
-	if festival_sites.is_empty(): festival_sites=_festival_anchors()
+	if festival_sites.is_empty() and not festival_anchor_attempted:
+		festival_anchor_attempted=true
+		festival_sites=_festival_anchors()
 	if festival_sites.is_empty(): return
 	festival_root=Node3D.new()
 	festival_root.name="LanternGatheringDecor"

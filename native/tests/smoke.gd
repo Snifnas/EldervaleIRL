@@ -795,6 +795,27 @@ func _test() -> void:
 				var we3_neighbor: Vector2=we3_point+Vector2(cos(we3_angle),sin(we3_angle))*2.5
 				if source.call("gate",we3_neighbor)=="alderwick" and source.call("walkable",we3_neighbor): we3_access=true;break
 			if not _require(we3_access,"WE3 clue has no accessible inspection point"): return
+	# WE4: real-map fixture, without changing the user or system clock.
+	var we4_start: int=we2_epoch+7*86400
+	world.call("_refresh_festival_at",we4_start)
+	world.call("_stream_festival",Vector2.ZERO)
+	var we4_root: Node3D=world.get("festival_root")
+	var we4_sites: Array=world.get("festival_sites")
+	if not _require(is_instance_valid(we4_root) and we4_sites.size()>=1 and we4_sites.size()<=3,"WE4 festival decoration failed to stream"): return
+	for we4_site in we4_sites:
+		if not _require(source.call("gate",we4_site)=="alderwick" and source.call("walkable",we4_site) and float(source.call("road_distance",we4_site.x,we4_site.y))>=1.6,"WE4 unsafe decoration site"): return
+	if not _require(we4_root.get_child_count()==we4_sites.size(),"WE4 incomplete decoration set"): return
+	for we4_model in we4_root.get_children():
+		if not _require(we4_model.get_child_count()>0,"WE4 missing authored decoration model"): return
+	world.call("_stream_festival",Vector2.ZERO)
+	if not _require(world.get("festival_root")==we4_root,"WE4 duplicate decoration rebuild"): return
+	world.call("_stream_festival",Vector2(100,100))
+	if not _require(world.get("festival_root")==null,"WE4 decoration did not unload at distance"): return
+	world.call("_stream_festival",Vector2.ZERO)
+	if not _require(is_instance_valid(world.get("festival_root")),"WE4 decoration failed to reload"): return
+	world.call("_refresh_festival_at",we4_start+7*86400)
+	if not _require(world.get("festival_root")==null and not world.get("festival_live"),"WE4 expired decorations retained"): return
+	world.call("_refresh_festival")
 	world.call("_open_journal","Skills")
 	await process_frame
 	if not _require(is_instance_valid(world.get("modal")),"Journal did not open"): return
