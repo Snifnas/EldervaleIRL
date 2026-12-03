@@ -132,6 +132,9 @@ jobs:
           timeout 60 "$G" --headless --path native --script res://tests/scholar_cases.gd 2>&1 | tee /tmp/godot-scholar.log
           grep -Fxq 'SL5_EPILOGUE_OK' /tmp/godot-scholar.log
           grep -Fxq 'SL6_INTEGRATION_OK' /tmp/godot-scholar.log
+          timeout 45 "$G" --headless --path native --script res://tests/world_event_calendar.gd 2>&1 | tee /tmp/godot-we1.log
+          if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed to load script' /tmp/godot-we1.log; then exit 1; fi
+          grep -Fxq 'WE1_CALENDAR_OK' /tmp/godot-we1.log
           if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed to load script' /tmp/godot-rules.log; then exit 1; fi
           grep -q '^Browser oracle parity:' /tmp/godot-rules.log
           timeout 45 "$G" --headless --path native --script res://tests/realtime_fixture.gd 2>&1 | tee /tmp/godot-realtime.log

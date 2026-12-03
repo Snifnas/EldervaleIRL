@@ -807,6 +807,9 @@ func _open_journal() -> void:
 	if busy or launch_busy or not cloud_loaded:
 		return
 	var journal: Control = JOURNAL.new()
+	var event_book=preload("res://world_event_book.gd").new()
+	event_book.configure(user_id,false)
+	journal.set("event_book",event_book)
 	add_child(journal)
 	var data: Dictionary=character_snapshot.duplicate(true)
 	var writable: bool=not preview_only and cloud_play.button_pressed and VAULT.supported() and coordinator!=null and coordinator.phase()=="confirmed" and is_instance_valid(transport)

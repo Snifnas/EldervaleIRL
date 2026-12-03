@@ -19,6 +19,9 @@ const LORE=preload("res://lore_rules.gd")
 const EVIDENCE_BOARD=preload("res://evidence_board.gd")
 const CHRONICLE=preload("res://chronicle_pages.gd")
 const LIFE=preload("res://life_chronicle.gd")
+const EVENT_BOOK=preload("res://world_event_book.gd")
+const EVENT_PANEL=preload("res://world_event_panel.gd")
+var event_book: RefCounted
 var life_rows: Array=[]
 var life_archive: Array=[]
 var life_archive_status: String=""
@@ -1400,6 +1403,17 @@ func _scholarly_library(body: Control) -> void:
 
 func _world() -> void:
 	var body := _scroll_tab("World")
+	if event_book==null:
+		event_book=EVENT_BOOK.new()
+		event_book.configure("",snapshot.get("practice",false)==true and not cloud_play)
+	var event_regions: Array=[]
+	for region_record in _arr(catalog.get("regions")):
+		var region_id: String=str(region_record.get("id",""))
+		if not region_id.is_empty() and RULES.region(catalog,state,region_id): event_regions.append(region_id)
+	var event_panel: VBoxContainer=EVENT_PANEL.new()
+	event_panel.configure(event_book,event_regions)
+	body.add_child(event_panel)
+	body.add_child(HSeparator.new())
 	UI.illustrated_title(body,UI.icon("world"),"Regions","Recorded regional unlocks")
 	var regions:=UI.adaptive_grid(body,body.get_parent(),240,4)
 	for value in _arr(catalog.get("regions")):

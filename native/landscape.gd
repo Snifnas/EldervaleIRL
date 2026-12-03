@@ -150,6 +150,8 @@ const ROUTINE=preload("res://npc_routine.gd")
 const LIFE=preload("res://life_chronicle.gd")
 var life_archive: Array=[]
 var life_archive_owner: String=""
+var world_event_book: RefCounted
+const EVENT_BOOK=preload("res://world_event_book.gd")
 var life_archive_revision: String=""
 var life_archive_status: String=""
 var routine_clock: float=1.0
@@ -1710,6 +1712,11 @@ func _open_journal(tab: String="Quests",quest: String="",skill: String="",media_
 	if not _world_panel_available(): return
 	modal=JOURNAL.new()
 	modal.set("world_dock",true)
+	var event_owner: String=position_owner if not practice_mode and not character_snapshot.get("state",{}).is_empty() else ""
+	if world_event_book==null or world_event_book.account_key!=event_owner or world_event_book.practice!=practice_mode:
+		world_event_book=EVENT_BOOK.new()
+		world_event_book.configure(event_owner,practice_mode)
+	modal.set("event_book",world_event_book)
 	if not practice_mode and not position_owner.is_empty() and life_archive_owner==position_owner and not character_snapshot.get("state",{}).is_empty():
 		modal.set("life_archive",life_archive)
 		modal.set("life_archive_status",life_archive_status)
