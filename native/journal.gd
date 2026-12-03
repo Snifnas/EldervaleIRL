@@ -1527,9 +1527,27 @@ func _exploration() -> void:
 		_label(route_card,str(hidden.definition(link["a"])["name"])+" ↔ "+str(hidden.definition(link["b"])["name"]))
 		_label(route_card,"Two-way walkable passage · enter from either chamber",true)
 	if open_count==0: _label(body,"Preserve evidence in connected chambers to reveal passages.",true)
+	_render_rare_observations(body)
 	_render_frontier_connections(body)
 	_archaeological_collection(body)
 	_label(body,"No XP or coins for walking. Discoveries are permanent narrative records.",true)
+
+func _render_rare_observations(body: VBoxContainer) -> void:
+	var rare=preload("res://rare_frontier.gd")
+	_heading(body,"Rare encounters")
+	var count: int=0
+	for encounter in rare.ENCOUNTERS:
+		if not rare.eligible(catalog,state,encounter): continue
+		count+=1
+		var seen: bool=rare.recorded(state,encounter["id"])
+		var card: VBoxContainer=UI.card(body,UI.GREEN if seen else UI.GOLD)
+		UI.label(card,encounter["name"] if seen else "Local rumour",17,UI.GOLD)
+		_label(card,encounter["detail"] if seen else encounter["hint"])
+		if seen:
+			var record: Dictionary=state.get("milestones",{}).get(rare.key(encounter["id"]),{})
+			_label(card,"Observed "+str(record.get("t","")).replace("T"," ").left(16)+" UTC",true)
+		else: _label(card,"Conditions recur; there is no deadline.",true)
+	if count==0: _label(body,"Explore historical sites to uncover local rumours.",true)
 
 func _render_frontier_connections(body: VBoxContainer) -> void:
 	_heading(body,"Connections · Living Frontier")
