@@ -862,6 +862,23 @@ func _test() -> void:
 		if not _require(is_instance_valid(ex1_node) and ex1_node.get_child_count()>0,"EX1 authored prop missing"): return
 		world.call("_stream_exploration",ex1_point)
 		if not _require(world.get("exploration_nodes").get(ex1_site["id"])==ex1_node,"EX1 duplicate prop"): return
+	# Resolve all sites once, then verify every model with a temporary all-gates fixture.
+	var ex5_original: Dictionary=world.get("character_snapshot")
+	var ex5_fixture: Dictionary=ex5_original.duplicate(true)
+	var ex5_state: Dictionary=ex5_fixture.get("state",{})
+	ex5_state["worldUnlocks"]={}
+	for ex5_region in source.get("data")["regions"]:
+		ex5_state["worldUnlocks"][ex5_region["id"]]=true
+	ex5_fixture["state"]=ex5_state
+	source.call("update_state",ex5_fixture)
+	if not _require(ex1_rules.layout(source)==ex1_sites,"EX5 layout changed after gate unlock"): return
+	for ex5_site in ex1_sites:
+		var ex5_point: Vector2=ex5_site["point"]
+		if not _require(source.call("walkable",ex5_point),"EX5 unlocked site not walkable"): return
+		world.call("_stream_exploration",ex5_point)
+		var ex5_node: Node3D=world.get("exploration_nodes").get(ex5_site["id"])
+		if not _require(is_instance_valid(ex5_node) and ex5_node.get_child_count()>0,"EX5 unlocked prop missing"): return
+	source.call("update_state",ex5_original)
 	world.call("_stream_exploration",Vector2(150,150))
 	if not _require(world.get("exploration_nodes").is_empty(),"EX1 distance unload failed"): return
 	world.call("_stream_exploration",Vector2(world.get("player").position.x,world.get("player").position.z))

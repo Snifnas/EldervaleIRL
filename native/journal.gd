@@ -1474,12 +1474,13 @@ func _exploration() -> void:
 		if rules.discovered(state,site["id"]): found+=1
 	_label(body,"%d / %d accessible hidden discoveries recorded · %d across the realm" % [found,total,rules.SITES.size()],true)
 	var region_count: int=0
+	var survey_grid:=UI.adaptive_grid(body,body.get_parent(),210,3)
 	for region in catalog.get("regions",[]):
 		var sites: Array=rules.SITES.filter(func(site: Dictionary):return site["region"]==region["id"])
 		if sites.is_empty(): continue
 		var accessible: bool=RULES.region(catalog,state,region["id"])
 		var completed: int=sites.filter(func(site: Dictionary):return rules.discovered(state,site["id"])).size()
-		var region_card: VBoxContainer=UI.card(body,UI.GREEN if completed==sites.size() else UI.MUTED)
+		var region_card: VBoxContainer=UI.card(survey_grid,UI.GREEN if completed==sites.size() else UI.MUTED)
 		UI.label(region_card,region["name"],16,UI.GOLD if accessible else UI.MUTED)
 		_label(region_card,"%d / %d discoveries" % [completed,sites.size()] if accessible else "Region locked",true)
 		if completed==sites.size(): region_count+=1

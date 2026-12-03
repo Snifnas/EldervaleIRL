@@ -19,6 +19,7 @@ func _initialize() -> void:
 			assert(not EXP.available(c,s,row))
 			assert(not PROG.apply(c,s,{"kind":"exploration","id":row["id"]},stamp,now).get("ok",false))
 	assert(regions.size()==13 and ids.size()==15)
+	s["worldUnlocks"]={}
 	for region in c["regions"]:
 		assert(regions.has(region["id"]))
 		s["worldUnlocks"][region["id"]]=true
