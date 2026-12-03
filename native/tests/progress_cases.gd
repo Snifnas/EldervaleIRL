@@ -74,6 +74,21 @@ static func _glimpse_case(source: Dictionary,fixture: Dictionary) -> String:
 	stranger["name"]="another_adventurer"
 	if REDUCER.apply(c,stranger,cmd,stamp,unix).get("reason")!="habit_unavailable": return "SU1 unauthorized account accepted"
 	cmd["day"]="2026-12-04"
+	cmd["memory"]="  Light on the wall.  "
 	var next: Dictionary=REDUCER.apply(c,after,cmd,"2026-12-04T12:00:00.000Z",unix+86400)
 	if not next.get("ok") or next["state"]["xp"]["Prayer"]!=10: return "SU1 next day rejected"
+	if rec.has("memory"): return "SU2 empty note persisted"
+	var note_record: Dictionary=next["state"]["habitCompletions"][g.ID]["2026-12-04"]
+	if note_record.get("memory")!="Light on the wall.": return "SU2 note not persisted or trimmed"
+	if next["state"]["log"][0].has("memory"): return "SU2 note duplicated into rolling log"
+	if REDUCER.apply(c,next["state"],cmd,"2026-12-04T12:00:00.000Z",unix+86400).get("reason")!="already_completed": return "SU2 duplicate note claim accepted"
+	for bad in [42,"x".repeat(g.MAX_MEMORY+1),"first\nsecond","test\ttext"]:
+		cmd["memory"]=bad
+		if REDUCER.apply(c,after,cmd,"2026-12-04T12:00:00.000Z",unix+86400).get("reason")!="invalid_memory": return "SU2 invalid memory accepted"
+	if not g.valid_memory("A luz · 雨") or not g.valid_memory("x".repeat(g.MAX_MEMORY)): return "SU2 valid memory rejected"
+	var leap: int=g.month_index("2024-02-29")
+	if leap<0 or g.month_length(leap)!=29 or g.month_index("2026-02-29")!=-1: return "SU2 leap calendar failed"
+	if g.weekday_offset(g.month_index("2026-12-01"))!=1: return "SU2 weekday calendar failed"
+	if g.month_prefix(g.month_index("2026-12-03")+1)!="2027-01": return "SU2 year rollover failed"
+	if g.earliest_month({"2024-02-29":{},"bad":{}},g.month_index("2026-12-03"))!=leap: return "SU2 earliest date failed"
 	return ""

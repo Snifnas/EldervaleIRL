@@ -301,7 +301,12 @@ static func _glimpse(c: Dictionary,before: Dictionary,s: Dictionary,command: Dic
 	if command.has("minutes") and not _integer(command["minutes"],0,0): return reject("invalid_minutes")
 	var history: Dictionary=REWARD.obj(REWARD.obj(s,"habitCompletions"),GLIMPSE.ID)
 	if history.has(day): return reject("already_completed")
-	history[day]={"t":stamp,"minutes":0,"xp":GLIMPSE.XP,"gp":0,"untimed":true}
+	var raw: Variant=command.get("memory","")
+	if not GLIMPSE.valid_memory(raw): return reject("invalid_memory")
+	var memory: String=str(raw).strip_edges()
+	var receipt: Dictionary={"t":stamp,"minutes":0,"xp":GLIMPSE.XP,"gp":0,"untimed":true}
+	if not memory.is_empty(): receipt["memory"]=memory
+	history[day]=receipt
 	REWARD.gain(c,s,GLIMPSE.SKILL,GLIMPSE.XP,stamp)
 	# No credited time, objective materials, random loot or gym crests.
 	s["log"].push_front({"k":GLIMPSE.SKILL,"name":GLIMPSE.NAME,"m":0,"credited":0,"xp":GLIMPSE.XP,"gp":0,"t":stamp,"rewardEpoch":18,"habit":GLIMPSE.ID,"habitDay":day})
