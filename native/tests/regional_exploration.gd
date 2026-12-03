@@ -1,5 +1,8 @@
 extends SceneTree
 const EXP=preload("res://exploration_rules.gd")
+const LINKS=preload("res://frontier_connections.gd")
+const LIGHTS=preload("res://distant_lights.gd")
+const CAL=preload("res://world_event_calendar.gd")
 const PROG=preload("res://progress_commands.gd")
 const SAVE=preload("res://save_contract.gd")
 const RULES=preload("res://game_rules.gd")
@@ -8,6 +11,26 @@ func _initialize() -> void:
 	var s: Dictionary=c["base"].duplicate(true)
 	var now: int=1795996800
 	var stamp: String=Time.get_datetime_string_from_unix_time(now)+".000Z"
+	assert(LINKS.project(c,s).is_empty())
+	assert(LINKS.referral(c,s,"star-watch",CAL.EPOCH).is_empty())
+	var fixture: Dictionary=s.duplicate(true)
+	fixture["milestones"]={}
+	fixture["milestones"][EXP.key("seed-tally")]={"kind":"exploration"}
+	assert(LINKS.project(c,fixture).is_empty())
+	fixture["milestones"][EXP.key("astronomers-deposit")]={"kind":"exploration"}
+	var threads: Array=LINKS.project(c,fixture)
+	assert(threads.size()==1 and threads[0]["id"]=="alignment")
+	assert(threads[0]["sources"].size()==1)
+	assert(LINKS.referral(c,fixture,"star-watch",CAL.EPOCH).is_empty())
+	assert(not LINKS.referral(c,fixture,"star-watch",CAL.EPOCH+13*CAL.DAY).is_empty())
+	assert(LINKS.referral(c,fixture,"unrelated",CAL.EPOCH+13*CAL.DAY).is_empty())
+	fixture["milestones"][LIGHTS.key(0)]={"kind":"phenomenon"}
+	fixture["milestones"][LIGHTS.key(1)]={"kind":"phenomenon"}
+	var before: Dictionary=fixture.duplicate(true)
+	threads=LINKS.project(c,fixture)
+	assert(threads[0]["sources"].size()==2)
+	assert(SAVE.same_json(before,fixture))
+	assert(LINKS.referral(c,fixture,"star-watch",CAL.EPOCH+13*CAL.DAY).is_empty())
 	var regions: Dictionary={}
 	var ids: Dictionary={}
 	for row in EXP.SITES:
@@ -31,6 +54,10 @@ func _initialize() -> void:
 		s=result["state"]
 		assert(EXP.discovered(s,row["id"]))
 		assert(not PROG.apply(c,s,{"kind":"exploration","id":row["id"]},stamp,now).get("ok",false))
+	var connections: Array=LINKS.project(c,s)
+	assert(connections.size()==4)
+	for thread in connections:
+		assert(thread["sources"].size()>=2)
 	for field in ["xp","coins","qp","inventory","equip","collection","relicsV65","worldUnlocks"]:
 		assert(SAVE.same_json(s.get(field),initial.get(field)))
 	print("EX5_REGIONS_OK")
