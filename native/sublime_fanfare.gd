@@ -7,8 +7,9 @@ static func stream() -> AudioStreamWAV:
 	if _clip!=null: return _clip
 	var notes: Array=[[0.0,261.626],[0.20,329.628],[0.40,392.0],[0.66,523.251],[0.92,587.33],[1.10,659.255]]
 	var samples:=PackedByteArray()
-	samples.resize(int(RATE*2.85)*2)
-	for i in range(samples.size()/2):
+	var count: int=int(RATE*2.85)
+	samples.resize(count*2)
+	for i in range(count):
 		var t: float=float(i)/RATE
 		var sample: float=0.0
 		for note in notes:

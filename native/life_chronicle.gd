@@ -85,7 +85,7 @@ static func project(c: Dictionary,s: Dictionary) -> Array:
 			for step in dict(s["sublimeChronicleV1"][quest]):
 				var rec: Dictionary=dict(s["sublimeChronicleV1"][quest][step])
 				var id: String=str(rec.get("id",""))
-				if not id.begins_with("activity:") or id.length()!=73 or not step is String or not step.is_valid_int() or int(step)<0 or int(step)>=int(s.get("quests",{}).get(quest,0)): continue
+				if not id.begins_with("activity:") or id.length()!=73 or not step is String or not str(step).is_valid_int() or int(step)<0 or int(step)>=int(s.get("quests",{}).get(quest,0)): continue
 				if rows.has(id): rows.erase(id)
 				add(rows,id,"Study / practice",str(rec.get("name",quest)),rec.get("t"),("Chapter completed · "+sublime.BOOK if quest==sublime.NAME else "Application completed · "+sublime.EPILOGUE),int(rec.get("m",0)),int(rec.get("xp",0)),str(rec.get("skill","")))
 	for key in dict(s.get("daily")):
