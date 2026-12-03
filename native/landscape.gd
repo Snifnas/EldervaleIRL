@@ -1939,8 +1939,12 @@ func apply_snapshot(data: Dictionary,tab: String="Overview",quest: String="") ->
 	var before: Variant = character_snapshot.get("equipment",{})
 	character_snapshot=data.duplicate(true)
 	if is_instance_valid(room) and room.get("room_source").get("frontier_hidden",false):
-		var hidden: Dictionary=HIDDEN.definition(str(room.get("room_source").get("id","")))
-		if not HIDDEN.accessible(catalog,character_snapshot.get("state",{}),hidden): _leave_interior()
+		var current_room: Dictionary=room.get("room_source")
+		var hidden: Dictionary=HIDDEN.definition(str(current_room.get("id","")))
+		var eligible: bool=HIDDEN.passage_valid(catalog,character_snapshot.get("state",{}),current_room) if current_room.get("frontier_passage",false) else HIDDEN.accessible(catalog,character_snapshot.get("state",{}),hidden)
+		if not eligible:
+			if is_instance_valid(modal): _close_modal()
+			_leave_interior()
 	call_deferred("_capture_life_archive")
 	if character_snapshot.get("state",{}).is_empty():
 		if is_instance_valid(level_up_toast): level_up_toast.call("cancel")
@@ -4671,6 +4675,86 @@ func _enter_interior(entry: Dictionary) -> void:
 	zoom_target=7.6
 	_update_camera(1.0)
 
+# EX8: reuse the existing isolated interior slot. Validate the candidate before
+# removing the previous room, and retain the original outdoor camera settings.
+func _swap_frontier_room(record: Dictionary,local: Vector2) -> bool:
+	if not is_instance_valid(room) or record.is_empty() or battle_live or cloud_busy: return false
+	var candidate: Node3D=INTERIOR.new()
+	add_child(candidate)
+	candidate.position=room.position
+	candidate.hide()
+	candidate.call("configure_home",catalog,character_snapshot.get("state",{}))
+	candidate.call("build",str(record["name"]),record)
+	var arrival: Vector3=candidate.to_global(Vector3(local.x,0.02,local.y))
+	if candidate.get("plan").is_empty() or not candidate.call("walkable",Vector2(arrival.x,arrival.z)):
+		remove_child(candidate)
+		candidate.queue_free()
+		return false
+	var previous: Node3D=room
+	previous.hide()
+	remove_child(previous)
+	previous.queue_free()
+	room=candidate
+	candidate.show()
+	player.position=arrival
+	velocity_flat=Vector2.ZERO
+	if is_instance_valid(gait): gait.call("reset")
+	if is_instance_valid(level_up_fx): level_up_fx.call("cancel")
+	if is_instance_valid(live_actors): live_actors.call("clear")
+	_sync_room_audio()
+	_update_live(0.0)
+	yaw=0.0
+	_update_camera(1.0)
+	return true
+
+func _frontier_surface(room_id: String) -> Vector3:
+	if not is_instance_valid(source_map): return Vector3.INF
+	var hidden: Dictionary=HIDDEN.definition(room_id)
+	if hidden.is_empty(): return Vector3.INF
+	for site in source_map.get("exploration_sites"):
+		if site["id"]!=hidden["site"]: continue
+		var point: Vector2=site["point"]
+		if source_map.call("unlocked",site["region"]) and source_map.call("walkable",point):
+			return Vector3(point.x,float(source_map.call("walk_height",point)),point.y)
+	return Vector3.INF
+
+func _travel_frontier_passage(detail: Dictionary) -> void:
+	if not _world_panel_available() or not is_instance_valid(room): return
+	var current: Dictionary=room.get("room_source")
+	if not current.get("frontier_hidden",false): return
+	# Re-query proximity instead of trusting a stale UI or a supplied destination.
+	var actual: Dictionary=room.call("nearest_detail",Vector2(player.position.x,player.position.z))
+	if actual!=detail: return
+	var state: Dictionary=character_snapshot.get("state",{})
+	if current.get("frontier_passage",false):
+		if detail.get("action")!="frontier_passage_exit" or not HIDDEN.passage_valid(catalog,state,current): return
+		var target: String=str(detail.get("target",""))
+		if target not in [current["from"],current["to"]]: return
+		var hidden: Dictionary=HIDDEN.definition(target)
+		var surface: Vector3=_frontier_surface(target)
+		if not surface.is_finite():
+			_notice("The surface entrance is unavailable. Return to the previous chamber.")
+			return
+		var link: Dictionary=HIDDEN.passage(str(current["id"]))
+		var point: Array=link["a_point"] if link["a"]==target else link["b_point"]
+		if _swap_frontier_room(HIDDEN.room_record(hidden),Vector2(float(point[0]),float(point[1]))):
+			return_position=surface
+			_notice("Reached "+str(hidden["name"])+". The surface exit is now here.")
+		return
+	if detail.get("action")!="frontier_passage": return
+	var link: Dictionary=HIDDEN.passage(str(detail.get("passage","")))
+	var from: String=str(current.get("id",""))
+	if not HIDDEN.passage_open(catalog,state,link) or HIDDEN.other_end(link,from).is_empty():
+		_notice("The passage remains sealed. Preserve the evidence in both chambers.")
+		return
+	if not _frontier_surface(HIDDEN.other_end(link,from)).is_finite():
+		_notice("The far entrance is unavailable.")
+		return
+	var corridor: Dictionary=HIDDEN.corridor(link,from)
+	var spawn: Dictionary=corridor["plans"][0]["spawn"]
+	if _swap_frontier_room(corridor,Vector2(float(spawn["x"]),float(spawn["z"]))):
+		_notice(str(link["name"])+" · Walk to the far end, or return the way you came.")
+
 func _leave_interior() -> void:
 	if not is_instance_valid(room): return
 	if is_instance_valid(level_up_fx): level_up_fx.call("cancel")
@@ -4851,6 +4935,9 @@ func _open_frontier_puzzle(source: Dictionary) -> void:
 func _show_interior_detail(detail: Dictionary) -> void:
 	var action: String=str(detail.get("action",""))
 	var source: Dictionary=room.get("room_source")
+	if action in ["frontier_passage","frontier_passage_exit"]:
+		_travel_frontier_passage(detail)
+		return
 	if action=="frontier_puzzle" and source.get("frontier_hidden",false):
 		_open_frontier_puzzle(source)
 		return
