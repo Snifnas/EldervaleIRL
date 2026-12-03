@@ -30,6 +30,7 @@ static func _quest(c: Dictionary,name: String,difficulty: String,description: St
 	c["questSites"].append({"q":name,"x":-4.55,"z":-9.375,"name":"Lantern Athenaeum","area":"Alderwick","gate":"alderwick","hub":"mind","line":LINE,"chain":true,"type":"library"})
 
 static func augment(c: Dictionary) -> void:
+	preload("res://sublime_catalog.gd").augment(c)
 	if not c.has("quests") or c["quests"].has(NAME): return
 	_item(c,BOOK,"material","",3,1,"#573479",0,NAME)
 	_item(c,AMULET,"neck","Magic",3,8,"#a47cda",3,NAME)

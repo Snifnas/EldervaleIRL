@@ -1974,11 +1974,13 @@ func _talk_to_npc() -> void:
 			var name: String=str(entry.get("q",""))
 			if entry.get("hub")!=hub or name.is_empty() or name==quest or other_names.has(name): continue
 			if not QUEST_RULES.active(catalog,state,entry) or QUEST_RULES.locked(catalog,state,name) or not preload("res://game_rules.gd").region(catalog,state,entry.get("gate","alderwick")): continue
-			if QUEST_RULES.known(state,name): continue
+			var already_known: bool=QUEST_RULES.known(state,name)
+			# At the Athenaeum, both ongoing and new independent reading routes stay accessible.
+			if already_known and hub!="mind": continue
 			other_names[name]=true
 			var assignment_button:=Button.new()
-			assignment_button.text="Accept · "+name
-			assignment_button.disabled=not _can_progress()
+			assignment_button.text=("Continue · " if already_known else "Accept · ")+name
+			assignment_button.disabled=not already_known and not _can_progress()
 			stack.add_child(assignment_button)
 			assignment_button.pressed.connect(func(): await _accept_npc_quest(name,true))
 	if not str(data.get("merchant","")).is_empty() or hub.begins_with("merchant-"):

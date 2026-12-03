@@ -641,7 +641,9 @@ func _quest_selected(index: int) -> void:
 		copy.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 		row.add_child(copy)
 		UI.label(copy,("%02d  ·  " % (i+1))+str(step[0]),16,tint)
-		UI.label(copy,str(step[1])+" · "+str(step[2])+" min",13,UI.MUTED)
+		var step_caption: String=str(step[1])+" · "+str(step[2])+" min"
+		if q.has("fixedReadingXp"): step_caption+=" estimated · "+str(q["fixedReadingXp"][i])+" XP on completion"
+		UI.label(copy,step_caption,13,UI.MUTED)
 		UI.pill(row,"Done" if completed else "Current" if current else "Pending",tint)
 		if current:
 			var credited: float=float(state.get("questMinutes",{}).get(name,{}).get(str(i),0))
@@ -1670,6 +1672,11 @@ func _action_form(parent: Control,command: Dictionary,skill: String,minimum: int
 					break
 		else:
 			var r: Dictionary=RULES.reward_estimate(minutes.value,effort.selected+1,1.15 if kind=="daily" else 1.0,cap,GEAR.bonus(catalog,state,skill))
+			var reading: Dictionary=RULES.quest(catalog,quest,str(state.get("name",""))) if kind=="quest" else {}
+			if reading.has("fixedReadingXp"):
+				r["xp"]=int(reading["fixedReadingXp"][int(command["step"])]) if finish.button_pressed else 0
+				r["gp"]=0
+				effort_field.hide()
 			estimate.text="+%d %s XP · +%d gp · %d credited min" % [r["xp"],skill,r["gp"],r["credited"]]
 			if kind=="quest":
 				estimate.text+=" · %d min previously credited" % int(prior)

@@ -131,6 +131,20 @@ static func reward(c: Dictionary,s: Dictionary,skill: String,name: String,minute
 	QUEST.message(s,"You logged "+name+". +"+fmt(result["xp"])+" "+skill+" XP, +"+str(int(result["gp"]))+" coins.","system",stamp)
 	return result
 
+# Fixed reading rewards are paid once on the current chapter's explicit completion.
+# Partial sessions still record their capped time; they cannot farm XP, coins or loot.
+static func reading_reward(c: Dictionary,s: Dictionary,skill: String,title: String,minutes: int,effort: int,cap: float,meta: Dictionary,stamp: String,xp: int) -> Dictionary:
+	var credited: float=maxf(0,minf(float(minutes),minf(cap,180.0)))
+	var result: Dictionary={"credited":credited,"xp":xp,"gp":0,"drop":"","supply":null}
+	if xp>0: gain(c,s,skill,xp,stamp)
+	if credited>0 or not meta.get("partial",false):
+		var record: Dictionary={"k":skill,"name":title,"m":minutes,"credited":credited,"xp":xp,"gp":0,"drop":"","supply":null,"t":stamp,"rewardEpoch":18,"effort":effort}
+		record.merge(meta,true)
+		s["log"].push_front(record)
+		s["log"]=s["log"].slice(0,500)
+	QUEST.message(s,"Reading recorded: "+title+" · +"+str(xp)+" "+skill+" XP.","system",stamp)
+	return result
+
 static func objective(c: Dictionary,s: Dictionary,id: String,skill: String,minutes: float,rare: bool,stamp: String) -> void:
 	if minutes<10 or id.is_empty() or skill.is_empty():
 		return

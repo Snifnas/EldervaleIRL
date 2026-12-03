@@ -199,7 +199,12 @@ static func apply(c: Dictionary,before: Dictionary,command: Dictionary,stamp: St
 		meta={"daily":int(daily["id"]),"dailyDay":day}
 	if skill not in c["skills"]:
 		return reject("unknown_skill")
-	var result: Dictionary=REWARD.reward(c,s,skill,title,minutes,effort,extra,cap,meta,stamp,roll,pick)
+	var result: Dictionary={}
+	if kind=="quest" and q.has("fixedReadingXp"):
+		# Catalogue-owned budget; client minutes, effort and gear cannot inflate chapter XP.
+		result=REWARD.reading_reward(c,s,skill,title,minutes,effort,cap,meta,stamp,int(q["fixedReadingXp"][step_index]) if finish else 0)
+	else:
+		result=REWARD.reward(c,s,skill,title,minutes,effort,extra,cap,meta,stamp,roll,pick)
 	if result["credited"]>0:
 		s["actionCount"]=maxi(s["log"].size(),REWARD.num(s.get("actionCount",0))+1)
 	if kind=="daily":
