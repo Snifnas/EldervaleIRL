@@ -50,6 +50,8 @@ var cutaway_nodes: Array[Node3D]=[]
 var frontier_ceiling: MeshInstance3D
 var frontier_evidence_prop: Node3D
 var frontier_mechanism_label: Label3D
+var frontier_passage_labels: Dictionary={}
+const FRONTIER_ROOMS=preload("res://hidden_interiors.gd")
 const PUZZLES=preload("res://frontier_puzzles.gd")
 const RELICS=preload("res://frontier_relics.gd")
 const RELIC_ART=preload("res://frontier_relic_art.gd")
@@ -323,6 +325,7 @@ func refresh_home(s: Dictionary) -> void:
 	home_state=s.duplicate(true)
 	if room_source.get("frontier_hidden",false):
 		_refresh_frontier_mechanism()
+		_refresh_frontier_passages()
 		return
 	if room_source.get("native_archive",false):
 		_refresh_archive_evidence()
@@ -467,6 +470,7 @@ func _load_frontier_interior(index: int,next: Dictionary) -> bool:
 	cutaway_nodes.clear()
 	frontier_evidence_prop=null
 	frontier_mechanism_label=null
+	frontier_passage_labels.clear()
 	imported=null
 	room_probe=null
 	shadow_fixture=null
@@ -529,10 +533,41 @@ func _load_frontier_interior(index: int,next: Dictionary) -> bool:
 		add_child(frontier_mechanism_label)
 		frontier_mechanism_label.position=mechanism_prop.position+Vector3(0,0.95,0)
 		_refresh_frontier_mechanism()
-	_lamp(Vector3(-2.2,2.5,1.8),Color("#ffc796"),0.85,6.0,false,"lamp")
-	_lamp(Vector3(2.2,2.5,-2.6),Color("#c1d9e8"),0.72,6.0,false,"lamp")
+	for spot in plan["spots"]:
+		if spot.get("action") not in ["frontier_passage","frontier_passage_exit"]: continue
+		var point:=Vector3(float(spot["x"]),0,float(spot["z"]))
+		if room_source.get("frontier_passage",false):
+			var wall: float=signf(point.z)*(half.y-0.42)
+			var arch: Node3D=ART.place(self,"FrontierGate",Vector3(0,0,wall),2.15,PI*0.5,Color.WHITE)
+			# The arch is a visual threshold, not a second collision system.
+			if arch.get_child_count()==0: arch.queue_free()
+		else:
+			ART.place(self,"Parchment",point+Vector3(0,0.025,0),0.38,0.3,Color.WHITE)
+		var marker:=Label3D.new()
+		marker.text=str(spot["label"])
+		marker.font_size=28
+		marker.pixel_size=0.004
+		marker.billboard=BaseMaterial3D.BILLBOARD_ENABLED
+		marker.modulate=Color("#e4c78c")
+		add_child(marker)
+		marker.position=point+Vector3.UP*0.9
+		if spot.get("action")=="frontier_passage": frontier_passage_labels[spot["passage"]]=marker
+	_refresh_frontier_passages()
+	if room_source.get("frontier_passage",false):
+		_lamp(Vector3(0,2.5,half.y*0.55),Color("#ffc796"),0.85,6.0,false,"lamp")
+		_lamp(Vector3(0,2.5,-half.y*0.55),Color("#c1d9e8"),0.72,6.0,false,"lamp")
+	else:
+		_lamp(Vector3(-2.2,2.5,1.8),Color("#ffc796"),0.85,6.0,false,"lamp")
+		_lamp(Vector3(2.2,2.5,-2.6),Color("#c1d9e8"),0.72,6.0,false,"lamp")
 	_mark_reflection_geometry(self)
 	return true
+
+func _refresh_frontier_passages() -> void:
+	for id in frontier_passage_labels:
+		var marker: Label3D=frontier_passage_labels[id]
+		if not is_instance_valid(marker): continue
+		var link: Dictionary=FRONTIER_ROOMS.passage(id)
+		marker.text=str(link["name"]) if FRONTIER_ROOMS.passage_open(home_catalog,home_state,link) else "Sealed passage"
 
 func _refresh_frontier_mechanism() -> void:
 	var id: String=str(room_source.get("id",""))
