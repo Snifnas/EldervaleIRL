@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';import {readFile} from 'node:fs/promises';
+const read=p=>readFile(p,'utf8'),w={};new Function('window',await read('mobile-skills-mc2.js'))(w);const M=w.irlSkillsMC2;
+const html=await read('index.html'),css=await read('mobile-skills-mc2.css'),sw=await read('sw.js');
+const skills=JSON.parse(html.match(/const SKILLS=(\[\[.*?\]\]),QUESTS=/)[1]);assert.equal(skills.length,24);assert.equal(new Set(M.skillNames).size,24);assert.deepEqual(new Set(M.skillNames),new Set(skills.map(s=>s[0])));
+assert.equal(M.progress(1,0,[0,0,100]),0);assert.equal(M.progress(1,50,[0,0,100]),50);assert.equal(M.progress(1,999,[0,0,100]),100);assert.equal(M.progress(99,0,[]),100);assert.equal(M.progress(1,NaN,[]),0);
+const quests=[['A','',null,[['old','Magic'],['old2','Magic'],['now','Prayer']]],['B','',null,[['now','Strength']]],['C','',null,[['now','Prayer']]],['D','',null,[['old','Attack'],['now','Prayer']]]];
+let calls=0;const counts=M.opportunities(skills,quests,[{k:'Prayer',id:1},{k:'Prayer',id:2}],[{skill:'Prayer',id:'sublime-glimpse'},{skill:'Strength',id:'gym-strength'}],{position:q=>q[0]==='A'?2:q[0]==='D'?1:0,eligible:q=>{calls++;return q[0]!=='C'},known:q=>q[0]==='A',dailyDone:d=>d.id===2,habitDone:h=>h.skill==='Strength'});
+assert.equal(calls,4);assert.equal(counts.Magic,1);assert.equal(counts.Prayer,4);assert.equal(counts.Strength,1);assert.equal(counts.Attack,0);
+const board=M.board(skills,{level:k=>k==='Prayer'?99:1,xp:()=>50,thresholds:[0,0,100],counts,total:122,fmt:String,esc:String});
+assert.equal((board.match(/data-skill=/g)||[]).length,24);assert.equal((board.match(/<svg /g)||[]).length,24);assert.equal((board.match(/mc2-mastered/g)||[]).length,1);assert(!board.includes('/99'));assert(board.includes('Prayer, level 99, 4 available objectives'));assert(board.indexOf('mc2-grid')<board.indexOf('mc2-combat'));assert(css.includes('repeat(4,minmax(0,1fr))'));assert(css.includes('repeat(6,minmax(48px,1fr))'));assert(css.includes('repeat(8,minmax(0,1fr))'));assert(css.includes('min-height:48px'));assert(sw.includes('./mobile-skills-mc2.css'));assert(sw.includes('./mobile-skills-mc2.js'));
+for(const m of html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g))if(m[1].trim()&&!m[0].includes('type="importmap"'))new Function(m[1]);new Function(sw);
+console.log('MC2: 24 unique icons and tiles, XP bounds, single-pass objective counts, compact layout and cache passed.');

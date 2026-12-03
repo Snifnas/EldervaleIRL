@@ -1,0 +1,36 @@
+/* MC2: scoped to installed touch companion; desktop layout remains unchanged. */
+.mobile-skills-only #game-shell.shell{flex:1 1 0;min-height:0;overflow:hidden}
+.mobile-skills-only #game-shell>.game-dock{min-height:0;min-width:0}
+.mobile-skills-only #game-shell .dock-content{flex:1 1 0;min-height:0}
+.mobile-skills-only #game-shell .dock-content>.panel{padding:9px!important;scrollbar-gutter:auto}
+.mobile-skills-only #game-shell #tabs{display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;flex:0 0 auto;gap:2px!important;padding:3px!important}
+.mobile-skills-only #game-shell #tabs button{min-height:44px!important}
+.mobile-skills-only .mc2-sheet{display:flex;flex-direction:column;gap:7px;min-height:100%;height:100%;color:#e9dfc3}
+.mobile-skills-only .mc2-heading{display:flex;justify-content:space-between;align-items:center;gap:8px;flex:none}
+.mobile-skills-only .mc2-heading h2{margin:0!important;font:600 19px/1.1 Georgia,serif!important;color:#e8c98b!important}
+.mobile-skills-only .mc2-hint{font:10px/1.4 system-ui,sans-serif;color:#b8c6b6}
+.mobile-skills-only .mc2-total{display:flex;align-items:center;gap:7px;padding:5px 8px;border:1px solid #6c755f;background:#263a35;border-radius:4px;white-space:nowrap}
+.mobile-skills-only .mc2-total span{font:10px/1 system-ui,sans-serif;color:#b8c6b6}
+.mobile-skills-only .mc2-total strong{font:700 19px/1 Georgia,serif;color:#f0d496;font-variant-numeric:tabular-nums}
+.mobile-skills-only .mc2-grid{flex:1 1 auto;min-height:calc(6 * 48px + 5 * 4px);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(6,minmax(48px,1fr));gap:4px;align-content:stretch}
+.mobile-skills-only .mc2-skill{position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;min-width:0;min-height:48px;gap:1px;overflow:hidden;padding:4px 2px 6px;border:1px solid #586b60;border-radius:5px;background:linear-gradient(155deg,#334941,#22352f);color:#e8dfcb;box-shadow:inset 0 1px #ffffff0b;touch-action:manipulation;-webkit-tap-highlight-color:transparent;text-align:center}
+.mobile-skills-only .mc2-skill:active{background:#46584a;border-color:#c5a873}
+.mobile-skills-only .mc2-skill:focus-visible{outline:2px solid #f0d496;outline-offset:-3px}
+.mobile-skills-only .mc2-tile-top{display:flex;align-items:center;justify-content:center;gap:5px;max-width:100%;line-height:1}
+.mobile-skills-only .mc2-icon{width:26px;height:26px;flex:none;filter:none}
+.mobile-skills-only .mc2-level{font:700 20px/1 Georgia,serif;color:#f0d496;font-variant-numeric:tabular-nums;text-shadow:0 1px #111c16}
+.mobile-skills-only .mc2-name{font:500 clamp(9px,2.65vw,12px)/1.15 system-ui,sans-serif;max-width:100%;white-space:nowrap;color:#d4dfd1;letter-spacing:-.2px}
+.mobile-skills-only .mc2-available{position:absolute;top:3px;right:3px;min-width:13px;height:13px;display:grid;place-items:center;padding:0 2px;border-radius:3px;background:#a5c28e;color:#17261a;font:700 9px/1 system-ui,sans-serif}
+.mobile-skills-only .mc2-track{position:absolute;bottom:0;left:0;right:0;height:3px;background:#14251e}
+.mobile-skills-only .mc2-track>span{display:block;height:100%;background:#c9ae71}
+.mobile-skills-only .mc2-mastered{border-color:#d0b77e}
+.mobile-skills-only .mc2-mastered .mc2-track>span{background:#f0d496}
+.mobile-skills-only .mc2-shortcuts{display:grid;grid-template-columns:1fr 1fr;gap:5px;flex:none}
+.mobile-skills-only .mc2-shortcuts button{min-height:44px;padding:4px 6px;border:1px solid #607367;border-radius:4px;background:#233a34;color:#d4c59c;font:500 11px/1.2 system-ui,sans-serif;touch-action:manipulation}
+.mobile-skills-only .mc2-shortcuts button:active{background:#405748}
+.mobile-skills-only .mc2-detail-icon{display:inline-flex;vertical-align:middle;align-items:center;margin-right:5px}
+@media (max-width:350px){.mobile-skills-only #game-shell .dock-content>.panel{padding:6px!important}.mobile-skills-only .mc2-name{font-size:9px}.mobile-skills-only .mc2-icon{width:23px;height:23px}.mobile-skills-only .mc2-level{font-size:18px}}
+@media (orientation:landscape) and (min-width:640px){.mobile-skills-only .mc2-grid{grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(3,minmax(48px,1fr));min-height:calc(3 * 48px + 2 * 4px)}.mobile-skills-only .mc2-name{font-size:11px}}
+/* On unusually short screens or zoomed accessibility layouts, preserve touch
+   targets and let the existing panel scroll rather than clipping skills. */
+@media (prefers-reduced-motion:reduce){.mobile-skills-only .mc2-skill{transition:none!important}}
