@@ -901,6 +901,41 @@ func _test() -> void:
 		world.call("_stream_exploration",ex5_point)
 		if not _require(world.get("exploration_nodes").get(ex5_site["id"])==ex5_node,"EX6 repeated streaming rebuilt a composition"): return
 	if not _require(ex6_total>=1,"EX6 no safe decorative placements resolved"): return
+	# EX9: resolve all three locations independently of the player's records.
+	var ex9_rules=preload("res://rare_frontier.gd")
+	var ex9_points: Dictionary=world.get("rare_points")
+	if not _require(ex9_points.size()==ex9_rules.ENCOUNTERS.size(),"EX9 rare locations missing"): return
+	for ex9_row in ex9_rules.ENCOUNTERS:
+		var ex9_point: Vector2=ex9_points[ex9_row["id"]]
+		var ex9_site: Dictionary=ex1_rules.definition(ex9_row["site"])
+		if not _require(source.call("gate",ex9_point)==ex9_site["region"] and source.call("walkable",ex9_point),"EX9 encounter position invalid"): return
+	var ex9_atmosphere: Node=world.get("atmosphere")
+	var ex9_weather: String=str(ex9_atmosphere.get("weather"))
+	var ex9_time: String=str(ex9_atmosphere.get("time_mode"))
+	ex9_atmosphere.set("weather","clear")
+	ex9_atmosphere.set("time_mode","night")
+	var ex9_fixture: Dictionary=ex5_fixture.duplicate(true)
+	var ex9_state: Dictionary=ex9_fixture["state"]
+	if not ex9_state.has("milestones"): ex9_state["milestones"]={}
+	ex9_state["milestones"].erase(ex1_rules.key("reedward-votive"))
+	world.set("character_snapshot",ex9_fixture)
+	var ex9_light_point: Vector2=ex9_points["reed-lights"]
+	world.call("_stream_rare",ex9_light_point)
+	if not _require(not world.get("rare_nodes").has("reed-lights"),"EX9 undiscovered site leaked"): return
+	ex9_state["milestones"][ex1_rules.key("reedward-votive")]={"kind":"exploration"}
+	world.set("character_snapshot",ex9_fixture)
+	world.call("_stream_rare",ex9_light_point)
+	var ex9_root: Node3D=world.get("rare_nodes").get("reed-lights")
+	if not _require(is_instance_valid(ex9_root) and ex9_root.get_child_count()==1,"EX9 lights missing"): return
+	world.call("_stream_rare",ex9_light_point)
+	if not _require(world.get("rare_nodes").get("reed-lights")==ex9_root,"EX9 duplicate encounter"): return
+	ex9_atmosphere.set("time_mode","day")
+	world.call("_stream_rare",ex9_light_point)
+	if not _require(not world.get("rare_nodes").has("reed-lights"),"EX9 daylight encounter retained"): return
+	ex9_atmosphere.set("time_mode",ex9_time)
+	ex9_atmosphere.set("weather",ex9_weather)
+	world.call("_clear_rare")
+	world.set("character_snapshot",ex5_original)
 	source.call("update_state",ex5_original)
 	world.call("_stream_exploration",Vector2(150,150))
 	if not _require(world.get("exploration_nodes").is_empty(),"EX1 distance unload failed"): return
