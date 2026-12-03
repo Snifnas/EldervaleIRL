@@ -2,6 +2,7 @@ extends RefCounted
 # EX1: deterministic, authored secret-site registry. No random loot or XP.
 const RULES=preload("res://game_rules.gd")
 const REWARD=preload("res://progress_rewards.gd")
+const ENVIRONMENT=preload("res://frontier_environment.gd")
 const SITES=[
 	{"id":"wayfarers-cache","name":"The Wayfarer's Cache","region":"alderwick","anchor":"moon-door","model":"Crate","width":0.55,"hint":"Beyond the door that leads nowhere, a traveller left something small away from the path.","detail":"An old travel box contains a weathered note. It describes a place of shelter that was never entered in the village's accounts. A three-notch mark has been pressed into its wax seal."},
 	{"id":"willow-testament","name":"The Willow Testament","region":"alderwick","anchor":"garden","model":"Rock_Moss_4","width":0.75,"hint":"A quiet seat beneath the willow is not the only memorial in the vicinity. Look away from the road.","detail":"Under the moss of a low stone, a short inscription remembers ordinary people omitted from the official histories. Three names have been deliberately left blank."},
@@ -71,6 +72,7 @@ static func layout(world: Node3D) -> Array:
 		if not point.is_finite(): continue
 		var site: Dictionary=row.duplicate(true)
 		site["point"]=point
+		site["dressing"]=ENVIRONMENT.dressing(world,site)
 		result.append(site)
 	return result
 static func _locate(world: Node3D,data: Dictionary,row: Dictionary,anchor: Vector2,prior: Array) -> Vector2:
