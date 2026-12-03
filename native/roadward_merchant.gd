@@ -24,9 +24,11 @@ static func rotation(row: Dictionary) -> int:
 	return posmod(floori(float(int(row["start"])-CAL.EPOCH)/float(7*CAL.DAY)),3)
 
 static func stock(c: Dictionary,row: Dictionary) -> Array:
-	if row.is_empty() or row.get("id")!="roadward_visit" or CAL.lookup(str(row.get("key",""))).is_empty(): return []
+	if row.is_empty() or row.get("id")!="roadward_visit": return []
+	var canonical: Dictionary=CAL.lookup(str(row.get("key","")))
+	if canonical.is_empty() or canonical.get("id")!="roadward_visit" or canonical.get("start")!=row.get("start"): return []
 	var out: Array=[]
-	var offset: int=rotation(row)*5
+	var offset: int=rotation(canonical)*5
 	for i in range(5):
 		var name: String=POOL[offset+i]
 		var item: Dictionary=c.get("items",{}).get(name,{})

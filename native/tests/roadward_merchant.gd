@@ -19,6 +19,9 @@ func _initialize() -> void:
 	var third: Array=ROAD.stock(c,ROAD.active(start+14*CAL.DAY))
 	assert(third.size()==5 and third!=first and third!=second)
 	assert(ROAD.stock(c,{}).is_empty())
+	var altered: Dictionary=row.duplicate(true)
+	altered["start"]=start+7*CAL.DAY
+	assert(ROAD.stock(c,altered).is_empty())
 	assert(ROAD.person(row)["roadward"]==row["key"])
 	var name: String=first[0]["name"]
 	var price: int=ECON.price(c,s,name)

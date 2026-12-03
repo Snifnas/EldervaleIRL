@@ -764,6 +764,22 @@ func _test() -> void:
 	world.call("_close_modal")
 	await process_frame
 	if not _require(world.get("npc_entries").size()>=5,"NPC previews did not initialise"): return
+	# Exercise the exact authored-world site without changing the device clock.
+	var we2_epoch: int=preload("res://world_event_calendar.gd").EPOCH
+	world.call("_refresh_roadward_at",we2_epoch+3*86400)
+	if not _require(str(world.get("roadward_occurrence")).is_empty(),"WE2 expired caravan remained registered"): return
+	world.call("_refresh_roadward_at",we2_epoch)
+	var we2_entries: Array=[]
+	for we2_entry in world.get("npc_entries"):
+		if we2_entry["data"].has("roadward"): we2_entries.append(we2_entry)
+	if not _require(we2_entries.size()==1,"WE2 no safe single caravan site in authored world"): return
+	var we2_site: Dictionary=we2_entries[0]
+	if not _require(source.call("walkable",we2_site["point"]) and source.call("walkable",we2_site["cart_point"]) and float(source.call("road_distance",we2_site["cart_point"].x,we2_site["cart_point"].y))>=1.6,"WE2 caravan obstructs an authored site"): return
+	world.call("_refresh_roadward_at",we2_epoch)
+	if not _require(world.get("npc_entries").filter(func(e: Dictionary): return e["data"].has("roadward")).size()==1,"WE2 duplicate caravan"): return
+	world.call("_refresh_roadward_at",we2_epoch+3*86400)
+	if not _require(world.get("npc_entries").filter(func(e: Dictionary): return e["data"].has("roadward")).is_empty(),"WE2 caravan failed to depart"): return
+	world.call("_refresh_roadward")
 	world.call("_open_journal","Skills")
 	await process_frame
 	if not _require(is_instance_valid(world.get("modal")),"Journal did not open"): return

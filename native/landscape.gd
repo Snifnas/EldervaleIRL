@@ -708,8 +708,11 @@ func _spawn_npcs() -> void:
 # A single seasonal visitor joins the existing distance-streamed NPC pool.
 # Never spawn a second actor system or move the stall with a resident routine.
 func _refresh_roadward() -> void:
+	_refresh_roadward_at(int(Time.get_unix_time_from_system()))
+
+func _refresh_roadward_at(now: int) -> void:
 	if not is_instance_valid(player) or is_instance_valid(room) or not is_instance_valid(source_map): return
-	var occurrence: Dictionary=ROADWARD.active(int(Time.get_unix_time_from_system()))
+	var occurrence: Dictionary=ROADWARD.active(now)
 	var key: String=str(occurrence.get("key",""))
 	if key==roadward_occurrence: return
 	for i in range(npc_entries.size()-1,-1,-1):
@@ -732,12 +735,13 @@ func _refresh_roadward() -> void:
 func _roadward_site() -> Dictionary:
 	var origin:=Vector2(-1.75,7.0)
 	# Search near the established general store, away from doors and residents.
-	for radius in [4.5,6.0,7.5,9.0,10.5]:
+	for radius in [4.5,6.0,7.5,9.0,10.5,12.0,14.0]:
 		for i in range(12):
 			var angle: float=float(i)*TAU/12.0
 			var p: Vector2=origin+Vector2(cos(angle),sin(angle))*float(radius)
 			var cart: Vector2=p+Vector2(cos(angle),sin(angle))*2.2
 			if not _walkable(p) or not _walkable(cart) or source_map.call("gate",p)!="alderwick" or source_map.call("gate",cart)!="alderwick": continue
+			if float(source_map.call("road_distance",cart.x,cart.y))<1.6: continue
 			var clear: bool=true
 			for j in range(8):
 				var corner: Vector2=cart+Vector2(cos(float(j)*TAU/8.0),sin(float(j)*TAU/8.0))*1.6
