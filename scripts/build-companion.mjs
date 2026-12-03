@@ -1,0 +1,11 @@
+// The web companion is the production web target. The optional legacy 3D
+// pipeline remains scripts/build-world.mjs and is not required for mobile.
+import {readFile,stat} from 'node:fs/promises';
+const tests=['test-habits-mc1.mjs','test-mobile-skills-mc2.mjs','test-mobile-habits-mc3.mjs','test-mobile-nav-mc4.mjs','test-mobile-reward-mc5.mjs','test-mobile-progress-mc6.mjs','test-mobile-performance-mc7.mjs','test-mobile-validation-mc8.mjs','test-companion-release.mjs'];
+for(const name of tests)await import('./'+name);
+await import('./publish-static.mjs');
+const sw=await readFile('dist/sw.js','utf8');
+const precache=JSON.parse(sw.match(/const A=(\[[^;]+\]);/)[1]);
+for(const path of precache)await stat('dist/'+path.slice(2));
+for(let i=0;i<5;i++)await stat('dist/assets/portraits/keepers-'+i+'.webp');
+console.log('Companion production output: '+precache.length+' verified precache assets, five portrait sheets, no native or legacy asset generation required.');

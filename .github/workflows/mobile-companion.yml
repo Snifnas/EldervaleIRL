@@ -13,6 +13,10 @@ on:
       - 'native/data/habits-mc1.json'
       - 'native/sublime_habit.gd'
       - 'scripts/test-habits-mc1.mjs'
+      - 'scripts/build-companion.mjs'
+      - 'scripts/test-companion-release.mjs'
+      - 'scripts/publish-static.mjs'
+      - 'vercel.json'
       - 'sw.js'
       - 'scripts/test-mobile-*.mjs'
       - '.github/workflows/mobile-companion.yml'
@@ -35,18 +39,11 @@ jobs:
           mkdir -p native/data
           git show HEAD:native/data/habits-mc1.json > native/data/habits-mc1.json
           git show HEAD:native/sublime_habit.gd > native/sublime_habit.gd
-          node scripts/test-habits-mc1.mjs
-      - run: node scripts/test-mobile-skills-mc2.mjs
-      - run: node scripts/test-mobile-habits-mc3.mjs
-      - run: node scripts/test-mobile-nav-mc4.mjs
-      - run: node scripts/test-mobile-reward-mc5.mjs
-      - run: node scripts/test-mobile-progress-mc6.mjs
-      - run: node scripts/test-mobile-performance-mc7.mjs
-      - run: node scripts/test-mobile-validation-mc8.mjs
+          node scripts/build-companion.mjs
       - run: npm install --no-save --ignore-scripts playwright
       - run: npx playwright install --with-deps chromium webkit
       - run: |
-          python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/eldervale-mobile-http.log 2>&1 &
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory dist > /tmp/eldervale-mobile-http.log 2>&1 &
           node scripts/test-mobile-browser-mc2.mjs
           node scripts/test-mobile-browser-mc3.mjs
           node scripts/test-mobile-browser-mc4.mjs
