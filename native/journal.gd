@@ -20,6 +20,7 @@ const EVIDENCE_BOARD=preload("res://evidence_board.gd")
 const CHRONICLE=preload("res://chronicle_pages.gd")
 const LIFE=preload("res://life_chronicle.gd")
 const EVENT_BOOK=preload("res://world_event_book.gd")
+const CONNECTIONS=preload("res://frontier_connections.gd")
 const EVENT_PANEL=preload("res://world_event_panel.gd")
 var event_book
 var life_rows: Array=[]
@@ -1513,8 +1514,23 @@ func _exploration() -> void:
 		if not puzzles.released(state,room["id"]): _label(card,puzzles.definition(room["id"]).get("hint",""))
 		if hidden.recorded(state,room["id"]): _label(card,room["detail"])
 	if interiors==0: _label(body,"Discover secret sites to uncover their hidden entrances.",true)
+	_render_frontier_connections(body)
 	_archaeological_collection(body)
 	_label(body,"No XP or coins for walking. Discoveries are permanent narrative records.",true)
+
+func _render_frontier_connections(body: VBoxContainer) -> void:
+	_heading(body,"Connections · Living Frontier")
+	var threads: Array=CONNECTIONS.project(catalog,state)
+	if threads.is_empty():
+		_label(body,"Preserve discoveries or testimony to begin comparing historical sources.",true)
+		return
+	for thread in threads:
+		var card: VBoxContainer=UI.card(body,UI.GOLD)
+		UI.label(card,thread["title"],18,UI.GOLD)
+		_label(card,"%d recorded sources" % thread["sources"].size(),true)
+		for source in thread["sources"]: _label(card,source,true)
+		_label(card,thread["reading"])
+	_label(body,"Interpretations are provisional. These threads do not change campaign gates or rewards.",true)
 
 func _archaeological_collection(body: VBoxContainer) -> void:
 	var relics=preload("res://frontier_relics.gd")
@@ -1554,6 +1570,7 @@ func _world() -> void:
 	_render_incidents(body)
 	_render_festival(body)
 	_render_phenomenon(body)
+	_render_frontier_connections(body)
 	body.add_child(HSeparator.new())
 	UI.illustrated_title(body,UI.icon("world"),"Regions","Recorded regional unlocks")
 	var regions:=UI.adaptive_grid(body,body.get_parent(),240,4)
