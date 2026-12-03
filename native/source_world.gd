@@ -316,7 +316,14 @@ func physical_walkable(p: Vector2) -> bool:
 	return maxf(absf(p.x),absf(p.y))<play_edge and (absf(p.x-river_x(p.y))>river_width+0.18 or bridge(p)) and not blocked(p)
 
 func walkable(p: Vector2) -> bool:
-	return unlocked(gate(p)) and physical_walkable(p)
+	if not unlocked(gate(p)) or not physical_walkable(p): return false
+	# EX7 architecture is outside the static export. Its small, fixed
+	# footprint is checked separately so physical layout stays deterministic.
+	for site in exploration_sites:
+		if not site.get("forgotten",false) or p.distance_squared_to(site["point"])>16.0: continue
+		for prop in site.get("dressing",[]):
+			if p.distance_to(prop["point"])<float(prop["width"])*0.72+0.15: return false
+	return true
 
 func road_distance(x: float,z: float) -> float:
 	var u: float=x/scale_factor
