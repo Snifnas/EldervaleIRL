@@ -11,6 +11,7 @@ const INCIDENTS=preload("res://regional_incidents.gd")
 const FESTIVAL=preload("res://lantern_festival.gd")
 const PHENOMENON=preload("res://distant_lights.gd")
 const EXPLORATION=preload("res://exploration_rules.gd")
+const RARE_FRONTIER=preload("res://rare_frontier.gd")
 const HIDDEN=preload("res://hidden_interiors.gd")
 const PUZZLES=preload("res://frontier_puzzles.gd")
 const HOME=preload("res://home_rules.gd")
@@ -88,6 +89,10 @@ static func apply(c: Dictionary,before: Dictionary,command: Dictionary,stamp: St
 		return _result(c,before,s)
 	if kind=="hidden_evidence":
 		var reason: String=HIDDEN.mutate(c,s,command,stamp)
+		if not reason.is_empty(): return reject(reason)
+		return _result(c,before,s)
+	if kind=="rare_observation":
+		var reason: String=RARE_FRONTIER.mutate(c,s,command,stamp)
 		if not reason.is_empty(): return reject(reason)
 		return _result(c,before,s)
 	if kind=="exploration":
