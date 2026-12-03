@@ -94,7 +94,7 @@ func _ready() -> void:
 	toolbar.add_child(region_select)
 	region_select.item_selected.connect(_region_selected)
 	filter=OptionButton.new()
-	for kind in ["Landmarks","Buildings","Quest keepers","Quest sites","Curiosities","Regional gates","Encounters","Bookmarks","All markers"]: filter.add_item(kind)
+	for kind in ["Landmarks","Buildings","Quest keepers","Quest sites","Curiosities","Discoveries","Regional gates","Encounters","Bookmarks","All markers"]: filter.add_item(kind)
 	toolbar.add_child(filter)
 	filter.item_selected.connect(func(i: int):
 		category=filter.get_item_text(i)
@@ -184,7 +184,7 @@ func _ready() -> void:
 	stack.add_child(legend)
 	for kind in ART.COLORS:
 		var tag:=Label.new()
-		var symbol: String={"Buildings":"■","Quest sites":"◆","Curiosities":"◆","Regional gates":"○","Encounters":"▲"}.get(kind,"●")
+		var symbol: String={"Buildings":"■","Quest sites":"◆","Curiosities":"◆","Discoveries":"◇","Regional gates":"○","Encounters":"▲"}.get(kind,"●")
 		tag.text=symbol+" "+str(kind)
 		tag.add_theme_font_size_override("font_size",13)
 		tag.modulate=ART.COLORS[kind]
@@ -343,8 +343,8 @@ func _build_markers() -> void:
 	if is_instance_valid(world):
 		var exploration=preload("res://exploration_rules.gd")
 		for site in world.get("exploration_sites"):
-			if exploration.discovered(save,site["id"]):
-				_add_marker(site["point"],site["name"],"Curiosities",_locked(site["point"]))
+			if exploration.discovered(save,site["id"]) and not _locked(site["point"]):
+				_add_marker(site["point"],site["name"],"Discoveries")
 		var catalog: Dictionary=world.get("gameplay_catalog")
 		var tracked: String=QUEST.target(catalog,save) if not save.is_empty() else ""
 		var archive=preload("res://lantern_archive_site.gd")
@@ -413,6 +413,9 @@ func _draw_symbol(pt: Vector2,kind: String,tint: Color,r: float=4.5) -> void:
 			chart.draw_rect(Rect2(pt-Vector2.ONE*r*0.66,Vector2.ONE*r*1.32),tint)
 		"Quest sites","Curiosities":
 			chart.draw_colored_polygon(PackedVector2Array([pt+Vector2(0,-r),pt+Vector2(r,0),pt+Vector2(0,r),pt+Vector2(-r,0)]),tint)
+		"Discoveries":
+			var diamond:=PackedVector2Array([pt+Vector2(0,-r),pt+Vector2(r,0),pt+Vector2(0,r),pt+Vector2(-r,0),pt+Vector2(0,-r)])
+			chart.draw_polyline(diamond,tint,1.8,true)
 		"Regional gates":
 			chart.draw_arc(pt,r-0.8,0,TAU,20,tint,2.0,true)
 		"Encounters":
