@@ -348,10 +348,20 @@ func install_exploration_sites(sites: Array) -> void:
 
 func nearby_exploration(p: Vector2,radius: float) -> Array:
 	var result: Array=[]
-	for x in range(floori((p.x-radius)/8.0),floori((p.x+radius)/8.0)+1):
-		for z in range(floori((p.y-radius)/8.0),floori((p.y+radius)/8.0)+1):
+	if not p.is_finite() or not is_finite(radius) or radius<0.0: return result
+	var lo:=Vector2i(floori((p.x-radius)/8.0),floori((p.y-radius)/8.0))
+	var hi:=Vector2i(floori((p.x+radius)/8.0),floori((p.y+radius)/8.0))
+	var radius2: float=radius*radius
+	# Large minimap zooms cover many empty cells; use a bounded direct scan
+	# rather than performing more hash lookups than there are authored sites.
+	if (hi.x-lo.x+1)*(hi.y-lo.y+1)>=exploration_sites.size():
+		for site in exploration_sites:
+			if p.distance_squared_to(site["point"])<=radius2: result.append(site)
+		return result
+	for x in range(lo.x,hi.x+1):
+		for z in range(lo.y,hi.y+1):
 			for site in exploration_cells.get(Vector2i(x,z),[]):
-				if p.distance_squared_to(site["point"])<=radius*radius: result.append(site)
+				if p.distance_squared_to(site["point"])<=radius2: result.append(site)
 	return result
 
 func road_distance(x: float,z: float) -> float:
