@@ -1,0 +1,55 @@
+/* MC4 companion skin; native and desktop unchanged. */
+body.mobile-skills-only{--mc4-bg:#182b25;--mc4-panel:#233b32;--mc4-edge:#52695b;--mc4-gold:#e5ca8e;--mc4-text:#e0e6d7;--mc4-muted:#b6c7b5;--mc4-title:Georgia,'Times New Roman',serif;--mc4-ui:system-ui,-apple-system,BlinkMacSystemFont,sans-serif;background:var(--mc4-bg)!important;color:var(--mc4-text);font-family:var(--mc4-ui)}
+.mobile-skills-only .game-header{height:auto!important;min-height:44px!important;flex-wrap:nowrap!important;padding:2px 9px!important;gap:6px!important;background:#1a3028!important;border-bottom:1px solid #53695a!important}
+.mobile-skills-only .game-header .elder-brand img{width:112px!important;height:37px!important;object-fit:contain}
+.mobile-skills-only .game-header .brand-caption,.mobile-skills-only .game-header #lore-open{display:none!important}
+.mobile-skills-only .game-header .header-controls{flex:1 1 0;justify-content:flex-end;min-width:0;flex-wrap:nowrap}
+.mobile-skills-only .game-header .account-nav{display:flex;align-items:center;justify-content:flex-end;gap:4px;flex-wrap:nowrap;min-width:0}
+.mobile-skills-only .game-header .mc4-account{display:flex;align-items:center;gap:5px;min-height:44px;max-width:180px;padding:3px 6px!important;background:transparent!important;border:0!important;color:var(--mc4-text);font:500 11px/1.3 var(--mc4-ui)!important;text-align:left;overflow:hidden}
+.mobile-skills-only .game-header .mc4-account span{min-width:0;display:block;overflow:hidden}
+.mobile-skills-only .game-header .mc4-account b,.mobile-skills-only .game-header .mc4-account small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:135px}
+.mobile-skills-only .game-header .mc4-account small{font-size:10px;color:var(--mc4-muted)}
+.mobile-skills-only .game-header .mc4-account[data-sync="conflict"] small,.mobile-skills-only .game-header .mc4-account[data-sync="pending"] small{color:#f0c58e}
+.mobile-skills-only #game-shell>.game-dock,.mobile-skills-only #game-shell .dock-content>.panel{background:var(--mc4-bg)!important}
+.mobile-skills-only #game-shell #tabs{grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:3px!important;padding:4px 5px!important;background:#14291f!important;border-top:1px solid #6e7c61!important}
+.mobile-skills-only #game-shell #tabs button{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px;min-height:48px!important;padding:3px 0!important;border:1px solid transparent!important;border-radius:4px!important;background:transparent!important;box-shadow:none!important;color:#b9c9b9;touch-action:manipulation}
+.mobile-skills-only #game-shell #tabs button .mc4-icon{width:23px;height:23px}
+.mobile-skills-only #game-shell #tabs button small{font:500 10px/1.1 var(--mc4-ui)!important;color:inherit}
+.mobile-skills-only #game-shell #tabs button.active{background:#32483b!important;color:#eed49a!important;border-color:#63745b!important;box-shadow:inset 0 -2px #c7ac72!important}
+.mobile-skills-only #game-shell #tabs button:active,.mobile-skills-only .mc4-entries button:active{background:#3a5143!important}
+.mobile-skills-only #game-shell #tabs button:focus-visible,.mobile-skills-only .mc4-menu button:focus-visible{outline:2px solid #e8cc8d;outline-offset:-2px}
+.mobile-skills-only #game-shell .panel h2,.mobile-skills-only #modal h2{color:var(--mc4-gold)!important;font-family:var(--mc4-title)!important;font-weight:600}
+.mobile-skills-only #game-shell .panel .sub,.mobile-skills-only #modal .sub{color:var(--mc4-muted);font-family:var(--mc4-ui)}
+.mobile-skills-only #game-shell .panel .pill{background:#30483a;border:1px solid #61745d;color:#e4cf9f}
+.mobile-skills-only #game-shell .panel .btn,.mobile-skills-only #modal .btn{border:1px solid #7e8a70;border-radius:4px;background:#344c3f;color:#f0e2c3;box-shadow:none;text-shadow:none;min-height:44px;font:500 12px/1.3 var(--mc4-ui);touch-action:manipulation}
+.mobile-skills-only #game-shell .panel .quest,.mobile-skills-only #game-shell .panel .daily,.mobile-skills-only #game-shell .panel .detail{background:#263e34;border:1px solid var(--mc4-edge);border-radius:5px;box-shadow:none;color:var(--mc4-text)}
+.mobile-skills-only #game-shell .panel input:not([type=checkbox]):not([type=range]),.mobile-skills-only #game-shell .panel select,.mobile-skills-only #modal input:not([type=checkbox]):not([type=range]),.mobile-skills-only #modal select{background:#172a23;color:var(--mc4-text);border:1px solid #65795f;border-radius:4px;min-height:44px;font-size:16px}
+.mobile-skills-only .mc4-menu{display:grid;gap:9px;max-width:760px;margin:0 auto}
+.mobile-skills-only .mc4-title h2{margin:0!important;font-size:21px!important}
+.mobile-skills-only .mc4-title small,.mobile-skills-only .mc4-footer{font:11px/1.4 var(--mc4-ui);color:var(--mc4-muted)}
+.mobile-skills-only .mc4-profile{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px;border:1px solid var(--mc4-edge);border-radius:6px;background:#2c4236}
+.mobile-skills-only .mc4-profile>div{display:flex;align-items:center;gap:7px;min-width:0}
+.mobile-skills-only .mc4-profile span{min-width:0}
+.mobile-skills-only .mc4-profile b{display:block;font:600 14px/1.2 var(--mc4-title);color:#e8cf99;overflow-wrap:anywhere}
+.mobile-skills-only .mc4-profile small,.mobile-skills-only .mc4-profile-level{display:block;font:10px/1.3 var(--mc4-ui);color:var(--mc4-muted)}
+.mobile-skills-only .mc4-profile-level{text-align:right;white-space:nowrap}
+.mobile-skills-only .mc4-entries{display:grid;gap:4px}
+.mobile-skills-only .mc4-entries button{display:flex;align-items:center;gap:10px;min-height:52px;padding:7px 10px;text-align:left;background:#263d33;color:var(--mc4-text);border:1px solid var(--mc4-edge);border-radius:5px;touch-action:manipulation}
+.mobile-skills-only .mc4-entries button>span{flex:1;min-width:0}
+.mobile-skills-only .mc4-entries b{display:block;font:600 14px/1.2 var(--mc4-ui);color:#e4d6b1}
+.mobile-skills-only .mc4-entries small{display:block;font:11px/1.35 var(--mc4-ui);color:var(--mc4-muted);margin-top:3px}
+.mobile-skills-only .mc4-entries i{font:22px var(--mc4-title);color:var(--mc4-gold)}
+.mobile-skills-only .mc4-icon{flex:none}
+.mobile-skills-only .mc4-back{display:flex;align-items:center;gap:6px;min-height:44px;margin:0 0 6px;padding:4px 7px;background:transparent;border:0;color:var(--mc4-gold);font:500 12px var(--mc4-ui);touch-action:manipulation}
+.mobile-skills-only .mc4-back .mc4-icon{width:19px;height:19px}
+.mobile-skills-only #modal{background:#233b32!important;border:1px solid #859170!important;color:var(--mc4-text);border-radius:8px!important;max-height:calc(100dvh - 28px - env(safe-area-inset-top) - env(safe-area-inset-bottom))!important;overflow:auto}
+.mobile-skills-only #modal::backdrop{background:#091611c9}
+.mobile-skills-only .mc4-dialog{display:grid;gap:9px}
+.mobile-skills-only .mc4-account-actions,.mobile-skills-only .mc4-settings-previews{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.mobile-skills-only .mc4-dialog button{min-height:44px;background:#354d3f;border:1px solid #7b8b71;border-radius:4px;color:#eddfbd;font:500 12px var(--mc4-ui)}
+.mobile-skills-only .mc4-settings-label{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;font:13px var(--mc4-ui)}
+.mobile-skills-only .mc4-settings-label input[type=range]{width:45%;accent-color:#c5ac72}
+.mobile-skills-only .mc4-settings-label input[type=checkbox]{width:21px;height:21px;accent-color:#a9bc8e}
+.mobile-skills-only .mc4-settings-label select{max-width:55%}
+@media (orientation:landscape) and (min-width:640px){.mobile-skills-only .mc4-entries{grid-template-columns:1fr 1fr}.mobile-skills-only .game-header .elder-brand img{height:31px}}
+@media (prefers-reduced-motion:reduce){.mobile-skills-only #tabs button,.mobile-skills-only .mc4-entries button{transition:none!important}}

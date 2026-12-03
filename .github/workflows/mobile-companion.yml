@@ -28,9 +28,11 @@ jobs:
           node-version: '22'
       - run: node scripts/test-mobile-skills-mc2.mjs
       - run: node scripts/test-mobile-habits-mc3.mjs
+      - run: node scripts/test-mobile-nav-mc4.mjs
       - run: npm install --no-save --ignore-scripts playwright
       - run: npx playwright install --with-deps chromium webkit
       - run: |
           python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/eldervale-mobile-http.log 2>&1 &
           node scripts/test-mobile-browser-mc2.mjs
           node scripts/test-mobile-browser-mc3.mjs
+          node scripts/test-mobile-browser-mc4.mjs
