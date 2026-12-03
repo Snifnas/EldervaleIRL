@@ -109,6 +109,8 @@ static func _locate(world: Node3D,data: Dictionary,row: Dictionary,anchor: Vecto
 			if clear and row.get("forgotten",false):
 				var candidate: Dictionary=row.duplicate()
 				candidate["point"]=p
-				if ENVIRONMENT.dressing(world,candidate).size()!=ENVIRONMENT.definition(row["id"]).get("props",[]).size(): continue
+				var decorations: Array=ENVIRONMENT.dressing(world,candidate)
+				if decorations.size()!=ENVIRONMENT.definition(row["id"]).get("props",[]).size(): continue
+				if not ENVIRONMENT.approachable(world,candidate,decorations): continue
 			if clear: return p
 	return Vector2.INF
