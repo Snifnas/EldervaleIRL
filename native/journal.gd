@@ -1517,6 +1517,16 @@ func _exploration() -> void:
 		if not puzzles.released(state,room["id"]): _label(card,puzzles.definition(room["id"]).get("hint",""))
 		if hidden.recorded(state,room["id"]): _label(card,room["detail"])
 	if interiors==0: _label(body,"Discover secret sites to uncover their hidden entrances.",true)
+	_heading(body,"Underground routes")
+	var open_count: int=0
+	for link in hidden.PASSAGES:
+		if not hidden.passage_open(catalog,state,link): continue
+		open_count+=1
+		var route_card: VBoxContainer=UI.card(body,UI.GREEN)
+		UI.label(route_card,link["name"],18,UI.GOLD)
+		_label(route_card,str(hidden.definition(link["a"])["name"])+" ↔ "+str(hidden.definition(link["b"])["name"]))
+		_label(route_card,"Two-way walkable passage · enter from either chamber",true)
+	if open_count==0: _label(body,"Preserve evidence in connected chambers to reveal passages.",true)
 	_render_frontier_connections(body)
 	_archaeological_collection(body)
 	_label(body,"No XP or coins for walking. Discoveries are permanent narrative records.",true)
