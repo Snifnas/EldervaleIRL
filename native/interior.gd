@@ -622,6 +622,7 @@ func nearest_detail(world_point: Vector2) -> Dictionary:
 			if d<distance:
 				distance=d
 				best={"x":point.x,"z":point.y,"name":entry["name"],"label":entry["name"],"title":"Inspect your scholarly collection","action":"scholar_book","library_id":entry["id"]}
+	if not best.is_empty() and distance<0.82: return best
 	for spot in plan["spots"]:
 		var d: float=p.distance_to(Vector2(float(spot["x"]),float(spot["z"])))
 		if d<distance:
@@ -1039,7 +1040,9 @@ func _library_surface(shelf: Dictionary) -> float:
 		if not "shelf" in str(slot).to_lower(): continue
 		for group in home_groups[slot].values():
 			if not is_instance_valid(group) or not group.is_visible_in_tree(): continue
-			for mesh in group.find_children("*","MeshInstance3D",true,false):
+			var meshes: Array=group.find_children("*","MeshInstance3D",true,false)
+			if group is MeshInstance3D: meshes.append(group)
+			for mesh in meshes:
 				if not mesh.is_visible_in_tree() or mesh.mesh==null: continue
 				var bounds: AABB=(global_transform.affine_inverse()*mesh.global_transform)*mesh.get_aabb()
 				if bounds.position.x>cx+w*0.5 or bounds.end.x<cx-w*0.5 or bounds.position.z>cz+d*0.5 or bounds.end.z<cz-d*0.5: continue

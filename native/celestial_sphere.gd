@@ -2,7 +2,7 @@ extends RefCounted
 # Original armillary sculpture, not a primitive stand-in. Authored lathed
 # hardwood plinth, nested smooth brass bands and batched engraved scale marks.
 const C=preload("res://scholarly_library.gd")
-const HEIGHT=0.284
+const HEIGHT=0.323
 const WIDTH=0.250
 static var _cache: Dictionary={}
 static var _mats: Dictionary={}
@@ -30,7 +30,7 @@ static func _lathe(key: String,profile: Array) -> ArrayMesh:
 		for j in range(profile.size()-1):
 			var p: Vector2=profile[j]
 			var q: Vector2=profile[j+1]
-			_face(st,Vector3(p.x*cos(a),p.y,p.x*sin(a)),Vector3(q.x*cos(a),q.y,q.x*sin(a)),Vector3(q.x*cos(b),q.y,q.x*sin(b)),Vector3(p.x*cos(b),p.y,p.x*sin(b)))
+			_face(st,Vector3(p.x*cos(a),p.y,p.x*sin(a)),Vector3(p.x*cos(b),p.y,p.x*sin(b)),Vector3(q.x*cos(b),q.y,q.x*sin(b)),Vector3(q.x*cos(a),q.y,q.x*sin(a)))
 	st.generate_normals()
 	_cache[key]=st.commit()
 	return _cache[key]
@@ -43,7 +43,8 @@ static func _band(radius: float,width: float,thick: float) -> ArrayMesh:
 	if _cache.has(key): return _cache[key]
 	var st:=SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var profile: Array=[Vector2(radius-width*0.5,-thick*0.32),Vector2(radius-width*0.5+0.001,-thick*0.5),Vector2(radius+width*0.5-0.001,-thick*0.5),Vector2(radius+width*0.5,-thick*0.32),Vector2(radius+width*0.5,thick*0.32),Vector2(radius+width*0.5-0.001,thick*0.5),Vector2(radius-width*0.5+0.001,thick*0.5),Vector2(radius-width*0.5,thick*0.32)]
+	var bevel: float=minf(0.001,width*0.24)
+	var profile: Array=[Vector2(radius-width*0.5,-thick*0.32),Vector2(radius-width*0.5+bevel,-thick*0.5),Vector2(radius+width*0.5-bevel,-thick*0.5),Vector2(radius+width*0.5,-thick*0.32),Vector2(radius+width*0.5,thick*0.32),Vector2(radius+width*0.5-bevel,thick*0.5),Vector2(radius-width*0.5+bevel,thick*0.5),Vector2(radius-width*0.5,thick*0.32)]
 	for i in range(96):
 		var a: float=TAU*float(i)/96.0
 		var b: float=TAU*float(i+1)/96.0
@@ -94,7 +95,7 @@ static func build(s: Dictionary) -> Node3D:
 	_part(root,"TurnedBrassPedestal",_lathe("pedestal",[Vector2(0,0.022),Vector2(0.048,0.022),Vector2(0.049,0.027),Vector2(0.033,0.033),Vector2(0.023,0.041),Vector2(0.014,0.052),Vector2(0.016,0.061),Vector2(0.025,0.069),Vector2(0.026,0.075),Vector2(0,0.075)]),brass)
 	var assembly:=Node3D.new()
 	assembly.name="Armillary"
-	assembly.position.y=0.158
+	assembly.position.y=0.198
 	root.add_child(assembly)
 	for i in range(4):
 		var pivot:=Node3D.new()
@@ -155,9 +156,9 @@ static func inspector(parent: Control,s: Dictionary) -> void:
 	var camera:=Camera3D.new()
 	vp.add_child(camera)
 	camera.position=Vector3(0.34,0.31,0.62)
-	camera.look_at(Vector3(0,0.14,0))
+	camera.look_at(Vector3(0,HEIGHT*0.5,0))
 	camera.projection=Camera3D.PROJECTION_ORTHOGONAL
-	camera.size=0.37
+	camera.size=0.41
 	camera.current=true
 	var redraw:=func(): vp.render_target_update_mode=SubViewport.UPDATE_ONCE
 	host.resized.connect(redraw)
@@ -185,3 +186,23 @@ static func inspector(parent: Control,s: Dictionary) -> void:
 		a.rotation.y=0.8+deg_to_rad(value)
 		b.rotation.x=PI*0.5-deg_to_rad(value)*0.45
 		redraw.call())
+	var turn:=Button.new()
+	turn.text="Turn rings slowly"
+	parent.add_child(turn)
+	# User-triggered five-second animation; no world processing or idle viewport.
+	var active: Array=[null]
+	var stop:=func():
+		if active[0] is Tween and active[0].is_valid(): active[0].kill()
+		active[0]=null
+		turn.disabled=false
+	host.visibility_changed.connect(func():
+		if not host.is_visible_in_tree(): stop.call())
+	turn.pressed.connect(func():
+		stop.call()
+		turn.disabled=true
+		var animation:=host.create_tween()
+		active[0]=animation
+		animation.tween_property(rings,"value",-90.0 if rings.value>0.0 else 90.0,5.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		animation.finished.connect(func():
+			active[0]=null
+			turn.disabled=false))

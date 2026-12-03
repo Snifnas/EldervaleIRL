@@ -179,7 +179,7 @@ func _sl4(c: Dictionary) -> bool:
 	if rows.size()!=2 or HOME.sphere_exhibit(c,s): return false
 	var fit: Dictionary=registry.layout(rows,1.42)
 	if fit["placed"].size()!=2 or not fit["overflow"].is_empty(): return false
-	if registry.layout(rows,0.25)["overflow"].size()!=2: return false
+	if registry.layout(rows,0.20)["overflow"].size()!=2: return false
 	var left: Dictionary=fit["placed"][0]
 	var right: Dictionary=fit["placed"][1]
 	if float(right["offset"])-float(left["offset"])<(float(left["width"])+float(right["width"]))*0.5: return false

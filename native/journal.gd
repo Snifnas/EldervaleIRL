@@ -1253,6 +1253,7 @@ func _home() -> void:
 		_command_button(body,"Claim deed",{"kind":"home_claim"},"Cottage",count>=1)
 		return
 	_label(body,"Owned · "+str(int(state["coins"]))+" gp · Construction "+str(RULES.level(float(state["xp"].get("Construction",0)))),true)
+	_scholarly_library(body)
 	_heading(body,"Furnishings")
 	var furnishings:=UI.adaptive_grid(body,body.get_parent(),300,3)
 	for row in catalog.get("home",{}).get("furniture",[]):
@@ -1283,7 +1284,6 @@ func _home() -> void:
 	if not cinema.is_empty():
 		UI.label(body,"Silver Screen Trophy · permanent exhibit",16,UI.GOLD)
 		_label(body,"Earned from The Scarlet Archive. A miniature projector on the ground-floor cabinet, alongside your bonsai if earned.")
-	_scholarly_library(body)
 	var trophies: Array=HOME.trophies(catalog,state)
 	for mount in catalog.get("home",{}).get("mounts",[]):
 		_heading(body,mount[1])
@@ -1323,7 +1323,7 @@ func _scholarly_library(body: Control) -> void:
 	picker.select(selection)
 	var detail:=VBoxContainer.new()
 	library.add_child(detail)
-	var show_entry:=func(index: int,auto_inspect: bool=false):
+	var show_entry:=func(index: int,auto_inspect: bool):
 		for child in detail.get_children():
 			detail.remove_child(child)
 			child.queue_free()
