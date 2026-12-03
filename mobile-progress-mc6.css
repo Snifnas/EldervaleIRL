@@ -1,0 +1,48 @@
+/* MC6: mobile-only compact quest, daily, bank and history presentation. */
+.mobile-skills-only .mc6-journal,.mobile-skills-only .mc6-daily-board,.mobile-skills-only .mc6-bank{display:grid;gap:7px;max-width:760px;margin:0 auto}
+.mobile-skills-only .mc6-title{display:flex;align-items:baseline;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.mobile-skills-only .mc6-title h2{margin:0!important}
+.mobile-skills-only .mc6-title span,.mobile-skills-only .mc6-hint,.mobile-skills-only .mc6-bank-count{font:11px/1.4 system-ui;color:#b9c9b8;margin:3px 0}
+.mobile-skills-only .mc6-meter{height:4px;background:#152820;border-radius:4px;overflow:hidden}
+.mobile-skills-only .mc6-meter i{display:block;height:100%;background:#c9ae71}
+.mobile-skills-only .mc6-tracked{display:grid;gap:5px;padding:9px;border:1px solid #b39a61;border-radius:6px;background:#30473a}
+.mobile-skills-only .mc6-tracked h3{margin:0;color:#e8cf99;font:600 16px/1.2 Georgia}
+.mobile-skills-only .mc6-tracked>small{font:600 10px/1.3 system-ui;color:#d4be89}
+.mobile-skills-only .mc6-tracked p,.mobile-skills-only .mc6-quest p,.mobile-skills-only .mc6-daily p{margin:0;font:13px/1.4 system-ui;color:#dce4d4;overflow-wrap:anywhere}
+.mobile-skills-only .mc6-actions,.mobile-skills-only .mc6-filter,.mobile-skills-only .mc6-bank-tools{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.mobile-skills-only .mc6-actions button,.mobile-skills-only .mc6-filter button,.mobile-skills-only .mc6-daily button,.mobile-skills-only #mc6-bank-more{min-height:44px;flex:1;padding:5px 8px;border:1px solid #6f826b;border-radius:4px;background:#344b3e;color:#e4ddc3;font:500 12px system-ui;touch-action:manipulation}
+.mobile-skills-only button.mc6-primary{background:#78643b;color:#fff0cd;border-color:#b9a16c}
+.mobile-skills-only .mc6-filter label{font:11px system-ui;color:#b9c9b8}
+.mobile-skills-only .mc6-filter select{flex:1;min-width:80px;width:auto}
+.mobile-skills-only .mc6-chain,.mobile-skills-only .mc6-completed,.mobile-skills-only .mc6-preferences,.mobile-skills-only #mc6-daily-done{border:1px solid #52695b;border-radius:5px;background:#22392f;padding:5px 7px}
+.mobile-skills-only .mc6-chain summary,.mobile-skills-only .mc6-completed summary,.mobile-skills-only .mc6-preferences summary,.mobile-skills-only #mc6-daily-done summary{min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:6px;color:#dfc795;font:600 13px/1.3 Georgia;cursor:pointer;list-style:none}
+.mobile-skills-only .mc6-chain summary::-webkit-details-marker,.mobile-skills-only .mc6-completed summary::-webkit-details-marker,.mobile-skills-only .mc6-preferences summary::-webkit-details-marker,.mobile-skills-only #mc6-daily-done summary::-webkit-details-marker{display:none}
+.mobile-skills-only .mc6-chain summary small{display:block;font:10px/1.3 system-ui;color:#b6c7b5;margin-top:3px}
+.mobile-skills-only .mc6-chain[open]>summary i{transform:rotate(90deg)}
+.mobile-skills-only .mc6-chain-body{display:grid;gap:5px;margin-top:5px}
+.mobile-skills-only .mc6-quest,.mobile-skills-only .mc6-daily{display:grid;gap:5px;padding:7px;background:#2c4237;border:1px solid #52695b;border-radius:5px;min-width:0}
+.mobile-skills-only .mc6-quest.tracked{border-color:#b39a61}
+.mobile-skills-only .mc6-quest.done,.mobile-skills-only .mc6-daily.done{background:#21362e}
+.mobile-skills-only .mc6-quest-head{display:flex;align-items:center;gap:7px;min-width:0}
+.mobile-skills-only .mc6-quest-head svg{width:26px;height:26px;flex:none}
+.mobile-skills-only .mc6-quest-head>div{flex:1;min-width:0}
+.mobile-skills-only .mc6-quest-head b{display:block;font:600 14px/1.25 Georgia;color:#e7d2a4;overflow-wrap:anywhere}
+.mobile-skills-only .mc6-quest small,.mobile-skills-only .mc6-daily small{display:block;font:10px/1.4 system-ui;color:#b6c7b5}
+.mobile-skills-only .mc6-mark{color:#d7bb79}
+.mobile-skills-only .mc6-preferences label{display:flex;align-items:center;gap:7px;min-height:44px;font:12px system-ui}
+.mobile-skills-only .mc6-bank-tools input{flex:1 1 100%;width:100%;min-width:0}
+.mobile-skills-only .mc6-bank-tools select{flex:1 1 0;min-width:0;width:auto}
+.mobile-skills-only .mc6-bank-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.mobile-skills-only .mc6-bank-item{position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px;min-height:74px;padding:5px 2px 6px;background:#263d33;color:#dce4d4;border:1px solid #52695b;border-bottom:3px solid var(--mc6-rarity);border-radius:4px;text-align:center;min-width:0;touch-action:manipulation}
+.mobile-skills-only .mc6-bank-item .itempic{width:30px!important;height:30px!important;flex:none}
+.mobile-skills-only .mc6-bank-item>span:not(.itempic){font:10px/1.2 system-ui;overflow-wrap:anywhere}
+.mobile-skills-only .mc6-bank-item>small{color:var(--mc6-rarity);font:9px system-ui}
+.mobile-skills-only .mc6-qty{position:absolute;top:3px;right:3px;padding:1px 3px;background:#162820;border-radius:3px;color:#e5ca8e;font:600 10px system-ui}
+.mobile-skills-only .mc6-history-entry{display:flex;align-items:flex-start;gap:7px;padding:7px 2px;border-bottom:1px solid #42584b;font:11px/1.4 system-ui}
+.mobile-skills-only .mc6-history-entry>svg{width:25px;height:25px;flex:none}
+.mobile-skills-only .mc6-history-entry>div{min-width:0;flex:1}
+.mobile-skills-only .mc6-history-entry b,.mobile-skills-only .mc6-history-entry span,.mobile-skills-only .mc6-history-entry small{display:block;overflow-wrap:anywhere}
+.mobile-skills-only .mc6-history-entry b{font:600 13px/1.3 Georgia;color:#e5d2a6}
+.mobile-skills-only .mc6-history-entry small,.mobile-skills-only .mc6-history-entry span{color:#b6c7b5}
+.mobile-skills-only .mc6-history-entry strong{flex:none;color:#c3dfab;font:600 11px system-ui}
+@media(orientation:landscape) and (min-width:640px){.mobile-skills-only .mc6-bank-grid{grid-template-columns:repeat(8,minmax(0,1fr))}}
