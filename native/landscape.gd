@@ -709,7 +709,7 @@ func _setup_source_map() -> void:
 		entrances.append({"name":str(item["name"]),"point":p,"room":item})
 	for item in data["curiosities"]:
 		if item.get("placed",false): curiosities.append(item)
-	source_map.set("exploration_sites",EXPLORATION.layout(source_map))
+	source_map.call("install_exploration_sites",EXPLORATION.layout(source_map))
 	_resolve_rare_points()
 	source_map.call("stream_at",Vector2.ZERO,true)
 
@@ -896,7 +896,20 @@ func _stream_exploration(here: Vector2) -> void:
 	if not is_instance_valid(source_map) or is_instance_valid(room):
 		_clear_exploration()
 		return
-	for site in source_map.get("exploration_sites"):
+	# Unload existing groups independently from the nearby candidate query.
+	for id in exploration_nodes.keys():
+		var node: Node3D=exploration_nodes[id]
+		if not is_instance_valid(node):
+			exploration_nodes.erase(id)
+			continue
+		var point:=Vector2(node.position.x,node.position.z)
+		if here.distance_squared_to(point)>484.0 or not source_map.call("unlocked",source_map.call("gate",point)):
+			node.hide()
+			node.queue_free()
+			exploration_nodes.erase(id)
+	for failed_id in exploration_failed.keys():
+		if here.distance_squared_to(exploration_failed[failed_id])>484.0: exploration_failed.erase(failed_id)
+	for site in source_map.call("nearby_exploration",here,16.0):
 		var id: String=site["id"]
 		var point: Vector2=site["point"]
 		var existing: Node3D=exploration_nodes.get(id)
@@ -908,7 +921,6 @@ func _stream_exploration(here: Vector2) -> void:
 				existing.queue_free()
 				exploration_nodes.erase(id)
 			continue
-		if distance>22.0: exploration_failed.erase(id)
 		if distance>16.0 or not allowed or exploration_failed.has(id): continue
 		var group:=Node3D.new()
 		group.name="Frontier_"+id
@@ -917,7 +929,7 @@ func _stream_exploration(here: Vector2) -> void:
 		var model: Node3D=ART.place(group,site["model"],Vector3.ZERO,float(site["width"]),0.45,Color.WHITE)
 		if model.get_child_count()==0:
 			group.queue_free()
-			exploration_failed[id]=true
+			exploration_failed[id]=point
 			continue
 		var loaded: int=0
 		for prop in site.get("dressing",[]):
@@ -1051,7 +1063,7 @@ func _nearest_exploration() -> Dictionary:
 	var p:=Vector2(player.position.x,player.position.z)
 	var distance: float=2.65
 	var best: Dictionary={}
-	for site in source_map.get("exploration_sites"):
+	for site in source_map.call("nearby_exploration",p,distance):
 		if not is_instance_valid(exploration_nodes.get(site["id"])): continue
 		var point: Vector2=site["point"]
 		var d: float=p.distance_to(point)
