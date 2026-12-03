@@ -923,7 +923,7 @@ func _lore() -> void:
 	var pages:=HFlowContainer.new()
 	body.add_child(pages)
 	var views:=VBoxContainer.new()
-	for name in ["Campaign","Archive","Board","Letters","Factions","Museum","Timeline","Gazette","Legacy"]:
+	for name in ["Campaign","Archive","Board","Letters","Factions","Museum","Timeline","Gazette","Legacy","Frontier"]:
 		var button:=Button.new()
 		button.text=name
 		button.toggle_mode=true
@@ -943,6 +943,9 @@ func _render_lore_page(body: VBoxContainer) -> void:
 	var act: int=QUEST.chapter(catalog,state)
 	var lc: Dictionary=catalog.get("lore",{}).get("catalog",{})
 	var acts: Array=lc.get("acts",[])
+	if lore_page=="Frontier":
+		_render_frontier_connections(body)
+		return
 	if lore_page!="Campaign":
 		_render_chronicle_view(body,lore_page)
 		return
