@@ -885,7 +885,19 @@ func _test() -> void:
 		if not _require(ex6_node.get_child_count()==1+ex6_dressing.size(),"EX6 group has unexpected children"): return
 		for ex6_prop in ex6_dressing:
 			var ex6_p: Vector2=ex6_prop["point"]
-			if not _require(ex6_p.distance_to(ex5_point)<=1.0 and source.call("gate",ex6_p)==ex5_site["region"] and source.call("physical_walkable",ex6_p),"EX6 decoration outside its safe site"): return
+			if not _require(ex6_p.distance_to(ex5_point)<=(2.01 if ex5_site.get("forgotten",false) else 1.0) and source.call("gate",ex6_p)==ex5_site["region"] and source.call("physical_walkable",ex6_p),"EX6 decoration outside its safe site"): return
+		if ex5_site.get("forgotten",false):
+			if not _require(ex6_dressing.size()==3,"EX7 incomplete architecture composition"): return
+			for ex7_prop in ex6_dressing:
+				if not _require(not source.call("walkable",ex7_prop["point"]),"EX7 prop clipping allowed"): return
+			var ex7_access: bool=false
+			for ex7_i in range(24):
+				var ex7_dir:=Vector2(cos(TAU*float(ex7_i)/24.0),sin(TAU*float(ex7_i)/24.0))
+				var ex7_clear: bool=true
+				for ex7_dist in [0.5,1.0,1.5,2.0,2.5,3.0]:
+					if not source.call("walkable",ex5_point+ex7_dir*float(ex7_dist)): ex7_clear=false;break
+				if ex7_clear: ex7_access=true;break
+			if not _require(ex7_access,"EX7 no continuous approach to discovery"): return
 		world.call("_stream_exploration",ex5_point)
 		if not _require(world.get("exploration_nodes").get(ex5_site["id"])==ex5_node,"EX6 repeated streaming rebuilt a composition"): return
 	if not _require(ex6_total>=1,"EX6 no safe decorative placements resolved"): return
