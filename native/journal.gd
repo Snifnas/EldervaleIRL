@@ -1296,6 +1296,14 @@ func _home() -> void:
 			if not current:
 				_command_button(line,"Use style" if owned else "Buy & furnish",{"kind":"home_equip" if owned else "home_purchase","id":id,"tier":tier},"Cottage",owned or (state["coins"]>=f[1] and RULES.level(float(state["xp"].get("Construction",0)))>=int(f[2])))
 	_heading(body,"Trophy gallery")
+	var archaeology: Array=preload("res://frontier_relics.gd").collection(state)
+	if not archaeology.is_empty():
+		UI.label(body,"Archaeological collection · %d / 6 recovered" % archaeology.size(),16,UI.GOLD)
+		_label(body,"Choose recovered manuscripts and artefacts in any unlocked mount below. Read their records in Exploration.")
+		var collection_button:=Button.new()
+		collection_button.text="Open archaeological collection"
+		body.add_child(collection_button)
+		collection_button.pressed.connect(func():select_page("Exploration"))
 	if preload("res://lantern_festival.gd").earned(state):
 		_label(body,"Lantern Gathering programme · seasonal keepsake. Select it in an unlocked trophy mount below.")
 	var botanical: Dictionary=HOME.botanical_exhibit(catalog,state)
@@ -1493,7 +1501,30 @@ func _exploration() -> void:
 		if not puzzles.released(state,room["id"]): _label(card,puzzles.definition(room["id"]).get("hint",""))
 		if hidden.recorded(state,room["id"]): _label(card,room["detail"])
 	if interiors==0: _label(body,"Discover secret sites to uncover their hidden entrances.",true)
+	_archaeological_collection(body)
 	_label(body,"No XP or coins for walking. Discoveries are permanent narrative records.",true)
+
+func _archaeological_collection(body: VBoxContainer) -> void:
+	var relics=preload("res://frontier_relics.gd")
+	var rows: Array=relics.collection(state)
+	_heading(body,"Archaeological collection")
+	UI.label(body,"%d / %d recovered" % [rows.size(),relics.ENTRIES.size()],16,UI.GOLD)
+	if rows.is_empty():
+		_label(body,"Recover evidence from hidden chambers to preserve manuscripts and associated artefacts.",true)
+		return
+	if relics.complete(state): UI.pill(body,"Alderwick collection complete",UI.GREEN)
+	for row in rows:
+		var card: VBoxContainer=UI.card(body,UI.GOLD)
+		UI.label(card,row["name"],18,UI.GOLD)
+		_label(card,row["category"]+" · "+row["context"],true)
+		_label(card,row["text"])
+		var date: String=str(row.get("date",""))
+		if not date.is_empty(): _label(card,"Recovered "+date.replace("T"," ").left(16)+" UTC",true)
+		_label(card,"Cottage replica available in unlocked trophy mounts.",true)
+	var button:=Button.new()
+	button.text="Cottage displays"
+	body.add_child(button)
+	button.pressed.connect(func():select_page("Cottage"))
 
 func _world() -> void:
 	var body := _scroll_tab("World")

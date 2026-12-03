@@ -4869,8 +4869,8 @@ func _show_interior_detail(detail: Dictionary) -> void:
 	dialog.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	dialog.offset_left=-300
 	dialog.offset_right=300
-	dialog.offset_top=-100
-	dialog.offset_bottom=100
+	dialog.offset_top=-190 if action=="frontier_evidence" else -100
+	dialog.offset_bottom=190 if action=="frontier_evidence" else 100
 	_add_overlay_child(dialog)
 	modal=dialog
 	var stack:=VBoxContainer.new()
@@ -4882,7 +4882,11 @@ func _show_interior_detail(detail: Dictionary) -> void:
 	stack.add_child(label)
 	var body:=Label.new()
 	body.text=str(detail.get("text","A carefully made "+str(detail["label"]).to_lower()+" belonging to "+str(source.get("name","this building"))+"."))
-	if recorded: body.text+="\n\nDiscovery recorded. No skill XP."
+	if recorded:
+		body.text+="\n\nDiscovery recorded. No skill XP."
+		if action=="frontier_evidence":
+			var recovered: Array=preload("res://frontier_relics.gd").for_room(str(source.get("id","")))
+			for artifact in recovered: body.text+="\nCollection: "+str(artifact["name"])
 	body.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	stack.add_child(body)
 	var close:=Button.new()

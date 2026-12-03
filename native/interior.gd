@@ -51,6 +51,8 @@ var frontier_ceiling: MeshInstance3D
 var frontier_evidence_prop: Node3D
 var frontier_mechanism_label: Label3D
 const PUZZLES=preload("res://frontier_puzzles.gd")
+const RELICS=preload("res://frontier_relics.gd")
+const RELIC_ART=preload("res://frontier_relic_art.gd")
 var light_clock: float=0
 var light_budget_clock: float=0
 var shadow_fixture: OmniLight3D
@@ -506,7 +508,12 @@ func _load_frontier_interior(index: int,next: Dictionary) -> bool:
 	if is_instance_valid(evidence_table):
 		var box: AABB=HF_ARTIST.bounds(evidence_table,true)
 		if HF_ARTIST.valid_box(box):
-			frontier_evidence_prop=ART.place(self,"Parchment",Vector3(box.get_center().x,box.end.y+0.006,box.get_center().z),0.38,0.2,Color.WHITE)
+			frontier_evidence_prop=Node3D.new()
+			add_child(frontier_evidence_prop)
+			var relics: Array=RELICS.for_room(str(room_source.get("id","")))
+			for i in range(relics.size()):
+				var p:=Vector3(box.get_center().x+(float(i)-0.5)*0.46,box.end.y+0.006,box.get_center().z)
+				RELIC_ART.place(frontier_evidence_prop,relics[i]["id"],p,0.22 if i==0 else -0.3,1.35)
 	# Reuse authored props as physical mechanism and inscription supports.
 	var mechanism: Dictionary=PUZZLES.definition(str(room_source.get("id","")))
 	if not mechanism.is_empty():
@@ -1131,6 +1138,9 @@ func _refresh_trophies() -> void:
 				replica.scale=Vector3.ONE*factor
 				replica.rotation.y=turn
 				replica.position=p-(box.position+Vector3(box.size.x*0.5,0,box.size.z*0.5)).rotated(Vector3.UP,turn)*factor
+		elif trophy["kind"]=="archaeology":
+			var artifact: Node3D=RELIC_ART.place(trophy_root,str(trophy.get("relic","")),p,turn)
+			if is_instance_valid(artifact): _mark_reflection_geometry(artifact)
 		else:
 			var id: String="Parchment" if trophy["kind"] in ["quest","festival"] else "Book1_Closed"
 			ART.place(trophy_root,id,p,0.20,turn,Color.WHITE)
