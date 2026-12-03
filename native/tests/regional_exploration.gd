@@ -1,5 +1,6 @@
 extends SceneTree
 const EXP=preload("res://exploration_rules.gd")
+const ENV=preload("res://frontier_environment.gd")
 const LINKS=preload("res://frontier_connections.gd")
 const LIGHTS=preload("res://distant_lights.gd")
 const CAL=preload("res://world_event_calendar.gd")
@@ -34,6 +35,12 @@ func _initialize() -> void:
 	var regions: Dictionary={}
 	var ids: Dictionary={}
 	for row in EXP.SITES:
+		var scene: Dictionary=ENV.definition(row["id"])
+		assert(not scene.is_empty() and not str(scene["observation"]).is_empty())
+		assert(scene["props"].size() in [1,2])
+		for prop in scene["props"]:
+			assert(ResourceLoader.exists("res://assets/art/"+str(prop[0])+".glb"))
+			assert(float(prop[1])>0.0 and float(prop[1])<=0.5)
 		assert(not ids.has(row["id"]))
 		ids[row["id"]]=true
 		regions[row["region"]]=int(regions.get(row["region"],0))+1
@@ -42,6 +49,7 @@ func _initialize() -> void:
 			assert(not EXP.available(c,s,row))
 			assert(not PROG.apply(c,s,{"kind":"exploration","id":row["id"]},stamp,now).get("ok",false))
 	assert(regions.size()==13 and ids.size()==15)
+	assert(ENV.SCENES.size()==ids.size() and ENV.definition("unknown").is_empty())
 	s["worldUnlocks"]={}
 	for region in c["regions"]:
 		assert(regions.has(region["id"]))
