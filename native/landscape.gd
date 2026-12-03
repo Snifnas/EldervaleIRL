@@ -91,6 +91,7 @@ const RARE_FRONTIER=preload("res://rare_frontier.gd")
 var rare_points: Dictionary={}
 var rare_nodes: Dictionary={}
 var rare_failed: Dictionary={}
+var exploration_pending: bool=false
 const HIDDEN=preload("res://hidden_interiors.gd")
 const PUZZLES=preload("res://frontier_puzzles.gd")
 var exploration_nodes: Dictionary={}
@@ -891,11 +892,14 @@ func _clear_exploration() -> void:
 			node.hide()
 			node.queue_free()
 	exploration_nodes.clear()
+	exploration_failed.clear()
+	exploration_pending=false
 
-func _stream_exploration(here: Vector2) -> void:
+func _stream_exploration(here: Vector2,budget: int=0) -> int:
+	exploration_pending=false
 	if not is_instance_valid(source_map) or is_instance_valid(room):
 		_clear_exploration()
-		return
+		return 0
 	# Unload existing groups independently from the nearby candidate query.
 	for id in exploration_nodes.keys():
 		var node: Node3D=exploration_nodes[id]
@@ -909,7 +913,10 @@ func _stream_exploration(here: Vector2) -> void:
 			exploration_nodes.erase(id)
 	for failed_id in exploration_failed.keys():
 		if here.distance_squared_to(exploration_failed[failed_id])>484.0: exploration_failed.erase(failed_id)
-	for site in source_map.call("nearby_exploration",here,16.0):
+	var built: int=0
+	var candidates: Array=source_map.call("nearby_exploration",here,16.0)
+	candidates.sort_custom(func(a: Dictionary,b: Dictionary):return here.distance_squared_to(a["point"])<here.distance_squared_to(b["point"]))
+	for site in candidates:
 		var id: String=site["id"]
 		var point: Vector2=site["point"]
 		var existing: Node3D=exploration_nodes.get(id)
@@ -922,6 +929,10 @@ func _stream_exploration(here: Vector2) -> void:
 				exploration_nodes.erase(id)
 			continue
 		if distance>16.0 or not allowed or exploration_failed.has(id): continue
+		if budget>0 and built>=budget:
+			exploration_pending=true
+			continue
+		built+=1
 		var group:=Node3D.new()
 		group.name="Frontier_"+id
 		add_child(group)
@@ -942,6 +953,7 @@ func _stream_exploration(here: Vector2) -> void:
 			else: loaded+=1
 		group.set_meta("dressing_count",loaded)
 		exploration_nodes[id]=group
+	return built
 
 func _resolve_rare_points() -> void:
 	rare_points.clear()
@@ -1000,11 +1012,15 @@ func _stream_rare(here: Vector2) -> void:
 				var actor: Node3D=MODULAR.new()
 				root.add_child(actor)
 				ready=bool(actor.call("build",preload("res://npc_appearance.gd").equipment(row["person"],catalog)))
-				if ready: actor.call("move_animation","idle",0.0)
+				if ready:
+					actor.call("move_animation","idle",0.0)
+					actor.call("cloth_quality",str(atmosphere.get("profile")),bool(atmosphere.get("reduced_motion")),Vector2.ZERO)
+					root.set_meta("rare_actor",actor)
 			"creature":
 				var animal: Node3D=CREATURE.new()
 				root.add_child(animal)
 				ready=bool(animal.call("build",creature,false))
+				if ready: root.set_meta("rare_actor",animal)
 			"lights":
 				root.add_child(LIGHT_MOTES.build())
 			_: ready=false
@@ -1021,7 +1037,9 @@ func _nearest_rare() -> Dictionary:
 	var distance: float=2.3
 	var best: Dictionary={}
 	for id in rare_nodes:
-		if not is_instance_valid(rare_nodes[id]): continue
+		if not is_instance_valid(rare_nodes[id]) or not rare_points.has(id): continue
+		var row: Dictionary=RARE_FRONTIER.definition(id)
+		if not _rare_condition(row) or not RARE_FRONTIER.eligible(catalog,character_snapshot.get("state",{}),row): continue
 		var point: Vector2=rare_points[id]
 		var d: float=p.distance_to(point)
 		if d<distance and (not _first_person() or PERSPECTIVE.facing(yaw,p,point)):
@@ -1121,15 +1139,18 @@ func _inspect_exploration(site: Dictionary) -> void:
 
 func _update_people(here: Vector2,force: bool=false) -> void:
 	var cell:=Vector2i(floori(here.x/4),floori(here.y/4))
-	if cell==last_npc_cell and not force and not npc_pending: return
+	if cell==last_npc_cell and not force and not npc_pending and not exploration_pending: return
+	var spawned: int=0
 	if cell!=last_npc_cell or force:
 		_stream_festival(here)
 		_stream_phenomenon(here)
-		_stream_exploration(here)
 		_stream_rare(here)
+	if cell!=last_npc_cell or force or exploration_pending:
+		spawned=_stream_exploration(here,0 if force else 1)
+		if spawned>0 and is_instance_valid(source_map):
+			source_map.set("defer_stream_frame",Engine.get_process_frames())
 	last_npc_cell=cell
 	npc_pending=false
-	var spawned: int=0
 	for i in range(npc_entries.size()):
 		var entry: Dictionary=npc_entries[i]
 		var point: Vector2=entry["point"]
@@ -1268,6 +1289,10 @@ func _refresh_npc_quality(quality: String,reduce: bool) -> void:
 	last_actor_reduce=reduce
 	for entry in npc_entries:
 		if is_instance_valid(entry.get("rig")): entry["rig"].call("cloth_quality",quality,reduce,Vector2.ZERO)
+	var traveller: Node3D=rare_nodes.get("dusk-traveller")
+	if is_instance_valid(traveller):
+		var actor: Node3D=traveller.get_meta("rare_actor",null)
+		if is_instance_valid(actor): actor.call("cloth_quality",quality,reduce,Vector2.ZERO)
 
 func _update_actor_lod(delta: float,focus: Vector3,quality: String) -> void:
 	actor_lod_clock+=delta
@@ -1284,6 +1309,11 @@ func _update_actor_lod(delta: float,focus: Vector3,quality: String) -> void:
 		if not is_instance_valid(actor): continue
 		var distance: float=focus.distance_to(actor.global_position)
 		actor.call("set_animation_lod",PC10.actor_rate(distance,int(actor.get("animation_lod")),photo_active,cinematic))
+	for root in rare_nodes.values():
+		if not is_instance_valid(root): continue
+		var actor: Node3D=root.get_meta("rare_actor",null)
+		if is_instance_valid(actor):
+			actor.call("set_animation_lod",PC10.actor_rate(focus.distance_to(actor.global_position),int(actor.get("animation_lod")),photo_active,cinematic))
 	if is_instance_valid(battle_actor): battle_actor.call("set_animation_lod",0)
 	if is_instance_valid(battle_fx): battle_fx.call("set_budget",quality)
 
@@ -4911,6 +4941,7 @@ func _leave_interior() -> void:
 			npc["node"].show()
 			npc["node"].process_mode=Node.PROCESS_MODE_INHERIT
 	player.position=return_position
+	if is_instance_valid(source_map): source_map.call("stream_at",Vector2(player.position.x,player.position.z),true)
 	_sync_room_audio()
 	if is_instance_valid(live_actors): live_actors.call("clear")
 	_update_live(0.0)
