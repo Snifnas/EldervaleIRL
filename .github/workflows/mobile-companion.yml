@@ -31,6 +31,7 @@ jobs:
       - run: node scripts/test-mobile-nav-mc4.mjs
       - run: node scripts/test-mobile-reward-mc5.mjs
       - run: node scripts/test-mobile-progress-mc6.mjs
+      - run: node scripts/test-mobile-performance-mc7.mjs
       - run: npm install --no-save --ignore-scripts playwright
       - run: npx playwright install --with-deps chromium webkit
       - run: |
@@ -40,3 +41,4 @@ jobs:
           node scripts/test-mobile-browser-mc4.mjs
           node scripts/test-mobile-browser-mc5.mjs
           node scripts/test-mobile-browser-mc6.mjs
+          node scripts/test-mobile-browser-mc7.mjs
