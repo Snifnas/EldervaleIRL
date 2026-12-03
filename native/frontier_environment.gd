@@ -61,3 +61,23 @@ static func _safe(world: Node3D,site: Dictionary,p: Vector2,width: float,prior: 
 	for other in prior:
 		if p.distance_to(other["point"])<half+float(other["width"])*0.72+0.08: return false
 	return true
+
+# Use the same obstacle radius as source_world.walkable. At least one
+# uninterrupted three-metre approach must exist before a ruin is accepted.
+static func approachable(world: Node3D,site: Dictionary,props: Array) -> bool:
+	var origin: Vector2=site["point"]
+	for i in range(24):
+		var direction:=Vector2(cos(TAU*float(i)/24.0),sin(TAU*float(i)/24.0))
+		var clear: bool=true
+		for distance in [0.5,1.0,1.5,2.0,2.5,3.0]:
+			var p: Vector2=origin+direction*float(distance)
+			if world.call("gate",p)!=site["region"] or not world.call("physical_walkable",p):
+				clear=false
+				break
+			for prop in props:
+				if p.distance_to(prop["point"])<float(prop["width"])*0.72+0.15:
+					clear=false
+					break
+			if not clear: break
+		if clear: return true
+	return false
