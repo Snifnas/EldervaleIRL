@@ -307,6 +307,12 @@ func _overview() -> void:
 	UI.metric(metrics,"QUESTS COMPLETED",str(_dict(state.get("questCompletions")).size()))
 	UI.metric(metrics,"COLLECTION",str(_arr(state.get("collection")).size()))
 	UI.metric(metrics,"ACTIVITY RECORDS",str(_arr(state.get("log")).size()))
+	var sublime=preload("res://sublime_catalog.gd")
+	if sublime.claimed(state):
+		var title_card: VBoxContainer=UI.card(body,UI.GOLD,true)
+		UI.section(title_card,"Scholarly title")
+		UI.label(title_card,sublime.TITLE,21,UI.GOLD)
+		UI.label(title_card,sublime.ACHIEVEMENT+" · Completed The Law of the Sublime",14,UI.MUTED)
 	var expedition: VBoxContainer=UI.card(body,UI.GOLD,true)
 	UI.section(expedition,"Current expedition")
 	_heading(expedition,str(state.get("trackedQuest")) if state.get("trackedQuest")!=null else "No quest tracked")
@@ -620,6 +626,9 @@ func _quest_selected(index: int) -> void:
 		return
 	rows.append(str(q.get("difficulty",""))+"  ·  "+str(q.get("keeper","")))
 	rows.append(str(q.get("description","")))
+	var sublime=preload("res://sublime_catalog.gd")
+	if name==sublime.NAME and known:
+		rows.append("Professor Lucan: "+sublime.dialogue(state))
 	if not known and not done: rows.append("Speak to the quest keeper to accept this assignment. Prerequisites still apply.")
 	if not practice_mode: rows.append("Read-only preview")
 	quest_detail.text="\n".join(rows)
@@ -658,6 +667,25 @@ func _quest_selected(index: int) -> void:
 	if q.get("extra")!=null: UI.label(reward,"Additional reward: "+str(q["extra"]),14,UI.MUTED)
 	var bonus: Dictionary=q.get("bonus",{})
 	for k in bonus: UI.stat_line(reward,str(k),"+%d XP" % int(bonus[k]),UI.GREEN)
+	if name==sublime.NAME:
+		UI.section(reward,"Scholarly collection")
+		for collectible in sublime.REWARDS:
+			var reward_row:=HBoxContainer.new()
+			reward.add_child(reward_row)
+			UI.artwork(reward_row,load(sublime.icon_path(collectible)) as Texture2D,44)
+			var copy:=VBoxContainer.new()
+			reward_row.add_child(copy)
+			copy.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+			UI.label(copy,collectible,16,UI.GOLD)
+			UI.label(copy,str(catalog["items"][collectible]["source"]),13,UI.MUTED)
+		UI.label(reward,sublime.ACHIEVEMENT+" · Title: "+sublime.TITLE,15,UI.GOLD)
+		UI.label(reward,"One Masterwork Seal · "+("Unlocked" if sublime.claimed(state) else "Earned at final completion"),13,UI.MUTED)
+		if sublime.earned(state) and not sublime.claimed(state) and practice_mode:
+			var claim:=Button.new()
+			claim.text="Claim new scholarly rewards"
+			UI.primary(claim)
+			quest_actions.add_child(claim)
+			claim.pressed.connect(func(): _submit({"kind":"sublime_claim"},"Quests",name,claim))
 	var req: Array=_arr(q.get("prerequisites"))
 	if not req.is_empty(): UI.label(reward,"Prerequisites: "+", ".join(PackedStringArray(req)),13,UI.MUTED)
 	if practice_mode and not done and QUEST.trackable(catalog,state,name):

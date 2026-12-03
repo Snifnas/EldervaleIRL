@@ -77,6 +77,9 @@ static func apply(c: Dictionary,before: Dictionary,command: Dictionary,stamp: St
 		if not reason.is_empty(): return reject(reason)
 		REWARD.diaries(c,s,stamp)
 		return _result(c,before,s)
+	if kind=="sublime_claim":
+		if not REWARD.sublime_rewards(c,s,stamp): return reject("sublime_rewards_unavailable")
+		return _result(c,before,s)
 	if kind=="discover":
 		s=QUEST.discover(c,before,str(command.get("quest","")),stamp)
 		return _result(c,before,s) if not s.is_empty() else reject("quest_unavailable")

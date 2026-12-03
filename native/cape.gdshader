@@ -7,6 +7,7 @@ uniform float pace=0.0;
 uniform bool physical_cloth=false;
 uniform float motion_scale=1.0;
 uniform bool archive_mantle=false;
+uniform bool sublime_mantle=false;
 uniform bool trimmed=false;
 uniform bool has_photos=false;
 uniform float photo_layer=0.0;
@@ -44,6 +45,21 @@ void fragment(){
   float spokes=(1.0-smoothstep(0.008,0.018,abs(sin(atan(p.y,p.x)*3.0))))*smoothstep(0.016,0.025,r)*(1.0-smoothstep(0.070,0.080,r));
   float hub=1.0-smoothstep(0.017,0.024,r);
   brocade=max(piping,max(ring,max(spokes,hub)));
+ }
+ if(sublime_mantle){
+  vec2 p=(uv-vec2(0.5,0.40))*vec2(1.0,1.45);
+  float r=length(p);
+  float orbit=1.0-smoothstep(0.003,0.008,abs(r-0.18));
+  float stars=0.0;
+  // Fixed celestial pattern; no particles or animation-specific shader loop.
+  stars=max(stars,1.0-smoothstep(0.004,0.010,length(p-vec2(-0.09,-0.10))));
+  stars=max(stars,1.0-smoothstep(0.004,0.010,length(p-vec2(0.07,-0.13))));
+  stars=max(stars,1.0-smoothstep(0.004,0.010,length(p-vec2(0.14,0.02))));
+  stars=max(stars,1.0-smoothstep(0.004,0.010,length(p-vec2(0.04,0.13))));
+  stars=max(stars,1.0-smoothstep(0.004,0.010,length(p-vec2(-0.13,0.08))));
+  float center=1.0-smoothstep(0.010,0.021,r);
+  float diagonal=(1.0-smoothstep(0.002,0.006,abs(p.x*0.65+p.y)))*(1.0-smoothstep(0.13,0.17,r));
+  brocade=max(piping,max(orbit,max(stars,max(center,diagonal*0.62))));
  }
  base=mix(base,thread.rgb*(0.88+0.12*sin(uv.y*420.0)*fine),brocade*0.92);
  ALBEDO=base;

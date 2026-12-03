@@ -1952,6 +1952,9 @@ func _talk_to_npc() -> void:
 		var schedule: Dictionary=tavern.schedule(now)
 		speech.text=tavern.GREETINGS[schedule["period"]]+"\n\nWhispers by the hearth: "+tavern.rumour(state,now)
 	offer.text="No current quest offer." if quest.is_empty() else (quest+"\n"+str(q.get("description","")) if known and unlocked else ("Available assignment: "+quest if unlocked else "Complete the required quests first."))
+	var sublime=preload("res://sublime_catalog.gd")
+	if hub=="mind" and not visiting and not sublime.dialogue(state).is_empty() and quest==sublime.NAME:
+		offer.text=quest+"\n\n"+sublime.dialogue(state)
 	offer.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	var assignment: VBoxContainer=ui.card(stack,ui.GOLD,true)
 	ui.section(assignment,"Quest offer")
@@ -1981,8 +1984,16 @@ func _talk_to_npc() -> void:
 			var assignment_button:=Button.new()
 			assignment_button.text=("Continue · " if already_known else "Accept · ")+name
 			assignment_button.disabled=not already_known and not _can_progress()
+			if name==sublime.NAME:
+				ui.label(stack,sublime.dialogue(state),15,ui.MUTED)
 			stack.add_child(assignment_button)
 			assignment_button.pressed.connect(func(): await _accept_npc_quest(name,true))
+		if hub=="mind" and sublime.earned(state) and quest!=sublime.NAME:
+			ui.label(stack,sublime.FINALE,15,ui.MUTED)
+			var completed_book:=Button.new()
+			completed_book.text="Revisit · "+sublime.NAME
+			stack.add_child(completed_book)
+			completed_book.pressed.connect(func(): await _accept_npc_quest(sublime.NAME,true))
 	if not str(data.get("merchant","")).is_empty() or hub.begins_with("merchant-"):
 		var trade:=Button.new()
 		trade.text="Browse merchant stock"

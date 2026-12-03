@@ -26,6 +26,11 @@ func _initialize() -> void:
 	assert(model.get_child_count()>1)
 	model.free()
 	assert(_sublime(c))
+	if not _sl2(c):
+		push_error("SL2 reward regression")
+		quit(1)
+		return
+	print("SL2_REWARDS_OK")
 	print("Scholar catalog, owner gates, prerequisites and book mesh passed")
 
 	quit()
@@ -77,4 +82,38 @@ func _sublime(c: Dictionary) -> bool:
 		if s.get("trackedQuest")!=sims or not QUEST.known(s,sims) or s["quests"].get(sims,0)!=original["quests"].get(sims,0): return false
 	var total: float=0
 	for skill in s["xp"]: total+=float(s["xp"][skill])-float(xp_before[skill])
-	return total==3400 and float(s["coins"])-gp_before==1800 and RULES.done(c,s,sublime.NAME) and s["questCompletions"].has(sublime.NAME) and int(s["inventory"].get(sublime.BOOK,0))==1
+	return total==3400 and float(s["coins"])-gp_before==1800 and RULES.done(c,s,sublime.NAME) and s["questCompletions"].has(sublime.NAME) and int(s["inventory"].get(sublime.BOOK,0))==1 and sublime.claimed(s) and int(s["inventory"].get(sublime.PENDANT,0))==1 and int(s["inventory"].get(sublime.MANTLE,0))==1
+
+func _sl2(c: Dictionary) -> bool:
+	var sublime=preload("res://sublime_catalog.gd")
+	var commands=preload("res://progress_commands.gd")
+	var save=preload("res://save_contract.gd")
+	var s: Dictionary=c["base"].duplicate(true)
+	s["name"]=sublime.OWNER
+	var stamp: String="2026-12-03T08:00:00.000Z"
+	var unix: int=int(Time.get_unix_time_from_datetime_string(stamp))
+	var claim: Dictionary={"kind":"sublime_claim"}
+	if commands.apply(c,s,claim,stamp,unix).get("ok"): return false
+	if sublime.dialogue(s)!=sublime.DIALOGUE[0]: return false
+	s["quests"][sublime.NAME]=6
+	if sublime.dialogue(s)!=sublime.DIALOGUE[6]: return false
+	s["quests"][sublime.NAME]=13
+	s["questCompletions"][sublime.NAME]={"item":sublime.BOOK,"t":stamp,"qp":3,"gp":1800,"xp":sublime.BONUS.duplicate(true)}
+	s["inventory"][sublime.BOOK]=1
+	var other: Dictionary=s.duplicate(true)
+	other["name"]="other"
+	if commands.apply(c,other,claim,stamp,unix).get("ok"): return false
+	if not sublime.dialogue(other).is_empty(): return false
+	if sublime.dialogue(s)!=sublime.FINALE: return false
+	var result: Dictionary=commands.apply(c,s,claim,stamp,unix)
+	if not result.get("ok"): return false
+	var next: Dictionary=result["state"]
+	if not sublime.claimed(next) or sublime.claimed(s): return false
+	if not save.same_json(s["xp"],next["xp"]) or s["qp"]!=next["qp"] or s["coins"]!=next["coins"]: return false
+	for item in sublime.REWARDS:
+		if int(next["inventory"].get(item,0))!=1 or int(next["boundRewards"].get(item,0))!=1 or not next["collection"].has(item): return false
+		if not ResourceLoader.exists(sublime.icon_path(item)): return false
+	if not RULES.equip_eligibility(c,next,sublime.PENDANT).get("ok") or not RULES.equip_eligibility(c,next,sublime.MANTLE).get("ok"): return false
+	if commands.apply(c,next,claim,stamp,unix).get("ok"): return false
+	var restored: Variant=JSON.parse_string(save.browser_json(next))
+	return restored is Dictionary and sublime.claimed(restored) and not commands.apply(c,restored,claim,stamp,unix).get("ok")

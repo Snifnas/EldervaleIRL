@@ -22,6 +22,66 @@ const ROWS=[
 	["Chapter 12","The Final Horizon",501,538,"Prayer",90,210,"Read the concluding chapter on mortality and appreciation of life; no hazardous or distressing exercise is required."]
 ]
 const BONUS={"Magic":400,"Prayer":200,"Runecraft":120,"Crafting":80}
+const PENDANT="Pendant of the Sublime"
+const MANTLE="Mantle of Wonder"
+const SPHERE="The Celestial Sphere"
+const TITLE="Seeker of the Sublime"
+const ACHIEVEMENT="Beyond the Ordinary"
+const RECEIPT="scholar:greene:sl2"
+const REWARDS=[PENDANT,MANTLE,SPHERE]
+# Original Lucan dialogue, indexed only by the confirmed reading frontier.
+const DIALOGUE=[
+	"The old scholars left a circle of twelve empty niches in this archive. I thought they were missing relics. Now I suspect they marked twelve ways of seeing. Begin at the threshold; the book is yours to explore, not mine to interpret for you.",
+	"Look beyond Alderwick's roofs. A familiar sky can conceal a scale our minds struggle to grasp. Begin with the stars; no journey beyond your own room is necessary.",
+	"A fern and a dragonfly are not merely scenery. Each carries an ancient history. What changes when you see life as an ongoing process rather than a collection of objects?",
+	"The people who built the first shrines understood their world differently. Read their traditions with curiosity, but remember that imagination and historical evidence are not interchangeable.",
+	"The first time you saw rain, it was not routine. Consider what familiarity has taken from your attention, and what it has given you in return.",
+	"Your senses are windows, not the entire house. Examine how Greene describes consciousness; keep a distinction between an intriguing idea and an established finding.",
+	"The fox knows a different Alderwick than you do. Imagine its world without pretending you can know its experience with certainty.",
+	"Another person is not a riddle to solve. There is an entire life beyond your own viewpoint; read about connection without surrendering your judgment or boundaries.",
+	"The stones beneath this library outlived their builders. Consider the worlds that existed before yours, and what an ordinary day might have meant to them.",
+	"A name, a profession and a reputation are only parts of a person. Think about the interests that remain when nobody is watching.",
+	"A work of art can make a familiar room seem strange. Notice how form, sound and perspective alter experience. There is no single correct response.",
+	"Endurance need not mean recklessness. Consider the difference between a challenge that develops you and one that merely harms you.",
+	"The last niche is empty for a reason. Consider the finitude of life from a safe place; you need not reenact anything in order to understand it."
+]
+const FINALE="You have filled the circle, not by collecting answers, but by encountering different questions. Keep this volume in your own library. The world outside these walls is still waiting to be noticed."
+
+static func earned(s: Dictionary) -> bool:
+	if str(s.get("name","")).to_lower()!=OWNER: return false
+	var records: Variant=s.get("questCompletions",{})
+	var progress: Variant=s.get("quests",{})
+	if not records is Dictionary or not progress is Dictionary: return false
+	var receipt: Variant=records.get(NAME)
+	return receipt is Dictionary and receipt.get("item")==BOOK and receipt.get("t") is String and not str(receipt["t"]).is_empty() and int(progress.get(NAME,0))==ROWS.size()
+
+static func claimed(s: Dictionary) -> bool:
+	var milestones: Variant=s.get("milestones",{})
+	return earned(s) and milestones is Dictionary and milestones.has(RECEIPT)
+
+static func dialogue(s: Dictionary) -> String:
+	if str(s.get("name","")).to_lower()!=OWNER: return ""
+	if earned(s): return FINALE
+	var progress: int=clampi(int(s.get("quests",{}).get(NAME,0)),0,ROWS.size()-1)
+	return DIALOGUE[progress]
+
+static func costume() -> Dictionary:
+	return {PENDANT:{"slot":"neck","design":"gem","color":"#546eaf"},MANTLE:{"slot":"cape","design":"cape","color":"#182943"}}
+
+static func icon_path(name: String) -> String:
+	match name:
+		PENDANT: return "res://assets/hud/sublime-pendant.svg"
+		MANTLE: return "res://assets/hud/sublime-mantle.svg"
+		SPHERE: return "res://assets/hud/sublime-sphere.svg"
+	return ""
+
+static func _add_reward(c: Dictionary,name: String,slot: String,skill: String,level: int,color: String,bonus: int,design: String,description: String) -> void:
+	var raw: Dictionary={"n":name,"s":slot,"k":skill,"l":level,"r":3,"c":color,"v":0,"b":bonus,"design":design,"gate":"alderwick","rewardOnly":true,"quest":NAME,"source":description}
+	c["rawItems"].append(raw)
+	var item: Dictionary=raw.duplicate(true)
+	item.merge({"slot":slot,"skill":skill,"level":level,"rarity":3,"color":color},true)
+	c["items"][name]=item
+
 
 static func augment(c: Dictionary) -> void:
 	if not c.has("quests") or c["quests"].has(NAME): return
@@ -36,5 +96,8 @@ static func augment(c: Dictionary) -> void:
 	var item: Dictionary=raw.duplicate(true)
 	item.merge({"slot":"material","skill":"","level":1,"rarity":3,"color":"#a68b49"},true)
 	c["items"][BOOK]=item
+	_add_reward(c,PENDANT,"neck","Magic",12,"#546eaf",4,"gem","Silver and blue-violet stone. +4% Magic XP under the existing gear cap; fixed chapter rewards are unaffected.")
+	_add_reward(c,MANTLE,"cape","",1,"#182943",0,"cape","Midnight-blue celestial embroidery. Wearable, no skill or combat bonus.")
+	_add_reward(c,SPHERE,"material","",1,"#b49a62",0,"crystal","A brass astronomical instrument. Earned cottage collectible; physical display arrives with the library pass.")
 	c["quests"][NAME]={"name":NAME,"owner":OWNER,"difficulty":"Master","description":"Professor Lucan has found records of twelve lost perspectives on the familiar world. Read Robert Greene’s The Law of the Sublime, beginning with the preface and ending with chapter 12. The reading is the assignment; no agreement with the author or additional exercise is required. You may continue your Sims and Shea studies independently. PDF ranges refer to the supplied Viking ebook, not the physical edition.","steps":steps,"prerequisites":[],"qp":3,"gp":1800,"reward":BOOK,"bonus":BONUS.duplicate(true),"extra":null,"site":"Lantern Athenaeum","gate":"alderwick","keeper":"Professor Lucan","hub":"mind","line":LINE,"personal":false,"chain":true,"fixedReadingXp":budgets}
 	c["questSites"].append({"q":NAME,"x":-4.55,"z":-9.375,"name":"Lantern Athenaeum","area":"Alderwick","gate":"alderwick","hub":"mind","line":LINE,"chain":true,"type":"library"})

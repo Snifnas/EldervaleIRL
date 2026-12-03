@@ -94,10 +94,10 @@ static func chest_depth(vertices: PackedVector3Array, x: float,y: float, fallbac
 		front=maxf(front,plate)
 	return front+0.006
 
-static func necklace(vertices: PackedVector3Array,jewel_color: Color,plated: bool) -> Node3D:
+static func necklace(vertices: PackedVector3Array,jewel_color: Color,plated: bool,sublime: bool=false) -> Node3D:
 	var root:=Node3D.new()
 	root.name="FittedPendant"
-	var gold: StandardMaterial3D=metal(Color("#b89758"))
+	var gold: StandardMaterial3D=metal(Color("#bcc7d1") if sublime else Color("#b89758"))
 	var chain:=PackedVector3Array()
 	for i in range(33):
 		var t: float=-1.0+2.0*float(i)/32.0
@@ -137,6 +137,16 @@ static func necklace(vertices: PackedVector3Array,jewel_color: Color,plated: boo
 	stone.albedo_color=jewel_color
 	stone.metallic=0.12
 	stone.roughness=0.20
-	var cut: MeshInstance3D=_add_mesh(root,gem,stone,pendant_at+Vector3(0,0,0.006))
+	var jewel: Material=stone
+	if sublime:
+		var iridescent:=ShaderMaterial.new()
+		iridescent.shader=preload("res://shaders/sublime_stone.gdshader")
+		jewel=iridescent
+		var frame:=PackedVector3Array()
+		for i in range(49):
+			var a: float=TAU*float(i)/48.0
+			frame.append(pendant_at+Vector3(cos(a)*0.019,sin(a)*0.017,0.005))
+		_add_mesh(root,tube([frame],0.0014,6),gold)
+	var cut: MeshInstance3D=_add_mesh(root,gem,jewel,pendant_at+Vector3(0,0,0.006))
 	cut.scale.z=0.42
 	return root

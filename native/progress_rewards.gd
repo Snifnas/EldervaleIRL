@@ -210,6 +210,22 @@ static func unlocks(c: Dictionary,s: Dictionary,stamp: String) -> void:
 			give(c,s,item,stamp)
 		QUEST.message(s,"AREA UNLOCKED: "+str(r["name"])+"! "+("You earned "+item+"." if not item.is_empty() else ""),"rare",stamp)
 
+# New and legacy SL1 completions share the same explicit once-only receipt.
+static func sublime_rewards(c: Dictionary,s: Dictionary,stamp: String) -> bool:
+	var sublime=preload("res://sublime_catalog.gd")
+	if not sublime.earned(s) or sublime.claimed(s): return false
+	for name in sublime.REWARDS:
+		if not c.get("items",{}).has(name): return false
+	for name in sublime.REWARDS:
+		if num(s["inventory"].get(name,0))==0: give(c,s,name,stamp)
+		if not s["collection"].has(name): s["collection"].append(name)
+		obj(s,"boundRewards")[name]=1
+	obj(s,"boundRewards")[sublime.BOOK]=1
+	var completed_at: String=str(s["questCompletions"][sublime.NAME]["t"])
+	milestone(c,s,sublime.RECEIPT,"achievement",sublime.ACHIEVEMENT,"Title unlocked: "+sublime.TITLE,completed_at)
+	QUEST.message(s,"ACHIEVEMENT: "+sublime.ACHIEVEMENT+" · "+sublime.TITLE+". Three scholarly rewards earned.","rare",stamp)
+	return true
+
 static func finish_quest(c: Dictionary,s: Dictionary,name: String,q: Dictionary,stamp: String) -> void:
 	if not RULES.done(c,s,name) or obj(s,"questCompletions").has(name):
 		return
@@ -246,6 +262,7 @@ static func finish_quest(c: Dictionary,s: Dictionary,name: String,q: Dictionary,
 		QUEST.message(s,"QUEST RELIC EARNED: "+str(q["extra"])+".","rare",stamp)
 	s["questCompletions"][name]={"t":stamp,"qp":q["qp"],"gp":q["gp"],"xp":bonus.duplicate(true),"item":item}
 	give(c,s,"Masterwork Seal",stamp,1,true)
+	if name==preload("res://sublime_catalog.gd").NAME: sublime_rewards(c,s,stamp)
 	QUEST.message(s,"QUEST COMPLETE: "+name+"! "+str(int(q["qp"]))+" QP, "+fmt(q["gp"])+" gp, "+fmt(total)+" bonus XP and "+item+".","level",stamp)
 
 static func _truth_count(d: Dictionary) -> int:
