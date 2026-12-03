@@ -41,6 +41,11 @@ func _initialize() -> void:
 		quit(1)
 		return
 	print("SL4_LIBRARY_OK")
+	if not _sl5(c):
+		push_error("SL5 application/chronicle regression")
+		quit(1)
+		return
+	print("SL5_EPILOGUE_OK")
 	print("Scholar catalog, owner gates, prerequisites and book mesh passed")
 
 	quit()
@@ -203,3 +208,58 @@ func _sl4(c: Dictionary) -> bool:
 	ok=ok and foreign.get_child_count()==0 and HOME.library(c,s).is_empty() and not HOME.sphere_exhibit(c,s)
 	foreign.free()
 	return ok
+
+func _sl5(c: Dictionary) -> bool:
+	var sublime=preload("res://sublime_catalog.gd")
+	var commands=preload("res://progress_commands.gd")
+	var chronicle=preload("res://life_chronicle.gd")
+	var ceremony=preload("res://sublime_ceremony.gd")
+	var s: Dictionary=c["base"].duplicate(true)
+	s["name"]=sublime.OWNER
+	var stamp: String="2026-12-03T08:00:00.000Z"
+	var unix: int=int(Time.get_unix_time_from_datetime_string(stamp))
+	for name in sublime.practice_names():
+		if not QUEST.locked(c,s,name) or commands.apply(c,s,{"kind":"discover","quest":name},stamp,unix).get("ok"): return false
+	s["quests"][sublime.NAME]=13
+	# Progress alone cannot unlock an application.
+	if not QUEST.locked(c,s,sublime.practice_names()[0]): return false
+	s["questCompletions"][sublime.NAME]={"item":sublime.BOOK,"t":stamp}
+	var before: Dictionary=s.duplicate(true)
+	s["milestones"]={sublime.RECEIPT:{"name":sublime.ACHIEVEMENT}}
+	var previous: Dictionary={"state":before,"username":sublime.OWNER,"revision":"a","practice":false}
+	previous["state"]["quests"][sublime.NAME]=12
+	var current: Dictionary={"state":s,"username":sublime.OWNER,"revision":"b","practice":false}
+	if ceremony.event(previous,current,"confirmed","quest").is_empty(): return false
+	if not ceremony.event(previous,current,"failed","quest").is_empty() or not ceremony.event(previous,current,"confirmed","refresh").is_empty() or not ceremony.event(current,current,"confirmed","quest").is_empty(): return false
+	var xp_before: Dictionary=s["xp"].duplicate(true)
+	var coins: float=float(s["coins"])
+	var qp: float=float(s["qp"])
+	var seals: int=int(s["inventory"].get("Masterwork Seal",0))
+	for row in sublime.PRACTICES:
+		var name: String=row[0]
+		var start: Dictionary=commands.apply(c,s,{"kind":"discover","quest":name},stamp,unix)
+		if not start.get("ok"): return false
+		s=start["state"]
+		var partial: Dictionary={"kind":"quest","quest":name,"step":0,"minutes":2,"effort":3,"finish":false}
+		var part: Dictionary=commands.apply(c,s,partial,stamp,unix)
+		if not part.get("ok") or part["reward"]["xp"]!=0: return false
+		s=part["state"]
+		var finish: Dictionary={"kind":"quest","quest":name,"step":0,"minutes":20,"effort":3,"finish":true,"xp":999999}
+		var done: Dictionary=commands.apply(c,s,finish,stamp,unix)
+		if not done.get("ok") or done["reward"]["xp"]!=row[3]: return false
+		s=done["state"]
+		if commands.apply(c,s,finish,stamp,unix).get("ok"): return false
+	var total: float=0
+	for skill in s["xp"]: total+=float(s["xp"][skill])-float(xp_before[skill])
+	if total!=440 or s["coins"]!=coins or s["qp"]!=qp or int(s["inventory"].get("Masterwork Seal",0))!=seals or not sublime.all_practices_done(s): return false
+	if not s["milestones"].has(sublime.EPILOGUE_RECEIPT): return false
+	var projected: Array=chronicle.project(c,s)
+	var ids: Array=[]
+	for entry in projected:
+		if str(entry["detail"]).begins_with("Application completed"): ids.append(entry["id"])
+	if ids.size()!=5: return false
+	s["log"]=[]
+	var restored: Array=chronicle.project(c,s)
+	for id in ids:
+		if restored.filter(func(entry: Dictionary): return entry["id"]==id).size()!=1: return false
+	return true

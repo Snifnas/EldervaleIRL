@@ -541,13 +541,13 @@ func stop_level_up() -> void:
 	level_deferred=""
 
 func play_reward(kind: String) -> void:
-	if reward_volume<=0.001 or master_volume<=0.001 or reward_intensity=="off" or not reward_samples.has(kind): return
+	if reward_volume<=0.001 or master_volume<=0.001 or reward_intensity=="off" or (kind!="sublime" and not reward_samples.has(kind)): return
 	if is_instance_valid(level_voice) and level_voice.playing:
 		level_deferred=LEVEL_AUDIO.deferred_reward(level_deferred,kind,POLICY.REWARD_PRIORITY)
 		return
 	var priority: int=int(POLICY.REWARD_PRIORITY.get(kind,1))
 	if reward_voice.playing and priority<=reward_priority: return
-	var stream: AudioStream=_sample(str(reward_samples[kind]))
+	var stream: AudioStream=preload("res://sublime_fanfare.gd").stream() if kind=="sublime" else _sample(str(reward_samples[kind]))
 	if stream==null: return
 	reward_voice.stop()
 	reward_priority=priority

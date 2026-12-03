@@ -667,6 +667,8 @@ func _quest_selected(index: int) -> void:
 	if q.get("extra")!=null: UI.label(reward,"Additional reward: "+str(q["extra"]),14,UI.MUTED)
 	var bonus: Dictionary=q.get("bonus",{})
 	for k in bonus: UI.stat_line(reward,str(k),"+%d XP" % int(bonus[k]),UI.GREEN)
+	if q.get("sublimePractice",false):
+		UI.label(reward,"Optional application · fixed "+str(q["fixedReadingXp"][0])+" XP · no additional gold, QP or seal",14,UI.MUTED)
 	if name==sublime.NAME:
 		UI.section(reward,"Scholarly collection")
 		for collectible in sublime.REWARDS:
@@ -686,6 +688,20 @@ func _quest_selected(index: int) -> void:
 			UI.primary(claim)
 			quest_actions.add_child(claim)
 			claim.pressed.connect(func(): _submit({"kind":"sublime_claim"},"Quests",name,claim))
+	if name==sublime.NAME and sublime.earned(state):
+		UI.section(reward,sublime.EPILOGUE)
+		UI.label(reward,"Five optional independent applications · 440 XP total · no effect on your completed book",14,UI.MUTED)
+		for practice in sublime.PRACTICES:
+			var practice_name: String=practice[0]
+			var action:=Button.new()
+			var is_known: bool=_known_quest(practice_name)
+			var is_done: bool=sublime.practice_done(state,practice_name)
+			action.text=practice_name+" · "+("Completed" if is_done else "Continue" if is_known else "Accept")+" · "+str(practice[3])+" "+str(practice[1])+" XP"
+			action.disabled=not practice_mode and not is_known and not is_done
+			reward.add_child(action)
+			action.pressed.connect(func():
+				if _known_quest(practice_name) or sublime.practice_done(state,practice_name): open_snapshot(snapshot,"Quests",practice_name)
+				else: _submit({"kind":"discover","quest":practice_name},"Quests",practice_name,action))
 	var req: Array=_arr(q.get("prerequisites"))
 	if not req.is_empty(): UI.label(reward,"Prerequisites: "+", ".join(PackedStringArray(req)),13,UI.MUTED)
 	if practice_mode and not done and QUEST.trackable(catalog,state,name):

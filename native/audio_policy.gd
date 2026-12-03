@@ -1,6 +1,6 @@
 extends RefCounted
 # Presentation-only audio policy: no progression or external location data.
-const REWARD_PRIORITY={"action":1,"kill":2,"craft":2,"habit":3,"daily":3,"bounty":3,"species":4,"achievement":4,"level":5,"rare":6,"habitMilestone":6,"unlock":7,"major":7,"quest":8,"security":8,"legend":8,"boss":9}
+const REWARD_PRIORITY={"action":1,"kill":2,"craft":2,"habit":3,"daily":3,"bounty":3,"species":4,"achievement":4,"level":5,"rare":6,"habitMilestone":6,"unlock":7,"major":7,"quest":8,"sublime":8,"security":8,"legend":8,"boss":9}
 
 static func gain(value: float) -> float:
 	return linear_to_db(maxf(0.00001,clampf(value,0.0,1.0)))

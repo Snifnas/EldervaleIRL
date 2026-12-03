@@ -44,6 +44,7 @@ static func locked(c: Dictionary,s: Dictionary,name: String) -> bool:
 	var q: Dictionary = RULES.quest(c,name,str(s.get("name","")))
 	if q.is_empty():
 		return true
+	if q.get("sublimePractice",false) and not preload("res://sublime_catalog.gd").earned(s): return true
 	if not known(s,name):
 		for requirement in c.get("relics",{}).get("quests",[]):
 			if requirement.get("name")!=name:

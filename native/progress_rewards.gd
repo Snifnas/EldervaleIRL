@@ -142,7 +142,7 @@ static func reading_reward(c: Dictionary,s: Dictionary,skill: String,title: Stri
 		record.merge(meta,true)
 		s["log"].push_front(record)
 		s["log"]=s["log"].slice(0,500)
-	QUEST.message(s,"Reading recorded: "+title+" · +"+str(xp)+" "+skill+" XP.","system",stamp)
+	QUEST.message(s,("Application recorded: " if meta.get("sublimePractice",false) else "Reading recorded: ")+title+" · +"+str(xp)+" "+skill+" XP.","system",stamp)
 	return result
 
 static func objective(c: Dictionary,s: Dictionary,id: String,skill: String,minutes: float,rare: bool,stamp: String) -> void:
@@ -261,8 +261,14 @@ static func finish_quest(c: Dictionary,s: Dictionary,name: String,q: Dictionary,
 		give(c,s,q["extra"],stamp)
 		QUEST.message(s,"QUEST RELIC EARNED: "+str(q["extra"])+".","rare",stamp)
 	s["questCompletions"][name]={"t":stamp,"qp":q["qp"],"gp":q["gp"],"xp":bonus.duplicate(true),"item":item}
-	give(c,s,"Masterwork Seal",stamp,1,true)
-	if name==preload("res://sublime_catalog.gd").NAME: sublime_rewards(c,s,stamp)
+	var sublime=preload("res://sublime_catalog.gd")
+	if not q.get("sublimePractice",false): give(c,s,"Masterwork Seal",stamp,1,true)
+	if name==sublime.NAME: sublime_rewards(c,s,stamp)
+	if q.get("sublimePractice",false):
+		obj(s,"boundRewards")[item]=1
+		if sublime.all_practices_done(s):
+			if milestone(c,s,sublime.EPILOGUE_RECEIPT,"achievement",sublime.EPILOGUE,"Five original applications completed · no further rewards",stamp):
+				QUEST.message(s,"ACHIEVEMENT: "+sublime.EPILOGUE+".","rare",stamp)
 	QUEST.message(s,"QUEST COMPLETE: "+name+"! "+str(int(q["qp"]))+" QP, "+fmt(q["gp"])+" gp, "+fmt(total)+" bonus XP and "+item+".","level",stamp)
 
 static func _truth_count(d: Dictionary) -> int:

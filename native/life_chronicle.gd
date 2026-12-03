@@ -32,7 +32,9 @@ static func project(c: Dictionary,s: Dictionary) -> Array:
 	for name in dict(s.get("questCompletions")):
 		if not s["questCompletions"][name]: continue
 		var q: Dictionary=dict(s["questCompletions"][name])
-		add(rows,"quest:"+str(name),"Quest",str(name),q.get("t"),"Quest completed"+(" · "+str(q["item"]) if q.get("item") else ""))
+		var detail: String="Quest completed"+(" · "+str(q["item"]) if q.get("item") else "")
+		if name==preload("res://sublime_catalog.gd").NAME and preload("res://sublime_catalog.gd").earned(s): detail="Reading completed · Robert Greene · The Law of the Sublime · 13 objectives · 3,400 total XP · 1,800 gp · 3 QP"
+		add(rows,"quest:"+str(name),"Quest",str(name),q.get("t"),detail)
 	for key in dict(s.get("quests")):
 		if RULES.done(c,s,str(key)): add(rows,"quest:"+str(key),"Quest",str(key),null,"Recovered completion; date not retained")
 	for key in dict(s.get("milestones")):
@@ -75,6 +77,17 @@ static func project(c: Dictionary,s: Dictionary) -> Array:
 		# Prefer the richer activity record for a duplicate durable source.
 		if rows.has(id) and not date(rec.get("t")).is_empty(): rows.erase(id)
 		add(rows,id,kind,str(rec.get("name","Activity")),rec.get("t"),"Partial session" if rec.get("partial",false) else "Recorded activity",int(rec.get("m",0)),int(rec.get("xp",0)),str(rec.get("k","")))
+	# Restore completed Greene chapters and applications when the rolling log expires.
+	var sublime=preload("res://sublime_catalog.gd")
+	if str(s.get("name","")).to_lower()==sublime.OWNER:
+		for quest in dict(s.get("sublimeChronicleV1")):
+			if quest!=sublime.NAME and quest not in sublime.practice_names(): continue
+			for step in dict(s["sublimeChronicleV1"][quest]):
+				var rec: Dictionary=dict(s["sublimeChronicleV1"][quest][step])
+				var id: String=str(rec.get("id",""))
+				if not id.begins_with("activity:") or id.length()!=73 or not step is String or not step.is_valid_int() or int(step)<0 or int(step)>=int(s.get("quests",{}).get(quest,0)): continue
+				if rows.has(id): rows.erase(id)
+				add(rows,id,"Study / practice",str(rec.get("name",quest)),rec.get("t"),("Chapter completed · "+sublime.BOOK if quest==sublime.NAME else "Application completed · "+sublime.EPILOGUE),int(rec.get("m",0)),int(rec.get("xp",0)),str(rec.get("skill","")))
 	for key in dict(s.get("daily")):
 		if s["daily"][key] and str(key).contains(":"):
 			add(rows,"daily:"+str(key),"Daily","Daily commission "+str(key).get_slice(":",1),str(key).get_slice(":",0),"Recovered completion")

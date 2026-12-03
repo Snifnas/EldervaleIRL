@@ -183,6 +183,7 @@ static func apply(c: Dictionary,before: Dictionary,command: Dictionary,stamp: St
 		if not finish and cap<=0:
 			return reject("cap_reached")
 		meta={"quest":quest_name,"step":step_index,"partial":not finish}
+		if q.get("sublimePractice",false): meta["sublimePractice"]=true
 	else:
 		if command.get("day")!=day:
 			return reject("day_changed")
@@ -221,6 +222,14 @@ static func apply(c: Dictionary,before: Dictionary,command: Dictionary,stamp: St
 		QUEST.adopt_idle(c,s,quest_name)
 		if finish:
 			s["quests"][quest_name]=step_index+1
+			if q.has("fixedReadingXp") and not s["log"].is_empty():
+				var sublime=preload("res://sublime_catalog.gd")
+				if quest_name==sublime.NAME or q.get("sublimePractice",false):
+					# Same stable identity as the rolling log, retained after its 500-row cap.
+					var record: Dictionary=s["log"][0]
+					var digest: String=SAVE.browser_json(record).sha256_text()
+					var durable: Dictionary=REWARD.obj(REWARD.obj(s,"sublimeChronicleV1"),quest_name)
+					durable[str(step_index)]={"id":"activity:"+digest,"t":stamp,"name":title,"m":minutes,"xp":result["xp"],"skill":skill}
 			if RULES.done(c,s,quest_name):
 				REWARD.finish_quest(c,s,quest_name,q,stamp)
 				LORE.grant_mantles(c,s,stamp)
@@ -228,7 +237,7 @@ static func apply(c: Dictionary,before: Dictionary,command: Dictionary,stamp: St
 		var id: String="quest:"+quest_name+":"+str(step_index) if kind=="quest" else "daily:"+day+":"+str(int(daily["id"]))
 		var credited: float=prior+result["credited"] if kind=="quest" else result["credited"]
 		var rarity: int=int(c["items"].get(result["drop"],{}).get("rarity",0))
-		REWARD.objective(c,s,id,skill,credited,not str(result["drop"]).is_empty() and rarity>=2,stamp)
+		if not q.get("sublimePractice",false): REWARD.objective(c,s,id,skill,credited,not str(result["drop"]).is_empty() and rarity>=2,stamp)
 	REWARD.unlocks(c,s,stamp)
 	REWARD.diaries(c,s,stamp)
 	return _result(c,before,s,result)

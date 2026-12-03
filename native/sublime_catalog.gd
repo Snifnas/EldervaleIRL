@@ -29,6 +29,51 @@ const TITLE="Seeker of the Sublime"
 const ACHIEVEMENT="Beyond the Ordinary"
 const RECEIPT="scholar:greene:sl2"
 const REWARDS=[PENDANT,MANTLE,SPHERE]
+const EPILOGUE="Practising the Sublime"
+const EPILOGUE_RECEIPT="scholar:greene:epilogue"
+# Independent, optional original applications, not claimed as exercises from the book.
+# [title, skill, target minutes, fixed XP, objective, Lucan dialogue]
+const PRACTICES=[
+	["The Familiar Stranger","Hunter",20,60,"Take an accessible walk or observe a familiar room for twenty minutes. Notice five details you usually overlook. Keep a short private note or mental record; no photography or travel is required.","An explorer need not leave Alderwick to discover something new. Return to a familiar place and notice what you normally pass by."],
+	["The Inner World","Magic",25,80,"Explore another perspective through a consensual conversation, a memoir or a fictional character. Identify two plausible interpretations and what you cannot know. Do not record identifiable or confidential information.","People are not puzzles that yield a single solution. Try to understand a perspective without deciding that you have understood the entire person."],
+	["Deep Time","Prayer",25,80,"Explore an astronomical or geological topic using a reliable educational source. Compare two scales of time and identify one uncertainty. An indoor reading session is sufficient.","The observatory's instruments are small, yet the distances they represent are vast. Choose one subject that makes those scales tangible."],
+	["The Unwritten","Crafting",40,120,"Make a short original musical sketch, drawing, photograph or piece of writing inspired by a familiar subject seen differently. Finish a small artefact; private work is sufficient.","Make something that did not exist this morning. It need not be impressive, only your own."],
+	["Against the Author","Runecraft",30,100,"Write a brief private critical reflection: identify one claim in the book, distinguish argument from evidence, consider a counterexample and state what would change your view. Agreement is not required.","An archive built only from agreement is a poor archive. Examine an argument you doubt, including the possibility that your objection is mistaken."]
+]
+
+static func practice_names() -> Array:
+	var result: Array=[]
+	for row in PRACTICES: result.append(row[0])
+	return result
+
+static func practice_dialogue(name: String) -> String:
+	for row in PRACTICES:
+		if row[0]==name: return row[5]
+	return ""
+
+static func practice_done(s: Dictionary,name: String) -> bool:
+	if not earned(s) or name not in practice_names(): return false
+	var receipt: Variant=s.get("questCompletions",{}).get(name)
+	return receipt is Dictionary and receipt.get("t") is String and not str(receipt["t"]).is_empty() and int(s.get("quests",{}).get(name,0))==1
+
+static func all_practices_done(s: Dictionary) -> bool:
+	for name in practice_names():
+		if not practice_done(s,name): return false
+	return true
+
+static func _add_practices(c: Dictionary) -> void:
+	for row in PRACTICES:
+		var name: String=row[0]
+		var token: String="Sublime folio · "+name
+		var raw: Dictionary={"n":token,"s":"material","k":"","l":1,"r":1,"c":"#a68b49","v":0,"b":0,"design":"book","gate":"alderwick","rewardOnly":true,"quest":name}
+		c["rawItems"].append(raw)
+		var item: Dictionary=raw.duplicate(true)
+		item.merge({"slot":"material","skill":"","level":1,"rarity":1,"color":"#a68b49"},true)
+		c["items"][token]=item
+		# Distinct lines avoid automatic tracking or prerequisite chaining.
+		c["quests"][name]={"name":name,"owner":OWNER,"difficulty":"Novice","description":row[5]+" Optional application after Beyond the Veil; no additional reading or personal disclosure required.","steps":[[row[4],row[1],row[2]]],"prerequisites":[NAME],"qp":0,"gp":0,"reward":token,"bonus":{row[1]:0},"extra":null,"site":"Lantern Athenaeum","gate":"alderwick","keeper":"Professor Lucan","hub":"mind","line":EPILOGUE+" · "+name,"personal":false,"chain":true,"fixedReadingXp":[row[3]],"sublimePractice":true}
+		c["questSites"].append({"q":name,"x":-4.55,"z":-9.375,"name":"Lantern Athenaeum","area":"Alderwick","gate":"alderwick","hub":"mind","line":EPILOGUE+" · "+name,"chain":true,"type":"library"})
+
 # Original Lucan dialogue, indexed only by the confirmed reading frontier.
 const DIALOGUE=[
 	"The old scholars left a circle of twelve empty niches in this archive. I thought they were missing relics. Now I suspect they marked twelve ways of seeing. Begin at the threshold; the book is yours to explore, not mine to interpret for you.",
@@ -101,3 +146,4 @@ static func augment(c: Dictionary) -> void:
 	_add_reward(c,SPHERE,"material","",1,"#b49a62",0,"crystal","A brass astronomical instrument, permanently displayed in your cottage trophy cabinet.")
 	c["quests"][NAME]={"name":NAME,"owner":OWNER,"difficulty":"Master","description":"Professor Lucan has found records of twelve lost perspectives on the familiar world. Read Robert Greene’s The Law of the Sublime, beginning with the preface and ending with chapter 12. The reading is the assignment; no agreement with the author or additional exercise is required. You may continue your Sims and Shea studies independently. PDF ranges refer to the supplied Viking ebook, not the physical edition.","steps":steps,"prerequisites":[],"qp":3,"gp":1800,"reward":BOOK,"bonus":BONUS.duplicate(true),"extra":null,"site":"Lantern Athenaeum","gate":"alderwick","keeper":"Professor Lucan","hub":"mind","line":LINE,"personal":false,"chain":true,"fixedReadingXp":budgets}
 	c["questSites"].append({"q":NAME,"x":-4.55,"z":-9.375,"name":"Lantern Athenaeum","area":"Alderwick","gate":"alderwick","hub":"mind","line":LINE,"chain":true,"type":"library"})
+	_add_practices(c)

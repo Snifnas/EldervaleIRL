@@ -130,6 +130,315 @@ jobs:
           if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed to load script' /tmp/godot-hf2-world.log; then exit 1; fi
           timeout 180 "$G" --headless --path native --script res://tests/rules.gd 2>&1 | tee /tmp/godot-rules.log
           timeout 60 "$G" --headless --path native --script res://tests/scholar_cases.gd 2>&1 | tee /tmp/godot-scholar.log
+          if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed to load script' /tmp/godot-scholar.log; then exit 1; fi
+          grep -q '^SL5_EPILOGUE_OK
+          if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed to load script' /tmp/godot-rules.log; then exit 1; fi
+          grep -q '^Browser oracle parity:' /tmp/godot-rules.log
+          timeout 45 "$G" --headless --path native --script res://tests/realtime_fixture.gd 2>&1 | tee /tmp/godot-realtime.log
+          if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed to load script' /tmp/godot-realtime.log; then exit 1; fi
+          grep -q '^N5_REALTIME_OK:' /tmp/godot-realtime.log
+          timeout 90 "$G" --headless --path native --script res://tests/launcher_fixture.gd -- --native-launcher-fixture 2>&1 | tee /tmp/godot-launcher.log
+          if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed to load script' /tmp/godot-launcher.log; then exit 1; fi
+          grep -q '^N7_LAUNCHER_OK:' /tmp/godot-launcher.log
+          ELDERVALE_REQUIRE_PBR=1 ELDERVALE_REQUIRE_AAA4=1 ELDERVALE_REQUIRE_AAA5=1 ELDERVALE_REQUIRE_PC3=1 timeout 300 "$G" --headless --path native --script res://tests/smoke.gd 2>&1 | tee /tmp/godot-smoke.log
+          if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed to load script' /tmp/godot-smoke.log; then exit 1; fi
+          grep -q '^Avatar, equipment, journal, village, NPC, map, foot contacts, all room entry and isolated practice UI tests passed' /tmp/godot-smoke.log
+      - name: Validate I4 land shader and instance transforms on real software OpenGL
+        shell: bash
+        run: |
+          set -o pipefail
+          G=/tmp/godot/Godot_v4.5.1-stable_linux.x86_64
+          timeout 180 xvfb-run -a -s '-screen 0 640x360x24' "$G" --rendering-method gl_compatibility --path native --script res://tests/render_ground_art.gd 2>&1 | tee /tmp/godot-i4-render.log
+          if grep -Ei 'SHADER ERROR|Shader compilation failed|SCRIPT ERROR|Parse Error' /tmp/godot-i4-render.log; then exit 1; fi
+          grep -q '^I4_RENDER_OK:' /tmp/godot-i4-render.log
+          grep -q '^AAA4_RENDER_OK:' /tmp/godot-i4-render.log
+          grep -q '^I4_INSTANCE_RENDER_OK:' /tmp/godot-i4-render.log
+      - name: Validate R1.2 glass material on real software OpenGL
+        shell: bash
+        run: |
+          set -o pipefail
+          G=/tmp/godot/Godot_v4.5.1-stable_linux.x86_64
+          timeout 90 xvfb-run -a -s '-screen 0 640x480x24' "$G" --rendering-method gl_compatibility --path native --script res://tests/render_window_material.gd 2>&1 | tee /tmp/godot-r1-glass.log
+          if grep -Ei 'SHADER ERROR|Shader compilation failed|SCRIPT ERROR|Parse Error' /tmp/godot-r1-glass.log; then exit 1; fi
+          grep -q '^R1_GLASS_RENDER_OK:' /tmp/godot-r1-glass.log
+      - name: Validate R1 planar and environment rendering on software Vulkan
+        shell: bash
+        run: |
+          set -o pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y mesa-vulkan-drivers
+          G=/tmp/godot/Godot_v4.5.1-stable_linux.x86_64
+          timeout 90 xvfb-run -a -s '-screen 0 640x360x24' "$G" --rendering-method forward_plus --rendering-driver vulkan --path native --script res://tests/render_planar_window.gd 2>&1 | tee /tmp/godot-r1-planar.log
+          if grep -Ei 'SHADER ERROR|Shader compilation failed|SCRIPT ERROR|Parse Error' /tmp/godot-r1-planar.log; then exit 1; fi
+          grep -q '^R1_PLANAR_RENDER_OK:' /tmp/godot-r1-planar.log
+      - name: Validate LV2 fireworks on software OpenGL and Vulkan
+        shell: bash
+        run: |
+          set -o pipefail
+          G=/tmp/godot/Godot_v4.5.1-stable_linux.x86_64
+          for method in gl_compatibility forward_plus; do
+            timeout 90 xvfb-run -a -s '-screen 0 640x360x24' "$G" --rendering-method "$method" --path native --script res://tests/render_level_up.gd 2>&1 | tee "/tmp/godot-lv2-$method.log"
+            if grep -Ei 'SHADER ERROR|Shader compilation failed|SCRIPT ERROR|Parse Error' "/tmp/godot-lv2-$method.log"; then exit 1; fi
+            grep -q '^LV2_RENDER_OK:' "/tmp/godot-lv2-$method.log"
+            grep -q '^LV3_RENDER_OK:' "/tmp/godot-lv2-$method.log"
+            grep -q '^LV5_RENDER_OK:' "/tmp/godot-lv2-$method.log"
+            grep -q '^LV6_RENDER_OK:' "/tmp/godot-lv2-$method.log"
+          done
+      - name: Capture clean full-HD launcher landscape
+        continue-on-error: true
+        if: ${{ github.ref_name == 'main' }}
+        shell: bash
+        run: |
+          set -o pipefail
+          G=/tmp/godot/Godot_v4.5.1-stable_linux.x86_64
+          if [ ! -s native/assets/launcher/clean_landscape.png ]; then
+            timeout 180 xvfb-run -a -s '-screen 0 1920x1080x24' "$G" --rendering-method gl_compatibility --path native --script res://tests/capture_launcher.gd 2>&1 | tee /tmp/godot-title.log
+            grep -q '^TITLE_RENDER_OK' /tmp/godot-title.log
+            test -s native/assets/launcher/clean_landscape.png
+            "$G" --headless --path native --editor --import
+          fi
+      - name: Test Windows package manifest contract
+        shell: bash
+        run: node native/tools/test-package-manifest.mjs
+      - name: Export standalone Windows preview
+        shell: bash
+        run: |
+          set -o pipefail
+          curl -fsSL --retry 3 https://github.com/godotengine/godot/releases/download/4.5.1-stable/Godot_v4.5.1-stable_export_templates.tpz -o /tmp/godot-templates.tpz
+          mkdir -p "$HOME/.local/share/godot/export_templates/4.5.1.stable" dist
+          unzip -j -q /tmp/godot-templates.tpz 'templates/windows_release_x86_64.exe' 'templates/windows_release_x86_64_console.exe' -d "$HOME/.local/share/godot/export_templates/4.5.1.stable"
+          G=/tmp/godot/Godot_v4.5.1-stable_linux.x86_64
+          node native/tools/stamp-release.mjs
+          "$G" --headless --path native --export-release "Windows Preview" "$PWD/dist/Eldervale.exe" 2>&1 | tee /tmp/godot-export.log
+          if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed to load script' /tmp/godot-export.log; then exit 1; fi
+          test -s dist/Eldervale.exe
+          test -s dist/Eldervale.pck
+          cp native/README.md dist/README.md
+          cp native/assets/pbr/manifest.json dist/PBR-ASSET-CREDITS.json
+          cp native/assets/fonts/alegreyasans-OFL.txt native/assets/fonts/alegreyasc-OFL.txt dist/
+          cp native/assets/fonts/CREDITS.md dist/FONT-CREDITS.md
+          printf '%s\n' "$GITHUB_SHA" > dist/SOURCE_COMMIT.txt
+          cp native/release_info.json dist/release_info.json
+          cp native/tools/Install-Preview.ps1 dist/Install-Preview.ps1
+          node native/tools/package-manifest.mjs dist
+      - name: Upload Windows test client
+        uses: actions/upload-artifact@v4
+        with:
+          name: Eldervale-Windows-Preview
+          path: dist/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Render offline review frames (software OpenGL)
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.visual_review }}
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p native/previews
+          G=/tmp/godot/Godot_v4.5.1-stable_linux.x86_64
+          timeout 900 xvfb-run -a -s '-screen 0 1280x720x24' "$G" --rendering-method gl_compatibility --path native --script res://tests/render_preview.gd 2>&1 | tee /tmp/godot-preview.log
+          test -s native/previews/character-front.png
+          test -s native/previews/character-back.png
+          test -s native/previews/aaa6-equipment.png
+          test -s native/previews/aaa6-armour-detail.png
+          test -s native/previews/alderwick.png
+          for name in aaa14-well aaa14-fence aaa14-bark; do test -s "native/previews/$name.png"; done
+          for channel in final normal coverage atlas direction scenery faces planar environment wet glow oblique rain night; do test -s "native/previews/r1-cottage-$channel.png"; done
+          test -s native/previews/skills-preview.png
+          for name in overview quests skills equipment fitting merchant daily bestiary; do test -s "native/previews/journal-$name.png"; done
+          for name in outdoor bookmarks interior controls; do test -s "native/previews/navigation-$name.png"; done
+          test -s native/previews/multiplayer-fixture.png
+          test -s native/previews/atlas-preview.png
+          test -s native/previews/atlas-detail-preview.png
+          test -s native/previews/combat-melee.png
+          test -s native/previews/combat-magic.png
+          for name in hd11-fountain hd11-awning hd11-smoke; do test -s "native/previews/$name.png"; done
+          test -s native/previews/night-rain.png
+          test -s native/previews/snow-preview.png
+          test -s native/previews/pbr-material-gallery.png
+          test -s native/previews/river-preview.png
+          test -s native/previews/npc-gallery.png
+          test -s native/previews/face-detail.png
+          test "$(find native/previews -name 'region-*.png' | wc -l)" -eq 13
+          test "$(find native/previews -name 'biome-*.png' | wc -l)" -eq 13
+          test "$(find native/previews -name 'creatures-*.png' | wc -l)" -eq 14
+          if grep -E 'SHADER ERROR|Shader compilation failed|SCRIPT ERROR' /tmp/godot-preview.log; then exit 1; fi
+      - name: Render actual Forward+ review (software Vulkan, bounded scene)
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.visual_review }}
+        shell: bash
+        run: |
+          set -o pipefail
+          G=/tmp/godot/Godot_v4.5.1-stable_linux.x86_64
+          timeout 420 xvfb-run -a -s '-screen 0 960x540x24' "$G" --rendering-method forward_plus --rendering-driver vulkan --path native --script res://tests/render_preview.gd -- --hd-quick 2>&1 | tee /tmp/godot-forward.log
+          for name in forward-alderwick forward-aaa14-well forward-aaa14-fence forward-aaa14-bark forward-aaa12-filmic forward-aaa9-low forward-aaa9-ultra forward-aaa9-graphics-settings forward-aaa10-cottage-day forward-aaa10-cottage-night forward-aaa10-hearth-close forward-dusk forward-character forward-npc-gallery forward-face-detail forward-aaa5-face-oblique forward-aaa6-equipment forward-aaa6-armour-detail forward-river forward-aaa7-river-close forward-aaa7-fountain-close forward-night-fog forward-aaa8-cloudscape forward-aaa8-morning-mist forward-creatures forward-creatures-walk forward-atlas forward-atlas-detail forward-hd11-fountain forward-hd11-awning forward-hd11-smoke forward-combat-melee forward-combat-magic forward-journal-overview forward-journal-quests forward-journal-skills forward-journal-equipment forward-journal-fitting forward-journal-merchant forward-journal-daily forward-journal-bestiary forward-navigation-outdoor forward-navigation-bookmarks forward-navigation-interior forward-navigation-controls forward-multiplayer-fixture; do test -s "native/previews/$name.png"; done
+          for channel in final normal coverage atlas direction scenery faces planar environment wet glow oblique rain night; do test -s "native/previews/forward-r1-cottage-$channel.png"; done
+          if grep -Ei 'SHADER ERROR|Shader compilation failed|SCRIPT ERROR|Parse Error' /tmp/godot-forward.log; then exit 1; fi
+      - name: Upload visual QA frames
+        if: ${{ always() && github.event_name == 'workflow_dispatch' && inputs.visual_review }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: Eldervale-Visual-QA
+          path: native/previews/*.png
+          if-no-files-found: warn
+      - name: Publish clean title render to main
+        if: ${{ github.ref_name == 'main' }}
+        shell: bash
+        run: |
+          git fetch origin main --depth=1
+          if [ "$(git rev-parse FETCH_HEAD)" != "$GITHUB_SHA" ]; then echo "Newer main head; skip stale title render"; exit 0; fi
+          if test -s native/assets/launcher/clean_landscape.png; then git add native/assets/launcher/clean_landscape.png; fi
+          git add native/assets/audio/wildlife native/assets/audio/foley native/assets/audio/manifest.json native/assets/audio/{dirt,grass,wood,stone,snow,mud,gravel,water}[0-7].wav
+          git add native/assets/audio/ambience-{wind,rain,river,fountain,hearth,cave}.wav
+          git add native/assets/audio/*.mp3
+          # Publish the compiled animation bank only after the full native tests pass.
+          node -e "const m=require('./native/assets/generated/avatar_manifest.json');if(m.appearanceRevision!==5||(m.authoredCombat?.clips?.length||0)<17)throw Error('PC3 validated avatar missing')"
+          git add native/assets/generated/avatar.glb native/assets/generated/avatar_manifest.json native/assets/generated/npc_wardrobe.json
+          if test -s native/assets/forest/manifest.json && ! git cat-file -e HEAD:native/assets/forest/manifest.json 2>/dev/null; then git add native/assets/forest; fi
+          if test -s native/assets/terrain_aaa/manifest.json && ! git cat-file -e HEAD:native/assets/terrain_aaa/manifest.json 2>/dev/null; then git add native/assets/terrain_aaa; fi
+          # Publish the new exact building ownership metadata together with its
+          # matching world chunks and room files, once, only after validation.
+          if ! git show HEAD:native/assets/world/world.json | node -e "let s='';process.stdin.on('data',x=>s+=x);process.stdin.on('end',()=>{try{process.exit(Object.keys(JSON.parse(s).aaa2Owners||{}).length?0:1)}catch{process.exit(1)}})"; then
+            node -e "const w=require('./native/assets/world/world.json');if(!w.aaa2Owners||!w.aaa2Owners['player-home'])throw Error('Missing AAA2 cottage ownership')"
+            git add native/assets/world native/data
+          fi
+          if ! git diff --cached --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "Publish validated native avatar, audio and environment assets"
+            git push origin HEAD:main
+          fi
+      - name: Publish validated generated avatar to native branch
+        if: ${{ github.ref_name == 'native-godot' }}
+        run: |
+          git fetch origin native-godot --depth=1
+          if [ "$(git rev-parse FETCH_HEAD)" != "$GITHUB_SHA" ]; then echo "Newer branch head; skip stale generated outputs"; exit 0; fi
+          git add native/assets/generated/avatar.glb native/assets/generated/avatar_manifest.json native/assets/generated/npc_wardrobe.json native/assets/audio native/assets/world native/assets/combat native/assets/pbr native/assets/forest native/assets/terrain_aaa native/data
+          if [ '${{ github.event_name == 'workflow_dispatch' && inputs.visual_review }}' = 'true' ] && test -s native/previews/character-front.png; then git add native/previews/*.png; fi
+          if ! git diff --cached --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "Publish verified native avatar and visual review frames"
+            if ! git push origin HEAD:native-godot; then
+              git fetch origin native-godot --depth=1
+              if [ "$(git rev-parse FETCH_HEAD)" = "$GITHUB_SHA" ]; then exit 1; fi
+              echo "Newer branch head; generated outputs not pushed"
+            fi
+          fi
+  save-transport:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    services:
+      postgres:
+        image: postgres:16.6
+        env:
+          POSTGRES_PASSWORD: fixture-db
+          POSTGRES_DB: eldervale_fixture
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Seed isolated database from original browser RLS
+        run: |
+          git fetch origin main --depth=1
+          git show FETCH_HEAD:supabase/schema.sql > /tmp/eldervale-browser-schema.sql
+          for f in discovery-reset-v16 reward-rebalance-v18 unique-identity-v23; do git show "FETCH_HEAD:supabase/$f.sql" > "/tmp/$f.sql"; done
+          node native/tools/seed-save-fixture.mjs /tmp/eldervale-browser-schema.sql /tmp/discovery-reset-v16.sql /tmp/reward-rebalance-v18.sql /tmp/unique-identity-v23.sql
+          PGPASSWORD=fixture-db psql -h 127.0.0.1 -U postgres -d eldervale_fixture -v ON_ERROR_STOP=1 -f /tmp/eldervale-fixture.sql
+          docker run -d --name eldervale-rest --network host -e PGRST_DB_URI=postgres://authenticator:fixture-only@127.0.0.1:5432/eldervale_fixture -e PGRST_DB_SCHEMAS=public -e PGRST_DB_ANON_ROLE=anon -e PGRST_JWT_SECRET=local-eldervale-disposable-jwt-signing-key-not-for-production postgrest/postgrest:v12.2.3
+          for i in {1..30}; do if curl -fsS http://127.0.0.1:3000/ >/dev/null; then break; fi; sleep 1; done
+          curl -fsS http://127.0.0.1:3000/ >/dev/null
+      - name: Run real REST mutation and RLS fixture
+        shell: bash
+        run: |
+          set -o pipefail
+          curl -fsSL --retry 3 https://github.com/godotengine/godot/releases/download/4.5.1-stable/Godot_v4.5.1-stable_linux.x86_64.zip -o /tmp/godot.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          G=/tmp/godot/Godot_v4.5.1-stable_linux.x86_64
+          chmod +x "$G"
+          ELDERVALE_FIXTURE_JWT="$(cat /tmp/eldervale-fixture.jwt)" "$G" --headless --path native --script res://tests/save_transport.gd 2>&1 | tee /tmp/save-transport.log
+          if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed to load script|Error loading custom project theme|No loader found for resource: res://assets/(fonts|hud)/' /tmp/save-transport.log; then exit 1; fi
+          grep -q '^N2_DOMAIN_SAVE_OK:' /tmp/save-transport.log
+          grep -q '^N8_MUTATION_GATE_OK:' /tmp/save-transport.log
+      - name: Verify database postconditions
+        run: |
+          PGPASSWORD=fixture-db psql -h 127.0.0.1 -U postgres -d eldervale_fixture -v ON_ERROR_STOP=1 -tA -c "select username||':'||(state->>'coins') from public.adventurers order by username"
+          test "$(PGPASSWORD=fixture-db psql -h 127.0.0.1 -U postgres -d eldervale_fixture -tA -c "select state->>'coins' from public.adventurers where username='fixture_1'")" = 300
+          docker rm -f eldervale-rest
+  windows-vault:
+    runs-on: windows-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Parse installer before expensive packaging
+        shell: pwsh
+        run: |
+          $tokens = $null; $errors = $null
+          $null = [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $PWD 'native/tools/Install-Preview.ps1'), [ref]$tokens, [ref]$errors)
+          if ($errors.Count -gt 0) { $errors | Out-String | Write-Host; throw 'Installer syntax invalid' }
+      - name: Verify Windows remembered-session storage
+        shell: pwsh
+        run: |
+          Invoke-WebRequest https://github.com/godotengine/godot/releases/download/4.5.1-stable/Godot_v4.5.1-stable_win64.exe.zip -OutFile "$env:RUNNER_TEMP/godot.zip"
+          Expand-Archive "$env:RUNNER_TEMP/godot.zip" "$env:RUNNER_TEMP/godot"
+          $g = Get-ChildItem "$env:RUNNER_TEMP/godot" -Filter "*console.exe" -Recurse | Select-Object -First 1
+          if (!$g) { throw "Godot console missing" }
+          & $g.FullName --headless --path native --script res://tests/vault_windows.gd
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $g.FullName --headless --path native --script res://tests/vault_windows.gd -- --fixture-save
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $g.FullName --headless --path native --script res://tests/vault_windows.gd -- --fixture-restore
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+  windows-package:
+    needs: [build,save-transport,windows-vault]
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - name: Download exact validated package
+        uses: actions/download-artifact@v4
+        with:
+          name: Eldervale-Windows-Preview
+          path: package
+      - name: Verify executable and offline practice startup
+        shell: pwsh
+        run: |
+          $expected = Get-Content package/SOURCE_COMMIT.txt -Raw
+          if ($expected.Trim() -ne $env:GITHUB_SHA) { throw "Package source revision mismatch" }
+          foreach ($line in Get-Content package/SHA256SUMS.txt) {
+            $parts = $line -split '\s+', 2
+            $actual = (Get-FileHash (Join-Path package $parts[1]) -Algorithm SHA256).Hash
+            if ($actual.ToLowerInvariant() -ne $parts[0]) { throw "Package checksum mismatch" }
+          }
+          & (Join-Path $PWD 'package/Install-Preview.ps1') -Source (Join-Path $PWD 'package') -VerifyOnly
+          $manifestPath = Join-Path $PWD 'package/PACKAGE.json'
+          $manifestBytes = [IO.File]::ReadAllBytes($manifestPath)
+          $rejected = $false
+          try {
+            $tampered = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
+            $tampered.files[0].sha256 = '0' * 64
+            $tampered | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $manifestPath
+            try { & (Join-Path $PWD 'package/Install-Preview.ps1') -Source (Join-Path $PWD 'package') -VerifyOnly } catch { $rejected = $true }
+          } finally { [IO.File]::WriteAllBytes($manifestPath,$manifestBytes) }
+          if (!$rejected) { throw 'Tampered manifest accepted' }
+          $installRoot = Join-Path $env:RUNNER_TEMP 'Eldervale-previews'
+          & (Join-Path $PWD 'package/Install-Preview.ps1') -Source (Join-Path $PWD 'package') -Destination $installRoot
+          $installed = Get-ChildItem -LiteralPath $installRoot -Directory | Select-Object -First 1
+          if (!$installed) { throw 'Side-by-side install failed' }
+          & (Join-Path $PWD 'package/Install-Preview.ps1') -Source (Join-Path $PWD 'package') -Destination $installRoot
+          if (@(Get-ChildItem -LiteralPath $installRoot -Directory).Count -ne 1) { throw 'Idempotent install failed' }
+          $log = Join-Path $env:RUNNER_TEMP "eldervale-package-smoke.log"
+          $exe = Get-ChildItem $installed.FullName -Filter "*console.exe" | Select-Object -First 1
+          if (!$exe) { $exe = Get-Item (Join-Path $installed.FullName 'Eldervale.exe') }
+          $p = Start-Process -FilePath $exe.FullName -ArgumentList @('--headless','--log-file',("`""+$log+"`""),'--','--native-package-smoke') -PassThru -Wait
+          if (Test-Path $log) { Get-Content $log }
+          if ($p.ExitCode -ne 0 -or !(Test-Path $log)) { throw "Packaged process failed" }
+          $output = Get-Content $log -Raw
+          if ($output -notmatch 'NATIVE_PACKAGE_SMOKE_OK' -or $output -match 'SCRIPT ERROR:|Parse Error:|Failed to load script') { throw "Packaged smoke failed" }
+ /tmp/godot-scholar.log
           if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed to load script' /tmp/godot-rules.log; then exit 1; fi
           grep -q '^Browser oracle parity:' /tmp/godot-rules.log
           timeout 45 "$G" --headless --path native --script res://tests/realtime_fixture.gd 2>&1 | tee /tmp/godot-realtime.log

@@ -21,6 +21,8 @@ var level_up_fx: Node3D
 const LEVEL_UP_TOAST=preload("res://level_up_notification.gd")
 const LEVEL_PRESENTATION=preload("res://level_up_presentation.gd")
 var level_up_toast: Control
+var sublime_toast: Control
+const SUBLIME_CEREMONY=preload("res://sublime_ceremony.gd")
 const ECONOMY=preload("res://economy_commands.gd")
 const HOME=preload("res://home_rules.gd")
 const LORE=preload("res://lore_rules.gd")
@@ -289,6 +291,8 @@ func _ready() -> void:
 	add_child(celebration_layer)
 	level_up_toast=LEVEL_UP_TOAST.new()
 	celebration_layer.add_child(level_up_toast)
+	sublime_toast=SUBLIME_CEREMONY.new()
+	celebration_layer.add_child(sublime_toast)
 	level_up_director.levels_earned.connect(_on_level_up_notification)
 	level_up_toast.connect("batch_started",_on_level_up_fireworks)
 	audio_listener=AudioListener3D.new()
@@ -1628,6 +1632,7 @@ func apply_snapshot(data: Dictionary,tab: String="Overview",quest: String="") ->
 	call_deferred("_capture_life_archive")
 	if character_snapshot.get("state",{}).is_empty():
 		if is_instance_valid(level_up_toast): level_up_toast.call("cancel")
+		if is_instance_valid(sublime_toast): sublime_toast.call("cancel")
 		if is_instance_valid(level_up_fx): level_up_fx.call("cancel")
 		if is_instance_valid(soundscape): soundscape.call("stop_level_up")
 	if data.get("cloud_play",false): cloud_blocked=false
@@ -1731,6 +1736,7 @@ func _commit_cloud(candidate: Dictionary,tab: String="Overview",quest: String=""
 		# Only the returned authoritative state, never the speculative candidate.
 		if SAVE_CONTRACT.same_json(candidate,character_snapshot.get("state",{})):
 			level_up_director.accept(previous_snapshot,character_snapshot,catalog.get("skills",[]),str(result.get("status","")),source,catalog)
+			_present_sublime(previous_snapshot,str(result.get("status","")),source)
 		_notice("Cloud saved")
 		return true
 	cloud_blocked=true
@@ -1739,6 +1745,13 @@ func _commit_cloud(candidate: Dictionary,tab: String="Overview",quest: String=""
 	if is_instance_valid(modal) and modal.has_method("open_snapshot"): modal.call("open_snapshot",character_snapshot,tab,quest)
 	_notice("Save not confirmed. Return to Account to recover the pending draft before continuing.")
 	return false
+
+func _present_sublime(previous: Dictionary,status: String,source: String) -> void:
+	if not is_instance_valid(sublime_toast) or photo_active: return
+	var event: Dictionary=SUBLIME_CEREMONY.event(previous,character_snapshot,status,source)
+	if event.is_empty(): return
+	var reduced: bool=bool(atmosphere.get("reduced_motion")) if is_instance_valid(atmosphere) else false
+	if sublime_toast.call("present",event,reduced) and is_instance_valid(soundscape): soundscape.call("play_reward","sublime")
 
 func _practice_command(command: Dictionary) -> void:
 	if not _can_progress() or command.get("_revision")!=character_snapshot.get("revision"):
@@ -1770,6 +1783,7 @@ func _practice_command(command: Dictionary) -> void:
 		next["revision"]="practice:"+str(practice_serial)
 		apply_snapshot(next,tab,quest)
 		level_up_director.accept(previous_snapshot,character_snapshot,catalog.get("skills",[]),"practice",reward_source,catalog)
+		_present_sublime(previous_snapshot,"practice",reward_source)
 	if is_instance_valid(soundscape):
 		var kind: String=str(command.get("kind",""))
 		if kind in ["daily","habit","quest","objective"]:
@@ -1780,6 +1794,7 @@ func _practice_command(command: Dictionary) -> void:
 		var completed_quest: bool=kind=="quest" and preload("res://game_rules.gd").done(catalog,result["state"],str(command.get("quest","")))
 		var cue: String=preload("res://audio_policy.gd").reward(before,result["state"],kind,completed_quest)
 		if kind=="media_complete": cue="quest" if preload("res://media_quest.gd").done(result["state"]) else "action"
+		if kind=="quest" and command.get("quest")==preload("res://sublime_catalog.gd").NAME and completed_quest: cue=""
 		# Confirmed level-up batches own the level cue, even if queued behind another toast.
 		if cue=="level" and not LEVEL_UP.transitions(before,character_snapshot.get("state",{}),catalog.get("skills",[])).is_empty(): cue=""
 		if not cue.is_empty(): soundscape.call("play_reward",cue)
