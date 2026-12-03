@@ -9,6 +9,8 @@ func _initialize() -> void:
 	var c: Dictionary=preload("res://scholar_catalog.gd").load_catalog()
 	var s: Dictionary=c["base"].duplicate(true)
 	var initial: Dictionary=s.duplicate(true)
+	assert(CASES.rumor(c,s,CAL.EPOCH).is_empty())
+	assert(CASES.rumor(c,s,CAL.EPOCH+3*CAL.DAY).contains("Tavi"))
 	var world: Variant=JSON.parse_string(FileAccess.get_file_as_string("res://assets/world/world.json"))
 	assert(world is Dictionary)
 	for i in range(CASES.CASES.size()):
@@ -42,6 +44,11 @@ func _initialize() -> void:
 		s=r["state"]
 		assert(CASES.stage(s,id)==4 and not _apply(c,s,id,"resolve",hub,later).get("ok",false))
 		assert(CASES.for_witness(c,s,hub,later).size()==1)
+	assert(CASES.rumor(c,s,CAL.EPOCH+60*CAL.DAY).is_empty())
+	var history: Array=preload("res://life_chronicle.gd").project(c,s)
+	for d in CASES.CASES:
+		var history_key: String="milestone:"+CASES.key(d["id"],3)
+		assert(history.any(func(row: Dictionary): return row.get("id")==history_key))
 	for field in ["xp","coins","qp","inventory","equip","collection","relicsV65"]:
 		assert(SAVE.same_json(s.get(field),initial.get(field)))
 	print("WE3_INCIDENTS_OK")

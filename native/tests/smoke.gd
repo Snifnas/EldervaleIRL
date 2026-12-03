@@ -780,6 +780,21 @@ func _test() -> void:
 	world.call("_refresh_roadward_at",we2_epoch+3*86400)
 	if not _require(world.get("npc_entries").filter(func(e: Dictionary): return e["data"].has("roadward")).is_empty(),"WE2 caravan failed to depart"): return
 	world.call("_refresh_roadward")
+	# Check that incident clue sites are in the starting region and approachable.
+	for we3_case in preload("res://regional_incidents.gd").CASES:
+		for we3_id in we3_case["sites"]:
+			var we3_site: Dictionary={}
+			for we3_item in world.get("curiosities"):
+				if we3_item.get("id")==we3_id: we3_site=we3_item;break
+			if not _require(not we3_site.is_empty(),"WE3 clue not present"): return
+			var we3_point:=Vector2(float(we3_site["x"]),float(we3_site["z"]))
+			if not _require(source.call("gate",we3_point)=="alderwick","WE3 clue unexpectedly region-locked"): return
+			var we3_access: bool=false
+			for we3_i in range(16):
+				var we3_angle: float=TAU*float(we3_i)/16.0
+				var we3_neighbor: Vector2=we3_point+Vector2(cos(we3_angle),sin(we3_angle))*2.5
+				if source.call("gate",we3_neighbor)=="alderwick" and source.call("walkable",we3_neighbor): we3_access=true;break
+			if not _require(we3_access,"WE3 clue has no accessible inspection point"): return
 	world.call("_open_journal","Skills")
 	await process_frame
 	if not _require(is_instance_valid(world.get("modal")),"Journal did not open"): return

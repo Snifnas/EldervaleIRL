@@ -33,6 +33,14 @@ static func for_witness(c: Dictionary,s: Dictionary,hub: String,now: int) -> Arr
 	for d in CASES:
 		if d["hub"]==hub and available(c,s,d,now): result.append(d)
 	return result
+# A local rumour points toward an available case without disclosing evidence.
+static func rumor(c: Dictionary,s: Dictionary,now: int) -> String:
+	for d in CASES:
+		var step: int=stage(s,d["id"])
+		if available(c,s,d,now) and step<4:
+			return str(d["witness"])+" has been asking about "+str(d["name"]).to_lower()+". You might hear more from them."
+	return ""
+
 static func at_site(c: Dictionary,s: Dictionary,site: String,now: int) -> Array:
 	var out: Array=[]
 	for d in CASES:

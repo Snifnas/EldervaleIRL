@@ -2032,6 +2032,15 @@ func _talk_to_npc() -> void:
 	var state: Dictionary=character_snapshot.get("state",{})
 	var hub: String=str(data.get("id",data.get("hub","")))
 	_add_incident_conversation(stack,hub)
+	if hub in ["fox-fig","original-6"]:
+		var incident_rumor: String=INCIDENTS.rumor(catalog,state,int(Time.get_unix_time_from_system()))
+		if not incident_rumor.is_empty():
+			var rumor_card: VBoxContainer=ui.card(stack)
+			ui.section(rumor_card,"News from the roads")
+			var rumor_text:=Label.new()
+			rumor_text.text=incident_rumor
+			rumor_text.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+			rumor_card.add_child(rumor_text)
 	var quest: String=QUEST_RULES.hub_target(catalog,state,hub,str(data.get("quest","")))
 	var q: Dictionary=preload("res://game_rules.gd").quest(catalog,quest,str(state.get("name","")))
 	var offer := Label.new()
