@@ -8,6 +8,8 @@ const BOTANICAL=preload("res://botanical_trophy.gd")
 const MEDIA_ART=preload("res://media_collectible_art.gd")
 const SCHOLAR_BOOK=preload("res://scholar_book.gd")
 var library_anchors: Array=[]
+var library_root: Node3D
+var library_art_key: String=""
 const LIBRARY=preload("res://scholarly_library.gd")
 const CELESTIAL=preload("res://celestial_sphere.gd")
 const SUBLIME_BOOK=preload("res://sublime_book.gd")
@@ -368,6 +370,9 @@ func load_floor(index: int) -> bool:
 	chat_pair=""
 	trophy_root=null
 	trophy_key=""
+	library_root=null
+	library_art_key=""
+	library_anchors.clear()
 	room_details=null
 	room_trim_count=0
 	home_groups.clear()
@@ -966,7 +971,7 @@ func _refresh_guests(unix: int) -> void:
 		guests.append({"data":guest,"node":actor,"label":tag,"rig":rig,"anchor":point,"activity":"","seat":{},"role":""})
 
 func refresh_scholarly_art() -> void:
-	if floor_index==0 and room_source.get("type")=="player-home": _refresh_trophies()
+	if floor_index==0 and room_source.get("type")=="player-home" and library_art_key!=LIBRARY.signature(home_state): _refresh_trophies()
 
 func _refresh_trophies() -> void:
 	if room_source.get("type")!="player-home" or plan.is_empty(): return
@@ -975,18 +980,10 @@ func _refresh_trophies() -> void:
 	var cinema: Dictionary=HOME.media_exhibit(home_catalog,home_state) if floor_index==0 else {}
 	var volumes: Array=HOME.library(home_catalog,home_state) if floor_index==0 else []
 	var sphere: bool=floor_index==0 and HOME.sphere_exhibit(home_catalog,home_state)
-	var key: String=str(displays)+str(botanical)+str(cinema)
-	if floor_index==0: key+=LIBRARY.signature(home_state,volumes)
-	if trophy_key==key: return
-	trophy_key=key
-	_clear_room_probe()
-	if is_instance_valid(trophy_root):
-		trophy_root.hide()
-		trophy_root.queue_free()
-	trophy_root=Node3D.new()
-	library_anchors.clear()
-	add_child(trophy_root)
-	# Original cabinet, shelf heights, and earned item meshes as scaled replicas.
+	var key: String=str(displays)+str(botanical)+str(cinema)+LIBRARY.layout_signature(volumes,sphere)
+	var art_key: String=LIBRARY.signature(home_state,volumes) if floor_index==0 else ""
+	var unchanged: bool=trophy_key==key and is_instance_valid(trophy_root)
+	if unchanged and library_art_key==art_key: return
 	var cabinet: Dictionary={}
 	for item in plan.get("items",[]):
 		if item.get("kind")=="trophy":
@@ -994,6 +991,28 @@ func _refresh_trophies() -> void:
 			break
 	if cabinet.is_empty(): return
 	var turn: float=PI/2 if cabinet.get("turn",false) else 0.0
+	_clear_room_probe()
+	library_art_key=art_key
+	var occupied: bool=not botanical.is_empty() or not cinema.is_empty() or sphere
+	if unchanged:
+		# Private cover replacement leaves expensive unrelated trophies intact.
+		if is_instance_valid(library_root):
+			library_root.hide()
+			trophy_root.remove_child(library_root)
+			library_root.queue_free()
+		library_root=null
+		library_anchors=library_anchors.filter(func(entry: Dictionary): return entry["id"]==LIBRARY.SPHERE_ID)
+		if not volumes.is_empty(): _place_library(volumes,cabinet,turn,occupied)
+		return
+	trophy_key=key
+	if is_instance_valid(trophy_root):
+		trophy_root.hide()
+		trophy_root.queue_free()
+	trophy_root=Node3D.new()
+	library_root=null
+	library_anchors.clear()
+	add_child(trophy_root)
+	# Original cabinet and regular trophy placements are preserved.
 	if not botanical.is_empty(): _place_botanical(cabinet,turn,-0.43 if sphere or not cinema.is_empty() else 0.0)
 	if not cinema.is_empty(): _place_media_trophy(cabinet,turn,0.43 if sphere or not botanical.is_empty() else 0.0)
 	if sphere:
@@ -1003,7 +1022,7 @@ func _refresh_trophies() -> void:
 		instrument.rotation.y=turn
 		_mark_reflection_geometry(instrument)
 		library_anchors.append({"id":LIBRARY.SPHERE_ID,"name":"The Celestial Sphere","point":Vector2(instrument.position.x,instrument.position.z)+Vector2(0,0.38).rotated(-turn)})
-	if not volumes.is_empty(): _place_library(volumes,cabinet,turn,not botanical.is_empty() or not cinema.is_empty() or sphere)
+	if not volumes.is_empty(): _place_library(volumes,cabinet,turn,occupied)
 	for j in range(displays.size()):
 		var row: Dictionary=displays[j]
 		var trophy: Dictionary=row["trophy"]
@@ -1069,13 +1088,17 @@ func _place_library(volumes: Array,cabinet: Dictionary,cabinet_turn: float,cabin
 	if shelf==cabinet: turn=cabinet_turn
 	var width: float=float(shelf.get("d",0.45)) if shelf.get("turn",false) else float(shelf.get("w",1.42))
 	var fit: Dictionary=LIBRARY.layout(volumes,width)
+	if fit["placed"].is_empty(): return
+	library_root=Node3D.new()
+	library_root.name="ScholarlyVolumes"
+	trophy_root.add_child(library_root)
 	for row in fit["placed"]:
 		var model: Node3D=null
 		match row["builder"]:
 			"shea": model=SCHOLAR_BOOK.build(home_state)
 			"greene": model=SUBLIME_BOOK.build(home_state)
 		if model==null: continue
-		trophy_root.add_child(model)
+		library_root.add_child(model)
 		model.position=Vector3(float(shelf["x"]),top+0.004,float(shelf["z"]))+Vector3(float(row["offset"]),0,0.025).rotated(Vector3.UP,turn)
 		model.rotation.y=turn
 		_mark_reflection_geometry(model)

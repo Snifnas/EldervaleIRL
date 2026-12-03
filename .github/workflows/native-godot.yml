@@ -131,6 +131,7 @@ jobs:
           timeout 180 "$G" --headless --path native --script res://tests/rules.gd 2>&1 | tee /tmp/godot-rules.log
           timeout 60 "$G" --headless --path native --script res://tests/scholar_cases.gd 2>&1 | tee /tmp/godot-scholar.log
           grep -Fxq 'SL5_EPILOGUE_OK' /tmp/godot-scholar.log
+          grep -Fxq 'SL6_INTEGRATION_OK' /tmp/godot-scholar.log
           if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed to load script' /tmp/godot-rules.log; then exit 1; fi
           grep -q '^Browser oracle parity:' /tmp/godot-rules.log
           timeout 45 "$G" --headless --path native --script res://tests/realtime_fixture.gd 2>&1 | tee /tmp/godot-realtime.log

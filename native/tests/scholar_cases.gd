@@ -289,6 +289,11 @@ func _sl6(c: Dictionary) -> bool:
 	first.free()
 	second.free()
 	if not ok or render.shrink_for(Vector2(640,320))!=1 or render.shrink_for(Vector2(3840,2160))!=4: return false
+	var registry=preload("res://scholarly_library.gd")
+	var rows: Array=registry.volumes(s)
+	var key: String=registry.layout_signature(rows,false)
+	rows[0]["date"]="irrelevant to physical layout"
+	if key!=registry.layout_signature(rows,false) or key==registry.layout_signature(rows,true): return false
 	var image:=Image.create(2048,1024,false,Image.FORMAT_RGB8)
 	var texture: Texture2D=render.texture(image)
 	if texture==null or texture.get_width()!=1536 or texture.get_height()!=768: return false

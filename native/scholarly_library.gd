@@ -59,6 +59,12 @@ static func layout(rows: Array,width: float) -> Dictionary:
 	for row in placed: row["offset"]=float(row["offset"])-used*0.5
 	return {"placed":placed,"overflow":overflow,"width":used}
 
+static func layout_signature(rows: Array,has_sphere: bool) -> String:
+	var keys:=PackedStringArray()
+	for row in rows: keys.append(str(row["id"]))
+	if has_sphere: keys.append(SPHERE_ID)
+	return "|".join(keys)
+
 static func signature(s: Dictionary,rows: Array=[]) -> String:
 	var keys:=PackedStringArray()
 	for row in (rows if not rows.is_empty() else volumes(s)):
