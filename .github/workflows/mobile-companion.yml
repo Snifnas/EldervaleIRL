@@ -8,6 +8,11 @@ on:
       - 'mobile-*.css'
       - 'habits-*.js'
       - 'cloud-v15.js'
+      - 'classic.js'
+      - 'audio-engine-v60.js'
+      - 'native/data/habits-mc1.json'
+      - 'native/sublime_habit.gd'
+      - 'scripts/test-habits-mc1.mjs'
       - 'sw.js'
       - 'scripts/test-mobile-*.mjs'
       - '.github/workflows/mobile-companion.yml'
@@ -26,12 +31,18 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - run: |
+          mkdir -p native/data
+          git show HEAD:native/data/habits-mc1.json > native/data/habits-mc1.json
+          git show HEAD:native/sublime_habit.gd > native/sublime_habit.gd
+          node scripts/test-habits-mc1.mjs
       - run: node scripts/test-mobile-skills-mc2.mjs
       - run: node scripts/test-mobile-habits-mc3.mjs
       - run: node scripts/test-mobile-nav-mc4.mjs
       - run: node scripts/test-mobile-reward-mc5.mjs
       - run: node scripts/test-mobile-progress-mc6.mjs
       - run: node scripts/test-mobile-performance-mc7.mjs
+      - run: node scripts/test-mobile-validation-mc8.mjs
       - run: npm install --no-save --ignore-scripts playwright
       - run: npx playwright install --with-deps chromium webkit
       - run: |
@@ -42,3 +53,4 @@ jobs:
           node scripts/test-mobile-browser-mc5.mjs
           node scripts/test-mobile-browser-mc6.mjs
           node scripts/test-mobile-browser-mc7.mjs
+          node scripts/test-mobile-browser-mc8.mjs

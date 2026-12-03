@@ -26,6 +26,7 @@ static func augment(c: Dictionary) -> void:
 		for habit in c["habits"]:
 			if habit.get("id")==definition.get("id"):
 				habit.merge(definition,true)
+				habit["description"]=habit.get("task","")
 				found=true
 				break
 		if not found:
