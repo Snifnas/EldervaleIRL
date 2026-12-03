@@ -1290,8 +1290,8 @@ func _refresh_npc_quality(quality: String,reduce: bool) -> void:
 	for entry in npc_entries:
 		if is_instance_valid(entry.get("rig")): entry["rig"].call("cloth_quality",quality,reduce,Vector2.ZERO)
 	var traveller: Node3D=rare_nodes.get("dusk-traveller")
-	if is_instance_valid(traveller):
-		var actor: Node3D=traveller.get_meta("rare_actor",null)
+	if is_instance_valid(traveller) and traveller.has_meta("rare_actor"):
+		var actor: Node3D=traveller.get_meta("rare_actor")
 		if is_instance_valid(actor): actor.call("cloth_quality",quality,reduce,Vector2.ZERO)
 
 func _update_actor_lod(delta: float,focus: Vector3,quality: String) -> void:
@@ -1310,8 +1310,8 @@ func _update_actor_lod(delta: float,focus: Vector3,quality: String) -> void:
 		var distance: float=focus.distance_to(actor.global_position)
 		actor.call("set_animation_lod",PC10.actor_rate(distance,int(actor.get("animation_lod")),photo_active,cinematic))
 	for root in rare_nodes.values():
-		if not is_instance_valid(root): continue
-		var actor: Node3D=root.get_meta("rare_actor",null)
+		if not is_instance_valid(root) or not root.has_meta("rare_actor"): continue
+		var actor: Node3D=root.get_meta("rare_actor")
 		if is_instance_valid(actor):
 			actor.call("set_animation_lod",PC10.actor_rate(focus.distance_to(actor.global_position),int(actor.get("animation_lod")),photo_active,cinematic))
 	if is_instance_valid(battle_actor): battle_actor.call("set_animation_lod",0)
@@ -1445,8 +1445,8 @@ func _update_minimap(dt: float,force: bool=false) -> void:
 			if is_instance_valid(source_map) and not source_map.call("unlocked",str(entry.get("room",{}).get("gate","alderwick"))): continue
 			markers.append({"point":q,"color":Color("#e9ac82")})
 		if is_instance_valid(source_map):
-			for site in source_map.get("exploration_sites"):
-				if EXPLORATION.discovered(character_snapshot.get("state",{}),site["id"]) and p.distance_squared_to(site["point"])<float(minimap_radius*minimap_radius*3):
+			for site in source_map.call("nearby_exploration",p,float(minimap_radius)*sqrt(3.0)):
+				if source_map.call("unlocked",site["region"]) and EXPLORATION.discovered(character_snapshot.get("state",{}),site["id"]):
 					markers.append({"point":site["point"],"color":Color("#d3bd85")})
 		if is_instance_valid(live_world) and live_world.get("mode")=="Connected":
 			for peer in live_world.get("peers"):
@@ -2102,13 +2102,18 @@ func apply_snapshot(data: Dictionary,tab: String="Overview",quest: String="") ->
 	if practice_mode and not data.get("practice",false):
 		return
 	var before: Variant = character_snapshot.get("equipment",{})
+	var old_owner: String=str(character_snapshot.get("username",""))
 	character_snapshot=data.duplicate(true)
+	if old_owner!=str(character_snapshot.get("username","")) or character_snapshot.get("state",{}).is_empty():
+		_clear_rare()
+		if is_instance_valid(modal) and modal.has_method("_build_markers"): _close_modal()
 	if is_instance_valid(room) and room.get("room_source").get("frontier_hidden",false):
 		var current_room: Dictionary=room.get("room_source")
 		var hidden: Dictionary=HIDDEN.definition(str(current_room.get("id","")))
 		var eligible: bool=HIDDEN.passage_valid(catalog,character_snapshot.get("state",{}),current_room) if current_room.get("frontier_passage",false) else HIDDEN.accessible(catalog,character_snapshot.get("state",{}),hidden)
 		if not eligible:
 			if is_instance_valid(modal): _close_modal()
+			if is_instance_valid(source_map): source_map.call("update_state",character_snapshot)
 			_leave_interior()
 	call_deferred("_capture_life_archive")
 	if character_snapshot.get("state",{}).is_empty():
@@ -4941,7 +4946,14 @@ func _leave_interior() -> void:
 			npc["node"].show()
 			npc["node"].process_mode=Node.PROCESS_MODE_INHERIT
 	player.position=return_position
-	if is_instance_valid(source_map): source_map.call("stream_at",Vector2(player.position.x,player.position.z),true)
+	if is_instance_valid(source_map):
+		var destination:=Vector2(player.position.x,player.position.z)
+		if not source_map.call("walkable",destination):
+			var fallback: Vector2=last_safe_position if source_map.call("walkable",last_safe_position) else _npc_spot(Vector2.ZERO)
+			if source_map.call("walkable",fallback):
+				player.position=Vector3(fallback.x,float(source_map.call("walk_height",fallback)),fallback.y)
+				destination=fallback
+		source_map.call("stream_at",destination)
 	_sync_room_audio()
 	if is_instance_valid(live_actors): live_actors.call("clear")
 	_update_live(0.0)
