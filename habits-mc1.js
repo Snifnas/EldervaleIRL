@@ -1,0 +1,11 @@
+/* Generated from native/data/habits-mc1.json. Checked by test-habits-mc1.mjs. */
+(function(w){'use strict';
+const catalog={"version":1,"timezone":"Europe/Lisbon","habits":[{"id":"gym-strength","owner":"nuninhooo","skill":"Strength","name":"Iron Discipline","task":"Go to the gym and complete a strength-training session","minimum":30,"xp":150,"gp":30},{"id":"sublime-glimpse","owner":"nuninhooo","skill":"Prayer","name":"Glimpses of the Sublime","task":"Give something ordinary your undivided attention for a few seconds. Notice its beauty or complexity without forcing a feeling.","minimum":0,"xp":5,"gp":0,"untimed":true,"maxMemory":120,"milestones":[[1,"The First Glimpse"],[7,"Eyes Unveiled"],[30,"Beyond the Ordinary"],[90,"The Art of Seeing"],[180,"A Life of Wonder"],[365,"Keeper of the Sublime"],[1000,"The Infinite Within"]],"trophy":{"id":"wonder:lantern","name":"Lantern of Wonder","threshold":7}}]};
+function assigned(owner,name){return catalog.habits.filter(h=>h.owner===owner&&h.owner===name)}
+function validMemory(value,h){return typeof value==='string'&&Array.from(value).length<=h.maxMemory&&!/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/u.test(value)}
+function validDay(day){if(typeof day!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(day)||day.startsWith('0000'))return false;let d=new Date(day+'T12:00:00Z');return Number.isFinite(+d)&&d.toISOString().slice(0,10)===day}
+function validReceipt(h,r){return !!r&&r.untimed===true&&r.minutes===0&&r.xp===h.xp&&r.gp===0}
+function receipt(h,minutes,memory,stamp){if(h.untimed){if(minutes!==0||!validMemory(memory,h))return null;let r={t:stamp,minutes:0,xp:h.xp,gp:0,untimed:true};if(memory.trim())r.memory=memory.trim();return r}if(!Number.isInteger(minutes)||minutes<h.minimum||minutes>720)return null;return {t:stamp,minutes,xp:h.xp,gp:h.gp}}
+function milestones(h,days){if(!h?.untimed)return [];let dates=Object.keys(days||{}).filter(d=>validDay(d)&&validReceipt(h,days[d])).sort();return h.milestones.filter(([n])=>dates.length>=n).map(([n,name])=>{let day=dates[n-1],t=days[day].t;return {id:'habit:'+h.id+':'+n,day,m:[n,name,name,'#dacb91'],kind:'habitMilestone',name,detail:h.name+' · '+n+' lifetime moments',t:typeof t==='string'&&validDay(t.slice(0,10))?t:day}})}
+w.irlHabitsMC1={catalog,assigned,validMemory,validDay,validReceipt,receipt,milestones};
+})(window);

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';import {readFile} from 'node:fs/promises';
-const w={};for(const p of ['habits-v60.js','audio-engine-v60.js'])new Function('window',await readFile(p,'utf8'))(w);
+const w={};for(const p of ['habits-mc1.js','habits-v60.js','audio-engine-v60.js'])new Function('window',await readFile(p,'utf8'))(w);
 const H=w.irlRitual60,A=w.irlResonance60,habit={id:'gym-strength',name:'Iron Discipline',skill:'Strength',minimum:30,xp:150,gp:30};
 let s={name:'nuninhooo',xp:{Strength:1500},coins:300,habitCompletions:{[habit.id]:{}},milestones:{},collection:[],inventory:{}};
 for(let i=0;i<10;i++){let day=H.dateShift('2026-11-29',-i*2);s.habitCompletions[habit.id][day]={t:day+'T13:00:00Z',minutes:45,xp:150,gp:30};}

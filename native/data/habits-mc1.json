@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "timezone": "Europe/Lisbon",
+  "habits": [
+    {
+      "id": "gym-strength",
+      "owner": "nuninhooo",
+      "skill": "Strength",
+      "name": "Iron Discipline",
+      "task": "Go to the gym and complete a strength-training session",
+      "minimum": 30,
+      "xp": 150,
+      "gp": 30
+    },
+    {
+      "id": "sublime-glimpse",
+      "owner": "nuninhooo",
+      "skill": "Prayer",
+      "name": "Glimpses of the Sublime",
+      "task": "Give something ordinary your undivided attention for a few seconds. Notice its beauty or complexity without forcing a feeling.",
+      "minimum": 0,
+      "xp": 5,
+      "gp": 0,
+      "untimed": true,
+      "maxMemory": 120,
+      "milestones": [
+        [
+          1,
+          "The First Glimpse"
+        ],
+        [
+          7,
+          "Eyes Unveiled"
+        ],
+        [
+          30,
+          "Beyond the Ordinary"
+        ],
+        [
+          90,
+          "The Art of Seeing"
+        ],
+        [
+          180,
+          "A Life of Wonder"
+        ],
+        [
+          365,
+          "Keeper of the Sublime"
+        ],
+        [
+          1000,
+          "The Infinite Within"
+        ]
+      ],
+      "trophy": {
+        "id": "wonder:lantern",
+        "name": "Lantern of Wonder",
+        "threshold": 7
+      }
+    }
+  ]
+}

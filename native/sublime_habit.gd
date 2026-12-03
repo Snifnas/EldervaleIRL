@@ -1,5 +1,5 @@
 extends RefCounted
-# Native-only, owner-assigned, untimed real-life ritual.
+# Owner-assigned, untimed real-life ritual. Shared with the mobile companion.
 const ID="sublime-glimpse"
 const OWNER="nuninhooo"
 const NAME="Glimpses of the Sublime"
@@ -16,9 +16,22 @@ const DESCRIPTION="Give something ordinary your undivided attention for a few se
 
 static func augment(c: Dictionary) -> void:
 	if not c.get("habits") is Array: return
-	for habit in c["habits"]:
-		if habit.get("id")==ID: return
-	c["habits"].append({"id":ID,"owner":OWNER,"name":NAME,"skill":SKILL,"minimum":0,"xp":XP,"gp":0,"untimed":true,"description":DESCRIPTION})
+	var source: Variant=JSON.parse_string(FileAccess.get_file_as_string("res://data/habits-mc1.json"))
+	if not source is Dictionary or source.get("version")!=1 or not source.get("habits") is Array:
+		push_error("MC1 habit catalogue unavailable")
+		return
+	for definition in source["habits"]:
+		if not definition is Dictionary: continue
+		var found: bool=false
+		for habit in c["habits"]:
+			if habit.get("id")==definition.get("id"):
+				habit.merge(definition,true)
+				found=true
+				break
+		if not found:
+			var habit: Dictionary=definition.duplicate(true)
+			habit["description"]=habit.get("task","")
+			c["habits"].append(habit)
 
 # Single-line plain text; reject rather than silently truncate user writing.
 static func valid_memory(value: Variant) -> bool:
