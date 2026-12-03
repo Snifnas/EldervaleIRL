@@ -4232,7 +4232,7 @@ func _show_interior_detail(detail: Dictionary) -> void:
 		_notice("Projector running" if running else "Projector stopped")
 		return
 	if action in ["trophies","scholar_book"] and source.get("type")=="player-home":
-		_open_journal("Cottage")
+		_open_journal("Cottage",str(detail.get("library_id","")))
 		return
 	if action=="journal":
 		_open_journal("History")

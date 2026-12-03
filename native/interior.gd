@@ -7,8 +7,9 @@ const HEARTH=preload("res://hearth_art.gd")
 const BOTANICAL=preload("res://botanical_trophy.gd")
 const MEDIA_ART=preload("res://media_collectible_art.gd")
 const SCHOLAR_BOOK=preload("res://scholar_book.gd")
-var scholar_anchor: Vector2=Vector2.INF
-var sublime_anchor: Vector2=Vector2.INF
+var library_anchors: Array=[]
+const LIBRARY=preload("res://scholarly_library.gd")
+const CELESTIAL=preload("res://celestial_sphere.gd")
 const SUBLIME_BOOK=preload("res://sublime_book.gd")
 const MEDIA_COLLECTIBLES=preload("res://media_collectibles.gd")
 const ARCHIVE_ART=preload("res://archive_interior_art.gd")
@@ -612,15 +613,15 @@ func floor_height(world_point: Vector2) -> float:
 func nearest_detail(world_point: Vector2) -> Dictionary:
 	if plan.is_empty(): return {}
 	var p: Vector2=world_point-Vector2(global_position.x,global_position.z)
-	if floor_index==0 and room_source.get("type")=="player-home":
-		var shea_distance: float=p.distance_to(scholar_anchor)
-		var greene_distance: float=p.distance_to(sublime_anchor)
-		if greene_distance<0.92 and greene_distance<shea_distance and not HOME.sublime_exhibit(home_catalog,home_state).is_empty():
-			return {"x":sublime_anchor.x,"z":sublime_anchor.y,"name":"The Law of the Sublime","label":"The Law of the Sublime","title":"Inspect your scholarly collection","action":"scholar_book","text":"Inspect your completed reading."}
-		if shea_distance<0.92 and not HOME.scholarly_exhibit(home_catalog,home_state).is_empty():
-			return {"x":scholar_anchor.x,"z":scholar_anchor.y,"name":"Shea’s Psychiatric Interviewing","label":"Shea’s Psychiatric Interviewing","title":"Inspect your scholarly collection","action":"scholar_book","text":"Inspect your completed reading and unlock the next case."}
 	var best: Dictionary={}
 	var distance: float=1.05
+	if floor_index==0 and room_source.get("type")=="player-home":
+		for entry in library_anchors:
+			var point: Vector2=entry["point"]
+			var d: float=p.distance_to(point)
+			if d<distance:
+				distance=d
+				best={"x":point.x,"z":point.y,"name":entry["name"],"label":entry["name"],"title":"Inspect your scholarly collection","action":"scholar_book","library_id":entry["id"]}
 	for spot in plan["spots"]:
 		var d: float=p.distance_to(Vector2(float(spot["x"]),float(spot["z"])))
 		if d<distance:
@@ -968,18 +969,17 @@ func _refresh_trophies() -> void:
 	var displays: Array=HOME.displays(home_catalog,home_state)
 	var botanical: Dictionary=HOME.botanical_exhibit(home_catalog,home_state) if floor_index==0 else {}
 	var cinema: Dictionary=HOME.media_exhibit(home_catalog,home_state) if floor_index==0 else {}
-	var scholar: Dictionary=HOME.scholarly_exhibit(home_catalog,home_state) if floor_index==0 else {}
-	var sublime: Dictionary=HOME.sublime_exhibit(home_catalog,home_state) if floor_index==0 else {}
-	var key: String=str(displays)+str(botanical)+str(cinema)+str(scholar)+str(sublime)
-	if not sublime.is_empty(): key+=SUBLIME_BOOK.texture_signature()
+	var volumes: Array=HOME.library(home_catalog,home_state) if floor_index==0 else []
+	var sphere: bool=floor_index==0 and HOME.sphere_exhibit(home_catalog,home_state)
+	var key: String=str(displays)+str(botanical)+str(cinema)
+	if floor_index==0: key+=LIBRARY.signature(home_state)
 	if trophy_key==key: return
 	trophy_key=key
 	if is_instance_valid(trophy_root):
 		trophy_root.hide()
 		trophy_root.queue_free()
 	trophy_root=Node3D.new()
-	scholar_anchor=Vector2.INF
-	sublime_anchor=Vector2.INF
+	library_anchors.clear()
 	add_child(trophy_root)
 	# Original cabinet, shelf heights, and earned item meshes as scaled replicas.
 	var cabinet: Dictionary={}
@@ -989,22 +989,16 @@ func _refresh_trophies() -> void:
 			break
 	if cabinet.is_empty(): return
 	var turn: float=PI/2 if cabinet.get("turn",false) else 0.0
-	if not botanical.is_empty(): _place_botanical(cabinet,turn,-0.43 if not scholar.is_empty() or not cinema.is_empty() or not sublime.is_empty() else 0.0)
-	if not cinema.is_empty(): _place_media_trophy(cabinet,turn,0.43 if not scholar.is_empty() or not botanical.is_empty() or not sublime.is_empty() else 0.0)
-	if not scholar.is_empty():
-		var book: Node3D=SCHOLAR_BOOK.build(home_state)
-		trophy_root.add_child(book)
-		book.position=Vector3(float(cabinet["x"]),_cabinet_top(cabinet)+0.006,float(cabinet["z"]))+Vector3(-0.115 if not sublime.is_empty() else 0.0,0,0).rotated(Vector3.UP,turn)
-		book.rotation.y=turn
-		scholar_anchor=Vector2(book.position.x,book.position.z)
-		_mark_reflection_geometry(book)
-	if not sublime.is_empty():
-		var greene: Node3D=SUBLIME_BOOK.build(home_state)
-		trophy_root.add_child(greene)
-		greene.position=Vector3(float(cabinet["x"]),_cabinet_top(cabinet)+0.006,float(cabinet["z"]))+Vector3(0.115 if not scholar.is_empty() else 0.0,0,0).rotated(Vector3.UP,turn)
-		greene.rotation.y=turn
-		sublime_anchor=Vector2(greene.position.x,greene.position.z)
-		_mark_reflection_geometry(greene)
+	if not botanical.is_empty(): _place_botanical(cabinet,turn,-0.43 if sphere or not cinema.is_empty() else 0.0)
+	if not cinema.is_empty(): _place_media_trophy(cabinet,turn,0.43 if sphere or not botanical.is_empty() else 0.0)
+	if sphere:
+		var instrument: Node3D=CELESTIAL.build(home_state)
+		trophy_root.add_child(instrument)
+		instrument.position=Vector3(float(cabinet["x"]),_cabinet_top(cabinet)+0.006,float(cabinet["z"]))
+		instrument.rotation.y=turn
+		_mark_reflection_geometry(instrument)
+		library_anchors.append({"id":LIBRARY.SPHERE_ID,"name":"The Celestial Sphere","point":Vector2(instrument.position.x,instrument.position.z)+Vector2(0,0.38).rotated(-turn)})
+	if not volumes.is_empty(): _place_library(volumes,cabinet,turn,not botanical.is_empty() or not cinema.is_empty() or sphere)
 	for j in range(displays.size()):
 		var row: Dictionary=displays[j]
 		var trophy: Dictionary=row["trophy"]
@@ -1032,6 +1026,53 @@ func _refresh_trophies() -> void:
 		plaque.billboard=BaseMaterial3D.BILLBOARD_ENABLED
 		trophy_root.add_child(plaque)
 		plaque.position=p+Vector3(0,0.30,0)
+
+# The ground-floor storage shelf is a distinct, pre-existing furniture slot.
+# Measure the equipped tier; no new collision geometry or overlap with mounts.
+func _library_surface(shelf: Dictionary) -> float:
+	var cx: float=float(shelf["x"])
+	var cz: float=float(shelf["z"])
+	var w: float=float(shelf["w"])
+	var d: float=float(shelf["d"])
+	var top: float=0.0
+	for slot in home_groups:
+		if not "shelf" in str(slot).to_lower(): continue
+		for group in home_groups[slot].values():
+			if not is_instance_valid(group) or not group.is_visible_in_tree(): continue
+			for mesh in group.find_children("*","MeshInstance3D",true,false):
+				if not mesh.is_visible_in_tree() or mesh.mesh==null: continue
+				var bounds: AABB=(global_transform.affine_inverse()*mesh.global_transform)*mesh.get_aabb()
+				if bounds.position.x>cx+w*0.5 or bounds.end.x<cx-w*0.5 or bounds.position.z>cz+d*0.5 or bounds.end.z<cz-d*0.5: continue
+				if bounds.end.y>=0.65 and bounds.end.y<=2.4: top=maxf(top,bounds.end.y)
+	return top
+
+func _place_library(volumes: Array,cabinet: Dictionary,cabinet_turn: float,cabinet_used: bool) -> void:
+	var shelf: Dictionary={}
+	for item in plan.get("items",[]):
+		if item.get("kind")=="shelf" or item.get("kind")=="books":
+			shelf=item
+			break
+	var top: float=_library_surface(shelf) if not shelf.is_empty() else 0.0
+	# If source geometry cannot be measured, do not float books or overlap trophies.
+	if top<=0.0:
+		if cabinet_used: return
+		shelf=cabinet
+		top=_cabinet_top(cabinet)
+	var turn: float=PI*0.5 if shelf.get("turn",false) else 0.0
+	if shelf==cabinet: turn=cabinet_turn
+	var width: float=float(shelf.get("d",0.45)) if shelf.get("turn",false) else float(shelf.get("w",1.42))
+	var fit: Dictionary=LIBRARY.layout(volumes,width)
+	for row in fit["placed"]:
+		var model: Node3D=null
+		match row["builder"]:
+			"shea": model=SCHOLAR_BOOK.build(home_state)
+			"greene": model=SUBLIME_BOOK.build(home_state)
+		if model==null: continue
+		trophy_root.add_child(model)
+		model.position=Vector3(float(shelf["x"]),top+0.004,float(shelf["z"]))+Vector3(float(row["offset"]),0,0.025).rotated(Vector3.UP,turn)
+		model.rotation.y=turn
+		_mark_reflection_geometry(model)
+		library_anchors.append({"id":row["id"],"name":row["name"],"point":Vector2(model.position.x,model.position.z)+Vector2(0,0.36).rotated(-turn)})
 
 # Measure the visible furniture group in room coordinates. Exclude animated
 # or unrelated geometry and clamp to the authored cabinet footprint.

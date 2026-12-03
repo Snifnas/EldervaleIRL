@@ -36,6 +36,11 @@ func _initialize() -> void:
 		quit(1)
 		return
 	print("SL3_BOOK_OK")
+	if not _sl4(c):
+		push_error("SL4 library regression")
+		quit(1)
+		return
+	print("SL4_LIBRARY_OK")
 	print("Scholar catalog, owner gates, prerequisites and book mesh passed")
 
 	quit()
@@ -153,5 +158,48 @@ func _sl3(c: Dictionary) -> bool:
 	s["name"]="other"
 	var foreign: Node3D=art.build(s,false)
 	ok=ok and foreign.get_child_count()==0 and HOME.sublime_exhibit(c,s).is_empty()
+	foreign.free()
+	return ok
+
+func _sl4(c: Dictionary) -> bool:
+	var registry=preload("res://scholarly_library.gd")
+	var sublime=preload("res://sublime_catalog.gd")
+	var art=preload("res://celestial_sphere.gd")
+	var save=preload("res://save_contract.gd")
+	var s: Dictionary=c["base"].duplicate(true)
+	s["name"]=sublime.OWNER
+	s["home"]={"claimed":true}
+	if not HOME.library(c,s).is_empty() or HOME.sphere_exhibit(c,s): return false
+	s["quests"][SCHOLAR.NAME]=4
+	s["questCompletions"][SCHOLAR.NAME]={"t":"2026-12-02T07:00:00.000Z","xp":{"Magic":2700,"Runecraft":600,"Thieving":360,"Defence":200}}
+	s["quests"][sublime.NAME]=13
+	s["questCompletions"][sublime.NAME]={"item":sublime.BOOK,"t":"2026-12-03T08:00:00.000Z","qp":3,"gp":1800}
+	var original: Dictionary=s.duplicate(true)
+	var rows: Array=HOME.library(c,s)
+	if rows.size()!=2 or HOME.sphere_exhibit(c,s): return false
+	var fit: Dictionary=registry.layout(rows,1.42)
+	if fit["placed"].size()!=2 or not fit["overflow"].is_empty(): return false
+	if registry.layout(rows,0.25)["overflow"].size()!=2: return false
+	var left: Dictionary=fit["placed"][0]
+	var right: Dictionary=fit["placed"][1]
+	if float(right["offset"])-float(left["offset"])<(float(left["width"])+float(right["width"]))*0.5: return false
+	var xp: int=0
+	for amount in rows[1]["xp"].values(): xp+=int(amount)
+	if xp!=3400 or not save.same_json(s,original): return false
+	s["milestones"]={sublime.RECEIPT:{"name":sublime.ACHIEVEMENT}}
+	s["inventory"][sublime.SPHERE]=1
+	if not HOME.sphere_exhibit(c,s): return false
+	var model: Node3D=art.build(s)
+	var second: Node3D=art.build(s)
+	var ok: bool=model.has_node("Armillary/Ring3/EngravedGraduations") and model.has_node("TurnedWalnutPlinth")
+	if ok: ok=model.get_node("Armillary/Ring0/BevelledBand").mesh==second.get_node("Armillary/Ring0/BevelledBand").mesh
+	model.free()
+	second.free()
+	s["home"]["claimed"]=false
+	if not HOME.library(c,s).is_empty() or HOME.sphere_exhibit(c,s): return false
+	s["home"]["claimed"]=true
+	s["name"]="other"
+	var foreign: Node3D=art.build(s)
+	ok=ok and foreign.get_child_count()==0 and HOME.library(c,s).is_empty() and not HOME.sphere_exhibit(c,s)
 	foreign.free()
 	return ok

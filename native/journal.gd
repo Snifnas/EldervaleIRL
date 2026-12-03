@@ -1283,67 +1283,7 @@ func _home() -> void:
 	if not cinema.is_empty():
 		UI.label(body,"Silver Screen Trophy · permanent exhibit",16,UI.GOLD)
 		_label(body,"Earned from The Scarlet Archive. A miniature projector on the ground-floor cabinet, alongside your bonsai if earned.")
-	var scholar: Dictionary=HOME.scholarly_exhibit(catalog,state)
-	if not scholar.is_empty():
-		var library: VBoxContainer=UI.card(body,UI.GOLD,true)
-		UI.section(library,"Scholarly collection")
-		UI.label(library,"Psychiatric Interviewing · permanent exhibit",17,UI.GOLD)
-		_label(library,"Shawn Christopher Shea · 3rd edition · Concept Edition · 420 pages / 69 concepts / 8 pathways")
-		_label(library,"The Discernment of Minds · completed reading, not assessed clinical competence.")
-		var inspect:=Button.new()
-		inspect.text="Inspect book in 3D"
-		library.add_child(inspect)
-		var viewer:=VBoxContainer.new()
-		library.add_child(viewer)
-		inspect.pressed.connect(func():
-			if viewer.get_child_count()>0:
-				for child in viewer.get_children():
-					viewer.remove_child(child)
-					child.queue_free()
-				inspect.text="Inspect book in 3D"
-			else:
-				SCHOLAR_BOOK.inspector(viewer,state)
-				inspect.text="Close inspection")
-		var history:=Button.new()
-		history.text="Completed quest and rewards"
-		library.add_child(history)
-		history.pressed.connect(func(): open_snapshot(snapshot,"Quests",SCHOLAR.NAME))
-		var next: String=SCHOLAR.next_case(state)
-		if not next.is_empty():
-			var case_button:=Button.new()
-			case_button.text=next
-			case_button.disabled=not practice_mode and not _known_quest(next)
-			library.add_child(case_button)
-			case_button.pressed.connect(func():
-				if _known_quest(next): open_snapshot(snapshot,"Quests",next)
-				else: _submit({"kind":"discover","quest":next},"Quests",next,case_button))
-		else: _label(library,"Beyond the Words · all six cases completed",true)
-	if not HOME.sublime_exhibit(catalog,state).is_empty():
-		var sublime=preload("res://sublime_catalog.gd")
-		var book_model=preload("res://sublime_book.gd")
-		var greene_library: VBoxContainer=UI.card(body,UI.GOLD,true)
-		UI.section(greene_library,"Scholarly collection")
-		UI.label(greene_library,sublime.BOOK+" · permanent exhibit",17,UI.GOLD)
-		_label(greene_library,"Robert Greene · "+book_model.SOURCE)
-		_label(greene_library,"234 × 153 × 48 mm · private cover art · no trophy mount required",true)
-		var greene_inspect:=Button.new()
-		greene_inspect.text="Inspect book in 3D"
-		greene_library.add_child(greene_inspect)
-		var greene_view:=VBoxContainer.new()
-		greene_library.add_child(greene_view)
-		greene_inspect.pressed.connect(func():
-			if greene_view.get_child_count()>0:
-				for child in greene_view.get_children():
-					greene_view.remove_child(child)
-					child.queue_free()
-				greene_inspect.text="Inspect book in 3D"
-			else:
-				book_model.inspector(greene_view,state)
-				greene_inspect.text="Close inspection")
-		var greene_history:=Button.new()
-		greene_history.text="Completed quest and rewards"
-		greene_library.add_child(greene_history)
-		greene_history.pressed.connect(func(): open_snapshot(snapshot,"Quests",sublime.NAME))
+	_scholarly_library(body)
 	var trophies: Array=HOME.trophies(catalog,state)
 	for mount in catalog.get("home",{}).get("mounts",[]):
 		_heading(body,mount[1])
@@ -1361,6 +1301,86 @@ func _home() -> void:
 			if h["displays"].get(id)==trophy["id"]: select.select(select.item_count-1)
 		body.add_child(select)
 		select.item_selected.connect(func(index: int): _submit({"kind":"home_display","id":id,"value":select.get_item_metadata(index)},"Cottage","",select))
+
+func _scholarly_library(body: Control) -> void:
+	var registry=preload("res://scholarly_library.gd")
+	var rows: Array=HOME.library(catalog,state)
+	if HOME.sphere_exhibit(catalog,state):
+		rows.append({"id":registry.SPHERE_ID,"name":"The Celestial Sphere","author":"Alderwick artisan","edition":"Brass armillary instrument · scholarly trophy","quest":"Beyond the Veil","builder":"sphere"})
+	var library: VBoxContainer=UI.card(body,UI.GOLD,true)
+	UI.section(library,"Personal library")
+	if rows.is_empty():
+		_label(library,"Complete a scholarly reading quest to add your first volume.")
+		return
+	_label(library,"%d earned exhibits · permanent collection · no trophy mount consumed" % rows.size(),true)
+	var picker:=OptionButton.new()
+	picker.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	library.add_child(picker)
+	var selection: int=0
+	for index in range(rows.size()):
+		picker.add_item(str(rows[index]["name"]))
+		if requested_quest==rows[index]["id"]: selection=index
+	picker.select(selection)
+	var detail:=VBoxContainer.new()
+	library.add_child(detail)
+	var show_entry:=func(index: int,auto_inspect: bool=false):
+		for child in detail.get_children():
+			detail.remove_child(child)
+			child.queue_free()
+		var row: Dictionary=rows[index]
+		UI.label(detail,str(row["name"]),21,UI.GOLD)
+		_label(detail,str(row["author"])+" · "+str(row["edition"]))
+		if row.get("builder")!="sphere":
+			var completed: String=str(row.get("date",""))
+			_label(detail,"Completed: "+(completed.replace("T"," ").substr(0,16)+" UTC" if not completed.is_empty() else "Historical completion; date not recorded"),true)
+			var xp: Dictionary=row.get("xp",{})
+			if not xp.is_empty():
+				var total: int=0
+				var parts:=PackedStringArray()
+				for skill in xp:
+					total+=int(xp[skill])
+					parts.append(str(xp[skill])+" "+str(skill))
+				_label(detail,"%d XP · " % total+", ".join(parts))
+			if row.get("gp")!=null and row.get("qp")!=null:
+				_label(detail,"%d gp · %d Quest Points" % [int(row["gp"]),int(row["qp"])],true)
+		else:
+			_label(detail,"Move the nested calibrated brass rings in the inspector. Displayed on the trophy cabinet.")
+		var inspect:=Button.new()
+		inspect.text="Inspect in 3D"
+		detail.add_child(inspect)
+		var viewer:=VBoxContainer.new()
+		detail.add_child(viewer)
+		var toggle:=func():
+			if viewer.get_child_count()>0:
+				for child in viewer.get_children():
+					viewer.remove_child(child)
+					child.queue_free()
+				inspect.text="Inspect in 3D"
+			else:
+				match row["builder"]:
+					"shea": SCHOLAR_BOOK.inspector(viewer,state)
+					"greene": preload("res://sublime_book.gd").inspector(viewer,state)
+					"sphere": preload("res://celestial_sphere.gd").inspector(viewer,state)
+				inspect.text="Close inspection"
+		inspect.pressed.connect(toggle)
+		if auto_inspect: toggle.call()
+		var history:=Button.new()
+		history.text="Completed quest and rewards"
+		detail.add_child(history)
+		history.pressed.connect(func(): open_snapshot(snapshot,"Quests",str(row["quest"])))
+		if row["builder"]=="shea":
+			var next: String=SCHOLAR.next_case(state)
+			if not next.is_empty():
+				var case_button:=Button.new()
+				case_button.text=next
+				case_button.disabled=not practice_mode and not _known_quest(next)
+				detail.add_child(case_button)
+				case_button.pressed.connect(func():
+					if _known_quest(next): open_snapshot(snapshot,"Quests",next)
+					else: _submit({"kind":"discover","quest":next},"Quests",next,case_button))
+			else: _label(detail,"Beyond the Words · all six cases completed",true)
+	picker.item_selected.connect(func(index: int): show_entry.call(index,false))
+	show_entry.call(selection,requested_quest==rows[selection]["id"])
 
 func _world() -> void:
 	var body := _scroll_tab("World")

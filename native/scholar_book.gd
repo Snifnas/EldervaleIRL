@@ -133,7 +133,7 @@ static func inspector(parent: Control,s: Dictionary) -> void:
 	parent.add_child(host)
 	var vp:=SubViewport.new()
 	vp.own_world_3d=true
-	vp.render_target_update_mode=SubViewport.UPDATE_WHEN_VISIBLE
+	vp.render_target_update_mode=SubViewport.UPDATE_ONCE
 	host.add_child(vp)
 	var model: Node3D=build(s,false)
 	vp.add_child(model)
@@ -166,4 +166,10 @@ static func inspector(parent: Control,s: Dictionary) -> void:
 	rotate.value=12
 	rotate.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	parent.add_child(rotate)
-	rotate.value_changed.connect(func(value: float): model.rotation.y=deg_to_rad(value))
+	var redraw:=func(): vp.render_target_update_mode=SubViewport.UPDATE_ONCE
+	host.resized.connect(redraw)
+	host.visibility_changed.connect(func():
+		if host.is_visible_in_tree(): redraw.call())
+	rotate.value_changed.connect(func(value: float):
+		model.rotation.y=deg_to_rad(value)
+		redraw.call())
