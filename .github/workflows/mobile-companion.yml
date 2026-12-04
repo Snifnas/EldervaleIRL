@@ -12,6 +12,9 @@ on:
       - 'audio-engine-v60.js'
       - 'native/data/habits-mc1.json'
       - 'native/sublime_habit.gd'
+      - 'native/scholar_catalog.gd'
+      - 'native/sublime_catalog.gd'
+      - 'scripts/sync-mobile-native-quests.mjs'
       - 'scripts/test-habits-mc1.mjs'
       - 'scripts/build-companion.mjs'
       - 'scripts/test-companion-release.mjs'
@@ -39,6 +42,8 @@ jobs:
           mkdir -p native/data
           git show HEAD:native/data/habits-mc1.json > native/data/habits-mc1.json
           git show HEAD:native/sublime_habit.gd > native/sublime_habit.gd
+          git show HEAD:native/scholar_catalog.gd > native/scholar_catalog.gd
+          git show HEAD:native/sublime_catalog.gd > native/sublime_catalog.gd
           node scripts/build-companion.mjs
       - run: npm install --no-save --ignore-scripts playwright
       - run: npx playwright install --with-deps chromium webkit
