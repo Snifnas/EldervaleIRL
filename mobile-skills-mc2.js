@@ -26,7 +26,7 @@ Hunter:'<path d="M4 26 10 7 15 3 20 7 27 26 15 29Z" fill="#94734b" stroke="#513e
 Construction:'<path d="m8 30 10-20 4 2-10 20z" fill="#986e40"/><path d="M4 6 17 2 24 5 29 11 24 17 20 12 8 13Z" fill="#a8aaa4" stroke="#464742"/>',
 Sailing:'<path d="M15 2v20M14 4 3 19h11zm3 2 10 13H17z" fill="#d1c8a7" stroke="#6b654d"/><path d="M1 22h29l-7 7H7Z" fill="#906c3c" stroke="#4c3422"/><path d="m3 30 7-1 7 1 7-1 6 1" stroke="#6c9eac" fill="none"/>'
 };
-function icon(k){return '<svg class="mc2-icon" viewBox="0 0 32 32" width="32" height="32" aria-hidden="true" focusable="false">'+(motifs[k]||motifs.Crafting)+'</svg>'}
+function icon(k){if(!Object.hasOwn(motifs,k))return '';return '<svg class="mc2-icon" viewBox="0 0 32 32" width="32" height="32" aria-hidden="true" focusable="false">'+motifs[k]+'</svg>'}
 function progress(level,xp,thresholds){if(level>=99)return 100;let from=thresholds[level],to=thresholds[level+1];return Number.isFinite(xp)&&to>from?Math.max(0,Math.min(100,(xp-from)/(to-from)*100)):0}
 function opportunities(skills,quests,dailies,habits,o){const counts=Object.fromEntries(skills.map(([k])=>[k,0]));const add=k=>{if(Object.hasOwn(counts,k))counts[k]++};
  for(const q of quests){let p=o.position(q),step=q[3]?.[p];if(!step||!o.eligible(q))continue;let relevant=new Set([step[1]]);if(p>0&&o.known(q))for(const old of q[3].slice(0,p))relevant.add(old[1]);for(const k of relevant)add(k)}
