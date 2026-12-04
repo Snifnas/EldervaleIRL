@@ -56,3 +56,4 @@ jobs:
           node scripts/test-mobile-browser-mc6.mjs
           node scripts/test-mobile-browser-mc7.mjs
           node scripts/test-mobile-browser-mc8.mjs
+          node scripts/test-mobile-browser-mc9.mjs
