@@ -46,3 +46,7 @@
 .mobile-skills-only .mc6-history-entry small,.mobile-skills-only .mc6-history-entry span{color:#b6c7b5}
 .mobile-skills-only .mc6-history-entry strong{flex:none;color:#c3dfab;font:600 11px system-ui}
 @media(orientation:landscape) and (min-width:640px){.mobile-skills-only .mc6-bank-grid{grid-template-columns:repeat(8,minmax(0,1fr))}}
+
+/* Shared skill motifs in inline labels, objectives and reward deltas. */
+.mobile-skills-only .detail h3 .mc2-icon,.mobile-skills-only .mc6-tracked h3 .mc2-icon,.mobile-skills-only .mobile-quest h3 .mc2-icon{vertical-align:middle;margin-right:5px}
+.mobile-skills-only .tiny .mc2-icon,.mobile-skills-only .npc-step-meta .mc2-icon,.mobile-skills-only #actform label .mc2-icon,.mobile-skills-only .reward-row .mc2-icon,.mobile-skills-only .mc5-amount .mc2-icon{width:18px;height:18px;vertical-align:middle;margin-right:4px}
