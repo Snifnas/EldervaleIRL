@@ -7,6 +7,11 @@ for(const engine of [chromium,webkit]){
   await context.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
   const page=await context.newPage();await page.goto('http://127.0.0.1:8765/',{waitUntil:'domcontentloaded'});await page.locator('.mc2-skill').last().waitFor();
   await page.evaluate(()=>{window.irlAccountId=()=> 'nuninhooo';window.irlProgressReady=()=>true;window.irlClaimHabitMC1=async apply=>apply()?'confirmed':'duplicate';save=()=>{};S.name='nuninhooo';S.discoveredQuests={'Beyond the Veil':true,'Uncatalogued quest':true};S.quests={'Beyond the Veil':1,'The Art of Understanding':4,'Uncatalogued quest':2};S.questMinutes={'Beyond the Veil':{1:12}};S.questCompletions={'The Art of Understanding':{t:'2026-12-01T12:00:00Z'}};S.trackedQuest='Beyond the Veil';syncDiscoveries();});
+  await page.evaluate(()=>{S.discoveredQuests={};S.quests={};S.questCompletions={};S.trackedQuest=null;renderMobileViewMC7()});
+  const shortcut=page.locator('[data-mc9-reading]');await shortcut.waitFor();assert((await page.locator('.mc9-reading-shortcut').innerText()).includes('The Law of the Sublime'));await shortcut.click();await page.locator('[data-quest-name="Beyond the Veil"]').waitFor();assert((await page.locator('[data-quest-name="Beyond the Veil"]').innerText()).includes('Robert Greene'));
+  await page.locator('#qfilter').selectOption('Completed');await shortcut.click();await page.locator('[data-quest-name="Beyond the Veil"]').waitFor();
+  await page.evaluate(()=>{S.discoveredQuests={'Beyond the Veil':true,'Uncatalogued quest':true};S.quests={'Beyond the Veil':1,'The Art of Understanding':4,'Uncatalogued quest':2};S.questMinutes={'Beyond the Veil':{1:12}};S.questCompletions={'The Art of Understanding':{t:'2026-12-01T12:00:00Z'}};S.trackedQuest='Beyond the Veil';});
+  await page.locator('#tabs [data-tab="Skills"]').click();
   const gridIcon=await page.locator('[data-skill="Magic"] svg').evaluate(n=>n.innerHTML);
   await page.locator('[data-skill="Magic"]').click();await page.locator('#mobile-back').waitFor();
   assert.equal(await page.locator('.detail h3 svg').evaluate(n=>n.innerHTML),gridIcon);
