@@ -6,7 +6,7 @@ const catalog=[{"name":"The Art of Understanding","line":"Shea · Beyond the Wor
 const defs=new Map(catalog.map(q=>[q.name,q]));
 const obj=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{};
 const owner=s=>String(s.name||'').trim().toLowerCase();
-const count=(s,n)=>Math.max(0,Math.floor(Number(obj(s.quests)[n])||0));
+const count=(s,n)=>{const v=Number(obj(s.quests)[n]);return Number.isFinite(v)?Math.max(0,Math.floor(v)):0};
 const receipt=(s,n)=>Object.hasOwn(obj(s.questCompletions),n);
 const known=(s,n)=>obj(s.discoveredQuests)[n]===true||count(s,n)>0||receipt(s,n);
 const finished=(s,n)=>receipt(s,n)||!!defs.get(n)&&count(s,n)>=defs.get(n).steps.length;
@@ -18,11 +18,11 @@ function models(s,base){
  for(const n of names){
   if(base.has(n)||n==='The Scarlet Archive'||!allowed(s,n))continue;
   const q=defs.get(n),isKnown=known(s,n),done=finished(s,n);
-  const locked=!done&&!!q&&q.pre.some(pre=>!finished(s,pre)||q.practice&&(!receipt(s,pre)||obj(obj(s.questCompletions)[pre]).item!=='The Law of the Sublime'));
+  const locked=!done&&!!q&&q.pre.some(pre=>!finished(s,pre)||q.practice&&(!receipt(s,pre)||obj(obj(s.questCompletions)[pre]).item!=='The Law of the Sublime'||typeof obj(obj(s.questCompletions)[pre]).t!=='string'||!obj(obj(s.questCompletions)[pre]).t||count(s,pre)!==defs.get(pre)?.steps.length));
   const total=q?.steps.length||null,p=total===null?count(s,n):done?total:Math.min(count(s,n),total),step=q?.steps[Math.min(p,total-1)];
   const last=Array.isArray(s.log)?s.log.find(l=>l&&l.quest===n&&typeof l.k==='string'):null;
   const rec=obj(obj(s.questCompletions)[n]),logged=Number(obj(obj(s.questMinutes)[n])[p])||0;
-  out.push({name:n,line:q?.line||'Other native quests',done,locked,tracked:s.trackedQuest===n||s.followupQuest===n,p,total,skill:step?.[1]||last?.k||Object.keys(obj(rec.xp))[0]||'',step:!done&&!locked?step?.[0]:undefined,minutes:step?.[2],logged,completed:rec.t||'',requirements:q?.pre.length?'Requires: '+q.pre.join(', '):'',nativeOnly:true,known:isKnown,canTrack:!!q&&obj(s.discoveredQuests)[n]===true&&!locked&&!done,caseText:isKnown&&!done&&!locked?q?.description||'':'',description:!q?'Quest definition is not yet available in the companion. Saved progress is preserved.':locked?'Complete the required native quest first.':done?'Completed on your shared character.':isKnown?'Progress is synced. Record this objective in the native game.':'Accept this assignment in the native game.'});
+  out.push({name:n,line:q?.line||'Other native quests',done,locked,tracked:s.trackedQuest===n||s.followupQuest===n,p,total,skill:step?.[1]||last?.k||Object.keys(obj(rec.xp))[0]||'',step:!done&&!locked?step?.[0]:undefined,minutes:step?.[2],logged,completed:rec.t||'',requirements:q?.pre.length?'Requires: '+q.pre.join(', '):'',nativeOnly:true,known:isKnown,canTrack:!done&&(s.trackedQuest===n||s.followupQuest===n||!!q&&obj(s.discoveredQuests)[n]===true&&!locked),caseText:isKnown&&!done&&!locked?q?.description||'':'',description:!q?'Quest definition is not yet available in the companion. Saved progress is preserved.':locked?'Complete the required native quest first.':done?'Completed on your shared character.':isKnown?'Progress is synced. Record this objective in the native game.':'Accept this assignment in the native game.'});
  }
  return out;
 }
