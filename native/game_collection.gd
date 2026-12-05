@@ -94,7 +94,7 @@ static func build(entries: Array,s: Dictionary,spine_out: bool=false) -> Node3D:
 		ART.box(root,"EndSupport",Vector3(0.028,0.60,DEPTH),Vector3(x,1.22,0),edge)
 	var fit: Dictionary=layout(entries,spine_out)
 	for row in fit["placed"]:
-		var model: Node3D=ART.build(s,row["route"])
+		var model: Node3D=ART.build(s,row["route"],true)
 		root.add_child(model)
 		model.position=Vector3(float(row["offset"]),float(LEVELS[row["level"]])+0.001,0.001)
 		model.rotation.y=row["turn"]

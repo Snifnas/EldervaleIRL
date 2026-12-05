@@ -1,6 +1,6 @@
 extends RefCounted
 # VG7: native collectible at approximate standard Blu-ray game-case dimensions.
-# No copyrighted art bundled, no remote fetch, no account mutations.
+# Private cover cache, no copyrighted art bundled or account mutations.
 const C=preload("res://game_catalog.gd")
 const P=preload("res://game_progress.gd")
 const RENDER=preload("res://scholarly_render.gd")
@@ -20,6 +20,9 @@ static var materials: Dictionary={}
 static var textures: Dictionary={}
 static var texture_keys: Dictionary={}
 static var cache_owner: String=""
+const DISPLAY_EDGE=512
+const DISPLAY_SPINE_EDGE=384
+static var path_revisions: Dictionary={}
 static var import_revision: int=0
 
 static func dimensions() -> Vector3:
@@ -54,12 +57,16 @@ static func fetch_missing(parent: Node,s: Dictionary,id: String,changed: Callabl
 		if FileAccess.file_exists(path) or attempted.has(face): continue
 		var request:=HTTPRequest.new()
 		request.timeout=12.0
+		request.use_threads=true
 		request.body_size_limit=MAX_BYTES
 		parent.add_child(request)
 		var selected: String=face
 		var cache: String=default_path(id,face)
-		attempted[selected]=true
+		attempted[selected]="inflight"
+		request.tree_exiting.connect(func():
+			if attempted.get(selected)=="inflight": attempted.erase(selected))
 		request.request_completed.connect(func(result: int,code: int,_headers: PackedStringArray,body: PackedByteArray):
+			attempted[selected]="finished"
 			if result==HTTPRequest.RESULT_SUCCESS and code==200 and body.size()<=MAX_BYTES and not FileAccess.file_exists(cache):
 				var im:=Image.new()
 				if im.load_jpg_from_buffer(body)==OK and valid_image(im,selected):
@@ -101,6 +108,7 @@ static func write_face(destination: String,im: Image) -> bool:
 	im.convert(Image.FORMAT_RGB8)
 	if im.save_png(destination)!=OK: return false
 	import_revision+=1
+	path_revisions[destination]=import_revision
 	return true
 
 static func split_wrap(im: Image) -> Dictionary:
@@ -124,32 +132,51 @@ static func import_wrap(s: Dictionary,id: String,path: String) -> bool:
 		if not write_face(face_path(s,id,face),faces[face]): return false
 	return true
 
+static func path_signature(path: String) -> String:
+	return path+":"+str(FileAccess.get_modified_time(path))+":"+str(path_revisions.get(path,0)) if FileAccess.file_exists(path) else path+":missing"
+
 static func texture_signature(s: Dictionary,id: String) -> String:
 	var folder: String=owner_folder(s,id)
 	if folder.is_empty(): return ""
-	var parts:=PackedStringArray([folder,str(import_revision)])
-	for face in FACE_NAMES:
-		var path: String=resolved_path(s,id,face)
-		parts.append(str(FileAccess.get_modified_time(path)) if FileAccess.file_exists(path) else "missing")
+	var parts:=PackedStringArray([folder])
+	for face in FACE_NAMES: parts.append(path_signature(resolved_path(s,id,face)))
 	return ":".join(parts)
 
-static func texture(s: Dictionary,id: String,face: String) -> Texture2D:
+static func limit(face: String,display: bool) -> int:
+	if display: return DISPLAY_SPINE_EDGE if face=="spine" else DISPLAY_EDGE
+	return RENDER.SPINE_LONG_EDGE if face=="spine" else RENDER.COVER_LONG_EDGE
+
+static func tier(face: String,display: bool) -> String:
+	return ("display:" if display else "inspect:")+face
+
+static func release_inspection() -> void:
+	# Active scene nodes own their texture references; evicting the static
+	# inspection cache does not invalidate another open inspector.
+	for face in FACE_NAMES:
+		var key: String=tier(face,false)
+		textures.erase(key)
+		texture_keys.erase(key)
+		materials.erase("face:"+key)
+
+static func texture(s: Dictionary,id: String,face: String,display: bool=false) -> Texture2D:
 	var folder: String=owner_folder(s,id)
 	if folder.is_empty() or face not in FACE_NAMES: return null
 	if cache_owner!=folder:
 		cache_owner=folder
 		textures.clear()
 		texture_keys.clear()
-		for key in ["face:front","face:spine","face:back"]: materials.erase(key)
+		for k in materials.keys():
+			if str(k).begins_with("face:"): materials.erase(k)
 	var path: String=resolved_path(s,id,face)
-	var signature: String=path+":"+str(FileAccess.get_modified_time(path))+":"+str(import_revision) if FileAccess.file_exists(path) else "missing"
-	if texture_keys.get(face,"")!=signature:
-		texture_keys[face]=signature
-		textures.erase(face)
-		materials.erase("face:"+face)
+	var signature: String=path_signature(path)
+	var key: String=tier(face,display)
+	if texture_keys.get(key,"")!=signature:
+		texture_keys[key]=signature
+		textures.erase(key)
+		materials.erase("face:"+key)
 		var im: Image=read_image(path,face)
-		if im!=null: textures[face]=RENDER.texture(im,RENDER.SPINE_LONG_EDGE if face=="spine" else RENDER.COVER_LONG_EDGE)
-	return textures.get(face)
+		if im!=null: textures[key]=RENDER.texture(im,limit(face,display))
+	return textures.get(key)
 
 static func mat(key: String,color: Color,rough: float,metal: float=0.0) -> StandardMaterial3D:
 	if not materials.has(key):
@@ -238,9 +265,9 @@ static func label(root: Node3D,n: String,caption: String,p: Vector3,rotation: Ve
 	node.rotation=rotation
 	root.add_child(node)
 
-static func face_material(s: Dictionary,id: String,face: String) -> StandardMaterial3D:
-	var tex: Texture2D=texture(s,id,face)
-	var key: String="face:"+face
+static func face_material(s: Dictionary,id: String,face: String,display: bool=false) -> StandardMaterial3D:
+	var tex: Texture2D=texture(s,id,face,display)
+	var key: String="face:"+tier(face,display)
 	if not materials.has(key):
 		var m: StandardMaterial3D=mat(key,Color.WHITE if tex!=null else Color("#452b26"),0.35)
 		m.albedo_texture=tex
@@ -250,7 +277,7 @@ static func face_material(s: Dictionary,id: String,face: String) -> StandardMate
 		m.clearcoat_roughness=0.30
 	return materials[key]
 
-static func build(s: Dictionary,id: String=C.RDR2) -> Node3D:
+static func build(s: Dictionary,id: String=C.RDR2,display: bool=false) -> Node3D:
 	var root:=Node3D.new()
 	root.name="RedDeadRedemption2Case"
 	if not earned(s,id): return root
@@ -261,29 +288,34 @@ static func build(s: Dictionary,id: String=C.RDR2) -> Node3D:
 	box(root,"ClosureSeam",Vector3(0.0007,HEIGHT-0.012,0.0011),Vector3(WIDTH*0.5-0.00015,HEIGHT*0.5,0),seam)
 	for y in [0.026,HEIGHT-0.026]:
 		box(root,"Hinge",Vector3(0.0025,0.014,0.009),Vector3(-WIDTH*0.5+0.0018,y,0),plastic)
-	var front: Material=face_material(s,id,"front")
-	var back: Material=face_material(s,id,"back")
-	var spine: Material=face_material(s,id,"spine")
+	var front: StandardMaterial3D=face_material(s,id,"front",display)
+	var back: StandardMaterial3D=face_material(s,id,"back",display)
+	var spine: StandardMaterial3D=face_material(s,id,"spine",display)
 	var face_size:=Vector2(WIDTH-0.006,HEIGHT-0.008)
 	var z: float=DEPTH*0.5+0.00012
 	quad(root,"FrontSleeve",face_size,Vector3(0,HEIGHT*0.5,z),Vector3.ZERO,front)
 	quad(root,"BackSleeve",face_size,Vector3(0,HEIGHT*0.5,-z),Vector3(0,PI,0),back)
 	quad(root,"SpineSleeve",Vector2(DEPTH-0.003,HEIGHT-0.008),Vector3(-WIDTH*0.5-0.00012,HEIGHT*0.5,0),Vector3(0,-PI*0.5,0),spine)
-	if texture(s,id,"front")==null:
+	if front.albedo_texture==null:
 		var artwork: Material=mat("fallback_art",Color("#a77c52"),0.7)
 		quad(root,"OriginalSleeveBand",Vector2(face_size.x,0.032),Vector3(0,0.041,z+0.00008),Vector3.ZERO,artwork)
 		label(root,"Title","RED DEAD\nREDEMPTION 2",Vector3(0,0.108,z+0.0003),Vector3.ZERO,0.00019)
 		label(root,"Collection","THE LAST FRONTIER",Vector3(0,0.041,z+0.0003),Vector3.ZERO,0.000095,Color("#241b17"))
-	if texture(s,id,"back")==null:
+	if back.albedo_texture==null:
 		label(root,"BackTitle","GAMING CHRONICLES\n\nRED DEAD REDEMPTION 2\n\nADVENTURE COMPLETE",Vector3(0,HEIGHT*0.53,-z-0.0003),Vector3(0,PI,0),0.000097)
-	if texture(s,id,"spine")==null:
+	if spine.albedo_texture==null:
 		label(root,"SpineTitle","RED DEAD REDEMPTION 2",Vector3(-WIDTH*0.5-0.0003,HEIGHT*0.5,0),Vector3(0,-PI*0.5,PI*0.5),0.00011)
+	if display:
+		# The moulded shell casts the entire case shadow, not every paper plane or hinge.
+		for node in root.get_children():
+			if node is GeometryInstance3D and node.name!="MouldedShell": node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return root
 
 static func inspector(parent: Control,s: Dictionary,id: String=C.RDR2) -> void:
 	if not earned(s,id): return
 	var container:=VBoxContainer.new()
 	parent.add_child(container)
+	container.tree_exiting.connect(release_inspection)
 	var host:=SubViewportContainer.new()
 	host.custom_minimum_size=Vector2(260,270)
 	host.size_flags_horizontal=Control.SIZE_EXPAND_FILL

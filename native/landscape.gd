@@ -169,6 +169,9 @@ var festival_root: Node3D
 var festival_sites: Array=[]
 var festival_anchor_attempted: bool=false
 var roadward_occurrence: String=""
+var roadward_failed_occurrence: String=""
+var roadward_cached_site: Dictionary={}
+var roadward_cached_world: int=0
 var roadward_timer: Timer
 const ROUTINE=preload("res://npc_routine.gd")
 const LIFE=preload("res://life_chronicle.gd")
@@ -761,7 +764,8 @@ func _refresh_roadward_at(now: int) -> void:
 	if not is_instance_valid(player) or is_instance_valid(room) or not is_instance_valid(source_map): return
 	var occurrence: Dictionary=ROADWARD.active(now)
 	var key: String=str(occurrence.get("key",""))
-	if key==roadward_occurrence: return
+	if key==roadward_occurrence or (not key.is_empty() and key==roadward_failed_occurrence): return
+	roadward_failed_occurrence=""
 	for i in range(npc_entries.size()-1,-1,-1):
 		var old: Dictionary=npc_entries[i]
 		if not old["data"].has("roadward"): continue
@@ -777,32 +781,68 @@ func _refresh_roadward_at(now: int) -> void:
 			var data: Dictionary=ROADWARD.person(occurrence)
 			npc_entries.append({"data":data,"point":point,"authored_point":point,"cart_point":site["cart"],"node":null,"label":null,"rig":null,"failed":false})
 			roadward_occurrence=key
+		else: roadward_failed_occurrence=key
 	npc_pending=true
 
+# Outdoor-only checks, independent of interior movement coordinates.
+func _roadward_clear(point: Vector2,door_margin: float) -> bool:
+	if not source_map.call("walkable",point) or source_map.call("gate",point)!="alderwick": return false
+	for door in entrances:
+		if point.distance_squared_to(door["point"])<door_margin*door_margin: return false
+	for resident in npc_entries:
+		if resident["data"].has("roadward"): continue
+		if point.distance_squared_to(resident["authored_point"])<9.0: return false
+	for hidden in source_map.get("exploration_sites"):
+		if point.distance_squared_to(hidden["point"])<9.0: return false
+	return true
+
+func _roadward_cart_clear(cart: Vector2) -> bool:
+	if not _roadward_clear(cart,3.5) or float(source_map.call("road_distance",cart.x,cart.y))<1.6: return false
+	for j in range(8):
+		var corner: Vector2=cart+Vector2(cos(float(j)*TAU/8.0),sin(float(j)*TAU/8.0))*1.6
+		if not source_map.call("walkable",corner) or source_map.call("gate",corner)!="alderwick": return false
+	return true
+
+func _roadward_candidate(cart: Vector2) -> Dictionary:
+	if not _roadward_cart_clear(cart): return {}
+	# Cart and merchant directions are independent; radial alignment was too restrictive.
+	for j in range(16):
+		var angle: float=float(j)*TAU/16.0
+		var point: Vector2=cart+Vector2(cos(angle),sin(angle))*2.2
+		if _roadward_clear(point,3.0): return {"point":point,"cart":cart}
+	return {}
+
 func _roadward_site() -> Dictionary:
+	if not is_instance_valid(source_map): return {}
+	var instance: int=source_map.get_instance_id()
+	if roadward_cached_world!=instance:
+		roadward_cached_world=instance
+		roadward_cached_site={}
+	if not roadward_cached_site.is_empty() and _roadward_cart_clear(roadward_cached_site["cart"]) and _roadward_clear(roadward_cached_site["point"],3.0):
+		return roadward_cached_site.duplicate()
+	# Preferred cart positions pre-screened against the exported town; authoritative
+	# runtime clearance (including exploration additions) is always rechecked.
+	for cart in [Vector2(-5,6.25),Vector2(4.75,4.75),Vector2(-12.5,4.75),Vector2(-13.25,7.75),Vector2(-8.75,16.75),Vector2(-16.25,8.5),Vector2(5.5,-8.75),Vector2(4.75,25.75),Vector2(-23.75,10.75),Vector2(18.25,25),Vector2(-30.5,10),Vector2(15.25,-23.75),Vector2(-6.5,-32.75),Vector2(-40.25,22),Vector2(-38.75,-17.75),Vector2(-41,-17),Vector2(-30.5,-32.75)]:
+		var candidate: Dictionary=_roadward_candidate(cart)
+		if not candidate.is_empty():
+			roadward_cached_site=candidate
+			return candidate.duplicate()
+	# Bounded deterministic spiral grid, once per occurrence on failure.
 	var origin:=Vector2(-1.75,7.0)
-	# Search near the established general store, away from doors and residents.
-	for radius in [4.5,6.0,7.5,9.0,10.5,12.0,14.0,16.0,18.0,20.0,22.0,24.0,26.0]:
-		for i in range(24):
-			var angle: float=float(i)*TAU/24.0
-			var p: Vector2=origin+Vector2(cos(angle),sin(angle))*float(radius)
-			var cart: Vector2=p+Vector2(cos(angle),sin(angle))*2.2
-			if not _walkable(p) or not _walkable(cart) or source_map.call("gate",p)!="alderwick" or source_map.call("gate",cart)!="alderwick": continue
-			if float(source_map.call("road_distance",cart.x,cart.y))<1.6: continue
-			var clear: bool=true
-			for j in range(8):
-				var corner: Vector2=cart+Vector2(cos(float(j)*TAU/8.0),sin(float(j)*TAU/8.0))*1.6
-				if not _walkable(corner) or source_map.call("gate",corner)!="alderwick": clear=false;break
-			if not clear: continue
-			for door in entrances:
-				if p.distance_to(door["point"])<3.0 or cart.distance_to(door["point"])<3.5: clear=false;break
-			if not clear: continue
-			for resident in npc_entries:
-				if p.distance_to(resident["authored_point"])<3.0 or cart.distance_to(resident["authored_point"])<3.0: clear=false;break
-			if not clear: continue
-			for hidden in source_map.get("exploration_sites"):
-				if p.distance_to(hidden["point"])<3.0 or cart.distance_to(hidden["point"])<3.0: clear=false;break
-			if clear: return {"point":p,"cart":cart}
+	for radius in range(2,35):
+		for x in range(-radius,radius+1):
+			for z in [-radius,radius]:
+				var candidate: Dictionary=_roadward_candidate(origin+Vector2(x,z)*1.5)
+				if not candidate.is_empty():
+					roadward_cached_site=candidate
+					return candidate.duplicate()
+		for z in range(-radius+1,radius):
+			for x in [-radius,radius]:
+				var candidate: Dictionary=_roadward_candidate(origin+Vector2(x,z)*1.5)
+				if not candidate.is_empty():
+					roadward_cached_site=candidate
+					return candidate.duplicate()
+	roadward_cached_site={}
 	return {}
 
 # WE4: reuse the world timer and NPC-cell streaming cadence; no extra lights.

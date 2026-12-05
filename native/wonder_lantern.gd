@@ -6,7 +6,9 @@ const LATHE=preload("res://celestial_sphere.gd")
 const WIDTH=0.16
 const HEIGHT=0.235
 const STAR_CAP=1000
-static var _star_template: MultiMesh
+static var _star_mesh: SphereMesh
+static var _star_transforms: Array[Transform3D]=[]
+static var _star_colors: PackedColorArray=PackedColorArray()
 static var _glass: ShaderMaterial
 static var _star_mat: StandardMaterial3D
 
@@ -30,8 +32,8 @@ void fragment() {
 	_glass.shader=shader
 	return _glass
 
-static func _stars() -> MultiMesh:
-	if _star_template!=null: return _star_template
+static func _prepare_stars() -> void:
+	if _star_mesh!=null: return
 	_star_mat=StandardMaterial3D.new()
 	_star_mat.vertex_color_use_as_albedo=true
 	_star_mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -44,11 +46,7 @@ static func _stars() -> MultiMesh:
 	point.radial_segments=5
 	point.rings=2
 	point.material=_star_mat
-	var batch:=MultiMesh.new()
-	batch.transform_format=MultiMesh.TRANSFORM_3D
-	batch.use_colors=true
-	batch.mesh=point
-	batch.instance_count=STAR_CAP
+	_star_mesh=point
 	var rng:=RandomNumberGenerator.new()
 	rng.seed=60312026
 	for i in range(STAR_CAP):
@@ -61,11 +59,23 @@ static func _stars() -> MultiMesh:
 		var p:=Vector3(cos(a)*side,y,sin(a)*side)*r
 		p.y=p.y*1.12+0.128
 		var size: float=rng.randf_range(0.0010,0.0017) if i<30 else rng.randf_range(0.00055,0.0010)
-		batch.set_instance_transform(i,Transform3D(Basis.IDENTITY.scaled(Vector3.ONE*size),p))
-		batch.set_instance_color(i,Color("#ffe0a2") if i%5!=0 else Color("#b7dbf1"))
+		_star_transforms.append(Transform3D(Basis.IDENTITY.scaled(Vector3.ONE*size),p))
+		_star_colors.append(Color("#ffe0a2") if i%5!=0 else Color("#b7dbf1"))
+
+static func _stars() -> MultiMesh:
+	_prepare_stars()
+	# Explicit resource construction avoids Godot duplicate() copying an empty
+	# dummy-renderer buffer into a populated MultiMesh in headless validation.
+	var batch:=MultiMesh.new()
+	batch.transform_format=MultiMesh.TRANSFORM_3D
+	batch.use_colors=true
+	batch.mesh=_star_mesh
+	batch.instance_count=STAR_CAP
+	for i in range(STAR_CAP):
+		batch.set_instance_transform(i,_star_transforms[i])
+		batch.set_instance_color(i,_star_colors[i])
 	batch.custom_aabb=AABB(Vector3(-0.063,0.057,-0.063),Vector3(0.126,0.142,0.126))
-	_star_template=batch
-	return _star_template
+	return batch
 
 static func visible_count(total: int) -> int:
 	return clampi(total,0,STAR_CAP)
@@ -91,7 +101,7 @@ static func build(total: int) -> Node3D:
 	dome.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var stars:=MultiMeshInstance3D.new()
 	stars.name="Constellation"
-	stars.multimesh=_stars().duplicate() as MultiMesh
+	stars.multimesh=_stars()
 	stars.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(stars)
 	update_count(root,total)

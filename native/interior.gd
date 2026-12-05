@@ -596,11 +596,7 @@ var wayfarer_count: int=-1
 func _refresh_wayfarer_collection() -> void:
 	var progress=preload("res://game_progress.gd")
 	var catalog=preload("res://game_catalog.gd")
-	var view: Dictionary=progress.projection(home_state,catalog.RDR2)
-	var count: int=0
-	if view.get("ok"):
-		for step in view["steps"]:
-			if step["status"]=="completed": count+=1
+	var count: int=progress.completed_count(home_state,catalog.RDR2)
 	if count==wayfarer_count: return
 	wayfarer_count=count
 	for i in range(wayfarer_journals.size()):
@@ -1199,7 +1195,7 @@ func _refresh_guests(unix: int) -> void:
 func refresh_scholarly_art() -> void:
 	if floor_index==0 and room_source.get("type")=="player-home":
 		if library_art_key!=LIBRARY.signature(home_state): _refresh_trophies()
-		_refresh_game_shelf()
+		else: _refresh_game_shelf()
 
 func _refresh_game_shelf() -> void:
 	if floor_index!=0 or room_source.get("type")!="player-home" or plan.is_empty(): return

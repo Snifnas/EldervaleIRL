@@ -112,8 +112,13 @@ static func projection(s: Dictionary,id: String) -> Dictionary:
 		steps.append(step)
 	return {"ok":true,"id":id,"title":r["title"],"quest":r["quest"],"steps":steps,"current":current,"archived":archived,"covered":count,"total":n,"finished":count==n,"accepted_at":row["accepted_at"],"review":row.get("review",{}).duplicate(true)}
 
+static func completed_count(s: Dictionary,id: String) -> int:
+	return record(s,id)["completed"].size() if valid(s,id) else 0
+
 static func case_earned(s: Dictionary,id: String) -> bool:
-	return bool(projection(s,id).get("finished",false))
+	if not valid(s,id): return false
+	var row: Dictionary=record(s,id)
+	return int(row["archived"])+row["completed"].size()==C.route(id)["steps"].size()
 
 static func append(s: Dictionary,id: String,step_id: Variant,stamp: String) -> bool:
 	var v: Dictionary=projection(s,id)

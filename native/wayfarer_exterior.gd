@@ -31,6 +31,12 @@ func flush() -> void:
 		node.multimesh=mm
 		node.material_override=materials[key]
 		add_child(node)
+		# Bounds are static; no need to recompute them from each instance on the renderer.
+		var bounds:=AABB()
+		for i in range(mm.instance_count):
+			var local: AABB=batches[key][i]*box.get_aabb()
+			bounds=local if i==0 else bounds.merge(local)
+		mm.custom_aabb=bounds.grow(0.01)
 	batches.clear()
 
 func build(world: Node3D) -> void:

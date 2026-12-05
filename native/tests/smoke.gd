@@ -41,7 +41,9 @@ func _test() -> void:
 	if not _require(game_case_error.is_empty(),game_case_error): return
 	var game_collection_error: String=preload("res://tests/game_collection_cases.gd").run()
 	if not _require(game_collection_error.is_empty(),game_collection_error): return
-	print("VG1_VG8_DOMAIN_OK")
+	var game_performance_error: String=preload("res://tests/game_performance_cases.gd").run()
+	if not _require(game_performance_error.is_empty(),game_performance_error): return
+	print("VG1_VG10_DOMAIN_OK")
 	var hd12_budget=preload("res://frame_budget.gd")
 	if not _require(hd12_budget.next_lane([true,true,true],0)==1 and hd12_budget.next_lane([true,true,true],1)==2 and hd12_budget.next_lane([true,true,true],2)==0 and hd12_budget.next_lane([true,true,true],2,true)==0 and hd12_budget.next_lane([false,false,false],1)==-1,"HD12 streaming scheduler invalid"): return
 	if not _require(is_equal_approx(hd12_budget.resolution_step(1.0,1.0,0.024,60,2,0),0.95) and hd12_budget.resolution_step(0.7,1.0,0.024,60,3,0)==0.7 and hd12_budget.resolution_step(1.0,1.0,0.008,60,0,3)==1.0,"HD12 scale hysteresis invalid"): return
@@ -805,6 +807,8 @@ func _test() -> void:
 		if we2_entry["data"].has("roadward"): we2_entries.append(we2_entry)
 	if not _require(we2_entries.size()==1,"WE2 no safe single caravan site in authored world"): return
 	var we2_site: Dictionary=we2_entries[0]
+	var we2_cached: Dictionary=world.call("_roadward_site")
+	if not _require(we2_cached.get("cart")==we2_site["cart_point"] and we2_cached.get("point")==we2_site["point"],"VG10 caravan site cache drift"): return
 	if not _require(source.call("walkable",we2_site["point"]) and source.call("walkable",we2_site["cart_point"]) and float(source.call("road_distance",we2_site["cart_point"].x,we2_site["cart_point"].y))>=1.6,"WE2 caravan obstructs an authored site"): return
 	world.call("_refresh_roadward_at",we2_epoch)
 	if not _require(world.get("npc_entries").filter(func(e: Dictionary): return e["data"].has("roadward")).size()==1,"WE2 duplicate caravan"): return
