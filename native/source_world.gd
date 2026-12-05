@@ -14,6 +14,8 @@ const ANNEX_BUILDINGS=preload("res://ae_annex_buildings.gd")
 var annex_buildings:=ANNEX_BUILDINGS.new()
 const ANNEX_LANDSCAPE=preload("res://ae_landscape_plan.gd")
 var annex_landscape:=ANNEX_LANDSCAPE.new()
+const ANNEX_EXPLORATION=preload("res://ae10_exploration.gd")
+var annex_exploration:=ANNEX_EXPLORATION.new()
 const ROOT="res://assets/world/"
 const DATA=ROOT+"world.json"
 var data: Dictionary={}
@@ -230,6 +232,12 @@ func open(snapshot: Dictionary) -> bool:
 		if practice and district_plan.ready and infrastructure.ready and annex_buildings.ready:
 			if annex_landscape.configure(annex,district_plan,infrastructure,nature.get("hf1")):
 				nature.call("install_annex",annex_landscape)
+				if annex_exploration.configure(self):
+					for chunk in annex_exploration.chunk_records():
+						var cell:=Vector2i(int(chunk.x),int(chunk.z))
+						if not chunks_by_cell.has(cell): chunks_by_cell[cell]=[]
+						chunks_by_cell[cell].append(chunk)
+				if not annex_exploration.errors.is_empty(): push_warning("AE10: "+str(annex_exploration.errors))
 			else: push_warning("AE8 artist landscape unavailable: "+str(annex_landscape.errors))
 	features=preload("res://source_features.gd").new()
 	add_child(features)
@@ -250,7 +258,9 @@ func open(snapshot: Dictionary) -> bool:
 	var biome: Texture2D=regional_environment.get("field")
 	ground_art.call("open",self,biome,PBR.get_bundle())
 	if infrastructure.ready:
-		var road_field: ImageTexture=infrastructure.road_texture(district_plan.access if district_plan.ready else [])
+		var extra_paths: Array=district_plan.access.duplicate() if district_plan.ready else []
+		extra_paths.append_array(annex_exploration.trails())
+		var road_field: ImageTexture=infrastructure.road_texture(extra_paths)
 		var land_material: ShaderMaterial=ground_art.get("land_material")
 		if road_field!=null and land_material!=null:
 			land_material.set_shader_parameter("annex_road_field",road_field)
@@ -476,7 +486,7 @@ func stream_at(p: Vector2,immediate: bool=false) -> void:
 				if maxi(absi(x),absi(z))!=radius: continue
 				for chunk in chunks_by_cell.get(cell+Vector2i(x,z),[]):
 					if not loaded.has(chunk["key"]):
-						if immediate and radius<=1 and not chunk.get("annex",false) and not chunk.get("ae4",false) and not chunk.get("ae7",false): _load_chunk(chunk)
+						if immediate and radius<=1 and not chunk.get("annex",false) and not chunk.get("ae4",false) and not chunk.get("ae7",false) and not chunk.get("ae10",false): _load_chunk(chunk)
 						else: queue.append(chunk)
 
 func set_outdoor_active(active: bool) -> void:
@@ -524,6 +534,13 @@ func _process(_delta: float) -> void:
 func _load_chunk(chunk: Dictionary) -> void:
 	var key: String=str(chunk["key"])
 	if loaded.has(key): return
+	if chunk.get("ae10",false):
+		var discovery: Node3D=annex_exploration.build(str(chunk.id))
+		if discovery!=null:
+			add_child(discovery)
+			loaded[key]={"node":discovery,"cell":Vector2i(int(chunk.x),int(chunk.z)),"kind":"annex_exploration"}
+		else: push_warning("AE10 artist discovery failed: "+str(chunk.id))
+		return
 	if chunk.get("ae7",false):
 		var building: Node3D=annex_buildings.build(str(chunk.id))
 		if building!=null:
