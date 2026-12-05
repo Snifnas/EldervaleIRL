@@ -1268,7 +1268,8 @@ func _test() -> void:
 	var media_integration_error: String=preload("res://tests/media_integration_cases.gd").run(c)
 	if not _require(media_integration_error.is_empty(),media_integration_error): return
 	var fixture: Dictionary=c["base"].duplicate(true)
-	fixture["name"]="practice_adventurer"
+	# This fixture reuses one world across rehearsal and its in-memory save writer.
+	fixture["name"]=snapshot["username"]
 	fixture["discoveredQuests"]={}
 	fixture["worldUnlocks"]={}
 	world.set("practice_mode",true)
@@ -1447,6 +1448,11 @@ func _test() -> void:
 	cloud_before.erase("practice")
 	cloud_before["cloud_play"]=true
 	cloud_before["revision"]="fixture-cloud-revision"
+	var other_owner: Dictionary=cloud_before.duplicate(true)
+	other_owner["username"]="other_smoke_owner"
+	other_owner["state"]["name"]="other_smoke_owner"
+	world.call("apply_snapshot",other_owner)
+	if not _require(preload("res://save_contract.gd").same_json(rehearsal_snapshot,world.get("character_snapshot")),"Foreign owner snapshot replaced the active character"): return
 	world.call("apply_snapshot",cloud_before)
 	var candidate_state: Dictionary=cloud_before["state"].duplicate(true)
 	candidate_state["coins"]=int(candidate_state["coins"])+1

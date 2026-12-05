@@ -19,8 +19,8 @@ static func run(source: Node3D) -> String:
 		var point:=Vector2(float(row["x"]),float(row["z"]))
 		if not footprints.shape(row) in covered.get(point,[]): return "FA10 lost original footprint"
 	var sample: Array=[{"q":"A","x":1,"z":2},{"q":"B","x":1,"z":2},{"q":"C","x":1,"z":2,"r":0.0},{"q":"D","x":1,"z":2,"w":2,"d":3},{"q":"E","x":2,"z":2,"placed":false}]
-	var original: String=JSON.stringify(sample)
-	if footprints.unique(sample).size()!=3 or footprints.unique(sample,false).size()!=4 or JSON.stringify(sample)!=original: return "FA10 footprint semantics"
+	var original_sample: String=JSON.stringify(sample)
+	if footprints.unique(sample).size()!=3 or footprints.unique(sample,false).size()!=4 or JSON.stringify(sample)!=original_sample: return "FA10 footprint semantics"
 	print("FA10_FOOTPRINTS_OK: ",placed.size()," placed quest rows -> ",compact.size()," unique spatial footprints; every original footprint preserved")
 	var river_rules=preload("res://river_hd.gd")
 	for z in [-70.0,0.0,71.0]:
