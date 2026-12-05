@@ -4,7 +4,7 @@ const C=preload("res://game_catalog.gd")
 const P=preload("res://game_progress.gd")
 const REWARD=preload("res://progress_rewards.gd")
 const QUEST=preload("res://quest_rules.gd")
-const KINDS=["game_accept","game_complete"]
+const KINDS=["game_accept","game_complete","game_checkpoint"]
 
 static func reject(reason: String) -> Dictionary:
 	return {"ok":false,"reason":reason}
@@ -25,6 +25,10 @@ static func mutate(c: Dictionary,s: Dictionary,command: Dictionary,stamp: String
 		field[id]=fresh
 		s[P.FIELD]=field
 		QUEST.message(s,"Quest accepted: "+str(r["quest"])+".","system",stamp)
+		return {"ok":true,"reward":{}}
+	if command.get("kind")=="game_checkpoint":
+		if not P.mark(s,id,command.get("step"),command.get("marker"),stamp): return reject("invalid_game_landmark")
+		QUEST.message(s,"Story landmark recorded. No additional reward.","system",stamp)
 		return {"ok":true,"reward":{}}
 	if command.get("kind")!="game_complete": return reject("unknown_game_command")
 	var v: Dictionary=P.projection(s,id)

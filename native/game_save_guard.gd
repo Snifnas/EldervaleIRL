@@ -19,7 +19,7 @@ static func transition(before: Dictionary,after: Dictionary) -> bool:
 	var next: Dictionary=b[id]
 	var reward: Dictionary={"xp":{},"gp":0,"qp":0}
 	if not a.has(id):
-		if not next["completed"].is_empty(): return false
+		if not next["completed"].is_empty() or not next.get("checkpoints",[]).is_empty(): return false
 	else:
 		if not P.valid(before,id): return false
 		var prev: Dictionary=a[id]
@@ -27,11 +27,21 @@ static func transition(before: Dictionary,after: Dictionary) -> bool:
 			if prev[key]!=next[key]: return false
 		var old: Array=prev["completed"]
 		var receipts: Array=next["completed"]
-		if receipts.size()!=old.size()+1: return false
-		for i in range(old.size()):
-			if old[i]!=receipts[i]: return false
-		reward=C.reward(id,int(prev["archived"])+old.size())
-		if reward.is_empty(): return false
+		var prior_points: Array=prev.get("checkpoints",[])
+		var points: Array=next.get("checkpoints",[])
+		if prev.has("checkpoints") and not next.has("checkpoints"): return false
+		if receipts.size()==old.size()+1:
+			if prior_points!=points: return false
+			for i in range(old.size()):
+				if old[i]!=receipts[i]: return false
+			reward=C.reward(id,int(prev["archived"])+old.size())
+			if reward.is_empty(): return false
+		elif receipts==old and points.size()==prior_points.size()+1:
+			for i in range(prior_points.size()):
+				if prior_points[i]!=points[i]: return false
+			var current: Dictionary=P.projection(before,id).get("current",{})
+			if current.is_empty() or points[-1]["step"]!=current["id"]: return false
+		else: return false
 	if float(after.get("coins",0))-float(before.get("coins",0))!=float(reward["gp"]): return false
 	if float(after.get("qp",0))-float(before.get("qp",0))!=float(reward["qp"]): return false
 	for skill in before["xp"]:

@@ -44,10 +44,14 @@ static func conversation(s: Dictionary,lodge: bool=false) -> Dictionary:
 	if invalid: return {"mode":"invalid","speech":"Your chronicle has an entry I cannot reconcile. I will not overwrite it.","assignment":"","status":"Record unavailable","topics":topics}
 	if not accepted: return {"mode":"offer","speech":"Some worlds are remembered in books. Others must be walked through. Shall we begin with a journey into the fading frontier?","assignment":"Red Dead Redemption 2 · Chapter 1","status":"Not accepted","topics":topics}
 	var view: Dictionary=P.projection(s,C.RDR2)
+	for step in view["steps"]:
+		if step["status"] in ["archived","completed"] and step.has("story"):
+			var story: Dictionary=step["story"]
+			topics.append({"label":"Recall "+str(step["label"])+" · "+str(story["name"]),"text":str(story["recap"])+"\n\n"+str(story["reflection"])})
 	if view["finished"]:
 		return {"mode":"finished","speech":"You have walked the whole frontier. The chronicle is yours now; keep what the journey meant to you.","assignment":"","status":"The Last Frontier completed · Worldwalker · case entitlement earned","topics":topics}
 	var current: Dictionary=view["current"]
-	var text: String="Welcome back. A journey is worth remembering, not rushing."
+	var text: String=str(current.get("story",{}).get("intro","Welcome back. A journey is worth remembering, not rushing."))
 	if int(view["covered"])==0: text="The first steps are yours to take. Come back when you have completed the opening chapter."
 	elif int(view["covered"])==int(view["archived"]): text="Then we will begin where you left off. I have preserved the earlier chapters without awarding them twice."
 	return {"mode":"active","speech":text,"assignment":"Complete "+str(current["label"])+" in Red Dead Redemption 2","status":"%d / %d milestones covered" % [view["covered"],view["total"]],"current":current,"topics":topics}

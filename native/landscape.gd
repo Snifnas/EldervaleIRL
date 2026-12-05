@@ -2861,6 +2861,30 @@ func _talk_to_silas(data: Dictionary) -> void:
 			await _silas_command({"kind":"game_accept","route":gc.RDR2,"archived":choice.selected,"confirm_archive":confirm.button_pressed},data))
 	elif conversation["mode"]=="active":
 		var current: Dictionary=conversation["current"]
+		var story: Dictionary=current.get("story",{})
+		if not story.is_empty():
+			var prompt:=Label.new()
+			prompt.text=story["intro"]
+			prompt.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+			offer.add_child(prompt)
+			var reveal:=CheckBox.new()
+			reveal.text="Show optional mission landmarks (current chapter titles)"
+			offer.add_child(reveal)
+			var landmarks:=VBoxContainer.new()
+			landmarks.visible=false
+			offer.add_child(landmarks)
+			reveal.toggled.connect(func(checked: bool): landmarks.visible=checked)
+			var hint:=Label.new()
+			hint.text="Optional, any order. Record only missions already completed. No XP or gold."
+			hint.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+			landmarks.add_child(hint)
+			for marker in story.get("markers",[]):
+				var button:=Button.new()
+				button.text=("Recorded: " if marker["recorded"] else "Confirm: ")+str(marker["title"])
+				button.disabled=marker["recorded"] or not _can_progress()
+				landmarks.add_child(button)
+				var marker_id: String=marker["id"]
+				button.pressed.connect(func(): await _silas_command({"kind":"game_checkpoint","route":gc.RDR2,"step":current["id"],"marker":marker_id},data))
 		var budget: Dictionary=current["reward"]
 		var reward_label:=Label.new()
 		reward_label.text="%d XP · %d gp · %d QP" % [int(budget["xp"]["Ranged"])+int(budget["xp"]["Agility"])+int(budget["xp"]["Thieving"]),budget["gp"],budget["qp"]]

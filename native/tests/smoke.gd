@@ -27,6 +27,13 @@ func _test() -> void:
 	if not _require(archive_interior_error.is_empty(),archive_interior_error): return
 	var wayfarer_site_error: String=preload("res://tests/wayfarer_site_cases.gd").run()
 	if not _require(wayfarer_site_error.is_empty(),wayfarer_site_error): return
+	var gaming_catalog: Variant=JSON.parse_string(FileAccess.get_file_as_string("res://data/catalog.json"))
+	if not _require(gaming_catalog is Dictionary,"VG4 missing catalogue"): return
+	var game_quest_error: String=preload("res://tests/game_quest_cases.gd").run(gaming_catalog)
+	if not _require(game_quest_error.is_empty(),game_quest_error): return
+	var game_story_error: String=preload("res://tests/game_story_cases.gd").run(gaming_catalog)
+	if not _require(game_story_error.is_empty(),game_story_error): return
+	print("VG1_VG4_DOMAIN_OK")
 	var hd12_budget=preload("res://frame_budget.gd")
 	if not _require(hd12_budget.next_lane([true,true,true],0)==1 and hd12_budget.next_lane([true,true,true],1)==2 and hd12_budget.next_lane([true,true,true],2)==0 and hd12_budget.next_lane([true,true,true],2,true)==0 and hd12_budget.next_lane([false,false,false],1)==-1,"HD12 streaming scheduler invalid"): return
 	if not _require(is_equal_approx(hd12_budget.resolution_step(1.0,1.0,0.024,60,2,0),0.95) and hd12_budget.resolution_step(0.7,1.0,0.024,60,3,0)==0.7 and hd12_budget.resolution_step(1.0,1.0,0.008,60,0,3)==1.0,"HD12 scale hysteresis invalid"): return
@@ -1227,8 +1234,6 @@ func _test() -> void:
 	if not _require(icon_sheet!=null and icon_sheet.get_width()==2048,"Missing source item artwork atlas"): return
 	var media_quest_error: String=preload("res://tests/media_quest_cases.gd").run(c)
 	if not _require(media_quest_error.is_empty(),media_quest_error): return
-	var game_quest_error: String=preload("res://tests/game_quest_cases.gd").run(c)
-	if not _require(game_quest_error.is_empty(),game_quest_error): return
 	var media_investigation_error: String=preload("res://tests/media_investigation_cases.gd").run(c)
 	if not _require(media_investigation_error.is_empty(),media_investigation_error): return
 	var media_collectible_error: String=preload("res://tests/media_collectible_cases.gd").run(c)

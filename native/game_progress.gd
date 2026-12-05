@@ -2,6 +2,7 @@ extends RefCounted
 # Pure, bounded, sequential self-reported progression. No clock or reward side effects.
 const C=preload("res://game_catalog.gd")
 const FIELD="nativeGamesV1"
+const STORY=preload("res://rdr2_story.gd")
 
 static func owner(s: Dictionary) -> String:
 	return str(s.get("name","")).strip_edges().to_lower()
@@ -26,7 +27,7 @@ static func record(s: Dictionary,id: String) -> Dictionary:
 static func valid(s: Dictionary,id: String) -> bool:
 	var r: Dictionary=C.route(id)
 	var row: Dictionary=record(s,id)
-	if r.is_empty() or row.size()!=5 or owner(s).is_empty() or row.get("owner")!=owner(s) or row.get("version")!=r["version"]: return false
+	if r.is_empty() or (row.size()!=5 and row.size()!=6) or owner(s).is_empty() or row.get("owner")!=owner(s) or row.get("version")!=r["version"]: return false
 	if not stamp_ok(row.get("accepted_at")) or not archive_ok(row.get("archived"),r["steps"].size()) or not row.get("completed") is Array: return false
 	var start: int=int(row["archived"])
 	var receipts: Array=row["completed"]
@@ -37,6 +38,25 @@ static func valid(s: Dictionary,id: String) -> bool:
 		if not rec is Dictionary or rec.size()!=2 or rec.get("id")!=r["steps"][start+i]["id"] or not stamp_ok(rec.get("at")): return false
 		if str(rec["at"])<last: return false
 		last=rec["at"]
+	if row.size()==6 and not row.has("checkpoints"): return false
+	var points: Variant=row.get("checkpoints",[])
+	if not points is Array or points.size()>64: return false
+	if id!=C.RDR2 and not points.is_empty(): return false
+	var seen: Dictionary={}
+	var point_last: String=row["accepted_at"]
+	var frontier: int=start+receipts.size()
+	for point in points:
+		if not point is Dictionary or point.size()!=3 or not point.get("step") is String or not point.get("id") is String or not stamp_ok(point.get("at")): return false
+		var ix: int=-1
+		for j in range(r["steps"].size()):
+			if r["steps"][j]["id"]==point["step"]: ix=j
+		if ix<start or ix>frontier or not STORY.has_mission(point["step"],point["id"]): return false
+		var key: String=point["step"]+":"+point["id"]
+		if seen.has(key) or str(point["at"])<point_last: return false
+		var earliest: String=row["accepted_at"] if ix==start else receipts[ix-start-1]["at"]
+		if str(point["at"])<earliest or (ix<frontier and str(point["at"])>str(receipts[ix-start]["at"])): return false
+		seen[key]=true
+		point_last=point["at"]
 	return true
 
 static func projection(s: Dictionary,id: String) -> Dictionary:
@@ -54,7 +74,13 @@ static func projection(s: Dictionary,id: String) -> Dictionary:
 			continue
 		var step: Dictionary={"id":r["steps"][i]["id"],"label":r["steps"][i]["label"],"status":"archived" if i<archived else ("completed" if i<count else "current")}
 		if i>=archived and i<count: step["at"]=row["completed"][i-archived]["at"]
+		if id==C.RDR2 and i<count:
+			step["story"]=STORY.covered(step["id"])
+			step["checkpoints"]=[]
+			for point in row.get("checkpoints",[]):
+				if point["step"]==step["id"]: step["checkpoints"].append(point.duplicate(true))
 		if i==count:
+			if id==C.RDR2: step["story"]=STORY.current(step["id"],row.get("checkpoints",[]))
 			step["reward"]=C.reward(id,i)
 			current=step.duplicate(true)
 		steps.append(step)
@@ -70,6 +96,22 @@ static func append(s: Dictionary,id: String,step_id: Variant,stamp: String) -> b
 	var row: Dictionary=record(s,id)
 	var receipts: Array=row["completed"]
 	var last: String=row["accepted_at"] if receipts.is_empty() else receipts[-1]["at"]
-	if stamp<last: return false
+	var points: Array=row.get("checkpoints",[])
+	if stamp<last or (not points.is_empty() and stamp<str(points[-1]["at"])): return false
 	receipts.append({"id":step_id,"at":stamp})
+	return true
+
+static func mark(s: Dictionary,id: String,step_id: Variant,marker: Variant,stamp: String) -> bool:
+	var v: Dictionary=projection(s,id)
+	var current: Dictionary=v.get("current",{})
+	if id!=C.RDR2 or current.is_empty() or step_id!=current["id"] or not STORY.has_mission(str(step_id),marker) or not stamp_ok(stamp): return false
+	var row: Dictionary=record(s,id)
+	var points: Array=row.get("checkpoints",[]).duplicate(true)
+	var receipts: Array=row["completed"]
+	var last: String=row["accepted_at"] if receipts.is_empty() else receipts[-1]["at"]
+	if stamp<last or (not points.is_empty() and stamp<str(points[-1]["at"])): return false
+	for point in points:
+		if point["step"]==step_id and point["id"]==marker: return false
+	points.append({"step":step_id,"id":marker,"at":stamp})
+	row["checkpoints"]=points
 	return true
