@@ -67,6 +67,14 @@ func _json(file: String) -> Variant:
 	return JSON.parse_string(bytes.get_string_from_utf8())
 
 var civic_exclusion: Callable
+var annex_plan: RefCounted
+var annex_cells: Dictionary={}
+
+func install_annex(plan: RefCounted) -> void:
+	annex_plan=plan
+	annex_cells.clear()
+	for cell in plan.call("cells_for_stream"):
+		annex_cells[cell]=true
 
 func open(keys: Array) -> void:
 	for arg in OS.get_cmdline_user_args():
@@ -100,8 +108,8 @@ func stream_at(cell: Vector2i,immediate: bool=false) -> void:
 			for x in range(-r,r+1):
 				if maxi(absi(x),absi(z))!=r: continue
 				var k:=cell+Vector2i(x,z)
-				if not cells.has(k) or live.has(k): continue
-				if immediate and r==0: _load_cell(k)
+				if (not cells.has(k) and not annex_cells.has(k)) or live.has(k): continue
+				if immediate and r==0 and not annex_cells.has(k): _load_cell(k)
 				else: pending.append(k)
 
 func _process(delta: float) -> void:
@@ -248,7 +256,11 @@ func _selected_tree(key: String,p: Dictionary,point: Vector3) -> String:
 	return "oak"
 
 func _load_cell(cell: Vector2i) -> void:
-	if live.has(cell) or not cells.has(cell): return
+	if live.has(cell): return
+	if annex_cells.has(cell):
+		_load_annex_cell(cell)
+		return
+	if not cells.has(cell): return
 	var parsed: Variant=_json("nature_"+str(cells[cell])+".json.gz")
 	if not parsed is Array:
 		push_error("Missing nature cell "+str(cell))
@@ -299,6 +311,58 @@ func _load_cell(cell: Vector2i) -> void:
 		near_root.set_meta("using_far",false)
 		_build_batch(near_root,key,instances,species)
 	if root_builder.is_valid(): root_builder.call(holder,trees)
+	last_lod_pos=Vector3.INF
+
+func _load_annex_cell(cell: Vector2i) -> void:
+	if annex_plan==null or not annex_plan.get("ready"): return
+	var holder:=Node3D.new()
+	holder.name="AE8_ArtistLandscape_"+str(cell.x)+"_"+str(cell.y)
+	holder.set_meta("ae8_artist_cell",true)
+	add_child(holder)
+	live[cell]=holder
+	var groups: Dictionary={}
+	var anchors:=PackedVector3Array()
+	var deciduous: Array=[]
+	for row in annex_plan.call("rows_for",cell):
+		var key: String=str(row.kind)
+		if not groups.has(key): groups[key]=[]
+		groups[key].append(row)
+		if row["class"]=="tree":
+			var xf: Transform3D=row.transform
+			anchors.append(xf.origin+Vector3.UP*3.0)
+			if key!="pine":
+				# Same legacy seasonal litter/particle data contract.
+				var a: Array=[xf.basis.x.x,xf.basis.x.y,xf.basis.x.z,0,xf.basis.y.x,xf.basis.y.y,xf.basis.y.z,0,xf.basis.z.x,xf.basis.z.y,xf.basis.z.z,0,xf.origin.x,xf.origin.y,xf.origin.z,1]
+				deciduous.append({"matrix":a,"_terrain_origin":xf.origin,"_annex":true})
+	wildlife_by_cell[cell]=anchors
+	seasonal_trees[cell]=deciduous
+	for key in groups:
+		var asset: Dictionary=annex_plan.get("assets")[key]
+		var instances: Array=groups[key]
+		var group:=Node3D.new()
+		holder.add_child(group)
+		group.set_meta("kind",key)
+		group.set_meta("near_key",asset.key)
+		group.set_meta("artist_direct",true)
+		group.set_meta("artist_far",asset.far)
+		group.set_meta("artist_near",asset.near)
+		group.set_meta("hf1_species",key)
+		group.set_meta("hf1_source","annex_approved")
+		group.set_meta("ae8_cover",asset["class"]=="cover")
+		var mm:=MultiMesh.new()
+		mm.transform_format=MultiMesh.TRANSFORM_3D
+		mm.mesh=asset.far
+		mm.instance_count=instances.size()
+		for i in range(instances.size()): mm.set_instance_transform(i,instances[i].transform)
+		var batch:=MultiMeshInstance3D.new()
+		batch.name="HF1Authored"
+		batch.multimesh=mm
+		batch.extra_cull_margin=0.8
+		batch.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		group.add_child(batch)
+		hf1_seen[key]=true
+		if asset["class"]=="tree": hf1_species_seen[key]=true
+	uniforms_dirty=true
 	last_lod_pos=Vector3.INF
 
 func wildlife_anchors(listener: Vector3) -> PackedVector3Array:
@@ -488,7 +552,7 @@ func presentation(p: Vector3,reduce: bool,quality: String,wind: Vector2=Vector2(
 			if bool(group.get_meta("artist_direct",false)):
 				var authored: MultiMeshInstance3D=group.get_node("HF1Authored") as MultiMeshInstance3D
 				var mm: MultiMesh=authored.multimesh
-				var plant: bool=HF1.plant(HF1.variant(str(group.get_meta("near_key"))))
+				var plant: bool=bool(group.get_meta("ae8_cover",HF1.plant(HF1.variant(str(group.get_meta("near_key"))))))
 				var near_mesh: ArrayMesh=group.get_meta("artist_near")
 				var far_mesh: ArrayMesh=group.get_meta("artist_far")
 				var near_distance: float=(24.0 if plant else 42.0) if quality in ["ultra","cinematic"] else (18.0 if plant else 32.0) if quality=="high" else (12.0 if plant else 24.0)
@@ -583,7 +647,11 @@ func _build_season_litter(holder: Node3D,oaks: Array) -> void:
 			var x: float=float(a[12])+cos(angle)*radius
 			var z: float=float(a[14])+sin(angle)*radius
 			if get_parent().has_method("river_x") and absf(x-float(get_parent().call("river_x",z)))<float(get_parent().get("river_width"))+0.12: continue
-			var y: float=float(get_parent().call("height",x,z))
+			var y: float
+			if point.get("_annex",false):
+				if annex_plan==null or not annex_plan.call("litter_allowed",Vector2(x,z)): continue
+				y=float(annex_plan.get("land").call("height",Vector2(x,z)))
+			else: y=float(get_parent().call("height",x,z))
 			var tree_origin: Vector3=point.get("_terrain_origin",grounded_origin(a))
 			if not is_finite(y) or absf(y-tree_origin.y)>0.65: continue
 			patches.append({"rank":posmod(seed_value+j*83492791,2147483647),"transform":Transform3D(Basis(Vector3.UP,angle).scaled(Vector3.ONE*clampf(scale_value*0.65,0.65,1.6)),Vector3(x,y+0.018,z))})

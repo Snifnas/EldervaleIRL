@@ -1,0 +1,278 @@
+{
+  "schema": 1,
+  "revision": "ae8-r1",
+  "cell": 16,
+  "seed": 8126,
+  "limits": {
+    "trees": 9,
+    "rocks": 5,
+    "cover": 52,
+    "global": 5500
+  },
+  "palettes": {
+    "scholars_rise": {
+      "tree": 0.26,
+      "rock": 0.1,
+      "cover": 0.48,
+      "trees": [
+        "oak",
+        "birch"
+      ],
+      "plants": [
+        "grass",
+        "grass",
+        "flowers",
+        "fern"
+      ]
+    },
+    "eastbank": {
+      "tree": 0.18,
+      "rock": 0.1,
+      "cover": 0.6,
+      "trees": [
+        "willow",
+        "oak"
+      ],
+      "plants": [
+        "grass",
+        "grass",
+        "flowers",
+        "reed"
+      ]
+    },
+    "greenfields": {
+      "tree": 0.12,
+      "rock": 0.06,
+      "cover": 0.75,
+      "trees": [
+        "oak",
+        "birch"
+      ],
+      "plants": [
+        "grass",
+        "grass",
+        "grass",
+        "flowers"
+      ]
+    },
+    "artisans_hollow": {
+      "tree": 0.19,
+      "rock": 0.13,
+      "cover": 0.4,
+      "trees": [
+        "oak",
+        "birch"
+      ],
+      "plants": [
+        "grass",
+        "grass",
+        "flowers"
+      ]
+    },
+    "elderwood": {
+      "tree": 0.81,
+      "rock": 0.2,
+      "cover": 0.63,
+      "trees": [
+        "oak",
+        "birch",
+        "pine",
+        "pine"
+      ],
+      "plants": [
+        "fern",
+        "fern",
+        "grass",
+        "bush",
+        "mushrooms"
+      ]
+    },
+    "watchers_ridge": {
+      "tree": 0.32,
+      "rock": 0.48,
+      "cover": 0.38,
+      "trees": [
+        "pine",
+        "birch"
+      ],
+      "plants": [
+        "grass",
+        "fern",
+        "flowers"
+      ]
+    },
+    "wild": {
+      "tree": 0.39,
+      "rock": 0.19,
+      "cover": 0.54,
+      "trees": [
+        "oak",
+        "birch",
+        "pine"
+      ],
+      "plants": [
+        "grass",
+        "grass",
+        "fern",
+        "flowers"
+      ]
+    },
+    "bank": {
+      "tree": 0.26,
+      "rock": 0.11,
+      "cover": 0.62,
+      "trees": [
+        "willow",
+        "birch"
+      ],
+      "plants": [
+        "reed",
+        "reed",
+        "grass",
+        "fern"
+      ]
+    }
+  },
+  "glades": [
+    {
+      "point": [
+        -178,
+        -47
+      ],
+      "radius": 7
+    },
+    {
+      "point": [
+        -174,
+        53
+      ],
+      "radius": 6
+    },
+    {
+      "point": [
+        -132,
+        58
+      ],
+      "radius": 8
+    },
+    {
+      "point": [
+        -122,
+        -60
+      ],
+      "radius": 5
+    }
+  ],
+  "families": {
+    "oak": {
+      "bank": "scan",
+      "id": "oak",
+      "size": [
+        5.6,
+        6.8,
+        5.6
+      ],
+      "class": "tree"
+    },
+    "birch": {
+      "bank": "scan",
+      "id": "birch",
+      "size": [
+        3.8,
+        6,
+        3.8
+      ],
+      "class": "tree"
+    },
+    "willow": {
+      "bank": "scan",
+      "id": "willow",
+      "size": [
+        5.7,
+        5.8,
+        5.7
+      ],
+      "class": "tree"
+    },
+    "pine": {
+      "bank": "scan",
+      "id": "pine_original",
+      "size": [
+        3.9,
+        7.2,
+        3.9
+      ],
+      "class": "tree"
+    },
+    "rock": {
+      "bank": "scan",
+      "id": "boulder",
+      "size": [
+        1.35,
+        0.95,
+        1.35
+      ],
+      "class": "rock"
+    },
+    "grass": {
+      "bank": "hf1",
+      "id": "grass:0",
+      "size": [
+        0.72,
+        0.38,
+        0.72
+      ],
+      "class": "cover"
+    },
+    "flowers": {
+      "bank": "hf1",
+      "id": "flowers:0",
+      "size": [
+        0.55,
+        0.46,
+        0.55
+      ],
+      "class": "cover"
+    },
+    "fern": {
+      "bank": "hf1",
+      "id": "fern:0",
+      "size": [
+        0.85,
+        0.58,
+        0.85
+      ],
+      "class": "cover"
+    },
+    "bush": {
+      "bank": "hf1",
+      "id": "bush:0",
+      "size": [
+        1.15,
+        0.88,
+        1.15
+      ],
+      "class": "cover"
+    },
+    "reed": {
+      "bank": "scan",
+      "id": "reed",
+      "size": [
+        0.6,
+        0.95,
+        0.6
+      ],
+      "class": "cover"
+    },
+    "mushrooms": {
+      "bank": "scan",
+      "id": "mushroom",
+      "size": [
+        0.4,
+        0.26,
+        0.4
+      ],
+      "class": "cover"
+    }
+  }
+}

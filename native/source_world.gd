@@ -12,6 +12,8 @@ const DISTRICT_PLAN=preload("res://ae_district_plan.gd")
 var district_plan:=DISTRICT_PLAN.new()
 const ANNEX_BUILDINGS=preload("res://ae_annex_buildings.gd")
 var annex_buildings:=ANNEX_BUILDINGS.new()
+const ANNEX_LANDSCAPE=preload("res://ae_landscape_plan.gd")
+var annex_landscape:=ANNEX_LANDSCAPE.new()
 const ROOT="res://assets/world/"
 const DATA=ROOT+"world.json"
 var data: Dictionary={}
@@ -225,6 +227,10 @@ func open(snapshot: Dictionary) -> bool:
 		if wayfarer_installed: nature.set("native_wayfarer_exclusion",true)
 		nature.call("open",data["natureCells"])
 		nature.set("managed_streaming",true)
+		if practice and district_plan.ready and infrastructure.ready and annex_buildings.ready:
+			if annex_landscape.configure(annex,district_plan,infrastructure,nature.get("hf1")):
+				nature.call("install_annex",annex_landscape)
+			else: push_warning("AE8 artist landscape unavailable: "+str(annex_landscape.errors))
 	features=preload("res://source_features.gd").new()
 	add_child(features)
 	features.call("build",self,data)
