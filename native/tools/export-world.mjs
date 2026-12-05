@@ -63,7 +63,7 @@ const capture=String.raw`
  try{
 
   // Authoritative gameplay contract, after the real browser bootstrap has registered all content.
-  const normalizeQuest=q=>{const site=questSite(q)||{};const keeper=questKeeper(site);return {name:q[0],difficulty:q[1],description:q[2],steps:q[3],prerequisites:q[4],qp:q[5],gp:q[6],reward:q[7],bonus:questBonus(q),extra:questExtra(q)?.n||null,site:site.name||'',gate:site.gate||'alderwick',keeper:keeper[0],hub:site.hub||'',line:site.line||'',personal:!!site.personal,storyGate:site.storyGate||null,chain:!!site.chain,curriculum:SIMS_CURRICULUM[q[0]]||null}};
+  const normalizeQuest=q=>{const site=questSite(q)||{};const keeper=questKeeper(site);return {name:q[0],difficulty:q[1],description:q[2],steps:q[3],prerequisites:q[4],qp:q[5],gp:q[6],reward:q[7],bonus:questBonus(q),extra:questExtra(q)?.n||null,site:site.name||'',gate:site.gate||'alderwick',keeper:keeper[0],hub:site.hub||'',line:site.line||'',personal:!!site.personal,storyGate:site.storyGate||null,chain:!!site.chain,curriculum:SIMS_CURRICULUM[q[0]]||null,adventure:site.adventure||null}};
   balanceQuest(mapleBrickQuest);
   const quests=Object.fromEntries(QUESTS.map(q=>[q[0],normalizeQuest(q)]));
   const items={};for(const i of ITEMS){if(!Object.hasOwn(items,i.n))items[i.n]={...i,slot:i.s,skill:i.k||'',level:i.l||1,rarity:i.r||0,color:i.c,design:designOf(i),gate:itemGate(i)}}
