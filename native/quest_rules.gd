@@ -191,3 +191,28 @@ static func hub_target(c: Dictionary,s: Dictionary,hub: String,fallback: String=
 			if not known(s,entry["q"]) and not locked(c,s,entry["q"]):
 				return entry["q"]
 	return last_complete if not last_complete.is_empty() else entries[0]["q"]
+
+# FA1: enumerate every legitimate offer instead of choosing one authored index.
+# The preferred target is presentation only; discovery and tracking stay independent.
+static func hub_offers(c: Dictionary,s: Dictionary,hub: String,fallback: String="",visiting: bool=false) -> Array:
+	var entries: Array=[]
+	for entry in c.get("questSites",[]):
+		if entry.get("hub")==hub and not hub.is_empty():
+			entries.append(entry)
+	if entries.is_empty() and not fallback.is_empty():
+		entries.append(site(c,fallback))
+	var seen: Dictionary={}
+	var offers: Array=[]
+	for entry in entries:
+		var name: String=str(entry.get("q",""))
+		if name.is_empty() or seen.has(name) or not visible(c,s,entry): continue
+		if not RULES.region(c,s,entry.get("gate","alderwick")) or locked(c,s,name): continue
+		var discovered: bool=known(s,name)
+		if visiting and not discovered: continue
+		if not discovered and not active(c,s,entry): continue
+		var status: String="available"
+		if discovered:
+			status="completed" if RULES.done(c,s,name) else "in_progress"
+		seen[name]=true
+		offers.append({"name":name,"status":status})
+	return offers

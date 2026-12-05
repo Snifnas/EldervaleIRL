@@ -2637,65 +2637,51 @@ func _talk_to_npc() -> void:
 			rumor_text.text=incident_rumor
 			rumor_text.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 			rumor_card.add_child(rumor_text)
-	var quest: String=QUEST_RULES.hub_target(catalog,state,hub,str(data.get("quest","")))
-	var q: Dictionary=preload("res://game_rules.gd").quest(catalog,quest,str(state.get("name","")))
-	var offer := Label.new()
-	var unlocked: bool=not quest.is_empty() and not QUEST_RULES.locked(catalog,state,quest)
-	var known: bool=QUEST_RULES.known(state,quest)
 	var visiting: bool=bool(data.get("tavern_guest",false))
 	var tavern=preload("res://tavern_rules.gd")
 	if visiting:
 		speech.text=tavern.guest_line(catalog,state,hub)
-		if not known:
-			quest=""
-			unlocked=false
 	elif hub=="fox-fig" and is_instance_valid(room):
 		var now: int=int(Time.get_unix_time_from_system())
 		var schedule: Dictionary=tavern.schedule(now)
 		speech.text=tavern.GREETINGS[schedule["period"]]+"\n\nWhispers by the hearth: "+tavern.rumour(state,now)
-	offer.text="No current quest offer." if quest.is_empty() else (quest+"\n"+str(q.get("description","")) if known and unlocked else ("Available assignment: "+quest if unlocked else "Complete the required quests first."))
+	var offers: Array=QUEST_RULES.hub_offers(catalog,state,hub,str(data.get("quest","")),visiting)
+	var offered_names: Dictionary={}
 	var sublime=preload("res://sublime_catalog.gd")
-	if hub=="mind" and not visiting and not sublime.dialogue(state).is_empty() and quest==sublime.NAME:
-		offer.text=quest+"\n\n"+sublime.dialogue(state)
-	offer.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	var assignment: VBoxContainer=ui.card(stack,ui.GOLD,true)
-	ui.section(assignment,"Quest offer")
-	assignment.add_child(offer)
+	ui.section(assignment,"Quests")
+	ui.label(assignment,"Choose any available assignment. You can pursue several quests at once.",14,ui.MUTED)
+	if offers.is_empty():
+		ui.label(assignment,"No current quest offer.",15,ui.MUTED)
+	for offer in offers:
+		var name: String=offer["name"]
+		var status: String=offer["status"]
+		offered_names[name]=true
+		var q: Dictionary=preload("res://game_rules.gd").quest(catalog,name,str(state.get("name","")))
+		var card: VBoxContainer=ui.card(assignment)
+		ui.section(card,name)
+		var description: String=str(q.get("description",""))
+		if hub=="mind" and not visiting and name==sublime.NAME:
+			var dialogue: String=sublime.dialogue(state)
+			if not dialogue.is_empty(): description=dialogue
+			if status=="completed" and sublime.earned(state): description=sublime.FINALE
+		if not description.is_empty():
+			var detail:=Label.new()
+			detail.text=description
+			detail.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+			card.add_child(detail)
+		var button:=Button.new()
+		button.text="Accept quest" if status=="available" else ("Continue quest" if status=="in_progress" else "Revisit completed quest")
+		if state.get("trackedQuest")==name and status=="in_progress": button.text+=" · Tracked"
+		button.disabled=status=="available" and not _can_progress()
+		card.add_child(button)
+		button.pressed.connect(func(): await _accept_npc_quest(name,not visiting))
 	var notice := Label.new()
 	notice.text="Practice only. No changes will reach the cloud." if practice_mode else "Progress saved to your cloud account." if _can_progress() else "Preview only. Enable cloud play from Account to record progress."
 	notice.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	notice.add_theme_color_override("font_color",ui.MUTED)
 	notice.add_theme_font_size_override("font_size",13)
 	stack.add_child(notice)
-	var journal_button := Button.new()
-	journal_button.text="Accept quest & open journal" if not visiting and unlocked and not known and not quest.is_empty() else "Open quest journal"
-	stack.add_child(journal_button)
-	journal_button.pressed.connect(func(): await _accept_npc_quest(quest,not visiting and unlocked))
-	# A hub may own several independent assignments. Do not trap players in
-	# whichever previously known quest the preferred hub resolver returns.
-	if not visiting:
-		var other_names: Dictionary={}
-		for entry in catalog.get("questSites",[]):
-			var name: String=str(entry.get("q",""))
-			if entry.get("hub")!=hub or name.is_empty() or name==quest or other_names.has(name): continue
-			if not QUEST_RULES.active(catalog,state,entry) or QUEST_RULES.locked(catalog,state,name) or not preload("res://game_rules.gd").region(catalog,state,entry.get("gate","alderwick")): continue
-			var already_known: bool=QUEST_RULES.known(state,name)
-			# At the Athenaeum, both ongoing and new independent reading routes stay accessible.
-			if already_known and hub!="mind": continue
-			other_names[name]=true
-			var assignment_button:=Button.new()
-			assignment_button.text=("Continue · " if already_known else "Accept · ")+name
-			assignment_button.disabled=not already_known and not _can_progress()
-			if name==sublime.NAME:
-				ui.label(stack,sublime.dialogue(state),15,ui.MUTED)
-			stack.add_child(assignment_button)
-			assignment_button.pressed.connect(func(): await _accept_npc_quest(name,true))
-		if hub=="mind" and sublime.earned(state) and quest!=sublime.NAME:
-			ui.label(stack,sublime.FINALE,15,ui.MUTED)
-			var completed_book:=Button.new()
-			completed_book.text="Revisit · "+sublime.NAME
-			stack.add_child(completed_book)
-			completed_book.pressed.connect(func(): await _accept_npc_quest(sublime.NAME,true))
 	if not str(data.get("merchant","")).is_empty() or hub.begins_with("merchant-"):
 		var trade:=Button.new()
 		trade.text="Browse merchant stock"
@@ -2716,6 +2702,7 @@ func _talk_to_npc() -> void:
 			_open_journal("Lore"))
 	if hub=="fox-fig" and not visiting and is_instance_valid(room):
 		for errand in tavern.ERRANDS:
+			if offered_names.has(errand): continue
 			var site: Dictionary=QUEST_RULES.site(catalog,errand)
 			if not QUEST_RULES.visible(catalog,state,site) or not QUEST_RULES.active(catalog,state,site): continue
 			var task:=Button.new()
