@@ -118,6 +118,9 @@ func build(data: Dictionary) -> bool:
 	if bool(gear.get("_archivist",false)):
 		_catalog_colors=_catalog_colors.duplicate()
 		_catalog_colors.merge(VOSS.costume(),true)
+	if bool(gear.get("_wayfarer",false)):
+		_catalog_colors=_catalog_colors.duplicate()
+		_catalog_colors.merge(preload("res://wayfarer_chronicler.gd").costume(),true)
 	source_index=cached_catalog.get("sourceGear",{})
 	_dyes=cached_catalog.get("dyes",{})
 	for slot in gear.keys():

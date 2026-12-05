@@ -19,6 +19,8 @@ func _test() -> void:
 	if not _require(media_error.is_empty(),media_error): return
 	var archivist_error: String=preload("res://tests/archivist_cases.gd").run()
 	if not _require(archivist_error.is_empty(),archivist_error): return
+	var wayfarer_error: String=preload("res://tests/wayfarer_cases.gd").run()
+	if not _require(wayfarer_error.is_empty(),wayfarer_error): return
 	var archive_error: String=preload("res://tests/archive_site_cases.gd").run()
 	if not _require(archive_error.is_empty(),archive_error): return
 	var archive_interior_error: String=preload("res://tests/archive_interior_cases.gd").run()

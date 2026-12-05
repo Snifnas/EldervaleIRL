@@ -714,6 +714,21 @@ func _setup_source_map() -> void:
 	_resolve_rare_points()
 	source_map.call("stream_at",Vector2.ZERO,true)
 
+const SILAS=preload("res://wayfarer_chronicler.gd")
+var silas_met: bool=false
+
+func _silas_site_clear(p: Vector2) -> bool:
+	if not _walkable(p): return false
+	if is_instance_valid(source_map) and source_map.call("gate",p)!="alderwick": return false
+	for i in range(8):
+		var angle: float=TAU*float(i)/8.0
+		if not _walkable(p+Vector2(cos(angle),sin(angle))*0.6): return false
+	for entry in npc_entries:
+		if p.distance_to(entry["point"])<2.8: return false
+	for door in entrances:
+		if p.distance_to(door["point"])<2.5: return false
+	return true
+
 func _spawn_npcs() -> void:
 	var parsed: Variant=preload("res://scholar_catalog.gd").load_catalog()
 	if parsed is Dictionary: catalog=parsed
@@ -730,6 +745,10 @@ func _spawn_npcs() -> void:
 		if not entry is Dictionary: continue
 		var point:=Vector2(float(entry.get("x",0)),float(entry.get("z",0)))
 		npc_entries.append({"data":entry,"point":point,"authored_point":point,"node":null,"label":null,"rig":null,"failed":false})
+	var silas_point: Variant=SILAS.site(_silas_site_clear)
+	if silas_point is Vector2:
+		var person: Dictionary=SILAS.person(silas_point)
+		npc_entries.append({"data":person,"point":silas_point,"authored_point":silas_point,"node":null,"label":null,"rig":null,"failed":false})
 	_update_people(Vector2(player.position.x,player.position.z),true)
 
 # A single seasonal visitor joins the existing distance-streamed NPC pool.
@@ -1232,7 +1251,7 @@ func _update_npc_routines(delta: float,here: Vector2) -> void:
 		if not is_instance_valid(node) or not is_instance_valid(rig): continue
 		var point: Vector2=entry["point"]
 		var data: Dictionary=entry["data"]
-		if data.has("roadward"):
+		if data.has("roadward") or SILAS.identity(data):
 			if refresh: rig.call("move_animation","idle",0.0)
 			continue
 		var id: String=str(data.get("id",data.get("name","resident")))
@@ -2288,6 +2307,7 @@ func _practice_command(command: Dictionary) -> void:
 		var cue: String=preload("res://audio_policy.gd").reward(before,result["state"],kind,completed_quest)
 		if cue=="habit" and command.get("id")==preload("res://sublime_habit.gd").ID: cue="wonder"
 		if kind=="media_complete": cue="quest" if preload("res://media_quest.gd").done(result["state"]) else "action"
+		if kind=="game_complete" and cue!="level": cue="quest" if preload("res://game_progress.gd").case_earned(result["state"],str(command.get("route",""))) else "action"
 		if kind=="quest" and command.get("quest")==preload("res://sublime_catalog.gd").NAME and completed_quest: cue=""
 		# Confirmed level-up batches own the level cue, even if queued behind another toast.
 		if cue=="level" and not LEVEL_UP.transitions(before,character_snapshot.get("state",{}),catalog.get("skills",[])).is_empty(): cue=""
@@ -2314,6 +2334,7 @@ func _open_map() -> void:
 	for entry in npc_entries:
 		var person: Dictionary=entry["data"]
 		if person.has("loreAct") and (int(person["loreAct"])!=QUEST_RULES.chapter(catalog,character_snapshot.get("state",{})) or not LORE.visible(catalog,character_snapshot.get("state",{}),str(person.get("gate","alderwick")))): continue
+		if SILAS.identity(person) and not silas_met and not preload("res://game_progress.gd").valid(character_snapshot.get("state",{}),preload("res://game_catalog.gd").RDR2): continue
 		points.append({"name":str(person.get("name","NPC")),"point":entry["point"]})
 	modal.call("configure",Vector2(player.position.x,player.position.z),spots,points,waypoint,source_map,character_snapshot,inspected,bookmarks,waypoint_route,waypoint_title)
 	modal.connect("closed",func(): modal=null)
@@ -2419,6 +2440,9 @@ func _talk_to_npc() -> void:
 		return
 	if preload("res://lantern_archivist.gd").identity(data):
 		_talk_to_archivist(data)
+		return
+	if SILAS.identity(data):
+		_talk_to_silas(data)
 		return
 	var ui=preload("res://interface_style.gd")
 	var dialog := PanelContainer.new()
@@ -2760,6 +2784,114 @@ func _talk_to_roadward(data: Dictionary) -> void:
 	close.text="Leave"
 	stack.add_child(close)
 	close.pressed.connect(_close_modal)
+
+func _talk_to_silas(data: Dictionary) -> void:
+	silas_met=true
+	var ui=preload("res://interface_style.gd")
+	var gc=preload("res://game_catalog.gd")
+	var conversation: Dictionary=SILAS.conversation(character_snapshot.get("state",{}))
+	var dialog:=PanelContainer.new()
+	dialog.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	dialog.offset_left=-320
+	dialog.offset_right=320
+	dialog.offset_top=-280
+	dialog.offset_bottom=280
+	dialog.add_theme_stylebox_override("panel",ui.surface(ui.INK,ui.GOLD,18.0,true))
+	_add_overlay_child(dialog)
+	modal=dialog
+	var scroll:=ScrollContainer.new()
+	scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	dialog.add_child(scroll)
+	var stack:=VBoxContainer.new()
+	stack.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	stack.add_theme_constant_override("separation",10)
+	scroll.add_child(stack)
+	ui.section(stack,"Gaming Chronicles")
+	var header:=HBoxContainer.new()
+	stack.add_child(header)
+	var portrait:=TextureRect.new()
+	portrait.texture=preload("res://assets/hud/silas-portrait.svg")
+	portrait.custom_minimum_size=Vector2(88,100)
+	portrait.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	portrait.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	header.add_child(portrait)
+	var title_box:=VBoxContainer.new()
+	title_box.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	header.add_child(title_box)
+	ui.heading(title_box,str(data["name"]),str(data["role"]))
+	var spoken: VBoxContainer=ui.card(stack)
+	var speech:=Label.new()
+	speech.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	speech.text=conversation["speech"]
+	spoken.add_child(speech)
+	var offer: VBoxContainer=ui.card(stack,ui.GOLD,true)
+	ui.section(offer,"The Last Frontier")
+	var objective:=Label.new()
+	objective.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	objective.text=str(conversation["assignment"])+"\n"+str(conversation["status"])
+	offer.add_child(objective)
+	var notice:=Label.new()
+	notice.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	notice.add_theme_color_override("font_color",ui.MUTED)
+	notice.text="Practice progress is discarded on exit." if practice_mode else ("Progress is recorded in your account." if _can_progress() else "Enable cloud play to record progress.")
+	stack.add_child(notice)
+	if conversation["mode"]=="offer":
+		var choice:=OptionButton.new()
+		choice.add_item("Begin from Chapter 1",0)
+		var route: Dictionary=gc.route(gc.RDR2)
+		for i in range(1,route["steps"].size()):
+			choice.add_item("Resume after "+str(route["steps"][i-1]["label"])+" (no earlier XP)",i)
+		offer.add_child(choice)
+		var confirm:=CheckBox.new()
+		confirm.text="I confirm the selected earlier chapters are complete."
+		confirm.visible=false
+		offer.add_child(confirm)
+		var start:=Button.new()
+		start.text="Accept The Last Frontier"
+		start.disabled=not _can_progress()
+		offer.add_child(start)
+		choice.item_selected.connect(func(index: int):
+			confirm.visible=index>0
+			confirm.button_pressed=false
+			start.disabled=not _can_progress() or index>0)
+		confirm.toggled.connect(func(checked: bool): start.disabled=not _can_progress() or (choice.selected>0 and not checked))
+		start.pressed.connect(func():
+			if choice.selected>0 and not confirm.button_pressed: return
+			await _silas_command({"kind":"game_accept","route":gc.RDR2,"archived":choice.selected,"confirm_archive":confirm.button_pressed},data))
+	elif conversation["mode"]=="active":
+		var current: Dictionary=conversation["current"]
+		var budget: Dictionary=current["reward"]
+		var reward_label:=Label.new()
+		reward_label.text="%d XP · %d gp · %d QP" % [int(budget["xp"]["Ranged"])+int(budget["xp"]["Agility"])+int(budget["xp"]["Thieving"]),budget["gp"],budget["qp"]]
+		offer.add_child(reward_label)
+		var confirm:=CheckBox.new()
+		confirm.text="I have completed this chapter in RDR2."
+		offer.add_child(confirm)
+		var complete:=Button.new()
+		complete.text="Record completed chapter"
+		complete.disabled=true
+		offer.add_child(complete)
+		confirm.toggled.connect(func(checked: bool): complete.disabled=not checked or not _can_progress())
+		complete.pressed.connect(func():
+			if not confirm.button_pressed: return
+			await _silas_command({"kind":"game_complete","route":gc.RDR2,"step":current["id"]},data))
+	for topic in conversation["topics"]:
+		var button:=Button.new()
+		button.text=topic["label"]
+		stack.add_child(button)
+		var line: String=topic["text"]
+		button.pressed.connect(func(): speech.text=line)
+	var close:=Button.new()
+	close.text="Leave"
+	stack.add_child(close)
+	close.pressed.connect(_close_modal)
+
+func _silas_command(command: Dictionary,data: Dictionary) -> void:
+	if not _can_progress(): return
+	command["_revision"]=character_snapshot.get("revision")
+	_close_modal()
+	await _practice_command(command)
+	if _world_panel_available(): _talk_to_silas(data)
 
 func _talk_to_archivist(data: Dictionary) -> void:
 	var ui=preload("res://interface_style.gd")
@@ -3596,7 +3728,7 @@ func _process(delta: float) -> void:
 				_notice("Entering "+str(source_map.call("region_name",current_region)))
 			last_notice_region=current_region
 	var npc: Dictionary = _nearest_npc()
-	if not npc.is_empty() and preload("res://lantern_archivist.gd").identity(npc["data"]) and not battle_live and not photo_active:
+	if not npc.is_empty() and (preload("res://lantern_archivist.gd").identity(npc["data"]) or SILAS.identity(npc["data"])) and not battle_live and not photo_active:
 		var actor: Node3D=npc["node"]
 		var toward: Vector3=player.global_position-actor.global_position
 		if Vector2(toward.x,toward.z).length()>0.12:

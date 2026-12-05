@@ -2,6 +2,7 @@ extends RefCounted
 # NPC identity is stable across outdoor and indoor scenes. No save mutation.
 const PATH="res://assets/generated/npc_wardrobe.json"
 const VOSS=preload("res://lantern_archivist.gd")
+const SILAS=preload("res://wayfarer_chronicler.gd")
 const SLOTS=["head","body","cape","tool","weapon","shield","hands","feet","neck","legs"]
 static var wardrobe: Dictionary={}
 static var attempted: bool=false
@@ -58,6 +59,8 @@ static func profile(data: Dictionary,items: Dictionary) -> Dictionary:
 	var result: Dictionary={"id":id,"hash":h,"outfit":outfit,"primary":str(style.get("primary",primary)),"accent":str(style.get("accent",accent)),"skin":skins[(h>>3)%7],"hair":str(style.get("hair",hairs[(h>>9)%8])),"iris":irises[(h>>11)%5],"height":clampf(float(style.get("height",0.94+float(h%13)*0.009)),0.9,1.12),"width":clampf(float(style.get("width",0.92+float((h>>6)%13)*0.013)),0.87,1.15),"age":age,"phase":float(h%997)/997.0}
 	if VOSS.identity(data):
 		result.merge(VOSS.look(),true)
+	elif SILAS.identity(data):
+		result.merge(SILAS.look(),true)
 	return result
 
 static func equipment(data: Dictionary,catalog: Dictionary) -> Dictionary:
@@ -69,4 +72,5 @@ static func equipment(data: Dictionary,catalog: Dictionary) -> Dictionary:
 	var result: Dictionary=look["outfit"].duplicate()
 	result.merge({"_npc":true,"_identity":look["id"],"_tint":look["primary"],"_look":look},true)
 	if VOSS.identity(data): result["_archivist"]=true
+	if SILAS.identity(data): result["_wayfarer"]=true
 	return result
