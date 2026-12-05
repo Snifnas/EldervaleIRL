@@ -82,12 +82,16 @@ func _off_paths(p: Vector2) -> bool:
 			if p.distance_to(Geometry2D.get_closest_point_to_segment(p,points[i],points[i+1]))<float(path.width)+0.45: return false
 	return true
 
-func safe(p: Vector2) -> bool:
+func geometry_safe(p: Vector2) -> bool:
 	if not p.is_finite() or not _off_paths(p): return false
 	for offset in [Vector2.ZERO,Vector2(0.28,0),Vector2(-0.28,0),Vector2(0,0.28),Vector2(0,-0.28)]:
 		if infra.call("layer_pose","annex",p+offset).is_empty(): return false
+	return true
+
+func safe(p: Vector2) -> bool:
+	if not geometry_safe(p): return false
 	for row in records.values():
-		if p.distance_to(row.home)<2.0 or p.distance_to(row.rest)<2.0: return false
+		if Geometry2D.get_closest_point_to_segment(p,row.home,row.rest).distance_to(p)<2.0: return false
 	return true
 
 func _segment(a: Vector2,b: Vector2) -> bool:
@@ -160,8 +164,8 @@ func tick(here: Vector2,delta: float,hour: int,catalog: Dictionary,quality: Stri
 		var target: Vector2=record.home if hour>=7 and hour<18 else record.rest
 		var distance: float=here.distance_to(point)
 		var next: Vector2=point.move_toward(target,minf(delta,0.05)*0.85) if distance>TALK else point
-		var pose: Dictionary=infra.call("layer_pose","annex",next)
 		var motion: Vector2=next-point
+		var pose: Dictionary=infra.call("layer_pose","annex",next) if motion.length_squared()>0.000001 else {}
 		if not pose.is_empty() and motion.length_squared()>0.000001:
 			row.point=next
 			row.node.position=pose.position
@@ -206,8 +210,14 @@ func nearest(here: Vector2) -> Dictionary:
 	for id in active:
 		var point: Vector2=active[id].point
 		var d: float=here.distance_to(point)
-		if d<distance:
+		if d<distance and _visible_route(here,point):
 			distance=d
 			best=records[id].duplicate()
 			best["point"]=point
 	return best
+
+func _visible_route(a: Vector2,b: Vector2) -> bool:
+	var n: int=maxi(1,ceili(a.distance_to(b)/0.25))
+	for i in range(n+1):
+		if infra.call("layer_pose","annex",a.lerp(b,float(i)/n)).is_empty(): return false
+	return true
