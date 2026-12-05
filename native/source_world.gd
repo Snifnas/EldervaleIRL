@@ -266,7 +266,9 @@ func set_outdoor_active(active: bool) -> void:
 	visible=active
 	if active: previous_uniforms.clear()
 	if is_instance_valid(features): features.set_process(active)
-	if is_instance_valid(nature): nature.set_process(active)
+	if is_instance_valid(nature):
+		nature.set_process(active)
+		nature.call("set_season_outdoor_active",active)
 	if is_instance_valid(regional_environment): regional_environment.set_process(active)
 
 func pending_jobs() -> int:

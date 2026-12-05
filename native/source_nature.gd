@@ -35,7 +35,8 @@ var litter_mesh: ArrayMesh
 var falling_leaves: CPUParticles3D
 var leaf_fx_next: int=0
 var leaf_fx_anchor:=Vector3.INF
-var leaf_fx_quality: String=""
+var litter_material: StandardMaterial3D
+var litter_last_wet: float=-1.0
 var season_updates: int=0
 
 
@@ -203,7 +204,7 @@ func _load_cell(cell: Vector2i) -> void:
 		near_root.set_meta("far_key",far_key if has_far else "")
 		near_root.set_meta("using_far",false)
 		_build_batch(near_root,key,instances)
-	_build_season_litter(holder,oaks)
+	if season_state.w>0.0 and last_quality!="classic": _build_season_litter(holder,oaks)
 	last_lod_pos=Vector3.INF
 
 static func point_rank(point: Dictionary) -> int:
@@ -252,6 +253,10 @@ func _build_batch(parent: Node3D,key: String,instances: Array) -> void:
 func presentation(p: Vector3,reduce: bool,quality: String,wind: Vector2=Vector2(0.35,0.12),wet: float=0.0,snow: float=0.0) -> void:
 	_refresh_season()
 	_update_leaf_fx(p,quality,wind,reduce)
+	if is_instance_valid(litter_material) and absf(wet-litter_last_wet)>0.025:
+		litter_last_wet=wet
+		litter_material.albedo_color=Color.WHITE.darkened(wet*0.20)
+		litter_material.roughness=lerpf(0.93,0.65,wet)
 	# Avoid repeating hundreds of identical uniform writes while stationary.
 	var immediate: bool=uniforms_dirty or not last_uniform_pos.is_finite() or last_uniform_quality!=quality or last_uniform_reduce!=reduce
 	var moving: bool=last_uniform_pos.distance_to(p)>0.10 or last_uniform_wind.distance_to(wind)>0.018 or absf(last_uniform_wet-wet)>0.015 or absf(last_uniform_snow-snow)>0.015
@@ -282,6 +287,10 @@ func presentation(p: Vector3,reduce: bool,quality: String,wind: Vector2=Vector2(
 		var distance: int=maxi(absi(cell.x-focus.x),absi(cell.y-focus.y))
 		live[cell].visible=distance<=radius
 		if distance>radius: continue
+		# Lazy after a summer login or a quality/preview change. Avoid generating
+		# any extra geometry during summer or on the classic profile.
+		if season_state.w>0.0 and quality!="classic" and distance<=1 and not live[cell].has_meta("season_litter_built"):
+			_build_season_litter(live[cell],tree_points.get(cell,[]))
 		var cell_center:=Vector2((cell.x+0.5)*16.0,(cell.y+0.5)*16.0)
 		var meters: float=cell_center.distance_to(Vector2(p.x,p.z))
 		for group in live[cell].get_children():
@@ -334,14 +343,16 @@ func _refresh_season(force: bool=false) -> void:
 # Extra ground litter uses existing authored regional botanical leaves, not
 # altered tree meshes. One small batch per streamed oak cell, never per leaf.
 func _build_season_litter(holder: Node3D,oaks: Array) -> void:
-	if oaks.is_empty() or not get_parent().has_method("height"): return
+	if holder.has_meta("season_litter_built"): return
+	holder.set_meta("season_litter_built",true)
+	if oaks.is_empty() or not is_instance_valid(get_parent()) or not get_parent().has_method("height"): return
 	if litter_mesh==null:
 		litter_mesh=BOTANY.make("autumn",Color("#987047"),0)
-		var mat:=StandardMaterial3D.new()
-		mat.vertex_color_use_as_albedo=true
-		mat.cull_mode=BaseMaterial3D.CULL_DISABLED
-		mat.roughness=0.93
-		litter_mesh.surface_set_material(0,mat)
+		litter_material=StandardMaterial3D.new()
+		litter_material.vertex_color_use_as_albedo=true
+		litter_material.cull_mode=BaseMaterial3D.CULL_DISABLED
+		litter_material.roughness=0.93
+		litter_mesh.surface_set_material(0,litter_material)
 	var patches: Array=[]
 	for point in oaks:
 		var a: Array=point["matrix"]
@@ -352,6 +363,7 @@ func _build_season_litter(holder: Node3D,oaks: Array) -> void:
 			var radius: float=scale_value*(0.30+0.27*float(j))
 			var x: float=float(a[12])+cos(angle)*radius
 			var z: float=float(a[14])+sin(angle)*radius
+			if get_parent().has_method("river_x") and absf(x-float(get_parent().call("river_x",z)))<float(get_parent().get("river_width"))+0.12: continue
 			var y: float=float(get_parent().call("height",x,z))
 			if not is_finite(y) or absf(y-float(a[13]))>0.65: continue
 			patches.append({"rank":posmod(seed_value+j*83492791,2147483647),"transform":Transform3D(Basis(Vector3.UP,angle).scaled(Vector3.ONE*clampf(scale_value*0.65,0.65,1.6)),Vector3(x,y+0.018,z))})
@@ -384,8 +396,7 @@ func _update_litter(group: Node3D,quality: String,distance: int) -> void:
 func _update_leaf_fx(p: Vector3,quality: String,wind: Vector2,reduce: bool) -> void:
 	var active: bool=not reduce and quality in ["high","ultra","cinematic"] and season_state.x>0.5 and season_state.y>0.06 and season_state.y<0.92
 	if not active:
-		if is_instance_valid(falling_leaves): falling_leaves.emitting=false
-		leaf_fx_anchor=Vector3.INF
+		_stop_leaf_fx()
 		return
 	var now: int=Time.get_ticks_msec()
 	if now<leaf_fx_next: return
@@ -401,8 +412,7 @@ func _update_leaf_fx(p: Vector3,quality: String,wind: Vector2,reduce: bool) -> v
 			best_distance=distance
 			best=Vector3(a[12],a[13],a[14])+Vector3(a[4],a[5],a[6])*2.55
 	if not best.is_finite():
-		if is_instance_valid(falling_leaves): falling_leaves.emitting=false
-		leaf_fx_anchor=Vector3.INF
+		_stop_leaf_fx()
 		return
 	if not is_instance_valid(falling_leaves):
 		var leaf:=SurfaceTool.new()
@@ -436,4 +446,12 @@ func _update_leaf_fx(p: Vector3,quality: String,wind: Vector2,reduce: bool) -> v
 		leaf_fx_anchor=best
 		falling_leaves.global_position=best
 	falling_leaves.gravity=Vector3(wind.x*0.24,-0.48,wind.y*0.24)
-	falling_leaves.emitting=true
+	if not falling_leaves.emitting: falling_leaves.emitting=true
+
+func _stop_leaf_fx() -> void:
+	if is_instance_valid(falling_leaves) and falling_leaves.emitting: falling_leaves.emitting=false
+	leaf_fx_anchor=Vector3.INF
+
+func set_season_outdoor_active(active: bool) -> void:
+	if not active: _stop_leaf_fx()
+	else: leaf_fx_next=0

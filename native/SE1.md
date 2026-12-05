@@ -8,3 +8,9 @@ Native-only presentation pass. No exported assets, original geometry, texture at
 - Optimization: update only seasonal material uniforms on date change, reuse existing MultiMesh buffers and LODs, retain the original streaming scheduler, bound particle search to 750 ms and adjacent cells. Vertex-degenerate shed cards before rasterization (no fragment alpha dithering or transparent blending).
 - Smoke assertions: summer identity state, autumn/winter progression, leap/calendar boundary, material separation, deterministic whole-card ranks. Near and far cards have different authored shapes and counts; coverage is matched statistically, not a literal one-to-one LOD correspondence.
 - Manual release gate: inspect August, October, Dec 5 and January in identical views; verify bark, shadows, rain, wind, snow, classic/ultra and near/far transitions. Compare original August screenshot, p95/p99 frame times and draw calls against baseline on RTX 5070. Headless checks cannot certify GPU visuals or frame times.
+
+## Final optimization pass
+
+- Lazy seasonal litter allocation (none during summer/classic); existing streamed cells become eligible on a date or quality change, and river surfaces are excluded. Shared wetness material updated only when wetness changes meaningfully.
+- Stop local falling leaves indoors, in reduced motion, and outside their valid season/presets. Avoid repeated emitter property writes while disabled. Avoid unnecessary autumn patch calculations on nonseasonal materials/summer.
+- Calendar polling is constant-time per frame and expensive work occurs only after the deadline/date changes. No tree asset or streaming radius changes.

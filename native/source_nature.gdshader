@@ -41,7 +41,8 @@ void vertex(){
  float t=TIME*motion_scale;
  variation=fract(sin(dot(origin.xz,vec2(12.9898,78.233)))*43758.5453);
  seasonal_seed=variation;
- seasonal_patch=fract(UV2.x*5.73+variation*2.37);
+ seasonal_patch=0.5;
+ if((season_kind==1||season_kind==3)&&season_state.x>0.001)seasonal_patch=fract(UV2.x*5.73+variation*2.37);
  float keep=1.0;
  bool thin=(season_kind==1||season_kind==3)&&season_state.y<0.9999;
  if(thin){
