@@ -130,6 +130,8 @@ var waypoint_route:=PackedVector2Array()
 var route_index: int=1
 var ae15_route_suffix:=PackedFloat32Array()
 var ae15_route_ms: float=0.0
+var ae15_hint_clock: float=1.0
+var ae15_hint_layer: String=""
 var route_clock: float=0
 var route_origin:=Vector2(INF,INF)
 var route_checked_from:=Vector2.INF
@@ -3907,31 +3909,42 @@ func _process(delta: float) -> void:
 		var area_name: String=str(district.get("name","Greater Alderwick")) if ae4_layer=="annex" else "Rookgate crossing" if ae4_layer=="rookgate_walk" else "Creek crossing"
 		var label_text: String=area_name+(" · Offline survey" if practice_mode else "")
 		if location.text!=label_text: location.text=label_text
-		proximity_label.text=""
-		curiosity_hint.text=""
-		combat_hint.text=""
 		if is_instance_valid(fight_button): fight_button.disabled=true
-		door_hint.text="F6 · End survey (local reset) · No progression or multiplayer" if practice_mode else "Follow the crossing to return · Esc to leave world"
-		waypoint_label.text="Rookgate landing · %d m"%roundi(here.distance_to(Vector2(-110,32.5)))
+		var annex_active: bool=ae4_layer=="annex" and _ae4_travel_allowed()
+		if annex_active: _ae9_tick(here,delta)
+		var heading_text: String="Rookgate landing · %d m"%roundi(here.distance_to(Vector2(-110,32.5)))
+		if annex_active: heading_text+="  ·  "+_key("Quests")+": Field notes"
 		if waypoint is Vector2: _update_ae11_waypoint(here,delta)
-		if ae4_layer=="annex":
-			if _ae4_travel_allowed():
-				_ae9_tick(here,delta)
+		elif waypoint_label.text!=heading_text: waypoint_label.text=heading_text
+		# Presentation-only hint refresh at 5Hz. Actual talk, inspect and entry
+		# commands still run their full current-position validation on input.
+		ae15_hint_clock+=delta
+		if ae15_hint_layer!=ae4_layer or ae15_hint_clock>=0.2:
+			ae15_hint_layer=ae4_layer
+			ae15_hint_clock=0.0
+			var resident_text: String=""
+			var discovery_text: String=""
+			var door_text: String="F6 · End survey (local reset) · No progression or multiplayer" if practice_mode else "Follow the crossing to return · Esc to leave world"
+			if annex_active:
 				var resident: Dictionary=_ae9_nearest()
-				if not resident.is_empty(): proximity_label.text=_key("Talk")+"  •  Talk to "+str(resident.data.name)
+				if not resident.is_empty(): resident_text=_key("Talk")+"  •  Talk to "+str(resident.data.name)
 				var discovery: Dictionary=_ae10_nearest()
 				if not discovery.is_empty():
 					var known: bool=source_map.get("annex_exploration").get("discovered").has(discovery.id)
-					curiosity_hint.text=_key("Inspect")+"  •  "+(str(discovery.name) if known else "Inspect unusual remains")
-				waypoint_label.text+="  ·  "+_key("Quests")+": Field notes"
-			var entry: Dictionary=_ae7_nearest()
-			if not entry.is_empty(): door_hint.text=_key("Enter")+"  •  Enter "+str(entry.name)
-			else:
-				var pending: Dictionary=source_map.get("annex_buildings").call("pending_entry",here,source_map.get("loaded"))
-				if not pending.is_empty(): door_hint.text=str(pending.name)+" · Interior being fitted"
+					discovery_text=_key("Inspect")+"  •  "+(str(discovery.name) if known else "Inspect unusual remains")
+				var entry: Dictionary=_ae7_nearest()
+				if not entry.is_empty(): door_text=_key("Enter")+"  •  Enter "+str(entry.name)
+				else:
+					var pending: Dictionary=source_map.get("annex_buildings").call("pending_entry",here,source_map.get("loaded"))
+					if not pending.is_empty(): door_text=str(pending.name)+" · Interior being fitted"
+			if proximity_label.text!=resident_text: proximity_label.text=resident_text
+			if curiosity_hint.text!=discovery_text: curiosity_hint.text=discovery_text
+			if not combat_hint.text.is_empty(): combat_hint.text=""
+			if door_hint.text!=door_text: door_hint.text=door_text
 		if is_instance_valid(minimap): minimap.hide()
 		_update_live(delta,moving,mode=="run")
 		return
+	ae15_hint_layer=""
 	_update_people(here)
 	_update_npc_routines(delta,here)
 	_update_encounter_markers(here,delta)
