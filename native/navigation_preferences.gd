@@ -98,7 +98,9 @@ static func valid_annex_bookmarks(raw: Variant,world: Node) -> Array:
 	if not is_instance_valid(world) or not world.has_method("ae4_live_available"): return result
 	if not world.call("ae4_live_available") and not world.get("annex_practice"): return result
 	var infra: RefCounted=world.get("infrastructure")
-	for record in valid_bookmarks(raw,192.0):
+	if not raw is Array: return result
+	var west: Array=raw.filter(func(record: Variant): return record is Dictionary and record.get("point") is Vector2 and record.point.x< -98.0)
+	for record in valid_bookmarks(west,192.0):
 		var p: Vector2=record.point
 		if p.x>=-98.0 or infra.call("layer_pose","annex",p).is_empty(): continue
 		result.append(record)
