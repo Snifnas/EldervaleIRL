@@ -38,6 +38,20 @@ static func furnish(room: Node3D,record: Dictionary,plan: Dictionary) -> bool:
 			room.call("_box",group,Vector3(float(side)*(length*0.5-0.10),1.24,0),Vector3(0.18,2.48,0.26),timber)
 	var existing: Array=room.get("wall_groups")
 	existing.assign(groups)
+	var ceiling: MeshInstance3D=room.call("_box",room,Vector3(0,2.60,0),Vector3(half.x*2.0,0.12,half.y*2.0),timber)
+	ceiling.hide()
+	room.set("frontier_ceiling",ceiling)
+	room.get("cutaway_nodes").append(ceiling)
+	# Artist door trim/leaves on the interior threshold. The room remains
+	# isolated; Enter returns to the validated exterior approach.
+	var frame: MeshInstance3D=A.fitted(A.source("castle_door","large_castle_door_frame"),AABB(Vector3(-0.61,0, -0.15),Vector3(1.22,2.30,0.28)))
+	if frame==null: return false
+	groups[1].add_child(frame)
+	for side in [-1,1]:
+		var id: String="large_castle_door_left" if side<0 else "large_castle_door_right"
+		var leaf: MeshInstance3D=A.fitted(A.source("castle_door",id),AABB(Vector3(-0.55 if side<0 else 0.0,0.02,-0.09),Vector3(0.55,2.20,0.12)))
+		if leaf==null: return false
+		groups[1].add_child(leaf)
 	# Keep a generous central aisle. Each furnished object uses its exact
 	# artist mesh proportions and measured transformed collision footprint.
 	var names: Array=record.get("artist_furnishings",[])
@@ -52,8 +66,8 @@ static func furnish(room: Node3D,record: Dictionary,plan: Dictionary) -> bool:
 		if not HF.valid_box(bounds):
 			model.free()
 			return false
-		var cap:=Vector3(1.30,1.98,1.06)
-		if str(names[i])=="bed": cap=Vector3(1.20,1.40,1.65)
+		var caps: Dictionary={"shelf":Vector3(1.12,1.85,0.48),"shelf_b":Vector3(1.12,1.85,0.48),"table":Vector3(1.15,0.84,0.82),"table_b":Vector3(1.15,0.84,0.82),"round_table":Vector3(1.05,0.82,1.05),"chair":Vector3(0.62,1.0,0.65),"chair_b":Vector3(0.62,1.0,0.65),"bench":Vector3(1.28,0.85,0.60),"cask":Vector3(0.64,0.88,0.64),"stool":Vector3(0.48,0.57,0.48),"chest":Vector3(0.94,0.66,0.62),"cabinet":Vector3(0.94,1.72,0.55),"bed":Vector3(1.20,1.22,1.90)}
+		var cap: Vector3=caps.get(str(names[i]),Vector3(0.90,1.20,0.75))
 		var factor: float=minf(cap.x/bounds.size.x,minf(cap.y/bounds.size.y,cap.z/bounds.size.z))
 		if factor<=0.0 or not is_finite(factor):
 			model.free()
@@ -61,12 +75,17 @@ static func furnish(room: Node3D,record: Dictionary,plan: Dictionary) -> bool:
 		var wrapper:=Node3D.new()
 		wrapper.name="AE7_Artist_"+str(names[i])
 		var q: Vector2=positions[i]
+		if i<2: q.y=-half.y+maxf(0.76,bounds.size.z*factor*0.5+0.15)
 		var center: Vector3=bounds.get_center()*factor
 		wrapper.transform=Transform3D(Basis.IDENTITY.scaled(Vector3.ONE*factor),Vector3(q.x-center.x,-bounds.position.y*factor,q.y-center.z))
 		wrapper.add_child(model)
 		room.add_child(wrapper,true)
 		var fit: AABB=HF.bounds(wrapper,true)
 		if not HF.valid_box(fit) or absf(fit.get_center().x)+fit.size.x*0.5>half.x-0.09 or absf(fit.get_center().z)+fit.size.z*0.5>half.y-0.09: return false
+		var footprint:=Rect2(Vector2(fit.position.x,fit.position.z),Vector2(fit.size.x,fit.size.z))
+		for block in plan.blocks:
+			var other:=Rect2(Vector2(float(block.x)-float(block.w)*0.5,float(block.z)-float(block.d)*0.5),Vector2(float(block.w),float(block.d)))
+			if footprint.grow(0.08).intersects(other): return false
 		plan.blocks.append({"x":fit.get_center().x,"z":fit.get_center().z,"w":fit.size.x,"d":fit.size.z})
 		wrapper.set_meta("ae7_artist_furniture",true)
 	room.call("_lamp",Vector3(0,2.25,-half.y*0.45),Color("#ffe0b4"),0.95,5.0)

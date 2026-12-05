@@ -140,8 +140,13 @@ static func build(row: Dictionary,inventory: Dictionary) -> Node3D:
 	if raw==null or beams==null:
 		root.free();return null
 	var reference: AABB=raw.get_aabb()
-	for original in [raw,beams]:
-		var aligned: ArrayMesh=A.recentered(original,reference,entrance.position.x,entrance.end.x)
+	for index in range(2):
+		var original: ArrayMesh=raw if index==0 else beams
+		var key: String="ae7_aligned:"+wall+":"+str(index)+":"+str(entrance)
+		var aligned: ArrayMesh=A.cache.get(key) if row.has("ae7_variant") else null
+		if aligned==null:
+			aligned=A.recentered(original,reference,entrance.position.x,entrance.end.x)
+			if aligned!=null and row.has("ae7_variant"): A.cache[key]=aligned
 		var node: MeshInstance3D=A.relative(aligned,reference,shell_box)
 		if node==null:
 			root.free();return null

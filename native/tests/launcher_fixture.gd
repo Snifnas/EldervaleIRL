@@ -48,6 +48,30 @@ func _test() -> void:
 	# Exercise AE2 through the launcher and real, isolated practice map.
 	var sector_error:=preload("res://tests/ae_sector_cases.gd").check_world(worlds[0].get("source_map"))
 	if not _require(sector_error.is_empty(),sector_error): return
+	# AE7: actual landscape entry/exit in offline practice only. Direct
+	# fixture placement avoids replaying the long crossing in this test.
+	var landscape: Node3D=worlds[0]
+	var source: Node3D=landscape.get("source_map")
+	var buildings: RefCounted=source.get("annex_buildings")
+	if not _require(buildings!=null and buildings.get("ready"),"AE7 plan unavailable"): return
+	var building: Dictionary=buildings.get("records").get("ae7:scholars_rise_01",{})
+	if not _require(not building.is_empty(),"AE7 missing collegium"): return
+	var point: Vector2=building.entry
+	source.call("stream_at",point,true)
+	for chunk in buildings.call("chunk_records"):
+		if chunk.id==building.id: source.call("_load_chunk",chunk)
+	var pose: Dictionary=source.get("infrastructure").call("layer_pose","annex",point)
+	if not _require(not pose.is_empty(),"AE7 approach pose"): return
+	landscape.set("ae4_layer","annex")
+	landscape.set("ae4_armed",true)
+	landscape.get("player").position=pose.position
+	var entry: Dictionary=landscape.call("_ae7_nearest")
+	if not _require(not entry.is_empty(),"AE7 actual entrance unavailable"): return
+	landscape.call("_enter_interior",entry)
+	if not _require(is_instance_valid(landscape.get("room")) and landscape.get("room").get_meta("ae7_furnished",false) and not source.get("outdoor_active"),"AE7 actual entry failed"): return
+	await process_frame
+	landscape.call("_leave_interior")
+	if not _require(not is_instance_valid(landscape.get("room")) and landscape.get("ae4_layer")=="annex" and source.get("outdoor_active") and landscape.get("player").position.distance_to(pose.position)<0.02,"AE7 actual exit failed"): return
 	worlds[0].queue_free()
 	await process_frame
 	await process_frame

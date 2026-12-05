@@ -46,6 +46,15 @@ func check(world: Node3D) -> String:
 		var pose: Dictionary=world.get("infrastructure").call("layer_pose","annex",record.entry)
 		if pose.is_empty() or absf(float(pose.position.y)-float(art.call("surface_height",record.entry)))>0.001: return "entry height"
 		if not world.get("infrastructure").call("layer_pose","annex",record.point).is_empty(): return "building collision bypass"
+		var infra: RefCounted=world.get("infrastructure")
+		var start: Vector2=record.ramp_end+record.facing*0.10
+		var walk_pose: Dictionary=infra.call("layer_pose","annex",start)
+		if walk_pose.is_empty(): return "ramp approach blocked"
+		var steps: int=ceili(start.distance_to(record.entry)/0.18)
+		for j in range(1,steps+1):
+			var next: Dictionary=infra.call("preview_step","annex",walk_pose.position,start.lerp(record.entry,float(j)/steps))
+			if next.is_empty() or next.layer!="annex": return "ramp traversal blocked"
+			walk_pose=next
 		var room:=INTERIOR.new()
 		root.add_child(room)
 		room.position=Vector3(500,0,500)
