@@ -43,6 +43,8 @@ static func project(c: Dictionary,s: Dictionary) -> Array:
 			if id==DIAGNOSTIC.ID:
 				var diagnosis: String=str(rec.get("diagnosis",""))
 				detail="Clinical review" if diagnosis.is_empty() else diagnosis+" · AMBOSS reviewed"
+				var note: Variant=rec.get("memory","")
+				if GLIMPSE.valid_memory(note) and not str(note).is_empty(): detail+=" · "+str(note)
 			add(rows,"habit:"+str(id)+":"+str(day),"Habit",str(h.get("name",id)),rec.get("t") if not date(rec.get("t")).is_empty() else day,detail,int(rec.get("minutes",0)),int(rec.get("xp",0)),str(h.get("skill","")))
 	for name in dict(s.get("questCompletions")):
 		if not s["questCompletions"][name]: continue
@@ -116,7 +118,7 @@ static func project(c: Dictionary,s: Dictionary) -> Array:
 
 static func display_day(row: Dictionary) -> String:
 	var id: String=str(row.get("id",""))
-	if id.begins_with("habit:"+GLIMPSE.ID+":"): return id.right(10)
+	if id.begins_with("habit:"+GLIMPSE.ID+":") or id.begins_with("habit:"+DIAGNOSTIC.ID+":"): return id.right(10)
 	return str(row.get("t","")).left(10)
 
 static func filtered(rows: Array,kind: String,query: String) -> Array:
@@ -162,6 +164,10 @@ static func archive_rows(rows: Array) -> Array:
 			copy["kind"]=GLIMPSE.CATEGORY
 			copy["name"]=GLIMPSE.NAME
 			copy["detail"]="A quiet moment recorded"
+			result.append(copy)
+		elif row is Dictionary and str(row.get("id","")).begins_with("habit:"+DIAGNOSTIC.ID+":"):
+			var copy: Dictionary=row.duplicate(true)
+			copy["detail"]="Clinical review"
 			result.append(copy)
 		else: result.append(row)
 	return result
