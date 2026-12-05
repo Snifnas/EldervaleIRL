@@ -7,14 +7,7 @@ const MAX_ACTIVE=6
 const SPAWN=19.0
 const EVICT=26.0
 const TALK=3.0
-const PEOPLE=[
-	["ae9:collegium_keeper","scholars_rise_01","Maelis Thorn","Collegium librarian","The west road has brought us more books than shelves. Take your time in the reading hall.","#756b91"],
-	["ae9:silverreed_host","eastbank_02","Tessa Reed","Innkeeper","The creek is quiet this morning. Travellers usually arrive by the western road.","#9e7653"],
-	["ae9:harvest_steward","greenfields_01","Gareth Fen","Field steward","Good soil and patient hands keep the hall supplied. The fields change with every season.","#78835a"],
-	["ae9:studio_keeper","artisans_hollow_01","Ione Bell","Instrument maker","Listen closely to the hollow. Every workshop has its own rhythm.","#795f87"],
-	["ae9:lodge_warden","elderwood_01","Bren Alder","Woodland warden","Follow the paths through Elderwood. The glades are worth a quiet moment.","#567666"],
-	["ae9:observatory_keeper","watchers_ridge_02","Soren Vale","Observatory keeper","The ridge has a clear view of the changing sky. Come back after dark.","#687b9b"]
-]
+const CATALOGUE=preload("res://ae13_catalogue.gd")
 var world: Node3D
 var infra: RefCounted
 var records: Dictionary={}
@@ -44,9 +37,13 @@ func configure(source: Node3D) -> bool:
 	if not infra.get("ready") or not plan.get("ready") or not buildings.get("ready") or not plants.get("ready"): return false
 	var lots: Dictionary=plan.get("plots")
 	var paths: Array=plan.get("access")
-	for spec in PEOPLE:
-		var id: String=spec[0]
-		var plot: String=spec[1]
+	var authored: Dictionary=CATALOGUE.residents()
+	if not authored.errors.is_empty():
+		errors.append_array(authored.errors)
+		return false
+	for spec in authored.rows:
+		var id: String=spec.id
+		var plot: String=spec.plot
 		var building: String="ae7:"+plot
 		if not lots.has(plot) or buildings.call("room_record",building).is_empty():
 			errors.append(id+": missing building")
@@ -64,13 +61,13 @@ func configure(source: Node3D) -> bool:
 		if route.size()!=2:
 			errors.append(id+": no safe routine")
 			continue
-		var data: Dictionary={"id":id,"name":spec[2],"role":spec[3],"intro":spec[4],"color":spec[5],"gate":"alderwick"}
+		var data: Dictionary={"id":id,"name":spec.name,"role":spec.role,"intro":spec.intro,"color":spec.color,"gate":"alderwick"}
 		var row: Dictionary={"data":data,"id":id,"building":building,"plot":plot,"district":lot.district,"home":route[0],"rest":route[1]}
 		records[id]=row
 		var key: Vector2i=cell(route[0])
 		if not cells.has(key): cells[key]=[]
 		cells[key].append(id)
-	population_ready=not records.is_empty()
+	population_ready=not records.is_empty() and errors.is_empty()
 	return population_ready
 
 func _off_paths(p: Vector2) -> bool:
