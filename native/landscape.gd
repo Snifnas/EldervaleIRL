@@ -3865,7 +3865,7 @@ func _process(delta: float) -> void:
 				if not discovery.is_empty():
 					var known: bool=source_map.get("annex_exploration").get("discovered").has(discovery.id)
 					curiosity_hint.text=_key("Inspect")+"  •  "+(str(discovery.name) if known else "Inspect unusual remains")
-				waypoint_label.text+="  ·  J: Field notes"
+				waypoint_label.text+="  ·  "+_key("Quests")+": Field notes"
 			var entry: Dictionary=_ae7_nearest()
 			if not entry.is_empty(): door_hint.text=_key("Enter")+"  •  Enter "+str(entry.name)
 			else:
@@ -4762,6 +4762,17 @@ func _ae10_notes(site: Dictionary={}) -> void:
 		note.text=str(site.detail)
 		note.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 		stack.add_child(note)
+		# Compare only existing, recorded WE6 sources. The new survey note
+		# does not enter the persistent historical evidence board.
+		var state: Dictionary=character_snapshot.get("state",{})
+		for thread in preload("res://frontier_connections.gd").project(catalog,state):
+			if thread.id!=site.get("thread",""): continue
+			var comparison: VBoxContainer=ui.card(stack)
+			ui.section(comparison,"Related recorded evidence")
+			var line:=Label.new()
+			line.text=str(thread.title)+" — "+str(thread.reading)
+			line.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+			comparison.add_child(line)
 		var journal:=Button.new()
 		journal.text="Open field journal"
 		stack.add_child(journal)
@@ -4775,6 +4786,18 @@ func _ae10_notes(site: Dictionary={}) -> void:
 			note.text=str(row.detail) if seen.has(id) else str(row.hint)
 			note.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 			card.add_child(note)
+	if site.is_empty():
+		# Living Frontier calendar is read-only. Do not start event scenes
+		# or unlock any reward from the survey journal.
+		var now: int=int(Time.get_unix_time_from_system())
+		for event in preload("res://world_event_calendar.gd").calendar(now,["alderwick"]):
+			if event.phase!="Active": continue
+			var card: VBoxContainer=ui.card(stack)
+			ui.section(card,str(event.name))
+			var rumor:=Label.new()
+			rumor.text=str(event.rumor)
+			rumor.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+			card.add_child(rumor)
 	ui.label(stack,"Offline survey only. Notes last until you leave this world; no XP, quest progress or live records.",14,ui.MUTED)
 	var close:=Button.new()
 	close.text="Continue exploring"
@@ -4803,7 +4826,9 @@ func _ae9_nearest() -> Dictionary:
 
 func _ae9_talk() -> void:
 	var row: Dictionary=_ae9_nearest()
-	if not row.is_empty(): _notice(str(row.data.name)+": "+str(row.data.intro))
+	if not row.is_empty():
+		var hint: String=source_map.get("annex_exploration").call("resident_hint",str(row.id))
+		_notice(str(row.data.name)+": "+(hint if not hint.is_empty() else str(row.data.intro)))
 
 func _ae7_nearest() -> Dictionary:
 	if ae4_layer!="annex" or is_instance_valid(room) or not _ae4_travel_allowed(): return {}
@@ -5118,7 +5143,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				if not entry.is_empty(): _enter_interior(entry)
 		elif event.physical_keycode==int(key_bindings.get("Talk",0)) and practice_mode and ae4_layer=="annex" and not is_instance_valid(room):
 			_ae9_talk()
-		elif event.physical_keycode==KEY_J and practice_mode and ae4_layer=="annex" and not is_instance_valid(room):
+		elif event.physical_keycode==int(key_bindings.get("Quests",0)) and practice_mode and ae4_layer=="annex" and not is_instance_valid(room):
 			_ae10_notes()
 		elif event.physical_keycode==int(key_bindings.get("Inspect",0)) and practice_mode and ae4_layer=="annex" and not is_instance_valid(room):
 			var discovery: Dictionary=_ae10_nearest()
