@@ -1695,7 +1695,7 @@ func _toggle_live() -> void:
 func _room_live_key() -> Variant:
 	if not is_instance_valid(room): return null
 	var data: Dictionary=room.get("room_source")
-	if data.get("ae7_interior",false): return "private-home"
+	if ae4_layer!="legacy" or data.get("ae7_interior",false): return "private-home"
 	if data.get("type")=="player-home" or str(data.get("id","")).is_empty() or room.get("plan").is_empty(): return "private-home"
 	if data.get("frontier_passage",false): return str(data["id"])+"-"+str(data["from"])+"#0"
 	return str(data["id"])+"#"+str(int(room.get("floor_index")))
@@ -3620,7 +3620,7 @@ func _process(delta: float) -> void:
 	if player == null:
 		return
 	if is_instance_valid(ae9_population):
-		var ae9_outside: bool=practice_mode and ae4_layer=="annex" and not is_instance_valid(room)
+		var ae9_outside: bool=_ae4_travel_allowed() and ae4_layer=="annex" and not is_instance_valid(room)
 		if not ae9_outside: ae9_population.call("clear_actors")
 		ae9_population.process_mode=Node.PROCESS_MODE_INHERIT if ae9_outside and not photo_active and not is_instance_valid(modal) else Node.PROCESS_MODE_DISABLED
 	lock_check_clock+=delta
@@ -3857,7 +3857,7 @@ func _process(delta: float) -> void:
 		door_hint.text="F6 · End survey (local reset) · No progression or multiplayer" if practice_mode else "Follow the crossing to return · Esc to leave world"
 		waypoint_label.text="Rookgate landing · %d m"%roundi(here.distance_to(Vector2(-110,32.5)))
 		if ae4_layer=="annex":
-			if practice_mode:
+			if _ae4_travel_allowed():
 				_ae9_tick(here,delta)
 				var resident: Dictionary=_ae9_nearest()
 				if not resident.is_empty(): proximity_label.text=_key("Talk")+"  •  Talk to "+str(resident.data.name)
@@ -3905,8 +3905,8 @@ func _process(delta: float) -> void:
 			if not last_notice_region.is_empty() and not battle_live and not photo_active:
 				_notice("Entering "+str(source_map.call("region_name",current_region)))
 			last_notice_region=current_region
-	if practice_mode and ae4_armed and here.distance_to(Vector2(-36,32.5))<4.0:
-		door_hint.text="Rookgate survey · Walk onto the crossing · F6 to disarm"
+	if ae4_armed and _ae4_travel_allowed() and here.distance_to(Vector2(-36,32.5))<4.0:
+		door_hint.text="Rookgate · Walk onto the crossing"+(" · F6 to disarm" if practice_mode else "")
 	var npc: Dictionary = _nearest_npc()
 	if not npc.is_empty() and (preload("res://lantern_archivist.gd").identity(npc["data"]) or SILAS.identity(npc["data"])) and not battle_live and not photo_active:
 		var actor: Node3D=npc["node"]
@@ -4724,7 +4724,7 @@ func _stop_live(reason: String) -> void:
 	_update_snapshot_label()
 
 func _ae10_nearest() -> Dictionary:
-	if not practice_mode or ae4_layer!="annex" or is_instance_valid(room) or not is_instance_valid(source_map) or photo_active or is_instance_valid(modal): return {}
+	if not _ae4_travel_allowed() or ae4_layer!="annex" or is_instance_valid(room) or not is_instance_valid(source_map) or photo_active or is_instance_valid(modal): return {}
 	var plan: RefCounted=source_map.get("annex_exploration")
 	var here:=Vector2(player.position.x,player.position.z)
 	var row: Dictionary=plan.call("nearest",here,source_map.get("loaded"))
@@ -4732,7 +4732,7 @@ func _ae10_nearest() -> Dictionary:
 	return row
 
 func _ae10_notes(site: Dictionary={}) -> void:
-	if not practice_mode or ae4_layer!="annex" or is_instance_valid(room) or not is_instance_valid(source_map) or photo_active or is_instance_valid(modal): return
+	if not _ae4_travel_allowed() or ae4_layer!="annex" or is_instance_valid(room) or not is_instance_valid(source_map) or photo_active or is_instance_valid(modal): return
 	var plan: RefCounted=source_map.get("annex_exploration")
 	if not plan.get("ready"): return
 	if not site.is_empty() and not bool(plan.call("inspect",str(site.id))): return
@@ -4798,7 +4798,7 @@ func _ae10_notes(site: Dictionary={}) -> void:
 			rumor.text=str(event.rumor)
 			rumor.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 			card.add_child(rumor)
-	ui.label(stack,"Offline survey only. Notes last until you leave this world; no XP, quest progress or live records.",14,ui.MUTED)
+	ui.label(stack,"Session field notes. Notes last until you leave this world; no XP, quest progress or cloud discovery records.",14,ui.MUTED)
 	var close:=Button.new()
 	close.text="Continue exploring"
 	stack.add_child(close)
@@ -4818,7 +4818,7 @@ func _ae9_tick(here: Vector2,delta: float) -> void:
 	ae9_population.call("tick",here,delta,hour,catalog,quality,reduce,photo_active or is_instance_valid(modal))
 
 func _ae9_nearest() -> Dictionary:
-	if not practice_mode or ae4_layer!="annex" or is_instance_valid(room) or not is_instance_valid(ae9_population) or photo_active or is_instance_valid(modal): return {}
+	if not _ae4_travel_allowed() or ae4_layer!="annex" or is_instance_valid(room) or not is_instance_valid(ae9_population) or photo_active or is_instance_valid(modal): return {}
 	var here:=Vector2(player.position.x,player.position.z)
 	var row: Dictionary=ae9_population.call("nearest",here)
 	if not row.is_empty() and _first_person() and not PERSPECTIVE.facing(yaw,here,row.point): return {}
@@ -5141,11 +5141,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			else:
 				var entry: Dictionary=_ae7_nearest()
 				if not entry.is_empty(): _enter_interior(entry)
-		elif event.physical_keycode==int(key_bindings.get("Talk",0)) and practice_mode and ae4_layer=="annex" and not is_instance_valid(room):
+		elif event.physical_keycode==int(key_bindings.get("Talk",0)) and _ae4_travel_allowed() and ae4_layer=="annex" and not is_instance_valid(room):
 			_ae9_talk()
-		elif event.physical_keycode==int(key_bindings.get("Quests",0)) and practice_mode and ae4_layer=="annex" and not is_instance_valid(room):
+		elif event.physical_keycode==int(key_bindings.get("Quests",0)) and _ae4_travel_allowed() and ae4_layer=="annex" and not is_instance_valid(room):
 			_ae10_notes()
-		elif event.physical_keycode==int(key_bindings.get("Inspect",0)) and practice_mode and ae4_layer=="annex" and not is_instance_valid(room):
+		elif event.physical_keycode==int(key_bindings.get("Inspect",0)) and _ae4_travel_allowed() and ae4_layer=="annex" and not is_instance_valid(room):
 			var discovery: Dictionary=_ae10_nearest()
 			if not discovery.is_empty(): _ae10_notes(discovery)
 		elif event.physical_keycode==int(key_bindings.get("Inspect",0)) and is_instance_valid(room) and room.get("room_source").get("cb3_complete",false):
@@ -5555,7 +5555,7 @@ func _nearest_curiosity() -> Dictionary:
 	return best
 
 func _complete_stair_action() -> bool:
-	if not practice_mode or ae4_layer!="annex" or not is_instance_valid(room) or not room.get("room_source").get("cb3_complete",false) or is_instance_valid(modal): return false
+	if not _ae4_travel_allowed() or ae4_layer!="annex" or not is_instance_valid(room) or not room.get("room_source").get("cb3_complete",false) or is_instance_valid(modal): return false
 	var point:=Vector2(player.position.x,player.position.z)
 	var detail: Dictionary=room.call("nearest_detail",point)
 	if detail.get("action")!="floor" or not room.call("complete_stair",point,int(detail.target)): return false
