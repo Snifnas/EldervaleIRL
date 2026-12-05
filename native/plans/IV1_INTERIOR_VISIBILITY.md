@@ -1,0 +1,17 @@
+# IV1 — solid interior walls and visible exits
+
+Requested 2026-12-05 alongside CB2. Scope: native legacy imported rooms and home variants, native archive/wayfarer/frontier/fallback rooms, AE7 cottages and masonry Collegium, future CB3 authored rooms. User reports invisible exterior door when inside any building and transparent walls.
+
+## Evidence and diagnosis
+
+`interior-v54.js` outer('south') exports aperture and trim only, never an exterior door leaf; doors array is for interior partitions. `native/interior.gd::update_cutaway` hides camera-side perimeter groups and *all* imported partitions, regardless of actual occlusion, so real walls/attached exit meshes disappear. First person restores cutaway groups but one-sided architectural meshes may still backface-cull. `architecture_interior.gdshader` is opaque already, so do not claim alpha blending is the sole cause. Glass, foliage, flames and other legitimately transparent details must remain unchanged.
+
+## Implementation and acceptance
+
+1. Introduce a shared native room exit helper. At floor zero, use the south threshold in current rectangular plans (known authored convention, spawn usually near south); reuse existing approved castle door frame/leaves at human scale, independent of wall visibility. For AE7, tag/reuse actual existing door geometry rather than duplicate. For native solid southern wall, add proper visual doorway in generated walls (fallback/archive/wayfarer/frontier), preserving current walkability and special passage semantics. Add a visible closed exit and restrained local label using existing Enter interaction (no new progression/collision). Upper storeys must not pretend to have outside doors: use an explicit return-outside hint, retain stairs. Future complete CB3 rooms specify exact original doorway transform, never assume south.
+2. Keep exterior/partition walls opaque and visible in both perspectives. Only ceiling/roof cut away in third person; keep real walls in first person. Use a room-aware elevated orbit camera in third person to see the player over opaque walls; calculate required height to clear perimeter and partitions, avoid extreme zoom/angle, preserve outdoor camera settings. Existing archive partition cutaway disabled for normal opaque presentation; first-person advance respects room walkability even in annex.
+3. Ensure opaque wall and door architectural materials render on both sides, including genuinely one-sided artist surfaces, via narrowly scoped shared opaque material variant or shader cull mode, never alter glass or unrelated transparent materials. No per-frame scene mesh traversal. Keep room-specific material assignments and lighting.
+4. Add fixtures using actual imported cottage and home, native generated room, AE7 ordinary/masonry, multiple camera angles and upper floors; verify actual exit mesh presence, independent visibility, opaque wall/partition state, ceiling-only cutaway, door anchor and no new collision, camera orbit clarity. Verify existing actual launcher entry/exit. Inspect rendered screenshots when available; distinguish software visual checks from live hardware. No production writes, web or external service changes.
+5. Rollback by reverting native presentation helper/camera/door changes, preserving plan and data IDs. CB2 exterior work remains independent; future CB3 must use authored threshold and same opaque-wall policy, not repeat the bug.
+
+Status: planned; implement IV1 before CB2. Previous CB1 native validation still running at plan creation. Final hardware and visual acceptance pending.
