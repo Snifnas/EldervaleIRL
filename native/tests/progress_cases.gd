@@ -165,4 +165,22 @@ static func _diagnostic_case(source: Dictionary,fixture: Dictionary) -> String:
 	bad=cmd.duplicate(true)
 	bad["minutes"]=30
 	if REDUCER.apply(c,s,bad,stamp,unix).get("reason")!="invalid_minutes": return "DR1 fabricated time accepted"
+	var note_cmd: Dictionary={"kind":"habit_note","id":d.ID,"day":"2026-12-03","memory":"  Clinical takeaway  "}
+	if REDUCER.apply(c,s,note_cmd,stamp,unix).get("ok"): return "DR4 note before completion"
+	var noted: Dictionary=REDUCER.apply(c,after,note_cmd,stamp,unix)
+	if not noted.get("ok"): return "DR4 valid note rejected"
+	var expected: Dictionary=after.duplicate(true)
+	expected["habitCompletions"][d.ID]["2026-12-03"]["memory"]="Clinical takeaway"
+	if not SAVE.same_json(noted["state"],expected): return "DR4 note modified unrelated progress"
+	if REDUCER.apply(c,noted["state"],note_cmd,stamp,unix).get("ok"): return "DR4 note overwritten"
+	if REDUCER.apply(c,after,note_cmd,"2026-12-04T12:00:00.000Z",unix+86400).get("ok"): return "DR4 stale day accepted"
+	var invalid: Dictionary=note_cmd.duplicate(true)
+	for value in [" ","x".repeat(121),"a\nb"]:
+		invalid["memory"]=value
+		if REDUCER.apply(c,after,invalid,stamp,unix).get("ok"): return "DR4 invalid note accepted"
+	var legacy_note: Dictionary=REDUCER.apply(c,old_result["state"],note_cmd,stamp,unix)
+	if not legacy_note.get("ok") or legacy_note["state"]["habitCompletions"][d.ID]["2026-12-03"].get("diagnosis")!="Example diagnosis": return "DR4 legacy diagnosis lost"
+	var chronicle=preload("res://life_chronicle.gd")
+	for row in chronicle.archive_rows([{"id":"habit:"+d.ID+":2026-12-03","detail":"Private note"}]):
+		if row["detail"]!="Clinical review": return "DR4 private note leaked into archive"
 	return ""
