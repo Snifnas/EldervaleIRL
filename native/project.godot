@@ -23,3 +23,8 @@ tree_canopy_wind={
 "type": "vec2",
 "value": Vector2(0.35, 0.12)
 }
+
+tree_season_state={
+"type": "vec4",
+"value": Vector4(0, 1, 0, 0)
+}

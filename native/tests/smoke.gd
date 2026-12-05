@@ -101,6 +101,14 @@ func _test() -> void:
 	if not _require(test_bed.get_surface_count()==1 and test_bed.get_aabb().end.y<-0.16,"Riverbed not below original water surface"): return
 	var test_pebble: ArrayMesh=river.pebble_mesh()
 	if not _require(test_pebble.get_surface_count()==1 and test_pebble.get_aabb().size.is_finite() and test_pebble.surface_get_array_len(0)==180,"Invalid river stone mesh"): return
+	var se1=preload("res://seasonal_foliage.gd")
+	var se1_summer: Vector4=se1.sample_date("2026-07-15")
+	var se1_autumn: Vector4=se1.sample_date("2026-11-15")
+	var se1_december: Vector4=se1.sample_date("2026-12-05")
+	var se1_winter: Vector4=se1.sample_date("2027-01-15")
+	if not _require(se1_summer==Vector4(0,1,0,0) and se1_autumn.y>se1_december.y and se1_december.y>se1_winter.y and se1_winter.y<0.05 and se1_december.w>0.9,"SE1 seasonal curve invalid"): return
+	if not _require(se1.valid_date("2028-02-29") and not se1.valid_date("2026-02-29") and se1.sample_date("2026-12-31").distance_to(se1.sample_date("2027-01-01"))<0.01,"SE1 calendar boundary invalid"): return
+	print("SE1 seasonal calendar passed")
 	var nature_rules=preload("res://source_nature.gd")
 	var aaa3_failure: String=preload("res://tests/aaa3_cases.gd").run()
 	if not _require(aaa3_failure.is_empty(),aaa3_failure): return

@@ -35,6 +35,11 @@ const AAA13=preload("res://aaa13_budget.gd")
 const AAA14=preload("res://aaa14_polish.gd")
 const HF1=preload("res://hf1_trees.gd")
 const HF_GROUND=preload("res://hf1_ground_models.gd")
+const SEASON=preload("res://seasonal_foliage.gd")
+var season_state:=Vector4(0,1,0,0)
+var season_date: String=""
+var season_preview: String=""
+var season_next_check: int=0
 # The HF1 scope is the natural layer; manufactured objects are handled by HF4.
 const HF1_NATURAL=["oak","pine","birch","willow","tree","bush","shrub","rock","grass","fern","reed","flowers","pebbles","mushrooms","log","stump","woodpile","planter","hay","crop","clover","litter","twig","straw","shell","microstone","moss","shavings","cone","root","feather"]
 var hf1_missing: Dictionary={}
@@ -52,6 +57,11 @@ func _json(file: String) -> Variant:
 	return JSON.parse_string(bytes.get_string_from_utf8())
 
 func open(keys: Array) -> void:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--season-date="):
+			var date: String=arg.trim_prefix("--season-date=")
+			if SEASON.valid_date(date): season_preview=date
+	_refresh_season(true)
 	var parsed: Variant=_json("nature_templates.json.gz")
 	if not parsed is Dictionary:
 		push_error("Missing native vegetation templates")
@@ -391,6 +401,7 @@ func _build_batch(parent: Node3D,key: String,instances: Array,species: String=""
 		parent.add_child(node)
 
 func presentation(p: Vector3,reduce: bool,quality: String,wind: Vector2=Vector2(0.35,0.12),wet: float=0.0,snow: float=0.0,artist_enabled: bool=true) -> void:
+	_refresh_season()
 	# Avoid repeating hundreds of identical uniform writes while stationary.
 	var immediate: bool=uniforms_dirty or not last_uniform_pos.is_finite() or last_uniform_quality!=quality or last_uniform_reduce!=reduce
 	var moving: bool=last_uniform_pos.distance_to(p)>0.10 or last_uniform_wind.distance_to(wind)>0.018 or absf(last_uniform_wet-wet)>0.015 or absf(last_uniform_snow-snow)>0.015
@@ -499,3 +510,22 @@ func presentation(p: Vector3,reduce: bool,quality: String,wind: Vector2=Vector2(
 				var setting: int=GeometryInstance3D.SHADOW_CASTING_SETTING_ON if casts else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				if node.cast_shadow!=setting: node.cast_shadow=setting
 	if deferred_templates: last_lod_pos=Vector3.INF
+
+func set_season_preview(date: String) -> bool:
+	if not date.is_empty() and not SEASON.valid_date(date): return false
+	season_preview=date
+	_refresh_season(true)
+	return true
+
+func _refresh_season(force: bool=false) -> void:
+	var now: int=Time.get_ticks_msec()
+	if not force and now<season_next_check: return
+	season_next_check=now+60000
+	var date: String=SEASON.live_date() if season_preview.is_empty() else season_preview
+	if date==season_date and not force: return
+	season_date=date
+	var next: Vector4=SEASON.sample_date(date)
+	if next==season_state and not force: return
+	season_state=next
+	RenderingServer.global_shader_parameter_set("tree_season_state",season_state)
+	last_lod_pos=Vector3.INF

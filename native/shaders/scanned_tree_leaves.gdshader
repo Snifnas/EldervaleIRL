@@ -9,6 +9,8 @@ uniform float alpha_cutoff = 0.0;
 uniform float height = 1.0;
 uniform float base_y = 0.0;
 varying float patch_tone;
+varying vec3 seasonal_rest;
+varying float tree_seed;
 
 void vertex() {
 	vec3 origin = MODEL_MATRIX[3].xyz;
@@ -16,6 +18,9 @@ void vertex() {
 	float crown_height = max(0.01, height * scale_y);
 	float weight = smoothstep(0.06, 0.92, (VERTEX.y-origin.y-base_y*scale_y)/crown_height);
 	vec3 offset = (VERTEX-origin) / crown_height;
+	seasonal_rest=offset;
+	tree_seed=0.5;
+	if(tree_season_state.x>0.001||tree_season_state.y<0.9999)tree_seed=seasonal_tree_seed(origin.xz);
 	float phase = dot(origin.xz, vec2(0.31, 0.17));
 	float gust = sin(TIME * 1.65 + phase + offset.y * 1.3);
 	float twig = sin(TIME * 3.8 + phase + dot(offset, vec3(5.1, 3.4, 6.7)));
@@ -26,9 +31,11 @@ void vertex() {
 }
 
 void fragment() {
+	if(tree_season_state.y<0.9999 && seasonal_rank(seasonal_rest,tree_seed)>seasonal_keep(tree_seed,tree_season_state.y))discard;
 	vec4 texel = texture(leaf_texture, UV);
 	if (texel.a < alpha_cutoff) { discard; }
 	ALBEDO = tree_leaf_colour(texel.rgb * leaf_tint.rgb, patch_tone);
+	if(tree_season_state.x>0.001)ALBEDO=seasonal_pigment(ALBEDO,tree_seed,patch_tone,OUTPUT_IS_SRGB);
 	ROUGHNESS = 0.86;
 	SPECULAR = 0.24;
 	BACKLIGHT = ALBEDO * 0.18;

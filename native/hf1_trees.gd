@@ -144,6 +144,7 @@ func fit(key: String,original: Array,far: bool=false) -> ArrayMesh:
 		mat.set_shader_parameter("tree_height",original_height)
 		mat.set_shader_parameter("base_y",bounds.position.y)
 		mat.set_shader_parameter("plant",is_plant)
+		mat.set_shader_parameter("deciduous",not is_plant and name.begins_with("maple"))
 		result.surface_set_material(i,mat)
 	fitted[cache_key]=result
 	return result
