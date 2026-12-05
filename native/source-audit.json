@@ -1,11 +1,11 @@
 {
-  "baseline": "a2fcec4a1d5d3f42c746a2549ae3c340f4093a91",
-  "note": "SE1: pin current main browser/companion tree; companion MC1-MC9 presentation, shared account/habits and packaging changes; retain strict blob-hash checks and native/browser runtime regression gates. Native-only paths excluded as before. MC10 companion-only output and cache regression updates pinned; archived native export source unchanged. DR1: pin nine reviewed Diagnostic Ritual browser changes to the merged source revision; shared owner-scoped clinical receipt, two-step attestation, fixed Magic reward, mobile presentation, history, tests and cache identity. Native reducer/card and source catalogue updated in the same feature. No audit exclusions or guard changes. DR1.1: reviewed clinical form grid specificity and checkbox layout (local Chromium click check at 320/390/430 px), plus companion cache revision. The source guard remains unchanged. DR2: diagnostic one-tap self-attestation, preserved historical structured receipts and date-keyed XP, optional external links in details, fixed reward and milestone parity, mobile layout and updated regression fixtures; no guard exclusions. JavaScript receipt/markup/CAS suites executed; native and browser runtime tests pending. Correct legacy living chronicle and relic regression bootstrap selection to identify the actual SKILLS script and load its habit catalogue dependency; both full JavaScript regression scripts executed successfully in isolated execution. No gameplay changes from harness fixes.",
+  "baseline": "10cd2a6219b69ebedd872437d1e973a87821fd76",
+  "note": "SE1: pin current main browser/companion tree; companion MC1-MC9 presentation, shared account/habits and packaging changes; retain strict blob-hash checks and native/browser runtime regression gates. Native-only paths excluded as before. MC10 companion-only output and cache regression updates pinned; archived native export source unchanged. DR1: pin nine reviewed Diagnostic Ritual browser changes to the merged source revision; shared owner-scoped clinical receipt, two-step attestation, fixed Magic reward, mobile presentation, history, tests and cache identity. Native reducer/card and source catalogue updated in the same feature. No audit exclusions or guard changes. DR1.1: reviewed clinical form grid specificity and checkbox layout (local Chromium click check at 320/390/430 px), plus companion cache revision. The source guard remains unchanged. DR2: diagnostic one-tap self-attestation, preserved historical structured receipts and date-keyed XP, optional external links in details, fixed reward and milestone parity, mobile layout and updated regression fixtures; no guard exclusions. JavaScript receipt/markup/CAS suites executed; native and browser runtime tests pending. Correct legacy living chronicle and relic regression bootstrap selection to identify the actual SKILLS script and load its habit catalogue dependency; both full JavaScript regression scripts executed successfully in isolated execution. No gameplay changes from harness fixes. DR3: original independent habit emblems in native and companion, removal of reading shortcut from Skills board, native catalogue-derived Beyond the Veil fixed chapter rewards and guarded completion with actual minutes, durable chronology and final receipt; known accepted chapter only, stale step/time and duplicate checks; companion PR browser suite enabled. Catalogue generation and JS tests verified; full native/browser runtime CI not yet verified.",
   "files": [
     {
       "path": ".github/workflows/mobile-companion.yml",
-      "sha": "494b6a3aaf56c6db6a268e58796a78cf9d3f3f5b",
-      "bytes": 2112,
+      "sha": "9fce2b2ca942848747b1859058bb2ee284e351a9",
+      "bytes": 2795,
       "domain": "Mobile companion packaging and regression"
     },
     {
@@ -424,8 +424,8 @@
     },
     {
       "path": "index.html",
-      "sha": "8a6ebe8532e340a62a666ae9d83c682620612bb8",
-      "bytes": 438643,
+      "sha": "94cc94a19b421681a51773da274614ea30187a5c",
+      "bytes": 440865,
       "domain": "Core progression and UI"
     },
     {
@@ -490,14 +490,14 @@
     },
     {
       "path": "mobile-habits-mc3.css",
-      "sha": "1e91674ecab89655cb6ec9ef249014cd8fea7909",
-      "bytes": 5321,
+      "sha": "89beb4df0a479f5cef292c22763ac278e9dd3560",
+      "bytes": 5979,
       "domain": "Mobile companion packaging and regression"
     },
     {
       "path": "mobile-habits-mc3.js",
-      "sha": "04a43a9fcc6249faedc202c7569da94649545cef",
-      "bytes": 9941,
+      "sha": "77350198ddcbba85dbf015760ea11df4b5e51fbb",
+      "bytes": 9951,
       "domain": "Mobile companion packaging and regression"
     },
     {
@@ -520,14 +520,14 @@
     },
     {
       "path": "mobile-progress-mc6.js",
-      "sha": "603a784aec86d6b9f5941dea6013f7c45b829567",
-      "bytes": 9726,
+      "sha": "f9c09b6fa87bb4a7fb13984ea914505838ee5084",
+      "bytes": 10153,
       "domain": "Mobile companion packaging and regression"
     },
     {
       "path": "mobile-quest-sync-mc9.js",
-      "sha": "4d6e1df8158df77915784bde515a62eba8716904",
-      "bytes": 12070,
+      "sha": "8a34f8d3207cee277547cfa363b9d8d88069ff59",
+      "bytes": 15916,
       "domain": "Mobile companion packaging and regression"
     },
     {
@@ -550,8 +550,8 @@
     },
     {
       "path": "mobile-skills-mc2.js",
-      "sha": "0eed9825662f1ed784f9974d3d677a9a36c7e6c8",
-      "bytes": 6416,
+      "sha": "6db205ed545d4ab5e286621693a2ac0d309137fb",
+      "bytes": 8158,
       "domain": "Mobile companion packaging and regression"
     },
     {
@@ -874,8 +874,8 @@
     },
     {
       "path": "scripts/sync-mobile-native-quests.mjs",
-      "sha": "cc507e64253c0d2f0185fcf1002f70cc1e271836",
-      "bytes": 2347,
+      "sha": "824ecb7d8c84fe4c11031a6a96352e1fa1bf5717",
+      "bytes": 3028,
       "domain": "Mobile companion packaging and regression"
     },
     {
@@ -994,14 +994,14 @@
     },
     {
       "path": "scripts/test-mobile-browser-mc9.mjs",
-      "sha": "ea15f9ecb0ea4035049a6fc05e5c49ff0890d421",
-      "bytes": 4087,
+      "sha": "b496f8d1b05320e84c9f4f6c81015cb56727de7b",
+      "bytes": 5001,
       "domain": "Mobile companion packaging and regression"
     },
     {
       "path": "scripts/test-mobile-habits-mc3.mjs",
-      "sha": "20955a9315c9eab3f4d08f14ba044357b4d86d26",
-      "bytes": 3453,
+      "sha": "1d5850afd4c0ee8530cfae4a84482e4895bf5861",
+      "bytes": 3909,
       "domain": "Mobile companion packaging and regression"
     },
     {
@@ -1024,8 +1024,8 @@
     },
     {
       "path": "scripts/test-mobile-quest-sync-mc9.mjs",
-      "sha": "60bd63294a89efeba1d0d4f215b7f858308602f7",
-      "bytes": 3095,
+      "sha": "d3905a2a3722bff4fdda3a66d44fc03503df1493",
+      "bytes": 6272,
       "domain": "Mobile companion packaging and regression"
     },
     {
@@ -1108,8 +1108,8 @@
     },
     {
       "path": "sw.js",
-      "sha": "063be7402bc2c13802beaf5e8aa424d105ed536f",
-      "bytes": 3135,
+      "sha": "47ff5300a6d3db9cf0d5e1fe86717e903154f3f3",
+      "bytes": 3143,
       "domain": "Browser packaging"
     },
     {
