@@ -15,12 +15,15 @@ var tile_bounds: Dictionary={}
 var graph:=AStar2D.new()
 var graph_meta: Dictionary={}
 var graph_built: bool=false
+var graph_cells: Dictionary={}
+var attachment_checks: int=0
 
 static func available(source: Node3D) -> bool:
 	return is_instance_valid(source) and source.has_method("ae4_live_available") and (bool(source.call("ae4_live_available")) or (bool(source.get("annex_practice")) and bool(source.get("infrastructure").call("preview_available"))))
 
 func configure(source: Node3D) -> bool:
 	if not available(source): return false
+	if world==source and not tile_bounds.is_empty(): return true
 	world=source
 	infra=source.get("infrastructure")
 	land=source.get("annex")
@@ -28,6 +31,8 @@ func configure(source: Node3D) -> bool:
 	tile_bounds.clear()
 	graph.clear()
 	graph_meta.clear()
+	graph_cells.clear()
+	attachment_checks=0
 	graph_built=false
 	for z in range(-7,7):
 		for x in range(-12,-6):
@@ -90,6 +95,9 @@ func _node(p: Vector2,layer: String) -> int:
 	var id: int=graph.get_available_point_id()
 	graph.add_point(id,p)
 	graph_meta[id]={"point":p,"layer":layer}
+	var cell:=Vector2i((p/CELL).floor())
+	if not graph_cells.has(cell): graph_cells[cell]=[]
+	graph_cells[cell].append(id)
 	return id
 
 func _build_graph() -> void:
@@ -119,15 +127,19 @@ func _build_graph() -> void:
 
 func _attachments(p: Vector2,layer: String) -> Array:
 	var result: Array=[]
-	for id in graph_meta:
-		var row: Dictionary=graph_meta[id]
-		if row.layer!=layer: continue
-		var d: float=p.distance_to(row.point)
-		if d<=30.0: result.append({"id":id,"distance":d})
+	var centre:=Vector2i((p/CELL).floor())
+	for z in range(-2,3):
+		for x in range(-2,3):
+			for id in graph_cells.get(centre+Vector2i(x,z),[]):
+				var row: Dictionary=graph_meta[id]
+				if row.layer!=layer: continue
+				var d: float=p.distance_to(row.point)
+				if d<=30.0: result.append({"id":id,"distance":d})
 	result.sort_custom(func(a: Dictionary,b: Dictionary):return float(a.distance)<float(b.distance))
 	var good: Array=[]
 	for row in result:
 		if good.size()>=4: break
+		attachment_checks+=1
 		if segment(p,graph.get_point_position(row.id),layer): good.append(row)
 	return good
 
