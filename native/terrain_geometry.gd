@@ -113,8 +113,8 @@ func _protect(data: Dictionary,catalog: Dictionary) -> void:
 		_stamp(Vector2((ax+bx)*0.5,float(row["z"])),Vector2(absf(bx-ax)*0.5+0.65,0.65),3.8)
 	for row in data.get("accessGates",[]):
 		if row.size()>=3: _stamp(Vector2(float(row[1]),float(row[2])),Vector2(2.6,2.6),3.8)
-	for row in data.get("questSites",[]):
-		if row.get("placed",true): _protect_row(row,false,0.25,0.55)
+	for row in preload("res://quest_footprints.gd").unique(data.get("questSites",[])):
+		_protect_row(row,false,0.25,0.55)
 	for row in data.get("people",[]): _protect_row(row,false,0.15,0.45)
 	# Restored lore monuments use authored world-space vertices rather than
 	# height queries. Protect their actual footprint before they appear.

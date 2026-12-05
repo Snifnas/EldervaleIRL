@@ -4,6 +4,24 @@ static func run(source: Node3D) -> String:
 	var field: RefCounted=source.get("terrain_geometry")
 	if field==null or not field.get("ready"): return "I3 height field missing"
 	var data: Dictionary=source.get("data")
+	var footprints=preload("res://quest_footprints.gd")
+	var placed: Array=data.get("questSites",[]).filter(func(row: Dictionary): return row.get("placed",true))
+	var compact: Array=footprints.unique(data.get("questSites",[]))
+	if compact.is_empty() or compact.size()>=placed.size(): return "FA10 spatial deduplication missing"
+	var covered: Dictionary={}
+	for row in compact:
+		var point:=Vector2(float(row["x"]),float(row["z"]))
+		if not covered.has(point): covered[point]=[]
+		var shape: Array=footprints.shape(row)
+		if shape in covered[point]: return "FA10 repeated footprint"
+		covered[point].append(shape)
+	for row in placed:
+		var point:=Vector2(float(row["x"]),float(row["z"]))
+		if not footprints.shape(row) in covered.get(point,[]): return "FA10 lost original footprint"
+	var sample: Array=[{"q":"A","x":1,"z":2},{"q":"B","x":1,"z":2},{"q":"C","x":1,"z":2,"r":0.0},{"q":"D","x":1,"z":2,"w":2,"d":3},{"q":"E","x":2,"z":2,"placed":false}]
+	var original: String=JSON.stringify(sample)
+	if footprints.unique(sample).size()!=3 or footprints.unique(sample,false).size()!=4 or JSON.stringify(sample)!=original: return "FA10 footprint semantics"
+	print("FA10_FOOTPRINTS_OK: ",placed.size()," placed quest rows -> ",compact.size()," unique spatial footprints; every original footprint preserved")
 	var river_rules=preload("res://river_hd.gd")
 	for z in [-70.0,0.0,71.0]:
 		if river_rules.depth(0.0,float(data["riverWidth"]),z)<0.9 or river_rules.depth(float(data["riverWidth"]),float(data["riverWidth"]),z)>0.04: return "I3 river channel or shallow shore invalid"

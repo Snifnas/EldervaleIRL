@@ -173,8 +173,10 @@ func _build_exclusions() -> void:
 	decorative_exclusions.clear()
 	var data: Dictionary=world.get("data")
 	for key in ["mapObjects","rooms","questSites","people","curiosities","fountains","artisanSites","hubStructures","frontierLandmarks"]:
-		for row in data.get(key,[]):
-			if not row.has("x") or not row.has("z") or (key=="questSites" and not row.get("placed",true)): continue
+		var source_rows: Array=data.get(key,[])
+		if key=="questSites": source_rows=preload("res://quest_footprints.gd").unique(source_rows)
+		for row in source_rows:
+			if not row.has("x") or not row.has("z"): continue
 			var p:=Vector2(float(row["x"]),float(row["z"]))
 			if key=="artisanSites" and row.get("pre",false): p*=float(world.get("scale_factor"))
 			var radius: float=float(row.get("r",0.0))

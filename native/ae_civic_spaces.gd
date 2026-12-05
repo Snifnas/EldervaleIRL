@@ -27,9 +27,10 @@ func configure(world: Node3D) -> bool:
 	if definitions.is_empty() or definitions.size()>MAX_AREAS: return false
 	var source: Dictionary=world.get("data")
 	for key in GROUND_KEYS:
-		for row in source.get(key,[]):
+		var source_rows: Array=source.get(key,[])
+		if key=="questSites": source_rows=preload("res://quest_footprints.gd").unique(source_rows)
+		for row in source_rows:
 			if not row is Dictionary or not row.has("x") or not row.has("z"): continue
-			if key=="questSites" and not row.get("placed",true): continue
 			var p:=Vector2(float(row.x),float(row.z))
 			if key=="artisanSites" and row.get("pre",false): p*=float(world.get("scale_factor"))
 			var margin: float=0.5

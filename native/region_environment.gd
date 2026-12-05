@@ -53,7 +53,7 @@ func open(source: Node3D,data: Dictionary) -> void:
 		anchor_points[id]=[]
 		for name in profiles[id]["anchors"]:
 			if landmarks.has(name): anchor_points[id].append(landmarks[name])
-	for list in [data.get("people",[]),data.get("questSites",[]),data.get("curiosities",[]),data.get("rooms",[]),data.get("frontierLandmarks",[]),world.get("gameplay_catalog").get("combat",{}).get("sites",[])]:
+	for list in [data.get("people",[]),preload("res://quest_footprints.gd").unique(data.get("questSites",[]),false),data.get("curiosities",[]),data.get("rooms",[]),data.get("frontierLandmarks",[]),world.get("gameplay_catalog").get("combat",{}).get("sites",[])]:
 		for item in list:
 			if item is Dictionary and item.has("x") and item.has("z"):
 				var radius: float=1.5
