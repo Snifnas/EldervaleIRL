@@ -42,7 +42,13 @@ static func check(world: Node3D) -> String:
 	var first: Dictionary=pop.records.values()[0]
 	var chunk: Vector2i=POP.cell(first.home)
 	world.stream_at(first.home,true)
-	if not world.get("loaded").has("ae3_west_%d_%d"%[chunk.x,chunk.y]): return "resident terrain not loaded"
+	# Annex jobs intentionally remain asynchronous even on immediate stream_at.
+	var terrain_key: String="ae3_west_%d_%d"%[chunk.x,chunk.y]
+	for job in world.get("queue").duplicate():
+		if job.key==terrain_key:
+			world.call("_load_chunk",job)
+			break
+	if not world.get("loaded").has(terrain_key): return "resident terrain not loaded"
 	var catalog: Dictionary=preload("res://scholar_catalog.gd").load_catalog()
 	pop._spawn(first.id,catalog)
 	if pop.active.size()!=1 or pop.active.size()>POP.MAX_ACTIVE: return "avatar spawn"
