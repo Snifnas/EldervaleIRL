@@ -26,11 +26,13 @@ static func check(world: Node3D) -> String:
 	if areas.size()<4 or float(civic.call("area_m2"))<24.0: return "insufficient validated pedestrian area"
 	var ground: RefCounted=world.get("ground_art")
 	var seen: Dictionary={}
+	var total: float=0.0
 	for area in areas:
 		var p: Vector2=area.point
 		var r: float=area.radius
 		if seen.has(area.id): return "duplicate civic ID"
 		seen[area.id]=true
+		total+=PI*r*r
 		if not civic.call("clear_area",world,p,r,false): return "invalid civic clearance"
 		if not world.walkable(p) or world.gate(p)!="alderwick": return "court not accessible"
 		if float(world.call("road_distance",p.x,p.y))>r-0.2: return "isolated court"
@@ -44,6 +46,7 @@ static func check(world: Node3D) -> String:
 		if civic.call("suppress_detail","grass",p)!=true: return "I4 clutter filter"
 		for other in areas:
 			if area.id!=other.id and p.distance_to(other.point)<r+float(other.radius): return "overlapping civic courts"
+	if absf(total-float(civic.call("area_m2")))>0.001: return "court area accounting"
 	# Check the actual ground detail planner in affected cells.
 	var checked: Dictionary={}
 	for area in areas:

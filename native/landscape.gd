@@ -1410,8 +1410,9 @@ func _nearest_npc() -> Dictionary:
 				if index<4:
 					labels.insert(index,{"tag":tag,"distance":d})
 					if labels.size()>4: labels.pop_back()
-			tag.visible=false
-		else: tag.visible=d<13.0
+		else:
+			var wanted: bool=d<13.0
+			if tag.visible!=wanted: tag.visible=wanted
 		if d<distance and (not _first_person() or PERSPECTIVE.facing(yaw,here,entry["point"])):
 			distance=d
 			best=entry
@@ -1420,7 +1421,14 @@ func _nearest_npc() -> Dictionary:
 		if not best.is_empty() and not labels.any(func(row: Dictionary): return row.tag==best["label"]):
 			if labels.size()>=4: labels.pop_back()
 			labels.append({"tag":best["label"],"distance":distance})
-		for row in labels: row.tag.visible=true
+		var visible_tags: Array[Label3D]=[]
+		for row in labels: visible_tags.append(row.tag)
+		for entry in npc_entries:
+			if not is_instance_valid(entry["node"]): continue
+			var tag: Label3D=entry["label"]
+			var wanted: bool=visible_tags.has(tag)
+			# Do not hide/show the same four labels every frame.
+			if tag.visible!=wanted: tag.visible=wanted
 	return best
 
 func _world_panel_available() -> bool:
