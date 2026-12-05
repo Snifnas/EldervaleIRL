@@ -5,12 +5,8 @@ const ART=preload("res://world_art.gd")
 const HF=preload("res://hf_artist_models.gd")
 const CELL=16.0
 const INDEX=4.0
-const SITES=[
-	{"id":"ae10:survey_refuge","thread":"shelter","name":"The Unnumbered Refuge","anchor":Vector2(-178,-47),"radius":7.0,"hint":"A worn track leaves the western road near the southern ridge.","detail":"A cold hearth and a supply box mark a small shelter. A field note compares this arrangement with earlier frontier inventories, but the route and occupants remain uncertain.","props":[["FrontierHearth",1.3],["Crate",0.58]]},
-	{"id":"ae10:woodland_boundary","thread":"boundaries","name":"The Broken Boundary","anchor":Vector2(-174,53),"radius":6.0,"hint":"Follow the quiet northern track beyond the woodland road.","detail":"A fragment of old masonry stands apart from the modern boundary. A sealed cask suggests the place was used for storage after its original purpose ended. Nothing here establishes why the boundary moved.","props":[["FrontierWall",1.65],["Barrel",0.55]]},
-	{"id":"ae10:keepers_garden","thread":"stewards","name":"The Garden Without Names","anchor":Vector2(-132,58),"radius":8.0,"hint":"A small track turns away from the northern eastern-bank road.","detail":"A surviving stone gateway and a bench face the open grass rather than the road. The arrangement recalls the keepers' quiet resting places. No surviving inscription identifies who sat here.","props":[["FrontierGate",1.5],["Bench_1",1.15]]},
-	{"id":"ae10:observation_station","thread":"alignment","name":"The Silent Meridian","anchor":Vector2(-122,-60),"radius":5.0,"hint":"A faint path branches from the southern eastern-bank road.","detail":"A bench and a weathered instrument crate face the hillside. Its placement recalls the older observation records. The alignment is not sufficient evidence of a signal.","props":[["Bench_1",1.15],["Crate",0.6]]}
-]
+const CATALOGUE=preload("res://ae13_catalogue.gd")
+var resident_hints: Dictionary={}
 var world: Node3D
 var infra: RefCounted
 var terrain: RefCounted
@@ -46,7 +42,12 @@ func configure(source: Node3D) -> bool:
 	if not infra.get("ready") or not plants.get("ready") or not districts.get("ready"): return false
 	for row in infra.get("links").values():
 		if row.kind=="road": roads.append(row)
-	for spec in SITES:
+	var authored: Dictionary=CATALOGUE.discoveries()
+	resident_hints=authored.hints
+	if not authored.errors.is_empty():
+		errors.append_array(authored.errors)
+		return false
+	for spec in authored.rows:
 		var row: Dictionary=_locate(spec)
 		if row.is_empty():
 			errors.append(str(spec.id)+": missing safe artist composition or road approach")
@@ -56,7 +57,7 @@ func configure(source: Node3D) -> bool:
 		if not cells.has(key): cells[key]=[]
 		cells[key].append(row.id)
 		for prop in row.props: _index(prop)
-	ready=not records.is_empty()
+	ready=not records.is_empty() and errors.is_empty()
 	return ready
 
 func _asset(id: String,width: float) -> Dictionary:
@@ -239,7 +240,7 @@ func inspect(id: String) -> bool:
 
 # AE9 flavour only: no hub offers, new milestones, or state writes.
 func resident_hint(id: String) -> String:
-	var mapping: Dictionary={"ae9:lodge_warden":"ae10:survey_refuge","ae9:harvest_steward":"ae10:keepers_garden","ae9:observatory_keeper":"ae10:woodland_boundary","ae9:collegium_keeper":"ae10:observation_station"}
+	var mapping: Dictionary=resident_hints
 	var site: String=str(mapping.get(id,""))
 	if not ready or not records.has(site) or discovered.has(site): return ""
 	return str(records[site].hint)
