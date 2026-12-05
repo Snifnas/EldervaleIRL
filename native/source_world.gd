@@ -275,13 +275,13 @@ func open(snapshot: Dictionary) -> bool:
 		var population: Node3D=preload("res://ae9_population.gd").new()
 		if population.call("configure",self):
 			annex_people=population.get("records").duplicate(true)
-		var complete_population: bool=annex_people.size()==preload("res://ae9_population.gd").PEOPLE.size()
+		var complete_population: bool=annex_people.size()==preload("res://ae13_catalogue.gd").resident_count()
 		population.free()
 		var complete_rooms: bool=annex_buildings.complete.ready
 		if complete_rooms:
 			for record in annex_buildings.complete.records.values():
 				if not record.get("entry_ready",false): complete_rooms=false
-		annex_online_ready=not practice and infrastructure.live_available() and complete_rooms and complete_population and annex_environment.ready and annex_exploration.records.size()==ANNEX_EXPLORATION.SITES.size()
+		annex_online_ready=not practice and infrastructure.live_available() and complete_rooms and complete_population and annex_environment.ready and annex_exploration.records.size()==preload("res://ae13_catalogue.gd").discovery_count()
 		if requested and not practice and not annex_online_ready: push_warning("AE online candidate incomplete; legacy travel remains active.")
 	features=preload("res://source_features.gd").new()
 	add_child(features)
