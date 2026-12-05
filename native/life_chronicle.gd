@@ -31,7 +31,7 @@ static func project(c: Dictionary,s: Dictionary) -> Array:
 		var rec: Dictionary=wonder_days[day]
 		var memory: String=str(rec.get("memory",""))
 		var detail: String=memory if GLIMPSE.valid_memory(memory) and not memory.is_empty() else "A quiet moment recorded"
-		add(rows,"habit:"+GLIMPSE.ID+":"+str(day),GLIMPSE.CATEGORY,GLIMPSE.NAME,rec.get("t") if not date(rec.get("t")).is_empty() else day,detail,0,int(rec.get("xp",0)),GLIMPSE.SKILL)
+		add(rows,"habit:"+GLIMPSE.ID+":"+str(day),GLIMPSE.CATEGORY,GLIMPSE.NAME,rec.get("t") if not date(rec.get("t")).is_empty() else GLIMPSE.receipt_day(str(day)),detail,0,int(rec.get("xp",0)),GLIMPSE.SKILL)
 	for id in dict(s.get("habitCompletions")):
 		if id==GLIMPSE.ID: continue
 		var h: Dictionary=dict(habits.get(id))
@@ -45,7 +45,7 @@ static func project(c: Dictionary,s: Dictionary) -> Array:
 				detail="Clinical review" if diagnosis.is_empty() else diagnosis+" · AMBOSS reviewed"
 				var note: Variant=rec.get("memory","")
 				if GLIMPSE.valid_memory(note) and not str(note).is_empty(): detail+=" · "+str(note)
-			add(rows,"habit:"+str(id)+":"+str(day),"Habit",str(h.get("name",id)),rec.get("t") if not date(rec.get("t")).is_empty() else day,detail,int(rec.get("minutes",0)),int(rec.get("xp",0)),str(h.get("skill","")))
+			add(rows,"habit:"+str(id)+":"+str(day),"Habit",str(h.get("name",id)),rec.get("t") if not date(rec.get("t")).is_empty() else str(day).left(10),detail,int(rec.get("minutes",0)),int(rec.get("xp",0)),str(h.get("skill","")))
 	for name in dict(s.get("questCompletions")):
 		if not s["questCompletions"][name]: continue
 		var q: Dictionary=dict(s["questCompletions"][name])
@@ -118,7 +118,7 @@ static func project(c: Dictionary,s: Dictionary) -> Array:
 
 static func display_day(row: Dictionary) -> String:
 	var id: String=str(row.get("id",""))
-	if id.begins_with("habit:"+GLIMPSE.ID+":") or id.begins_with("habit:"+DIAGNOSTIC.ID+":"): return id.right(10)
+	if id.begins_with("habit:"+GLIMPSE.ID+":") or id.begins_with("habit:"+DIAGNOSTIC.ID+":"): return GLIMPSE.receipt_day(id.get_slice(":",2))
 	return str(row.get("t","")).left(10)
 
 static func filtered(rows: Array,kind: String,query: String) -> Array:

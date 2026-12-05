@@ -853,7 +853,10 @@ func _habits() -> void:
 	if records.is_empty(): _empty(body,"No recurring completion records in this snapshot.")
 
 func _diagnostic_card(parent: Control,days: Dictionary,today: String) -> void:
-	var done: bool=days.has(today)
+	var today_keys: Array=GLIMPSE.day_keys(days,today)
+	var done: bool=not today_keys.is_empty()
+	var latest_key: String=str(today_keys[-1]) if done else today
+	var next_key: String=GLIMPSE.next_key(days,today)
 	var ritual: VBoxContainer=UI.card(parent,UI.GREEN if done else UI.GOLD,true)
 	UI.illustrated_title(ritual,UI.habit_art(DIAGNOSTIC.ID,DIAGNOSTIC.SKILL),DIAGNOSTIC.NAME,"Clinical study · Magic")
 	UI.stat_line(ritual,"Reward","+30 Magic XP · no gold",UI.GOLD)
@@ -861,8 +864,8 @@ func _diagnostic_card(parent: Control,days: Dictionary,today: String) -> void:
 	UI.stat_line(ritual,"Lifetime cases",str(completed.size()))
 	_habit_week(ritual,days,today)
 	if done:
-		UI.label(ritual,"Today’s review is recorded.",16,UI.GREEN)
-		var receipt: Dictionary=_dict(days[today])
+		UI.label(ritual,"%d reviews recorded today." % today_keys.size(),16,UI.GREEN)
+		var receipt: Dictionary=_dict(days[latest_key])
 		if not str(receipt.get("diagnosis","")).is_empty(): _label(ritual,str(receipt["diagnosis"]))
 		if receipt.has("memory"):
 			if GLIMPSE.valid_memory(receipt["memory"]): _label(ritual,str(receipt["memory"]))
@@ -894,14 +897,14 @@ func _diagnostic_card(parent: Control,days: Dictionary,today: String) -> void:
 				form.hide()
 				add_note.show())
 			note.text_changed.connect(func(value: String): save_note.disabled=command_pending or not GLIMPSE.valid_memory(value) or value.strip_edges().is_empty())
-			save_note.pressed.connect(func(): _submit({"kind":"habit_note","id":DIAGNOSTIC.ID,"day":today,"memory":note.text},"Habits","",save_note))
-	elif practice_mode:
+			save_note.pressed.connect(func(): _submit({"kind":"habit_note","id":DIAGNOSTIC.ID,"day":today,"receiptKey":latest_key,"memory":note.text},"Habits","",save_note))
+	if practice_mode:
 		var record:=Button.new()
-		record.text="Log" if cloud_play else "Log practice review"
+		record.text=("Log another review" if done else "Log review") if cloud_play else "Log practice review"
 		UI.primary(record)
 		ritual.add_child(record)
 		record.disabled=command_pending
-		record.pressed.connect(func(): _submit({"kind":"habit","id":DIAGNOSTIC.ID,"day":today},"Habits","",record))
+		record.pressed.connect(func(): _submit({"kind":"habit","id":DIAGNOSTIC.ID,"day":today,"receiptKey":next_key},"Habits","",record))
 		if not cloud_play: _label(ritual,"Practice only. This review will not be saved to your account.",true)
 	else:
 		_label(ritual,"Enable account saving to record this ritual.",true)
@@ -932,22 +935,24 @@ func _diagnostic_card(parent: Control,days: Dictionary,today: String) -> void:
 	completed.reverse()
 	for date in completed.slice(0,10):
 		var diagnosis: String=str(days[date].get("diagnosis",""))
-		_label(details,str(date)+" · "+(diagnosis if not diagnosis.is_empty() else "Clinical review"),true)
+		_label(details,GLIMPSE.receipt_day(str(date))+" · "+(diagnosis if not diagnosis.is_empty() else "Clinical review"),true)
 		var memory: Variant=days[date].get("memory","")
 		if GLIMPSE.valid_memory(memory) and not str(memory).is_empty(): _label(details,str(memory),true)
 
 func _glimpse_card(parent: Control,days: Dictionary,today: String) -> void:
-	var done: bool=days.has(today)
+	var today_keys: Array=GLIMPSE.day_keys(days,today)
+	var done: bool=not today_keys.is_empty()
+	var next_key: String=GLIMPSE.next_key(days,today)
 	var ritual: VBoxContainer=UI.card(parent,Color("#9a845e"),true)
 	UI.illustrated_title(ritual,UI.habit_art(GLIMPSE.ID,GLIMPSE.SKILL),GLIMPSE.NAME,"A quiet ritual · Prayer",56)
 	_label(ritual,GLIMPSE.DESCRIPTION)
 	UI.stat_line(ritual,"Reward","+5 Prayer XP · no gold",UI.GOLD)
 	UI.stat_line(ritual,"Moments remembered",str(GLIMPSE.recorded_dates(days).size()))
 	if done:
-		UI.label(ritual,"Today’s moment is recorded.",16,UI.GREEN)
-		var receipt: Dictionary=_dict(days[today])
+		UI.label(ritual,"%d moments recorded today." % today_keys.size(),16,UI.GREEN)
+		var receipt: Dictionary=_dict(days[today_keys[-1]])
 		if not str(receipt.get("memory","")).is_empty(): _label(ritual,str(receipt["memory"]))
-	elif practice_mode:
+	if practice_mode:
 		var note:=LineEdit.new()
 		note.placeholder_text="What caught your attention? (optional)"
 		note.max_length=GLIMPSE.MAX_MEMORY
@@ -956,13 +961,13 @@ func _glimpse_card(parent: Control,days: Dictionary,today: String) -> void:
 		var count: Label=UI.label(ritual,"0 / %d · Optional; saved to your account" % GLIMPSE.MAX_MEMORY,13,UI.MUTED)
 		note.text_changed.connect(func(value: String): count.text="%d / %d · Optional; saved to your account" % [value.length(),GLIMPSE.MAX_MEMORY])
 		var record:=Button.new()
-		record.text="Record a moment of wonder" if cloud_play else "Record practice moment"
+		record.text=("Record another moment" if done else "Record a moment of wonder") if cloud_play else "Record practice moment"
 		record.custom_minimum_size.y=38
 		UI.primary(record)
 		ritual.add_child(record)
 		record.disabled=command_pending
 		note.editable=not command_pending
-		record.pressed.connect(func(): _submit({"kind":"habit","id":GLIMPSE.ID,"day":today,"memory":note.text},"Habits","",record))
+		record.pressed.connect(func(): _submit({"kind":"habit","id":GLIMPSE.ID,"day":today,"receiptKey":next_key,"memory":note.text},"Habits","",record))
 		if not cloud_play: _label(ritual,"Practice only. This moment will not be saved to your account.",true)
 	else:
 		_label(ritual,"Enable account saving to record this ritual.",true)
@@ -1037,10 +1042,11 @@ func _glimpse_calendar(parent: VBoxContainer,days: Dictionary,today: String,inde
 	var recorded: int=0
 	for number in range(1,GLIMPSE.month_length(index)+1):
 		var date: String=GLIMPSE.month_prefix(index)+"-%02d" % number
-		var present: bool=days.has(date)
-		if present: recorded+=1
+		var keys: Array=GLIMPSE.day_keys(days,date)
+		var present: bool=not keys.is_empty()
+		recorded+=keys.size()
 		var cell:=Button.new()
-		cell.text=str(number)+(" •" if present else "")
+		cell.text=str(number)+(" · "+str(keys.size()) if present else "")
 		cell.custom_minimum_size=Vector2(28,30)
 		cell.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 		cell.disabled=date>today
@@ -1051,10 +1057,10 @@ func _glimpse_calendar(parent: VBoxContainer,days: Dictionary,today: String,inde
 		if date==today: cell.add_theme_stylebox_override("focus",UI.surface(Color("#443a29"),UI.GOLD,3.0))
 		grid.add_child(cell)
 		cell.pressed.connect(func():
-			var receipt: Dictionary=_dict(days.get(date))
-			var memory: String=str(receipt.get("memory",""))
-			selected.text=date+" · "+("Moment recorded" if days.has(date) else "No moment recorded")
-			if not memory.is_empty(): selected.text+="\n"+memory)
+			selected.text=date+" · "+str(keys.size())+" moments"
+			for key in keys:
+				var memory: String=str(_dict(days.get(key)).get("memory",""))
+				selected.text+="\n"+(memory if not memory.is_empty() else "A quiet moment recorded"))
 	UI.label(parent,"%d moments this month · • Recorded" % recorded,13,UI.MUTED)
 	selected.text="Select a day to revisit a moment."
 	parent.add_child(selected)

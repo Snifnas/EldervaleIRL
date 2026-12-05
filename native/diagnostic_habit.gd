@@ -31,7 +31,7 @@ static func valid_receipt(v: Variant) -> bool:
 static func dates(days: Dictionary) -> Array:
 	var result: Array=[]
 	for day in days:
-		if day is String and TEXT.month_index(day)>=0 and valid_receipt(days[day]): result.append(day)
+		if day is String and not TEXT.receipt_day(day).is_empty() and valid_receipt(days[day]): result.append(day)
 	result.sort()
 	return result
 
@@ -46,8 +46,8 @@ static func record_milestones(s: Dictionary,days: Dictionary,today: String) -> A
 		if records.has(id): continue
 		var day: String=str(completed[n-1])
 		var stamp: Variant=days[day].get("t")
-		if not stamp is String or TEXT.month_index(str(stamp).left(10))<0: stamp=day
+		if not stamp is String or TEXT.month_index(str(stamp).left(10))<0: stamp=TEXT.receipt_day(day)
 		records[id]={"kind":"habitMilestone","name":tier[1],"detail":NAME+" · "+str(n)+" lifetime cases","t":stamp}
-		if day==today: fresh.append(tier[1])
+		if TEXT.receipt_day(day)==today: fresh.append(tier[1])
 	s["milestones"]=records
 	return fresh

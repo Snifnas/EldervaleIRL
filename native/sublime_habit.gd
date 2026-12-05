@@ -74,7 +74,7 @@ static func weekday_offset(index: int) -> int:
 static func earliest_month(days: Dictionary,current: int) -> int:
 	var earliest: int=current
 	for key in days:
-		var index: int=month_index(str(key))
+		var index: int=month_index(receipt_day(str(key)))
 		if index>=12 and index<earliest: earliest=index
 	return earliest
 
@@ -85,10 +85,33 @@ static func receipts(s: Dictionary) -> Dictionary:
 	var days: Variant=habits.get(ID)
 	return days if days is Dictionary else {}
 
+# Preserve the legacy first receipt key. Later receipts use a sortable ordinal.
+static func receipt_day(key: String) -> String:
+	var day: String=key.left(10)
+	if month_index(day)<0: return ""
+	if key==day: return day
+	if key.length()!=20 or key.substr(10,1)!="#": return ""
+	var suffix: String=key.substr(11)
+	if not suffix.is_valid_int() or int(suffix)<2 or suffix!="%09d" % int(suffix): return ""
+	return day
+
+static func day_keys(days: Dictionary,day: String) -> Array:
+	var keys: Array=[]
+	for key in days:
+		if key is String and receipt_day(key)==day: keys.append(key)
+	keys.sort()
+	return keys
+
+static func next_key(days: Dictionary,day: String) -> String:
+	var keys: Array=day_keys(days,day)
+	if keys.is_empty(): return day
+	var last: String=str(keys[-1])
+	return day+"#%09d" % (2 if last==day else int(last.substr(11))+1)
+
 static func recorded_dates(days: Dictionary) -> Array:
 	var result: Array=[]
 	for day in days:
-		if not day is String or month_index(day)<0: continue
+		if not day is String or receipt_day(day).is_empty(): continue
 		var rec: Variant=days[day]
 		if not rec is Dictionary or rec.get("untimed")!=true or rec.get("minutes")!=0 or rec.get("xp")!=XP or rec.get("gp")!=0: continue
 		result.append(day)
@@ -113,8 +136,8 @@ static func earned_milestones(s: Dictionary) -> Array:
 		var day: String=str(dates[threshold-1])
 		var rec: Dictionary=days[day]
 		var stamp: Variant=rec.get("t")
-		if not stamp is String or str(stamp).length()<10 or month_index(str(stamp).left(10))<0: stamp=day
-		result.append({"id":milestone_id(threshold),"threshold":threshold,"kind":"habitMilestone","name":tier[1],"detail":NAME+" · "+str(threshold)+" lifetime moments","t":stamp,"day":day})
+		if not stamp is String or str(stamp).length()<10 or month_index(str(stamp).left(10))<0: stamp=receipt_day(day)
+		result.append({"id":milestone_id(threshold),"threshold":threshold,"kind":"habitMilestone","name":tier[1],"detail":NAME+" · "+str(threshold)+" lifetime moments","t":stamp,"day":receipt_day(day)})
 	return result
 
 # Called only from an accepted ritual claim; old achievements are recovered
