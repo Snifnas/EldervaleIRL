@@ -1,6 +1,6 @@
 {
   "baseline": "8487072d426e181c3f043119c9e7a809351489b1",
-  "note": "SE1: pin current main browser/companion tree; companion MC1-MC9 presentation, shared account/habits and packaging changes; retain strict blob-hash checks and native/browser runtime regression gates. Native-only paths excluded as before. MC10 companion-only output and cache regression updates pinned; archived native export source unchanged. DR1: pin nine reviewed Diagnostic Ritual browser changes to the merged source revision; shared owner-scoped clinical receipt, two-step attestation, fixed Magic reward, mobile presentation, history, tests and cache identity. Native reducer/card and source catalogue updated in the same feature. No audit exclusions or guard changes.",
+  "note": "SE1: pin current main browser/companion tree; companion MC1-MC9 presentation, shared account/habits and packaging changes; retain strict blob-hash checks and native/browser runtime regression gates. Native-only paths excluded as before. MC10 companion-only output and cache regression updates pinned; archived native export source unchanged. DR1: pin nine reviewed Diagnostic Ritual browser changes to the merged source revision; shared owner-scoped clinical receipt, two-step attestation, fixed Magic reward, mobile presentation, history, tests and cache identity. Native reducer/card and source catalogue updated in the same feature. No audit exclusions or guard changes. DR1.1: reviewed clinical form grid specificity and checkbox layout (local Chromium click check at 320/390/430 px), plus companion cache revision. The source guard remains unchanged.",
   "files": [
     {
       "path": ".github/workflows/mobile-companion.yml",
@@ -490,8 +490,8 @@
     },
     {
       "path": "mobile-habits-mc3.css",
-      "sha": "a8d448e456faa51b3e6a1033926a3bd80af7586d",
-      "bytes": 5356,
+      "sha": "276e0f6e22e16989e241fcdde0729687b54f937e",
+      "bytes": 5783,
       "domain": "Mobile companion packaging and regression"
     },
     {
@@ -1108,8 +1108,8 @@
     },
     {
       "path": "sw.js",
-      "sha": "a342fbcdd2381ee0161b0f27f9531883bdf6ea21",
-      "bytes": 3136,
+      "sha": "067fa556293bae1d04c6df4d8bdcb3868ff4a790",
+      "bytes": 3137,
       "domain": "Browser packaging"
     },
     {
