@@ -70,6 +70,13 @@ static func _glimpse_case(source: Dictionary,fixture: Dictionary) -> String:
 	if rec["minutes"]!=0 or rec["xp"]!=5 or rec["gp"]!=0 or not rec["untimed"]: return "SU1 bad receipt"
 	if after["log"][0]["name"]!=g.NAME or after["log"][0]["m"]!=0: return "SU1 bad log"
 	if REDUCER.apply(c,after,cmd,stamp,unix).get("reason")!="already_completed": return "SU1 duplicate accepted"
+	var repeat_cmd: Dictionary=cmd.duplicate(true)
+	repeat_cmd["receiptKey"]="2026-12-03#000000002"
+	repeat_cmd["memory"]="Second moment"
+	var repeated: Dictionary=REDUCER.apply(c,after,repeat_cmd,stamp,unix)
+	if not repeated.get("ok"): return "Repeat sublime rejected"
+	if repeated["state"]["xp"]["Prayer"]!=10 or g.count(repeated["state"])!=2: return "Repeat sublime reward/count"
+	if REDUCER.apply(c,repeated["state"],repeat_cmd,stamp,unix).get("reason")!="already_completed": return "Repeat sublime replay accepted"
 	var wrong: Dictionary=cmd.duplicate(true)
 	wrong["day"]="2026-12-02"
 	if REDUCER.apply(c,s,wrong,stamp,unix).get("reason")!="day_changed": return "SU1 stale day accepted"
@@ -159,6 +166,12 @@ static func _diagnostic_case(source: Dictionary,fixture: Dictionary) -> String:
 	if REDUCER.apply(c,old_result["state"],cmd,stamp,unix).get("reason")!="already_completed": return "DR2 old/new duplicate accepted"
 	if not after.get("milestones",{}).has("habit:"+d.ID+":1"): return "DR1 milestone absent"
 	if REDUCER.apply(c,after,cmd,stamp,unix).get("reason")!="already_completed": return "DR1 duplicate accepted"
+	var repeat_cmd: Dictionary=cmd.duplicate(true)
+	repeat_cmd["receiptKey"]="2026-12-03#000000002"
+	var repeated: Dictionary=REDUCER.apply(c,after,repeat_cmd,stamp,unix)
+	if not repeated.get("ok"): return "Repeat diagnostic rejected"
+	if repeated["state"]["xp"]["Magic"]!=60 or d.dates(repeated["state"]["habitCompletions"][d.ID]).size()!=2: return "Repeat diagnostic reward/count"
+	if REDUCER.apply(c,repeated["state"],repeat_cmd,stamp,unix).get("reason")!="already_completed": return "Repeat diagnostic replay accepted"
 	var stranger: Dictionary=s.duplicate(true)
 	stranger["name"]="another_adventurer"
 	if REDUCER.apply(c,stranger,cmd,stamp,unix).get("reason")!="habit_unavailable": return "DR1 foreign account accepted"
