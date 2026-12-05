@@ -58,6 +58,41 @@
         "name": "Lantern of Wonder",
         "threshold": 7
       }
+    },
+    {
+      "id": "diagnostic-ritual",
+      "owner": "nuninhooo",
+      "skill": "Magic",
+      "name": "The Diagnostic Ritual",
+      "task": "Finish a Doctordle diagnostic puzzle, then read the AMBOSS summary for the revealed diagnosis. Correct or incorrect, complete both steps.",
+      "minimum": 0,
+      "xp": 30,
+      "gp": 0,
+      "untimed": true,
+      "clinical": true,
+      "maxMemory": 120,
+      "milestones": [
+        [
+          1,
+          "First Clinical Insight"
+        ],
+        [
+          7,
+          "The Inquiring Mind"
+        ],
+        [
+          30,
+          "Clinical Scholar"
+        ],
+        [
+          90,
+          "The Discerning Healer"
+        ],
+        [
+          365,
+          "Keeper of the Clinical Atlas"
+        ]
+      ]
     }
   ]
 }
