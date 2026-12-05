@@ -351,6 +351,12 @@ func _build_markers() -> void:
 		var media_name: String=preload("res://media_collectibles.gd").NAME
 		if world.get("archive_installed") and QUEST.known(save,media_name):
 			_add_marker(archive.DOOR,media_name,"Quest sites",false,tracked==media_name,false,archive.DOOR)
+		if world.get("wayfarer_installed"):
+			var gc=preload("res://game_catalog.gd")
+			var lodge=preload("res://wayfarer_site.gd")
+			for id in gc.ROUTES:
+				var game_name: String=gc.route(id)["quest"]
+				if QUEST.known(save,game_name): _add_marker(lodge.DOOR,game_name,"Quest sites",false,tracked==game_name,false,lodge.DOOR)
 		for q in data.get("questSites",[]):
 			if not bool(q.get("placed",false)) or not QUEST.known(save,str(q["q"])): continue
 			var p:=Vector2(q["x"],q["z"])

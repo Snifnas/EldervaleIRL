@@ -4,7 +4,7 @@ const C=preload("res://game_catalog.gd")
 const P=preload("res://game_progress.gd")
 const REWARD=preload("res://progress_rewards.gd")
 const QUEST=preload("res://quest_rules.gd")
-const KINDS=["game_accept","game_complete","game_checkpoint"]
+const KINDS=["game_accept","game_complete","game_checkpoint","game_review"]
 
 static func reject(reason: String) -> Dictionary:
 	return {"ok":false,"reason":reason}
@@ -24,7 +24,11 @@ static func mutate(c: Dictionary,s: Dictionary,command: Dictionary,stamp: String
 		if fresh.is_empty(): return reject("invalid_game_checkpoint")
 		field[id]=fresh
 		s[P.FIELD]=field
+		QUEST.adopt_idle(c,s,str(r["quest"]))
 		QUEST.message(s,"Quest accepted: "+str(r["quest"])+".","system",stamp)
+		return {"ok":true,"reward":{}}
+	if command.get("kind")=="game_review":
+		if not P.review(s,id,command.get("rating"),command.get("text"),command.get("revision"),stamp): return reject("invalid_game_review")
 		return {"ok":true,"reward":{}}
 	if command.get("kind")=="game_checkpoint":
 		if not P.mark(s,id,command.get("step"),command.get("marker"),stamp): return reject("invalid_game_landmark")
@@ -56,6 +60,8 @@ static func mutate(c: Dictionary,s: Dictionary,command: Dictionary,stamp: String
 	REWARD.milestone(c,s,"game:"+id+":"+str(current["id"]),"game",label,"Story milestone completed",stamp)
 	QUEST.message(s,label+" completed. +"+str(total)+" XP, +"+str(budget["gp"])+" coins.","system",stamp)
 	if P.case_earned(s,id):
+		if s.get("trackedQuest")==r["quest"]: s["trackedQuest"]=null
+		if s.get("followupQuest")==r["quest"]: s["followupQuest"]=null
 		REWARD.milestone(c,s,"game:"+id+":finished","achievement",r["achievement"],"Title unlocked: "+str(r["title_reward"]),stamp)
 		QUEST.message(s,"QUEST COMPLETE: "+str(r["quest"])+". Collection entitlement earned.","rare",stamp)
 	REWARD.unlocks(c,s,stamp)

@@ -19,7 +19,7 @@ static func transition(before: Dictionary,after: Dictionary) -> bool:
 	var next: Dictionary=b[id]
 	var reward: Dictionary={"xp":{},"gp":0,"qp":0}
 	if not a.has(id):
-		if not next["completed"].is_empty() or not next.get("checkpoints",[]).is_empty(): return false
+		if not next["completed"].is_empty() or not next.get("checkpoints",[]).is_empty() or next.has("review"): return false
 	else:
 		if not P.valid(before,id): return false
 		var prev: Dictionary=a[id]
@@ -30,7 +30,14 @@ static func transition(before: Dictionary,after: Dictionary) -> bool:
 		var prior_points: Array=prev.get("checkpoints",[])
 		var points: Array=next.get("checkpoints",[])
 		if prev.has("checkpoints") and not next.has("checkpoints"): return false
-		if receipts.size()==old.size()+1:
+		var prior_review: Dictionary=prev.get("review",{})
+		var review: Dictionary=next.get("review",{})
+		if prev.has("review") and not next.has("review"): return false
+		if prior_review!=review:
+			if receipts!=old or points!=prior_points or not P.case_earned(before,id) or review.is_empty(): return false
+			if int(review["revision"])!=int(prior_review.get("revision",0))+1: return false
+			if not prior_review.is_empty() and str(review["at"])<str(prior_review["at"]): return false
+		elif receipts.size()==old.size()+1:
 			if prior_points!=points: return false
 			for i in range(old.size()):
 				if old[i]!=receipts[i]: return false

@@ -5,6 +5,8 @@ const RULES = preload("res://game_rules.gd")
 const GEAR = preload("res://reward_gear.gd")
 const SAVE = preload("res://save_contract.gd")
 const MEDIA_VIEW=preload("res://media_collectibles.gd")
+const GAMES=preload("res://game_catalog.gd")
+const GAME_PROGRESS=preload("res://game_progress.gd")
 
 static func site(c: Dictionary,name: String) -> Dictionary:
 	for s in c.get("questSites",[]):
@@ -14,6 +16,8 @@ static func site(c: Dictionary,name: String) -> Dictionary:
 
 static func known(s: Dictionary,name: String) -> bool:
 	if name==MEDIA_VIEW.NAME: return bool(MEDIA_VIEW.view(s).get("ok",false))
+	var route: String=GAMES.quest_route(name)
+	if not route.is_empty(): return GAME_PROGRESS.valid(s,route)
 	return s.get("discoveredQuests",{}).get(name)==true
 
 # JS truthiness for persisted browser records (including object-valued milestones).
@@ -93,6 +97,10 @@ static func trackable(c: Dictionary,s: Dictionary,name: String,require_known: bo
 	if name==MEDIA_VIEW.NAME:
 		var view: Dictionary=MEDIA_VIEW.view(s)
 		return bool(view.get("ok",false)) and not bool(view.get("finished",false))
+	var route: String=GAMES.quest_route(name)
+	if not route.is_empty():
+		var game: Dictionary=GAME_PROGRESS.projection(s,route)
+		return bool(game.get("ok",false)) and not bool(game.get("finished",false))
 	var entry: Dictionary=site(c,name)
 	return not entry.is_empty() and visible(c,s,entry) and RULES.region(c,s,entry.get("gate","alderwick")) and (not require_known or known(s,name)) and not RULES.done(c,s,name) and not locked(c,s,name)
 

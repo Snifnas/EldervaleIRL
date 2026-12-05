@@ -27,7 +27,7 @@ static func record(s: Dictionary,id: String) -> Dictionary:
 static func valid(s: Dictionary,id: String) -> bool:
 	var r: Dictionary=C.route(id)
 	var row: Dictionary=record(s,id)
-	if r.is_empty() or (row.size()!=5 and row.size()!=6) or owner(s).is_empty() or row.get("owner")!=owner(s) or row.get("version")!=r["version"]: return false
+	if r.is_empty() or row.size()<5 or row.size()>7 or owner(s).is_empty() or row.get("owner")!=owner(s) or row.get("version")!=r["version"]: return false
 	if not stamp_ok(row.get("accepted_at")) or not archive_ok(row.get("archived"),r["steps"].size()) or not row.get("completed") is Array: return false
 	var start: int=int(row["archived"])
 	var receipts: Array=row["completed"]
@@ -38,7 +38,8 @@ static func valid(s: Dictionary,id: String) -> bool:
 		if not rec is Dictionary or rec.size()!=2 or rec.get("id")!=r["steps"][start+i]["id"] or not stamp_ok(rec.get("at")): return false
 		if str(rec["at"])<last: return false
 		last=rec["at"]
-	if row.size()==6 and not row.has("checkpoints"): return false
+	for key in row:
+		if key not in ["owner","version","accepted_at","archived","completed","checkpoints","review"]: return false
 	var points: Variant=row.get("checkpoints",[])
 	if not points is Array or points.size()>64: return false
 	if id!=C.RDR2 and not points.is_empty(): return false
@@ -57,6 +58,26 @@ static func valid(s: Dictionary,id: String) -> bool:
 		if str(point["at"])<earliest or (ix<frontier and str(point["at"])>str(receipts[ix-start]["at"])): return false
 		seen[key]=true
 		point_last=point["at"]
+	if row.has("review"):
+		if frontier!=r["steps"].size() or not review_valid(row["review"],last): return false
+	return true
+
+static func review_valid(value: Variant,finished_at: String) -> bool:
+	if not value is Dictionary or value.size()!=4: return false
+	var rating: Variant=value.get("rating")
+	var revision: Variant=value.get("revision")
+	var note: Variant=value.get("text")
+	return (rating is int or rating is float) and rating>=1 and rating<=10 and rating==floor(rating) and (revision is int or revision is float) and revision>=1 and revision<=1000 and revision==floor(revision) and note is String and note.length()<=2000 and note==note.strip_edges() and stamp_ok(value.get("at")) and str(value["at"])>=finished_at
+
+static func review(s: Dictionary,id: String,rating: Variant,note: Variant,revision: Variant,stamp: String) -> bool:
+	if not case_earned(s,id) or not note is String or note.length()>2000: return false
+	var row: Dictionary=record(s,id)
+	var prior: Dictionary=row.get("review",{})
+	var old_revision: int=int(prior.get("revision",0))
+	if revision!=old_revision or (not prior.is_empty() and stamp<str(prior["at"])): return false
+	var next: Dictionary={"rating":rating,"text":note.strip_edges(),"revision":old_revision+1,"at":stamp}
+	if not review_valid(next,row["completed"][-1]["at"]): return false
+	row["review"]=next
 	return true
 
 static func projection(s: Dictionary,id: String) -> Dictionary:
@@ -84,7 +105,7 @@ static func projection(s: Dictionary,id: String) -> Dictionary:
 			step["reward"]=C.reward(id,i)
 			current=step.duplicate(true)
 		steps.append(step)
-	return {"ok":true,"id":id,"title":r["title"],"quest":r["quest"],"steps":steps,"current":current,"archived":archived,"covered":count,"total":n,"finished":count==n,"accepted_at":row["accepted_at"]}
+	return {"ok":true,"id":id,"title":r["title"],"quest":r["quest"],"steps":steps,"current":current,"archived":archived,"covered":count,"total":n,"finished":count==n,"accepted_at":row["accepted_at"],"review":row.get("review",{}).duplicate(true)}
 
 static func case_earned(s: Dictionary,id: String) -> bool:
 	return bool(projection(s,id).get("finished",false))

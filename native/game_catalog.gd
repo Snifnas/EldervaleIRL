@@ -30,3 +30,8 @@ static func reward(id: String,index: int) -> Dictionary:
 		gp+=int(r["final"]["gp"])
 		qp=int(r["final"]["qp"])
 	return {"xp":{"Ranged":int(xp/2.0),"Agility":int(xp/4.0),"Thieving":int(xp/4.0)},"gp":gp,"qp":qp}
+
+static func quest_route(name: String) -> String:
+	for id in ROUTES:
+		if ROUTES[id]["quest"]==name: return id
+	return ""

@@ -782,9 +782,9 @@ func _refresh_roadward_at(now: int) -> void:
 func _roadward_site() -> Dictionary:
 	var origin:=Vector2(-1.75,7.0)
 	# Search near the established general store, away from doors and residents.
-	for radius in [4.5,6.0,7.5,9.0,10.5,12.0,14.0]:
-		for i in range(12):
-			var angle: float=float(i)*TAU/12.0
+	for radius in [4.5,6.0,7.5,9.0,10.5,12.0,14.0,16.0,18.0,20.0,22.0,24.0,26.0]:
+		for i in range(24):
+			var angle: float=float(i)*TAU/24.0
 			var p: Vector2=origin+Vector2(cos(angle),sin(angle))*float(radius)
 			var cart: Vector2=p+Vector2(cos(angle),sin(angle))*2.2
 			if not _walkable(p) or not _walkable(cart) or source_map.call("gate",p)!="alderwick" or source_map.call("gate",cart)!="alderwick": continue
@@ -1401,6 +1401,13 @@ func _tracked_destination() -> Variant:
 	if last_tracked==preload("res://media_collectibles.gd").NAME:
 		if source_map.get("archive_installed"):
 			tracked_point=NAV.destination(source_map,preload("res://lantern_archive_site.gd").DOOR,_navigation_edge())
+		return tracked_point
+	if not preload("res://game_catalog.gd").quest_route(last_tracked).is_empty():
+		for entry in npc_entries:
+			if SILAS.identity(entry["data"]):
+				var point: Vector2=preload("res://wayfarer_site.gd").DOOR if source_map.get("wayfarer_installed") else entry["point"]
+				tracked_point=NAV.destination(source_map,point,_navigation_edge())
+				break
 		return tracked_point
 	for site in source_map.get("data").get("questSites",[]):
 		if site.get("q")!=last_tracked or not site.get("placed",false): continue
@@ -2107,6 +2114,10 @@ func _update_snapshot_label() -> void:
 				var episode: Dictionary=preload("res://media_quest.gd").projection(st).get("current",{})
 				if not episode.is_empty():
 					tracked_objective.text="Watch S%dE%02d · %s" % [episode["season"],episode["episode"],episode["title"]]
+			elif not preload("res://game_catalog.gd").quest_route(active_quest).is_empty():
+				var id: String=preload("res://game_catalog.gd").quest_route(active_quest)
+				var current: Dictionary=preload("res://game_progress.gd").projection(st,id).get("current",{})
+				if not current.is_empty(): tracked_objective.text="Complete "+str(current["label"])+" in RDR2"
 			else:
 				var quest: Dictionary=preload("res://game_rules.gd").quest(catalog,active_quest,str(st.get("name","")))
 				var steps: Array=quest.get("steps",[])
@@ -2900,6 +2911,11 @@ func _talk_to_silas(data: Dictionary) -> void:
 		complete.pressed.connect(func():
 			if not confirm.button_pressed: return
 			await _silas_command({"kind":"game_complete","route":gc.RDR2,"step":current["id"]},data))
+	if conversation["mode"] in ["active","finished"]:
+		var journal_button:=Button.new()
+		journal_button.text="Open Gaming Chronicles"
+		stack.add_child(journal_button)
+		journal_button.pressed.connect(func(): _close_modal(); _open_journal("Quests",str(gc.route(gc.RDR2)["quest"])))
 	for topic in conversation["topics"]:
 		var button:=Button.new()
 		button.text=topic["label"]

@@ -10,6 +10,10 @@ const MEDIA_RECAPS=preload("res://media_recaps.gd")
 const INVESTIGATION=preload("res://media_investigation.gd")
 const MEDIA_COLLECTIBLES=preload("res://media_collectibles.gd")
 var media_section: String="Viewing"
+const GAME_CATALOG=preload("res://game_catalog.gd")
+const GAME_PROGRESS=preload("res://game_progress.gd")
+var game_section: String="Journey"
+var game_sections_route: String=""
 const GEAR=preload("res://reward_gear.gd")
 const ECONOMY_PANEL=preload("res://economy_panel.gd")
 const HOME=preload("res://home_rules.gd")
@@ -444,6 +448,10 @@ func _show_skill_detail(skill: String,xp: Dictionary) -> void:
 
 func _matches_skill(name: String,skill: String) -> bool:
 	if name==MEDIA.NAME: return MEDIA.present(state) and not MEDIA.done(state) and skill==MEDIA.SKILL
+	var route: String=GAME_CATALOG.quest_route(name)
+	if not route.is_empty():
+		var view: Dictionary=GAME_PROGRESS.projection(state,route)
+		return view.get("ok",false) and not view.get("finished",false) and view.get("current",{}).get("reward",{}).get("xp",{}).has(skill)
 	var q: Dictionary=RULES.quest(catalog,name,str(snapshot.get("username","")))
 	var current: int=int(_dict(state.get("quests")).get(name,0))
 	var steps: Array=q.get("steps",[])
@@ -469,10 +477,14 @@ func _open_skill_quests(skill: String) -> void:
 
 func _known_quest(name: String) -> bool:
 	if name==MEDIA.NAME: return MEDIA.present(state)
+	var route: String=GAME_CATALOG.quest_route(name)
+	if not route.is_empty(): return GAME_PROGRESS.valid(state,route)
 	return bool(_dict(state.get("discoveredQuests")).get(name,false)) or float(_dict(state.get("quests")).get(name,0))>0 or _dict(state.get("questCompletions")).has(name)
 
 func _quest_complete(name: String) -> bool:
 	if name==MEDIA.NAME: return MEDIA.done(state)
+	var route: String=GAME_CATALOG.quest_route(name)
+	if not route.is_empty(): return GAME_PROGRESS.case_earned(state,route)
 	if _dict(state.get("questCompletions")).has(name): return true
 	var q: Dictionary = RULES.quest(catalog,name,str(snapshot.get("username","")))
 	var steps: Array = _arr(q.get("steps"))
@@ -488,7 +500,7 @@ func _quests() -> void:
 	quest_search.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	top.add_child(quest_search)
 	var filter:=OptionButton.new()
-	for option in ["All","In progress","Completed","Tracked","Regional investigation"]:
+	for option in ["All","In progress","Completed","Tracked","Regional investigation","Videogames"]:
 		filter.add_item(option)
 		if option==quest_filter: filter.select(filter.item_count-1)
 	top.add_child(filter)
@@ -571,13 +583,18 @@ func _filter_quests(query: String) -> void:
 	for name in _dict(state.get("questCompletions")):
 		known[name]=true
 	if MEDIA.present(state): known[MEDIA.NAME]=true
+	for id in GAME_CATALOG.ROUTES:
+		if GAME_PROGRESS.valid(state,id): known[GAME_CATALOG.route(id)["quest"]]=true
 	var names: Array = lore_quest_names.duplicate() if quest_filter=="Regional investigation" and not lore_quest_gate.is_empty() else known.keys()
 	if quest_filter!="Regional investigation": names.sort()
 	for key in names:
 		var name: String = str(key)
-		if not query.strip_edges().is_empty() and not name.to_lower().contains(query.strip_edges().to_lower()): continue
+		var game_id: String=GAME_CATALOG.quest_route(name)
+		var search_name: String=name if game_id.is_empty() else name+" "+str(GAME_CATALOG.route(game_id)["title"])
+		if not query.strip_edges().is_empty() and not search_name.to_lower().contains(query.strip_edges().to_lower()): continue
 		var done: bool=_quest_complete(name)
-		if name==MEDIA.NAME and quest_filter=="Regional investigation": continue
+		if (name==MEDIA.NAME or not game_id.is_empty()) and quest_filter=="Regional investigation": continue
+		if quest_filter=="Videogames" and game_id.is_empty(): continue
 		if quest_filter=="Completed" and not done: continue
 		if quest_filter=="In progress" and done: continue
 		if not skill_quest_filter.is_empty() and not _matches_skill(name,skill_quest_filter): continue
@@ -613,6 +630,10 @@ func _quest_selected(index: int) -> void:
 	quest_selected_name=name
 	if name==MEDIA.NAME:
 		_media_dossier()
+		return
+	var game_id: String=GAME_CATALOG.quest_route(name)
+	if not game_id.is_empty():
+		_game_dossier(game_id)
 		return
 	var q: Dictionary=RULES.quest(catalog,name,str(snapshot.get("username","")))
 	var progress: int=int(_dict(state.get("quests")).get(name,0))
@@ -1857,6 +1878,138 @@ func _world() -> void:
 	_heading(body,"Cottage")
 	_label(body,"Deed: "+("Owned" if bool(_dict(state.get("home")).get("claimed",false)) else "Not recorded as owned"))
 	_label(body,"Collection entries: "+str(_arr(state.get("collection")).size()))
+
+func _game_dossier(id: String) -> void:
+	_clear_content(quest_objectives)
+	_clear_content(quest_rewards)
+	_clear_quest_actions()
+	var view: Dictionary=GAME_PROGRESS.projection(state,id)
+	var route: Dictionary=GAME_CATALOG.route(id)
+	var name: String=route["quest"]
+	if game_sections_route!=id:
+		game_section="Journey"
+		game_sections_route=id
+	quest_status.text=name
+	quest_progress.max_value=maxi(1,int(view.get("total",1)))
+	quest_progress.value=int(view.get("covered",0))
+	if not view.get("ok",false):
+		quest_detail.text="Record unavailable. No progress will be overwritten."
+		return
+	quest_detail.text="%s · Gaming Chronicles\n%d / %d covered · %d newly confirmed · %d archived" % [view["title"],view["covered"],view["total"],int(view["covered"])-int(view["archived"]),view["archived"]]
+	if not view["finished"]:
+		var track:=Button.new()
+		track.text="Clear tracking" if state.get("trackedQuest")==name else "Track quest"
+		track.disabled=not practice_mode or command_pending
+		quest_actions.add_child(track)
+		track.pressed.connect(func(): _submit({"kind":"track","quest":name,"toggle":true},"Quests",name,track))
+	var bar:=HBoxContainer.new()
+	quest_actions.add_child(bar)
+	for section in ["Journey","History","Review"]:
+		var tab_button:=Button.new()
+		tab_button.text=section
+		tab_button.disabled=section==game_section or command_pending
+		bar.add_child(tab_button)
+		var chosen: String=section
+		tab_button.pressed.connect(func(): game_section=chosen; _game_dossier(id))
+	if game_section=="Review":
+		_game_review(id,view,name)
+		return
+	if game_section=="History":
+		UI.section(quest_objectives,"Chronicle history")
+		_label(quest_objectives,"Accepted: "+str(view["accepted_at"]).replace("T"," ").left(19)+" UTC",true)
+		var ordered: Array=view["steps"].duplicate()
+		ordered.reverse()
+		for step in ordered:
+			if step["status"] not in ["completed","archived"]: continue
+			var story: Dictionary=step.get("story",{})
+			var card: VBoxContainer=UI.card(quest_objectives)
+			UI.section(card,str(step["label"])+(" · "+str(story["name"]) if story.has("name") else ""))
+			_label(card,"Archived · no XP" if step["status"]=="archived" else str(step["at"]).replace("T"," ").left(19)+" UTC",true)
+			var reveal:=Button.new()
+			reveal.text="Read recap and reflection"
+			card.add_child(reveal)
+			var notes:=VBoxContainer.new()
+			notes.hide()
+			card.add_child(notes)
+			_label(notes,str(story.get("recap","")))
+			_label(notes,str(story.get("reflection","")),true)
+			if id==GAME_CATALOG.RDR2:
+				for marker in step.get("checkpoints",[]):
+					for def in preload("res://rdr2_story.gd").missions(step["id"]):
+						if def[0]==marker["id"]: _label(notes,str(def[1])+" · "+str(marker["at"]).replace("T"," ").left(19)+" UTC",true)
+			reveal.pressed.connect(func(): notes.visible=not notes.visible)
+		return
+	if view["finished"]:
+		_label(quest_actions,"Adventure complete. Your chronicle and final entitlement are preserved.")
+	else:
+		var current: Dictionary=view["current"]
+		var card: VBoxContainer=UI.card(quest_actions,UI.GOLD,true)
+		UI.section(card,"Current objective")
+		_label(card,"Complete "+str(current["label"])+" in "+str(view["title"]))
+		var story: Dictionary=current.get("story",{})
+		_label(card,str(story.get("intro","")),true)
+		var budget: Dictionary=current["reward"]
+		var amounts:=PackedStringArray()
+		for skill in budget["xp"]: amounts.append("%d %s XP" % [budget["xp"][skill],skill])
+		_label(card,", ".join(amounts)+" · %d gp · %d QP" % [budget["gp"],budget["qp"]],true)
+		var confirm:=CheckBox.new()
+		confirm.text="I completed this story stage."
+		confirm.disabled=not practice_mode or command_pending
+		card.add_child(confirm)
+		var finish:=Button.new()
+		finish.text="Record completion"
+		finish.disabled=true
+		card.add_child(finish)
+		confirm.toggled.connect(func(checked: bool): finish.disabled=not checked or not practice_mode or command_pending)
+		finish.pressed.connect(func(): _submit({"kind":"game_complete","route":id,"step":current["id"]},"Quests",name,finish))
+		if not story.get("markers",[]).is_empty():
+			var reveal:=CheckBox.new()
+			reveal.text="Show optional current-stage mission titles"
+			card.add_child(reveal)
+			var markers:=VBoxContainer.new()
+			markers.hide()
+			card.add_child(markers)
+			reveal.toggled.connect(func(checked: bool): markers.visible=checked)
+			_label(markers,"Confirm only missions already played. No reward; any order.",true)
+			for marker in story["markers"]:
+				var button:=Button.new()
+				button.text=("Recorded: " if marker["recorded"] else "Confirm: ")+str(marker["title"])
+				button.disabled=marker["recorded"] or not practice_mode or command_pending
+				markers.add_child(button)
+				var marker_id: String=marker["id"]
+				button.pressed.connect(func(): _submit({"kind":"game_checkpoint","route":id,"step":current["id"],"marker":marker_id},"Quests",name,button))
+	UI.section(quest_objectives,"Story stages")
+	for step in view["steps"]:
+		if step["status"]=="locked": _label(quest_objectives,"Locked · undisclosed stage",true)
+		else: _label(quest_objectives,str(step["label"])+" · "+str(step["status"]).capitalize(),step["status"]!="current")
+	UI.section(quest_rewards,"Final collection")
+	_label(quest_rewards,"Game case · "+("Entitlement earned" if view["finished"] else "Finish the story to earn"))
+	_label(quest_rewards,"Physical cottage display is not yet available.",true)
+
+func _game_review(id: String,view: Dictionary,name: String) -> void:
+	UI.section(quest_objectives,"Personal review")
+	_label(quest_objectives,"Saved to your own account, not published. No reward for writing or editing.",true)
+	if not view["finished"]:
+		_label(quest_objectives,"Finish the story to record your overall review.")
+		return
+	var prior: Dictionary=view.get("review",{})
+	var rating:=OptionButton.new()
+	for i in range(1,11): rating.add_item(str(i)+" / 10",i)
+	rating.select(int(prior.get("rating",7))-1)
+	quest_objectives.add_child(rating)
+	var note:=TextEdit.new()
+	note.custom_minimum_size.y=130
+	note.wrap_mode=TextEdit.LINE_WRAPPING_BOUNDARY
+	note.placeholder_text="What stayed with you? (optional, 2,000 characters maximum)"
+	note.text=str(prior.get("text",""))
+	note.editable=practice_mode and not command_pending
+	quest_objectives.add_child(note)
+	var save:=Button.new()
+	save.text="Save review" if prior.is_empty() else "Update review"
+	save.disabled=not practice_mode or command_pending
+	quest_objectives.add_child(save)
+	note.text_changed.connect(func(): save.disabled=not practice_mode or command_pending or note.text.length()>2000)
+	save.pressed.connect(func(): _submit({"kind":"game_review","route":id,"rating":rating.get_selected_id(),"text":note.text,"revision":int(prior.get("revision",0))},"Quests",name,save))
 
 func _media_dossier() -> void:
 	_clear_content(quest_objectives)
