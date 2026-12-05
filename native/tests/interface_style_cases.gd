@@ -31,12 +31,14 @@ static func run(journal: Control) -> String:
 	journal.get_parent().add_child(dock)
 	dock.call("open_snapshot",journal.get("snapshot"),"Quests")
 	var dock_buttons: Dictionary=dock.get("navigation")
-	var valid_dock: bool=dock_buttons.size()==12 and dock_buttons.has("Exploration") and dock.theme==theme_resource and dock.get_theme_default_font()==UI.BODY
+	var valid_dock: bool=dock_buttons.size()==UI.PAGE_ART.size() and dock_buttons.size()==13 and dock_buttons.has("Adventures") and dock_buttons.has("Exploration") and dock.theme==theme_resource and dock.get_theme_default_font()==UI.BODY
 	for key in dock_buttons:
 		var b: Button=dock_buttons[key]
 		valid_dock=valid_dock and b.text.is_empty() and b.icon!=null and b.tooltip_text.length()>0
+	dock.call("select_page","Adventures")
+	valid_dock=valid_dock and dock_buttons["Adventures"].button_pressed and not dock_buttons["Quests"].button_pressed
 	dock.call("select_page","Habits")
-	valid_dock=valid_dock and dock_buttons["Habits"].button_pressed and not dock_buttons["Quests"].button_pressed
+	valid_dock=valid_dock and dock_buttons["Habits"].button_pressed and not dock_buttons["Quests"].button_pressed and not dock_buttons["Adventures"].button_pressed
 	dock.queue_free()
 	if not valid_dock: return "I5 dock navigation state contract"
 	print("I5_INTERFACE_OK: bundled typography, ",seen.size()," distinct journal icons, shared HUD controls and keyboard focus")
