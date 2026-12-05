@@ -5,6 +5,7 @@ const RULES=preload("res://game_rules.gd")
 const COMBAT=preload("res://combat_rules.gd")
 const MEDIA=preload("res://media_quest.gd")
 const GLIMPSE=preload("res://sublime_habit.gd")
+const DIAGNOSTIC=preload("res://diagnostic_habit.gd")
 static func dict(v: Variant) -> Dictionary:
 	return v if v is Dictionary else {}
 static func arr(v: Variant) -> Array:
@@ -37,7 +38,9 @@ static func project(c: Dictionary,s: Dictionary) -> Array:
 		for day in dict(s["habitCompletions"][id]):
 			if not s["habitCompletions"][id][day]: continue
 			var rec: Dictionary=dict(s["habitCompletions"][id][day])
-			add(rows,"habit:"+str(id)+":"+str(day),"Habit",str(h.get("name",id)),rec.get("t") if not date(rec.get("t")).is_empty() else day,"Recorded ritual",int(rec.get("minutes",0)),int(rec.get("xp",0)),str(h.get("skill","")))
+			if id==DIAGNOSTIC.ID and (s.get("name")!=DIAGNOSTIC.OWNER or not DIAGNOSTIC.valid_receipt(rec)): continue
+			var detail: String=str(rec["diagnosis"])+" · AMBOSS reviewed" if id==DIAGNOSTIC.ID else "Recorded ritual"
+			add(rows,"habit:"+str(id)+":"+str(day),"Habit",str(h.get("name",id)),rec.get("t") if not date(rec.get("t")).is_empty() else day,detail,int(rec.get("minutes",0)),int(rec.get("xp",0)),str(h.get("skill","")))
 	for name in dict(s.get("questCompletions")):
 		if not s["questCompletions"][name]: continue
 		var q: Dictionary=dict(s["questCompletions"][name])
@@ -78,7 +81,7 @@ static func project(c: Dictionary,s: Dictionary) -> Array:
 		var kind: String="Study / practice"
 		var id: String="activity:"+preload("res://save_contract.gd").browser_json(rec).sha256_text()
 		if rec.has("habit"):
-			if rec["habit"]==GLIMPSE.ID: continue # Receipt wins even if a rolling log is newer.
+			if rec["habit"] in [GLIMPSE.ID,DIAGNOSTIC.ID]: continue # Receipt wins even if a rolling log is newer.
 			kind="Habit"
 			id="habit:"+str(rec["habit"])+":"+str(rec.get("habitDay",date(rec.get("t")).left(10)))
 		elif rec.has("daily"):

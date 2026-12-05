@@ -39,7 +39,9 @@ static func run(c: Dictionary,f: Dictionary) -> String:
 		if REDUCER.apply(c,before,unknown,case["stamp"],int(case["unix"])).get("ok",false):
 			return "Arbitrary skill XP accepted"
 	if not gym_fixture: return "Missing confirmed browser gym-habit fixture"
-	return _glimpse_case(c,f["progress"][0]["state"])
+	var glimpse_error: String=_glimpse_case(c,f["progress"][0]["state"])
+	if not glimpse_error.is_empty(): return glimpse_error
+	return _diagnostic_case(c,f["progress"][0]["state"])
 
 static func _glimpse_case(source: Dictionary,fixture: Dictionary) -> String:
 	var g=preload("res://sublime_habit.gd")
@@ -112,4 +114,42 @@ static func _glimpse_case(source: Dictionary,fixture: Dictionary) -> String:
 	if not g.lantern_earned(seven) or g.count(seven)!=7 or seven["xp"]["Prayer"]!=5 or seven["coins"]!=historic["coins"]: return "SU3 milestone awarded extra currency or XP"
 	if seven["milestones"][g.milestone_id(1)]["t"]!="2026-11-02T10:00:00.000Z" or seven["milestones"][g.milestone_id(7)]["t"]!=stamp: return "SU3 milestone date not original"
 	if not g.record_milestones(seven,"2026-12-03").is_empty(): return "SU3 milestone replay"
+	return ""
+
+static func _diagnostic_case(source: Dictionary,fixture: Dictionary) -> String:
+	var d=preload("res://diagnostic_habit.gd")
+	var c: Dictionary=source.duplicate(true)
+	preload("res://sublime_habit.gd").augment(c)
+	var s: Dictionary=fixture.duplicate(true)
+	s["name"]=d.OWNER
+	s["xp"]["Magic"]=0
+	s["habitCompletions"]={}
+	var original: Dictionary=s.duplicate(true)
+	var stamp: String="2026-12-03T12:00:00.000Z"
+	var unix: int=int(Time.get_unix_time_from_datetime_string(stamp.left(19)))
+	var cmd: Dictionary={"kind":"habit","id":d.ID,"day":"2026-12-03","clinical":{"diagnosis":"  Example diagnosis  ","puzzleDone":true,"reviewDone":true}}
+	var bad: Dictionary=cmd.duplicate(true)
+	bad["clinical"]["reviewDone"]=false
+	if REDUCER.apply(c,s,bad,stamp,unix).get("reason")!="incomplete_clinical_review": return "DR1 partial review accepted"
+	bad=cmd.duplicate(true)
+	bad["clinical"]["diagnosis"]=" "
+	if REDUCER.apply(c,s,bad,stamp,unix).get("ok"): return "DR1 blank diagnosis accepted"
+	bad=cmd.duplicate(true)
+	bad["day"]="2026-12-02"
+	if REDUCER.apply(c,s,bad,stamp,unix).get("reason")!="day_changed": return "DR1 stale day accepted"
+	var result: Dictionary=REDUCER.apply(c,s,cmd,stamp,unix)
+	if not result.get("ok"): return "DR1 valid claim rejected: "+str(result)
+	var after: Dictionary=result["state"]
+	if not SAVE.same_json(s,original): return "DR1 reducer mutated input"
+	if after["xp"]["Magic"]!=30 or after["coins"]!=s["coins"]: return "DR1 reward mismatch"
+	var rec: Dictionary=after["habitCompletions"][d.ID]["2026-12-03"]
+	if not d.valid_receipt(rec) or rec["diagnosis"]!="Example diagnosis": return "DR1 receipt mismatch"
+	if not after.get("milestones",{}).has("habit:"+d.ID+":1"): return "DR1 milestone absent"
+	if REDUCER.apply(c,after,cmd,stamp,unix).get("reason")!="already_completed": return "DR1 duplicate accepted"
+	var stranger: Dictionary=s.duplicate(true)
+	stranger["name"]="another_adventurer"
+	if REDUCER.apply(c,stranger,cmd,stamp,unix).get("reason")!="habit_unavailable": return "DR1 foreign account accepted"
+	bad=cmd.duplicate(true)
+	bad["minutes"]=30
+	if REDUCER.apply(c,s,bad,stamp,unix).get("reason")!="invalid_minutes": return "DR1 fabricated time accepted"
 	return ""

@@ -1,0 +1,47 @@
+extends RefCounted
+# Self-reported external study habit. No third-party data or credentials.
+const ID="diagnostic-ritual"
+const OWNER="nuninhooo"
+const NAME="The Diagnostic Ritual"
+const SKILL="Magic"
+const XP=30
+const MAX_DIAGNOSIS=120
+const MILESTONES=[[1,"First Clinical Insight"],[7,"The Inquiring Mind"],[30,"Clinical Scholar"],[90,"The Discerning Healer"],[365,"Keeper of the Clinical Atlas"]]
+const D="https://doctordle.org/"
+const A="https://next.amboss.com/us/"
+const TEXT=preload("res://sublime_habit.gd")
+
+static func valid(v: Variant) -> bool:
+	if not v is Dictionary or v.get("puzzleDone")!=true or v.get("reviewDone")!=true: return false
+	var dx: Variant=v.get("diagnosis")
+	return TEXT.valid_memory(dx) and not str(dx).strip_edges().is_empty()
+
+static func receipt(v: Dictionary,stamp: String) -> Dictionary:
+	return {"t":stamp,"minutes":0,"xp":XP,"gp":0,"untimed":true,"diagnosis":str(v["diagnosis"]).strip_edges(),"puzzleDone":true,"reviewDone":true}
+
+static func valid_receipt(v: Variant) -> bool:
+	return valid(v) and v.get("untimed")==true and v.get("minutes")==0 and v.get("xp")==XP and v.get("gp")==0
+
+static func dates(days: Dictionary) -> Array:
+	var result: Array=[]
+	for day in days:
+		if day is String and TEXT.month_index(day)>=0 and valid_receipt(days[day]): result.append(day)
+	result.sort()
+	return result
+
+static func record_milestones(s: Dictionary,days: Dictionary,today: String) -> Array:
+	var completed: Array=dates(days)
+	var records: Dictionary=s.get("milestones",{}) if s.get("milestones") is Dictionary else {}
+	var fresh: Array=[]
+	for tier in MILESTONES:
+		var n: int=int(tier[0])
+		if completed.size()<n: break
+		var id: String="habit:"+ID+":"+str(n)
+		if records.has(id): continue
+		var day: String=str(completed[n-1])
+		var stamp: Variant=days[day].get("t")
+		if not stamp is String or TEXT.month_index(str(stamp).left(10))<0: stamp=day
+		records[id]={"kind":"habitMilestone","name":tier[1],"detail":NAME+" · "+str(n)+" lifetime cases","t":stamp}
+		if day==today: fresh.append(tier[1])
+	s["milestones"]=records
+	return fresh
