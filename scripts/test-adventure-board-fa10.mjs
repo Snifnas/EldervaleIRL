@@ -14,3 +14,5 @@ assert.deepEqual(filter(result,'Any environment','Any activity',0,'secret','All 
 assert.equal(JSON.stringify({quests,sites}),before);
 assert(html.includes('matches.slice(page*8,page*8+8)'));assert(html.includes("if(S!==owner||account!==window.irlAccountId?.()||!q||!mobileQuestEligible(q))"));assert(html.includes('el(\'fa10-board\').onclick=openMobileAdventureBoardFA10'));
 console.log('FA10 mobile board: native tag parity, secret exclusion, lock checks, durations, filters, bounded cards and read-only input passed.');
+
+assert(html.includes('qs.slice(fa10SkillPage*FA10_SKILL_PAGE_SIZE,(fa10SkillPage+1)*FA10_SKILL_PAGE_SIZE)'));assert(html.includes('const FA10_SKILL_PAGE_SIZE=12'));assert(html.includes('fa10SkillPage=Math.floor(index/FA10_SKILL_PAGE_SIZE)'));

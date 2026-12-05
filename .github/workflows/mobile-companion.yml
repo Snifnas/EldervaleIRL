@@ -16,6 +16,8 @@ on:
       - 'native/sublime_catalog.gd'
       - 'native/game_catalog.gd'
       - 'native/rdr2_story.gd'
+      - 'native/adventure_board.gd'
+      - 'scripts/test-adventure-board-fa10.mjs'
       - 'scripts/sync-mobile-native-quests.mjs'
       - 'scripts/test-habits-mc1.mjs'
       - 'scripts/build-companion.mjs'
@@ -41,6 +43,8 @@ on:
       - 'native/sublime_catalog.gd'
       - 'native/game_catalog.gd'
       - 'native/rdr2_story.gd'
+      - 'native/adventure_board.gd'
+      - 'scripts/test-adventure-board-fa10.mjs'
       - 'scripts/sync-mobile-native-quests.mjs'
       - 'scripts/test-habits-mc1.mjs'
       - 'scripts/build-companion.mjs'
@@ -73,6 +77,7 @@ jobs:
           git show HEAD:native/sublime_catalog.gd > native/sublime_catalog.gd
           git show HEAD:native/game_catalog.gd > native/game_catalog.gd
           git show HEAD:native/rdr2_story.gd > native/rdr2_story.gd
+          git show HEAD:native/adventure_board.gd > native/adventure_board.gd
           node scripts/build-companion.mjs
       - run: npm install --no-save --ignore-scripts playwright
       - run: npx playwright install --with-deps chromium webkit
@@ -86,3 +91,4 @@ jobs:
           node scripts/test-mobile-browser-mc7.mjs
           node scripts/test-mobile-browser-mc8.mjs
           node scripts/test-mobile-browser-mc9.mjs
+          node scripts/test-mobile-browser-fa10.mjs
