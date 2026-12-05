@@ -240,12 +240,658 @@
           }
         ]
       }
-    }
-  ],
-  "rejected": [
+    },
     {
       "name": "chest",
-      "reason": "Asset geometry/texture budget 103330"
+      "slug": "treasure_chest",
+      "author": "Rico Cilliers",
+      "source": "https://polyhaven.com/a/treasure_chest",
+      "resolution": "2k",
+      "required": true,
+      "quality": "original-2k",
+      "textureDimensions": [
+        {
+          "name": "treasure_chest_nor_gl",
+          "width": 2048,
+          "height": 2048
+        },
+        {
+          "name": "treasure_chest_diff",
+          "width": 2048,
+          "height": 2048
+        },
+        {
+          "name": "treasure_chest_metal-treasure_chest_rough",
+          "width": 2048,
+          "height": 2048
+        }
+      ],
+      "triangles": 103330,
+      "sourceTriangles": 103330,
+      "bytes": 13006104,
+      "sha256": "85484e84250b9b7a1fb3df77bea3fb0f17e290eeb13a1db381a05f9a7b8c5362",
+      "original": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/treasure_chest/treasure_chest_2k.gltf",
+        "md5": "a11cac9b46a20c2d046d4266a10428d2",
+        "sha256": "2c59e873b188815a3d822ea5548b8b0fa6a7fb3a8f5398c7daaee73b032e0e35",
+        "dependencies": [
+          {
+            "path": "treasure_chest.bin",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/treasure_chest/treasure_chest.bin",
+            "md5": "c955b1084bb3f7c8cea414bdf1a89845",
+            "sha256": "6e8fd5b5c641c3535bf26767fc7b0e7295c314d43613726da9679ee8cffecb03",
+            "bytes": 2811372
+          },
+          {
+            "path": "textures/treasure_chest_nor_gl_2k.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/treasure_chest/treasure_chest_nor_gl_2k.jpg",
+            "md5": "39086131c399a6b37b081fad215c099e",
+            "sha256": "21fc97fd8ce65f07db325eb69d9503c4eec0f85760a623bb0d3ff46fcb6800df",
+            "bytes": 3805947
+          },
+          {
+            "path": "textures/treasure_chest_diff_2k.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/treasure_chest/treasure_chest_diff_2k.jpg",
+            "md5": "b746ad6fb5bd24c8b7027abba607deb7",
+            "sha256": "d3e30f10911677b72e4aa1975cae984dee80bdad30c7b6fe29cb9c1f7e3be222",
+            "bytes": 2999401
+          },
+          {
+            "path": "textures/treasure_chest_arm_2k.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/treasure_chest/treasure_chest_arm_2k.jpg",
+            "md5": "f4721e93c7e8e261c14df4364083b81d",
+            "sha256": "f232d968ee8a57a3fecf253c32e5bb8f69ef20b804df11432b74c4603d160066",
+            "bytes": 3384411
+          }
+        ]
+      }
+    },
+    {
+      "name": "chair_b",
+      "slug": "painted_wooden_chair_02",
+      "author": "Kirill Sannikov",
+      "source": "https://polyhaven.com/a/painted_wooden_chair_02",
+      "resolution": "2k",
+      "required": true,
+      "quality": "original-2k",
+      "textureDimensions": [
+        {
+          "name": "painted_wooden_chair_02_nor_gl",
+          "width": 2048,
+          "height": 2048
+        },
+        {
+          "name": "painted_wooden_chair_02_diff",
+          "width": 2048,
+          "height": 2048
+        },
+        {
+          "name": "painted_wooden_chair_02_rough",
+          "width": 2048,
+          "height": 2048
+        }
+      ],
+      "triangles": 1246,
+      "sourceTriangles": 1246,
+      "bytes": 9373564,
+      "sha256": "dab00084b3342b71fabac6b9c1dc0c287a3f3c329b77ef02f7a772d6b73fd0bb",
+      "original": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/painted_wooden_chair_02/painted_wooden_chair_02_2k.gltf",
+        "md5": "0f996e5738b5a4fa26942d2ed25f770f",
+        "sha256": "a947b9cbbb10d33d039adf2f6130fff03a865af09822b0f67597087dd9422fda",
+        "dependencies": [
+          {
+            "path": "painted_wooden_chair_02.bin",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/painted_wooden_chair_02/painted_wooden_chair_02.bin",
+            "md5": "4902f84dc60b9515a0cfde6a0b860a0e",
+            "sha256": "6125c4ac10e1b53803bf468eb21769fd43a3669564bfc8885a9346c8302e121f",
+            "bytes": 39028
+          },
+          {
+            "path": "textures/painted_wooden_chair_02_nor_gl_2k.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/painted_wooden_chair_02/painted_wooden_chair_02_nor_gl_2k.jpg",
+            "md5": "73bd46343e3a2481b1f06ec6f3be2bca",
+            "sha256": "b0a7131c14078cd7dc7bad3ea4512d49f90ce1c3c86fa0489f0ea3e478802562",
+            "bytes": 4182238
+          },
+          {
+            "path": "textures/painted_wooden_chair_02_diff_2k.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/painted_wooden_chair_02/painted_wooden_chair_02_diff_2k.jpg",
+            "md5": "360859915660e8f1be767d519460caac",
+            "sha256": "7b5b06b10d2b11b51465974bcea3cb5cd9333bbefb3c6d35a5de16bf695b6c55",
+            "bytes": 2537428
+          },
+          {
+            "path": "textures/painted_wooden_chair_02_arm_2k.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/painted_wooden_chair_02/painted_wooden_chair_02_arm_2k.jpg",
+            "md5": "fdfb4009c4e4d33e464867bd2d1e083b",
+            "sha256": "b5bddec6863cadee32cb60f11703bbb6fd73f671364005c7374ed276ee3f2159",
+            "bytes": 2613013
+          }
+        ]
+      }
+    },
+    {
+      "name": "bench",
+      "slug": "painted_wooden_bench",
+      "author": "Kirill Sannikov",
+      "source": "https://polyhaven.com/a/painted_wooden_bench",
+      "resolution": "2k",
+      "required": true,
+      "quality": "original-2k",
+      "textureDimensions": [
+        {
+          "name": "painted_wooden_bench_nor_gl",
+          "width": 2048,
+          "height": 2048
+        },
+        {
+          "name": "painted_wooden_bench_diff",
+          "width": 2048,
+          "height": 2048
+        },
+        {
+          "name": "painted_wooden_bench_rough",
+          "width": 2048,
+          "height": 2048
+        }
+      ],
+      "triangles": 630,
+      "sourceTriangles": 630,
+      "bytes": 7993712,
+      "sha256": "579e90f6a7c5f7212faa2634f139b824ac3d96038c6e721b210b1dc30ab56dd9",
+      "original": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/painted_wooden_bench/painted_wooden_bench_2k.gltf",
+        "md5": "2977ba5644963b449ad3372c3e5e7dc5",
+        "sha256": "0321bf315d23f82d925353728632e32dad4d7fee8b75f58c3cc3a249635e96a3",
+        "dependencies": [
+          {
+            "path": "painted_wooden_bench.bin",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/painted_wooden_bench/painted_wooden_bench.bin",
+            "md5": "ed331b50f955852f007313c1a75c2e2d",
+            "sha256": "5799bcb20924105cccd6424de8cdb8e67eb57fddc19c395befeac634a7b2e013",
+            "bytes": 25444
+          },
+          {
+            "path": "textures/painted_wooden_bench_nor_gl_2k.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/painted_wooden_bench/painted_wooden_bench_nor_gl_2k.jpg",
+            "md5": "02fe51467ced6a748de37c8563d3d543",
+            "sha256": "bb1992b136c436feb585fca9731d9e8f26e7397ed45a7e93efd1e5f6f68e3d36",
+            "bytes": 3522953
+          },
+          {
+            "path": "textures/painted_wooden_bench_diff_2k.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/painted_wooden_bench/painted_wooden_bench_diff_2k.jpg",
+            "md5": "2b497deb0d615cae13454400672b724f",
+            "sha256": "1a0d4439212e01daad3437511defd9551db16f4d076129a73d5d6b2028b9cc57",
+            "bytes": 2210706
+          },
+          {
+            "path": "textures/painted_wooden_bench_arm_2k.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/painted_wooden_bench/painted_wooden_bench_arm_2k.jpg",
+            "md5": "85abb03024e970c08fcc2163a38b564c",
+            "sha256": "fb51834034b251cba6b37387ca962fbf4181a0d63a5c747a3aa7460903582ed8",
+            "bytes": 2232819
+          }
+        ]
+      }
+    },
+    {
+      "name": "table",
+      "slug": "wooden_table_02",
+      "author": "Fran Calvente",
+      "source": "https://polyhaven.com/a/wooden_table_02",
+      "resolution": "2k",
+      "required": true,
+      "quality": "original-2k",
+      "textureDimensions": [
+        {
+          "name": "wooden_table_02_nor_gl",
+          "width": 2048,
+          "height": 2048
+        },
+        {
+          "name": "wooden_table_02_diff",
+          "width": 2048,
+          "height": 2048
+        },
+        {
+          "name": "wooden_table_02_metal-wooden_table_02_rough",
+          "width": 2048,
+          "height": 2048
+        }
+      ],
+      "triangles": 196,
+      "sourceTriangles": 196,
+      "bytes": 1947000,
+      "sha256": "ad1db5feb88c96bbb5cea93c0121ba01fc1883c762dd08153e93cd1c4eb4d58f",
+      "original": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/wooden_table_02/wooden_table_02_2k.gltf",
+        "md5": "5bf0f5462b03210cb352d81c074b9a5f",
+        "sha256": "5c7551f78030d5c78a525ebd488e1c1db249a4f627591add1f741aa0c43742ac",
+        "dependencies": [
+          {
+            "path": "wooden_table_02.bin",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/wooden_table_02/wooden_table_02.bin",
+            "md5": "a17c24e5366a0f7ad5522b88a4a9ea85",
+            "sha256": "52ed7cc67b3aa403375cf9bd18050e8cc21bcced6532a0183c1a733f0965df6d",
+            "bytes": 7576
+          },
+          {
+            "path": "textures/wooden_table_02_nor_gl_2k.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/wooden_table_02/wooden_table_02_nor_gl_2k.jpg",
+            "md5": "f3bbfc11f954c5799f24b6b8f23cc3db",
+            "sha256": "be892284bce8dca4e9a1135e59e801d0db446efdf4fb9ec8db2b63a4b64dbb91",
+            "bytes": 543822
+          },
+          {
+            "path": "textures/wooden_table_02_diff_2k.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/wooden_table_02/wooden_table_02_diff_2k.jpg",
+            "md5": "2a346503ce15e4df59c0fd4ed1891047",
+            "sha256": "cb0a767c4671866a3ae6b85d0d163f814bf95398137e3c4a9d9af5b8e011f191",
+            "bytes": 711929
+          },
+          {
+            "path": "textures/wooden_table_02_arm_2k.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/wooden_table_02/wooden_table_02_arm_2k.jpg",
+            "md5": "740c00078718bdcf8660e17851e62c8e",
+            "sha256": "39f046a0f452a92f9a0640a2c0436d26e93e77736670e05123a7744782fa68a6",
+            "bytes": 681917
+          }
+        ]
+      }
+    },
+    {
+      "name": "table_b",
+      "slug": "painted_wooden_table",
+      "author": "Kirill Sannikov",
+      "source": "https://polyhaven.com/a/painted_wooden_table",
+      "resolution": "2k",
+      "required": true,
+      "quality": "original-2k",
+      "textureDimensions": [
+        {
+          "name": "painted_wooden_table_nor_gl",
+          "width": 2048,
+          "height": 2048
+        },
+        {
+          "name": "painted_wooden_table_diff",
+          "width": 2048,
+          "height": 2048
+        },
+        {
+          "name": "painted_wooden_table_rough",
+          "width": 2048,
+          "height": 2048
+        }
+      ],
+      "triangles": 600,
+      "sourceTriangles": 600,
+      "bytes": 7418160,
+      "sha256": "a0014c56597f6612dcb9d875b71e3c77f3a975096ff513671b6f2590dd8e4a28",
+      "original": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/painted_wooden_table/painted_wooden_table_2k.gltf",
+        "md5": "8a7320aba222e792b95e1eb1280d8267",
+        "sha256": "19d81c85b3c76c59861ace12f95f55a5d279f2c28667fe12b9b0b09f48c72837",
+        "dependencies": [
+          {
+            "path": "painted_wooden_table.bin",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/painted_wooden_table/painted_wooden_table.bin",
+            "md5": "c16d1a074ea0c6c3261b0deceef852f7",
+            "sha256": "aac5e2e7411a319b8fdf6915cdb452a3b490179c354c75785a22f560e8413059",
+            "bytes": 25552
+          },
+          {
+            "path": "textures/painted_wooden_table_nor_gl_2k.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/painted_wooden_table/painted_wooden_table_nor_gl_2k.jpg",
+            "md5": "607241db60780dda6727e0a6c554231a",
+            "sha256": "76f0a61d399fe7e475621ab47af67b0a38c57448feec7a31659049d8fc768436",
+            "bytes": 2610316
+          },
+          {
+            "path": "textures/painted_wooden_table_diff_2k.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/painted_wooden_table/painted_wooden_table_diff_2k.jpg",
+            "md5": "cb1b271a2c0e973a765aeb2e0cecb108",
+            "sha256": "c6490ada176b095fe3290d7c1c6d6d2708b192e64366f9701a010b67cbb16062",
+            "bytes": 2063066
+          },
+          {
+            "path": "textures/painted_wooden_table_arm_2k.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/painted_wooden_table/painted_wooden_table_arm_2k.jpg",
+            "md5": "9fdbe35351459b37fd19302dab508a43",
+            "sha256": "aaeaace97d661baf07a74da93174386d4edf8d666141cf76a307b2472901e719",
+            "bytes": 2717444
+          }
+        ]
+      }
+    },
+    {
+      "name": "round_table",
+      "slug": "round_wooden_table_01",
+      "author": "Ulan Cabanilla",
+      "source": "https://polyhaven.com/a/round_wooden_table_01",
+      "resolution": "2k",
+      "required": true,
+      "quality": "original-2k",
+      "textureDimensions": [
+        {
+          "name": "round_wooden_table_01_nor_gl",
+          "width": 2048,
+          "height": 2048
+        },
+        {
+          "name": "round_wooden_table_01_diff",
+          "width": 2048,
+          "height": 2048
+        },
+        {
+          "name": "round_wooden_table_01_metal-round_wooden_table_01_rough",
+          "width": 2048,
+          "height": 2048
+        }
+      ],
+      "triangles": 8640,
+      "sourceTriangles": 8640,
+      "bytes": 1316636,
+      "sha256": "cf42c23d4d43aa37df63d76dd0ad1bef8fd2566417293807a9acb7156411472e",
+      "original": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/round_wooden_table_01/round_wooden_table_01_2k.gltf",
+        "md5": "ea943f07ea534b6a5b5fa434f52e4a7f",
+        "sha256": "94960f2003dc9a971b8c8301fba5f44889d8c50e3a6139854f1db67997936555",
+        "dependencies": [
+          {
+            "path": "round_wooden_table_01.bin",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/round_wooden_table_01/round_wooden_table_01.bin",
+            "md5": "b907851fab9d7552cef8a12858acc869",
+            "sha256": "c2635368bc86239a73fafdd8bce20b4261155ce7241e95e809a753ed4693f157",
+            "bytes": 242688
+          },
+          {
+            "path": "textures/round_wooden_table_01_nor_gl_2k.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/round_wooden_table_01/round_wooden_table_01_nor_gl_2k.jpg",
+            "md5": "04f870c7ea40d0e7484652d0a6d21123",
+            "sha256": "3ab7c0a7bfbccdec9c838abc534e951ccaca7ae0cf2d22ac3d04bff9cc8494cc",
+            "bytes": 194669
+          },
+          {
+            "path": "textures/round_wooden_table_01_diff_2k.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/round_wooden_table_01/round_wooden_table_01_diff_2k.jpg",
+            "md5": "5a3ff753c828e773cc02fb48d1857365",
+            "sha256": "8420633c215c8ef36adb6db2e9a394b085ccab2b513b247257d0aae02a730624",
+            "bytes": 435742
+          },
+          {
+            "path": "textures/round_wooden_table_01_arm_2k.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/round_wooden_table_01/round_wooden_table_01_arm_2k.jpg",
+            "md5": "bf491689dc56350871b7af875e3feb70",
+            "sha256": "4c51574c5e46efbd4edd892017665bfec7df0856d791cc938f3cd610f3847b7f",
+            "bytes": 441023
+          }
+        ]
+      }
+    },
+    {
+      "name": "shelf",
+      "slug": "wooden_bookshelf_worn",
+      "author": "Ulan Cabanilla",
+      "source": "https://polyhaven.com/a/wooden_bookshelf_worn",
+      "resolution": "2k",
+      "required": true,
+      "quality": "original-2k",
+      "textureDimensions": [
+        {
+          "name": "wooden_bookshelf_worn_nor_gl",
+          "width": 2048,
+          "height": 2048
+        },
+        {
+          "name": "wooden_bookshelf_worn_diff",
+          "width": 2048,
+          "height": 2048
+        },
+        {
+          "name": "wooden_bookshelf_worn_metal-wooden_bookshelf_worn_rough",
+          "width": 2048,
+          "height": 2048
+        }
+      ],
+      "triangles": 10106,
+      "sourceTriangles": 10106,
+      "bytes": 10316952,
+      "sha256": "9731cc8c29d008c0a4730824285411ef7d88cbc8f1d16b59223725d19335ad63",
+      "original": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/wooden_bookshelf_worn/wooden_bookshelf_worn_2k.gltf",
+        "md5": "160c74db04f4893185f1c14d1d59eb1a",
+        "sha256": "32a03942722d9e9d754e15e4239a81bf34e04170891a2ed871c4eb09cd02c658",
+        "dependencies": [
+          {
+            "path": "wooden_bookshelf_worn.bin",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/wooden_bookshelf_worn/wooden_bookshelf_worn.bin",
+            "md5": "3842de1943f58cdafb3a25d384b2400f",
+            "sha256": "170758113b50132380ab46943f6eab18f2714460dead065aae37241a94abf0f9",
+            "bytes": 267964
+          },
+          {
+            "path": "textures/wooden_bookshelf_worn_nor_gl_2k.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/wooden_bookshelf_worn/wooden_bookshelf_worn_nor_gl_2k.jpg",
+            "md5": "14523af1b58c2bad9469e1174d6d4fe3",
+            "sha256": "90f575dc0623901240c54a1b617833584f1f18e56b6f1ddd11a6a04e84c62b07",
+            "bytes": 4101268
+          },
+          {
+            "path": "textures/wooden_bookshelf_worn_diff_2k.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/wooden_bookshelf_worn/wooden_bookshelf_worn_diff_2k.jpg",
+            "md5": "d30c5d793a1c7301a2096f070aef0941",
+            "sha256": "2a6b9d7bff3a02aaa07cb9de30f57673bdc4b8c43ed50c95f4bb7eeaed3a5468",
+            "bytes": 3196349
+          },
+          {
+            "path": "textures/wooden_bookshelf_worn_arm_2k.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/wooden_bookshelf_worn/wooden_bookshelf_worn_arm_2k.jpg",
+            "md5": "1c9d7ef5073fec63760cec1d30d2c573",
+            "sha256": "e61cb355df38ab67feaf9df9e898703cb99d93e33b86028c87d0947f2b7664c0",
+            "bytes": 2749576
+          }
+        ]
+      }
+    },
+    {
+      "name": "shelf_b",
+      "slug": "painted_wooden_shelves",
+      "author": "Kirill Sannikov",
+      "source": "https://polyhaven.com/a/painted_wooden_shelves",
+      "resolution": "2k",
+      "required": true,
+      "quality": "original-2k",
+      "textureDimensions": [
+        {
+          "name": "painted_wooden_shelves_nor_gl",
+          "width": 2048,
+          "height": 2048
+        },
+        {
+          "name": "painted_wooden_shelves_diff",
+          "width": 2048,
+          "height": 2048
+        },
+        {
+          "name": "painted_wooden_shelves_rough",
+          "width": 2048,
+          "height": 2048
+        }
+      ],
+      "triangles": 524,
+      "sourceTriangles": 524,
+      "bytes": 8349884,
+      "sha256": "6762a249c85d1c888dc4cc529159945a0e7b139eaa008f67bbf49df42a16aea1",
+      "original": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/painted_wooden_shelves/painted_wooden_shelves_2k.gltf",
+        "md5": "215cda0c3af5deb515f65f10f19bc14b",
+        "sha256": "340b722222e0074df89c504d5dc4a49f2978a165051c40514e925d732f2658ef",
+        "dependencies": [
+          {
+            "path": "painted_wooden_shelves.bin",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/painted_wooden_shelves/painted_wooden_shelves.bin",
+            "md5": "964b327c4effc165624d160cdf2ee96c",
+            "sha256": "894c032cda1c5668014c87b15ddcc42bccaede15e369e59f628d5219d38edf5f",
+            "bytes": 20680
+          },
+          {
+            "path": "textures/painted_wooden_shelves_nor_gl_2k.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/painted_wooden_shelves/painted_wooden_shelves_nor_gl_2k.jpg",
+            "md5": "eb2a6b424c18281c33b42fe5c9064408",
+            "sha256": "141683fbda8e3995e52e71ced621565b29dfb629890fec63d313dd38f45e2602",
+            "bytes": 3626263
+          },
+          {
+            "path": "textures/painted_wooden_shelves_diff_2k.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/painted_wooden_shelves/painted_wooden_shelves_diff_2k.jpg",
+            "md5": "fc887d416abd2582295c25d79ba599b2",
+            "sha256": "eb6ce67975168d1f850c991747108d6444aab2680dd6d7e15d69512da4d6c197",
+            "bytes": 2074155
+          },
+          {
+            "path": "textures/painted_wooden_shelves_arm_2k.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/painted_wooden_shelves/painted_wooden_shelves_arm_2k.jpg",
+            "md5": "fc604455d9f4bb12c7ef45e2dfc80ec9",
+            "sha256": "221c8fb3db7fb9c1fce42a2a91dd82dc44058263d62e874ea88a80e39916e014",
+            "bytes": 2626989
+          }
+        ]
+      }
+    },
+    {
+      "name": "cabinet",
+      "slug": "GothicCabinet_01",
+      "author": "Kirill Sannikov",
+      "source": "https://polyhaven.com/a/GothicCabinet_01",
+      "resolution": "2k",
+      "required": true,
+      "quality": "original-2k",
+      "textureDimensions": [
+        {
+          "name": "GothicCabinet_01_nor_gl",
+          "width": 2048,
+          "height": 2048
+        },
+        {
+          "name": "GothicCabinet_01_diff",
+          "width": 2048,
+          "height": 2048
+        },
+        {
+          "name": "GothicCabinet_01_metallic-GothicCabinet_01_roughness",
+          "width": 2048,
+          "height": 2048
+        }
+      ],
+      "triangles": 12170,
+      "sourceTriangles": 12170,
+      "bytes": 2115896,
+      "sha256": "96fe23876b880f0fed05a771f1c071b49c1396b019fd7972517d610327f23b44",
+      "original": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/GothicCabinet_01/GothicCabinet_01_2k.gltf",
+        "md5": "1e69fdb02dc3e83430c913cf18688c36",
+        "sha256": "45810bf4d58c029820cfd5ed93d292c0df1b1e74f7da81fcaef7a5cc9cc61eba",
+        "dependencies": [
+          {
+            "path": "GothicCabinet_01.bin",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/GothicCabinet_01/GothicCabinet_01.bin",
+            "md5": "4c2f20b4b5fbf8c33b86b04dcf805c5f",
+            "sha256": "f1019b130872cad82d5bf5e27528a980fabbd69a9128340e5eb7530ea2d7c17b",
+            "bytes": 486532
+          },
+          {
+            "path": "textures/GothicCabinet_01_nor_gl_2k.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/GothicCabinet_01/GothicCabinet_01_nor_gl_2k.jpg",
+            "md5": "f50ad2fbd78202e14a37160041c500b0",
+            "sha256": "0606f08f28cae007dbe71572bd321ab3431a83c3a0dd9fb215ed4372227e14c4",
+            "bytes": 511511
+          },
+          {
+            "path": "textures/GothicCabinet_01_diff_2k.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/GothicCabinet_01/GothicCabinet_01_diff_2k.jpg",
+            "md5": "f53afdcbd60800e44df15030b6c46dad",
+            "sha256": "6ebf60314f64294de357e1a50f33c57612c9ab6cf994b405cf9d40eb97d5152d",
+            "bytes": 433137
+          },
+          {
+            "path": "textures/GothicCabinet_01_arm_2k.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/GothicCabinet_01/GothicCabinet_01_arm_2k.jpg",
+            "md5": "f9b1f497b5cb524decbcebc212e5078f",
+            "sha256": "8c85c2c923567015312009fd54f0f713cc3077fd2c1fd260073c35ec25bf3068",
+            "bytes": 679517
+          }
+        ]
+      }
+    },
+    {
+      "name": "bed",
+      "slug": "GothicBed_01",
+      "author": "Kirill Sannikov",
+      "source": "https://polyhaven.com/a/GothicBed_01",
+      "resolution": "2k",
+      "required": true,
+      "quality": "original-2k",
+      "textureDimensions": [
+        {
+          "name": "GothicBed_01_nor_gl",
+          "width": 2048,
+          "height": 2048
+        },
+        {
+          "name": "GothicBed_01_diff",
+          "width": 2048,
+          "height": 2048
+        },
+        {
+          "name": "GothicBed_01_metallic-GothicBed_01_roughness",
+          "width": 2048,
+          "height": 2048
+        }
+      ],
+      "triangles": 18745,
+      "sourceTriangles": 18745,
+      "bytes": 2203984,
+      "sha256": "9f81bdb46b3e6149b71558fda8436b89088e69902a94371800c5944829264c40",
+      "original": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/GothicBed_01/GothicBed_01_2k.gltf",
+        "md5": "2ed8e556673d9682a4a47004a1f42634",
+        "sha256": "035406a8a44c6b8eb0f2ff0a0d828ffaff09885e2e520908e7be37c05999077f",
+        "dependencies": [
+          {
+            "path": "GothicBed_01.bin",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/GothicBed_01/GothicBed_01.bin",
+            "md5": "6311b36b274a2062e20083631acddd18",
+            "sha256": "2276e86480c49dfb63a4671a9637621f88727708cf83342156c157a1d89f747b",
+            "bytes": 658648
+          },
+          {
+            "path": "textures/GothicBed_01_nor_gl_2k.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/GothicBed_01/GothicBed_01_nor_gl_2k.jpg",
+            "md5": "dc5a70695d2604ed846f2f9cf23d3d13",
+            "sha256": "48c73272b35683c5eed9c50cebce96a21cdcae4c895fa8053d1e0460f5ca3f31",
+            "bytes": 597156
+          },
+          {
+            "path": "textures/GothicBed_01_diff_2k.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/GothicBed_01/GothicBed_01_diff_2k.jpg",
+            "md5": "5673f5209402253ff82b3657b2f3923b",
+            "sha256": "3a5c824295c49c9a7e8404781e12f0e3a969bd0dad245211e099c113ac006716",
+            "bytes": 385789
+          },
+          {
+            "path": "textures/GothicBed_01_arm_2k.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/GothicBed_01/GothicBed_01_arm_2k.jpg",
+            "md5": "df7320503822440696b76851259707bd",
+            "sha256": "fc4bbdba4e14fd30d519c45bf942a4c7ab8446476a642bfe3bbc3f770cd35458",
+            "bytes": 560639
+          }
+        ]
+      }
     }
-  ]
+  ],
+  "rejected": [],
+  "stage": "AE7B"
 }
