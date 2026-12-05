@@ -4700,7 +4700,12 @@ func _ae4_toggle_survey() -> void:
 		_notice("Rookgate survey unavailable · ramp clearance needs review")
 		return
 	ae4_armed=not ae4_armed
-	_notice("Survey armed · approach Rookgate at (-36, 32.5) and walk west onto the deck" if ae4_armed else "Survey disarmed")
+	if ae4_armed:
+		_navigate_to(Vector2(-36,32.5),"Rookgate survey entrance")
+		_notice("Survey armed · follow the waypoint, then walk west onto the deck")
+	else:
+		if waypoint_title=="Rookgate survey entrance": _set_waypoint(null)
+		_notice("Survey disarmed")
 
 func _on_bridge(p: Vector2) -> bool:
 	if is_instance_valid(source_map): return bool(source_map.call("bridge",p))
