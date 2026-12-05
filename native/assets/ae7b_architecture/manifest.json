@@ -1,0 +1,455 @@
+{
+  "schema": 1,
+  "license": "mixed-CC",
+  "state": "selected-source-bank",
+  "models": [
+    {
+      "name": "stone_hall_kit",
+      "uid": "bde29c804d6247c59d29a2ade11e69bc",
+      "match": "medieval castle modular kits",
+      "author": "Pedram Ashoori",
+      "source": "https://sketchfab.com/3d-models/bde29c804d6247c59d29a2ade11e69bc",
+      "expected_license": "by",
+      "allow_color_materials": false,
+      "notes": "Extract modules individually; no assembled display scene.",
+      "stage": "candidate",
+      "annotation_license": {
+        "slug": "by",
+        "url": "https://creativecommons.org/licenses/by/4.0",
+        "label": "CC BY 4.0"
+      },
+      "license": "CC-BY-4.0",
+      "candidate_file": "stone_hall_kit_bde29c804d6247c59d29a2ade11e69bc",
+      "quality": "candidate-source",
+      "approved": false,
+      "triangles": 7409,
+      "bytes": 14777356,
+      "sha256": "bf8bf1ad328ec16ac8a26b7b8c53acbf88279ac7bd6d1ad9966ac9ea236750f6",
+      "source_sha256": "e34e86d7c4475645b2f112727fabc24887dedcf1a4e8d1787f22b4ab14389150",
+      "id": "stone_hall_kit",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "parts": [
+        {
+          "center": "(0.055551, 0.048886, -0.065617)",
+          "dimensions": "(0.117327, 0.097773, 0.029332)",
+          "materials": [
+            {
+              "albedo": true,
+              "name": "01_-_Default",
+              "normal": true,
+              "roughness": false
+            }
+          ],
+          "path": "Sketchfab_model/a88acf5f57134fe5ab5a081dbb306744_fbx/RootNode/Plane002/Plane002_01 - Default_0"
+        },
+        {
+          "center": "(0.053379, 0.0, 0.028258)",
+          "dimensions": "(0.117327, 0.0, 0.136882)",
+          "materials": [
+            {
+              "albedo": true,
+              "name": "03_-_Default",
+              "normal": true,
+              "roughness": false
+            }
+          ],
+          "path": "Sketchfab_model/a88acf5f57134fe5ab5a081dbb306744_fbx/RootNode/Plane003/Plane003_03 - Default_0"
+        },
+        {
+          "center": "(0.19889, 0.048886, 0.019421)",
+          "dimensions": "(0.136882, 0.097773, 0.136882)",
+          "materials": [
+            {
+              "albedo": true,
+              "name": "07_-_Default",
+              "normal": true,
+              "roughness": false
+            }
+          ],
+          "path": "Sketchfab_model/a88acf5f57134fe5ab5a081dbb306744_fbx/RootNode/Plane007/Object_8/Plane007_07 - Default_0"
+        },
+        {
+          "center": "(-0.080868, 0.048893, -0.056646)",
+          "dimensions": "(0.117327, 0.097773, 0.009777)",
+          "materials": [
+            {
+              "albedo": true,
+              "name": "02_-_Default",
+              "normal": true,
+              "roughness": false
+            }
+          ],
+          "path": "Sketchfab_model/a88acf5f57134fe5ab5a081dbb306744_fbx/RootNode/Plane004/Plane004_02 - Default_0"
+        },
+        {
+          "center": "(-0.082445, -0.00028, 0.027805)",
+          "dimensions": "(0.117327, 0.0, 0.136882)",
+          "materials": [
+            {
+              "albedo": true,
+              "name": "08_-_Default",
+              "normal": true,
+              "roughness": false
+            }
+          ],
+          "path": "Sketchfab_model/a88acf5f57134fe5ab5a081dbb306744_fbx/RootNode/Plane010/Plane010_08 - Default_0"
+        },
+        {
+          "center": "(-0.179332, 0.046588, -0.057151)",
+          "dimensions": "(0.049783, 0.067654, 0.004754)",
+          "materials": [
+            {
+              "albedo": true,
+              "name": "01_-_Default_0",
+              "normal": true,
+              "roughness": false
+            }
+          ],
+          "path": "Sketchfab_model/a88acf5f57134fe5ab5a081dbb306744_fbx/RootNode/Box003/Box003_01 - Default_0"
+        },
+        {
+          "center": "(-0.179872, 0.045849, -0.051187)",
+          "dimensions": "(0.038132, 0.05752, 0.016365)",
+          "materials": [
+            {
+              "albedo": false,
+              "name": "Skeleton_Body",
+              "normal": false,
+              "roughness": false
+            }
+          ],
+          "path": "Sketchfab_model/a88acf5f57134fe5ab5a081dbb306744_fbx/RootNode/Box003/Box003_Skeleton_Body_0"
+        },
+        {
+          "center": "(-0.226907, 0.049769, -0.053942)",
+          "dimensions": "(0.009268, 0.028114, 0.008408)",
+          "materials": [
+            {
+              "albedo": true,
+              "name": "01_-_Default_1",
+              "normal": true,
+              "roughness": false
+            }
+          ],
+          "path": "Sketchfab_model/a88acf5f57134fe5ab5a081dbb306744_fbx/RootNode/Cylinder002/Cylinder002_01 - Default_0"
+        }
+      ],
+      "source_bank_only": true
+    },
+    {
+      "name": "chapel",
+      "uid": "c932bc5680854c8ea2f89d4556dce7f1",
+      "match": "medieval church",
+      "author": "AnyRPG",
+      "source": "https://sketchfab.com/3d-models/c932bc5680854c8ea2f89d4556dce7f1",
+      "expected_license": "by",
+      "allow_color_materials": false,
+      "notes": "Large landmark; do not shrink doors to fit a cottage plot. No gameplay installation yet.",
+      "stage": "candidate",
+      "annotation_license": {
+        "slug": "by",
+        "url": "https://creativecommons.org/licenses/by/4.0",
+        "label": "CC BY 4.0"
+      },
+      "license": "CC-BY-4.0",
+      "candidate_file": "chapel_c932bc5680854c8ea2f89d4556dce7f1",
+      "quality": "candidate-source",
+      "approved": false,
+      "triangles": 47818,
+      "bytes": 8147920,
+      "sha256": "a896a2806edf5cefb482a5ccc22fa031393b7da5d3854c2fcd6a63216831e320",
+      "source_sha256": "97306f4060bf2889feb310d63374a92d22bc322180539e2fc2ce472926c0180e",
+      "id": "chapel",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "parts": [
+        {
+          "center": "(-20.72567, 2.463777, 3.240044)",
+          "dimensions": "(0.405252, 2.162333, 1.51615)",
+          "materials": [
+            {
+              "albedo": true,
+              "name": "Wood",
+              "normal": false,
+              "roughness": false
+            }
+          ],
+          "path": "Sketchfab_model/root/GLTF_SceneRootNode/SideDoor_0/Object_4"
+        },
+        {
+          "center": "(-20.74054, 3.491542, 3.240044)",
+          "dimensions": "(0.375519, 0.106802, 1.51615)",
+          "materials": [
+            {
+              "albedo": true,
+              "name": "LogEdgeWeathered",
+              "normal": false,
+              "roughness": false
+            }
+          ],
+          "path": "Sketchfab_model/root/GLTF_SceneRootNode/SideDoor_0/Object_5"
+        },
+        {
+          "center": "(-20.87085, 2.416786, 3.241612)",
+          "dimensions": "(0.00001, 2.068352, 1.137866)",
+          "materials": [
+            {
+              "albedo": true,
+              "name": "DoorType1_2",
+              "normal": false,
+              "roughness": false
+            }
+          ],
+          "path": "Sketchfab_model/root/GLTF_SceneRootNode/SideDoor_0/Object_6"
+        },
+        {
+          "center": "(-20.89694, 2.29297, 3.723192)",
+          "dimensions": "(0.053642, 0.159728, 0.122283)",
+          "materials": [
+            {
+              "albedo": true,
+              "name": "RustedMetal",
+              "normal": false,
+              "roughness": false
+            }
+          ],
+          "path": "Sketchfab_model/root/GLTF_SceneRootNode/SideDoor_0/Object_7"
+        },
+        {
+          "center": "(-21.73459, 0.979189, 2.507208)",
+          "dimensions": "(1.972708, 2.083216, 3.800612)",
+          "materials": [
+            {
+              "albedo": true,
+              "name": "Stone",
+              "normal": false,
+              "roughness": false
+            }
+          ],
+          "path": "Sketchfab_model/root/GLTF_SceneRootNode/SideStairs_1/Object_9"
+        },
+        {
+          "center": "(0.152475, 2.884094, -34.23961)",
+          "dimensions": "(7.446756, 6.027872, 7.581305)",
+          "materials": [
+            {
+              "albedo": true,
+              "name": "Stone",
+              "normal": false,
+              "roughness": false
+            }
+          ],
+          "path": "Sketchfab_model/root/GLTF_SceneRootNode/FrontDoorFrame_2/Object_11"
+        },
+        {
+          "center": "(-21.69748, 0.952931, 2.533503)",
+          "dimensions": "(1.996496, 2.006991, 3.658158)",
+          "materials": [
+            {
+              "albedo": true,
+              "name": "GreyBrick2",
+              "normal": false,
+              "roughness": false
+            }
+          ],
+          "path": "Sketchfab_model/root/GLTF_SceneRootNode/StairsRailing_3/Object_13"
+        },
+        {
+          "center": "(1.034411, 3.220254, -34.70636)",
+          "dimensions": "(1.763872, 4.516085, 0.153679)",
+          "materials": [
+            {
+              "albedo": true,
+              "name": "ChurchDoor1",
+              "normal": false,
+              "roughness": false
+            }
+          ],
+          "path": "Sketchfab_model/root/GLTF_SceneRootNode/FrontDoorLeft_4/Object_15"
+        },
+        {
+          "center": "(-0.729461, 0.951297, -34.70636)",
+          "dimensions": "(1.763872, 0.00001, 0.153679)",
+          "materials": [
+            {
+              "albedo": true,
+              "name": "Stone",
+              "normal": false,
+              "roughness": false
+            }
+          ],
+          "path": "Sketchfab_model/root/GLTF_SceneRootNode/FrontDoorRight_5/Object_17"
+        },
+        {
+          "center": "(-0.729461, 3.209334, -34.70636)",
+          "dimensions": "(1.763873, 4.516085, 0.153679)",
+          "materials": [
+            {
+              "albedo": true,
+              "name": "ChurchDoor1",
+              "normal": false,
+              "roughness": false
+            }
+          ],
+          "path": "Sketchfab_model/root/GLTF_SceneRootNode/FrontDoorRight_5/Object_18"
+        },
+        {
+          "center": "(0.161204, 52.55581, 3.923293)",
+          "dimensions": "(10.90864, 5.419243, 4.19567)",
+          "materials": [
+            {
+              "albedo": true,
+              "name": "WroughtIron",
+              "normal": false,
+              "roughness": false
+            }
+          ],
+          "path": "Sketchfab_model/root/GLTF_SceneRootNode/Bell_6/Object_20"
+        },
+        {
+          "center": "(0.161204, 54.73284, 3.923293)",
+          "dimensions": "(10.1713, 0.692993, 0.692993)",
+          "materials": [
+            {
+              "albedo": true,
+              "name": "Wood",
+              "normal": false,
+              "roughness": false
+            }
+          ],
+          "path": "Sketchfab_model/root/GLTF_SceneRootNode/Bell_6/Object_21"
+        },
+        {
+          "center": "(0.161204, 54.36252, 3.923292)",
+          "dimensions": "(11.22933, 0.756218, 0.542025)",
+          "materials": [
+            {
+              "albedo": true,
+              "name": "WroughtIron",
+              "normal": false,
+              "roughness": false
+            }
+          ],
+          "path": "Sketchfab_model/root/GLTF_SceneRootNode/ClockHolder_7/Object_23"
+        },
+        {
+          "center": "(0.161205, 45.93664, -10.59241)",
+          "dimensions": "(40.0, 58.09347, 55.61092)",
+          "materials": [
+            {
+              "albedo": true,
+              "name": "Metal",
+              "normal": false,
+              "roughness": true
+            }
+          ],
+          "path": "Sketchfab_model/root/GLTF_SceneRootNode/CopperRoof_8/Object_25"
+        },
+        {
+          "center": "(0.161205, 43.18448, -10.52932)",
+          "dimensions": "(40.0, 52.33862, 55.48473)",
+          "materials": [
+            {
+              "albedo": true,
+              "name": "RoofTilesStone",
+              "normal": false,
+              "roughness": false
+            }
+          ],
+          "path": "Sketchfab_model/root/GLTF_SceneRootNode/CopperRoof_8/Object_26"
+        },
+        {
+          "center": "(0.161204, 18.40775, -34.71137)",
+          "dimensions": "(2.338962, 6.58941, 2.680931)",
+          "materials": [
+            {
+              "albedo": true,
+              "name": "Marble",
+              "normal": false,
+              "roughness": false
+            }
+          ],
+          "path": "Sketchfab_model/root/GLTF_SceneRootNode/Innansorra_9/Object_28"
+        },
+        {
+          "center": "(0.161205, 36.31139, -10.20061)",
+          "dimensions": "(40.57127, 39.45499, 56.05899)",
+          "materials": [
+            {
+              "albedo": true,
+              "name": "Stone",
+              "normal": false,
+              "roughness": false
+            }
+          ],
+          "path": "Sketchfab_model/root/GLTF_SceneRootNode/StoneBeams_10/Object_30"
+        },
+        {
+          "center": "(0.161205, 16.31071, 17.54445)",
+          "dimensions": "(38.42313, 13.51277, 14.3575)",
+          "materials": [
+            {
+              "albedo": true,
+              "name": "Stone",
+              "normal": false,
+              "roughness": false
+            }
+          ],
+          "path": "Sketchfab_model/root/GLTF_SceneRootNode/StoneRoof_11/Object_32"
+        },
+        {
+          "center": "(0.096667, 26.13584, -35.93236)",
+          "dimensions": "(5.249416, 5.249416, 0.399544)",
+          "materials": [
+            {
+              "albedo": true,
+              "name": "Marble",
+              "normal": false,
+              "roughness": false
+            }
+          ],
+          "path": "Sketchfab_model/root/GLTF_SceneRootNode/SunSymbol_12/Object_34"
+        },
+        {
+          "center": "(0.104475, 20.24192, -3.828945)",
+          "dimensions": "(41.02491, 30.5971, 55.44195)",
+          "materials": [
+            {
+              "albedo": true,
+              "name": "WroughtIron",
+              "normal": false,
+              "roughness": false
+            }
+          ],
+          "path": "Sketchfab_model/root/GLTF_SceneRootNode/WindowBars_13/Object_36"
+        },
+        {
+          "center": "(10.75092, 10.58594, 16.0979)",
+          "dimensions": "(14.99057, 2.063244, 12.15794)",
+          "materials": [
+            {
+              "albedo": true,
+              "name": "Stone",
+              "normal": false,
+              "roughness": false
+            }
+          ],
+          "path": "Sketchfab_model/root/GLTF_SceneRootNode/StoneBrickWalls_14/Object_38"
+        },
+        {
+          "center": "(0.161205, 28.0547, -6.956152)",
+          "dimensions": "(42.37688, 56.32343, 63.7215)",
+          "materials": [
+            {
+              "albedo": true,
+              "name": "GreyBrick2",
+              "normal": false,
+              "roughness": false
+            }
+          ],
+          "path": "Sketchfab_model/root/GLTF_SceneRootNode/StoneBrickWalls_14/Object_39"
+        }
+      ],
+      "source_bank_only": true
+    }
+  ]
+}
