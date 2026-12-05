@@ -72,10 +72,14 @@ func configure(files: Dictionary,bus: String,animal_bus: String="Master") -> voi
 	add_child(animal)
 	loaded=not voices.is_empty()
 
-func sample(gate: String,daylight: float,rain: float,wind: float,kind: String,listener: Vector3,river: Vector3,fountain: Variant,volume: float,tree_points: PackedVector3Array=PackedVector3Array(),fires: PackedVector3Array=PackedVector3Array()) -> void:
+func sample(gate: String,daylight: float,rain: float,wind: float,kind: String,listener: Vector3,river: Vector3,fountain: Variant,volume: float,tree_points: PackedVector3Array=PackedVector3Array(),fires: PackedVector3Array=PackedVector3Array(),regional_mix: Vector3=Vector3.ONE) -> void:
 	if room_kind!=kind: transition(kind)
 	room_kind=kind
 	var mix: Dictionary=POLICY.ambience(gate,daylight,rain,wind,kind)
+	if kind.is_empty():
+		mix["wind"]=float(mix["wind"])*clampf(regional_mix.x,0.0,1.3)
+		mix["birds"]=float(mix["birds"])*clampf(regional_mix.y,0.0,1.0)
+		mix["crickets"]=float(mix["crickets"])*clampf(regional_mix.z,0.0,1.0)
 	var outside: float=mix["water"]
 	for cue in KINDS:
 		targets[cue]=float(mix.get(cue,0.0))*volume*0.56
@@ -96,7 +100,7 @@ func sample(gate: String,daylight: float,rain: float,wind: float,kind: String,li
 	listener_position=listener
 	anchors=tree_points
 	var quiet: float=0.0 if not kind.is_empty() or rain>0.65 else 1.0-clampf(wind,0.0,1.0)*0.60
-	activity={"birds":float(mix["birds"])*quiet,"owl":(1.0-smoothstep(0.1,0.4,daylight))*quiet*(0.62 if gate in ["briarwood","verdant","amber"] else 0.25),"insects":float(mix["crickets"])*quiet*0.55}
+	activity={"birds":float(mix["birds"])*quiet,"owl":(1.0-smoothstep(0.1,0.4,daylight))*quiet*(0.62 if gate in ["briarwood","verdant","amber"] else 0.25)*clampf(regional_mix.y,0.0,1.0),"insects":float(mix["crickets"])*quiet*0.55}
 	for cue in WILDLIFE: targets[cue]=activity[cue]
 
 func _silence(kind: String) -> void:
