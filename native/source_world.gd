@@ -8,6 +8,8 @@ const INFRASTRUCTURE=preload("res://ae_infrastructure.gd")
 var infrastructure:=INFRASTRUCTURE.new()
 const CIVIC=preload("res://ae_civic_spaces.gd")
 var civic:=CIVIC.new()
+const DISTRICT_PLAN=preload("res://ae_district_plan.gd")
+var district_plan:=DISTRICT_PLAN.new()
 const ROOT="res://assets/world/"
 const DATA=ROOT+"world.json"
 var data: Dictionary={}
@@ -156,6 +158,7 @@ func open(snapshot: Dictionary) -> bool:
 	var practice: bool=bool(snapshot.get("practice",false))
 	var requested: bool=INFRASTRUCTURE.release_requested_on_disk()
 	if (practice or requested) and infrastructure.configure(self,annex) and (practice or infrastructure.live_available()):
+		if not district_plan.configure(annex,infrastructure): push_warning("AE6 district plan unavailable: "+str(district_plan.errors))
 		for chunk in infrastructure.chunk_records():
 			var cell:=Vector2i(int(chunk["x"]),int(chunk["z"]))
 			if not chunks_by_cell.has(cell): chunks_by_cell[cell]=[]
@@ -233,7 +236,7 @@ func open(snapshot: Dictionary) -> bool:
 	var biome: Texture2D=regional_environment.get("field")
 	ground_art.call("open",self,biome,PBR.get_bundle())
 	if infrastructure.ready:
-		var road_field: ImageTexture=infrastructure.road_texture()
+		var road_field: ImageTexture=infrastructure.road_texture(district_plan.access if district_plan.ready else [])
 		var land_material: ShaderMaterial=ground_art.get("land_material")
 		if road_field!=null and land_material!=null:
 			land_material.set_shader_parameter("annex_road_field",road_field)

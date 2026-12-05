@@ -297,12 +297,14 @@ func preview_height(layer: String,p: Vector2,fallback: float) -> float:
 	var pose: Dictionary = deck_pose(layer,p)
 	return float(pose.height) if not pose.is_empty() else fallback
 
-func road_texture() -> ImageTexture:
+func road_texture(extra: Array=[] ) -> ImageTexture:
 	if not ready: return null
 	var image := Image.create_empty(ROAD_RES.x,ROAD_RES.y,false,Image.FORMAT_R8)
 	image.fill(Color(1.0,0.0,0.0))
 	var pixel := ROAD_SIZE/Vector2(ROAD_RES)
-	for row in links.values():
+	var rows: Array=links.values()
+	rows.append_array(extra)
+	for row in rows:
 		if row.kind!="road": continue
 		# Rasterize each short segment into its bounded pixel rectangle.
 		for i in range(row.points.size()-1):

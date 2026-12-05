@@ -3836,7 +3836,11 @@ func _process(delta: float) -> void:
 	if is_instance_valid(source_map): source_map.call("stream_at",here)
 	if ae4_layer!="legacy":
 		# Do not query or interact with actors beneath the raised deck.
-		location.text=("Greater Alderwick" if ae4_layer=="annex" else "Rookgate crossing" if ae4_layer=="rookgate_walk" else "Creek crossing")+(" · Offline survey" if practice_mode else "")
+		var district: Dictionary={}
+		if ae4_layer=="annex": district=source_map.get("district_plan").call("district_at",here)
+		var area_name: String=str(district.get("name","Greater Alderwick")) if ae4_layer=="annex" else "Rookgate crossing" if ae4_layer=="rookgate_walk" else "Creek crossing"
+		var label_text: String=area_name+(" · Offline survey" if practice_mode else "")
+		if location.text!=label_text: location.text=label_text
 		proximity_label.text=""
 		curiosity_hint.text=""
 		combat_hint.text=""

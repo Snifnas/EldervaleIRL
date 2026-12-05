@@ -1,0 +1,533 @@
+{
+  "schema": 1,
+  "revision": "ae6-r1",
+  "sector": "western_annex",
+  "state": "reserved",
+  "districts": [
+    {
+      "id": "scholars_rise",
+      "name": "Scholar's Rise",
+      "style": "scholarly",
+      "bounds": [
+        -151,
+        -89,
+        -110,
+        -8
+      ],
+      "roads": [
+        "road_3",
+        "road_4",
+        "road_5"
+      ],
+      "plots": [
+        {
+          "id": "scholars_rise_01",
+          "center": [
+            -130,
+            -39
+          ],
+          "size": [
+            6,
+            5
+          ],
+          "use": "library"
+        },
+        {
+          "id": "scholars_rise_02",
+          "center": [
+            -145,
+            -84
+          ],
+          "size": [
+            5.5,
+            4.5
+          ],
+          "use": "medical_study"
+        },
+        {
+          "id": "scholars_rise_03",
+          "center": [
+            -145,
+            -73
+          ],
+          "size": [
+            4.5,
+            4
+          ],
+          "use": "lecture_hall"
+        },
+        {
+          "id": "scholars_rise_04",
+          "center": [
+            -135,
+            -85
+          ],
+          "size": [
+            4.5,
+            4
+          ],
+          "use": "philosophy"
+        },
+        {
+          "id": "scholars_rise_05",
+          "center": [
+            -131,
+            -21
+          ],
+          "size": [
+            3.5,
+            3.5
+          ],
+          "use": "reading_house"
+        },
+        {
+          "id": "scholars_rise_06",
+          "center": [
+            -116,
+            -13
+          ],
+          "size": [
+            3.5,
+            3.5
+          ],
+          "use": "research"
+        },
+        {
+          "id": "scholars_rise_07",
+          "center": [
+            -131,
+            -50
+          ],
+          "size": [
+            3.5,
+            3.5
+          ],
+          "use": "bookshop"
+        },
+        {
+          "id": "scholars_rise_08",
+          "center": [
+            -115,
+            -40
+          ],
+          "size": [
+            3.5,
+            3.5
+          ],
+          "use": "observatory"
+        }
+      ]
+    },
+    {
+      "id": "eastbank",
+      "name": "Eastbank",
+      "style": "riverside",
+      "bounds": [
+        -151,
+        -8,
+        -110,
+        40
+      ],
+      "roads": [
+        "road_1",
+        "road_2",
+        "road_8"
+      ],
+      "plots": [
+        {
+          "id": "eastbank_01",
+          "center": [
+            -118,
+            22
+          ],
+          "size": [
+            6,
+            5
+          ],
+          "use": "merchant"
+        },
+        {
+          "id": "eastbank_02",
+          "center": [
+            -133,
+            7
+          ],
+          "size": [
+            5.5,
+            4.5
+          ],
+          "use": "inn"
+        },
+        {
+          "id": "eastbank_03",
+          "center": [
+            -133,
+            32
+          ],
+          "size": [
+            4.5,
+            4
+          ],
+          "use": "mill"
+        },
+        {
+          "id": "eastbank_04",
+          "center": [
+            -117,
+            6
+          ],
+          "size": [
+            4.5,
+            4
+          ],
+          "use": "market_house"
+        },
+        {
+          "id": "eastbank_05",
+          "center": [
+            -133,
+            19
+          ],
+          "size": [
+            3.5,
+            3.5
+          ],
+          "use": "tea_house"
+        },
+        {
+          "id": "eastbank_06",
+          "center": [
+            -142,
+            7
+          ],
+          "size": [
+            3.5,
+            3.5
+          ],
+          "use": "workshop"
+        },
+        {
+          "id": "eastbank_07",
+          "center": [
+            -139,
+            24
+          ],
+          "size": [
+            3.5,
+            3.5
+          ],
+          "use": "residence"
+        }
+      ]
+    },
+    {
+      "id": "greenfields",
+      "name": "Greenfields",
+      "style": "rural",
+      "bounds": [
+        -151,
+        40,
+        -110,
+        89
+      ],
+      "roads": [
+        "road_6",
+        "road_7"
+      ],
+      "plots": [
+        {
+          "id": "greenfields_01",
+          "center": [
+            -119,
+            65
+          ],
+          "size": [
+            6,
+            5
+          ],
+          "use": "farmhouse"
+        },
+        {
+          "id": "greenfields_02",
+          "center": [
+            -132,
+            46
+          ],
+          "size": [
+            5.5,
+            4.5
+          ],
+          "use": "orchard"
+        },
+        {
+          "id": "greenfields_03",
+          "center": [
+            -118,
+            53
+          ],
+          "size": [
+            4.5,
+            4
+          ],
+          "use": "training"
+        },
+        {
+          "id": "greenfields_04",
+          "center": [
+            -137,
+            73
+          ],
+          "size": [
+            4.5,
+            4
+          ],
+          "use": "glasshouse"
+        },
+        {
+          "id": "greenfields_05",
+          "center": [
+            -118,
+            44
+          ],
+          "size": [
+            3.5,
+            3.5
+          ],
+          "use": "bakery"
+        },
+        {
+          "id": "greenfields_06",
+          "center": [
+            -124,
+            73
+          ],
+          "size": [
+            3.5,
+            3.5
+          ],
+          "use": "herbalist"
+        },
+        {
+          "id": "greenfields_07",
+          "center": [
+            -145,
+            71
+          ],
+          "size": [
+            3.5,
+            3.5
+          ],
+          "use": "barn"
+        }
+      ]
+    },
+    {
+      "id": "artisans_hollow",
+      "name": "Artisan's Hollow",
+      "style": "artisan",
+      "bounds": [
+        -189,
+        -24,
+        -163,
+        24
+      ],
+      "roads": [
+        "road_9",
+        "road_10",
+        "road_11"
+      ],
+      "plots": [
+        {
+          "id": "artisans_hollow_01",
+          "center": [
+            -182,
+            -12
+          ],
+          "size": [
+            6,
+            5
+          ],
+          "use": "music_studio"
+        },
+        {
+          "id": "artisans_hollow_02",
+          "center": [
+            -181,
+            17
+          ],
+          "size": [
+            5.5,
+            4.5
+          ],
+          "use": "smith"
+        },
+        {
+          "id": "artisans_hollow_03",
+          "center": [
+            -181,
+            0
+          ],
+          "size": [
+            4.5,
+            4
+          ],
+          "use": "woodcraft"
+        },
+        {
+          "id": "artisans_hollow_04",
+          "center": [
+            -167,
+            11
+          ],
+          "size": [
+            4.5,
+            4
+          ],
+          "use": "pottery"
+        },
+        {
+          "id": "artisans_hollow_05",
+          "center": [
+            -167,
+            20
+          ],
+          "size": [
+            3.5,
+            3.5
+          ],
+          "use": "weaving"
+        },
+        {
+          "id": "artisans_hollow_06",
+          "center": [
+            -183,
+            8
+          ],
+          "size": [
+            3.5,
+            3.5
+          ],
+          "use": "gallery"
+        }
+      ]
+    },
+    {
+      "id": "elderwood",
+      "name": "Elderwood",
+      "style": "woodland",
+      "bounds": [
+        -189,
+        -89,
+        -163,
+        -24
+      ],
+      "roads": [
+        "road_11",
+        "road_13"
+      ],
+      "plots": [
+        {
+          "id": "elderwood_01",
+          "center": [
+            -182,
+            -29
+          ],
+          "size": [
+            6,
+            5
+          ],
+          "use": "ranger_lodge"
+        },
+        {
+          "id": "elderwood_02",
+          "center": [
+            -178,
+            -71
+          ],
+          "size": [
+            5.5,
+            4.5
+          ],
+          "use": "herbalist"
+        },
+        {
+          "id": "elderwood_03",
+          "center": [
+            -181,
+            -62
+          ],
+          "size": [
+            4.5,
+            4
+          ],
+          "use": "forest_retreat"
+        },
+        {
+          "id": "elderwood_04",
+          "center": [
+            -170,
+            -64
+          ],
+          "size": [
+            4.5,
+            4
+          ],
+          "use": "trail_hut"
+        }
+      ]
+    },
+    {
+      "id": "watchers_ridge",
+      "name": "Watcher's Ridge",
+      "style": "ridge",
+      "bounds": [
+        -189,
+        24,
+        -163,
+        89
+      ],
+      "roads": [
+        "road_10",
+        "road_12"
+      ],
+      "plots": [
+        {
+          "id": "watchers_ridge_01",
+          "center": [
+            -180,
+            29
+          ],
+          "size": [
+            6,
+            5
+          ],
+          "use": "watchhouse"
+        },
+        {
+          "id": "watchers_ridge_02",
+          "center": [
+            -174,
+            67
+          ],
+          "size": [
+            5.5,
+            4.5
+          ],
+          "use": "observatory"
+        },
+        {
+          "id": "watchers_ridge_03",
+          "center": [
+            -167,
+            29
+          ],
+          "size": [
+            4.5,
+            4
+          ],
+          "use": "ruin_court"
+        }
+      ]
+    }
+  ]
+}
