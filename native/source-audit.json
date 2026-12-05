@@ -1,6 +1,6 @@
 {
-  "baseline": "8487072d426e181c3f043119c9e7a809351489b1",
-  "note": "SE1: pin current main browser/companion tree; companion MC1-MC9 presentation, shared account/habits and packaging changes; retain strict blob-hash checks and native/browser runtime regression gates. Native-only paths excluded as before. MC10 companion-only output and cache regression updates pinned; archived native export source unchanged. DR1: pin nine reviewed Diagnostic Ritual browser changes to the merged source revision; shared owner-scoped clinical receipt, two-step attestation, fixed Magic reward, mobile presentation, history, tests and cache identity. Native reducer/card and source catalogue updated in the same feature. No audit exclusions or guard changes. DR1.1: reviewed clinical form grid specificity and checkbox layout (local Chromium click check at 320/390/430 px), plus companion cache revision. The source guard remains unchanged.",
+  "baseline": "113e5196a8bddad1f8719db85600c170d96157c6",
+  "note": "SE1: pin current main browser/companion tree; companion MC1-MC9 presentation, shared account/habits and packaging changes; retain strict blob-hash checks and native/browser runtime regression gates. Native-only paths excluded as before. MC10 companion-only output and cache regression updates pinned; archived native export source unchanged. DR1: pin nine reviewed Diagnostic Ritual browser changes to the merged source revision; shared owner-scoped clinical receipt, two-step attestation, fixed Magic reward, mobile presentation, history, tests and cache identity. Native reducer/card and source catalogue updated in the same feature. No audit exclusions or guard changes. DR1.1: reviewed clinical form grid specificity and checkbox layout (local Chromium click check at 320/390/430 px), plus companion cache revision. The source guard remains unchanged. DR2: diagnostic one-tap self-attestation, preserved historical structured receipts and date-keyed XP, optional external links in details, fixed reward and milestone parity, mobile layout and updated regression fixtures; no guard exclusions. JavaScript receipt/markup/CAS suites executed; native and browser runtime tests pending.",
   "files": [
     {
       "path": ".github/workflows/mobile-companion.yml",
@@ -388,8 +388,8 @@
     },
     {
       "path": "habits-mc1.js",
-      "sha": "6e8bf6d6208a065acf1d19698b1d0f20994e90b9",
-      "bytes": 3243,
+      "sha": "15f8b527e67e1f916ab25374459558c04809e758",
+      "bytes": 3486,
       "domain": "Mobile companion packaging and regression"
     },
     {
@@ -424,8 +424,8 @@
     },
     {
       "path": "index.html",
-      "sha": "41f31a9cf9b9fede7457eb2d5ab6f0584e9fec02",
-      "bytes": 439666,
+      "sha": "8a6ebe8532e340a62a666ae9d83c682620612bb8",
+      "bytes": 438643,
       "domain": "Core progression and UI"
     },
     {
@@ -490,14 +490,14 @@
     },
     {
       "path": "mobile-habits-mc3.css",
-      "sha": "276e0f6e22e16989e241fcdde0729687b54f937e",
-      "bytes": 5783,
+      "sha": "1e91674ecab89655cb6ec9ef249014cd8fea7909",
+      "bytes": 5321,
       "domain": "Mobile companion packaging and regression"
     },
     {
       "path": "mobile-habits-mc3.js",
-      "sha": "b133c07a6808aff69a75f01a58b292238dd494ad",
-      "bytes": 11147,
+      "sha": "04a43a9fcc6249faedc202c7569da94649545cef",
+      "bytes": 9941,
       "domain": "Mobile companion packaging and regression"
     },
     {
@@ -928,8 +928,8 @@
     },
     {
       "path": "scripts/test-habits-mc1.mjs",
-      "sha": "7f8e927849474880bd128bbafca9013cbc746ec2",
-      "bytes": 7352,
+      "sha": "e21f2ddc691e4170e5501db00fd4cda026d4defe",
+      "bytes": 7722,
       "domain": "Mobile companion packaging and regression"
     },
     {
@@ -958,8 +958,8 @@
     },
     {
       "path": "scripts/test-mobile-browser-mc3.mjs",
-      "sha": "c5e3952f14900ad332b5c6e16e4049ad2efdf17c",
-      "bytes": 3692,
+      "sha": "aee57d6d2dc7ae0129d4aff3c1978efcdb677d67",
+      "bytes": 4153,
       "domain": "Mobile companion packaging and regression"
     },
     {
@@ -1000,8 +1000,8 @@
     },
     {
       "path": "scripts/test-mobile-habits-mc3.mjs",
-      "sha": "7db17c4823b773e6198d598ad9e5fab1289170cf",
-      "bytes": 3171,
+      "sha": "20955a9315c9eab3f4d08f14ba044357b4d86d26",
+      "bytes": 3453,
       "domain": "Mobile companion packaging and regression"
     },
     {
@@ -1108,8 +1108,8 @@
     },
     {
       "path": "sw.js",
-      "sha": "067fa556293bae1d04c6df4d8bdcb3868ff4a790",
-      "bytes": 3137,
+      "sha": "063be7402bc2c13802beaf5e8aa424d105ed536f",
+      "bytes": 3135,
       "domain": "Browser packaging"
     },
     {
