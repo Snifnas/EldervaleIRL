@@ -249,6 +249,8 @@ func _surface_pose(layer: String,p: Vector2) -> Dictionary:
 		if not world.call("walkable",p): return {}
 		return {"layer":layer,"position":Vector3(p.x,float(world.call("walk_height",p)),p.y)}
 	if layer=="annex" and annex.call("candidate_walkable",p):
+		var discoveries: RefCounted=world.get("annex_exploration")
+		if discoveries!=null and discoveries.call("blocked",p): return {}
 		var landscape: RefCounted=world.get("annex_landscape")
 		if landscape!=null and landscape.get("ready") and landscape.call("blocked",p): return {}
 		var buildings: RefCounted=world.get("annex_buildings")
