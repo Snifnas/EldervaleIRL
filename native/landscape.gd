@@ -5573,6 +5573,8 @@ func _leave_interior() -> void:
 	if not is_instance_valid(room): return
 	if is_instance_valid(level_up_fx): level_up_fx.call("cancel")
 	var old: Node3D=room
+	var deck: Node3D=old.get("record_player")
+	if is_instance_valid(deck): deck.call("stop")
 	room=null
 	old.queue_free()
 	if is_instance_valid(source_map): source_map.call("set_outdoor_active",true)
@@ -5804,6 +5806,25 @@ func _show_interior_detail(detail: Dictionary) -> void:
 		var running: bool=room.call("toggle_archive_projector")
 		if is_instance_valid(soundscape): soundscape.call("archive_projector_sample",room.call("archive_projector_anchor"),player.global_position)
 		_notice("Projector running" if running else "Projector stopped")
+		return
+	if action=="record_player" and source.get("type")=="player-home":
+		var deck: Node3D=room.get("record_player")
+		if not is_instance_valid(deck) or practice_mode:
+			_notice("The record collection is available in your signed-in cottage.")
+			return
+		deck.call("configure",catalog,character_snapshot.get("state",{}),soundscape)
+		var record_dialog:=PanelContainer.new()
+		record_dialog.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+		record_dialog.offset_left=-315
+		record_dialog.offset_right=315
+		record_dialog.offset_top=-215
+		record_dialog.offset_bottom=215
+		_add_overlay_child(record_dialog)
+		modal=record_dialog
+		var record_stack:=VBoxContainer.new()
+		record_stack.add_theme_constant_override("separation",10)
+		record_dialog.add_child(record_stack)
+		deck.call("populate",record_stack,_close_modal)
 		return
 	if action in ["trophies","scholar_book"] and source.get("type")=="player-home":
 		_open_journal("Cottage",str(detail.get("library_id","")))

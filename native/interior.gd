@@ -9,6 +9,8 @@ const MEDIA_ART=preload("res://media_collectible_art.gd")
 const SCHOLAR_BOOK=preload("res://scholar_book.gd")
 var library_anchors: Array=[]
 const GAME_COLLECTION=preload("res://game_collection.gd")
+var record_player: Node3D
+const RECORD_PLAYER=preload("res://record_player.gd")
 var game_shelf: Node3D
 var game_shelf_key: String=""
 var library_root: Node3D
@@ -444,6 +446,7 @@ func _load_floor_geometry(index: int) -> bool:
 	wonder_root=null
 	library_art_key=""
 	library_anchors.clear()
+	record_player=null
 	game_shelf=null
 	game_shelf_key=""
 	room_details=null
@@ -502,6 +505,15 @@ func _load_floor_geometry(index: int) -> bool:
 		# Broad, gentle fill rather than competing bright point sources.
 		_lamp(Vector3(0,2.7,0),Color("#e2d4bc"),0.42,maxf(half.x,half.y)*1.6)
 	_refresh_trophies()
+	if floor_index==0 and room_source.get("type")=="player-home" and HOME.state(home_catalog,home_state)["claimed"]:
+		var placement: Dictionary=RECORD_PLAYER.site(plan)
+		if not placement.is_empty():
+			record_player=RECORD_PLAYER.new()
+			add_child(record_player)
+			record_player.call("build",placement)
+			var p: Vector2=placement["position"]
+			plan["blocks"].append({"x":p.x,"z":p.y,"w":0.60,"d":0.86})
+			_mark_reflection_geometry(record_player)
 	_spawn_resident()
 	_refresh_guests(int(Time.get_unix_time_from_system()))
 	return true
@@ -912,6 +924,12 @@ func nearest_detail(world_point: Vector2) -> Dictionary:
 		if game_distance<distance:
 			distance=game_distance
 			best={"x":game_point.x,"z":game_point.y,"name":"Gaming Chronicles","label":"Gaming Chronicles","title":"Inspect your game collection","action":"scholar_book","library_id":"gaming:collection"}
+	if floor_index==0 and is_instance_valid(record_player):
+		var rp: Vector2=record_player.get("approach")
+		var rd: float=p.distance_to(rp)
+		if rd<distance:
+			distance=rd
+			best={"x":rp.x,"z":rp.y,"name":"Record player","label":"Record player","title":"Play your own music","action":"record_player"}
 	if not best.is_empty() and distance<0.82: return best
 	for spot in plan["spots"]:
 		var d: float=p.distance_to(Vector2(float(spot["x"]),float(spot["z"])))

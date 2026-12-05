@@ -1,6 +1,6 @@
 # VP1 — Cottage record player and production archive
 
-Status: planned; no implementation or runtime verification yet.
+Status: VP1A–C source implemented; runtime, rendered and Windows release validation pending.
 
 ## Goal and scope
 Native Godot only. A furnished cottage turntable plays the player's own MP3 exports from completed production quests, including pre-existing completions. Preserve original XP, rewards, quest state, existing cottage furnishings, live account and mobile companion.
@@ -15,4 +15,4 @@ Native Godot only. A furnished cottage turntable plays the player's own MP3 expo
 native/plans/INDEX.md, this plan, native/record_player.gd, native/interior.gd, native/landscape.gd; native/tests fixture and CI registration if needed. Inspect existing audio and home rules first. Original procedural geometry only, no third-party art. Roll back by reverting feature files; imported local MP3s remain user-owned; no database changes.
 
 ## Risks and next action
-Concurrent AE15 main changes: use CAS commits and reconcile latest HEAD. Runtime availability and private cross-device upload are not yet verified. Next: implement VP1A–C and test with disposable fixture, then gate release on CI.
+Concurrent AE15 main changes: use CAS commits and reconcile latest HEAD. Runtime availability and private cross-device upload are not yet verified. Source pass adds account-local MP3 archive, completion-derived eligibility, runtime file picker, record model, indoor interaction and world-score pause/resume. Local-only by design; no remote upload or sync. Next: verify room placement and parse/runtime, add disposable fixture, run final CI and Windows release. No tests have been run yet.

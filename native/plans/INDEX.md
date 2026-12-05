@@ -16,6 +16,6 @@ Read this file at the start of every implementation conversation. All plans are 
 | IV1 interior visibility | [IV1_INTERIOR_VISIBILITY.md](IV1_INTERIOR_VISIBILITY.md) | Native runtime passed 47510661932; rendered acceptance pending |
 | AE7B complete inn and forge | [AE7B_COMPLETE_BUILDINGS.md](AE7B_COMPLETE_BUILDINGS.md) | CB1–CB3 runtime and Windows package passed 47510661932; CB4 rendered acceptance pending 47511284162 |
 
-| VP1 Cottage record player | [VP1_RECORD_PLAYER.md](VP1_RECORD_PLAYER.md) | Planned; VP1A–C source implementation next |
+| VP1 Cottage record player | [VP1_RECORD_PLAYER.md](VP1_RECORD_PLAYER.md) | VP1A–C source implemented; runtime fixture, rendered acceptance and Windows export pending |
 
 Existing feature roadmaps should be linked here when resumed. Do not invent completion status for prior work. Every new or amended integration plan must be recorded here or linked from an existing canonical plan.
