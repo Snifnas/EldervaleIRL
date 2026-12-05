@@ -27,6 +27,8 @@ var last_sent: int=-10000
 var last_signal: int=-10000
 var last_signature: String=""
 var advertised: bool=false
+var advertised_layout: int=0
+var advertised_room: Variant=null
 var latest: Dictionary={}
 var peers: Array=[]
 var fixture_only: bool=false
@@ -67,6 +69,8 @@ func _reset() -> void:
 	heartbeat_ref=""
 	sent_token=""
 	advertised=false
+	advertised_layout=0
+	advertised_room=null
 	last_signature=""
 	last_sent=-10000
 	last_signal=-10000
@@ -188,12 +192,20 @@ func _withdraw() -> void:
 		_retry(Time.get_ticks_msec())
 		return
 	advertised=false
+	advertised_layout=0
+	advertised_room=null
 	last_signature=""
 
 func _broadcast(now: int) -> void:
 	if latest.is_empty():
 		_withdraw()
 		return
+	# Explicit leave is understood by layout-29 clients, which would otherwise
+	# retain a ghost at the last legacy coordinate after a layout-30 packet.
+	if advertised and (advertised_layout!=int(latest.get("layout",0)) or advertised_room!=latest.get("room")):
+		_withdraw()
+		if socket==null or mode!="Connected": return
+		last_sent=-10000
 	if now-last_sent<250: return
 	# Backpressure: do not accumulate outdated position packets on a slow link.
 	if socket!=null and socket.get_current_outbound_buffered_amount()>16384: return
@@ -204,6 +216,8 @@ func _broadcast(now: int) -> void:
 		last_signal=now
 		last_signature=signature
 		advertised=true
+		advertised_layout=int(latest.get("layout",0))
+		advertised_room=latest.get("room")
 
 func _process(dt: float) -> void:
 	if not enabled: return

@@ -294,6 +294,19 @@ func ae4_layer_pose(layer: String,p: Vector2) -> Dictionary:
 func ae4_presence_valid(layer: String,p: Vector2) -> bool:
 	return not ae4_layer_pose(layer,p).is_empty()
 
+func ae4_prepare_resume(layer: String,p: Vector2) -> bool:
+	if ae4_layer_pose(layer,p).is_empty(): return false
+	stream_at(p,true)
+	var cell:=Vector2i(floori(p.x/chunk_size),floori(p.y/chunk_size))
+	var prefix: String="ae3_west_" if layer=="annex" else "ae4_crossing_"
+	var key: String=prefix+"%d_%d"%[cell.x,cell.y]
+	if not loaded.has(key):
+		for chunk in chunks_by_cell.get(cell,[]):
+			if chunk.get("key")==key:
+				_load_chunk(chunk)
+				break
+	return loaded.has(key)
+
 func height(x: float,z: float) -> float:
 	if terrain_geometry!=null: return float(terrain_geometry.call("height",x,z))
 	return base_height(x,z)

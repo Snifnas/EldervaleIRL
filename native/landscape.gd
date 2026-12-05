@@ -5083,7 +5083,7 @@ func _restore_position() -> void:
 	if record.get("version")==2:
 		var layer: String=str(record.get("layer",""))
 		var pose: Dictionary=source_map.call("ae4_layer_pose",layer,point)
-		if pose.is_empty(): return
+		if pose.is_empty() or not source_map.call("ae4_prepare_resume",layer,point): return
 		ae4_layer=layer
 		ae4_armed=true
 		player.position=pose.position
