@@ -264,12 +264,12 @@ func transition_room(kind: String) -> void:
 	last_steps.clear()
 	if is_instance_valid(ambient_field): ambient_field.call("transition",kind)
 
-func update_environment(dt: float,gate: String,daylight: float,rain: float,wind: float,kind: String,position: Vector3,river: Vector3,fountain: Variant,anchors: PackedVector3Array=PackedVector3Array(),fires: PackedVector3Array=PackedVector3Array()) -> void:
+func update_environment(dt: float,gate: String,daylight: float,rain: float,wind: float,kind: String,position: Vector3,river: Vector3,fountain: Variant,anchors: PackedVector3Array=PackedVector3Array(),fires: PackedVector3Array=PackedVector3Array(),regional_mix: Vector3=Vector3.ONE) -> void:
 	environment_clock+=dt
 	if environment_clock<0.20: return
 	environment_clock=0.0
 	room_target=POLICY.room_profile(kind)
-	if is_instance_valid(ambient_field): ambient_field.call("sample",gate,daylight,rain,wind,kind,position,river,fountain,1.0,anchors,fires)
+	if is_instance_valid(ambient_field): ambient_field.call("sample",gate,daylight,rain,wind,kind,position,river,fountain,1.0,anchors,fires,regional_mix)
 
 func _track_ended(voice: AudioStreamPlayer) -> void:
 	if voice!=music: return
