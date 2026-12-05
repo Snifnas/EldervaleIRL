@@ -745,7 +745,8 @@ func _spawn_npcs() -> void:
 		if not entry is Dictionary: continue
 		var point:=Vector2(float(entry.get("x",0)),float(entry.get("z",0)))
 		npc_entries.append({"data":entry,"point":point,"authored_point":point,"node":null,"label":null,"rig":null,"failed":false})
-	var silas_point: Variant=SILAS.site(_silas_site_clear)
+	var silas_point: Variant=null
+	if not is_instance_valid(source_map) or not source_map.get("wayfarer_installed"): silas_point=SILAS.site(_silas_site_clear)
 	if silas_point is Vector2:
 		var person: Dictionary=SILAS.person(silas_point)
 		npc_entries.append({"data":person,"point":silas_point,"authored_point":silas_point,"node":null,"label":null,"rig":null,"failed":false})
@@ -2789,7 +2790,7 @@ func _talk_to_silas(data: Dictionary) -> void:
 	silas_met=true
 	var ui=preload("res://interface_style.gd")
 	var gc=preload("res://game_catalog.gd")
-	var conversation: Dictionary=SILAS.conversation(character_snapshot.get("state",{}))
+	var conversation: Dictionary=SILAS.conversation(character_snapshot.get("state",{}),is_instance_valid(source_map) and bool(source_map.get("wayfarer_installed")))
 	var dialog:=PanelContainer.new()
 	dialog.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	dialog.offset_left=-320
@@ -4971,7 +4972,7 @@ func _enter_interior(entry: Dictionary) -> void:
 			guest_data[str(data["id"])]=data
 		room.call("configure_guests",guest_data)
 	for npc in npc_entries:
-		if npc["data"].get("id")==room_id and not room_id.is_empty() and (npc["data"].has("quest") or preload("res://lantern_archivist.gd").identity(npc["data"])):
+		if npc["data"].get("id")==room_id and not room_id.is_empty() and (npc["data"].has("quest") or preload("res://lantern_archivist.gd").identity(npc["data"]) or SILAS.identity(npc["data"])):
 			room.call("configure_resident",npc["data"])
 			break
 	room.call("build",str(entry["name"]),entry.get("room",{}))

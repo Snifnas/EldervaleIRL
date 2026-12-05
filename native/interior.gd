@@ -333,6 +333,9 @@ func refresh_home(s: Dictionary) -> void:
 	if room_source.get("native_archive",false):
 		_refresh_archive_evidence()
 		return
+	if room_source.get("native_wayfarer",false):
+		_refresh_wayfarer_collection()
+		return
 	var files: Array=_home_files(floor_index)
 	if files.size()!=4 or home_groups.is_empty():
 		_refresh_trophies()
@@ -369,6 +372,7 @@ func load_floor(index: int) -> bool:
 	if index<0 or index>=source_plans.size(): return false
 	var next: Dictionary=source_plans[index]
 	if room_source.get("native_archive",false): return _load_archive_interior(index,next)
+	if room_source.get("native_wayfarer",false): return _load_wayfarer_interior(index,next)
 	if room_source.get("frontier_hidden",false): return _load_frontier_interior(index,next)
 	var files: Array=_home_files(index)
 	var file: String="res://data/"+str(files[0]["file"]) if files.size()==4 else "res://assets/world/"+str(next["file"])
@@ -580,6 +584,79 @@ func _refresh_frontier_mechanism() -> void:
 		frontier_evidence_prop.visible=released
 		_clear_room_probe()
 	if is_instance_valid(frontier_mechanism_label): frontier_mechanism_label.text="Released" if released else "Sealed"
+
+var wayfarer_journals: Array[Node3D]=[]
+var wayfarer_count: int=-1
+
+func _refresh_wayfarer_collection() -> void:
+	var progress=preload("res://game_progress.gd")
+	var catalog=preload("res://game_catalog.gd")
+	var view: Dictionary=progress.projection(home_state,catalog.RDR2)
+	var count: int=0
+	if view.get("ok"):
+		for step in view["steps"]:
+			if step["status"]=="completed": count+=1
+	if count==wayfarer_count: return
+	wayfarer_count=count
+	for i in range(wayfarer_journals.size()):
+		if is_instance_valid(wayfarer_journals[i]): wayfarer_journals[i].visible=i<count
+
+func _load_wayfarer_interior(index: int,next: Dictionary) -> bool:
+	for child in get_children():
+		remove_child(child)
+		child.queue_free()
+	wall_groups.clear()
+	furniture.clear()
+	fixtures.clear()
+	hearths.clear()
+	cutaway_nodes.clear()
+	wayfarer_journals.clear()
+	wayfarer_count=-1
+	imported=null
+	resident=null
+	resident_tag=null
+	resident_rig=null
+	room_probe=null
+	shadow_fixture=null
+	secondary_shadow=null
+	floor_index=index
+	plan=next.duplicate(true)
+	half=Vector2(float(plan["w"])*0.5,float(plan["d"])*0.5)
+	spawn_point=Vector3(float(plan["spawn"]["x"]),0.02,float(plan["spawn"]["z"]))
+	wood=HD.surface_material("timber",Color("#5d412b"),0.82)
+	plaster=HD.surface_material("plaster",Color("#a6977c"),0.92)
+	stone=HD.surface_material("stone_wall",Color("#787063"),0.93)
+	floor_mat=HD.surface_material("floorboards",Color("#70513a"),0.86)
+	if wood==null: wood=_material("#5d412b")
+	if plaster==null: plaster=_material("#a6977c")
+	if stone==null: stone=_material("#787063")
+	if floor_mat==null: floor_mat=wood
+	_box(self,Vector3(0,-0.09,0),Vector3(half.x*2.0,0.18,half.y*2.0),floor_mat)
+	_walls()
+	for item in plan["items"]:
+		var p:=Vector3(float(item["x"]),0,float(item["z"]))
+		var kind: String=item["kind"]
+		if kind=="collection":
+			_box(self,p+Vector3(0,0.55,0),Vector3(2.4,1.1,0.55),wood)
+			_box(self,p+Vector3(0,1.13,0),Vector3(2.46,0.08,0.61),wood)
+			for i in range(8):
+				var journal: Node3D=ART.place(self,"Book1_Closed",p+Vector3((float(i)-3.5)*0.27,1.18,0),0.23,0.08*float(i%3-1),Color.WHITE)
+				wayfarer_journals.append(journal)
+		elif kind=="Fireplace": _hearth(p)
+		else:
+			var prop: Node3D=ART.place(self,kind,p,float(item["w"]),float(item["angle"]),Color.WHITE)
+			if kind=="Table_RoundLarge":
+				var bounds: AABB=HF_ARTIST.bounds(prop,true)
+				if HF_ARTIST.valid_box(bounds):
+					ART.place(self,"Book1_Closed",Vector3(bounds.get_center().x-0.18,bounds.end.y+0.005,bounds.get_center().z),0.24,0.3,Color.WHITE)
+					ART.place(self,"Parchment",Vector3(bounds.get_center().x+0.18,bounds.end.y+0.006,bounds.get_center().z),0.30,-0.18,Color.WHITE)
+	_prop("Carpet_1",Vector3(0,0.012,1.4),2.0,0,false)
+	_lamp(Vector3(-2.2,2.4,0.7),Color("#ffd19a"),0.85,4.8)
+	_lamp(Vector3(2.6,2.5,-1.8),Color("#ffe3c3"),0.85,4.8)
+	_refresh_wayfarer_collection()
+	_spawn_resident()
+	_mark_reflection_geometry(self)
+	return true
 
 func _load_archive_interior(index: int,next: Dictionary) -> bool:
 	# Native interior, with the same plan API as imported floors.
@@ -870,7 +947,7 @@ func _spawn_resident() -> void:
 	var hub: String=str(resident_data.get("id",""))
 	var q: String=QUEST.hub_target(home_catalog,home_state,hub,str(resident_data.get("quest","")))
 	if not RULES.region(home_catalog,home_state,str(resident_data.get("gate","alderwick"))): return
-	if not preload("res://lantern_archivist.gd").identity(resident_data):
+	if not preload("res://lantern_archivist.gd").identity(resident_data) and not preload("res://wayfarer_chronicler.gd").identity(resident_data):
 		if q.is_empty(): return
 		var site: Dictionary=QUEST.site(home_catalog,q)
 		if not QUEST.visible(home_catalog,home_state,site): return

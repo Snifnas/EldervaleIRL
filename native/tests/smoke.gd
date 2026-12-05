@@ -25,6 +25,8 @@ func _test() -> void:
 	if not _require(archive_error.is_empty(),archive_error): return
 	var archive_interior_error: String=preload("res://tests/archive_interior_cases.gd").run()
 	if not _require(archive_interior_error.is_empty(),archive_interior_error): return
+	var wayfarer_site_error: String=preload("res://tests/wayfarer_site_cases.gd").run()
+	if not _require(wayfarer_site_error.is_empty(),wayfarer_site_error): return
 	var hd12_budget=preload("res://frame_budget.gd")
 	if not _require(hd12_budget.next_lane([true,true,true],0)==1 and hd12_budget.next_lane([true,true,true],1)==2 and hd12_budget.next_lane([true,true,true],2)==0 and hd12_budget.next_lane([true,true,true],2,true)==0 and hd12_budget.next_lane([false,false,false],1)==-1,"HD12 streaming scheduler invalid"): return
 	if not _require(is_equal_approx(hd12_budget.resolution_step(1.0,1.0,0.024,60,2,0),0.95) and hd12_budget.resolution_step(0.7,1.0,0.024,60,3,0)==0.7 and hd12_budget.resolution_step(1.0,1.0,0.008,60,0,3)==1.0,"HD12 scale hysteresis invalid"): return
@@ -567,11 +569,15 @@ func _test() -> void:
 			if not _require(detail_mesh!=null and detail_mesh.get_surface_count()>=1 and detail_mesh.get_aabb().size.is_finite() and detail_mesh.get_aabb().size.y<0.8 and detail_mesh.surface_get_array_len(0)<=6000000,"Invalid HD7 motif: "+id): return
 	var counts: Dictionary=map_data["counts"]
 	if not _require(int(counts["regions"])==13 and int(counts["rooms"])>=20 and int(counts["curiosities"])>=20,"Incomplete world catalogue"): return
-	if not _require(source.get("archive_installed") and world.get("entrances").size()==int(counts["rooms"])+1 and world.get("curiosities").size()==int(counts["placedCuriosities"]),"Native world omitted original rooms or archive"): return
+	if not _require(source.get("archive_installed") and source.get("wayfarer_installed") and world.get("entrances").size()==int(counts["rooms"])+2 and world.get("curiosities").size()==int(counts["placedCuriosities"]),"Native world omitted original rooms or archive"): return
 	var archive_site=preload("res://lantern_archive_site.gd")
 	if not _require(source.call("blocked",archive_site.CENTRE) and source.call("walkable",archive_site.DOOR) and source.call("walkable",archive_site.KEEPER),"Archive collision or entrance invalid"): return
 	var archive_path: PackedVector2Array=source.call("route",Vector2(0,-13.6),archive_site.DOOR)
 	if not _require(archive_path.size()>=2 and archive_path[-1].distance_to(archive_site.DOOR)<0.001,"Archive navigation unreachable"): return
+	var wayfarer_site=preload("res://wayfarer_site.gd")
+	if not _require(source.call("blocked",wayfarer_site.CENTRE) and source.call("walkable",wayfarer_site.DOOR) and source.call("walkable",wayfarer_site.KEEPER),"VG3 lodge collision"): return
+	var wayfarer_route: PackedVector2Array=source.call("route",wayfarer_site.ROAD,wayfarer_site.DOOR)
+	if not _require(wayfarer_route.size()>=2 and wayfarer_route[-1].distance_to(wayfarer_site.DOOR)<0.001,"VG3 lodge route"): return
 	var archive_art: Node3D=source.get("archive_exterior")
 	if not _require(is_instance_valid(archive_art) and archive_art.get("lights").size()==2 and archive_art.get("panes").size()==12,"Archive facade missing fixtures"): return
 	var archive_reel: Node3D=archive_art.get("reel")

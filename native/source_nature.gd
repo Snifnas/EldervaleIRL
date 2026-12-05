@@ -12,6 +12,8 @@ var root_builder: Callable
 var pending: Array[Vector2i]=[]
 var managed_streaming: bool=false
 var native_archive_exclusion: bool=false
+var native_wayfarer_exclusion: bool=false
+const WAYFARER_SITE=preload("res://wayfarer_site.gd")
 const ARCHIVE_SITE=preload("res://lantern_archive_site.gd")
 var uniform_clock: float=0.0
 var focus:=Vector2i(999,999)
@@ -260,6 +262,7 @@ func _load_cell(cell: Vector2i) -> void:
 		var key: String=str(p["key"])
 		var point: Vector3=grounded_origin(p["matrix"])
 		if native_archive_exclusion and ARCHIVE_SITE.exclude_nature(Vector2(point.x,point.z)): continue
+		if native_wayfarer_exclusion and WAYFARER_SITE.exclude_nature(Vector2(point.x,point.z)): continue
 		p["_terrain_origin"]=point
 		if key.get_slice(":",0) in ["oak","pine","birch","willow","tree"]:
 			anchors.append(point+Vector3.UP*3.0)

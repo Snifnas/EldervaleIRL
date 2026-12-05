@@ -9,6 +9,9 @@ var exploration_cells: Dictionary={}
 var heights: PackedFloat32Array
 const TERRAIN=preload("res://terrain_geometry.gd")
 const ARCHIVE_SITE=preload("res://lantern_archive_site.gd")
+const WAYFARER_SITE=preload("res://wayfarer_site.gd")
+var wayfarer_installed: bool=false
+var wayfarer_exterior: Node3D
 const ARCHIVE_ART=preload("res://lantern_archive_exterior.gd")
 var archive_exterior: Node3D
 const AAA2=preload("res://aaa2_architecture.gd")
@@ -106,7 +109,8 @@ func open(snapshot: Dictionary) -> bool:
 	heights=raw.to_float32_array()
 	if heights.size()!=grid_size*grid_size: return false
 	archive_installed=ARCHIVE_SITE.install(data)
-	var terrain_key: String=str(data.get("sourceRevision",""))+":"+str(data.get("exportVersion",0))+":"+str(grid_size)+":"+str(scale_factor)+":archive-i113:"+str(archive_installed)
+	wayfarer_installed=WAYFARER_SITE.install(data)
+	var terrain_key: String=str(data.get("sourceRevision",""))+":"+str(data.get("exportVersion",0))+":"+str(grid_size)+":"+str(scale_factor)+":archive-i113:"+str(archive_installed)+":wayfarer-vg3:"+str(wayfarer_installed)
 	if terrain_cache==null or terrain_cache_key!=terrain_key:
 		var field: RefCounted=TERRAIN.new()
 		if not field.call("build",data,heights,gameplay_catalog): return false
@@ -176,6 +180,7 @@ func open(snapshot: Dictionary) -> bool:
 		add_child(nature)
 		nature.set("ground_offset",Callable(self,"terrain_offset"))
 		if archive_installed: nature.set("native_archive_exclusion",true)
+		if wayfarer_installed: nature.set("native_wayfarer_exclusion",true)
 		nature.call("open",data["natureCells"])
 		nature.set("managed_streaming",true)
 	features=preload("res://source_features.gd").new()
@@ -203,6 +208,10 @@ func open(snapshot: Dictionary) -> bool:
 		archive_exterior=ARCHIVE_ART.new()
 		add_child(archive_exterior)
 		archive_exterior.call("build",self)
+	if wayfarer_installed:
+		wayfarer_exterior=preload("res://wayfarer_exterior.gd").new()
+		add_child(wayfarer_exterior)
+		wayfarer_exterior.call("build",self)
 	update_state(snapshot)
 	aaa2_architecture=AAA2.new()
 	add_child(aaa2_architecture)

@@ -27,7 +27,7 @@ static func site(allowed: Callable) -> Variant:
 			if allowed.call(p): return p
 	return null
 
-static func conversation(s: Dictionary) -> Dictionary:
+static func conversation(s: Dictionary,lodge: bool=false) -> Dictionary:
 	var field: Variant=s.get(P.FIELD,{})
 	var invalid: bool=not field is Dictionary
 	var accepted: bool=false
@@ -40,6 +40,7 @@ static func conversation(s: Dictionary) -> Dictionary:
 		{"label":"What is The Last Frontier?","text":"A story of the fading American frontier. Follow its single-player story at your own pace, through six chapters and both parts of the epilogue. There is no need to finish every side activity."},
 		{"label":"How are adventures recorded?","text":"Tell me only when you have truly completed the current chapter. You can resume an existing adventure without receiving old rewards. There are no timers, no repeatable rewards and no requirement to play every day."}
 	]
+	if lodge: topics[1]["text"]="The Wayfarer\u0027s Archive is open. The travel table and chronicle shelf preserve your journeys, and the hearth is always warm."
 	if invalid: return {"mode":"invalid","speech":"Your chronicle has an entry I cannot reconcile. I will not overwrite it.","assignment":"","status":"Record unavailable","topics":topics}
 	if not accepted: return {"mode":"offer","speech":"Some worlds are remembered in books. Others must be walked through. Shall we begin with a journey into the fading frontier?","assignment":"Red Dead Redemption 2 · Chapter 1","status":"Not accepted","topics":topics}
 	var view: Dictionary=P.projection(s,C.RDR2)
