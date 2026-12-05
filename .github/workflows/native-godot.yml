@@ -28,8 +28,13 @@ jobs:
       - name: Export production browser world
         shell: bash
         run: |
-          git fetch origin main --depth=1
-          git worktree add --detach /tmp/eldervale-web FETCH_HEAD
+          # Main builds audit exactly the triggering revision; native branch builds still review current main.
+          if [ "$GITHUB_REF_NAME" = main ]; then
+            git worktree add --detach /tmp/eldervale-web "$GITHUB_SHA"
+          else
+            git fetch origin main --depth=1
+            git worktree add --detach /tmp/eldervale-web FETCH_HEAD
+          fi
           node native/tools/check-source-audit.mjs /tmp/eldervale-web
           node native/tools/test-world-export-cleanup.mjs
           REV=$(git -C /tmp/eldervale-web rev-parse HEAD):7
