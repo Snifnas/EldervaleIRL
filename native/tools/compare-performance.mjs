@@ -10,8 +10,17 @@ const avg=(r,k)=>{const a=r.metrics.map(m=>m[k]).filter(Number.isFinite);return 
 const peak=(r,k)=>{const a=r.metrics.map(m=>m[k]).filter(Number.isFinite);return a.length?Math.max(...a):null};
 const rows=[];
 const add=(name,x,y)=>rows.push({metric:name,before:Number.isFinite(x)?+x.toFixed(2):null,after:Number.isFinite(y)?+y.toFixed(2):null,change_pct:Number.isFinite(x)&&Number.isFinite(y)&&x!==0?+((y-x)/x*100).toFixed(2):null});
-for(const k of ['fps','mean_ms','p50_ms','p95_ms','p99_ms','worst_ms','over_33ms','over_50ms'])add(k,before.summary[k],after.summary[k]);
+for(const k of ['fps','mean_ms','p50_ms','p95_ms','p99_ms','worst_ms','over_33ms','over_50ms','over_100ms'])add(k,before.summary[k],after.summary[k]);
 for(const k of ['draw_calls','primitives','video_mib','texture_mib','static_mib','render_scale','stream_pending'])add('mean '+k,avg(before,k),avg(after,k));
 add('peak streaming ms',peak(before,'stream_peak_ms'),peak(after,'stream_peak_ms'));
+add('peak annex route ms',peak(before,'annex_route_ms'),peak(after,'annex_route_ms'));
+for(const k of ['terrain_cache_bytes','terrain_cache_hits','terrain_cache_misses','atlas_tiles','atlas_graph_nodes','loaded_chunks','pending_chunks']){
+ const highest=r=>{const values=r.metrics.map(m=>m.annex?.[k]).filter(Number.isFinite);return values.length?Math.max(...values):null};
+ add('peak annex '+k,highest(before),highest(after));
+}
 console.table(rows);
 if(mismatch.length)process.exitCode=1;
+else {
+ const regressions=rows.filter(r=>['p50_ms','p95_ms','p99_ms','mean_ms'].includes(r.metric)&&r.change_pct>10);
+ if(regressions.length){console.warn('Matched frame-time regression >10%: '+regressions.map(r=>r.metric).join(', '));process.exitCode=1;}
+}
