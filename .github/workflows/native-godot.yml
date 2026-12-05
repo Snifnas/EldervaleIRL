@@ -225,6 +225,9 @@ jobs:
           grep -Fxq 'AE12_ENVIRONMENT_OK' /tmp/godot-ae12.log
           timeout 60 "$G" --headless --path native --script res://tests/ae13_catalogue_cases.gd 2>&1 | tee /tmp/godot-ae13.log
           grep -Fxq 'AE13_CATALOGUE_OK' /tmp/godot-ae13.log
+          timeout 90 "$G" --headless --path native --script res://tests/ae14_persistence_cases.gd 2>&1 | tee /tmp/godot-ae14.log
+          if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed to load script' /tmp/godot-ae14.log; then exit 1; fi
+          grep -Fxq 'AE14_PERSISTENCE_OK' /tmp/godot-ae14.log
           ELDERVALE_REQUIRE_PBR=1 ELDERVALE_REQUIRE_AAA4=1 ELDERVALE_REQUIRE_AAA5=1 ELDERVALE_REQUIRE_PC3=1 timeout 300 "$G" --headless --path native --script res://tests/smoke.gd 2>&1 | tee /tmp/godot-smoke.log
           if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed to load script' /tmp/godot-smoke.log; then exit 1; fi
           grep -q '^Avatar, equipment, journal, village, NPC, map, foot contacts, all room entry and isolated practice UI tests passed' /tmp/godot-smoke.log
