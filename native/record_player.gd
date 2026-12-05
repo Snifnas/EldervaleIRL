@@ -43,6 +43,7 @@ static func recordings(owner: String,quest: String) -> Array[Dictionary]:
 	var result: Array[Dictionary]=[]
 	if owner.is_empty() or quest not in QUESTS: return result
 	var dir: String=folder(owner,quest)
+	if not DirAccess.dir_exists_absolute(ProjectSettings.globalize_path(dir)): return result
 	for file in DirAccess.get_files_at(dir):
 		if not file.ends_with(".mp3") or file.length()<70 or file.substr(64,2)!="--": continue
 		var title: String=file.substr(66).get_basename()
@@ -83,28 +84,40 @@ static func import_mp3(owner: String,allowed: Array[String],quest: String,path: 
 
 static func site(plan: Dictionary) -> Dictionary:
 	var half:=Vector2(float(plan.get("w",0))*0.5,float(plan.get("d",0))*0.5)
-	# Search near either side wall, clear of furniture, entrances and the game shelf.
+	# Prefer a ground-floor end-wall site near the cottage entrance.
+	for side in [1.0,-1.0]:
+		for along in [2.0,1.5,-2.0,-1.5,2.5,-2.5,3.0,-3.0,4.0,-4.0]:
+			var p:=Vector2(float(along),float(side)*(half.y-0.55))
+			var a:=p-Vector2(0,float(side)*0.95)
+			var size:=Vector2(0.86,0.60)
+			if _clear_site(plan,p,a,size,half):
+				return {"position":p,"approach":a,"rotation":PI if side>0.0 else 0.0,"size":size}
 	for side in [-1.0,1.0]:
-		for z in [-2.0,-1.0,0.0,1.0,2.0,3.0]:
-			var p:=Vector2(float(side)*(half.x-0.55),float(z))
+		for along in [-2.0,-1.0,0.0,0.5,1.0,2.0,3.0]:
+			var p:=Vector2(float(side)*(half.x-0.55),float(along))
 			var a:=p-Vector2(float(side)*0.95,0)
-			if absf(p.y)+0.48>half.y-0.2 or absf(a.x)>half.x-0.38: continue
-			if p.distance_to(Vector2(-4.25,4.78))<1.5: continue
-			var clear: bool=true
-			for b in plan.get("blocks",[]):
-				var center:=Vector2(float(b["x"]),float(b["z"]))
-				var size:=Vector2(float(b["w"]),float(b["d"]))*0.5
-				var d: Vector2=(center-p).abs()
-				var d2: Vector2=(center-a).abs()
-				if (d.x<size.x+0.55 and d.y<size.y+0.61) or (d2.x<size.x+0.25 and d2.y<size.y+0.25): clear=false
-			for spot in plan.get("spots",[]):
-				if p.distance_to(Vector2(float(spot["x"]),float(spot["z"])))<1.4 or a.distance_to(Vector2(float(spot["x"]),float(spot["z"])))<0.7: clear=false
-			for door in plan.get("doors",[]):
-				if p.distance_to(Vector2(float(door["x"]),float(door["z"])))<1.5: clear=false
-			var spawn: Dictionary=plan.get("spawn",{})
-			if p.distance_to(Vector2(float(spawn.get("x",0)),float(spawn.get("z",0))))<1.5: clear=false
-			if clear: return {"position":p,"approach":a,"rotation":-float(side)*PI/2.0}
+			var size:=Vector2(0.60,0.86)
+			if _clear_site(plan,p,a,size,half):
+				return {"position":p,"approach":a,"rotation":-float(side)*PI/2.0,"size":size}
 	return {}
+
+static func _clear_site(plan: Dictionary,p: Vector2,a: Vector2,size: Vector2,half: Vector2) -> bool:
+	if absf(p.x)+size.x*0.5>half.x-0.1 or absf(p.y)+size.y*0.5>half.y-0.1: return false
+	if absf(a.x)>half.x-0.38 or absf(a.y)>half.y-0.38: return false
+	if p.distance_to(Vector2(-4.25,4.78))<1.5 or a.distance_to(Vector2(-4.25,3.98))<0.8: return false
+	for b in plan.get("blocks",[]):
+		var center:=Vector2(float(b["x"]),float(b["z"]))
+		var extent:=Vector2(float(b["w"]),float(b["d"]))*0.5
+		var d: Vector2=(center-p).abs()
+		var d2: Vector2=(center-a).abs()
+		if (d.x<extent.x+size.x*0.5+0.12 and d.y<extent.y+size.y*0.5+0.12) or (d2.x<extent.x+0.25 and d2.y<extent.y+0.25): return false
+	for spot in plan.get("spots",[]):
+		var point:=Vector2(float(spot["x"]),float(spot["z"]))
+		if p.distance_to(point)<1.4 or a.distance_to(point)<0.7: return false
+	for door in plan.get("doors",[]):
+		if p.distance_to(Vector2(float(door["x"]),float(door["z"])))<1.5: return false
+	var spawn: Dictionary=plan.get("spawn",{})
+	return p.distance_to(Vector2(float(spawn.get("x",0)),float(spawn.get("z",0))))>=1.5
 
 func _mat(color: String,metal: float=0.0,rough: float=0.65) -> StandardMaterial3D:
 	var m:=StandardMaterial3D.new()
@@ -233,7 +246,7 @@ func _process(dt: float) -> void:
 	if voice.stream!=null and voice.playing:
 		var sec: int=int(voice.get_playback_position())
 		var total: int=int(voice.stream.get_length())
-		clock.text=("%02d:%02d / %02d:%02d" % [sec/60,sec%60,total/60,total%60])+(" · Paused" if voice.stream_paused else "")
+		clock.text=("%02d:%02d / %02d:%02d" % [floori(float(sec)/60.0),sec%60,floori(float(total)/60.0),total%60])+(" · Paused" if voice.stream_paused else "")
 		progress.max_value=maxf(1.0,voice.stream.get_length())
 		progress.value=voice.get_playback_position()
 	else:

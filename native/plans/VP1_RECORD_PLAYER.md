@@ -16,3 +16,8 @@ native/plans/INDEX.md, this plan, native/record_player.gd, native/interior.gd, n
 
 ## Risks and next action
 Concurrent AE15 main changes: use CAS commits and reconcile latest HEAD. Runtime availability and private cross-device upload are not yet verified. Source pass adds account-local MP3 archive, completion-derived eligibility, runtime file picker, record model, indoor interaction and world-score pause/resume. Local-only by design; no remote upload or sync. Next: verify room placement and parse/runtime, add disposable fixture, run final CI and Windows release. No tests have been run yet.
+
+## VP1D verification handoff
+- Source commit 0ff1cd17ea935b0ffad3e0c0f654498cbddd75db was pushed to main; native run 47525994176 pending at inspection.
+- Analytic inspection of the current player-home ground-floor source plan identified a clear end-wall site at (2.0, 4.45), approach (2.0, 3.5); initial side-only search was insufficient and has been corrected. The footprint now follows orientation. This is not rendered acceptance.
+- Added disposable record_player_cases.gd and native CI gate, generating a synthetic two-second MP3 in /tmp using ffmpeg. Test covers catalog completion, no mutation, locked imports, valid imports, malformed input, account isolation, duplicates, playback, stop and deletion. Runtime result is not yet available; Windows export and visual acceptance remain outstanding.

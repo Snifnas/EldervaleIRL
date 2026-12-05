@@ -136,6 +136,10 @@ jobs:
           timeout 300 "$G" --headless --path native --script res://tests/hf2_world_fixture.gd 2>&1 | tee /tmp/godot-hf2-world.log
           grep -q '^HF2_ARTIST_ONLY_ROOMS_OK' /tmp/godot-hf2-world.log
           if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed to load script' /tmp/godot-hf2-world.log; then exit 1; fi
+          ffmpeg -hide_banner -loglevel error -y -f lavfi -i 'sine=frequency=440:duration=2' -codec:a libmp3lame /tmp/vp1-fixture.mp3
+          ELDERVALE_VP1_MP3=/tmp/vp1-fixture.mp3 timeout 60 "$G" --headless --path native --script res://tests/record_player_cases.gd 2>&1 | tee /tmp/godot-vp1.log
+          grep -Fxq 'VP1_RECORD_PLAYER_OK' /tmp/godot-vp1.log
+          if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed to load script' /tmp/godot-vp1.log; then exit 1; fi
           timeout 180 "$G" --headless --path native --script res://tests/rules.gd 2>&1 | tee /tmp/godot-rules.log
           timeout 60 "$G" --headless --path native --script res://tests/scholar_cases.gd 2>&1 | tee /tmp/godot-scholar.log
           grep -Fxq 'SL5_EPILOGUE_OK' /tmp/godot-scholar.log

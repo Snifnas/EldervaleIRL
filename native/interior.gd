@@ -512,7 +512,8 @@ func _load_floor_geometry(index: int) -> bool:
 			add_child(record_player)
 			record_player.call("build",placement)
 			var p: Vector2=placement["position"]
-			plan["blocks"].append({"x":p.x,"z":p.y,"w":0.60,"d":0.86})
+			var footprint: Vector2=placement["size"]
+			plan["blocks"].append({"x":p.x,"z":p.y,"w":footprint.x,"d":footprint.y})
 			_mark_reflection_geometry(record_player)
 	_spawn_resident()
 	_refresh_guests(int(Time.get_unix_time_from_system()))
