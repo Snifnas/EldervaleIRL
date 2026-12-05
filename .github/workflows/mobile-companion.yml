@@ -14,6 +14,8 @@ on:
       - 'native/sublime_habit.gd'
       - 'native/scholar_catalog.gd'
       - 'native/sublime_catalog.gd'
+      - 'native/game_catalog.gd'
+      - 'native/rdr2_story.gd'
       - 'scripts/sync-mobile-native-quests.mjs'
       - 'scripts/test-habits-mc1.mjs'
       - 'scripts/build-companion.mjs'
@@ -37,6 +39,8 @@ on:
       - 'native/sublime_habit.gd'
       - 'native/scholar_catalog.gd'
       - 'native/sublime_catalog.gd'
+      - 'native/game_catalog.gd'
+      - 'native/rdr2_story.gd'
       - 'scripts/sync-mobile-native-quests.mjs'
       - 'scripts/test-habits-mc1.mjs'
       - 'scripts/build-companion.mjs'
@@ -67,6 +71,8 @@ jobs:
           git show HEAD:native/sublime_habit.gd > native/sublime_habit.gd
           git show HEAD:native/scholar_catalog.gd > native/scholar_catalog.gd
           git show HEAD:native/sublime_catalog.gd > native/sublime_catalog.gd
+          git show HEAD:native/game_catalog.gd > native/game_catalog.gd
+          git show HEAD:native/rdr2_story.gd > native/rdr2_story.gd
           node scripts/build-companion.mjs
       - run: npm install --no-save --ignore-scripts playwright
       - run: npx playwright install --with-deps chromium webkit
