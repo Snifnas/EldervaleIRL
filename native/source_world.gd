@@ -21,6 +21,13 @@ var annex_practice: bool=false
 var annex_people: Dictionary={}
 const EXPANDED_ATLAS=preload("res://ae11_atlas.gd")
 var annex_atlas:=EXPANDED_ATLAS.new()
+const ANNEX_ENV=preload("res://ae12_environment.gd")
+var annex_environment:=ANNEX_ENV.new()
+var annex_creek_water: ShaderMaterial
+var annex_creek_premium: ShaderMaterial
+var annex_horizon_material: ShaderMaterial
+var annex_horizon: MeshInstance3D
+var annex_climate_signature: Array=[]
 const ROOT="res://assets/world/"
 const DATA=ROOT+"world.json"
 var data: Dictionary={}
@@ -248,6 +255,23 @@ func open(snapshot: Dictionary) -> bool:
 				if not annex_exploration.errors.is_empty(): push_warning("AE10: "+str(annex_exploration.errors))
 			else: push_warning("AE8 artist landscape unavailable: "+str(annex_landscape.errors))
 	if annex_landscape.ready and annex_exploration.ready:
+		if annex_environment.configure(self):
+			for chunk in annex_environment.chunk_records():
+				var cell:=Vector2i(int(chunk.x),int(chunk.z))
+				if not chunks_by_cell.has(cell): chunks_by_cell[cell]=[]
+				chunks_by_cell[cell].append(chunk)
+			annex_creek_water=water.duplicate() as ShaderMaterial
+			annex_creek_premium=transparent_water.duplicate() as ShaderMaterial
+			for mat in [annex_creek_water,annex_creek_premium]: mat.set_shader_parameter("water_width",2.0)
+			annex_horizon_material=ShaderMaterial.new()
+			annex_horizon_material.shader=preload("res://ae12_horizon.gdshader")
+			annex_horizon=MeshInstance3D.new()
+			annex_horizon.name="AE12DistantTerrain"
+			annex_horizon.mesh=annex_environment.horizon_mesh()
+			annex_horizon.material_override=annex_horizon_material
+			annex_horizon.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			add_child(annex_horizon)
+		else: push_warning("AE12 creek survey unavailable")
 		var population: Node3D=preload("res://ae9_population.gd").new()
 		if population.call("configure",self):
 			annex_people=population.get("records").duplicate(true)
@@ -257,7 +281,7 @@ func open(snapshot: Dictionary) -> bool:
 		if complete_rooms:
 			for record in annex_buildings.complete.records.values():
 				if not record.get("entry_ready",false): complete_rooms=false
-		annex_online_ready=not practice and infrastructure.live_available() and complete_rooms and complete_population and annex_exploration.records.size()==ANNEX_EXPLORATION.SITES.size()
+		annex_online_ready=not practice and infrastructure.live_available() and complete_rooms and complete_population and annex_environment.ready and annex_exploration.records.size()==ANNEX_EXPLORATION.SITES.size()
 		if requested and not practice and not annex_online_ready: push_warning("AE online candidate incomplete; legacy travel remains active.")
 	features=preload("res://source_features.gd").new()
 	add_child(features)
@@ -506,7 +530,7 @@ func stream_at(p: Vector2,immediate: bool=false) -> void:
 				if maxi(absi(x),absi(z))!=radius: continue
 				for chunk in chunks_by_cell.get(cell+Vector2i(x,z),[]):
 					if not loaded.has(chunk["key"]):
-						if immediate and radius<=1 and not chunk.get("annex",false) and not chunk.get("ae4",false) and not chunk.get("ae7",false) and not chunk.get("ae10",false): _load_chunk(chunk)
+						if immediate and radius<=1 and not chunk.get("annex",false) and not chunk.get("ae4",false) and not chunk.get("ae7",false) and not chunk.get("ae10",false) and not chunk.get("ae12_creek",false): _load_chunk(chunk)
 						else: queue.append(chunk)
 
 func set_outdoor_active(active: bool) -> void:
@@ -554,6 +578,17 @@ func _process(_delta: float) -> void:
 func _load_chunk(chunk: Dictionary) -> void:
 	var key: String=str(chunk["key"])
 	if loaded.has(key): return
+	if chunk.get("ae12_creek",false):
+		var mesh: ArrayMesh=annex_environment.creek_mesh(chunk)
+		if mesh==null: return
+		var creek:=MeshInstance3D.new()
+		creek.name="AE12Creek"
+		creek.mesh=mesh
+		creek.material_override=annex_creek_premium if water_premium else annex_creek_water
+		creek.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(creek)
+		loaded[key]={"node":creek,"cell":Vector2i(int(chunk.x),int(chunk.z)),"kind":"annex_creek"}
+		return
 	if chunk.get("ae10",false):
 		var discovery: Node3D=annex_exploration.build(str(chunk.id))
 		if discovery!=null:
@@ -918,15 +953,33 @@ func presentation(p: Vector3,wet: float,reduce: bool,quality: String,wind: Vecto
 			for key in loaded:
 				if loaded[key].get("kind")=="water":
 					loaded[key]["node"].material_override=transparent_water if premium else water
-		for mat in [water,transparent_water]:
+				elif loaded[key].get("kind")=="annex_creek":
+					loaded[key]["node"].material_override=annex_creek_premium if premium else annex_creek_water
+		var water_materials: Array=[water,transparent_water]
+		if annex_creek_water!=null: water_materials.append_array([annex_creek_water,annex_creek_premium])
+		for mat in water_materials:
 			mat.set_shader_parameter("motion_scale",0.0 if reduce else 1.0)
 			mat.set_shader_parameter("rain",wet if rain_amount<0.0 else rain_amount)
 			mat.set_shader_parameter("wind",wind)
 			mat.set_shader_parameter("daylight",daylight)
 		transparent_water.set_shader_parameter("water_detail",0.65 if quality=="high" else 1.0)
-		for mat in [water,transparent_water]:
+		if annex_creek_premium!=null: annex_creek_premium.set_shader_parameter("water_detail",0.65 if quality=="high" else 1.0)
+		for mat in water_materials:
 			mat.set_shader_parameter("sky_zenith",sky.get("zenith",Color("#397cb9")))
 			mat.set_shader_parameter("sky_horizon",sky.get("horizon",Color("#b8d7e9")))
 			mat.set_shader_parameter("sun_dir",sky.get("sun_dir",Vector3.UP))
 			mat.set_shader_parameter("cloud_cover",float(sky.get("cloud",0.1)))
 	if is_instance_valid(nature): nature.call("presentation",p,reduce,quality,wind,wet,float(sky.get("snow",0.0)),bool(sky.get("artist_vegetation",true)))
+	if annex_environment.ready: _ae12_climate(wet,float(sky.get("snow",0.0)))
+
+func _ae12_climate(wet: float,snow: float) -> void:
+	var season: Vector4=nature.get("season_state") if is_instance_valid(nature) else Vector4(0,1,0,0)
+	var signature: Array=[roundi(season.z*100.0),roundi(wet*100.0),roundi(snow*100.0)]
+	if signature==annex_climate_signature: return
+	annex_climate_signature=signature
+	if ground_art!=null and ground_art.get("land_material")!=null:
+		ground_art.get("land_material").set_shader_parameter("annex_dryness",season.z)
+	if annex_horizon_material!=null:
+		annex_horizon_material.set_shader_parameter("seasonal_dryness",season.z)
+		annex_horizon_material.set_shader_parameter("wetness",wet)
+		annex_horizon_material.set_shader_parameter("snow_cover",snow)
