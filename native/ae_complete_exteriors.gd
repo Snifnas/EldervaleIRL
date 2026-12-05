@@ -2,6 +2,7 @@ extends RefCounted
 ## CB2: full-size original CC0 scenes, exact source-derived support and
 ## collision polygons. Only explicit offline Practice may activate.
 const SURVEY=preload("res://ae_complete_precincts.gd")
+const ROOM=preload("res://ae_complete_room.gd")
 const HD=preload("res://architecture_hd.gd")
 const DATA="res://data/ae7b_exterior_geometry.json"
 const HALF: float=0.43
@@ -39,7 +40,9 @@ func configure(terrain: RefCounted,districts: RefCounted,infra: RefCounted) -> b
 		if record.supports.is_empty() or record.blockers.is_empty(): return false
 		record["source_floor_y"]=float(shape.floorY)
 		record["approach_entry"]=site.entry+site.facing*float(shape.entryOffset)
-		record["entry_ready"]=false # CB3 must replace this with verified room data.
+		var room: Dictionary=ROOM.record_for(record,survey.geometry[id])
+		record["room_record"]=room
+		record["entry_ready"]=not room.is_empty()
 		record["profile"]=_profile(record)
 		if record.profile.is_empty():
 			errors.append("approach profile:"+id)
@@ -161,7 +164,7 @@ func surface_height(p: Vector2,ground_y: float) -> float:
 func pending_entry(p: Vector2,loaded: Dictionary) -> Dictionary:
 	if not ready: return {}
 	for record in records.values():
-		if failed.has(record.room) or not loaded.has("ae7_"+str(record.id)): continue
+		if failed.has(record.room) or record.entry_ready or not loaded.has("ae7_"+str(record.id)): continue
 		if p.distance_to(record.approach_entry)<1.65 and not blocked(p):
 			return {"name":record.name,"point":record.approach_entry,"ready":false}
 	return {}
@@ -304,3 +307,16 @@ func build(id: String) -> Node3D:
 	root.set_meta("cb2_source",record.model)
 	root.set_meta("ae7_plot",record.id)
 	return root
+
+func room_record(id: String) -> Dictionary:
+	if not ready or not records.has(id) or failed.has(id) or not records[id].entry_ready: return {}
+	return records[id].room_record
+
+func nearest(p: Vector2,loaded: Dictionary) -> Dictionary:
+	if not ready or not p.is_finite() or blocked(p): return {}
+	for record in records.values():
+		if not record.entry_ready or failed.has(record.room) or not loaded.has("ae7_"+str(record.id)): continue
+		var pose: Dictionary=path_pose(record,p)
+		if pose.distance<=HALF and pose.along>=0.48 and p.distance_to(record.approach_entry)<1.65:
+			return {"name":record.name,"point":record.approach_entry,"room":room_record(record.room)}
+	return {}

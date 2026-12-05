@@ -72,6 +72,35 @@ func _test() -> void:
 	await process_frame
 	landscape.call("_leave_interior")
 	if not _require(not is_instance_valid(landscape.get("room")) and landscape.get("ae4_layer")=="annex" and source.get("outdoor_active") and landscape.get("player").position.distance_to(pose.position)<0.02,"AE7 actual exit failed"): return
+	# Complete original interiors: actual landscape entry, both stair actions,
+	# and exact safe exterior return pose for each source building.
+	var complete: RefCounted=buildings.get("complete")
+	if not _require(complete.get("ready"),"CB3 exterior unavailable"): return
+	for site in complete.get("records").values():
+		var arrival: Vector2=site.approach_entry
+		source.call("stream_at",arrival,true)
+		for chunk in buildings.call("chunk_records"):
+			if chunk.id==site.room: source.call("_load_chunk",chunk)
+		var outside: Dictionary=source.get("infrastructure").call("layer_pose","annex",arrival)
+		if not _require(not outside.is_empty(),"CB3 entrance pose"): return
+		landscape.get("player").position=outside.position
+		var authored: Dictionary=landscape.call("_ae7_nearest")
+		if not _require(authored.get("room",{}).get("id")==site.room,"CB3 entrance binding"): return
+		landscape.call("_enter_interior",authored)
+		var indoor: Node3D=landscape.get("room")
+		if not _require(is_instance_valid(indoor) and indoor.get_meta("cb3_original_room",false) and not source.get("outdoor_active"),"CB3 actual entry"): return
+		await process_frame
+		var detail: RefCounted=indoor.get("complete_room")
+		for floor in range(2):
+			var g: Dictionary=detail.get("grids")[floor]
+			var q: Vector2=g.stair-detail.get("source_center")
+			var world_q: Vector3=indoor.to_global(Vector3(q.x,0,q.y))
+			world_q.y=float(indoor.call("floor_height",Vector2(world_q.x,world_q.z)))
+			landscape.get("player").position=world_q
+			if not _require(landscape.call("_complete_stair_action") and int(indoor.get("floor_index"))==1-floor,"CB3 stair action"): return
+		landscape.call("_leave_interior")
+		if not _require(not is_instance_valid(landscape.get("room")) and landscape.get("ae4_layer")=="annex" and source.get("outdoor_active") and landscape.get("player").position.distance_to(outside.position)<0.02,"CB3 return pose"): return
+		await process_frame
 	worlds[0].queue_free()
 	await process_frame
 	await process_frame

@@ -24,6 +24,8 @@ const ARCHIVE_ART=preload("res://archive_interior_art.gd")
 const AAA10=preload("res://aaa10_interior.gd")
 const AE7_ROOM=preload("res://ae_annex_interior.gd")
 const IV1=preload("res://interior_visibility.gd")
+const CB3=preload("res://ae_complete_room.gd")
+var complete_room: RefCounted
 var room_details: Node3D
 var room_trim_count: int=0
 var archive_art: Node3D
@@ -281,10 +283,25 @@ func walkable(world_point: Vector2) -> bool:
 	return true
 
 func update_cutaway(_world_camera: Vector3,first_person: bool=false) -> void:
+	if complete_room!=null and complete_room.get("ready"):
+		complete_room.call("presentation",first_person)
+		return
 	IV1.show_shell(self,first_person)
 
 func indoor_camera(target: Vector3,desired: Vector3) -> Vector3:
+	if complete_room!=null and complete_room.get("ready"): return complete_room.call("camera",self,target,desired)
 	return IV1.orbit(self,target,desired)
+
+func complete_step_allowed(a: Vector2,b: Vector2) -> bool:
+	if complete_room==null: return walkable(b)
+	var origin:=Vector2(global_position.x,global_position.z)
+	return bool(complete_room.call("step_allowed",a-origin,b-origin))
+
+func complete_stair(world_point: Vector2,target: int) -> bool:
+	if complete_room==null: return false
+	var local: Vector2=world_point-Vector2(global_position.x,global_position.z)
+	if not complete_room.call("stair_near",local,target): return false
+	return bool(complete_room.call("activate",self,target,true))
 
 func _study() -> void:
 	_prop("Bookshelf",Vector3(-2.8,0,-2.5),1.6,0)
@@ -374,6 +391,15 @@ func refresh_home(s: Dictionary) -> void:
 
 func load_floor(index: int) -> bool:
 	if index<0 or index>=source_plans.size(): return false
+	if room_source.get("cb3_complete",false):
+		if complete_room==null:
+			if index!=0: return false
+			complete_room=CB3.new()
+			if not complete_room.call("setup",self,room_source): return false
+			_mark_reflection_geometry(self)
+			return true
+		# Complete rooms switch only through the verified landing interaction.
+		return false
 	if not _load_floor_geometry(index): return false
 	remove_meta("iv1_exit")
 	IV1.prepare(self)
@@ -845,6 +871,7 @@ func hearth_positions() -> PackedVector3Array:
 	return points
 
 func _plan_allowed(p: Vector2) -> bool:
+	if complete_room!=null: return bool(complete_room.call("walkable",p))
 	if absf(p.x)>half.x-0.38 or absf(p.y)>half.y-0.38: return false
 	for b in plan["blocks"]:
 		if absf(p.x-float(b["x"]))<float(b["w"])*0.5+0.18 and absf(p.y-float(b["z"]))<float(b["d"])*0.5+0.18: return false
@@ -853,6 +880,8 @@ func _plan_allowed(p: Vector2) -> bool:
 	return true
 
 func floor_height(world_point: Vector2) -> float:
+	if complete_room!=null:
+		return float(complete_room.call("floor_y",world_point-Vector2(global_position.x,global_position.z)))
 	if plan.is_empty(): return 0.02
 	var p: Vector2=world_point-Vector2(global_position.x,global_position.z)
 	for key in ["stair","down"]:

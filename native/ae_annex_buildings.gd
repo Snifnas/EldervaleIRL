@@ -205,12 +205,16 @@ func build(id: String) -> Node3D:
 	return root
 
 func room_record(id: String) -> Dictionary:
+	if ready and complete.ready and complete.records.has(id): return complete.room_record(id)
 	if not ready or not records.has(id) or failed.has(id): return {}
 	var row: Dictionary=records[id]
 	var size: Vector2=row.size-Vector2.ONE*0.28
 	return {"id":row.id,"name":row.name,"type":row.type,"ae7_interior":true,"architecture":row.get("architecture",""),"artist_furnishings":row.furnishings,"large":row.large,"w":size.x,"d":size.y,"plans":[{"w":size.x,"d":size.y,"spawn":{"x":0.0,"z":size.y*0.5-0.55},"blocks":[],"doors":[],"spots":[],"lights":[],"items":[]}]}
 
 func nearest(p: Vector2,loaded: Dictionary) -> Dictionary:
+	if ready and complete.ready:
+		var authored: Dictionary=complete.nearest(p,loaded)
+		if not authored.is_empty(): return authored
 	var best: Dictionary={}
 	var distance: float=1.65
 	for id in nearby(p):

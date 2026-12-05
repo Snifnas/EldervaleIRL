@@ -143,5 +143,5 @@ static func orbit(room: Node3D,world_target: Vector3,desired: Vector3) -> Vector
 		if centerward.length_squared()<0.5: centerward=Vector2(0,-1)
 		p=origin+centerward*0.12
 	p=p.clamp(-half+Vector2.ONE*margin,half-Vector2.ONE*margin)
-	var y: float=maxf(WALL_HEIGHT+0.65,camera.y,target.y+3.1)
+	var y: float=maxf(WALL_HEIGHT+0.65,maxf(camera.y,target.y+3.1))
 	return room.to_global(Vector3(p.x,y,p.y))

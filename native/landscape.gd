@@ -3777,11 +3777,11 @@ func _process(delta: float) -> void:
 	elif ae4_layer!="legacy" and not is_instance_valid(room):
 		destination=before
 	else:
-		if not _walkable(destination):
+		if not _movement_allowed(before,destination):
 			var x_only := before+Vector2(step.x,0)
 			var z_only := before+Vector2(0,step.y)
-			if _walkable(x_only): destination=x_only
-			elif _walkable(z_only): destination=z_only
+			if _movement_allowed(before,x_only): destination=x_only
+			elif _movement_allowed(before,z_only): destination=z_only
 			else: destination=before
 		player.position=Vector3(destination.x,_walk_height(destination),destination.y)
 	var travelled := destination-before
@@ -3827,6 +3827,7 @@ func _process(delta: float) -> void:
 		room.call("set_routine_mode",str(atmosphere.get("time_mode")) if is_instance_valid(atmosphere) else "live")
 		room.call("update_resident",delta,player.position)
 		door_hint.text=_key("Enter")+"  •  Retreat to surface entrance" if room.get("room_source").get("frontier_passage",false) else _key("Enter")+"  •  Return outside"
+		if room.get("room_source").get("cb3_complete",false) and int(room.get("floor_index"))>0: door_hint.text=_key("Inspect")+"  •  Use stairs to ground floor · Esc exits"
 		waypoint_label.text=""
 		room.call("update_cutaway",camera.global_position,_first_person())
 		room.call("archive_cutaway",camera.global_position,player.global_position)
@@ -4772,6 +4773,10 @@ func _on_bridge(p: Vector2) -> bool:
 	if is_instance_valid(source_map): return bool(source_map.call("bridge",p))
 	return absf(p.y+1.5)<1.03 and absf(p.x-_river_x(-1.5))<3.35
 
+func _movement_allowed(before: Vector2,destination: Vector2) -> bool:
+	if is_instance_valid(room) and room.get("room_source").get("cb3_complete",false): return bool(room.call("complete_step_allowed",before,destination))
+	return _walkable(destination)
+
 func _walkable(p: Vector2) -> bool:
 	if is_instance_valid(room): return bool(room.call("walkable",p))
 	if is_instance_valid(source_map): return bool(source_map.call("walkable",p))
@@ -4952,7 +4957,7 @@ func _update_camera(weight: float) -> void:
 	if _first_person():
 		var forward: Vector3=PERSPECTIVE.forward(yaw)
 		var ahead: Vector3=player.position+forward*PERSPECTIVE.EYE_FORWARD
-		var advance: bool=(ae4_layer!="legacy" and not is_instance_valid(room)) or _walkable(Vector2(ahead.x,ahead.z))
+		var advance: bool=(ae4_layer!="legacy" and not is_instance_valid(room)) or _movement_allowed(Vector2(player.position.x,player.position.z),Vector2(ahead.x,ahead.z))
 		camera.position=player.position+PERSPECTIVE.eye_offset(yaw,advance,first_bob)
 		camera.rotation=Vector3(first_pitch,yaw,0)
 		camera.fov=float(perspective["fov"])
@@ -5002,10 +5007,15 @@ func _unhandled_input(event: InputEvent) -> void:
 			elif practice_mode: _ae4_toggle_survey()
 			else: _back()
 		elif event.physical_keycode==int(key_bindings.get("Enter",0)):
-			if is_instance_valid(room): _leave_interior()
+			if is_instance_valid(room):
+				if room.get("room_source").get("cb3_complete",false) and int(room.get("floor_index"))>0:
+					if not _complete_stair_action(): _notice("Use the stairs to return to the ground floor.")
+				else: _leave_interior()
 			else:
 				var entry: Dictionary=_ae7_nearest()
 				if not entry.is_empty(): _enter_interior(entry)
+		elif event.physical_keycode==int(key_bindings.get("Inspect",0)) and is_instance_valid(room) and room.get("room_source").get("cb3_complete",false):
+			_complete_stair_action()
 		elif event.physical_keycode==KEY_F7: _toggle_performance_capture()
 		elif event.physical_keycode==KEY_F3 and is_instance_valid(diagnostic_label): diagnostic_label.visible=not diagnostic_label.visible
 		get_viewport().set_input_as_handled()
@@ -5410,7 +5420,22 @@ func _nearest_curiosity() -> Dictionary:
 			best=item
 	return best
 
+func _complete_stair_action() -> bool:
+	if not practice_mode or ae4_layer!="annex" or not is_instance_valid(room) or not room.get("room_source").get("cb3_complete",false) or is_instance_valid(modal): return false
+	var point:=Vector2(player.position.x,player.position.z)
+	var detail: Dictionary=room.call("nearest_detail",point)
+	if detail.get("action")!="floor" or not room.call("complete_stair",point,int(detail.target)): return false
+	player.position=room.to_global(room.get("spawn_point"))
+	velocity_flat=Vector2.ZERO
+	if is_instance_valid(gait): gait.call("reset")
+	room.call("update_cutaway",camera.global_position,_first_person())
+	_update_camera(1.0)
+	return true
+
 func _inspect_or_exit() -> void:
+	if is_instance_valid(room) and room.get("room_source").get("cb3_complete",false):
+		_complete_stair_action()
+		return
 	if not _world_panel_available(): return
 	if is_instance_valid(room):
 		var detail: Dictionary=room.call("nearest_detail",Vector2(player.position.x,player.position.z))

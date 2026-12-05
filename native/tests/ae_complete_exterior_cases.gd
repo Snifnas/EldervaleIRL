@@ -28,7 +28,7 @@ static func check(world: Node3D) -> String:
 	var infra: RefCounted=world.get("infrastructure")
 	for record in records.values():
 		if plots[record.id].state!="precinct" or plots[record.id].point!=record.point: return "precinct not adopted"
-		if record.entry_ready or not art.call("room_record",record.room).is_empty(): return "unfinished interior advertised"
+		if not record.entry_ready or not art.call("room_record",record.room).get("cb3_complete",false): return "authored room unavailable"
 		var chunk: Dictionary={}
 		for row in art.call("chunk_records"):
 			if row.id==record.room: chunk=row;break
@@ -53,7 +53,7 @@ static func check(world: Node3D) -> String:
 			if step.is_empty() or step.layer!="annex": return "approach traversal "+str(record.model)+" "+str(q)
 			pose=step
 		if Vector2(pose.position.x,pose.position.z).distance_to(approach)>0.04: return "entry pose mismatch"
-		if art.call("pending_entry",approach,loaded).get("name")!=record.name or not art.call("nearest",approach,loaded).is_empty(): return "entry unavailable contract"
+		if not art.call("pending_entry",approach,loaded).is_empty() or art.call("nearest",approach,loaded).get("room",{}).get("id")!=record.room: return "CB3 authored entry contract"
 		var blocked_count: int=0
 		for polygon in record.supports:
 			var center:=Vector2.ZERO
