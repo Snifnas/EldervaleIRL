@@ -22,7 +22,7 @@ static func check(world: Node3D) -> String:
 	var plan: RefCounted=world.get("annex_exploration")
 	var records: Dictionary=plan.get("records")
 	var infra: RefCounted=world.get("infrastructure")
-	if not plan.get("ready") or records.size()!=EX.SITES.size(): return "site coverage "+str(plan.get("errors"))
+	if not plan.get("ready") or records.size()!=preload("res://ae13_catalogue.gd").discovery_count(): return "site coverage "+str(plan.get("errors"))
 	var initial: Dictionary=records.duplicate(true)
 	if not plan.call("configure",world) or plan.get("records")!=initial: return "nondeterministic layout"
 	records=plan.get("records")
