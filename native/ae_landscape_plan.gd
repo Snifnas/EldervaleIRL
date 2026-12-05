@@ -75,8 +75,8 @@ func configure(terrain: RefCounted,plan: RefCounted,roads: RefCounted,bank: RefC
 			for i in range(points.size()): points[i].y+=dim.y*0.5
 			arrays[Mesh.ARRAY_VERTEX]=points
 			shape.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
-			near=plant_bank.call("fit",str(spec.id),[shape],false)
-			far=plant_bank.call("fit",str(spec.id),[shape],true)
+			near=plant_bank.call("fit",str(spec.id)+":ae8",[shape],false)
+			far=plant_bank.call("fit",str(spec.id)+":ae8",[shape],true)
 		if near==null or far==null:
 			errors.append("missing artist family "+str(kind))
 			continue

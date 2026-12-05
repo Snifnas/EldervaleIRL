@@ -72,10 +72,24 @@ static func check(world: Node3D) -> String:
 	if not holder.get_meta("ae8_artist_cell",false): return "wrong stream source"
 	var instances: int=0
 	for group in holder.get_children():
+		if not group.get_meta("ae8_artist_group",false): continue
 		var batch: MultiMeshInstance3D=group.get_node_or_null("HF1Authored")
 		if batch==null or batch.multimesh.mesh==null: return "not artist multimesh"
 		instances+=batch.multimesh.instance_count
 	if instances!=plan.call("rows_for",sample).size(): return "instance count"
+	# The shared western legacy/annex cell must retain both sources.
+	for cell in plan.call("cells_for_stream"):
+		if not nature.get("cells").has(cell): continue
+		nature.call("_load_cell",cell)
+		var shared: Node3D=nature.get("live").get(cell)
+		if shared==null or not shared.get_meta("ae8_artist_cell",false): return "shared seam cell unavailable"
+		var legacy_count: int=0
+		var annex_count: int=0
+		for group in shared.get_children():
+			if group.get_meta("ae8_artist_group",false): annex_count+=1
+			else: legacy_count+=1
+		if annex_count==0 or legacy_count==0: return "shared seam lost legacy or annex instances"
+		break
 	nature.call("set_season_preview","2026-11-15")
 	nature.call("presentation",Vector3((sample.x+0.5)*16,2,(sample.y+0.5)*16),true,"high")
 	if nature.get("season_state").x<0.5: return "season state missing"

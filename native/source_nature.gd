@@ -109,7 +109,7 @@ func stream_at(cell: Vector2i,immediate: bool=false) -> void:
 				if maxi(absi(x),absi(z))!=r: continue
 				var k:=cell+Vector2i(x,z)
 				if (not cells.has(k) and not annex_cells.has(k)) or live.has(k): continue
-				if immediate and r==0 and not annex_cells.has(k): _load_cell(k)
+				if immediate and r==0 and cells.has(k): _load_cell(k)
 				else: pending.append(k)
 
 func _process(delta: float) -> void:
@@ -257,10 +257,9 @@ func _selected_tree(key: String,p: Dictionary,point: Vector3) -> String:
 
 func _load_cell(cell: Vector2i) -> void:
 	if live.has(cell): return
-	if annex_cells.has(cell):
-		_load_annex_cell(cell)
+	if not cells.has(cell):
+		if annex_cells.has(cell): _load_annex_cell(cell)
 		return
-	if not cells.has(cell): return
 	var parsed: Variant=_json("nature_"+str(cells[cell])+".json.gz")
 	if not parsed is Array:
 		push_error("Missing nature cell "+str(cell))
@@ -311,18 +310,24 @@ func _load_cell(cell: Vector2i) -> void:
 		near_root.set_meta("using_far",false)
 		_build_batch(near_root,key,instances,species)
 	if root_builder.is_valid(): root_builder.call(holder,trees)
+	# The old west edge and annex share cell -7. Append, never replace,
+	# the exact original legacy instances and root/season state.
+	if annex_cells.has(cell): _load_annex_cell(cell,holder)
 	last_lod_pos=Vector3.INF
 
-func _load_annex_cell(cell: Vector2i) -> void:
+func _load_annex_cell(cell: Vector2i,existing: Node3D=null) -> void:
 	if annex_plan==null or not annex_plan.get("ready"): return
-	var holder:=Node3D.new()
-	holder.name="AE8_ArtistLandscape_"+str(cell.x)+"_"+str(cell.y)
+	var holder: Node3D=existing
+	if holder==null:
+		holder=Node3D.new()
+		holder.name="AE8_ArtistLandscape_"+str(cell.x)+"_"+str(cell.y)
+		add_child(holder)
+		live[cell]=holder
+	if holder.has_meta("ae8_artist_cell"): return
 	holder.set_meta("ae8_artist_cell",true)
-	add_child(holder)
-	live[cell]=holder
 	var groups: Dictionary={}
-	var anchors:=PackedVector3Array()
-	var deciduous: Array=[]
+	var anchors: PackedVector3Array=wildlife_by_cell.get(cell,PackedVector3Array())
+	var deciduous: Array=seasonal_trees.get(cell,[])
 	for row in annex_plan.call("rows_for",cell):
 		var key: String=str(row.kind)
 		if not groups.has(key): groups[key]=[]
@@ -333,12 +338,16 @@ func _load_annex_cell(cell: Vector2i) -> void:
 			if key!="pine":
 				# Same legacy seasonal litter/particle data contract.
 				var a: Array=[xf.basis.x.x,xf.basis.x.y,xf.basis.x.z,0,xf.basis.y.x,xf.basis.y.y,xf.basis.y.z,0,xf.basis.z.x,xf.basis.z.y,xf.basis.z.z,0,xf.origin.x,xf.origin.y,xf.origin.z,1]
-				deciduous.append({"matrix":a,"_terrain_origin":xf.origin,"_annex":true})
+				var asset: Dictionary=annex_plan.get("assets")[key]
+				var crown_y: float=float(asset.bounds.size.y)*xf.basis.y.length()*0.72
+				deciduous.append({"matrix":a,"_terrain_origin":xf.origin,"_annex":true,"_crown_height":crown_y})
 	wildlife_by_cell[cell]=anchors
 	seasonal_trees[cell]=deciduous
 	for key in groups:
 		var asset: Dictionary=annex_plan.get("assets")[key]
 		var instances: Array=groups[key]
+		if key=="grass":
+			instances.sort_custom(func(a: Dictionary,b: Dictionary): return _annex_rank(a.point)<_annex_rank(b.point))
 		var group:=Node3D.new()
 		holder.add_child(group)
 		group.set_meta("kind",key)
@@ -349,6 +358,7 @@ func _load_annex_cell(cell: Vector2i) -> void:
 		group.set_meta("hf1_species",key)
 		group.set_meta("hf1_source","annex_approved")
 		group.set_meta("ae8_cover",asset["class"]=="cover")
+		group.set_meta("ae8_artist_group",true)
 		var mm:=MultiMesh.new()
 		mm.transform_format=MultiMesh.TRANSFORM_3D
 		mm.mesh=asset.far
@@ -364,6 +374,9 @@ func _load_annex_cell(cell: Vector2i) -> void:
 		if asset["class"]=="tree": hf1_species_seen[key]=true
 	uniforms_dirty=true
 	last_lod_pos=Vector3.INF
+
+static func _annex_rank(p: Vector2) -> int:
+	return posmod(roundi(p.x*1000.0)*73856093 ^ roundi(p.y*1000.0)*19349663,2147483647)
 
 func wildlife_anchors(listener: Vector3) -> PackedVector3Array:
 	var result:=PackedVector3Array()
@@ -699,7 +712,7 @@ func _update_leaf_fx(p: Vector3,quality: String,wind: Vector2,reduce: bool) -> v
 			if distance>=best_distance: continue
 			best_distance=distance
 			var tree_origin: Vector3=point.get("_terrain_origin",grounded_origin(a))
-			best=tree_origin+Vector3(a[4],a[5],a[6])*2.55
+			best=tree_origin+Vector3.UP*float(point._crown_height) if point.has("_crown_height") else tree_origin+Vector3(a[4],a[5],a[6])*2.55
 	if not best.is_finite():
 		_stop_leaf_fx()
 		return
