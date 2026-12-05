@@ -301,7 +301,9 @@ func complete_stair(world_point: Vector2,target: int) -> bool:
 	if complete_room==null: return false
 	var local: Vector2=world_point-Vector2(global_position.x,global_position.z)
 	if not complete_room.call("stair_near",local,target): return false
-	return bool(complete_room.call("activate",self,target,true))
+	if not complete_room.call("activate",self,target,true): return false
+	_clear_room_probe()
+	return true
 
 func _study() -> void:
 	_prop("Bookshelf",Vector3(-2.8,0,-2.5),1.6,0)
@@ -958,7 +960,8 @@ func _update_room_probe(quality: String) -> void:
 	room_probe.cull_mask=STATIC_REFLECTION_LAYER
 	room_probe.enable_shadows=false
 	add_child(room_probe)
-	room_probe.position=Vector3(0,1.55,0)
+	var floor_y: float=spawn_point.y-0.02 if complete_room!=null else 0.0
+	room_probe.position=Vector3(0,floor_y+1.55,0)
 
 func presentation(dt: float,position: Vector3,quality: String,reduce: bool,day: float=1.0,cloud: float=0.1) -> void:
 	_update_room_probe(quality)

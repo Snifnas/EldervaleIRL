@@ -23,6 +23,7 @@ var exit_root: Node3D
 var floor_index: int=0
 var view_key: int=-1
 var furniture_counts: Array[int]=[0,0]
+var upper_furniture: Array[Node3D]=[]
 var ready: bool=false
 
 static func record_for(site: Dictionary,geometry: Dictionary) -> Dictionary:
@@ -172,6 +173,7 @@ func _place(room: Node3D,k: int,id: String,cap: Vector3,candidates: Array) -> bo
 		room.add_child(wrap,true)
 		grids[k]=next
 		furniture_counts[k]+=1
+		if k==1: upper_furniture.append(wrap)
 		wrap.set_meta("cb3_artist_furniture",true)
 		return true
 	model.free()
@@ -229,6 +231,8 @@ func presentation(first_person: bool) -> void:
 	for node in roof_nodes:
 		if is_instance_valid(node): node.visible=first_person
 	for node in upper_nodes:
+		if is_instance_valid(node): node.visible=first_person or floor_index==1
+	for node in upper_furniture:
 		if is_instance_valid(node): node.visible=first_person or floor_index==1
 
 func camera(room: Node3D,target_world: Vector3,desired_world: Vector3) -> Vector3:

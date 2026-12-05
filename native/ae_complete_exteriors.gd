@@ -295,7 +295,7 @@ func build(id: String) -> Node3D:
 	var center: Vector2=record.source_center
 	var holder:=Node3D.new()
 	holder.name="CB2_OriginalArtistScene"
-	holder.transform=Transform3D(basis,-basis*Vector3(center.x,float(record.source_floor_y),center.y))
+	holder.transform=Transform3D(basis,-(basis*Vector3(center.x,float(record.source_floor_y),center.y)))
 	root.add_child(holder)
 	holder.add_child(model)
 	if not _foundation(root,record) or not _approach(root,record):
