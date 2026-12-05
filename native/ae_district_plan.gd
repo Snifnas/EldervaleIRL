@@ -7,6 +7,7 @@ const SETBACK: float=0.85
 const ACCESS_HALF: float=0.55
 const MAX_RELIEF: float=1.15
 const MAX_PLOTS: int=40
+const MAX_DISTRICTS: int=12
 var ready: bool=false
 var districts: Dictionary={}
 var plots: Dictionary={}
@@ -26,6 +27,7 @@ func configure(land: RefCounted,roads: RefCounted) -> bool:
 	var raw: Variant=JSON.parse_string(FileAccess.get_file_as_string(DATA))
 	if not raw is Dictionary or raw.get("schema")!=1 or raw.get("sector")!="western_annex" or raw.get("state")!="reserved": return false
 	revision=str(raw.get("revision",""))
+	if not raw.get("districts") is Array or raw.districts.size()<1 or raw.districts.size()>MAX_DISTRICTS: return false
 	var road_links: Dictionary=roads.get("links")
 	for row in raw.get("districts",[]):
 		var id: String=str(row.get("id",""))
@@ -59,7 +61,7 @@ func configure(land: RefCounted,roads: RefCounted) -> bool:
 				errors.append("overlap:"+p.id+"/"+q.id)
 			if p.point.distance_to(Geometry2D.get_closest_point_to_segment(p.point,q.door,q.frontage))<float(p.reserve)+0.4-0.001 or q.point.distance_to(Geometry2D.get_closest_point_to_segment(q.point,p.door,p.frontage))<float(q.reserve)+0.4-0.001:
 				errors.append("frontage:"+p.id+"/"+q.id)
-	if not errors.is_empty() or districts.size()!=6 or plots.size()<30: return false
+	if not errors.is_empty() or districts.size()!=raw.districts.size() or plots.size()<1: return false
 	for p in records:
 		_index(p)
 		access.append({"id":p.id,"kind":"road","points":PackedVector2Array([p.door,p.frontage]),"width":ACCESS_HALF})
