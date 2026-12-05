@@ -5,6 +5,7 @@ signal command_requested(command: Dictionary)
 const CATALOG_PATH = "res://data/catalog.json"
 const RULES=preload("res://game_rules.gd")
 const QUEST=preload("res://quest_rules.gd")
+const ADVENTURE_BOARD=preload("res://adventure_board.gd")
 const MEDIA=preload("res://media_quest.gd")
 const MEDIA_RECAPS=preload("res://media_recaps.gd")
 const INVESTIGATION=preload("res://media_investigation.gd")
@@ -37,11 +38,11 @@ var life_query: String=""
 var life_page: int=0
 var life_content: VBoxContainer
 const UI=preload("res://interface_style.gd")
-const NAV_GROUPS={"CHARACTER":["Overview","Skills","Inventory","Cottage"],"ADVENTURES":["Quests","Daily","Habits","History"],"THE REALM":["Lore","World","Exploration","Bestiary"]}
-const NAV_LABELS={"Overview":"Overview","Skills":"Skills & mastery","Inventory":"Inventory & gear","Cottage":"Cottage","Quests":"Quest journal","Daily":"Daily commissions","Habits":"Recurring rituals","History":"Life chronicle","Lore":"Chronicle","World":"Regions","Exploration":"Exploration journal","Bestiary":"Bestiary"}
+const NAV_GROUPS={"CHARACTER":["Overview","Skills","Inventory","Cottage"],"ADVENTURES":["Quests","Adventures","Daily","Habits","History"],"THE REALM":["Lore","World","Exploration","Bestiary"]}
+const NAV_LABELS={"Overview":"Overview","Skills":"Skills & mastery","Inventory":"Inventory & gear","Cottage":"Cottage","Quests":"Quest journal","Adventures":"Adventure board","Daily":"Daily commissions","Habits":"Recurring rituals","History":"Life chronicle","Lore":"Chronicle","World":"Regions","Exploration":"Exploration journal","Bestiary":"Bestiary"}
 var navigation: Dictionary={}
 var nav_ready: bool=false
-const PAGE_ORDER=["Overview","Skills","Quests","Inventory","Daily","Habits","History","Lore","World","Exploration","Cottage","Bestiary"]
+const PAGE_ORDER=["Overview","Skills","Quests","Adventures","Inventory","Daily","Habits","History","Lore","World","Exploration","Cottage","Bestiary"]
 var pages: Dictionary={}
 var populated: Dictionary={}
 var quest_filter: String="All"
@@ -244,6 +245,7 @@ func _populate_page(key: String) -> void:
 		"Overview": _overview()
 		"Skills": _skills()
 		"Quests": _quests()
+		"Adventures": _adventure_board()
 		"Inventory": _inventory()
 		"Daily": _daily()
 		"Habits": _habits()
@@ -493,6 +495,10 @@ func _quest_complete(name: String) -> bool:
 func _quests() -> void:
 	var root: VBoxContainer=pages["Quests"]
 	UI.illustrated_title(root,UI.icon("quests"),"Quest journal","Discovered adventures and regional investigations")
+	var board_button:=Button.new()
+	board_button.text="Browse adventure board"
+	root.add_child(board_button)
+	board_button.pressed.connect(func(): select_page("Adventures"))
 	var top := HBoxContainer.new()
 	root.add_child(top)
 	quest_search=LineEdit.new()
@@ -744,6 +750,75 @@ func _quest_selected(index: int) -> void:
 			var step: Array=steps[progress]
 			var credited: float=float(state.get("questMinutes",{}).get(name,{}).get(str(progress),0))
 			_action_form(quest_actions,{"kind":"quest","quest":name,"step":progress},step[1],int(step[2]),credited,"Quests",name)
+
+func _adventure_option(parent: Control,options: Array) -> OptionButton:
+	var option:=OptionButton.new()
+	for value in options: option.add_item(str(value))
+	parent.add_child(option)
+	return option
+
+func _adventure_board() -> void:
+	var root: VBoxContainer=pages["Adventures"]
+	UI.illustrated_title(root,UI.icon("quests"),"Alderwick adventure board","Choose an adventure that fits the real world today.")
+	UI.label(root,"Public commissions only. Visit the named keeper to accept a new quest; no discovery or rewards from browsing.",13,UI.MUTED)
+	var filters:=HFlowContainer.new()
+	root.add_child(filters)
+	var environment:=_adventure_option(filters,ADVENTURE_BOARD.ENVIRONMENTS)
+	var activity:=_adventure_option(filters,ADVENTURE_BOARD.ACTIVITIES)
+	var duration:=_adventure_option(filters,["Any time","≤ 15 min","≤ 30 min","≤ 60 min","≤ 120 min"])
+	duration.tooltip_text="Estimated remaining time for the next objective, not the entire quest."
+	var status:=_adventure_option(filters,["All open","New","In progress"])
+	var search:=LineEdit.new()
+	search.placeholder_text="Search quests, keepers, places or skills"
+	root.add_child(search)
+	var footer:=HBoxContainer.new()
+	root.add_child(footer)
+	var count: Label=UI.label(footer,"",13,UI.MUTED)
+	count.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	var previous:=Button.new()
+	previous.text="Previous"
+	footer.add_child(previous)
+	var following:=Button.new()
+	following.text="Next"
+	footer.add_child(following)
+	var body: VBoxContainer=_scroll_tab("Adventures")
+	var entries: Array=ADVENTURE_BOARD.entries(catalog,state)
+	var page: Array=[0]
+	var render:=func():
+		_clear_content(body)
+		var matches: Array=ADVENTURE_BOARD.filtered(entries,environment.get_item_text(environment.selected),activity.get_item_text(activity.selected),[0,15,30,60,120][duration.selected],search.text,status.get_item_text(status.selected))
+		var last: int=maxi(0,ceili(float(matches.size())/10.0)-1)
+		page[0]=clampi(int(page[0]),0,last)
+		count.text="%d adventures · Page %d / %d · next objective time" % [matches.size(),int(page[0])+1,last+1]
+		previous.disabled=int(page[0])==0
+		following.disabled=int(page[0])>=last
+		if matches.is_empty(): UI.label(body,"No eligible public adventures match. Try changing the filters.",15,UI.MUTED)
+		for entry in matches.slice(int(page[0])*10,int(page[0])*10+10):
+			var card: VBoxContainer=UI.card(body,UI.GOLD)
+			var name: String=entry["name"]
+			UI.section(card,name)
+			UI.label(card,"%s · %s · %s" % [entry["environment"],entry["activity"],"In progress" if entry["known"] else "New"],13,UI.MUTED)
+			UI.label(card,"%d min next objective · %d min remaining total · %s" % [entry["minutes"],entry["total"],entry["skill"]],14,UI.GOLD)
+			UI.label(card,str(entry["step"]),15)
+			var keeper: String=str(entry["keeper"])
+			var place: String=str(entry["site"])
+			UI.label(card,("Keeper: "+keeper+" · " if not keeper.is_empty() else "")+place+" · "+str(entry["area"]),13,UI.MUTED)
+			if entry["known"]:
+				var resume:=Button.new()
+				resume.text="Open quest journal"
+				card.add_child(resume)
+				resume.pressed.connect(func(): open_snapshot(snapshot,"Quests",name))
+			else:
+				UI.label(card,"Speak to the keeper at this location to accept.",13,UI.MUTED)
+	var reset:=func():
+		page[0]=0
+		render.call()
+	for option in [environment,activity,duration,status]:
+		option.item_selected.connect(func(_i: int): reset.call())
+	search.text_changed.connect(func(_query: String): reset.call())
+	previous.pressed.connect(func(): page[0]=int(page[0])-1; render.call())
+	following.pressed.connect(func(): page[0]=int(page[0])+1; render.call())
+	render.call()
 
 func _inventory() -> void:
 	economy_panel=ECONOMY_PANEL.new()

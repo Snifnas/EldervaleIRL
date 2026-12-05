@@ -34,7 +34,9 @@ static func run(c: Dictionary,f: Dictionary) -> String:
 				if absf(float(fx.get(key,0))-float(e["effects"].get(key,0)))>0.00001:
 					return "Reward equipment effect differs: "+k+" "+key
 	var fa1: String=_fa1_offers(c,f)
-	return fa1 if not fa1.is_empty() else _fa2_reputation(c,f)
+	if not fa1.is_empty(): return fa1
+	var fa2: String=_fa2_reputation(c,f)
+	return fa2 if not fa2.is_empty() else _fa3_board(c,f)
 
 static func _fa1_offers(c: Dictionary,f: Dictionary) -> String:
 	var cat: Dictionary=c.duplicate(true)
@@ -97,4 +99,35 @@ static func _fa2_reputation(c: Dictionary,f: Dictionary) -> String:
 	if not c["quests"]["The Midnight Pantry"].get("prerequisites",[]).is_empty(): return "FA2 standalone authored dependency remains"
 	if not c["quests"]["The Trial of the Missing Ring"].get("prerequisites",[]).has("The Unreliable Narrator"): return "FA2 ring story dependency lost"
 	if int(QUEST.site(c,"A Puzzle for the Ages").get("minHubRep",0))!=2: return "FA2 reputation metadata missing"
+	return ""
+
+static func _fa3_board(c: Dictionary,f: Dictionary) -> String:
+	var board=preload("res://adventure_board.gd")
+	var cat: Dictionary=c.duplicate(true)
+	var s: Dictionary=f["discovery"][0]["state"].duplicate(true)
+	var names: Array=["FA3 Outdoor","FA3 PC","FA3 Secret","FA3 Locked","FA3 Done","FA3 Private","FA3 Region","FA3 Untagged"]
+	for name in names:
+		cat["quests"][name]={"steps":[["First objective","Magic",30],["Second objective","Magic",45]],"adventure":{"public":true,"environment":"Outdoors" if name=="FA3 Outdoor" else "PC","activity":"Knowledge"}}
+		cat["questSites"].append({"hub":"fa3-fixture","q":name,"gate":"alderwick","chain":true,"name":"Fixture"})
+	cat["quests"]["FA3 Secret"]["adventure"]["public"]=false
+	cat["quests"]["FA3 Locked"]["prerequisites"]=["FA3 Outdoor"]
+	cat["quests"]["FA3 Private"]["owner"]="other-account"
+	cat["quests"]["FA3 Untagged"].erase("adventure")
+	cat["regions"].append({"id":"fa3-locked-region","qp":999999})
+	cat["questSites"][-2]["gate"]="fa3-locked-region"
+	cat["questSites"].append({"hub":"fa3-fixture","q":"FA3 PC","gate":"alderwick"})
+	s["quests"]["FA3 Done"]=2
+	s["discoveredQuests"]["FA3 PC"]=true
+	s["questMinutes"]["FA3 PC"]={"0":20}
+	var before: Dictionary=s.duplicate(true)
+	var rows: Array=board.filtered(board.entries(cat,s),"Any environment","Any activity",0,"FA3")
+	# Fixture names are in the searchable title and the only two open public assignments.
+	if rows.size()!=2: return "FA3 visibility/eligibility mismatch: "+str(rows)
+	if rows[0]["name"]!="FA3 Outdoor" or rows[1]["name"]!="FA3 PC": return "FA3 deterministic order"
+	if rows[1]["minutes"]!=10 or rows[1]["total"]!=55: return "FA3 remaining objective time"
+	if board.filtered(rows,"PC","Knowledge",15,"","In progress").size()!=1: return "FA3 combined filter"
+	if not board.filtered(rows,"Outdoors","Knowledge",15,"").is_empty(): return "FA3 duration filter"
+	if board.filtered(rows,"Any environment","Any activity",0,"","New").size()!=1: return "FA3 new filter"
+	if not SAVE.same_json(s,before): return "FA3 browse mutated state"
+	if board.tags_for(c["quests"]["The Unfamiliar Turn"],"The Unfamiliar Turn")!=["Outdoors","Exploration"]: return "FA3 authored outdoors tag"
 	return ""

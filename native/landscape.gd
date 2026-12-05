@@ -2709,6 +2709,12 @@ func _talk_to_npc() -> void:
 			await _practice_command({"kind":"lore_traveller","id":str(int(data["loreAct"])),"_revision":character_snapshot.get("revision")})
 			_open_journal("Lore"))
 	if hub=="fox-fig" and not visiting and is_instance_valid(room):
+		var adventure_board:=Button.new()
+		adventure_board.text="Browse Alderwick adventure board"
+		stack.add_child(adventure_board)
+		adventure_board.pressed.connect(func():
+			_close_modal()
+			_open_journal("Adventures"))
 		for errand in tavern.ERRANDS:
 			if offered_names.has(errand): continue
 			var site: Dictionary=QUEST_RULES.site(catalog,errand)
