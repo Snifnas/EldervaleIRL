@@ -164,7 +164,7 @@ func horizon_mesh() -> ArrayMesh:
 			var c: int=a+stride
 			var d: int=c+1
 			# The boundary runs north-east -> west -> south-east.
-			indices.append_array(PackedInt32Array([a,c,d,a,d,b]))
+			indices.append_array(PackedInt32Array([a,b,d,a,d,c]))
 	var st:=SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for index in indices:
@@ -202,7 +202,8 @@ func district_mix(p: Vector2,season: Vector4) -> Vector3:
 		var closest: Vector2=p.clamp(rect.position,rect.end)
 		var w: float=1.0-smoothstep(0.0,12.0,p.distance_to(closest))
 		if w<=0.0: continue
-		total+=Vector3(DISTRICT_MIX.get(row.id,Vector3.ONE))*w
+		var profile: Vector3=DISTRICT_MIX.get(row.id,Vector3.ONE)
+		total+=profile*w
 		weight+=w
 	var value: Vector3=total/maxf(1.0,weight)+Vector3.ONE*maxf(0.0,1.0-weight)
 	var seam: float=smoothstep(0.0,12.0,-98.0-p.x)
