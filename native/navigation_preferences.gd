@@ -88,3 +88,30 @@ static func destination(world: Node,p: Vector2,edge: float) -> Variant:
 			var q: Vector2=p+Vector2(cos(angle),sin(angle))*float(radius)
 			if maxf(absf(q.x),absf(q.y))<edge and world.call("gate",q)==gate and world.call("walkable",q): return q
 	return null
+
+# Separate account-local annex bookmarks; never overwrite layout-29 records.
+static func annex_path(owner: String) -> String:
+	return "user://bookmarks-ae11-"+owner.sha256_text()+".cfg"
+
+static func valid_annex_bookmarks(raw: Variant,world: Node) -> Array:
+	var result: Array=[]
+	if not is_instance_valid(world) or not world.has_method("ae4_live_available"): return result
+	if not world.call("ae4_live_available") and not world.get("annex_practice"): return result
+	var infra: RefCounted=world.get("infrastructure")
+	for record in valid_bookmarks(raw,192.0):
+		var p: Vector2=record.point
+		if p.x>=-98.0 or infra.call("layer_pose","annex",p).is_empty(): continue
+		result.append(record)
+	return result
+
+static func load_annex_bookmarks(owner: String,practice: bool,world: Node) -> Array:
+	if owner.is_empty() or practice: return []
+	var c:=ConfigFile.new()
+	if c.load(annex_path(owner))!=OK: return []
+	return valid_annex_bookmarks(c.get_value("navigation","bookmarks",[]),world)
+
+static func save_annex_bookmarks(owner: String,practice: bool,world: Node,records: Array) -> bool:
+	if owner.is_empty() or practice or not is_instance_valid(world) or not world.call("ae4_live_available"): return false
+	var c:=ConfigFile.new()
+	c.set_value("navigation","bookmarks",valid_annex_bookmarks(records,world))
+	return c.save(annex_path(owner))==OK
