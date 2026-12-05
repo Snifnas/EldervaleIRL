@@ -79,7 +79,9 @@ func _asset(id: String,width: float) -> Dictionary:
 	var factor: float=width/maxf(bounds.size.x,bounds.size.z)
 	var dims: Vector3=bounds.size*factor
 	var radius: float=Vector2(dims.x,dims.z).length()*0.5
-	if not is_finite(radius) or radius<=0.0 or dims.y>4.0: return {}
+	if not is_finite(radius) or radius<=0.0 or dims.y>4.0:
+		push_warning("AE10 rejected fitted artist dimensions: "+id+" "+str(dims))
+		return {}
 	var row: Dictionary={"radius":radius,"size":dims}
 	assets[key]=row
 	return row
@@ -136,7 +138,9 @@ func _road_points(p: Vector2) -> Array:
 
 func _locate(spec: Dictionary) -> Dictionary:
 	for item in spec.props:
-		if _asset(str(item[0]),float(item[1])).is_empty(): return {}
+		if _asset(str(item[0]),float(item[1])).is_empty():
+			push_warning("AE10 asset unavailable or outside dimensional budget: "+str(spec.id)+" / "+str(item[0])+" / "+str(item[1]))
+			return {}
 	# Fixed finite search: favour glade centre, then evenly spaced candidates.
 	for radius in [0.0,1.5,2.7,3.8]:
 		if float(radius)>float(spec.radius)-1.0: continue
