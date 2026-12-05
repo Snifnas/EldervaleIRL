@@ -1,0 +1,85 @@
+{
+  "schema": 1,
+  "revision": "cb1-r1",
+  "state": "survey-only",
+  "policy": "Full scale source AABB precincts. Not active lots, collision or entrances. Activate only with CB2 complete scene and foundation/approach checks.",
+  "sites": [
+    {
+      "id": "eastbank_02",
+      "model": "tavern",
+      "name": "Silverreed Inn",
+      "room": "ae7:eastbank_02",
+      "district": "eastbank",
+      "center": [
+        -135.5,
+        10.5
+      ],
+      "facing": [
+        1,
+        0
+      ],
+      "scale": 1,
+      "road": "road_2",
+      "maxRelief": 1.5,
+      "staticRelief": 1.4234,
+      "staticApproachLength": 11.8189,
+      "staticApproachGrade": 0.08532
+    },
+    {
+      "id": "artisans_hollow_02",
+      "model": "forge",
+      "name": "Cinderforge Smithy",
+      "room": "ae7:artisans_hollow_02",
+      "district": "artisans_hollow",
+      "center": [
+        -181,
+        12
+      ],
+      "facing": [
+        0.9994449069791543,
+        -0.0333148302326384
+      ],
+      "scale": 1,
+      "road": "road_10",
+      "maxRelief": 1.15,
+      "staticRelief": 0.5628,
+      "staticApproachLength": 2.9823,
+      "staticApproachGrade": 0.02927
+    }
+  ],
+  "relocations": [
+    {
+      "id": "eastbank_05",
+      "from": [
+        -133,
+        19
+      ],
+      "to": [
+        -113.675,
+        13.825
+      ]
+    },
+    {
+      "id": "eastbank_06",
+      "from": [
+        -142,
+        7
+      ],
+      "to": [
+        -140.675,
+        -4.65
+      ]
+    },
+    {
+      "id": "artisans_hollow_06",
+      "from": [
+        -183,
+        8
+      ],
+      "to": [
+        -169.175,
+        -4.65
+      ]
+    }
+  ]
+}
