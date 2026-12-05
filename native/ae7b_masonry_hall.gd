@@ -57,12 +57,16 @@ static func walls(root: Node3D,w: float,d: float) -> Array[Node3D]:
 			if not _stone_lintel(group,Vector3(0,(WALL_HEIGHT+2.35)*0.5,0),Vector3(PORTAL,WALL_HEIGHT-2.35,WALL_DEPTH)): return []
 			var frame: MeshInstance3D=A.fitted(A.source("castle_door","large_castle_door_frame"),AABB(Vector3(-0.77,0,-0.23),Vector3(1.54,2.38,0.46)))
 			if frame==null: return []
-			group.add_child(frame)
+			var exit_group:=Node3D.new()
+			exit_group.name="IV1_AuthoredExit"
+			group.add_child(exit_group)
+			exit_group.add_child(frame)
 			for index in range(2):
 				var id: String="large_castle_door_left" if index==0 else "large_castle_door_right"
 				var leaf: MeshInstance3D=A.fitted(A.source("castle_door",id),AABB(Vector3(-0.68+0.68*index,0.03,0.10),Vector3(0.68,2.25,0.13)))
 				if leaf==null: return []
-				group.add_child(leaf)
+				leaf.name="IV1_ArtistDoorLeaf_"+str(index)
+				exit_group.add_child(leaf)
 		else:
 			var bays: int=3 if along_x else 2
 			var width: float=(length- (WALL_DEPTH if not along_x else 0.0))/bays

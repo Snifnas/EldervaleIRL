@@ -55,12 +55,16 @@ static func _ordinary_shell(room: Node3D,record: Dictionary,half: Vector2) -> bo
 	# isolated; Enter returns to the validated exterior approach.
 	var frame: MeshInstance3D=A.fitted(A.source("castle_door","large_castle_door_frame"),AABB(Vector3(-0.61,0, -0.15),Vector3(1.22,2.30,0.28)))
 	if frame==null: return false
-	groups[1].add_child(frame)
+	var exit_group:=Node3D.new()
+	exit_group.name="IV1_AuthoredExit"
+	groups[1].add_child(exit_group)
+	exit_group.add_child(frame)
 	for side in [-1,1]:
 		var id: String="large_castle_door_left" if side<0 else "large_castle_door_right"
 		var leaf: MeshInstance3D=A.fitted(A.source("castle_door",id),AABB(Vector3(-0.55 if side<0 else 0.0,0.02,-0.09),Vector3(0.55,2.20,0.12)))
 		if leaf==null: return false
-		groups[1].add_child(leaf)
+		leaf.name="IV1_ArtistDoorLeaf_"+str(side)
+		exit_group.add_child(leaf)
 	return true
 
 static func _furnish_models(room: Node3D,record: Dictionary,plan: Dictionary,half: Vector2,masonry: bool) -> bool:

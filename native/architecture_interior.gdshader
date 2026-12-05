@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode diffuse_burley;
+render_mode diffuse_burley, cull_disabled;
 uniform sampler2DArray photo_albedo : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2DArray photo_normal : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2DArray photo_surface : filter_linear_mipmap_anisotropic, repeat_enable;

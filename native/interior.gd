@@ -23,6 +23,7 @@ const MEDIA_COLLECTIBLES=preload("res://media_collectibles.gd")
 const ARCHIVE_ART=preload("res://archive_interior_art.gd")
 const AAA10=preload("res://aaa10_interior.gd")
 const AE7_ROOM=preload("res://ae_annex_interior.gd")
+const IV1=preload("res://interior_visibility.gd")
 var room_details: Node3D
 var room_trim_count: int=0
 var archive_art: Node3D
@@ -151,6 +152,8 @@ func build(title: String,source: Dictionary={}) -> void:
 	_prop("Carpet_1",Vector3(0,0.015,half.y-0.45),1.4,0,false)
 	_lamp(Vector3(-0.9,1.8,half.y-0.5),Color("#ffc984"),0.6,3.0)
 	_lamp(Vector3(0.9,1.8,half.y-0.5),Color("#ffc984"),0.6,3.0)
+	IV1.prepare(self)
+	_mark_reflection_geometry(self)
 
 func _walls() -> void:
 	for i in range(4):
@@ -161,14 +164,24 @@ func _walls() -> void:
 		var length: float=half.x*2.0 if along_x else half.y*2.0
 		group.position=Vector3(0,0,-half.y if i==0 else half.y) if along_x else Vector3(-half.x if i==2 else half.x,0,0)
 		if not along_x: group.rotation.y=PI/2.0
-		_box(group,Vector3(0,0.22,0),Vector3(length,0.44,0.22),stone)
-		_box(group,Vector3(0,1.65,0),Vector3(length,2.45,0.20),plaster)
+		if i==1 and floor_index==0 and not room_source.get("frontier_passage",false):
+			var span: float=(length-1.30)*0.5
+			for side in [-1.0,1.0]:
+				var x: float=float(side)*(0.65+span*0.5)
+				_box(group,Vector3(x,0.22,0),Vector3(span,0.44,0.22),stone)
+				_box(group,Vector3(x,1.65,0),Vector3(span,2.45,0.20),plaster)
+			_box(group,Vector3(0,2.58,0),Vector3(1.30,0.58,0.20),plaster)
+		else:
+			_box(group,Vector3(0,0.22,0),Vector3(length,0.44,0.22),stone)
+			_box(group,Vector3(0,1.65,0),Vector3(length,2.45,0.20),plaster)
 		_box(group,Vector3(0,2.92,0),Vector3(length,0.16,0.27),wood)
 		for j in range(5):
 			var x: float=-length*0.5+length*float(j)/4.0
+			if i==1 and floor_index==0 and absf(x)<0.83: continue
 			_box(group,Vector3(x,1.63,0),Vector3(0.16,2.54,0.29),wood)
 		# Interior timber frame braces on each wall.
 		for j in [-1,1]:
+			if i==1 and floor_index==0 and length<5.0: continue
 			var brace:=_box(group,Vector3(float(j)*length*0.25,2.43,0),Vector3(length*0.23,0.11,0.28),wood)
 			brace.rotation.z=float(j)*0.43
 	# Keep a low outline when a wall is cut away to preserve room readability.
@@ -263,29 +276,11 @@ func walkable(world_point: Vector2) -> bool:
 		if rect.has_point(p): return false
 	return true
 
-func update_cutaway(world_camera: Vector3,first_person: bool=false) -> void:
-	if first_person:
-		for n in cutaway_nodes:
-			if is_instance_valid(n): n.show()
-		for group in wall_groups:
-			if is_instance_valid(group): group.show()
-		return
-	var p: Vector3=to_local(world_camera)
-	if is_instance_valid(imported):
-		for n in cutaway_nodes:
-			var k: String=str(n.name).to_lower().replace("_","-")
-			if k=="wall-north": n.visible=p.z>=-0.1
-			elif k=="wall-south": n.visible=p.z<=0.1
-			elif k=="wall-west": n.visible=p.x>=-0.1
-			elif k=="wall-east": n.visible=p.x<=0.1
-			elif k=="ceiling" or k.begins_with("partition-"): n.visible=false
-		return
-	if is_instance_valid(frontier_ceiling): frontier_ceiling.hide()
-	if wall_groups.size()!=4: return
-	wall_groups[0].visible=p.z>=-0.1
-	wall_groups[1].visible=p.z<=0.1
-	wall_groups[2].visible=p.x>=-0.1
-	wall_groups[3].visible=p.x<=0.1
+func update_cutaway(_world_camera: Vector3,first_person: bool=false) -> void:
+	IV1.show_shell(self,first_person)
+
+func indoor_camera(target: Vector3,desired: Vector3) -> Vector3:
+	return IV1.orbit(self,target,desired)
 
 func _study() -> void:
 	_prop("Bookshelf",Vector3(-2.8,0,-2.5),1.6,0)
@@ -375,6 +370,13 @@ func refresh_home(s: Dictionary) -> void:
 
 func load_floor(index: int) -> bool:
 	if index<0 or index>=source_plans.size(): return false
+	if not _load_floor_geometry(index): return false
+	remove_meta("iv1_exit")
+	IV1.prepare(self)
+	_mark_reflection_geometry(self)
+	return true
+
+func _load_floor_geometry(index: int) -> bool:
 	var next: Dictionary=source_plans[index]
 	if room_source.get("ae7_interior",false):
 		if index!=0: return false
@@ -524,7 +526,12 @@ func _load_frontier_interior(index: int,next: Dictionary) -> bool:
 		var length: float=half.x*2.0 if along_x else half.y*2.0
 		group.position=Vector3(0,0,-half.y if i==0 else half.y) if along_x else Vector3(-half.x if i==2 else half.x,0,0)
 		if not along_x: group.rotation.y=PI*0.5
-		_box(group,Vector3(0,1.65,0),Vector3(length,3.3,0.38),stone)
+		if i==1 and index==0 and not room_source.get("frontier_passage",false) and room_source.get("type")!="cave":
+			var span: float=(length-1.30)*0.5
+			for side in [-1.0,1.0]:
+				_box(group,Vector3(float(side)*(0.65+span*0.5),1.65,0),Vector3(span,3.3,0.38),stone)
+			_box(group,Vector3(0,2.80,0),Vector3(1.30,1.0,0.38),stone)
+		else: _box(group,Vector3(0,1.65,0),Vector3(length,3.3,0.38),stone)
 		if room_source.get("type")=="cave":
 			# Irregular rock silhouettes are authored rock instances, not primitives.
 			for j in range(3):
@@ -744,8 +751,8 @@ func toggle_archive_projector() -> bool:
 	archive_art.call("set_running",running)
 	return running
 
-func archive_cutaway(camera: Vector3,viewer: Vector3) -> void:
-	if is_instance_valid(archive_art): archive_art.call("cutaway",camera,viewer)
+func archive_cutaway(_camera: Vector3,_viewer: Vector3) -> void:
+	if is_instance_valid(archive_art): archive_art.call("show_partitions")
 
 func _dress_fire(root: Node3D) -> void:
 	if flame_material==null:

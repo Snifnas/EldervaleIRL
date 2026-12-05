@@ -1,6 +1,7 @@
 extends SceneTree
 const SOURCE=preload("res://source_world.gd")
 const INTERIOR=preload("res://interior.gd")
+const IV1_CASES=preload("res://tests/interior_visibility_cases.gd")
 
 func _initialize() -> void:
 	call_deferred("_test")
@@ -69,6 +70,10 @@ func check(world: Node3D) -> String:
 		if record.id=="ae7:scholars_rise_01" and (not room.get_meta("ae7b_masonry_interior",false) or room.get("plan").blocks.size()!=8):
 			room.free()
 			return "Collegium interior architectural/furnishing coverage"
+		var visibility_error: String=IV1_CASES.check_room(room)
+		if not visibility_error.is_empty():
+			room.free()
+			return "IV1 "+visibility_error+" "+str(record.id)
 		var spawn: Vector3=room.to_global(room.get("spawn_point"))
 		if not room.call("walkable",Vector2(spawn.x,spawn.z)):
 			room.free()

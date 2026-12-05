@@ -133,3 +133,5 @@ User explicitly requires every created or changed integration plan to be detaile
 CB1 source geometry and full-scale precinct survey implemented; see [detailed CB plan](plans/AE7B_COMPLETE_BUILDINGS.md) for measured geometry, 35-ID relocation and new runtime fixture. Actual active layout untouched. Next CB2 exterior and entrance binding; CB3 interior movement; CB4 acceptance; then AE8. Final validated integrated build required.
 
 User reports all interior doors missing/transparent walls. Added [IV1 presentation repair](plans/IV1_INTERIOR_VISIBILITY.md) before CB2. Actual imported south aperture has no leaf; shared camera cutaway hides entire wall groups. Fix native presentation across room types, maintain solid materials, independent visible exit geometry and room-aware camera; future CB3 original buildings must obey it.
+
+IV1 implemented shared native opaque room shells, real artist exits, upper-floor aperture infill, elevated constrained orbit and first-person collision safety. See [IV1](plans/IV1_INTERIOR_VISIBILITY.md) for precise implementation and test status. Native CI and actual visual review pending; CB2 next.

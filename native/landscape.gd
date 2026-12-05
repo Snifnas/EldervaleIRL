@@ -4949,7 +4949,7 @@ func _update_camera(weight: float) -> void:
 	if _first_person():
 		var forward: Vector3=PERSPECTIVE.forward(yaw)
 		var ahead: Vector3=player.position+forward*PERSPECTIVE.EYE_FORWARD
-		var advance: bool=ae4_layer!="legacy" or _walkable(Vector2(ahead.x,ahead.z))
+		var advance: bool=(ae4_layer!="legacy" and not is_instance_valid(room)) or _walkable(Vector2(ahead.x,ahead.z))
 		camera.position=player.position+PERSPECTIVE.eye_offset(yaw,advance,first_bob)
 		camera.rotation=Vector3(first_pitch,yaw,0)
 		camera.fov=float(perspective["fov"])
@@ -4980,6 +4980,9 @@ func _update_camera(weight: float) -> void:
 			var camera_point:=Vector2(camera.position.x,camera.position.z)
 			if land!=null and land.call("contains",camera_point): terrain_y=float(land.call("height",camera_point))
 		camera.position.y=AAA12.terrain_clearance(camera.position.y,terrain_y)
+	if inside:
+		camera.position=room.call("indoor_camera",player.position+Vector3.UP*0.9,camera.position)
+		camera_focus=player.position+Vector3.UP*0.9
 	if camera.position.distance_squared_to(camera_focus)>0.001: camera.look_at(camera_focus)
 	if is_instance_valid(audio_listener):
 		audio_listener.global_position=player.global_position+Vector3.UP*1.55

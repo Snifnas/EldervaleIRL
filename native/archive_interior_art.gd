@@ -411,5 +411,10 @@ func cutaway(camera: Vector3,viewer: Vector3) -> void:
 		var v: float=wall["value"]
 		wall["node"].visible=(c[axis]-v)*(p[axis]-v)>=0.0
 
+func show_partitions() -> void:
+	for wall in partitions:
+		var node: Node3D=wall.get("node")
+		if is_instance_valid(node) and not node.visible: node.show()
+
 func sound_anchor() -> Vector3:
 	return to_global(projector_anchor) if active else Vector3.INF

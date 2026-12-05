@@ -176,6 +176,9 @@ jobs:
           timeout 180 "$G" --headless --path native --script res://tests/ae_complete_precinct_cases.gd 2>&1 | tee /tmp/godot-cb1.log
           if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed to load script' /tmp/godot-cb1.log; then exit 1; fi
           grep -Fxq 'AE7B_CB1_OK' /tmp/godot-cb1.log
+          timeout 180 "$G" --headless --path native --script res://tests/interior_visibility_cases.gd 2>&1 | tee /tmp/godot-iv1.log
+          if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed to load script' /tmp/godot-iv1.log; then exit 1; fi
+          grep -Fxq 'IV1_INTERIOR_OK' /tmp/godot-iv1.log
           timeout 90 "$G" --headless --path native --script res://tests/launcher_fixture.gd -- --native-launcher-fixture 2>&1 | tee /tmp/godot-launcher.log
           if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed to load script' /tmp/godot-launcher.log; then exit 1; fi
           grep -q '^N7_LAUNCHER_OK:' /tmp/godot-launcher.log
