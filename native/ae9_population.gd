@@ -212,7 +212,7 @@ func tick(here: Vector2,delta: float,hour: int,catalog: Dictionary,quality: Stri
 		if refresh:
 			row.label.visible=distance<9.0
 			row.rig.call("cloth_quality",quality,reduce,Vector2.ZERO)
-			row.rig.call("set_animation_lod",0 if distance<10.0 else 1)
+			row.rig.call("set_animation_lod",0 if distance<10.0 else 30 if distance<18.0 else 15)
 
 func _spawn(id: String,catalog: Dictionary) -> void:
 	var record: Dictionary=records[id]
