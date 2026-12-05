@@ -16,6 +16,9 @@ const ANNEX_LANDSCAPE=preload("res://ae_landscape_plan.gd")
 var annex_landscape:=ANNEX_LANDSCAPE.new()
 const ANNEX_EXPLORATION=preload("res://ae10_exploration.gd")
 var annex_exploration:=ANNEX_EXPLORATION.new()
+var annex_online_ready: bool=false
+var annex_practice: bool=false
+var annex_people: Dictionary={}
 const ROOT="res://assets/world/"
 const DATA=ROOT+"world.json"
 var data: Dictionary={}
@@ -162,10 +165,13 @@ func open(snapshot: Dictionary) -> bool:
 	# The unvalidated structures have no legacy surface collision. Render
 	# them only in explicit local Practice, not in authenticated play.
 	var practice: bool=bool(snapshot.get("practice",false))
+	annex_practice=practice
+	annex_online_ready=false
+	annex_people.clear()
 	var requested: bool=INFRASTRUCTURE.release_requested_on_disk()
 	if (practice or requested) and infrastructure.configure(self,annex) and (practice or infrastructure.live_available()):
 		if not district_plan.configure(annex,infrastructure): push_warning("AE6 district plan unavailable: "+str(district_plan.errors))
-		if district_plan.ready and annex_buildings.configure(annex,district_plan,infrastructure,practice):
+		if district_plan.ready and annex_buildings.configure(annex,district_plan,infrastructure,practice or requested):
 			for chunk in annex_buildings.chunk_records():
 				var cell:=Vector2i(int(chunk["x"]),int(chunk["z"]))
 				if not chunks_by_cell.has(cell): chunks_by_cell[cell]=[]
@@ -229,7 +235,7 @@ func open(snapshot: Dictionary) -> bool:
 		if wayfarer_installed: nature.set("native_wayfarer_exclusion",true)
 		nature.call("open",data["natureCells"])
 		nature.set("managed_streaming",true)
-		if practice and district_plan.ready and infrastructure.ready and annex_buildings.ready:
+		if (practice or requested) and district_plan.ready and infrastructure.ready and annex_buildings.ready:
 			if annex_landscape.configure(annex,district_plan,infrastructure,nature.get("hf1")):
 				nature.call("install_annex",annex_landscape)
 				if annex_exploration.configure(self):
@@ -239,6 +245,18 @@ func open(snapshot: Dictionary) -> bool:
 						chunks_by_cell[cell].append(chunk)
 				if not annex_exploration.errors.is_empty(): push_warning("AE10: "+str(annex_exploration.errors))
 			else: push_warning("AE8 artist landscape unavailable: "+str(annex_landscape.errors))
+	if annex_landscape.ready and annex_exploration.ready:
+		var population: Node3D=preload("res://ae9_population.gd").new()
+		if population.call("configure",self):
+			annex_people=population.get("records").duplicate(true)
+		var complete_population: bool=annex_people.size()==preload("res://ae9_population.gd").PEOPLE.size()
+		population.free()
+		var complete_rooms: bool=annex_buildings.complete.ready
+		if complete_rooms:
+			for record in annex_buildings.complete.records.values():
+				if not record.get("entry_ready",false): complete_rooms=false
+		annex_online_ready=not practice and infrastructure.live_available() and complete_rooms and complete_population and annex_exploration.records.size()==ANNEX_EXPLORATION.SITES.size()
+		if requested and not practice and not annex_online_ready: push_warning("AE online candidate incomplete; legacy travel remains active.")
 	features=preload("res://source_features.gd").new()
 	add_child(features)
 	features.call("build",self,data)
@@ -316,7 +334,7 @@ func update_state(snapshot: Dictionary) -> void:
 		features.call("refresh_restorations")
 
 func ae4_live_available() -> bool:
-	return infrastructure.live_available()
+	return annex_online_ready
 
 func ae4_layer_pose(layer: String,p: Vector2) -> Dictionary:
 	if not ae4_live_available() or layer not in ["annex","rookgate_walk","creek_walk"]: return {}
