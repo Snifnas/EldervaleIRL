@@ -1,25 +1,255 @@
 {
   "schema": 1,
-  "origin": [0, 0],
-  "sectors": [
-    {"id": "legacy_surface", "layer": "surface", "state": "active", "revision": 1, "source": "res://assets/world/world.json", "renderBounds": [-98, -98, 98, 98], "playBounds": [-93.1, -93.1, 93.1, 93.1], "sourceScale": 1.75, "sourceExportVersion": 7, "sourceGrid": [393, 0.5], "sourceChunks": 16},
-    {"id": "western_annex", "revision": 1, "layer": "surface", "state": "reserved", "renderBounds": [-192, -105, -98, 105]}
+  "origin": [
+    0,
+    0
   ],
-  "connectorReserve": {"id": "rookgate_walk", "layer": "raised", "halfWidth": 1.0, "centreline": [[-36, 32.5], [-48, 32.5], [-65, 40], [-92, 40], [-110, 32.5]], "state": "reserved"},
+  "sectors": [
+    {
+      "id": "legacy_surface",
+      "layer": "surface",
+      "state": "active",
+      "revision": 1,
+      "source": "res://assets/world/world.json",
+      "renderBounds": [
+        -98,
+        -98,
+        98,
+        98
+      ],
+      "playBounds": [
+        -93.1,
+        -93.1,
+        93.1,
+        93.1
+      ],
+      "sourceScale": 1.75,
+      "sourceExportVersion": 7,
+      "sourceGrid": [
+        393,
+        0.5
+      ],
+      "sourceChunks": 16
+    },
+    {
+      "id": "western_annex",
+      "revision": 2,
+      "layer": "surface",
+      "state": "reserved",
+      "renderBounds": [
+        -192,
+        -105,
+        -98,
+        105
+      ],
+      "terrain": {
+        "revision": 1,
+        "bounds": [
+          -191.625,
+          -98,
+          -98,
+          98
+        ],
+        "step": 0.4375,
+        "landing": [
+          -110,
+          32.5
+        ],
+        "landingHeight": 1.8
+      }
+    }
+  ],
+  "connectorReserve": {
+    "id": "rookgate_walk",
+    "layer": "raised",
+    "halfWidth": 1,
+    "centreline": [
+      [
+        -36,
+        32.5
+      ],
+      [
+        -48,
+        32.5
+      ],
+      [
+        -65,
+        40
+      ],
+      [
+        -92,
+        40
+      ],
+      [
+        -110,
+        32.5
+      ]
+    ],
+    "state": "reserved"
+  },
   "legacyRules": [
-    {"kind": "rect", "gate": "alderwick", "x": [-25, -19], "z": [5.5, 19], "inclusive": "LBT"},
-    {"kind": "rect", "gate": "alderwick", "x": [-25, -19], "z": [-17, -8], "inclusive": "LBT"},
-    {"kind": "rect", "gate": "alderwick", "x": [-19, -9.5], "z": [18, 24], "inclusive": "LRT"},
-    {"kind": "rect", "gate": "alderwick", "x": [5, 10], "z": [-25, -20], "inclusive": "LRB"},
-    {"kind": "frontier", "radius": 35.2, "west": "amber", "east": "tide", "north": "crown", "south": "verdant"},
-    {"kind": "rect", "gate": "briarwood", "x": [null, -19], "z": [null, null], "inclusive": ""},
-    {"kind": "rect", "gate": "greywatch", "x": [-19, -4], "z": [null, -20], "inclusive": ""},
-    {"kind": "river_east", "gate": "eastmere", "centre": 15, "amplitude": 1.25, "frequency": 0.105, "margin": 3.4},
-    {"kind": "rect", "gate": "frostpine", "x": [null, null], "z": [null, -20], "inclusive": ""},
-    {"kind": "rect", "gate": "mossfen", "x": [null, null], "z": [18, null], "inclusive": ""},
-    {"kind": "rect", "gate": "barleyfield", "x": [2.7, 11.5], "z": [4, 12], "inclusive": ""},
-    {"kind": "rect", "gate": "market", "x": [-6.7, 6.7], "z": [-15.8, -10], "inclusive": ""},
-    {"kind": "rect", "gate": "brickwright", "x": [-13.5, -9.4], "z": [8.3, 12.5], "inclusive": ""},
-    {"kind": "default", "gate": "alderwick"}
+    {
+      "kind": "rect",
+      "gate": "alderwick",
+      "x": [
+        -25,
+        -19
+      ],
+      "z": [
+        5.5,
+        19
+      ],
+      "inclusive": "LBT"
+    },
+    {
+      "kind": "rect",
+      "gate": "alderwick",
+      "x": [
+        -25,
+        -19
+      ],
+      "z": [
+        -17,
+        -8
+      ],
+      "inclusive": "LBT"
+    },
+    {
+      "kind": "rect",
+      "gate": "alderwick",
+      "x": [
+        -19,
+        -9.5
+      ],
+      "z": [
+        18,
+        24
+      ],
+      "inclusive": "LRT"
+    },
+    {
+      "kind": "rect",
+      "gate": "alderwick",
+      "x": [
+        5,
+        10
+      ],
+      "z": [
+        -25,
+        -20
+      ],
+      "inclusive": "LRB"
+    },
+    {
+      "kind": "frontier",
+      "radius": 35.2,
+      "west": "amber",
+      "east": "tide",
+      "north": "crown",
+      "south": "verdant"
+    },
+    {
+      "kind": "rect",
+      "gate": "briarwood",
+      "x": [
+        null,
+        -19
+      ],
+      "z": [
+        null,
+        null
+      ],
+      "inclusive": ""
+    },
+    {
+      "kind": "rect",
+      "gate": "greywatch",
+      "x": [
+        -19,
+        -4
+      ],
+      "z": [
+        null,
+        -20
+      ],
+      "inclusive": ""
+    },
+    {
+      "kind": "river_east",
+      "gate": "eastmere",
+      "centre": 15,
+      "amplitude": 1.25,
+      "frequency": 0.105,
+      "margin": 3.4
+    },
+    {
+      "kind": "rect",
+      "gate": "frostpine",
+      "x": [
+        null,
+        null
+      ],
+      "z": [
+        null,
+        -20
+      ],
+      "inclusive": ""
+    },
+    {
+      "kind": "rect",
+      "gate": "mossfen",
+      "x": [
+        null,
+        null
+      ],
+      "z": [
+        18,
+        null
+      ],
+      "inclusive": ""
+    },
+    {
+      "kind": "rect",
+      "gate": "barleyfield",
+      "x": [
+        2.7,
+        11.5
+      ],
+      "z": [
+        4,
+        12
+      ],
+      "inclusive": ""
+    },
+    {
+      "kind": "rect",
+      "gate": "market",
+      "x": [
+        -6.7,
+        6.7
+      ],
+      "z": [
+        -15.8,
+        -10
+      ],
+      "inclusive": ""
+    },
+    {
+      "kind": "rect",
+      "gate": "brickwright",
+      "x": [
+        -13.5,
+        -9.4
+      ],
+      "z": [
+        8.3,
+        12.5
+      ],
+      "inclusive": ""
+    },
+    {
+      "kind": "default",
+      "gate": "alderwick"
+    }
   ]
 }

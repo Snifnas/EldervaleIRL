@@ -2,6 +2,8 @@ extends Node3D
 # The browser's generated terrain and scenery, compiled into spatial chunks.
 const SECTORS=preload("res://world_sectors.gd")
 var sectors:=SECTORS.new()
+const ANNEX=preload("res://ae_annex_terrain.gd")
+var annex:=ANNEX.new()
 const ROOT="res://assets/world/"
 const DATA=ROOT+"world.json"
 var data: Dictionary={}
@@ -120,6 +122,12 @@ func open(snapshot: Dictionary) -> bool:
 		terrain_cache=field
 		terrain_cache_key=terrain_key
 	terrain_geometry=terrain_cache
+	var annex_manifest: Variant=JSON.parse_string(FileAccess.get_file_as_string(SECTORS.MANIFEST))
+	if annex_manifest is Dictionary:
+		for sector in annex_manifest.get("sectors",[]):
+			if sector.get("id")=="western_annex":
+				if not annex.configure(terrain_geometry,sector): push_warning("AE3 reserved annex terrain unavailable")
+				break
 	for o in data["colliders"]:
 		var x: float=float(o["x"])
 		var z: float=float(o["z"])
@@ -131,6 +139,10 @@ func open(snapshot: Dictionary) -> bool:
 				if not collision_grid.has(key): collision_grid[key]=[]
 				collision_grid[key].append(o)
 	for chunk in data["chunks"]:
+		var cell:=Vector2i(int(chunk["x"]),int(chunk["z"]))
+		if not chunks_by_cell.has(cell): chunks_by_cell[cell]=[]
+		chunks_by_cell[cell].append(chunk)
+	for chunk in annex.chunk_records():
 		var cell:=Vector2i(int(chunk["x"]),int(chunk["z"]))
 		if not chunks_by_cell.has(cell): chunks_by_cell[cell]=[]
 		chunks_by_cell[cell].append(chunk)
@@ -402,7 +414,7 @@ func stream_at(p: Vector2,immediate: bool=false) -> void:
 				if maxi(absi(x),absi(z))!=radius: continue
 				for chunk in chunks_by_cell.get(cell+Vector2i(x,z),[]):
 					if not loaded.has(chunk["key"]):
-						if immediate and radius<=1: _load_chunk(chunk)
+						if immediate and radius<=1 and not chunk.get("annex",false): _load_chunk(chunk)
 						else: queue.append(chunk)
 
 func set_outdoor_active(active: bool) -> void:
@@ -450,6 +462,9 @@ func _process(_delta: float) -> void:
 func _load_chunk(chunk: Dictionary) -> void:
 	var key: String=str(chunk["key"])
 	if loaded.has(key): return
+	if chunk.get("annex",false):
+		_load_annex_chunk(chunk)
+		return
 	var bytes:=FileAccess.get_file_as_bytes(ROOT+"chunk_"+key+".bin.gz").decompress_dynamic(64*1024*1024,FileAccess.COMPRESSION_GZIP)
 	var count: int=int(chunk["triangles"])*3
 	if bytes.size()!=count*10:
@@ -599,6 +614,18 @@ func _load_chunk(chunk: Dictionary) -> void:
 		entry["bed"]=bed
 		riverbed_count+=1
 	loaded[key]=entry
+
+func _load_annex_chunk(chunk: Dictionary) -> void:
+	if not annex.ready: return
+	var mesh:=ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,annex.mesh_arrays(chunk))
+	var node:=MeshInstance3D.new()
+	node.name="WorldChunk_"+str(chunk["key"])
+	node.mesh=mesh
+	node.material_override=ground_art.get("land_material") if ground_art!=null else material
+	node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON if terrain_shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(node)
+	loaded[chunk["key"]]={"node":node,"cell":Vector2i(int(chunk["x"]),int(chunk["z"])),"kind":"ground","annex":true}
 
 func _add_river_stones(parent: Node3D,positions: PackedVector3Array,uvs: PackedVector2Array) -> void:
 	var transforms: Array[Transform3D]=RIVER.pebble_transforms(positions,uvs,river_width)

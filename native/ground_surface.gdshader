@@ -82,6 +82,12 @@ void fragment(){
  vec2 dx=dFdx(p),dy=dFdy(p);
  vec2 field_uv=p/(2.0*edge)+0.5;
  vec4 field=texture(land_field,field_uv);
+ // AE3: the old field is only authored within legacy bounds. Fade its
+ // west edge into natural turf and a damp streambed; never smear roads.
+ float annex=smoothstep(0.0,8.0,-edge-p.x);
+ float creek=-157.0+5.0*sin(p.y*0.043)+2.0*sin(p.y*0.091);
+ float creekbed=exp(-pow((p.x-creek)/4.5,2.0));
+ field=mix(field,vec4(1.0,0.0,creekbed*0.7,creekbed*0.65),annex);
  float distance_to_road=(field.r-0.5)*4.0;
  float broad=noise2(p*0.28+vec2(13.7,8.1));
  float patch=noise2(p*1.35);
@@ -115,6 +121,7 @@ void fragment(){
   vec4 turf_maps;
   layer_sample(0.0,0.5,p,dx,dy,eye,depth*0.55,turf_color,turf_maps,turf_normal);
   vec4 bio=has_biome_field?texture(biome_field,field_uv):vec4(0.0);
+  bio*=1.0-annex;
   bio*=mix(0.58,1.0,smoothstep(0.18,0.75,broad));
   bio/=max(1.0,dot(bio,vec4(1.0)));
   vec3 regional_color=vec3(0.0),regional_normal=vec3(0.0);
