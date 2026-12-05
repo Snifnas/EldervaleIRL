@@ -1,11 +1,17 @@
 {
-  "baseline": "91205b8f9e6ac835a879ce305372c98698e1bccc",
-  "note": "All tracked browser blobs classified from Git tree; source logic reviewed by module, asset binaries inventoried not rendered. Build-time imports may add files not in Git.",
+  "baseline": "bf86bc341f17dd9bd02e656c9064ab67249c3bda",
+  "note": "SE1: pin current main browser/companion tree; companion MC1-MC9 presentation, shared account/habits and packaging changes; retain strict blob-hash checks and native/browser runtime regression gates. Native-only paths excluded as before.",
   "files": [
     {
+      "path": ".github/workflows/mobile-companion.yml",
+      "sha": "494b6a3aaf56c6db6a268e58796a78cf9d3f3f5b",
+      "bytes": 2112,
+      "domain": "Mobile companion packaging and regression"
+    },
+    {
       "path": ".gitignore",
-      "sha": "b9470778764f72c5257a3361590d2994547f90e1",
-      "bytes": 20,
+      "sha": "240c63ed7bd6917876d6ede89c0a1ffaa9584597",
+      "bytes": 57,
       "domain": "Browser packaging"
     },
     {
@@ -130,8 +136,8 @@
     },
     {
       "path": "audio-engine-v60.js",
-      "sha": "4ad41f20a21e43e8c0d5b3da9ee83633d5db513e",
-      "bytes": 17953,
+      "sha": "0cc10d80a48e7c23d9ef08168f81eff588cad028",
+      "bytes": 19179,
       "domain": "Audio"
     },
     {
@@ -154,8 +160,8 @@
     },
     {
       "path": "classic.js",
-      "sha": "5472ca664a974ac345c1a64bc79c4dabf6125c0c",
-      "bytes": 18080,
+      "sha": "03895d921616c5e60d40d88fcc97acd8fd4966e2",
+      "bytes": 18138,
       "domain": "World and exploration"
     },
     {
@@ -172,8 +178,8 @@
     },
     {
       "path": "cloud-v15.js",
-      "sha": "cfea4034dd68c162786e7eb392d674ee3ab458ff",
-      "bytes": 17234,
+      "sha": "f93a459bb07e7201c1527473625b38f4fe2598ee",
+      "bytes": 21402,
       "domain": "Account and persistence"
     },
     {
@@ -381,9 +387,15 @@
       "domain": "Combat"
     },
     {
+      "path": "habits-mc1.js",
+      "sha": "051fc1575904e820204771a66cb52acf77299fe0",
+      "bytes": 2330,
+      "domain": "Mobile companion packaging and regression"
+    },
+    {
       "path": "habits-v60.js",
-      "sha": "d6ca4fa28d844af171b513ea34669359d5b3c9ea",
-      "bytes": 8984,
+      "sha": "7756bb014bd37a6a55a826157c9e612ecaae2409",
+      "bytes": 10286,
       "domain": "Daily and recurring"
     },
     {
@@ -412,8 +424,8 @@
     },
     {
       "path": "index.html",
-      "sha": "bb84c49830af49551693ff31c727294c69a5611a",
-      "bytes": 400503,
+      "sha": "cb3a161dbf03785490e44d91a55d29a0baa30211",
+      "bytes": 438513,
       "domain": "Core progression and UI"
     },
     {
@@ -475,6 +487,72 @@
       "sha": "794e6adb2820920fc07b77d48eaf1765af58b9c7",
       "bytes": 3233,
       "domain": "Core progression and UI"
+    },
+    {
+      "path": "mobile-habits-mc3.css",
+      "sha": "2a72a144a119e6e0730059a6a7fa1d9bdc54ccef",
+      "bytes": 5014,
+      "domain": "Mobile companion packaging and regression"
+    },
+    {
+      "path": "mobile-habits-mc3.js",
+      "sha": "18778e72a9411ab5017df556a7b0fcd3cceda4be",
+      "bytes": 9289,
+      "domain": "Mobile companion packaging and regression"
+    },
+    {
+      "path": "mobile-nav-mc4.css",
+      "sha": "9f29330f3f3b917e95ede991b55d049babd5463b",
+      "bytes": 7875,
+      "domain": "Mobile companion packaging and regression"
+    },
+    {
+      "path": "mobile-nav-mc4.js",
+      "sha": "54d48e5e407418fb921e17ea045386803e14e399",
+      "bytes": 4932,
+      "domain": "Mobile companion packaging and regression"
+    },
+    {
+      "path": "mobile-progress-mc6.css",
+      "sha": "bb2ec814bc08792af6cf2247da30cf8b291edca0",
+      "bytes": 6409,
+      "domain": "Mobile companion packaging and regression"
+    },
+    {
+      "path": "mobile-progress-mc6.js",
+      "sha": "ffb31214e5368ee8d0111b4e8f85805368c8e9fa",
+      "bytes": 9648,
+      "domain": "Mobile companion packaging and regression"
+    },
+    {
+      "path": "mobile-quest-sync-mc9.js",
+      "sha": "4d6e1df8158df77915784bde515a62eba8716904",
+      "bytes": 12070,
+      "domain": "Mobile companion packaging and regression"
+    },
+    {
+      "path": "mobile-reward-mc5.css",
+      "sha": "49309ba0ffe808825c9ff9caa65f43603da7ac31",
+      "bytes": 3859,
+      "domain": "Mobile companion packaging and regression"
+    },
+    {
+      "path": "mobile-reward-mc5.js",
+      "sha": "4aed0a735fbcb78ef1c7d4ce2caaaa6f627c36ab",
+      "bytes": 4660,
+      "domain": "Mobile companion packaging and regression"
+    },
+    {
+      "path": "mobile-skills-mc2.css",
+      "sha": "acd8c8c44c31f2ec2a2a86881472ddda13d114db",
+      "bytes": 4552,
+      "domain": "Mobile companion packaging and regression"
+    },
+    {
+      "path": "mobile-skills-mc2.js",
+      "sha": "0eed9825662f1ed784f9974d3d677a9a36c7e6c8",
+      "bytes": 6416,
+      "domain": "Mobile companion packaging and regression"
     },
     {
       "path": "models/CREDITS.md",
@@ -681,6 +759,12 @@
       "domain": "Daily and recurring"
     },
     {
+      "path": "scripts/build-companion.mjs",
+      "sha": "82e8ed2b8ca95f26b04345feb991620c72d29572",
+      "bytes": 1052,
+      "domain": "Mobile companion packaging and regression"
+    },
+    {
       "path": "scripts/build-music-v64.mjs",
       "sha": "5d1671c147c1a4d28273e14899783e749623bded",
       "bytes": 2589,
@@ -783,6 +867,12 @@
       "domain": "Combat"
     },
     {
+      "path": "scripts/sync-mobile-native-quests.mjs",
+      "sha": "cc507e64253c0d2f0185fcf1002f70cc1e271836",
+      "bytes": 2347,
+      "domain": "Mobile companion packaging and regression"
+    },
+    {
       "path": "scripts/test-art-v67.mjs",
       "sha": "ca6fedf85ab0d7a2ddc31df93610f584f4de2314",
       "bytes": 5136,
@@ -819,10 +909,22 @@
       "domain": "Combat"
     },
     {
+      "path": "scripts/test-companion-release.mjs",
+      "sha": "eff2faf8201ecfecce1eb855d286df06dc7100cd",
+      "bytes": 1383,
+      "domain": "Mobile companion packaging and regression"
+    },
+    {
       "path": "scripts/test-field-creatures.mjs",
       "sha": "58a29d947c40817a4880ba72f03668a6825a50f9",
       "bytes": 1232,
       "domain": "Combat"
+    },
+    {
+      "path": "scripts/test-habits-mc1.mjs",
+      "sha": "9a15fe86012e6ffcdc2355b32486dae82db8120f",
+      "bytes": 5894,
+      "domain": "Mobile companion packaging and regression"
     },
     {
       "path": "scripts/test-interior-v54.mjs",
@@ -843,6 +945,102 @@
       "domain": "Narrative and chronicle"
     },
     {
+      "path": "scripts/test-mobile-browser-mc2.mjs",
+      "sha": "03140558213d44babc5806e9b831395ca79246e1",
+      "bytes": 2238,
+      "domain": "Mobile companion packaging and regression"
+    },
+    {
+      "path": "scripts/test-mobile-browser-mc3.mjs",
+      "sha": "22828128ccb339edbd4ddea4e649026dd073c114",
+      "bytes": 2916,
+      "domain": "Mobile companion packaging and regression"
+    },
+    {
+      "path": "scripts/test-mobile-browser-mc4.mjs",
+      "sha": "3854a03d7e8d6612c925d0cb8b0b9cee5a3e13c0",
+      "bytes": 2111,
+      "domain": "Mobile companion packaging and regression"
+    },
+    {
+      "path": "scripts/test-mobile-browser-mc5.mjs",
+      "sha": "ea2153ec9068f01d5c1101d65adcd9681940e896",
+      "bytes": 2579,
+      "domain": "Mobile companion packaging and regression"
+    },
+    {
+      "path": "scripts/test-mobile-browser-mc6.mjs",
+      "sha": "f83dde61185865d14422c4e5f7907d876a64ff80",
+      "bytes": 2234,
+      "domain": "Mobile companion packaging and regression"
+    },
+    {
+      "path": "scripts/test-mobile-browser-mc7.mjs",
+      "sha": "499e64cee33be92fa4b70ee7c61b0912e7b21081",
+      "bytes": 2384,
+      "domain": "Mobile companion packaging and regression"
+    },
+    {
+      "path": "scripts/test-mobile-browser-mc8.mjs",
+      "sha": "e3777e2337b9a6bdda34cab8e9418688d4c5e5bb",
+      "bytes": 2568,
+      "domain": "Mobile companion packaging and regression"
+    },
+    {
+      "path": "scripts/test-mobile-browser-mc9.mjs",
+      "sha": "ea15f9ecb0ea4035049a6fc05e5c49ff0890d421",
+      "bytes": 4087,
+      "domain": "Mobile companion packaging and regression"
+    },
+    {
+      "path": "scripts/test-mobile-habits-mc3.mjs",
+      "sha": "282a349eca7fa3af629826086622975e9628952c",
+      "bytes": 2496,
+      "domain": "Mobile companion packaging and regression"
+    },
+    {
+      "path": "scripts/test-mobile-nav-mc4.mjs",
+      "sha": "18027efac3c28be584f4987539bd01a983665a51",
+      "bytes": 1615,
+      "domain": "Mobile companion packaging and regression"
+    },
+    {
+      "path": "scripts/test-mobile-performance-mc7.mjs",
+      "sha": "ce6592000b342098ba07e706d2a8d8798a6c0d9c",
+      "bytes": 1815,
+      "domain": "Mobile companion packaging and regression"
+    },
+    {
+      "path": "scripts/test-mobile-progress-mc6.mjs",
+      "sha": "3564dc1241c896ea8b2a5e9c55252526e73bbd36",
+      "bytes": 2726,
+      "domain": "Mobile companion packaging and regression"
+    },
+    {
+      "path": "scripts/test-mobile-quest-sync-mc9.mjs",
+      "sha": "60bd63294a89efeba1d0d4f215b7f858308602f7",
+      "bytes": 3095,
+      "domain": "Mobile companion packaging and regression"
+    },
+    {
+      "path": "scripts/test-mobile-reward-mc5.mjs",
+      "sha": "07a6eedddd32cc8bafc51cec83c569a57422d215",
+      "bytes": 2839,
+      "domain": "Mobile companion packaging and regression"
+    },
+    {
+      "path": "scripts/test-mobile-skills-mc2.mjs",
+      "sha": "7e3ae6e1c443ebf5c5f5b41bd50f6d7b02832e99",
+      "bytes": 2442,
+      "domain": "Mobile companion packaging and regression"
+    },
+    {
+      "path": "scripts/test-mobile-validation-mc8.mjs",
+      "sha": "b7db648921bfebd6f340cefc7f615333370f261c",
+      "bytes": 1495,
+      "domain": "Mobile companion packaging and regression"
+    },
+    {
       "path": "scripts/test-music-v64.mjs",
       "sha": "8802174e9eabdaa33a113ed0054dcd89f731f590",
       "bytes": 3296,
@@ -856,8 +1054,8 @@
     },
     {
       "path": "scripts/test-rituals-v60.mjs",
-      "sha": "db8a6b079305b9dec4f03be42301375cd0c91db1",
-      "bytes": 4983,
+      "sha": "b392e24152e02af264bb7dd4b64f1c36675020c0",
+      "bytes": 5006,
       "domain": "Daily and recurring"
     },
     {
@@ -904,8 +1102,8 @@
     },
     {
       "path": "sw.js",
-      "sha": "8179e5556270c19f6b59cbafcd2a8c76ebbc996b",
-      "bytes": 4852,
+      "sha": "704a29c49550d89b024893268a85973cd861e75d",
+      "bytes": 3134,
       "domain": "Browser packaging"
     },
     {
@@ -952,8 +1150,8 @@
     },
     {
       "path": "vercel.json",
-      "sha": "d4312d1b7fd5d7a82d135ff8cfa01c59b401bbda",
-      "bytes": 89,
+      "sha": "80eae061391180d0b9ee962e02141ea3160176c6",
+      "bytes": 637,
       "domain": "Browser packaging"
     },
     {

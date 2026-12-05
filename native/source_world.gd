@@ -416,7 +416,9 @@ func set_outdoor_active(active: bool) -> void:
 	if not active and is_instance_valid(window_environment): window_environment.call("stop")
 	if not active and is_instance_valid(window_interior): window_interior.call("stop")
 	if is_instance_valid(features): features.set_process(active)
-	if is_instance_valid(nature): nature.set_process(active)
+	if is_instance_valid(nature):
+		nature.set_process(active)
+		nature.call("set_season_outdoor_active",active)
 	if is_instance_valid(regional_environment): regional_environment.set_process(active)
 
 func pending_jobs() -> int:
