@@ -4,7 +4,8 @@ Read this file at the start of every implementation conversation. All plans are 
 
 | Plan | Canonical document | Current next action |
 |---|---|---|
-| Greater Alderwick (AE1–AE15) | [AE_MASTER.md](../AE_MASTER.md) | AE11 implemented; AE12 atmosphere next; cumulative authenticated candidate enabled, native CI/Windows pending |
+| Greater Alderwick (AE1–AE15) | [AE_MASTER.md](../AE_MASTER.md) | AE12 implemented; AE13 authoring toolkit next; cumulative authenticated candidate enabled, native CI/Windows pending |
+| AE12 environmental continuity | [AE12_ENVIRONMENT.md](AE12_ENVIRONMENT.md) | Implemented; analytic creek survey passed, native/runtime acceptance pending |
 | AE11 online candidate and atlas | [AE11_ATLAS_ONLINE.md](AE11_ATLAS_ONLINE.md) | Implemented; live policy enabled, fail-closed geometry and technical package validation pending |
 | AE10 exploration/story | [AE10_EXPLORATION.md](AE10_EXPLORATION.md) | Implemented; four-site native fixture and visual acceptance pending |
 | AE9 NPC population | [AE9_NPC_POPULATION.md](AE9_NPC_POPULATION.md) | Implemented; native fixture and visual acceptance pending |
