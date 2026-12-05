@@ -3635,7 +3635,7 @@ func _close_modal() -> void:
 	minimap_clock=1.0
 
 func _performance_settings() -> Dictionary:
-	return {"perspective":"first" if _first_person() else "third","action_combat":_action_mode(),"renderer":RenderingServer.get_current_rendering_method(),"viewport_width":int(get_viewport().get_visible_rect().size.x),"viewport_height":int(get_viewport().get_visible_rect().size.y),"profile":str(atmosphere.get("profile")),"target_fps":int(atmosphere.get("target_fps")),"adaptive":bool(atmosphere.get("adaptive")),"weather":str(atmosphere.call("effective_weather")),"time":str(atmosphere.get("time_mode")),"reduced_motion":bool(atmosphere.get("reduced_motion"))}
+	return {"gpu":RenderingServer.get_video_adapter_name(),"gpu_vendor":RenderingServer.get_video_adapter_vendor(),"graphics_api":RenderingServer.get_video_adapter_api_version(),"cpu":OS.get_processor_name(),"logical_processors":OS.get_processor_count(),"platform":OS.get_name(),"frame_cap":Engine.max_fps,"vsync":int(DisplayServer.window_get_vsync_mode()),"perspective":"first" if _first_person() else "third","action_combat":_action_mode(),"renderer":RenderingServer.get_current_rendering_method(),"viewport_width":int(get_viewport().get_visible_rect().size.x),"viewport_height":int(get_viewport().get_visible_rect().size.y),"profile":str(atmosphere.get("profile")),"target_fps":int(atmosphere.get("target_fps")),"adaptive":bool(atmosphere.get("adaptive")),"weather":str(atmosphere.call("effective_weather")),"time":str(atmosphere.get("time_mode")),"reduced_motion":bool(atmosphere.get("reduced_motion"))}
 
 func _performance_metrics() -> Dictionary:
 	var active_count: int=0
