@@ -49,3 +49,5 @@
 
 .mobile-skills-only .mc3-clinical-links{display:flex;flex-wrap:wrap;gap:6px}
 .mobile-skills-only .mc3-clinical-links a{display:flex;align-items:center;min-height:44px;padding:4px 10px;border:1px solid #73836e;border-radius:4px;color:#e8dfc7;background:#334b3f;text-decoration:none;font:600 12px system-ui}
+
+.mobile-skills-only .mc9-reading-log{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;margin:10px 0}.mobile-skills-only .mc9-reading-log label{display:grid;gap:4px;color:#c0cdbb;font:12px system-ui}.mobile-skills-only .mc9-reading-log input{box-sizing:border-box;width:100%;min-height:44px;background:#162820;border:1px solid #637968;border-radius:4px;color:#f0e2c3;padding:8px;font:16px system-ui}.mobile-skills-only .mc9-reading-log button{min-height:44px;background:#78643b;color:#fff0cd;border:1px solid #b9a16c;border-radius:4px;font:600 14px system-ui;touch-action:manipulation}.mobile-skills-only .mc9-reading-log button:disabled{opacity:.5}
