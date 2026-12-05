@@ -1,4 +1,5 @@
 extends RefCounted
+const LOCAL_IO=preload("res://local_preference_io.gd")
 # Presentation preferences are local; no cloud state, account credentials or XP.
 const DEFAULTS={"Quests":KEY_J,"Skills":KEY_K,"Inventory":KEY_I,"Daily":KEY_L,"Map":KEY_M,"Talk":KEY_F,"Inspect":KEY_G,"Enter":KEY_H,"Encounter":KEY_B,"Recovery":KEY_U,"Habits":KEY_N,"Guide":KEY_P}
 const RESERVED=[KEY_W,KEY_A,KEY_S,KEY_D,KEY_Q,KEY_E,KEY_Z,KEY_C,KEY_V,KEY_R,KEY_T,KEY_Y]
@@ -73,7 +74,7 @@ static func save_bookmarks(owner: String,practice: bool,edge: float,records: Arr
 	if owner.is_empty() or practice: return false
 	var c:=ConfigFile.new()
 	c.set_value("navigation","bookmarks",valid_bookmarks(records,edge))
-	return c.save(path(owner))==OK
+	return LOCAL_IO.replace_config(c,path(owner))
 
 # Same-region walkable snapping; never route through a locked region or
 # silently redirect to a neighbouring region.
@@ -116,4 +117,4 @@ static func save_annex_bookmarks(owner: String,practice: bool,world: Node,record
 	if owner.is_empty() or practice or not is_instance_valid(world) or not world.call("ae4_live_available"): return false
 	var c:=ConfigFile.new()
 	c.set_value("navigation","bookmarks",valid_annex_bookmarks(records,world))
-	return c.save(annex_path(owner))==OK
+	return LOCAL_IO.replace_config(c,annex_path(owner))
