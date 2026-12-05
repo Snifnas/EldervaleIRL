@@ -2650,6 +2650,14 @@ func _talk_to_npc() -> void:
 	var sublime=preload("res://sublime_catalog.gd")
 	var assignment: VBoxContainer=ui.card(stack,ui.GOLD,true)
 	ui.section(assignment,"Quests")
+	ui.label(assignment,"Reputation: "+str(QUEST_RULES.hub_reputation(catalog,state,hub))+" completed assignments",14,ui.MUTED)
+	if not visiting:
+		for entry in catalog.get("questSites",[]):
+			if entry.get("hub")!=hub or int(entry.get("minHubRep",0))<=0: continue
+			var required: int=int(entry["minHubRep"])
+			var candidate: String=str(entry.get("q",""))
+			if not QUEST_RULES.known(state,candidate) and not preload("res://game_rules.gd").done(catalog,state,candidate) and QUEST_RULES.hub_reputation(catalog,state,hub,candidate)<required:
+				ui.label(assignment,candidate+" · Unlocks after "+str(required)+" completed assignments here",13,ui.MUTED)
 	ui.label(assignment,"Choose any available assignment. You can pursue several quests at once.",14,ui.MUTED)
 	if offers.is_empty():
 		ui.label(assignment,"No current quest offer.",15,ui.MUTED)

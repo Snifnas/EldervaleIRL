@@ -730,6 +730,9 @@ func _quest_selected(index: int) -> void:
 			action.pressed.connect(func():
 				if _known_quest(practice_name) or sublime.practice_done(state,practice_name): open_snapshot(snapshot,"Quests",practice_name)
 				else: _submit({"kind":"discover","quest":practice_name},"Quests",practice_name,action))
+	var reputation_site: Dictionary=preload("res://quest_rules.gd").site(catalog,name)
+	var required_rep: int=int(reputation_site.get("minHubRep",0))
+	if required_rep>0: UI.label(reward,"Reputation: complete any "+str(required_rep)+" other assignments at this hub.",13,UI.MUTED)
 	var req: Array=_arr(q.get("prerequisites"))
 	if not req.is_empty(): UI.label(reward,"Prerequisites: "+", ".join(PackedStringArray(req)),13,UI.MUTED)
 	if practice_mode and not done and QUEST.trackable(catalog,state,name):
