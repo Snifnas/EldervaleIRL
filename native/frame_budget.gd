@@ -19,15 +19,17 @@ static func percentile(sorted: Array,q: float) -> float:
 	return float(sorted[clampi(ceili(float(sorted.size())*clampf(q,0.0,1.0))-1,0,sorted.size()-1)])
 
 static func summarize(samples: Array) -> Dictionary:
-	if samples.is_empty(): return {"frames":0,"mean_ms":0.0,"fps":0.0,"p50_ms":0.0,"p95_ms":0.0,"p99_ms":0.0,"worst_ms":0.0,"over_33ms":0,"over_50ms":0}
+	if samples.is_empty(): return {"frames":0,"mean_ms":0.0,"fps":0.0,"p50_ms":0.0,"p95_ms":0.0,"p99_ms":0.0,"worst_ms":0.0,"over_33ms":0,"over_50ms":0,"over_100ms":0}
 	var sorted: Array=samples.duplicate()
 	sorted.sort()
 	var total: float=0.0
 	var over33: int=0
 	var over50: int=0
+	var over100: int=0
 	for ms in sorted:
 		total+=float(ms)
 		if float(ms)>33.333: over33+=1
 		if float(ms)>50.0: over50+=1
+		if float(ms)>100.0: over100+=1
 	var mean: float=total/float(sorted.size())
-	return {"frames":sorted.size(),"mean_ms":mean,"fps":1000.0/maxf(0.001,mean),"p50_ms":percentile(sorted,0.5),"p95_ms":percentile(sorted,0.95),"p99_ms":percentile(sorted,0.99),"worst_ms":float(sorted[-1]),"over_33ms":over33,"over_50ms":over50}
+	return {"frames":sorted.size(),"mean_ms":mean,"fps":1000.0/maxf(0.001,mean),"p50_ms":percentile(sorted,0.5),"p95_ms":percentile(sorted,0.95),"p99_ms":percentile(sorted,0.99),"worst_ms":float(sorted[-1]),"over_33ms":over33,"over_50ms":over50,"over_100ms":over100}
