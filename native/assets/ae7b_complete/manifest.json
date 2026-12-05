@@ -1,0 +1,1945 @@
+{
+  "schema": 1,
+  "license": "CC0-1.0",
+  "state": "selected-source-bank",
+  "models": [
+    {
+      "id": "tavern",
+      "file": "medievaltavern.blend",
+      "url": "https://opengameart.org/sites/default/files/medievaltavern.blend",
+      "source": "https://opengameart.org/content/medieval-tavern-interior",
+      "author": "Daniel Andersson; adapted by AnyRPG",
+      "license": "CC0-1.0",
+      "archive": false,
+      "notes": "Original multi-level L-shaped inn. 16.11765 x 8.334978 x 14.76799 source dimensions. Preserve source floors and stair layout; no full-scene downscaling.",
+      "stage": "candidate",
+      "sha256": "530f5abb47ab2766689a26245e8bb382362b6a7cc49f40da2e49ab9051abcc91",
+      "bytes": 2375384,
+      "blends": [
+        "tavern_interior/medievaltavern.blend"
+      ],
+      "candidate_file": "tavern_interior_0",
+      "source_file": "tavern_interior/medievaltavern.blend",
+      "source_sha256": "84643cb209077aa026bf98a868ff97b127f6fcd54ba287f882dfbbd28e9d1741",
+      "triangles": 9338,
+      "objects": [
+        {
+          "name": "Sign",
+          "triangles": 786,
+          "dimensions": [
+            0.09789466857910156,
+            1.114060401916504,
+            0.6333262920379639
+          ],
+          "materials": [
+            "RustedMetal",
+            "Sign",
+            "LogEdgeWeathered"
+          ]
+        },
+        {
+          "name": "RoofFrameLogEdges",
+          "triangles": 16,
+          "dimensions": [
+            15.17953109741211,
+            13.311120986938477,
+            0.36386966705322266
+          ],
+          "materials": [
+            "LogEdgeWeathered"
+          ]
+        },
+        {
+          "name": "Level3",
+          "triangles": 48,
+          "dimensions": [
+            14.700000762939453,
+            12.899999618530273,
+            2.5000009536743164
+          ],
+          "materials": [
+            "Wood"
+          ]
+        },
+        {
+          "name": "Roof",
+          "triangles": 266,
+          "dimensions": [
+            14.828466415405273,
+            12.9007568359375,
+            3.1698226928710938
+          ],
+          "materials": [
+            "RoofTilesWood",
+            "Wood"
+          ]
+        },
+        {
+          "name": "WallsLevel1",
+          "triangles": 1268,
+          "dimensions": [
+            14.70000171661377,
+            12.899999618530273,
+            2.5004115104675293
+          ],
+          "materials": [
+            "StoneWall"
+          ]
+        },
+        {
+          "name": "Pantry",
+          "triangles": 160,
+          "dimensions": [
+            3.60445499420166,
+            2.3407793045043945,
+            3.0521440505981445
+          ],
+          "materials": [
+            "Wood"
+          ]
+        },
+        {
+          "name": "RoofWood",
+          "triangles": 192,
+          "dimensions": [
+            14.857076644897461,
+            12.900096893310547,
+            3.164870262145996
+          ],
+          "materials": [
+            "Wood"
+          ]
+        },
+        {
+          "name": "WallsLevel2",
+          "triangles": 700,
+          "dimensions": [
+            14.700000762939453,
+            12.899999618530273,
+            5.000000476837158
+          ],
+          "materials": [
+            "StoneWall"
+          ]
+        },
+        {
+          "name": "Foundation",
+          "triangles": 180,
+          "dimensions": [
+            14.500000953674316,
+            12.700000762939453,
+            0.3000011444091797
+          ],
+          "materials": [
+            "DarkStone"
+          ]
+        },
+        {
+          "name": "Level2Frame",
+          "triangles": 80,
+          "dimensions": [
+            14.806214332580566,
+            13.031773567199707,
+            0.2999999523162842
+          ],
+          "materials": [
+            "DarkStone"
+          ]
+        },
+        {
+          "name": "Balcony",
+          "triangles": 916,
+          "dimensions": [
+            8.857550621032715,
+            1.659049391746521,
+            5.233517169952393
+          ],
+          "materials": [
+            "Wood",
+            "LogEdgeWeathered"
+          ]
+        },
+        {
+          "name": "Floor",
+          "triangles": 8,
+          "dimensions": [
+            14.409097671508789,
+            12.597918510437012,
+            0.0
+          ],
+          "materials": [
+            "Wood"
+          ]
+        },
+        {
+          "name": "ChimneyHearth",
+          "triangles": 428,
+          "dimensions": [
+            1.6285200119018555,
+            1.5689983367919922,
+            8.293910026550293
+          ],
+          "materials": [
+            "RustedMetal",
+            "Brick"
+          ]
+        },
+        {
+          "name": "PantryRoof",
+          "triangles": 60,
+          "dimensions": [
+            3.581562042236328,
+            2.3763294219970703,
+            0.5681564807891846
+          ],
+          "materials": [
+            "RoofTilesWood",
+            "Wood"
+          ]
+        },
+        {
+          "name": "PantryRoofWood",
+          "triangles": 12,
+          "dimensions": [
+            3.581298828125,
+            2.3723182678222656,
+            0.5637133121490479
+          ],
+          "materials": [
+            "Wood"
+          ]
+        },
+        {
+          "name": "Chimney",
+          "triangles": 406,
+          "dimensions": [
+            1.5689992904663086,
+            1.6285202503204346,
+            8.293910026550293
+          ],
+          "materials": [
+            "RustedMetal",
+            "Brick"
+          ]
+        },
+        {
+          "name": "Level3Frames",
+          "triangles": 32,
+          "dimensions": [
+            14.61806583404541,
+            12.950008392333984,
+            0.21781063079833984
+          ],
+          "materials": [
+            "Wood"
+          ]
+        },
+        {
+          "name": "RoofFrame",
+          "triangles": 380,
+          "dimensions": [
+            15.17953109741211,
+            13.323022842407227,
+            2.9581518173217773
+          ],
+          "materials": [
+            "Wood"
+          ]
+        },
+        {
+          "name": "PantryRoofFrame",
+          "triangles": 60,
+          "dimensions": [
+            3.729989528656006,
+            2.5661520957946777,
+            0.7604250907897949
+          ],
+          "materials": [
+            "Wood",
+            "LogEdgeWeathered"
+          ]
+        },
+        {
+          "name": "UpperFloorMain",
+          "triangles": 432,
+          "dimensions": [
+            9.180805206298828,
+            4.962376594543457,
+            2.8434643745422363
+          ],
+          "materials": [
+            "Wood",
+            "LogEdgeWeathered"
+          ]
+        },
+        {
+          "name": "UpperFloorRoom",
+          "triangles": 532,
+          "dimensions": [
+            6.792654037475586,
+            10.242124557495117,
+            5.295942306518555
+          ],
+          "materials": [
+            "Wood",
+            "LogEdgeWeathered"
+          ]
+        },
+        {
+          "name": "UpperRailing",
+          "triangles": 1058,
+          "dimensions": [
+            5.761501312255859,
+            3.984096050262451,
+            1.0406932830810547
+          ],
+          "materials": [
+            "Wood",
+            "LogEdgeWeathered"
+          ]
+        },
+        {
+          "name": "StairsLanding",
+          "triangles": 214,
+          "dimensions": [
+            3.4844436645507812,
+            2.3989105224609375,
+            1.3581445217132568
+          ],
+          "materials": [
+            "Wood",
+            "LogEdgeWeathered"
+          ]
+        },
+        {
+          "name": "StairsLower",
+          "triangles": 472,
+          "dimensions": [
+            4.821870803833008,
+            3.466053009033203,
+            2.5122408866882324
+          ],
+          "materials": [
+            "Wood",
+            "LogEdgeWeathered"
+          ]
+        },
+        {
+          "name": "StairsUpper",
+          "triangles": 554,
+          "dimensions": [
+            4.821867942810059,
+            4.778285503387451,
+            3.6083996295928955
+          ],
+          "materials": [
+            "Wood",
+            "LogEdgeWeathered"
+          ]
+        },
+        {
+          "name": "Walls",
+          "triangles": 50,
+          "dimensions": [
+            5.3942670822143555,
+            0.3073587417602539,
+            5.16664981842041
+          ],
+          "materials": [
+            "Wood",
+            "LogEdgeWeathered"
+          ]
+        },
+        {
+          "name": "RoofWall",
+          "triangles": 28,
+          "dimensions": [
+            5.5597686767578125,
+            0.02229928970336914,
+            2.34860897064209
+          ],
+          "materials": [
+            "Wood"
+          ]
+        }
+      ],
+      "approval": "pending",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "parts": [
+        {
+          "center": "(8.849207, 2.492295, 2.177787)",
+          "dimensions": "(0.097895, 0.633326, 1.11406)",
+          "materials": [
+            {
+              "albedo": true,
+              "name": "RustedMetal",
+              "normal": false,
+              "roughness": false
+            },
+            {
+              "albedo": true,
+              "name": "Sign",
+              "normal": false,
+              "roughness": false
+            },
+            {
+              "albedo": true,
+              "name": "LogEdgeWeathered",
+              "normal": false,
+              "roughness": false
+            }
+          ],
+          "path": "Sign"
+        },
+        {
+          "center": "(1.788005, 5.120452, -4.502993)",
+          "dimensions": "(15.17953, 0.36387, 13.31112)",
+          "materials": [
+            {
+              "albedo": true,
+              "name": "LogEdgeWeathered",
+              "normal": false,
+              "roughness": false
+            }
+          ],
+          "path": "RoofFrameLogEdges"
+        },
+        {
+          "center": "(1.8, 6.545173, -4.5)",
+          "dimensions": "(14.7, 2.500001, 12.9)",
+          "materials": [
+            {
+              "albedo": true,
+              "name": "Wood",
+              "normal": false,
+              "roughness": false
+            }
+          ],
+          "path": "Level3"
+        },
+        {
+          "center": "(1.763969, 6.361326, -4.499979)",
+          "dimensions": "(14.82847, 3.169823, 12.90076)",
+          "materials": [
+            {
+              "albedo": true,
+              "name": "RoofTilesWood",
+              "normal": false,
+              "roughness": false
+            },
+            {
+              "albedo": true,
+              "name": "Wood",
+              "normal": false,
+              "roughness": false
+            }
+          ],
+          "path": "Roof"
+        },
+        {
+          "center": "(1.8, 1.244968, -4.5)",
+          "dimensions": "(14.7, 2.500412, 12.9)",
+          "materials": [
+            {
+              "albedo": true,
+              "name": "StoneWall",
+              "normal": false,
+              "roughness": false
+            }
+          ],
+          "path": "WallsLevel1"
+        },
+        {
+          "center": "(1.858071, 1.521244, -6.696602)",
+          "dimensions": "(3.604455, 3.052144, 2.340779)",
+          "materials": [
+            {
+              "albedo": true,
+              "name": "Wood",
+              "normal": false,
+              "roughness": false
+            }
+          ],
+          "path": "Pantry"
+        },
+        {
+          "center": "(1.762927, 6.363802, -4.500049)",
+          "dimensions": "(14.85708, 3.16487, 12.9001)",
+          "materials": [
+            {
+              "albedo": true,
+              "name": "Wood",
+              "normal": false,
+              "roughness": false
+            }
+          ],
+          "path": "RoofWood"
+        },
+        {
+          "center": "(1.8, 4.045174, -4.5)",
+          "dimensions": "(14.7, 2.5, 12.9)",
+          "materials": [
+            {
+              "albedo": true,
+              "name": "StoneWall",
+              "normal": false,
+              "roughness": false
+            }
+          ],
+          "path": "WallsLevel2"
+        },
+        {
+          "center": "(1.8, 0.145173, -4.5)",
+          "dimensions": "(14.5, 0.300001, 12.7)",
+          "materials": [
+            {
+              "albedo": true,
+              "name": "DarkStone",
+              "normal": false,
+              "roughness": false
+            }
+          ],
+          "path": "Foundation"
+        },
+        {
+          "center": "(1.797958, 2.645174, -4.497943)",
+          "dimensions": "(14.80621, 0.3, 13.03177)",
+          "materials": [
+            {
+              "albedo": true,
+              "name": "DarkStone",
+              "normal": false,
+              "roughness": false
+            }
+          ],
+          "path": "Level2Frame"
+        },
+        {
+          "center": "(4.509543, 2.611933, 0.925562)",
+          "dimensions": "(8.857551, 5.233517, 1.659049)",
+          "materials": [
+            {
+              "albedo": true,
+              "name": "Wood",
+              "normal": false,
+              "roughness": false
+            },
+            {
+              "albedo": true,
+              "name": "LogEdgeWeathered",
+              "normal": false,
+              "roughness": false
+            }
+          ],
+          "path": "Balcony"
+        },
+        {
+          "center": "(1.795449, -0.004822, -4.501041)",
+          "dimensions": "(14.4091, 0.00001, 12.59792)",
+          "materials": [
+            {
+              "albedo": true,
+              "name": "Wood",
+              "normal": false,
+              "roughness": false
+            }
+          ],
+          "path": "Floor"
+        },
+        {
+          "center": "(-2.68362, 4.143295, -11.24867)",
+          "dimensions": "(1.62852, 8.29391, 1.568998)",
+          "materials": [
+            {
+              "albedo": true,
+              "name": "RustedMetal",
+              "normal": false,
+              "roughness": false
+            },
+            {
+              "albedo": true,
+              "name": "Brick",
+              "normal": false,
+              "roughness": false
+            }
+          ],
+          "path": "ChimneyHearth"
+        },
+        {
+          "center": "(1.932662, 2.801848, -6.696872)",
+          "dimensions": "(3.581562, 0.568156, 2.376329)",
+          "materials": [
+            {
+              "albedo": true,
+              "name": "RoofTilesWood",
+              "normal": false,
+              "roughness": false
+            }
+          ],
+          "path": "PantryRoof"
+        },
+        {
+          "center": "(1.932624, 2.725451, -6.690491)",
+          "dimensions": "(3.581299, 0.563713, 2.372318)",
+          "materials": [
+            {
+              "albedo": true,
+              "name": "Wood",
+              "normal": false,
+              "roughness": false
+            }
+          ],
+          "path": "PantryRoofWood"
+        },
+        {
+          "center": "(-5.955382, 4.143295, -0.90143)",
+          "dimensions": "(1.568999, 8.29391, 1.62852)",
+          "materials": [
+            {
+              "albedo": true,
+              "name": "RustedMetal",
+              "normal": false,
+              "roughness": false
+            },
+            {
+              "albedo": true,
+              "name": "Brick",
+              "normal": false,
+              "roughness": false
+            }
+          ],
+          "path": "Chimney"
+        },
+        {
+          "center": "(1.862787, 5.279631, -4.507692)",
+          "dimensions": "(14.61807, 0.217811, 12.95001)",
+          "materials": [
+            {
+              "albedo": true,
+              "name": "Wood",
+              "normal": false,
+              "roughness": false
+            }
+          ],
+          "path": "Level3Frames"
+        },
+        {
+          "center": "(1.788005, 6.417593, -4.508944)",
+          "dimensions": "(15.17953, 2.958152, 13.32302)",
+          "materials": [
+            {
+              "albedo": true,
+              "name": "Wood",
+              "normal": false,
+              "roughness": false
+            }
+          ],
+          "path": "RoofFrame"
+        },
+        {
+          "center": "(1.899333, 2.732313, -6.787024)",
+          "dimensions": "(3.72999, 0.760425, 2.566152)",
+          "materials": [
+            {
+              "albedo": true,
+              "name": "Wood",
+              "normal": false,
+              "roughness": false
+            },
+            {
+              "albedo": true,
+              "name": "LogEdgeWeathered",
+              "normal": false,
+              "roughness": false
+            }
+          ],
+          "path": "PantryRoofFrame"
+        },
+        {
+          "center": "(4.322746, 1.418681, -2.713577)",
+          "dimensions": "(9.180805, 2.843464, 4.962377)",
+          "materials": [
+            {
+              "albedo": true,
+              "name": "Wood",
+              "normal": false,
+              "roughness": false
+            },
+            {
+              "albedo": true,
+              "name": "LogEdgeWeathered",
+              "normal": false,
+              "roughness": false
+            }
+          ],
+          "path": "UpperFloorMain"
+        },
+        {
+          "center": "(-2.114844, 2.627102, -5.51636)",
+          "dimensions": "(6.792654, 5.295942, 10.24212)",
+          "materials": [
+            {
+              "albedo": true,
+              "name": "Wood",
+              "normal": false,
+              "roughness": false
+            },
+            {
+              "albedo": true,
+              "name": "LogEdgeWeathered",
+              "normal": false,
+              "roughness": false
+            }
+          ],
+          "path": "UpperFloorRoom"
+        },
+        {
+          "center": "(-2.630498, 3.314558, -1.772285)",
+          "dimensions": "(5.761501, 1.040693, 3.828359)",
+          "materials": [
+            {
+              "albedo": true,
+              "name": "Wood",
+              "normal": false,
+              "roughness": false
+            }
+          ],
+          "path": "UpperRailing"
+        },
+        {
+          "center": "(7.279246, 0.674842, -7.883116)",
+          "dimensions": "(3.484444, 1.358145, 1.890637)",
+          "materials": [
+            {
+              "albedo": true,
+              "name": "Wood",
+              "normal": false,
+              "roughness": false
+            },
+            {
+              "albedo": true,
+              "name": "LogEdgeWeathered",
+              "normal": false,
+              "roughness": false
+            }
+          ],
+          "path": "StairsLanding"
+        },
+        {
+          "center": "(8.327055, 0.594747, -6.268721)",
+          "dimensions": "(1.377481, 1.278948, 1.858251)",
+          "materials": [
+            {
+              "albedo": true,
+              "name": "Wood",
+              "normal": false,
+              "roughness": false
+            },
+            {
+              "albedo": true,
+              "name": "LogEdgeWeathered",
+              "normal": false,
+              "roughness": false
+            }
+          ],
+          "path": "StairsLower"
+        },
+        {
+          "center": "(6.321657, 1.953328, -5.739263)",
+          "dimensions": "(1.377481, 1.64428, 2.401504)",
+          "materials": [
+            {
+              "albedo": true,
+              "name": "Wood",
+              "normal": false,
+              "roughness": false
+            },
+            {
+              "albedo": true,
+              "name": "LogEdgeWeathered",
+              "normal": false,
+              "roughness": false
+            }
+          ],
+          "path": "StairsUpper"
+        },
+        {
+          "center": "(-2.685944, 2.562456, -5.525492)",
+          "dimensions": "(5.394267, 5.16665, 0.307359)",
+          "materials": [
+            {
+              "albedo": true,
+              "name": "Wood",
+              "normal": false,
+              "roughness": false
+            }
+          ],
+          "path": "Walls"
+        },
+        {
+          "center": "(-2.723478, 6.449365, -5.741326)",
+          "dimensions": "(5.559769, 2.348609, 0.022299)",
+          "materials": [
+            {
+              "albedo": true,
+              "name": "Wood",
+              "normal": false,
+              "roughness": false
+            }
+          ],
+          "path": "RoofWall"
+        }
+      ],
+      "source_bank_only": true
+    },
+    {
+      "id": "forge",
+      "file": "medievalblacksmith.blend",
+      "url": "https://opengameart.org/sites/default/files/medievalblacksmith.blend",
+      "source": "https://opengameart.org/content/medieval-blacksmith-interior",
+      "author": "Daniel Andersson; adapted by AnyRPG",
+      "license": "CC0-1.0",
+      "archive": false,
+      "notes": "Original open-sided workshop and upper rooms, authored anvil/forge/bellows/tools. 9.829906 x 10.18935 x 13.52609 review dimensions. Fit site and real access before gameplay placement.",
+      "stage": "candidate",
+      "sha256": "0d12d88a522f843953d028f9987716577701f8eee8411188ac1b6e1063356041",
+      "bytes": 6114428,
+      "blends": [
+        "forge_interior/medievalblacksmith.blend"
+      ],
+      "candidate_file": "forge_interior_0",
+      "source_file": "forge_interior/medievalblacksmith.blend",
+      "source_sha256": "c5588328b81a545cb7c468bc3d23d49d00549ef1fc0e4acd34f4178a5c9b3691",
+      "triangles": 31760,
+      "objects": [
+        {
+          "name": "Anvil",
+          "triangles": 534,
+          "dimensions": [
+            0.5665256977081299,
+            0.2576677203178406,
+            0.31120893359184265
+          ],
+          "materials": [
+            "WroughtIron"
+          ]
+        },
+        {
+          "name": "AnvilBolts",
+          "triangles": 64,
+          "dimensions": [
+            0.28852391242980957,
+            0.12567675113677979,
+            0.027511507272720337
+          ],
+          "materials": [
+            "WroughtIron"
+          ]
+        },
+        {
+          "name": "AnvilStand",
+          "triangles": 560,
+          "dimensions": [
+            0.4983144700527191,
+            0.49503326416015625,
+            0.439333975315094
+          ],
+          "materials": [
+            "WroughtIron",
+            "OakBark",
+            "LogEdgeWeathered"
+          ]
+        },
+        {
+          "name": "Barrel1",
+          "triangles": 540,
+          "dimensions": [
+            0.5986732244491577,
+            0.8215304613113403,
+            0.5947798490524292
+          ],
+          "materials": [
+            "Wood",
+            "RustedMetal"
+          ]
+        },
+        {
+          "name": "Barrel2",
+          "triangles": 540,
+          "dimensions": [
+            0.5986732244491577,
+            0.8215304613113403,
+            0.5947798490524292
+          ],
+          "materials": [
+            "Wood",
+            "RustedMetal"
+          ]
+        },
+        {
+          "name": "Bellow",
+          "triangles": 838,
+          "dimensions": [
+            1.5108169317245483,
+            0.9589373469352722,
+            0.7383307218551636
+          ],
+          "materials": [
+            "WroughtIron",
+            "Wood",
+            "LogEdgeWeathered",
+            "LeatherBrown"
+          ]
+        },
+        {
+          "name": "Forge",
+          "triangles": 2252,
+          "dimensions": [
+            1.7346340417861938,
+            1.7421332597732544,
+            0.710614800453186
+          ],
+          "materials": [
+            "GrayBricksDark",
+            "Coal",
+            "WroughtIron",
+            "Stone"
+          ]
+        },
+        {
+          "name": "Grindstone",
+          "triangles": 3574,
+          "dimensions": [
+            0.9427834153175354,
+            0.8379887938499451,
+            1.43955397605896
+          ],
+          "materials": [
+            "WroughtIron",
+            "Wood",
+            "LogEdgeWeathered",
+            "Sandstone"
+          ]
+        },
+        {
+          "name": "IronHotEdge1",
+          "triangles": 12,
+          "dimensions": [
+            0.7027655243873596,
+            0.05026254430413246,
+            0.01698598451912403
+          ],
+          "materials": [
+            "HotIron"
+          ]
+        },
+        {
+          "name": "IronHotEdge2",
+          "triangles": 12,
+          "dimensions": [
+            0.7027655839920044,
+            0.05026254802942276,
+            0.016985982656478882
+          ],
+          "materials": [
+            "HotIron"
+          ]
+        },
+        {
+          "name": "PileofChoppedWood",
+          "triangles": 1740,
+          "dimensions": [
+            0.6390199661254883,
+            0.935707688331604,
+            1.0287625789642334
+          ],
+          "materials": [
+            "Bark",
+            "LogEdge",
+            "ChoppedWood"
+          ]
+        },
+        {
+          "name": "PileOfLogs",
+          "triangles": 3120,
+          "dimensions": [
+            0.8926448822021484,
+            2.1161086559295654,
+            0.8978895545005798
+          ],
+          "materials": [
+            "Bark",
+            "LogEdge"
+          ]
+        },
+        {
+          "name": "ShortLog",
+          "triangles": 168,
+          "dimensions": [
+            0.5449632406234741,
+            0.4264099597930908,
+            0.41449910402297974
+          ],
+          "materials": [
+            "Bark",
+            "LogEdge"
+          ]
+        },
+        {
+          "name": "ToolHangers",
+          "triangles": 638,
+          "dimensions": [
+            1.0546892881393433,
+            3.7454400062561035,
+            0.4177726209163666
+          ],
+          "materials": [
+            "WroughtIron"
+          ]
+        },
+        {
+          "name": "Tools",
+          "triangles": 5854,
+          "dimensions": [
+            1.7974090576171875,
+            2.9619455337524414,
+            2.6970841884613037
+          ],
+          "materials": [
+            "WroughtIron",
+            "Wood"
+          ]
+        },
+        {
+          "name": "WoodCutters Axe",
+          "triangles": 232,
+          "dimensions": [
+            0.21457727253437042,
+            0.04637812823057175,
+            0.6113678216934204
+          ],
+          "materials": [
+            "Iron",
+            "Wood"
+          ]
+        },
+        {
+          "name": "WorkBench",
+          "triangles": 116,
+          "dimensions": [
+            1.6132380962371826,
+            0.8023665547370911,
+            1.0524020195007324
+          ],
+          "materials": [
+            "Wood",
+            "LogEdgeWeathered"
+          ]
+        },
+        {
+          "name": "BlacksmithSign",
+          "triangles": 4260,
+          "dimensions": [
+            0.14599648118019104,
+            1.481031894683838,
+            1.771886944770813
+          ],
+          "materials": [
+            "Wood",
+            "LogEdgeWeathered",
+            "RustedMetal"
+          ]
+        },
+        {
+          "name": "Roof",
+          "triangles": 209,
+          "dimensions": [
+            11.236034393310547,
+            9.72800350189209,
+            6.675881862640381
+          ],
+          "materials": [
+            "RoofTiles"
+          ]
+        },
+        {
+          "name": "WoodenBeamsExtraBack",
+          "triangles": 48,
+          "dimensions": [
+            3.6946043968200684,
+            3.9643301963806152,
+            2.3983700275421143
+          ],
+          "materials": [
+            "Wood",
+            "LogEdgeWeathered"
+          ]
+        },
+        {
+          "name": "RoofFrame",
+          "triangles": 481,
+          "dimensions": [
+            10.811491012573242,
+            9.829893112182617,
+            6.9402570724487305
+          ],
+          "materials": [
+            "Wood",
+            "RoofTiles3",
+            "LogEdgeWeathered"
+          ]
+        },
+        {
+          "name": "Window1Level3",
+          "triangles": 8,
+          "dimensions": [
+            0.4053879380226135,
+            2.0209699869155884e-07,
+            1.0278239250183105
+          ],
+          "materials": [
+            "WindowBlue2"
+          ]
+        },
+        {
+          "name": "WindowFrames",
+          "triangles": 60,
+          "dimensions": [
+            0.6433342695236206,
+            0.1076735258102417,
+            1.2145509719848633
+          ],
+          "materials": [
+            "Wood",
+            "LogEdgeWeathered"
+          ]
+        },
+        {
+          "name": "Window2Level2",
+          "triangles": 16,
+          "dimensions": [
+            2.207234501838684e-07,
+            0.3452514708042145,
+            0.8753533363342285
+          ],
+          "materials": [
+            "WindowBlue2"
+          ]
+        },
+        {
+          "name": "Window1Level2",
+          "triangles": 16,
+          "dimensions": [
+            0.24581754207611084,
+            0.24243003129959106,
+            0.8753533363342285
+          ],
+          "materials": [
+            "WindowBlue2"
+          ]
+        },
+        {
+          "name": "Window3Level2",
+          "triangles": 16,
+          "dimensions": [
+            0.24737057089805603,
+            0.24084515869617462,
+            0.8753533363342285
+          ],
+          "materials": [
+            "WindowBlue2"
+          ]
+        },
+        {
+          "name": "WoodenBeamsExtraFront",
+          "triangles": 32,
+          "dimensions": [
+            3.0535261631011963,
+            4.077232360839844,
+            4.873836994171143
+          ],
+          "materials": [
+            "Wood",
+            "LogEdgeWeathered"
+          ]
+        },
+        {
+          "name": "WallsPlasterLevel2",
+          "triangles": 684,
+          "dimensions": [
+            4.181500434875488,
+            7.978299140930176,
+            5.5548810958862305
+          ],
+          "materials": [
+            "Plaster"
+          ]
+        },
+        {
+          "name": "WallsBrickLevel1",
+          "triangles": 308,
+          "dimensions": [
+            9.16254711151123,
+            7.978302955627441,
+            4.0535359382629395
+          ],
+          "materials": [
+            "GrayBricksLight"
+          ]
+        },
+        {
+          "name": "ChimneyPipes",
+          "triangles": 220,
+          "dimensions": [
+            0.5393815040588379,
+            0.22952403128147125,
+            0.507420003414154
+          ],
+          "materials": [
+            "RustedMetal"
+          ]
+        },
+        {
+          "name": "WoodenBeams",
+          "triangles": 2081,
+          "dimensions": [
+            9.72253131866455,
+            9.360166549682617,
+            8.964654922485352
+          ],
+          "materials": [
+            "Wood",
+            "LogEdgeWeathered"
+          ]
+        },
+        {
+          "name": "WallsPlasterLevel3",
+          "triangles": 11,
+          "dimensions": [
+            1.364997386932373,
+            1.1885201930999756,
+            2.4254050254821777
+          ],
+          "materials": [
+            "Wood",
+            "RoofTiles3",
+            "LogEdgeWeathered",
+            "Plaster"
+          ]
+        },
+        {
+          "name": "Floor",
+          "triangles": 6,
+          "dimensions": [
+            9.042547225952148,
+            7.858302593231201,
+            0.0
+          ],
+          "materials": [
+            "Wood"
+          ]
+        },
+        {
+          "name": "Chimney",
+          "triangles": 66,
+          "dimensions": [
+            0.9554009437561035,
+            0.865081787109375,
+            3.04826021194458
+          ],
+          "materials": [
+            "RoofTiles",
+            "GrayBricksDark"
+          ]
+        },
+        {
+          "name": "Railing",
+          "triangles": 634,
+          "dimensions": [
+            3.261843204498291,
+            2.2596025466918945,
+            1.0364129543304443
+          ],
+          "materials": [
+            "Wood",
+            "LogEdgeWeathered"
+          ]
+        },
+        {
+          "name": "FloorUpper",
+          "triangles": 346,
+          "dimensions": [
+            6.54341983795166,
+            7.986466407775879,
+            6.231246471405029
+          ],
+          "materials": [
+            "Wood",
+            "LogEdgeWeathered"
+          ]
+        },
+        {
+          "name": "Stairs",
+          "triangles": 1464,
+          "dimensions": [
+            5.0040130615234375,
+            4.821874141693115,
+            3.6083998680114746
+          ],
+          "materials": [
+            "Wood",
+            "LogEdgeWeathered"
+          ]
+        }
+      ],
+      "approval": "pending",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "parts": [
+        {
+          "center": "(-2.741216, 0.579615, 0.034175)",
+          "dimensions": "(0.260439, 0.311209, 0.567781)",
+          "materials": [
+            {
+              "albedo": true,
+              "name": "WroughtIron",
+              "normal": false,
+              "roughness": false
+            }
+          ],
+          "path": "Anvil"
+        },
+        {
+          "center": "(-2.742495, 0.478231, 0.086447)",
+          "dimensions": "(0.127088, 0.027511, 0.289136)",
+          "materials": [
+            {
+              "albedo": true,
+              "name": "WroughtIron",
+              "normal": false,
+              "roughness": false
+            }
+          ],
+          "path": "AnvilBolts"
+        },
+        {
+          "center": "(-2.765723, 0.220737, 0.083782)",
+          "dimensions": "(0.497467, 0.439334, 0.500732)",
+          "materials": [
+            {
+              "albedo": true,
+              "name": "WroughtIron",
+              "normal": false,
+              "roughness": false
+            },
+            {
+              "albedo": false,
+              "name": "OakBark",
+              "normal": false,
+              "roughness": false
+            },
+            {
+              "albedo": true,
+              "name": "LogEdgeWeathered",
+              "normal": false,
+              "roughness": false
+            }
+          ],
+          "path": "AnvilStand"
+        },
+        {
+          "center": "(-3.754043, 0.463568, -0.698123)",
+          "dimensions": "(0.598673, 0.82153, 0.59478)",
+          "materials": [
+            {
+              "albedo": true,
+              "name": "Wood",
+              "normal": false,
+              "roughness": false
+            },
+            {
+              "albedo": false,
+              "name": "RustedMetal",
+              "normal": false,
+              "roughness": false
+            }
+          ],
+          "path": "Barrel1"
+        },
+        {
+          "center": "(-3.077368, 0.463568, -0.682814)",
+          "dimensions": "(0.843568, 0.821531, 0.843706)",
+          "materials": [
+            {
+              "albedo": true,
+              "name": "Wood",
+              "normal": false,
+              "roughness": false
+            },
+            {
+              "albedo": false,
+              "name": "RustedMetal",
+              "normal": false,
+              "roughness": false
+            }
+          ],
+          "path": "Barrel2"
+        },
+        {
+          "center": "(-4.993251, 0.351745, 1.390325)",
+          "dimensions": "(1.571771, 0.738331, 1.058177)",
+          "materials": [
+            {
+              "albedo": true,
+              "name": "WroughtIron",
+              "normal": false,
+              "roughness": false
+            },
+            {
+              "albedo": true,
+              "name": "Wood",
+              "normal": false,
+              "roughness": false
+            },
+            {
+              "albedo": true,
+              "name": "LogEdgeWeathered",
+              "normal": false,
+              "roughness": false
+            },
+            {
+              "albedo": true,
+              "name": "LeatherBrown",
+              "normal": false,
+              "roughness": false
+            }
+          ],
+          "path": "Bellow"
+        },
+        {
+          "center": "(-3.519576, 0.341514, 1.266053)",
+          "dimensions": "(1.84765, 0.710615, 1.854629)",
+          "materials": [
+            {
+              "albedo": true,
+              "name": "GrayBricksDark",
+              "normal": false,
+              "roughness": false
+            },
+            {
+              "albedo": true,
+              "name": "Coal",
+              "normal": false,
+              "roughness": false
+            },
+            {
+              "albedo": true,
+              "name": "WroughtIron",
+              "normal": false,
+              "roughness": false
+            },
+            {
+              "albedo": true,
+              "name": "Stone",
+              "normal": false,
+              "roughness": false
+            }
+          ],
+          "path": "Forge"
+        },
+        {
+          "center": "(-6.579123, 0.732045, -0.489364)",
+          "dimensions": "(1.033726, 1.439554, 1.11137)",
+          "materials": [
+            {
+              "albedo": true,
+              "name": "WroughtIron",
+              "normal": false,
+              "roughness": false
+            },
+            {
+              "albedo": true,
+              "name": "Wood",
+              "normal": false,
+              "roughness": false
+            },
+            {
+              "albedo": true,
+              "name": "LogEdgeWeathered",
+              "normal": false,
+              "roughness": false
+            },
+            {
+              "albedo": true,
+              "name": "Sandstone",
+              "normal": false,
+              "roughness": false
+            }
+          ],
+          "path": "Grindstone"
+        },
+        {
+          "center": "(-3.606479, 0.756034, 0.645496)",
+          "dimensions": "(0.067248, 0.507634, 0.511637)",
+          "materials": [
+            {
+              "albedo": true,
+              "name": "HotIron",
+              "normal": false,
+              "roughness": false
+            }
+          ],
+          "path": "IronHotEdge1"
+        },
+        {
+          "center": "(-3.481305, 0.696926, 0.70808)",
+          "dimensions": "(0.075311, 0.471943, 0.54573)",
+          "materials": [
+            {
+              "albedo": true,
+              "name": "HotIron",
+              "normal": false,
+              "roughness": false
+            }
+          ],
+          "path": "IronHotEdge2"
+        },
+        {
+          "center": "(-1.381605, 0.314091, -5.847977)",
+          "dimensions": "(0.63902, 1.323279, 1.276936)",
+          "materials": [
+            {
+              "albedo": true,
+              "name": "Bark",
+              "normal": false,
+              "roughness": false
+            },
+            {
+              "albedo": true,
+              "name": "LogEdge",
+              "normal": false,
+              "roughness": false
+            },
+            {
+              "albedo": true,
+              "name": "ChoppedWood",
+              "normal": false,
+              "roughness": false
+            }
+          ],
+          "path": "PileofChoppedWood"
+        },
+        {
+          "center": "(0.254746, 0.182486, -5.87855)",
+          "dimensions": "(2.128757, 1.247641, 1.270434)",
+          "materials": [
+            {
+              "albedo": true,
+              "name": "Bark",
+              "normal": false,
+              "roughness": false
+            },
+            {
+              "albedo": true,
+              "name": "LogEdge",
+              "normal": false,
+              "roughness": false
+            }
+          ],
+          "path": "PileOfLogs"
+        },
+        {
+          "center": "(-0.806522, 0.229808, -7.172918)",
+          "dimensions": "(0.4145, 0.544964, 0.42641)",
+          "materials": [
+            {
+              "albedo": true,
+              "name": "Bark",
+              "normal": false,
+              "roughness": false
+            },
+            {
+              "albedo": true,
+              "name": "LogEdge",
+              "normal": false,
+              "roughness": false
+            }
+          ],
+          "path": "ShortLog"
+        },
+        {
+          "center": "(-4.19866, 1.162083, -0.665571)",
+          "dimensions": "(3.745441, 0.417773, 1.054692)",
+          "materials": [
+            {
+              "albedo": true,
+              "name": "WroughtIron",
+              "normal": false,
+              "roughness": false
+            }
+          ],
+          "path": "ToolHangers"
+        },
+        {
+          "center": "(-4.143668, 0.805045, -0.561864)",
+          "dimensions": "(4.0647, 2.299871, 4.079325)",
+          "materials": [
+            {
+              "albedo": true,
+              "name": "WroughtIron",
+              "normal": false,
+              "roughness": false
+            },
+            {
+              "albedo": true,
+              "name": "Wood",
+              "normal": false,
+              "roughness": false
+            }
+          ],
+          "path": "Tools"
+        },
+        {
+          "center": "(-0.764306, 0.731972, -7.21945)",
+          "dimensions": "(0.374626, 0.605925, 0.472079)",
+          "materials": [
+            {
+              "albedo": true,
+              "name": "Iron",
+              "normal": false,
+              "roughness": false
+            },
+            {
+              "albedo": true,
+              "name": "Wood",
+              "normal": false,
+              "roughness": false
+            }
+          ],
+          "path": "WoodCutters Axe"
+        },
+        {
+          "center": "(-5.137149, 0.515556, -0.762569)",
+          "dimensions": "(1.613238, 1.052402, 0.802367)",
+          "materials": [
+            {
+              "albedo": true,
+              "name": "Wood",
+              "normal": false,
+              "roughness": false
+            },
+            {
+              "albedo": true,
+              "name": "LogEdgeWeathered",
+              "normal": false,
+              "roughness": false
+            }
+          ],
+          "path": "WorkBench"
+        },
+        {
+          "center": "(-1.775642, 3.034721, 3.435943)",
+          "dimensions": "(0.146001, 2.294519, 2.211785)",
+          "materials": [
+            {
+              "albedo": true,
+              "name": "Wood",
+              "normal": false,
+              "roughness": false
+            },
+            {
+              "albedo": true,
+              "name": "LogEdgeWeathered",
+              "normal": false,
+              "roughness": false
+            },
+            {
+              "albedo": false,
+              "name": "RustedMetal",
+              "normal": false,
+              "roughness": false
+            }
+          ],
+          "path": "BlacksmithSign"
+        },
+        {
+          "center": "(-2.789484, 5.758571, -2.225699)",
+          "dimensions": "(9.728012, 6.675882, 11.23604)",
+          "materials": [
+            {
+              "albedo": true,
+              "name": "RoofTiles",
+              "normal": false,
+              "roughness": false
+            }
+          ],
+          "path": "Roof"
+        },
+        {
+          "center": "(-0.241798, 1.822573, -6.78244)",
+          "dimensions": "(3.96434, 3.980913, 4.403637)",
+          "materials": [
+            {
+              "albedo": true,
+              "name": "Wood",
+              "normal": false,
+              "roughness": false
+            }
+          ],
+          "path": "WoodenBeamsExtraBack"
+        },
+        {
+          "center": "(-2.840433, 5.718023, -2.43797)",
+          "dimensions": "(9.829901, 6.940258, 10.8115)",
+          "materials": [
+            {
+              "albedo": true,
+              "name": "Wood",
+              "normal": false,
+              "roughness": false
+            },
+            {
+              "albedo": true,
+              "name": "LogEdgeWeathered",
+              "normal": false,
+              "roughness": false
+            }
+          ],
+          "path": "RoofFrame"
+        },
+        {
+          "center": "(1.548759, 7.410188, -1.17348)",
+          "dimensions": "(0.00001, 1.027824, 0.405388)",
+          "materials": [
+            {
+              "albedo": true,
+              "name": "WindowBlue2",
+              "normal": false,
+              "roughness": false
+            }
+          ],
+          "path": "Window1Level3"
+        },
+        {
+          "center": "(1.52707, 7.392982, -1.171278)",
+          "dimensions": "(0.107674, 1.214551, 0.643334)",
+          "materials": [
+            {
+              "albedo": true,
+              "name": "Wood",
+              "normal": false,
+              "roughness": false
+            },
+            {
+              "albedo": true,
+              "name": "LogEdgeWeathered",
+              "normal": false,
+              "roughness": false
+            }
+          ],
+          "path": "WindowFrames"
+        },
+        {
+          "center": "(-0.220439, 5.312211, 3.29797)",
+          "dimensions": "(0.345251, 0.875353, 0.00001)",
+          "materials": [
+            {
+              "albedo": true,
+              "name": "WindowBlue2",
+              "normal": false,
+              "roughness": false
+            }
+          ],
+          "path": "Window2Level2"
+        },
+        {
+          "center": "(-0.908255, 5.312211, 2.988551)",
+          "dimensions": "(0.24243, 0.875353, 0.245818)",
+          "materials": [
+            {
+              "albedo": true,
+              "name": "WindowBlue2",
+              "normal": false,
+              "roughness": false
+            }
+          ],
+          "path": "Window1Level2"
+        },
+        {
+          "center": "(0.445534, 5.312211, 2.991357)",
+          "dimensions": "(0.240845, 0.875353, 0.24737)",
+          "materials": [
+            {
+              "albedo": true,
+              "name": "WindowBlue2",
+              "normal": false,
+              "roughness": false
+            }
+          ],
+          "path": "Window3Level2"
+        },
+        {
+          "center": "(-4.700095, 1.46176, 0.364291)",
+          "dimensions": "(4.87384, 3.053531, 4.077232)",
+          "materials": [
+            {
+              "albedo": true,
+              "name": "Wood",
+              "normal": false,
+              "roughness": false
+            }
+          ],
+          "path": "WoodenBeamsExtraFront"
+        },
+        {
+          "center": "(-0.24174, 6.170598, -1.409911)",
+          "dimensions": "(4.1815, 5.55488, 7.978299)",
+          "materials": [
+            {
+              "albedo": true,
+              "name": "Plaster",
+              "normal": false,
+              "roughness": false
+            }
+          ],
+          "path": "WallsPlasterLevel2"
+        },
+        {
+          "center": "(-2.732259, 2.035425, -1.409914)",
+          "dimensions": "(9.162561, 4.053536, 7.978319)",
+          "materials": [
+            {
+              "albedo": true,
+              "name": "GrayBricksLight",
+              "normal": false,
+              "roughness": false
+            }
+          ],
+          "path": "WallsBrickLevel1"
+        },
+        {
+          "center": "(-1.733032, 9.494307, -4.117819)",
+          "dimensions": "(0.229525, 0.50742, 0.539381)",
+          "materials": [
+            {
+              "albedo": false,
+              "name": "RustedMetal",
+              "normal": false,
+              "roughness": false
+            }
+          ],
+          "path": "ChimneyPipes"
+        },
+        {
+          "center": "(-2.70156, 4.462457, -1.055059)",
+          "dimensions": "(9.360173, 8.964655, 8.972877)",
+          "materials": [
+            {
+              "albedo": true,
+              "name": "Wood",
+              "normal": false,
+              "roughness": false
+            },
+            {
+              "albedo": true,
+              "name": "LogEdgeWeathered",
+              "normal": false,
+              "roughness": false
+            }
+          ],
+          "path": "WoodenBeams"
+        },
+        {
+          "center": "(0.942174, 7.44727, -1.164472)",
+          "dimensions": "(1.188521, 2.425405, 1.364998)",
+          "materials": [
+            {
+              "albedo": true,
+              "name": "Plaster",
+              "normal": false,
+              "roughness": false
+            }
+          ],
+          "path": "WallsPlasterLevel3"
+        },
+        {
+          "center": "(-2.732259, 0.008662, -1.409914)",
+          "dimensions": "(9.042562, 0.00001, 7.858318)",
+          "materials": [
+            {
+              "albedo": true,
+              "name": "Wood",
+              "normal": false,
+              "roughness": false
+            }
+          ],
+          "path": "Floor"
+        },
+        {
+          "center": "(-1.736885, 7.859991, -4.116108)",
+          "dimensions": "(0.865083, 3.048261, 0.955402)",
+          "materials": [
+            {
+              "albedo": true,
+              "name": "GrayBricksDark",
+              "normal": false,
+              "roughness": false
+            }
+          ],
+          "path": "Chimney"
+        },
+        {
+          "center": "(0.479744, 3.919035, -2.064991)",
+          "dimensions": "(2.25961, 1.036413, 3.261848)",
+          "materials": [
+            {
+              "albedo": true,
+              "name": "Wood",
+              "normal": false,
+              "roughness": false
+            }
+          ],
+          "path": "Railing"
+        },
+        {
+          "center": "(-0.247421, 1.703507, -1.483195)",
+          "dimensions": "(3.809385, 3.396617, 7.986477)",
+          "materials": [
+            {
+              "albedo": true,
+              "name": "Wood",
+              "normal": false,
+              "roughness": false
+            },
+            {
+              "albedo": true,
+              "name": "LogEdgeWeathered",
+              "normal": false,
+              "roughness": false
+            }
+          ],
+          "path": "FloorUpper"
+        },
+        {
+          "center": "(0.315059, 1.609352, -3.00305)",
+          "dimensions": "(2.957754, 3.201391, 4.630815)",
+          "materials": [
+            {
+              "albedo": true,
+              "name": "Wood",
+              "normal": false,
+              "roughness": false
+            },
+            {
+              "albedo": true,
+              "name": "LogEdgeWeathered",
+              "normal": false,
+              "roughness": false
+            }
+          ],
+          "path": "Stairs"
+        }
+      ],
+      "source_bank_only": true
+    }
+  ]
+}
