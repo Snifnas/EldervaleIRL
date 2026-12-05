@@ -249,6 +249,10 @@ func _surface_pose(layer: String,p: Vector2) -> Dictionary:
 		if not world.call("walkable",p): return {}
 		return {"layer":layer,"position":Vector3(p.x,float(world.call("walk_height",p)),p.y)}
 	if layer=="annex" and annex.call("candidate_walkable",p):
+		var buildings: RefCounted=world.get("annex_buildings")
+		if buildings!=null and buildings.get("ready"):
+			if buildings.call("blocked",p): return {}
+			return {"layer":layer,"position":Vector3(p.x,float(buildings.call("surface_height",p)),p.y)}
 		return {"layer":layer,"position":Vector3(p.x,float(annex.call("height",p)),p.y)}
 	return {}
 
@@ -292,7 +296,8 @@ func preview_step(layer: String,from: Vector3,to: Vector2) -> Dictionary:
 
 func preview_height(layer: String,p: Vector2,fallback: float) -> float:
 	if layer=="annex":
-		var h: float = float(annex.call("height",p))
+		var buildings: RefCounted=world.get("annex_buildings")
+		var h: float=float(buildings.call("surface_height",p)) if buildings!=null and buildings.get("ready") else float(annex.call("height",p))
 		return h if is_finite(h) else fallback
 	var pose: Dictionary = deck_pose(layer,p)
 	return float(pose.height) if not pose.is_empty() else fallback

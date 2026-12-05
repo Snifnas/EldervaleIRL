@@ -1,0 +1,97 @@
+{
+  "schema": 1,
+  "revision": "ae7-r1",
+  "state": "staged",
+  "buildings": [
+    {
+      "id": "ae7:scholars_rise_01",
+      "plot": "scholars_rise_01",
+      "name": "The Lantern Collegium",
+      "type": "library",
+      "variant": 0,
+      "large": true,
+      "brick": true,
+      "furnishings": [
+        "shelf",
+        "shelf_b",
+        "table",
+        "chair"
+      ]
+    },
+    {
+      "id": "ae7:eastbank_02",
+      "plot": "eastbank_02",
+      "name": "Silverreed Inn",
+      "type": "inn",
+      "variant": 2,
+      "large": true,
+      "brick": false,
+      "furnishings": [
+        "table_b",
+        "bench",
+        "cask",
+        "shelf"
+      ]
+    },
+    {
+      "id": "ae7:greenfields_01",
+      "plot": "greenfields_01",
+      "name": "Harvest Hall",
+      "type": "home",
+      "variant": 1,
+      "large": false,
+      "brick": false,
+      "furnishings": [
+        "table",
+        "stool",
+        "chest",
+        "cabinet"
+      ]
+    },
+    {
+      "id": "ae7:artisans_hollow_01",
+      "plot": "artisans_hollow_01",
+      "name": "Cinder & Chord Studio",
+      "type": "musicroom",
+      "variant": 2,
+      "large": true,
+      "brick": true,
+      "furnishings": [
+        "table_b",
+        "chair_b",
+        "shelf",
+        "chest"
+      ]
+    },
+    {
+      "id": "ae7:elderwood_01",
+      "plot": "elderwood_01",
+      "name": "Elderwood Lodge",
+      "type": "home",
+      "variant": 0,
+      "large": false,
+      "brick": false,
+      "furnishings": [
+        "bed",
+        "chest",
+        "stool",
+        "shelf"
+      ]
+    },
+    {
+      "id": "ae7:watchers_ridge_02",
+      "plot": "watchers_ridge_02",
+      "name": "Meridian Observatory",
+      "type": "observatory",
+      "variant": 1,
+      "large": false,
+      "brick": true,
+      "furnishings": [
+        "round_table",
+        "chair",
+        "shelf",
+        "cabinet"
+      ]
+    }
+  ]
+}

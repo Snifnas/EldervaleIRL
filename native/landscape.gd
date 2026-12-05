@@ -1692,6 +1692,7 @@ func _toggle_live() -> void:
 func _room_live_key() -> Variant:
 	if not is_instance_valid(room): return null
 	var data: Dictionary=room.get("room_source")
+	if data.get("ae7_interior",false): return "private-home"
 	if data.get("type")=="player-home" or str(data.get("id","")).is_empty() or room.get("plan").is_empty(): return "private-home"
 	if data.get("frontier_passage",false): return str(data["id"])+"-"+str(data["from"])+"#0"
 	return str(data["id"])+"#"+str(int(room.get("floor_index")))
@@ -3681,7 +3682,7 @@ func _process(delta: float) -> void:
 		if is_instance_valid(precipitation): precipitation.call("update_weather",delta,0.0 if world_precip or weather_kind not in ["rain","snow"] else float(atmosphere.get("precipitation_amount")),bool(atmosphere.get("reduced_motion")),is_instance_valid(room),str(atmosphere.get("profile")),weather_kind,atmosphere.get("wind_vector"))
 		if is_instance_valid(modular):
 			modular.call("cloth_quality",str(atmosphere.get("profile")),bool(atmosphere.get("reduced_motion")),atmosphere.get("wind_vector"))
-			modular.call("set_ground_query",Callable(self,"_ae4_player_height") if ae4_layer!="legacy" else Callable(self,"_walk_height"))
+			modular.call("set_ground_query",Callable(self,"_ae4_player_height") if ae4_layer!="legacy" and not is_instance_valid(room) else Callable(self,"_walk_height"))
 		_refresh_npc_quality(str(atmosphere.get("profile")),bool(atmosphere.get("reduced_motion")))
 		_update_actor_lod(delta,outdoors,str(atmosphere.get("profile")))
 		if is_instance_valid(room): room.call("presentation",delta,player.position,str(atmosphere.get("profile")),bool(atmosphere.get("reduced_motion")),float(atmosphere.get("daylight")),float(atmosphere.get("current_cloud")))
@@ -3773,7 +3774,7 @@ func _process(delta: float) -> void:
 				_notice(("Offline terrain survey · " if practice_mode else "Greater Alderwick · ")+ae4_layer.replace("_"," ").capitalize())
 			else: _notice("Returned to Old Alderwick")
 			if is_instance_valid(live_actors): live_actors.call("clear")
-	elif ae4_layer!="legacy":
+	elif ae4_layer!="legacy" and not is_instance_valid(room):
 		destination=before
 	else:
 		if not _walkable(destination):
@@ -3847,6 +3848,9 @@ func _process(delta: float) -> void:
 		if is_instance_valid(fight_button): fight_button.disabled=true
 		door_hint.text="F6 · End survey (local reset) · No progression or multiplayer" if practice_mode else "Follow the crossing to return · Esc to leave world"
 		waypoint_label.text="Rookgate landing · %d m"%roundi(here.distance_to(Vector2(-110,32.5)))
+		if ae4_layer=="annex":
+			var entry: Dictionary=_ae7_nearest()
+			if not entry.is_empty(): door_hint.text=_key("Enter")+"  •  Enter "+str(entry.name)
 		if is_instance_valid(minimap): minimap.hide()
 		_update_live(delta,moving,mode=="run")
 		return
@@ -4699,6 +4703,12 @@ func _stop_live(reason: String) -> void:
 	if not candidate.is_empty(): await _commit_cloud(candidate,"Overview","","combat")
 	_update_snapshot_label()
 
+func _ae7_nearest() -> Dictionary:
+	if ae4_layer!="annex" or is_instance_valid(room) or not _ae4_travel_allowed(): return {}
+	var buildings: RefCounted=source_map.get("annex_buildings")
+	if buildings==null or not buildings.get("ready"): return {}
+	return buildings.call("nearest",Vector2(player.position.x,player.position.z),source_map.get("loaded"))
+
 func _ae4_travel_allowed() -> bool:
 	return is_instance_valid(source_map) and (practice_mode or bool(source_map.call("ae4_live_available")))
 
@@ -4982,8 +4992,14 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if ae4_layer!="legacy" and event is InputEventKey and event.pressed and not event.echo:
 		if event.physical_keycode==KEY_ESCAPE:
-			if practice_mode: _ae4_toggle_survey()
+			if is_instance_valid(room): _leave_interior()
+			elif practice_mode: _ae4_toggle_survey()
 			else: _back()
+		elif event.physical_keycode==int(key_bindings.get("Enter",0)):
+			if is_instance_valid(room): _leave_interior()
+			else:
+				var entry: Dictionary=_ae7_nearest()
+				if not entry.is_empty(): _enter_interior(entry)
 		elif event.physical_keycode==KEY_F7: _toggle_performance_capture()
 		elif event.physical_keycode==KEY_F3 and is_instance_valid(diagnostic_label): diagnostic_label.visible=not diagnostic_label.visible
 		get_viewport().set_input_as_handled()
@@ -5133,7 +5149,7 @@ func _save_position() -> void:
 	if practice_mode or photo_active or position_owner.is_empty() or not is_instance_valid(player) or not is_instance_valid(source_map) or character_snapshot.get("state",{}).is_empty() or battle!=null: return
 	var outside: Vector3=return_position if is_instance_valid(room) else player.position
 	var point:=Vector2(outside.x,outside.z)
-	var expanded: bool=ae4_layer!="legacy" and not is_instance_valid(room)
+	var expanded: bool=ae4_layer!="legacy"
 	if expanded:
 		if source_map.call("ae4_layer_pose",ae4_layer,point).is_empty(): return
 	elif source_map.call("walkable",point): last_safe_position=point
@@ -5172,6 +5188,18 @@ func _toggle_interior() -> void:
 func _enter_interior(entry: Dictionary) -> void:
 	if battle_live or is_instance_valid(room): return
 	var requested_room: Dictionary=entry.get("room",{})
+	var prepared: Node3D=null
+	if requested_room.get("ae7_interior",false):
+		if _ae7_nearest().get("room",{}).get("id")!=requested_room.get("id"): return
+		prepared=INTERIOR.new()
+		add_child(prepared)
+		prepared.position=Vector3(500,0,500)
+		prepared.call("build",str(entry.name),requested_room)
+		var arrival: Vector3=prepared.to_global(prepared.get("spawn_point"))
+		if not prepared.get_meta("ae7_furnished",false) or not prepared.call("walkable",Vector2(arrival.x,arrival.z)):
+			prepared.queue_free()
+			_notice("This interior is unavailable.")
+			return
 	if requested_room.get("frontier_hidden",false):
 		var hidden: Dictionary=HIDDEN.definition(str(requested_room.get("id","")))
 		if not HIDDEN.accessible(catalog,character_snapshot.get("state",{}),hidden) or _nearest_exploration().get("id")!=hidden["site"]: return
@@ -5201,8 +5229,8 @@ func _enter_interior(entry: Dictionary) -> void:
 	return_pitch=pitch
 	velocity_flat=Vector2.ZERO
 	if is_instance_valid(gait): gait.call("reset")
-	room=INTERIOR.new()
-	add_child(room)
+	room=prepared if is_instance_valid(prepared) else INTERIOR.new()
+	if not is_instance_valid(prepared): add_child(room)
 	room.position=Vector3(500,0,500)
 	room.call("configure_home",catalog,character_snapshot.get("state",{}))
 	var room_id: String=str(entry.get("room",{}).get("id",""))
@@ -5217,7 +5245,7 @@ func _enter_interior(entry: Dictionary) -> void:
 		if npc["data"].get("id")==room_id and not room_id.is_empty() and (npc["data"].has("quest") or preload("res://lantern_archivist.gd").identity(npc["data"]) or SILAS.identity(npc["data"])):
 			room.call("configure_resident",npc["data"])
 			break
-	room.call("build",str(entry["name"]),entry.get("room",{}))
+	if not is_instance_valid(prepared): room.call("build",str(entry["name"]),entry.get("room",{}))
 	player.position=room.to_global(room.get("spawn_point"))
 	_sync_room_audio()
 	if is_instance_valid(live_actors): live_actors.call("clear")
@@ -5324,7 +5352,14 @@ func _leave_interior() -> void:
 	player.position=return_position
 	if is_instance_valid(source_map):
 		var destination:=Vector2(player.position.x,player.position.z)
-		if not source_map.call("walkable",destination):
+		if ae4_layer=="annex":
+			var pose: Dictionary=source_map.get("infrastructure").call("layer_pose","annex",destination)
+			if not pose.is_empty(): player.position=pose.position
+			else:
+				ae4_layer="legacy"
+				destination=Vector2(-36,32.5)
+				player.position=Vector3(destination.x,_walk_height(destination),destination.y)
+		elif not source_map.call("walkable",destination):
 			var fallback: Vector2=last_safe_position if source_map.call("walkable",last_safe_position) else _npc_spot(Vector2.ZERO)
 			if source_map.call("walkable",fallback):
 				player.position=Vector3(fallback.x,float(source_map.call("walk_height",fallback)),fallback.y)
@@ -5333,11 +5368,12 @@ func _leave_interior() -> void:
 	_sync_room_audio()
 	if is_instance_valid(live_actors): live_actors.call("clear")
 	_update_live(0.0)
-	# Reevaluate eligibility after any indoor progression changes.
-	_refresh_roadward()
-	_refresh_festival()
-	_refresh_phenomenon()
-	_update_people(Vector2(player.position.x,player.position.z),true)
+	# Reevaluate legacy eligibility only on the legacy surface.
+	if ae4_layer=="legacy":
+		_refresh_roadward()
+		_refresh_festival()
+		_refresh_phenomenon()
+		_update_people(Vector2(player.position.x,player.position.z),true)
 	encounter_refresh=1.0
 	velocity_flat=Vector2.ZERO
 	if is_instance_valid(gait): gait.call("reset")

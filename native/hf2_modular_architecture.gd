@@ -107,10 +107,10 @@ static func build(row: Dictionary,inventory: Dictionary) -> Node3D:
 	var w: float=float(row.get("w",0.0))
 	var d: float=float(row.get("d",0.0))
 	if minf(w,d)<1.6: return null
-	var variant: int=posmod(str(row["id"]).hash(),3)
-	var large: bool=w/d>1.45 or type in ["inn","guild","library","museum","musicroom"]
+	var variant: int=clampi(int(row.get("ae7_variant",posmod(str(row["id"]).hash(),3))),0,2)
+	var large: bool=bool(row.get("ae7_large",w/d>1.45 or type in ["inn","guild","library","museum","musicroom"]))
 	var prefix: String="medium_housemedium" if large else "small_housesmall"
-	var brick: String="brick" if type in ["forge","brick","workshop"] or variant==0 else ""
+	var brick: String="brick" if bool(row.get("ae7_brick",type in ["forge","brick","workshop"] or variant==0)) else ""
 	var wall: String=prefix+"wallslower"+brick
 	var holes: Array=A.openings(wall)
 	var door_side: int=-1

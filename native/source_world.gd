@@ -10,6 +10,8 @@ const CIVIC=preload("res://ae_civic_spaces.gd")
 var civic:=CIVIC.new()
 const DISTRICT_PLAN=preload("res://ae_district_plan.gd")
 var district_plan:=DISTRICT_PLAN.new()
+const ANNEX_BUILDINGS=preload("res://ae_annex_buildings.gd")
+var annex_buildings:=ANNEX_BUILDINGS.new()
 const ROOT="res://assets/world/"
 const DATA=ROOT+"world.json"
 var data: Dictionary={}
@@ -159,6 +161,12 @@ func open(snapshot: Dictionary) -> bool:
 	var requested: bool=INFRASTRUCTURE.release_requested_on_disk()
 	if (practice or requested) and infrastructure.configure(self,annex) and (practice or infrastructure.live_available()):
 		if not district_plan.configure(annex,infrastructure): push_warning("AE6 district plan unavailable: "+str(district_plan.errors))
+		if district_plan.ready and annex_buildings.configure(annex,district_plan):
+			for chunk in annex_buildings.chunk_records():
+				var cell:=Vector2i(int(chunk["x"]),int(chunk["z"]))
+				if not chunks_by_cell.has(cell): chunks_by_cell[cell]=[]
+				chunks_by_cell[cell].append(chunk)
+		elif district_plan.ready: push_warning("AE7 annex architecture unavailable")
 		for chunk in infrastructure.chunk_records():
 			var cell:=Vector2i(int(chunk["x"]),int(chunk["z"]))
 			if not chunks_by_cell.has(cell): chunks_by_cell[cell]=[]
@@ -462,7 +470,7 @@ func stream_at(p: Vector2,immediate: bool=false) -> void:
 				if maxi(absi(x),absi(z))!=radius: continue
 				for chunk in chunks_by_cell.get(cell+Vector2i(x,z),[]):
 					if not loaded.has(chunk["key"]):
-						if immediate and radius<=1 and not chunk.get("annex",false) and not chunk.get("ae4",false): _load_chunk(chunk)
+						if immediate and radius<=1 and not chunk.get("annex",false) and not chunk.get("ae4",false) and not chunk.get("ae7",false): _load_chunk(chunk)
 						else: queue.append(chunk)
 
 func set_outdoor_active(active: bool) -> void:
@@ -510,6 +518,13 @@ func _process(_delta: float) -> void:
 func _load_chunk(chunk: Dictionary) -> void:
 	var key: String=str(chunk["key"])
 	if loaded.has(key): return
+	if chunk.get("ae7",false):
+		var building: Node3D=annex_buildings.build(str(chunk.id))
+		if building!=null:
+			add_child(building)
+			loaded[key]={"node":building,"cell":Vector2i(int(chunk.x),int(chunk.z)),"kind":"annex_building"}
+		else: push_warning("AE7 artist building failed: "+str(chunk.id))
+		return
 	if chunk.get("ae4",false):
 		_load_infrastructure_chunk(chunk)
 		return

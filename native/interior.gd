@@ -22,6 +22,7 @@ const SUBLIME_BOOK=preload("res://sublime_book.gd")
 const MEDIA_COLLECTIBLES=preload("res://media_collectibles.gd")
 const ARCHIVE_ART=preload("res://archive_interior_art.gd")
 const AAA10=preload("res://aaa10_interior.gd")
+const AE7_ROOM=preload("res://ae_annex_interior.gd")
 var room_details: Node3D
 var room_trim_count: int=0
 var archive_art: Node3D
@@ -113,6 +114,7 @@ func build(title: String,source: Dictionary={}) -> void:
 	room_lighting=HD.room_profile(str(source.get("type","home")))
 	source_plans=source.get("plans",[]).duplicate(true)
 	if not source_plans.is_empty() and load_floor(0): return
+	if source.get("ae7_interior",false): return
 	match title:
 		"The Fox & Fig": half=Vector2(6.0,4.7)
 		"Brickwright Workshop": half=Vector2(5.5,4.4)
@@ -374,6 +376,16 @@ func refresh_home(s: Dictionary) -> void:
 func load_floor(index: int) -> bool:
 	if index<0 or index>=source_plans.size(): return false
 	var next: Dictionary=source_plans[index]
+	if room_source.get("ae7_interior",false):
+		if index!=0: return false
+		var candidate: Dictionary=next.duplicate(true)
+		if not AE7_ROOM.furnish(self,room_source,candidate): return false
+		plan=candidate
+		floor_index=0
+		half=Vector2(float(plan.w),float(plan.d))*0.5
+		spawn_point=Vector3(float(plan.spawn.x),0.02,float(plan.spawn.z))
+		_mark_reflection_geometry(self)
+		return true
 	if room_source.get("native_archive",false): return _load_archive_interior(index,next)
 	if room_source.get("native_wayfarer",false): return _load_wayfarer_interior(index,next)
 	if room_source.get("frontier_hidden",false): return _load_frontier_interior(index,next)
