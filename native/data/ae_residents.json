@@ -1,0 +1,54 @@
+{
+  "schema": 1,
+  "sector": "western_annex",
+  "residents": [
+    {
+      "id": "ae9:collegium_keeper",
+      "plot": "scholars_rise_01",
+      "name": "Maelis Thorn",
+      "role": "Collegium librarian",
+      "intro": "The west road has brought us more books than shelves. Take your time in the reading hall.",
+      "color": "#756b91"
+    },
+    {
+      "id": "ae9:silverreed_host",
+      "plot": "eastbank_02",
+      "name": "Tessa Reed",
+      "role": "Innkeeper",
+      "intro": "The creek is quiet this morning. Travellers usually arrive by the western road.",
+      "color": "#9e7653"
+    },
+    {
+      "id": "ae9:harvest_steward",
+      "plot": "greenfields_01",
+      "name": "Gareth Fen",
+      "role": "Field steward",
+      "intro": "Good soil and patient hands keep the hall supplied. The fields change with every season.",
+      "color": "#78835a"
+    },
+    {
+      "id": "ae9:studio_keeper",
+      "plot": "artisans_hollow_01",
+      "name": "Ione Bell",
+      "role": "Instrument maker",
+      "intro": "Listen closely to the hollow. Every workshop has its own rhythm.",
+      "color": "#795f87"
+    },
+    {
+      "id": "ae9:lodge_warden",
+      "plot": "elderwood_01",
+      "name": "Bren Alder",
+      "role": "Woodland warden",
+      "intro": "Follow the paths through Elderwood. The glades are worth a quiet moment.",
+      "color": "#567666"
+    },
+    {
+      "id": "ae9:observatory_keeper",
+      "plot": "watchers_ridge_02",
+      "name": "Soren Vale",
+      "role": "Observatory keeper",
+      "intro": "The ridge has a clear view of the changing sky. Come back after dark.",
+      "color": "#687b9b"
+    }
+  ]
+}
