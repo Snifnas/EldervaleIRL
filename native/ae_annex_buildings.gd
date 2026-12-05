@@ -28,20 +28,26 @@ func configure(terrain: RefCounted,districts: RefCounted,infra: RefCounted=null,
 	complete.ready=false
 	if practice and infra!=null:
 		if not complete.configure(terrain,districts,infra): push_warning("CB2 complete architecture not activated: "+str(complete.errors))
+	if not raw.get("buildings") is Array or raw.buildings.is_empty() or raw.buildings.size()>40: return false
 	var plots: Dictionary=districts.get("plots")
 	var occupied: Dictionary={}
 	for row in raw.get("buildings",[]):
 		var id: String=str(row.get("id",""))
 		var plot_id: String=str(row.get("plot",""))
 		if id!="ae7:"+plot_id or not plots.has(plot_id) or occupied.has(plot_id): return false
+		occupied[plot_id]=true
 		if complete.ready and complete.records.has(id): continue
 		var p: Dictionary=plots[plot_id]
 		var item: Dictionary=_resolve(row,p)
 		if item.is_empty(): return false
 		records[id]=item
-		occupied[plot_id]=true
 		_index(item)
-	if records.size()!=(5 if complete.ready else 6):
+	var replaced: int=0
+	if complete.ready:
+		for id in complete.records:
+			if occupied.has(str(id).trim_prefix("ae7:")): replaced+=1
+		if replaced!=complete.records.size(): return false
+	if records.size()!=raw.buildings.size()-replaced:
 		complete.ready=false
 		return false
 	if complete.ready and not districts.call("adopt_complete",complete.survey):
