@@ -42,7 +42,9 @@ static func run(c: Dictionary,f: Dictionary) -> String:
 	var fa4: String=_fa4_outdoor(c,f)
 	if not fa4.is_empty(): return fa4
 	var fa5: String=_fa5_indoor(c,f)
-	return fa5 if not fa5.is_empty() else _fa6_pc(c,f)
+	if not fa5.is_empty(): return fa5
+	var fa6: String=_fa6_pc(c,f)
+	return fa6 if not fa6.is_empty() else _fa7_secrets(c,f)
 
 static func _fa1_offers(c: Dictionary,f: Dictionary) -> String:
 	var cat: Dictionary=c.duplicate(true)
@@ -244,4 +246,49 @@ static func _fa6_pc(c: Dictionary,f: Dictionary) -> String:
 	var first: String="The Bass Beneath the Fog"
 	var next: Dictionary=QUEST.discover(c,s,first,"2026-12-05T13:00:00.000Z")
 	if next.is_empty() or not QUEST.known(next,first) or not SAVE.same_json(s,before): return "FA6 discovery mutates original or fails"
+	return ""
+
+static func _fa7_secrets(c: Dictionary,f: Dictionary) -> String:
+	var board=preload("res://adventure_board.gd")
+	var s: Dictionary=f["discovery"][0]["state"].duplicate(true)
+	var names: Dictionary={}
+	var rewards: Dictionary={}
+	var landmark_ids: Dictionary={}
+	for landmark in c.get("curiosities",[]): landmark_ids[landmark["id"]]=true
+	for site in c.get("questSites",[]):
+		var meta: Variant=site.get("adventure")
+		if not meta is Dictionary or meta.get("pack")!="FA7": continue
+		var name: String=str(site["q"])
+		var q: Dictionary=c["quests"][name]
+		if names.has(name) or rewards.has(q["reward"]): return "FA7 duplicate identity"
+		names[name]=true
+		rewards[q["reward"]]=true
+		if q["steps"].size()!=2 or not q["prerequisites"].is_empty() or site.get("minHubRep",0)!=0: return "FA7 unrelated prerequisite"
+		if meta.get("public")!=false or not board.tags_for(q,name).is_empty(): return "FA7 board spoiler"
+		if not c["items"].has(q["reward"]) or not c["items"][q["reward"]].get("rewardOnly",false): return "FA7 missing reward"
+		var ids: Array=site.get("secretClues",[])
+		if ids.is_empty(): return "FA7 no clues"
+		var state: Dictionary=s.duplicate(true)
+		state["quests"].erase(name)
+		state["discoveredQuests"].erase(name)
+		for id in ids:
+			if not landmark_ids.has(id): return "FA7 invalid clue"
+			state["milestones"].erase("town:"+str(id))
+		if not QUEST.locked(c,state,name) or QUEST.visible(c,state,site) or not QUEST.discover(c,state,name,"fixture").is_empty(): return "FA7 fresh quest revealed or accepted"
+		for offer in QUEST.hub_offers(c,state,str(site["hub"])):
+			if offer["name"]==name: return "FA7 NPC spoiler"
+		for i in range(ids.size()):
+			state["milestones"]["town:"+str(ids[i])]={"kind":"discovery","name":"Fixture","detail":"Clue","t":"2026-12-05T13:00:00.000Z"}
+			if i<ids.size()-1 and not QUEST.locked(c,state,name): return "FA7 partial clues unlocked"
+		var before: Dictionary=state.duplicate(true)
+		if QUEST.locked(c,state,name) or not QUEST.visible(c,state,site): return "FA7 complete clues did not unlock"
+		var offered: bool=false
+		for offer in QUEST.hub_offers(c,state,str(site["hub"])):
+			if offer["name"]==name: offered=true
+		if not offered: return "FA7 keeper did not reveal assignment"
+		var next: Dictionary=QUEST.discover(c,state,name,"2026-12-05T13:00:00.000Z")
+		if next.is_empty() or not QUEST.known(next,name) or not SAVE.same_json(state,before): return "FA7 discovery failed or mutated input"
+		for row in board.entries(c,next):
+			if row["name"]==name: return "FA7 accepted secret leaked to board"
+	if names.size()!=12: return "FA7 coverage: "+str(names.size())
 	return ""

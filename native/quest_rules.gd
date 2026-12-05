@@ -60,6 +60,10 @@ static func locked(c: Dictionary,s: Dictionary,name: String) -> bool:
 	if q.is_empty():
 		return true
 	var entry: Dictionary=site(c,name)
+	# FA7: a hidden commission needs every authored curiosity receipt.
+	if not known(s,name) and not RULES.done(c,s,name):
+		for clue in entry.get("secretClues",[]):
+			if not truthy(s.get("milestones",{}).get("town:"+str(clue))): return true
 	var minimum: int=int(entry.get("minHubRep",0))
 	if minimum>0 and not known(s,name) and not RULES.done(c,s,name) and hub_reputation(c,s,str(entry.get("hub","")),name)<minimum: return true
 	if q.get("sublimePractice",false) and not preload("res://sublime_catalog.gd").earned(s): return true
