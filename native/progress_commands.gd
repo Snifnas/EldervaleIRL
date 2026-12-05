@@ -147,6 +147,15 @@ static func apply(c: Dictionary,before: Dictionary,command: Dictionary,stamp: St
 		if not reason.is_empty(): return reject(reason)
 		REWARD.diaries(c,s,stamp)
 		return _result(c,before,s)
+	if kind=="fa8_claim":
+		var name: String=str(command.get("quest",""))
+		var q: Dictionary=RULES.quest(c,name,str(s.get("name","")))
+		var item: String=str(q.get("extra",""))
+		var gear: Dictionary=c.get("items",{}).get(item,{})
+		if not gear.get("fa8",false) or gear.get("quest")!=name or not RULES.done(c,s,name) or s.get("collection",[]).has(item): return reject("adventure_reward_unavailable")
+		if not REWARD.give(c,s,item,stamp): return reject("adventure_reward_unavailable")
+		QUEST.message(s,"QUEST RELIC EARNED: "+item+".","rare",stamp)
+		return _result(c,before,s)
 	if kind=="sublime_claim":
 		if not REWARD.sublime_rewards(c,s,stamp): return reject("sublime_rewards_unavailable")
 		return _result(c,before,s)

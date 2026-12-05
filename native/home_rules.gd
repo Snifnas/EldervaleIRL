@@ -40,7 +40,12 @@ static func quest_count(c: Dictionary,s: Dictionary) -> int:
 static func trophies(c: Dictionary,s: Dictionary) -> Array:
 	var list: Array=[]
 	for name in c.get("quests",{}):
-		if QUEST.visible(c,s,QUEST.site(c,name)) and RULES.done(c,s,name): list.append({"id":"quest:"+name,"name":name,"kind":"quest"})
+		var entry: Dictionary=QUEST.site(c,name)
+		if QUEST.visible(c,s,entry) and RULES.done(c,s,name):
+			var trophy: Dictionary={"id":"quest:"+name,"name":name,"kind":"quest"}
+			var souvenir: Dictionary=preload("res://adventure_trophy_art.gd").definition(entry)
+			if not souvenir.is_empty(): trophy["souvenir"]=souvenir
+			list.append(trophy)
 	for d in c.get("diaries",[]):
 		if s.get("diaries",{}).get(d["id"]): list.append({"id":"diary:"+str(d["id"]),"name":d["name"],"kind":"diary"})
 	for r in c.get("regions",[]):

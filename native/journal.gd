@@ -698,7 +698,15 @@ func _quest_selected(index: int) -> void:
 	UI.stat_line(reward,"Quest points",str(int(q.get("qp",0))))
 	UI.stat_line(reward,"Coins",str(int(q.get("gp",0)))+" gp")
 	if q.get("reward")!=null and not str(q.get("reward","")).is_empty(): UI.label(reward,str(q.get("reward","")),17,UI.GOLD)
-	if q.get("extra")!=null: UI.label(reward,"Additional reward: "+str(q["extra"]),14,UI.MUTED)
+	if q.get("extra")!=null:
+		UI.label(reward,"Additional reward: "+str(q["extra"]),14,UI.MUTED)
+		var extra_item: Dictionary=catalog.get("items",{}).get(q["extra"],{})
+		if done and extra_item.get("fa8",false) and not state.get("collection",[]).has(q["extra"]) and practice_mode:
+			var claim_gear:=Button.new()
+			claim_gear.text="Claim earned adventure equipment"
+			UI.primary(claim_gear)
+			quest_actions.add_child(claim_gear)
+			claim_gear.pressed.connect(func(): _submit({"kind":"fa8_claim","quest":name},"Quests",name,claim_gear))
 	var bonus: Dictionary=q.get("bonus",{})
 	for k in bonus: UI.stat_line(reward,str(k),"+%d XP" % int(bonus[k]),UI.GREEN)
 	if q.get("sublimePractice",false):
@@ -1646,6 +1654,9 @@ func _home() -> void:
 		UI.label(body,"Silver Screen Trophy · permanent exhibit",16,UI.GOLD)
 		_label(body,"Earned from The Scarlet Archive. A miniature projector on the ground-floor cabinet, alongside your bonsai if earned.")
 	var trophies: Array=HOME.trophies(catalog,state)
+	var adventure_count: int=trophies.filter(func(t: Dictionary): return t.has("souvenir")).size()
+	UI.label(body,"Adventure souvenirs · %d / 162 earned" % adventure_count,16,UI.GOLD)
+	_label(body,"Choose an earned commission in any unlocked mount. Each souvenir has a distinct sculpture family and serial; existing exhibits are preserved.",true)
 	for mount in catalog.get("home",{}).get("mounts",[]):
 		_heading(body,mount[1])
 		if count<int(mount[2]):
@@ -1657,7 +1668,7 @@ func _home() -> void:
 		select.add_item("Empty display")
 		select.set_item_metadata(0,"")
 		for trophy in trophies:
-			select.add_item(str(trophy["name"])+" · "+str(trophy["kind"]))
+			select.add_item(str(trophy["souvenir"]["reward"])+" · "+str(trophy["name"]) if trophy.has("souvenir") else str(trophy["name"])+" · "+str(trophy["kind"]))
 			select.set_item_metadata(select.item_count-1,trophy["id"])
 			if h["displays"].get(id)==trophy["id"]: select.select(select.item_count-1)
 		body.add_child(select)

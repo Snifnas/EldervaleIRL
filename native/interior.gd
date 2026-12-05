@@ -67,6 +67,7 @@ const FRONTIER_ROOMS=preload("res://hidden_interiors.gd")
 const PUZZLES=preload("res://frontier_puzzles.gd")
 const RELICS=preload("res://frontier_relics.gd")
 const RELIC_ART=preload("res://frontier_relic_art.gd")
+const ADVENTURE_ART=preload("res://adventure_trophy_art.gd")
 var light_clock: float=0
 var light_budget_clock: float=0
 var shadow_fixture: OmniLight3D
@@ -1382,6 +1383,11 @@ func _refresh_trophies() -> void:
 				replica.scale=Vector3.ONE*factor
 				replica.rotation.y=turn
 				replica.position=p-(box.position+Vector3(box.size.x*0.5,0,box.size.z*0.5)).rotated(Vector3.UP,turn)*factor
+		elif trophy.has("souvenir"):
+			var souvenir: Node3D=ADVENTURE_ART.place(trophy_root,trophy["souvenir"],p,turn)
+			if is_instance_valid(souvenir):
+				_mark_reflection_geometry(souvenir)
+				title=str(trophy["souvenir"]["reward"])
 		elif trophy["kind"]=="archaeology":
 			var artifact: Node3D=RELIC_ART.place(trophy_root,str(trophy.get("relic","")),p,turn)
 			if is_instance_valid(artifact): _mark_reflection_geometry(artifact)

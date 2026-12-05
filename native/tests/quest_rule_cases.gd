@@ -44,7 +44,9 @@ static func run(c: Dictionary,f: Dictionary) -> String:
 	var fa5: String=_fa5_indoor(c,f)
 	if not fa5.is_empty(): return fa5
 	var fa6: String=_fa6_pc(c,f)
-	return fa6 if not fa6.is_empty() else _fa7_secrets(c,f)
+	if not fa6.is_empty(): return fa6
+	var fa7: String=_fa7_secrets(c,f)
+	return fa7 if not fa7.is_empty() else _fa8_rewards(c,f)
 
 static func _fa1_offers(c: Dictionary,f: Dictionary) -> String:
 	var cat: Dictionary=c.duplicate(true)
@@ -291,4 +293,57 @@ static func _fa7_secrets(c: Dictionary,f: Dictionary) -> String:
 		for row in board.entries(c,next):
 			if row["name"]==name: return "FA7 accepted secret leaked to board"
 	if names.size()!=12: return "FA7 coverage: "+str(names.size())
+	return ""
+
+static func _fa8_rewards(c: Dictionary,f: Dictionary) -> String:
+	var art=preload("res://adventure_trophy_art.gd")
+	var home=preload("res://home_rules.gd")
+	var command=preload("res://progress_commands.gd")
+	var s: Dictionary=f["discovery"][0]["state"].duplicate(true)
+	var marks: Dictionary={}
+	var families: Dictionary={}
+	var extras: Dictionary={}
+	for site in c.get("questSites",[]):
+		var def: Dictionary=art.definition(site)
+		if def.is_empty(): continue
+		var name: String=str(site["q"])
+		var q: Dictionary=c["quests"][name]
+		if marks.has(def["mark"]) or def["reward"]!=q["reward"]: return "FA8 duplicate serial or wrong reward"
+		marks[def["mark"]]=true
+		families[def["family"]]=true
+		if q.get("extra"):
+			var item: Dictionary=c["items"].get(q["extra"],{})
+			if not item.get("fa8",false) or not item.get("rewardOnly",false) or item.get("quest")!=name or int(item.get("b",0))>3: return "FA8 equipment balance or ownership"
+			extras[name]=q["extra"]
+		if not s["quests"].has(name): s["quests"][name]=0
+	if marks.size()!=162 or extras.size()!=12 or families.size()!=10: return "FA8 coverage: "+str([marks.size(),extras.size(),families.size()])
+	for family in families:
+		var model: Node3D=art.build({"family":family,"mark":1,"reward":"Fixture","pack":"FA4"})
+		if model==null or model.get_child_count()<10: return "FA8 sculpture missing "+str(family)
+		for child in model.get_children():
+			if child is MeshInstance3D and (child.mesh==null or not child.position.is_finite()): return "FA8 invalid sculpture geometry"
+		model.free()
+	var name: String="The Compass of Borrowed Streets"
+	var item: String=extras[name]
+	s["home"]={"claimed":true}
+	s["quests"][name]=0
+	s["collection"].erase(item)
+	s["inventory"].erase(item)
+	var stamp: String="2026-12-05T13:00:00.000Z"
+	var unix: int=int(Time.get_unix_time_from_datetime_string(stamp.substr(0,19)))
+	var cmd: Dictionary={"kind":"fa8_claim","quest":name}
+	if command.apply(c,s,cmd,stamp,unix).get("ok",false): return "FA8 unearned gear claim"
+	for trophy in home.trophies(c,s):
+		if trophy["id"]=="quest:"+name: return "FA8 unearned souvenir visible"
+	s["quests"][name]=c["quests"][name]["steps"].size()
+	var found: bool=false
+	for trophy in home.trophies(c,s):
+		if trophy["id"]=="quest:"+name and trophy.has("souvenir"): found=true
+	if not found: return "FA8 completed souvenir missing"
+	var before: Dictionary=s.duplicate(true)
+	var result: Dictionary=command.apply(c,s,cmd,stamp,unix)
+	if not result.get("ok",false): return "FA8 retrospective claim rejected"
+	var next: Dictionary=result["state"]
+	if not SAVE.same_json(s,before) or not SAVE.same_json(next["xp"],s["xp"]) or next["coins"]!=s["coins"] or next["qp"]!=s["qp"]: return "FA8 claim changed progression or original"
+	if not next["collection"].has(item) or int(next["inventory"].get(item,0))!=1 or command.apply(c,next,cmd,stamp,unix).get("ok",false): return "FA8 duplicate or missing gear claim"
 	return ""
