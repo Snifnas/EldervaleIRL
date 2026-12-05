@@ -23,7 +23,7 @@ static func check(world: Node3D) -> String:
 	world.add_child(pop)
 	world.add_child(again)
 	if not pop.configure(world): return "configuration failed "+str(pop.errors)
-	if pop.records.size()!=POP.PEOPLE.size(): return "missing resident "+str(pop.errors)
+	if pop.records.size()!=preload("res://ae13_catalogue.gd").resident_count(): return "missing resident "+str(pop.errors)
 	if not again.configure(world) or again.records!=pop.records: return "nondeterministic residents"
 	var districts: Dictionary={}
 	for id in pop.records:
