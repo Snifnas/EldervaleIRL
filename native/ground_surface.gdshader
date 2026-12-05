@@ -20,6 +20,7 @@ uniform float relief=0.8;
 uniform float parallax=0.0;
 uniform float wetness=0.0;
 uniform float snow_cover=0.0;
+uniform float annex_dryness=0.0;
 varying vec3 world_p;
 varying vec3 world_n;
 void vertex(){
@@ -212,6 +213,7 @@ void fragment(){
  soil=mix(soil,soil*vec3(0.76,1.07,0.64),moss*0.54*quality);
  float puddle=smoothstep(0.66,0.86,wetness)*smoothstep(0.70,0.96,up)*smoothstep(0.50,0.78,patch)*smoothstep(0.30,0.85,road+bank*0.4)*(1.0-smoothstep(0.20,0.64,relief_height));
  float wet=clamp(wetness*(0.47+0.25*damp+0.28*bank),0.0,1.0);
+ soil=mix(soil,soil*vec3(1.12,0.92,0.76),annex*annex_dryness*(1.0-road)*(1.0-bank)*0.27);
  ALBEDO=soil*(1.0-0.32*wet-0.09*puddle);
  AO=clamp(ao*(1.0-0.16*moss*quality),0.0,1.0);
  AO_LIGHT_AFFECT=0.38;
