@@ -4,7 +4,8 @@ Read this file at the start of every implementation conversation. All plans are 
 
 | Plan | Canonical document | Current next action |
 |---|---|---|
-| Greater Alderwick (AE1–AE15) | [AE_MASTER.md](../AE_MASTER.md) | AE9 implemented; AE10 exploration/story next, CB4/AE8/AE9 validation outstanding |
+| Greater Alderwick (AE1–AE15) | [AE_MASTER.md](../AE_MASTER.md) | AE10 implemented; AE11 atlas/navigation next, CB4/AE8/AE9/AE10 validation outstanding |
+| AE10 exploration/story | [AE10_EXPLORATION.md](AE10_EXPLORATION.md) | Implemented; four-site native fixture and visual acceptance pending |
 | AE9 NPC population | [AE9_NPC_POPULATION.md](AE9_NPC_POPULATION.md) | Implemented; native fixture and visual acceptance pending |
 | AE8 nature and landscape | [AE8_LANDSCAPE.md](AE8_LANDSCAPE.md) | Implemented deterministic artist landscape, collision and streaming; native acceptance pending |
 | IV1 interior visibility | [IV1_INTERIOR_VISIBILITY.md](IV1_INTERIOR_VISIBILITY.md) | Native runtime passed 47510661932; rendered acceptance pending |
