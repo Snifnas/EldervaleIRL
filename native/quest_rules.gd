@@ -153,7 +153,10 @@ static func next_chain(c: Dictionary,s: Dictionary,name: String) -> String:
 			var q: Dictionary=RULES.quest(c,a["q"],str(s.get("name","")))
 			if (not same_kind or a.get("everyday")==entry.get("everyday")) and name in q.get("prerequisites",[]):
 				return a["q"]
-	return candidates[0]["q"] if not candidates.is_empty() else ""
+	if not entry.get("freeChoice",false):
+		for candidate in candidates:
+			if not candidate.get("freeChoice",false): return candidate["q"]
+	return ""
 
 static func message(s: Dictionary,line: String,kind: String,stamp: String) -> void:
 	s["messages"].append({"t":line,"c":kind,"at":stamp})

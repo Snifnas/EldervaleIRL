@@ -46,7 +46,9 @@ static func run(c: Dictionary,f: Dictionary) -> String:
 	var fa6: String=_fa6_pc(c,f)
 	if not fa6.is_empty(): return fa6
 	var fa7: String=_fa7_secrets(c,f)
-	return fa7 if not fa7.is_empty() else _fa8_rewards(c,f)
+	if not fa7.is_empty(): return fa7
+	var fa8: String=_fa8_rewards(c,f)
+	return fa8 if not fa8.is_empty() else _fa9_dialogue(c,f)
 
 static func _fa1_offers(c: Dictionary,f: Dictionary) -> String:
 	var cat: Dictionary=c.duplicate(true)
@@ -346,4 +348,41 @@ static func _fa8_rewards(c: Dictionary,f: Dictionary) -> String:
 	var next: Dictionary=result["state"]
 	if not SAVE.same_json(s,before) or not SAVE.same_json(next["xp"],s["xp"]) or next["coins"]!=s["coins"] or next["qp"]!=s["qp"]: return "FA8 claim changed progression or original"
 	if not next["collection"].has(item) or int(next["inventory"].get(item,0))!=1 or command.apply(c,next,cmd,stamp,unix).get("ok",false): return "FA8 duplicate or missing gear claim"
+	return ""
+
+static func _fa9_dialogue(c: Dictionary,f: Dictionary) -> String:
+	var talk=preload("res://adventure_dialogue.gd")
+	var s: Dictionary=f["discovery"][0]["state"].duplicate(true)
+	var count: int=0
+	var voices: Dictionary={}
+	for entry in c.get("questSites",[]):
+		var meta: Variant=entry.get("adventure")
+		if not meta is Dictionary or not str(meta.get("pack","")) in ["FA4","FA5","FA6","FA7"]: continue
+		var name: String=str(entry["q"])
+		var q: Dictionary=c["quests"][name]
+		var voice: Dictionary=meta.get("dialogue",{})
+		if voice.get("hook")!=q["description"] or str(voice.get("advice","")).is_empty() or not str(voice.get("finish","")).contains(q["reward"]): return "FA9 missing authored dialogue"
+		if not entry.get("freeChoice",false) or not QUEST.next_chain(c,s,name).is_empty(): return "FA9 forced follow-up"
+		var mins: int=talk.minutes(q)
+		var factor: float=1.12 if mins>=55 else 1.0
+		var rate: float=0.16 if mins>=55 else 0.12
+		if mins<20 or mins>55 or int(q["qp"])!=1 or int(q["gp"])!=roundi(mins*0.8*factor+12): return "FA9 completion budget drift"
+		var expected: Dictionary={}
+		for step in q["steps"]: expected[step[1]]=int(expected.get(step[1],0))+roundi(float(step[2])*3.0*rate)
+		if not SAVE.same_json(expected,q["bonus"]): return "FA9 XP bonus drift"
+		voices[entry["hub"]]=voice["greeting"]
+		count+=1
+	if count!=162 or voices.size()<20: return "FA9 narrative coverage"
+	var a: String="The Compass of Borrowed Streets"
+	var b: String="The Quarter of Four Eras"
+	s["discoveredQuests"][a]=true
+	s["quests"][a]=1
+	s["trackedQuest"]=a
+	var before: Dictionary=s.duplicate(true)
+	var entries: Array=QUEST.hub_offers(c,s,"original-6")
+	var rows: Array=talk.offers(c,s,entries,"Open quests","")
+	if rows.is_empty() or rows[0]["name"]!=a or not str(rows[0]["description"]).contains(c["quests"][a]["steps"][1][0]): return "FA9 tracked/next objective ordering"
+	var match_rows: Array=talk.offers(c,s,entries,"New",b)
+	if match_rows.size()!=1 or match_rows[0]["name"]!=b: return "FA9 search/status"
+	if not SAVE.same_json(before,s): return "FA9 presentation mutated save"
 	return ""

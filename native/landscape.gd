@@ -2659,31 +2659,75 @@ func _talk_to_npc() -> void:
 			if not QUEST_RULES.known(state,candidate) and not preload("res://game_rules.gd").done(catalog,state,candidate) and QUEST_RULES.hub_reputation(catalog,state,hub,candidate)<required:
 				ui.label(assignment,candidate+" · Unlocks after "+str(required)+" completed assignments here",13,ui.MUTED)
 	ui.label(assignment,"Choose any available assignment. You can pursue several quests at once.",14,ui.MUTED)
-	if offers.is_empty():
-		ui.label(assignment,"No current quest offer.",15,ui.MUTED)
-	for offer in offers:
-		var name: String=offer["name"]
-		var status: String=offer["status"]
-		offered_names[name]=true
-		var q: Dictionary=preload("res://game_rules.gd").quest(catalog,name,str(state.get("name","")))
-		var card: VBoxContainer=ui.card(assignment)
-		ui.section(card,name)
-		var description: String=str(q.get("description",""))
-		if hub=="mind" and not visiting and name==sublime.NAME:
-			var dialogue: String=sublime.dialogue(state)
-			if not dialogue.is_empty(): description=dialogue
-			if status=="completed" and sublime.earned(state): description=sublime.FINALE
-		if not description.is_empty():
-			var detail:=Label.new()
-			detail.text=description
-			detail.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-			card.add_child(detail)
-		var button:=Button.new()
-		button.text="Accept quest" if status=="available" else ("Continue quest" if status=="in_progress" else "Revisit completed quest")
-		if state.get("trackedQuest")==name and status=="in_progress": button.text+=" · Tracked"
-		button.disabled=status=="available" and not _can_progress()
-		card.add_child(button)
-		button.pressed.connect(func(): await _accept_npc_quest(name,not visiting))
+	var presentation=preload("res://adventure_dialogue.gd")
+	for offer in offers: offered_names[offer["name"]]=true
+	var filter:=OptionButton.new()
+	for option in presentation.STATUSES: filter.add_item(option)
+	if offers.filter(func(offer: Dictionary): return offer["status"]!="completed").is_empty(): filter.select(4)
+	assignment.add_child(filter)
+	var search:=LineEdit.new()
+	search.placeholder_text="Find an assignment, activity or environment"
+	assignment.add_child(search)
+	var navigation:=HBoxContainer.new()
+	assignment.add_child(navigation)
+	var back:=Button.new()
+	back.text="Previous"
+	navigation.add_child(back)
+	var counter: Label=ui.label(navigation,"",13,ui.MUTED)
+	counter.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	var forward:=Button.new()
+	forward.text="Next"
+	navigation.add_child(forward)
+	var results:=VBoxContainer.new()
+	results.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	assignment.add_child(results)
+	var page: Array=[0]
+	var render:=func():
+		for child in results.get_children():
+			results.remove_child(child)
+			child.queue_free()
+		var matches: Array=presentation.offers(catalog,state,offers,filter.get_item_text(filter.selected),search.text)
+		var last: int=maxi(0,ceili(float(matches.size())/float(presentation.PAGE_SIZE))-1)
+		page[0]=clampi(int(page[0]),0,last)
+		counter.text="%d assignments · %d / %d" % [matches.size(),int(page[0])+1,last+1]
+		back.disabled=int(page[0])==0
+		forward.disabled=int(page[0])>=last
+		if matches.is_empty(): ui.label(results,"No matching assignments.",15,ui.MUTED)
+		for offer in matches.slice(int(page[0])*presentation.PAGE_SIZE,(int(page[0])+1)*presentation.PAGE_SIZE):
+			var name: String=offer["name"]
+			var status: String=offer["status"]
+			var card: VBoxContainer=ui.card(results)
+			ui.section(card,name)
+			if not str(offer["environment"]).is_empty():
+				var context: String="%s · %s · %d min total" % [offer["environment"],offer["activity"],offer["minutes"]]
+				if offer["secret"]: context="Discovered secret · "+context
+				ui.label(card,context,13,ui.GOLD)
+			var description: String=offer["description"]
+			if hub=="mind" and not visiting and name==sublime.NAME:
+				var dialogue: String=sublime.dialogue(state)
+				if not dialogue.is_empty(): description=dialogue
+				if status=="completed" and sublime.earned(state): description=sublime.FINALE
+			if not description.is_empty():
+				var detail:=Label.new()
+				detail.text=description
+				detail.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+				card.add_child(detail)
+			if not str(offer["environment"]).is_empty() and not str(offer["reward"]).is_empty():
+				ui.label(card,"Keepsake: "+str(offer["reward"]),13,ui.MUTED)
+			var button:=Button.new()
+			button.text="Accept quest" if status=="available" else ("Continue quest" if status=="in_progress" else "Revisit completed quest")
+			if state.get("trackedQuest")==name and status=="in_progress": button.text+=" · Tracked"
+			button.disabled=status=="available" and not _can_progress()
+			card.add_child(button)
+			button.pressed.connect(func(): await _accept_npc_quest(name,not visiting))
+	var reset:=func():
+		page[0]=0
+		render.call()
+	filter.item_selected.connect(func(_index: int): reset.call())
+	search.text_changed.connect(func(_query: String): reset.call())
+	back.pressed.connect(func(): page[0]=int(page[0])-1; render.call())
+	forward.pressed.connect(func(): page[0]=int(page[0])+1; render.call())
+	render.call()
 	var notice := Label.new()
 	notice.text="Practice only. No changes will reach the cloud." if practice_mode else "Progress saved to your cloud account." if _can_progress() else "Preview only. Enable cloud play from Account to record progress."
 	notice.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART

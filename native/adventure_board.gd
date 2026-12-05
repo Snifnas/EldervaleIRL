@@ -557,7 +557,7 @@ static func filtered(rows: Array,environment: String,activity: String,maximum: i
 		if maximum>0 and int(row["minutes"])>maximum: continue
 		if status=="New" and row["known"]: continue
 		if status=="In progress" and not row["known"]: continue
-		var haystack: String=(str(row["name"])+" "+str(row["keeper"])+" "+str(row["site"])+" "+str(row["step"])+" "+str(row["skill"])).to_lower()
+		var haystack: String=(str(row["name"])+" "+str(row["keeper"])+" "+str(row["site"])+" "+str(row["step"])+" "+str(row["skill"])+" "+str(row.get("description",""))).to_lower()
 		if not needle.is_empty() and not haystack.contains(needle): continue
 		result.append(row)
 	return result

@@ -660,6 +660,8 @@ func _quest_selected(index: int) -> void:
 		return
 	rows.append(str(q.get("difficulty",""))+"  ·  "+str(q.get("keeper","")))
 	rows.append(str(q.get("description","")))
+	if q.get("adventure") is Dictionary and q["adventure"].get("dialogue") is Dictionary:
+		rows.append(preload("res://adventure_dialogue.gd").dialogue(q,state,name,"completed" if done else "in_progress" if known else "available"))
 	var sublime=preload("res://sublime_catalog.gd")
 	if name==sublime.NAME and known:
 		rows.append("Professor Lucan: "+sublime.dialogue(state))
@@ -807,6 +809,7 @@ func _adventure_board() -> void:
 			UI.section(card,name)
 			UI.label(card,"%s · %s · %s" % [entry["environment"],entry["activity"],"In progress" if entry["known"] else "New"],13,UI.MUTED)
 			UI.label(card,"%d min next objective · %d min remaining total · %s" % [entry["minutes"],entry["total"],entry["skill"]],14,UI.GOLD)
+			if not str(entry.get("description","")).is_empty(): UI.label(card,str(entry["description"]),14,UI.MUTED)
 			UI.label(card,str(entry["step"]),15)
 			var keeper: String=str(entry["keeper"])
 			var place: String=str(entry["site"])
