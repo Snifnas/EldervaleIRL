@@ -31,7 +31,7 @@ function models(s,base){
 // chapter and previously credited minutes, so a concurrent native save cannot advance
 // a different chapter or issue the same reward twice.
 function prepareReading(s,name,step,minutes,stamp){
- const q=defs.get(name);if(!q?.reading||q.owner!==owner(s)||obj(s.discoveredQuests)[name]!==true||finished(s,name)||q.pre.some(n=>!finished(s,n))||!Number.isInteger(step)||step!==count(s,name)||step<0||step>=q.steps.length||!Number.isInteger(minutes)||minutes<1||minutes>720||typeof stamp!=='string'||!Number.isFinite(Date.parse(stamp)))return null;
+ const q=defs.get(name);if(!q?.reading||q.owner!==owner(s)||obj(s.discoveredQuests)[name]!==true||finished(s,name)||q.pre.some(n=>!finished(s,n))||!Number.isInteger(step)||step!==(obj(s.quests)[name]??0)||step<0||step>=q.steps.length||!Number.isInteger(minutes)||minutes<1||minutes>720||typeof stamp!=='string'||!Number.isFinite(Date.parse(stamp)))return null;
  const prior=Number(obj(obj(s.questMinutes)[name])[step]??0);if(!Number.isFinite(prior)||prior<0)return null;
  const [title,skill,target]=q.steps[step],credited=Math.max(0,Math.min(minutes,Math.ceil(target*1.5)-prior,180));
  return {name,step,prior,record:{k:skill,name:title,m:minutes,credited,xp:q.reading.xp[step],gp:0,drop:'',supply:null,t:stamp,rewardEpoch:18,effort:1,quest:name,step,partial:false}};
