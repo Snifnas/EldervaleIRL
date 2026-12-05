@@ -22,7 +22,7 @@ var cells: Dictionary={}
 var active: Dictionary={}
 var failed: Dictionary={}
 var errors: Array[String]=[]
-var ready=false
+var population_ready: bool=false
 var clock: float=0.0
 
 static func cell(p: Vector2) -> Vector2i:
@@ -34,7 +34,7 @@ func configure(source: Node3D) -> bool:
 	cells.clear()
 	errors.clear()
 	failed.clear()
-	ready=false
+	population_ready=false
 	world=source
 	if not is_instance_valid(world): return false
 	infra=world.get("infrastructure")
@@ -70,8 +70,8 @@ func configure(source: Node3D) -> bool:
 		var key: Vector2i=cell(route[0])
 		if not cells.has(key): cells[key]=[]
 		cells[key].append(id)
-	ready=not records.is_empty()
-	return ready
+	population_ready=not records.is_empty()
+	return population_ready
 
 func _off_paths(p: Vector2) -> bool:
 	var paths: Array=infra.get("links").values()
@@ -136,7 +136,7 @@ func clear_actors() -> void:
 	active.clear()
 
 func tick(here: Vector2,delta: float,hour: int,catalog: Dictionary,quality: String,reduce: bool,paused: bool) -> void:
-	if not ready or paused: return
+	if not population_ready or paused: return
 	for id in active.keys():
 		var row: Dictionary=active[id]
 		if here.distance_to(row.point)>EVICT:
