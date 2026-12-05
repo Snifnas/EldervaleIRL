@@ -18,4 +18,6 @@ Read this file at the start of every implementation conversation. All plans are 
 
 | VP1 Cottage record player | [VP1_RECORD_PLAYER.md](VP1_RECORD_PLAYER.md) | VP1A–C source implemented; VP1D fixture registered, CI/rendered/Windows verification pending |
 
+| Freedom of Adventure (FA1–FA10) | [FA_MASTER.md](FA_MASTER.md) | FA1 planned; NPC quest selection next |
+
 Existing feature roadmaps should be linked here when resumed. Do not invent completion status for prior work. Every new or amended integration plan must be recorded here or linked from an existing canonical plan.
