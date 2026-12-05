@@ -155,6 +155,9 @@ var tracked_point: Variant=null
 var tracking_dirty: bool=true
 var last_notice_region: String=""
 var position_owner: String=""
+const FIELD_ARCHIVE=preload("res://ae14_field_archive.gd")
+var field_archive=FIELD_ARCHIVE.new()
+var field_owner_name: String=""
 var position_clock: float=0
 var last_position_record: Dictionary={}
 var last_safe_position: Vector2=Vector2.ZERO
@@ -298,6 +301,7 @@ func _ready() -> void:
 	if source_map.call("open",character_snapshot):
 		_setup_source_map()
 		if not practice_mode and source_map.call("ae4_live_available"): ae4_armed=true
+		_configure_field_archive()
 	else:
 		source_map.queue_free()
 		source_map=null
@@ -2231,9 +2235,15 @@ func apply_snapshot(data: Dictionary,tab: String="Overview",quest: String="") ->
 		return
 	var before: Variant = character_snapshot.get("equipment",{})
 	var old_owner: String=str(character_snapshot.get("username",""))
+	if not practice_mode and not old_owner.is_empty() and not data.get("state",{}).is_empty() and str(data.get("username",""))!=old_owner:
+		push_warning("Rejected snapshot for another character; reopen world from Account.")
+		return
 	character_snapshot=data.duplicate(true)
 	if old_owner!=str(character_snapshot.get("username","")) or character_snapshot.get("state",{}).is_empty():
 		_clear_rare()
+		field_archive=FIELD_ARCHIVE.new()
+		if is_instance_valid(source_map): source_map.get("annex_exploration").get("discovered").clear()
+		if not character_snapshot.get("state",{}).is_empty(): _configure_field_archive()
 		if is_instance_valid(modal) and modal.has_method("_build_markers"): _close_modal()
 	if is_instance_valid(room) and room.get("room_source").get("frontier_hidden",false):
 		var current_room: Dictionary=room.get("room_source")
@@ -2250,6 +2260,7 @@ func apply_snapshot(data: Dictionary,tab: String="Overview",quest: String="") ->
 		if is_instance_valid(level_up_fx): level_up_fx.call("cancel")
 		if is_instance_valid(soundscape): soundscape.call("stop_level_up")
 	if data.get("cloud_play",false): cloud_blocked=false
+	if field_archive.owner_key.is_empty() and not character_snapshot.get("state",{}).is_empty(): _configure_field_archive()
 	if character_snapshot.get("state",{}).is_empty() and is_instance_valid(live_world):
 		live_world.call("stop")
 		live_actors.call("clear")
@@ -3799,7 +3810,7 @@ func _process(delta: float) -> void:
 		velocity_flat=Vector2.ZERO
 	var destination := before+step
 	var preview_pose: Dictionary = {}
-	if ae4_armed and _ae4_travel_allowed() and not is_instance_valid(room) and battle==null and not photo_active:
+	if ae4_armed and _ae4_travel_allowed() and not cloud_busy and not is_instance_valid(room) and battle==null and not photo_active:
 		preview_pose=_ae4_try_move(before,step)
 	if not preview_pose.is_empty():
 		var prior_layer: String=ae4_layer
@@ -3815,6 +3826,7 @@ func _process(delta: float) -> void:
 				if waypoint is Vector2: _refresh_world_route(Vector2(player.position.x,player.position.z))
 				_notice("Returned to Old Alderwick")
 			if is_instance_valid(live_actors): live_actors.call("clear")
+			_save_position()
 	elif ae4_layer!="legacy" and not is_instance_valid(room):
 		destination=before
 	else:
@@ -4770,7 +4782,10 @@ func _ae10_notes(site: Dictionary={}) -> void:
 	if not _ae4_travel_allowed() or ae4_layer!="annex" or is_instance_valid(room) or not is_instance_valid(source_map) or photo_active or is_instance_valid(modal): return
 	var plan: RefCounted=source_map.get("annex_exploration")
 	if not plan.get("ready"): return
-	if not site.is_empty() and not bool(plan.call("inspect",str(site.id))): return
+	if not site.is_empty():
+		var nearest: Dictionary=_ae10_nearest()
+		if nearest.get("id","")!=site.get("id","") or not plan.call("inspect",str(site.id)): return
+		field_archive.record_site(str(site.id))
 	var ui=preload("res://interface_style.gd")
 	var dialog:=PanelContainer.new()
 	dialog.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
@@ -4833,7 +4848,7 @@ func _ae10_notes(site: Dictionary={}) -> void:
 			rumor.text=str(event.rumor)
 			rumor.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 			card.add_child(rumor)
-	ui.label(stack,"Session field notes. Notes last until you leave this world; no XP, quest progress or cloud discovery records.",14,ui.MUTED)
+	ui.label(stack,field_archive.status+" · "+str(field_archive.people.size())+" residents met. No XP, quest progress or cloud discovery records.",14,ui.MUTED)
 	var close:=Button.new()
 	close.text="Continue exploring"
 	stack.add_child(close)
@@ -4862,6 +4877,7 @@ func _ae9_nearest() -> Dictionary:
 func _ae9_talk() -> void:
 	var row: Dictionary=_ae9_nearest()
 	if not row.is_empty():
+		field_archive.record_person(str(row.id))
 		var hint: String=source_map.get("annex_exploration").call("resident_hint",str(row.id))
 		_notice(str(row.data.name)+": "+(hint if not hint.is_empty() else str(row.data.intro)))
 
@@ -5314,10 +5330,14 @@ func _restore_position() -> void:
 	var record: Dictionary=POSITION.load_for(position_owner,practice_mode,source_map)
 	if record.is_empty(): return
 	var point:=Vector2(record["x"],record["z"])
+	if record.get("version")==2 and not source_map.call("ae4_prepare_resume",str(record.get("layer","")),point):
+		record=POSITION.load_legacy(position_owner,practice_mode,source_map)
+		if record.is_empty(): return
+		point=Vector2(record["x"],record["z"])
 	if record.get("version")==2:
 		var layer: String=str(record.get("layer",""))
 		var pose: Dictionary=source_map.call("ae4_layer_pose",layer,point)
-		if pose.is_empty() or not source_map.call("ae4_prepare_resume",layer,point): return
+		if pose.is_empty(): return
 		ae4_layer=layer
 		ae4_armed=true
 		player.position=pose.position
@@ -5335,7 +5355,7 @@ func _restore_position() -> void:
 	_update_camera(1.0)
 
 func _save_position() -> void:
-	if practice_mode or photo_active or position_owner.is_empty() or not is_instance_valid(player) or not is_instance_valid(source_map) or character_snapshot.get("state",{}).is_empty() or battle!=null: return
+	if practice_mode or cloud_busy or photo_active or position_owner.is_empty() or not is_instance_valid(player) or not is_instance_valid(source_map) or character_snapshot.get("state",{}).is_empty() or battle!=null: return
 	var outside: Vector3=return_position if is_instance_valid(room) else player.position
 	var point:=Vector2(outside.x,outside.z)
 	var expanded: bool=ae4_layer!="legacy"
@@ -5838,3 +5858,14 @@ func _update_ae11_waypoint(here: Vector2,dt: float) -> void:
 
 func _ae12_settings_available() -> bool:
 	return _world_panel_available() or (ae4_layer!="legacy" and _ae4_travel_allowed() and not cloud_busy and not battle_live and not photo_active and not is_instance_valid(modal))
+
+func _configure_field_archive() -> void:
+	if not is_instance_valid(source_map): return
+	var exploration: RefCounted=source_map.get("annex_exploration")
+	if not exploration.get("ready"): return
+	var name: String=str(character_snapshot.get("username",""))
+	if not practice_mode and (name.is_empty() or character_snapshot.get("state",{}).is_empty() or not source_map.call("ae4_live_available")): return
+	if not field_owner_name.is_empty() and name!=field_owner_name: return
+	field_owner_name=name
+	field_archive.configure(position_owner,practice_mode,exploration.get("records"),source_map.get("annex_people"))
+	exploration.set("discovered",field_archive.sites.duplicate())
