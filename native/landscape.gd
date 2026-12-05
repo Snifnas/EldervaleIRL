@@ -1572,7 +1572,7 @@ func _update_minimap(dt: float,force: bool=false) -> void:
 	minimap.call("frame",p,heading,plan,location.text,markers,path,waypoint if plan.is_empty() else null,quest,bookmarks)
 
 func _open_controls() -> void:
-	if not _world_panel_available(): return
+	if not _ae12_settings_available(): return
 	var dialog:=PanelContainer.new()
 	dialog.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	var bounds: Vector2=get_viewport().get_visible_rect().size
@@ -5187,6 +5187,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			if not discovery.is_empty(): _ae10_notes(discovery)
 		elif event.physical_keycode==int(key_bindings.get("Inspect",0)) and is_instance_valid(room) and room.get("room_source").get("cb3_complete",false):
 			_complete_stair_action()
+		elif event.physical_keycode==KEY_F2: _open_controls()
 		elif event.physical_keycode==KEY_F8: _open_graphics()
 		elif event.physical_keycode==KEY_F7: _toggle_performance_capture()
 		elif event.physical_keycode==KEY_F3 and is_instance_valid(diagnostic_label): diagnostic_label.visible=not diagnostic_label.visible
