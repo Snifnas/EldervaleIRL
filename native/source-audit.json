@@ -1,6 +1,6 @@
 {
   "baseline": "bf86bc341f17dd9bd02e656c9064ab67249c3bda",
-  "note": "SE1: pin current main browser/companion tree; companion MC1-MC9 presentation, shared account/habits and packaging changes; retain strict blob-hash checks and native/browser runtime regression gates. Native-only paths excluded as before.",
+  "note": "SE1: pin current main browser/companion tree; companion MC1-MC9 presentation, shared account/habits and packaging changes; retain strict blob-hash checks and native/browser runtime regression gates. Native-only paths excluded as before. MC10 companion-only output and cache regression updates pinned; archived native export source unchanged.",
   "files": [
     {
       "path": ".github/workflows/mobile-companion.yml",
@@ -760,8 +760,8 @@
     },
     {
       "path": "scripts/build-companion.mjs",
-      "sha": "82e8ed2b8ca95f26b04345feb991620c72d29572",
-      "bytes": 1052,
+      "sha": "547643388ba1175af2536f56f56108be9c37488c",
+      "bytes": 1055,
       "domain": "Mobile companion packaging and regression"
     },
     {
@@ -849,6 +849,12 @@
       "domain": "World and exploration"
     },
     {
+      "path": "scripts/publish-companion.mjs",
+      "sha": "d045fb595b54208fdb2484b484fdc9c85f2358ed",
+      "bytes": 4819,
+      "domain": "Mobile companion packaging and regression"
+    },
+    {
       "path": "scripts/publish-static.mjs",
       "sha": "5d718451b9b178c8a1cd7553cef364cfa50db459",
       "bytes": 526,
@@ -910,8 +916,8 @@
     },
     {
       "path": "scripts/test-companion-release.mjs",
-      "sha": "eff2faf8201ecfecce1eb855d286df06dc7100cd",
-      "bytes": 1383,
+      "sha": "2c4fa6ec69575d5050f7c57343fadc1bfdc7aafd",
+      "bytes": 1398,
       "domain": "Mobile companion packaging and regression"
     },
     {
@@ -976,8 +982,8 @@
     },
     {
       "path": "scripts/test-mobile-browser-mc7.mjs",
-      "sha": "499e64cee33be92fa4b70ee7c61b0912e7b21081",
-      "bytes": 2384,
+      "sha": "2a1e16d09a1679b29b7f1ded90fecdd573746a0c",
+      "bytes": 3792,
       "domain": "Mobile companion packaging and regression"
     },
     {
@@ -1036,8 +1042,8 @@
     },
     {
       "path": "scripts/test-mobile-validation-mc8.mjs",
-      "sha": "b7db648921bfebd6f340cefc7f615333370f261c",
-      "bytes": 1495,
+      "sha": "0147d132b06ec6ddb4de77b0280a0015af3edf9d",
+      "bytes": 1497,
       "domain": "Mobile companion packaging and regression"
     },
     {
@@ -1150,8 +1156,8 @@
     },
     {
       "path": "vercel.json",
-      "sha": "80eae061391180d0b9ee962e02141ea3160176c6",
-      "bytes": 637,
+      "sha": "87b73a01677a9481c395cc14d87e6925cc573e32",
+      "bytes": 700,
       "domain": "Browser packaging"
     },
     {

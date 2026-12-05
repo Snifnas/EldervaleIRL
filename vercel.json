@@ -30,5 +30,6 @@
         }
       ]
     }
-  ]
+  ],
+  "installCommand": "echo Companion uses Node built-ins only"
 }
