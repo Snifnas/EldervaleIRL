@@ -413,8 +413,8 @@
     }
   ],
   "liveRelease": {
-    "enabled": false,
+    "enabled": true,
     "revision": 1,
-    "reason": "Pending native crossing clearance, ramp acceptance and visual QA"
+    "reason": "User authorized cumulative online candidate; runtime geometry/catalogue gates and technical Windows validation retained; personal visual review deferred."
   }
 }
