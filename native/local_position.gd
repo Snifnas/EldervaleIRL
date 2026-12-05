@@ -26,10 +26,14 @@ static func load_for(owner: String,practice: bool,world: Node) -> Dictionary:
 	if world.has_method("ae4_live_available") and world.call("ae4_live_available") and config.load(expanded_path(owner))==OK:
 		var expanded: Variant=config.get_value("position","value",{})
 		if expanded is Dictionary and expanded.get("version")==2 and valid(expanded,world): return expanded
-	config=ConfigFile.new()
+	return load_legacy(owner,practice,world)
+
+static func load_legacy(owner: String,practice: bool,world: Node) -> Dictionary:
+	if owner.is_empty() or practice: return {}
+	var config:=ConfigFile.new()
 	if config.load(path(owner))!=OK: return {}
 	var data: Variant=config.get_value("position","value",{})
-	if not data is Dictionary or not valid(data,world): return {}
+	if not data is Dictionary or data.get("version")!=1 or not valid(data,world): return {}
 	return data
 
 static func save_for(owner: String,practice: bool,world: Node,data: Dictionary) -> bool:
