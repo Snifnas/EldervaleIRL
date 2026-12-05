@@ -47,4 +47,10 @@
 .mobile-skills-only .mc3-history>div>span:last-child{flex:none;color:#c5b88d}
 .mobile-skills-only .mc3-foot{margin:2px 0}
 
-.mc3-clinical{display:grid;grid-template-columns:1fr;gap:8px}.mc3-clinical .mc3-check{display:flex;align-items:center;gap:8px;min-height:44px}.mc3-clinical .mc3-check input{width:20px;min-height:20px;flex:0 0 20px}.mc3-clinical a{display:block;padding:10px 0;color:inherit;text-decoration:underline}.mc3-clinical p{margin:0;font-size:.85em}
+/* Clinical form needs greater specificity than the compact inline session form. */
+.mobile-skills-only .mc3-form.mc3-clinical{display:grid;grid-template-columns:minmax(0,1fr);align-items:stretch;gap:8px}
+.mobile-skills-only .mc3-clinical .mc3-check{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}
+.mobile-skills-only .mc3-clinical .mc3-check input[type=checkbox]{appearance:auto;width:20px;height:20px;min-height:20px;flex:0 0 20px;margin:0;padding:0;accent-color:#bda86e}
+.mobile-skills-only .mc3-clinical a{display:block;padding:10px 0;color:inherit;text-decoration:underline}
+.mobile-skills-only .mc3-clinical p{margin:0;font-size:.85em;overflow-wrap:anywhere}
+.mobile-skills-only .mc3-clinical input[name=diagnosis]{box-sizing:border-box}
