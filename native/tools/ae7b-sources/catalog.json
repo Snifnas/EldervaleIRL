@@ -1,0 +1,208 @@
+{
+  "schema": 1,
+  "reviewed": "2026-12-05",
+  "approved": false,
+  "scope": "AE7B architectural diversity, native only",
+  "free_automated": 18,
+  "free_manual": [
+    {
+      "title": "medieval houses",
+      "url": "https://sketchfab.com/3d-models/medieval-houses-asset-377413861d004cd6b33680a948904b51",
+      "author": "Uğur Yakışık",
+      "license": "CC BY",
+      "notes": "Three houses; 16.9k listed triangles; newer than typical Objaverse snapshot",
+      "status": "manual download review required"
+    },
+    {
+      "title": "blacksmith equipment",
+      "url": "https://sketchfab.com/3d-models/asset-pack-blacksmith-equipment-0f358eaab21d4e70836ad855de34c423",
+      "author": "Mike Farrant",
+      "license": "CC BY",
+      "notes": "25 PBR forge props; 37.2k listed triangles",
+      "status": "manual download review required"
+    },
+    {
+      "title": "forge room",
+      "url": "https://sketchfab.com/3d-models/blacksmith-forge-a3cbc571e03f4a788a7c048770e20d42",
+      "author": "Bagadanga",
+      "license": "CC BY",
+      "notes": "70.7k listed triangles; baked forge scene, inspect separable items",
+      "status": "manual download review required"
+    },
+    {
+      "title": "tavern room",
+      "url": "https://sketchfab.com/3d-models/medieval-tavern-interior-scene-rpg-75ab89fe4eb848e3a10e8d1d8507c70f",
+      "author": "ARTEL_3D",
+      "license": "CC BY",
+      "notes": "Real-time scene; inspect individual meshes and materials",
+      "status": "manual download review required"
+    },
+    {
+      "title": "abbey",
+      "url": "https://sketchfab.com/3d-models/medieval-abbeypriory-free-download-c50d2e19e15a4847b4a0c0e049c1cb72",
+      "author": "Andy Woodhead",
+      "license": "CC BY",
+      "notes": "Historically referenced silhouette; not verified enterable",
+      "status": "manual download review required"
+    }
+  ],
+  "commercial": [
+    {
+      "title": "Enterables medieval village",
+      "url": "https://enterables.artstation.com/store/pJqo/aaa-next-gen-medieval-village-settlement-builder-pack-collection",
+      "price": "$99.99 extended license listed",
+      "notes": "Enterable floors, most two LODs, FBX/OBJ; empty interiors",
+      "status": "not purchased; license and actual art review required"
+    },
+    {
+      "title": "Enterables Nordic village",
+      "url": "https://enterables.artstation.com/store/19Pz/next-gen-viking-medieval-village-settlement-builder-collection",
+      "price": "paid",
+      "notes": "Three LODs, enterable, distinct longhouses; FBX/OBJ",
+      "status": "not purchased; license and actual art review required"
+    },
+    {
+      "title": "Coldforge Medieval Village",
+      "url": "https://coldforgestudio.itch.io/medieval-village-kit",
+      "price": "paid",
+      "notes": "Ten ready-made types; glTF/FBX/Blender; 4K PBR; raw asset redistribution forbidden",
+      "status": "not purchased; license and actual art review required"
+    },
+    {
+      "title": "Coldforge Medieval Interiors",
+      "url": "https://www.fab.com/listings/6e510918-c650-4ac8-8f0b-d7839957b260",
+      "price": "paid",
+      "notes": "Five room templates; glTF/FBX/Blender",
+      "status": "not purchased; license and actual art review required"
+    },
+    {
+      "title": "Rifteverse fantasy interiors",
+      "url": "https://rifteverse.com/assets?category=Medieval",
+      "price": "$15.99 personal / $29.99 professional listed",
+      "notes": "133 assets, library/chapel/alchemist/hall/tavern; FBX/GLB",
+      "status": "not purchased; license and actual art review required"
+    },
+    {
+      "title": "Fantasy Medieval Village",
+      "url": "https://www.fab.com/listings/9934884f-6c00-41ac-99b1-bad91c96c3d5",
+      "price": "paid",
+      "notes": "15 furnished buildings, 265 meshes; FBX/Blender; evaluate originality and performance",
+      "status": "not purchased; license and actual art review required"
+    }
+  ],
+  "requirements": [
+    "Artist-authored distinct forms, not AI-generated models or reskinned clones",
+    "Actual geometry and PBR textures inspected; no entire staging scenes",
+    "Physical floor plans, usable entrances, windows, stairs, human-scale props, clear routes",
+    "Keep source licenses, author, URL, source and converted hashes; reject unclear/NC/editorial/ripped sources",
+    "Commercial assets must not be added as raw redistributable Git files; separately authorized acquisition and secure private packaging only",
+    "Preserve stable plot, room, NPC, quest and account identities; fit larger buildings via explicit reserved land validation, no squashing",
+    "Near/mid/far LOD, shared materials, chunk streaming, one local room at a time; RTX 5070 laptop measurement final"
+  ],
+  "districts": [
+    {
+      "district": "scholars_rise",
+      "building_types": [
+        "cloistered college",
+        "multi-storey library",
+        "medical infirmary",
+        "glasshouse laboratory",
+        "lecture amphitheatre",
+        "bookshop"
+      ],
+      "interior_types": [
+        "vaulted stacks",
+        "reading balconies",
+        "consultation rooms",
+        "lecture seating",
+        "alchemy benches"
+      ]
+    },
+    {
+      "district": "eastbank",
+      "building_types": [
+        "multi-floor inn",
+        "watermill",
+        "riverside warehouse",
+        "merchant arcade",
+        "covered market hall",
+        "boat house"
+      ],
+      "interior_types": [
+        "tavern hearth and bar",
+        "guest rooms",
+        "mill mechanism",
+        "storage loft",
+        "market counters"
+      ]
+    },
+    {
+      "district": "greenfields",
+      "building_types": [
+        "stone farmhouse",
+        "thatched longhouse",
+        "barn",
+        "windmill",
+        "stable",
+        "orchard pavilion"
+      ],
+      "interior_types": [
+        "farm kitchen",
+        "hay loft",
+        "animal stalls",
+        "grain store",
+        "training hall"
+      ]
+    },
+    {
+      "district": "artisans_hollow",
+      "building_types": [
+        "open-sided forge",
+        "carpenter workshop",
+        "pottery kiln",
+        "music hall",
+        "weaver loft",
+        "gallery"
+      ],
+      "interior_types": [
+        "forge hearth/bellows/anvil",
+        "woodworking bench",
+        "potter wheel",
+        "acoustic stage",
+        "instrument storage"
+      ]
+    },
+    {
+      "district": "elderwood",
+      "building_types": [
+        "ranger cabin",
+        "Nordic lodge",
+        "herbalist hut",
+        "forest shrine",
+        "lookout shelter"
+      ],
+      "interior_types": [
+        "hunting lodge",
+        "herb drying room",
+        "hearth bedroom",
+        "map room"
+      ]
+    },
+    {
+      "district": "watchers_ridge",
+      "building_types": [
+        "observatory",
+        "stone watchtower",
+        "abbey ruins",
+        "cliff shrine",
+        "astronomer's retreat"
+      ],
+      "interior_types": [
+        "telescope chamber",
+        "stone spiral stairs",
+        "archive vault",
+        "ritual hall"
+      ]
+    }
+  ]
+}

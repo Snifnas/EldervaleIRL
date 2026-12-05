@@ -1,0 +1,74 @@
+name: AE7B diverse artist architecture acquisition and gallery
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - native/tools/ae7b-sources/**
+      - native/tools/export-ae7b-candidates.py
+      - native/tools/convert-ae7b-candidates.mjs
+      - native/tests/ae7b_asset_review.gd
+      - .github/workflows/native-ae7b-review.yml
+permissions:
+  contents: read
+concurrency:
+  group: native-ae7b-review
+  cancel-in-progress: false
+jobs:
+  candidates:
+    strategy:
+      fail-fast: false
+      matrix:
+        bank: [opengameart, sketchfab]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Acquire CC0 sources and export original visible meshes
+        if: matrix.bank == 'opengameart'
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/ae7b/candidates
+          python native/tools/fetch-hf2-architecture.py native/tools/ae7b-sources/opengameart.json /tmp/ae7b-original
+          sudo apt-get update -qq
+          sudo apt-get install -y blender
+          blender -b --disable-autoexec --python-exit-code 1 --python native/tools/export-ae7b-candidates.py -- /tmp/ae7b-original /tmp/ae7b/candidates 2>&1 | tee /tmp/ae7b-export.log
+      - name: Retrieve individual CC BY originals with annotation verification
+        if: matrix.bank == 'sketchfab'
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/ae7b-build /tmp/ae7b/candidates
+          cp native/tools/convert-ae7b-candidates.mjs /tmp/ae7b-build/
+          python -m pip install objaverse==0.1.7
+          python native/tools/build-hf1-species.py native/tools/ae7b-sources/sketchfab.json /tmp/ae7b-original
+          npm install --prefix /tmp/ae7b-build --no-package-lock --no-audit --no-fund @gltf-transform/core@4.2.1 @gltf-transform/extensions@4.2.1 meshoptimizer@0.22.0 sharp@0.33.5
+          node /tmp/ae7b-build/convert-ae7b-candidates.mjs /tmp/ae7b-original /tmp/ae7b/candidates
+      - name: Import and render actual candidate meshes in a quarantined project
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/ae7b/tests
+          cp native/tests/ae7b_asset_review.gd /tmp/ae7b/tests/
+          printf '[application]\nconfig/name="AE7B Candidate Review"\n[rendering]\nrenderer/rendering_method="gl_compatibility"\n' >/tmp/ae7b/project.godot
+          curl -fsSL --retry 3 https://github.com/godotengine/godot/releases/download/4.5.1-stable/Godot_v4.5.1-stable_linux.x86_64.zip -o /tmp/godot.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          G=/tmp/godot/Godot_v4.5.1-stable_linux.x86_64
+          chmod +x "$G"
+          timeout 420 "$G" --headless --path /tmp/ae7b --editor --import 2>&1 | tee /tmp/ae7b-import.log
+          if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed to load script' /tmp/ae7b-import.log; then exit 1; fi
+          sudo apt-get update -qq
+          sudo apt-get install -y xvfb libgl1-mesa-dri
+          LIBGL_ALWAYS_SOFTWARE=1 timeout 720 xvfb-run -a -s '-screen 0 1280x720x24' "$G" --path /tmp/ae7b --rendering-method gl_compatibility --script res://tests/ae7b_asset_review.gd 2>&1 | tee /tmp/ae7b-review.log
+          grep -q '^AE7B_REVIEW_OK ' /tmp/ae7b-review.log
+          if grep -Eq 'SCRIPT ERROR:|Parse Error:|SHADER ERROR:' /tmp/ae7b-review.log; then exit 1; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: AE7B-${{ matrix.bank }}-candidate-review
+          path: |
+            /tmp/ae7b-original/manifest.json
+            /tmp/ae7b/candidates/*.glb
+            /tmp/ae7b/candidates/manifest.json
+            /tmp/ae7b/gallery/
+            /tmp/ae7b-export.log
+            /tmp/ae7b-import.log
+            /tmp/ae7b-review.log

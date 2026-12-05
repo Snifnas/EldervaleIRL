@@ -1,0 +1,116 @@
+{
+  "schema": 1,
+  "license": "CC-BY-4.0",
+  "models": [
+    {
+      "name": "merchant_house",
+      "uid": "2d995df46dd4420093925736f411077b",
+      "match": "medieval building with interior",
+      "author": "Pedro de Santi",
+      "source": "https://sketchfab.com/3d-models/2d995df46dd4420093925736f411077b",
+      "expected_license": "by",
+      "allow_color_materials": false,
+      "notes": "Multi-storey merchant house; 12.8k tris listed; inspect original stairs/windows",
+      "stage": "candidate"
+    },
+    {
+      "name": "townhouse",
+      "uid": "41172abc325741b1bf2d7b927fe2e51f",
+      "match": "medieval building with interior 02",
+      "author": "Pedro de Santi",
+      "source": "https://sketchfab.com/3d-models/41172abc325741b1bf2d7b927fe2e51f",
+      "expected_license": "by",
+      "allow_color_materials": false,
+      "notes": "Four storeys; 14.2k tris listed; inspect access and doors",
+      "stage": "candidate"
+    },
+    {
+      "name": "stone_hall_kit",
+      "uid": "bde29c804d6247c59d29a2ade11e69bc",
+      "match": "medieval castle modular kits",
+      "author": "Pedram Ashoori",
+      "source": "https://sketchfab.com/3d-models/bde29c804d6247c59d29a2ade11e69bc",
+      "expected_license": "by",
+      "allow_color_materials": false,
+      "notes": "Interior vaulted stone modules; review geometry and provenance",
+      "stage": "candidate"
+    },
+    {
+      "name": "tavern_room",
+      "uid": "d445a003155b4b6cbae8684cb9d605e9",
+      "match": "old world tavern interior",
+      "author": "Jen S Abbott",
+      "source": "https://sketchfab.com/3d-models/d445a003155b4b6cbae8684cb9d605e9",
+      "expected_license": "by",
+      "allow_color_materials": false,
+      "notes": "Furnished tavern reference and separate props",
+      "stage": "candidate"
+    },
+    {
+      "name": "forge",
+      "uid": "36d90d11a15842938f426847dae774d8",
+      "match": "medieval blacksmith",
+      "author": "FazFazz",
+      "source": "https://sketchfab.com/3d-models/36d90d11a15842938f426847dae774d8",
+      "expected_license": "by",
+      "allow_color_materials": false,
+      "notes": "Independent forge silhouette; review artist source and room",
+      "stage": "candidate"
+    },
+    {
+      "name": "rural_house",
+      "uid": "a8ad9d2723444b1b8ac054c232e61f12",
+      "match": "medieval house",
+      "author": "DoniTodorov",
+      "source": "https://sketchfab.com/3d-models/a8ad9d2723444b1b8ac054c232e61f12",
+      "expected_license": "by",
+      "allow_color_materials": false,
+      "notes": "Game-engine-ready house; review rural variation",
+      "stage": "candidate"
+    },
+    {
+      "name": "watermill",
+      "uid": "0e5944ed90664d408548b6d19601c7a8",
+      "match": "watermill",
+      "author": "Nudluria",
+      "source": "https://sketchfab.com/3d-models/0e5944ed90664d408548b6d19601c7a8",
+      "expected_license": "by",
+      "allow_color_materials": false,
+      "notes": "9.3k tris listed, stylized; reject if mismatched art",
+      "stage": "candidate"
+    },
+    {
+      "name": "fantasy_tavern",
+      "uid": "eea5d10fea01404587a1b5703784bb0b",
+      "match": "medieval fantasy tavern",
+      "author": "3DBuilder",
+      "source": "https://sketchfab.com/3d-models/eea5d10fea01404587a1b5703784bb0b",
+      "expected_license": "by",
+      "allow_color_materials": false,
+      "notes": "Independent inn design; inspect completeness",
+      "stage": "candidate"
+    },
+    {
+      "name": "city_kit",
+      "uid": "49e6306b29c74c679de8cec69473535b",
+      "match": "medieval modular city realistic",
+      "author": "Daniel Vicente",
+      "source": "https://sketchfab.com/3d-models/49e6306b29c74c679de8cec69473535b",
+      "expected_license": "by",
+      "allow_color_materials": false,
+      "notes": "1.1M tris listed, unfinished; component source only, never full scene",
+      "stage": "candidate"
+    },
+    {
+      "name": "chapel",
+      "uid": "c932bc5680854c8ea2f89d4556dce7f1",
+      "match": "medieval church",
+      "author": "AnyRPG",
+      "source": "https://sketchfab.com/3d-models/c932bc5680854c8ea2f89d4556dce7f1",
+      "expected_license": "by",
+      "allow_color_materials": false,
+      "notes": "Alternate GLB acquisition of church; not separate artist family",
+      "stage": "candidate"
+    }
+  ]
+}

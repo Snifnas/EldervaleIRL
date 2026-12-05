@@ -1,0 +1,93 @@
+{
+  "schema": 1,
+  "sources": [
+    {
+      "id": "tavern_interior",
+      "file": "medievaltavern.blend",
+      "url": "https://opengameart.org/sites/default/files/medievaltavern.blend",
+      "source": "https://opengameart.org/content/medieval-tavern-interior",
+      "author": "Daniel Andersson; adapted by AnyRPG",
+      "license": "CC0-1.0",
+      "archive": false,
+      "notes": "Silverreed Inn; authored stairs/kitchen/rooms, review actual apertures and separate meshes",
+      "stage": "candidate"
+    },
+    {
+      "id": "church_interior",
+      "file": "church.blend",
+      "url": "https://opengameart.org/sites/default/files/church.blend",
+      "source": "https://opengameart.org/content/medieval-church-interior",
+      "author": "Daniel Andersson; adapted by AnyRPG",
+      "license": "CC0-1.0",
+      "archive": false,
+      "notes": "Scholar's Rise assembly hall or chapel; complete nave and interior",
+      "stage": "candidate"
+    },
+    {
+      "id": "forge_interior",
+      "file": "medievalblacksmith.blend",
+      "url": "https://opengameart.org/sites/default/files/medievalblacksmith.blend",
+      "source": "https://opengameart.org/content/medieval-blacksmith-interior",
+      "author": "Daniel Andersson; adapted by AnyRPG",
+      "license": "CC0-1.0",
+      "archive": false,
+      "notes": "Artisan's Hollow forge; two storeys, functional workshop layout",
+      "stage": "candidate"
+    },
+    {
+      "id": "sawmill",
+      "file": "75340_WaterPoweredSawmillUpload_blend.zip",
+      "url": "https://opengameart.org/sites/default/files/75340_WaterPoweredSawmillUpload_blend.zip",
+      "source": "https://opengameart.org/content/medieval-waterpowered-sawmill",
+      "author": "Daniel Andersson",
+      "license": "CC0-1.0",
+      "archive": true,
+      "notes": "Eastbank; original waterwheel and timber framing; preserve separate moving components",
+      "stage": "candidate"
+    },
+    {
+      "id": "tavern_exterior",
+      "file": "75282_ThePaintedWench_02Upload_blend.zip",
+      "url": "https://opengameart.org/sites/default/files/75282_ThePaintedWench_02Upload_blend.zip",
+      "source": "https://opengameart.org/content/medieval-tavern",
+      "author": "Daniel Andersson",
+      "license": "CC0-1.0",
+      "archive": true,
+      "notes": "Tavern exterior alternate",
+      "stage": "candidate"
+    },
+    {
+      "id": "church_exterior",
+      "file": "75990_Church1Upload_blend.zip",
+      "url": "https://opengameart.org/sites/default/files/75990_Church1Upload_blend.zip",
+      "source": "https://opengameart.org/content/medieval-church",
+      "author": "Daniel Andersson",
+      "license": "CC0-1.0",
+      "archive": true,
+      "notes": "Chapel exterior alternate",
+      "stage": "candidate"
+    },
+    {
+      "id": "forge_exterior",
+      "file": "75729_Blacksmith1Upload_blend.zip",
+      "url": "https://opengameart.org/sites/default/files/75729_Blacksmith1Upload_blend.zip",
+      "source": "https://opengameart.org/content/medieval-blacksmith",
+      "author": "Daniel Andersson",
+      "license": "CC0-1.0",
+      "archive": true,
+      "notes": "Forge exterior alternate",
+      "stage": "candidate"
+    },
+    {
+      "id": "house_collection",
+      "file": "75519_House1Upload_blend.zip",
+      "url": "https://opengameart.org/sites/default/files/75519_House1Upload_blend.zip",
+      "source": "https://opengameart.org/content/medieval-house-pack",
+      "author": "Daniel Andersson",
+      "license": "CC0-1.0",
+      "archive": true,
+      "notes": "Candidate additional silhouette families; select individual buildings, never staging scene",
+      "stage": "candidate"
+    }
+  ]
+}
