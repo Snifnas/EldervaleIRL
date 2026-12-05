@@ -532,6 +532,23 @@ func stream_at(p: Vector2,immediate: bool=false) -> void:
 					if not loaded.has(chunk["key"]):
 						if immediate and radius<=1 and not chunk.get("annex",false) and not chunk.get("ae4",false) and not chunk.get("ae7",false) and not chunk.get("ae10",false) and not chunk.get("ae12_creek",false): _load_chunk(chunk)
 						else: queue.append(chunk)
+	# Order only on cell changes: surface/bridge jobs before decorative jobs
+	# in the same Chebyshev ring. Keep deterministic key ordering for ties.
+	queue.sort_custom(func(a: Dictionary,b: Dictionary):
+		var da: int=maxi(absi(int(a.x)-cell.x),absi(int(a.z)-cell.y))
+		var db: int=maxi(absi(int(b.x)-cell.x),absi(int(b.z)-cell.y))
+		if da!=db: return da<db
+		var pa: int=_ae15_stream_priority(a)
+		var pb: int=_ae15_stream_priority(b)
+		return pa<pb if pa!=pb else str(a.key)<str(b.key))
+
+static func _ae15_stream_priority(row: Dictionary) -> int:
+	if row.get("ae4",false) or row.get("kind")=="ground": return 0
+	if row.get("kind")=="water" or row.get("ae12_creek",false): return 1
+	return 2
+
+func ae15_metrics() -> Dictionary:
+	return {"terrain_cache_hits":annex.cache_hits,"terrain_cache_misses":annex.cache_misses,"terrain_cache_bytes":annex.height_cache.size()*8+annex.height_valid.size(),"annex_residents":annex_people.size(),"atlas_tiles":annex_atlas.tiles.size(),"atlas_graph_nodes":annex_atlas.graph.get_point_count(),"loaded_chunks":loaded.size(),"pending_chunks":queue.size()}
 
 func set_outdoor_active(active: bool) -> void:
 	if outdoor_active==active: return
