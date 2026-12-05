@@ -158,6 +158,7 @@ var position_owner: String=""
 const FIELD_ARCHIVE=preload("res://ae14_field_archive.gd")
 var field_archive=FIELD_ARCHIVE.new()
 var field_owner_name: String=""
+var field_archive_configured: bool=false
 var position_clock: float=0
 var last_position_record: Dictionary={}
 var last_safe_position: Vector2=Vector2.ZERO
@@ -2235,13 +2236,14 @@ func apply_snapshot(data: Dictionary,tab: String="Overview",quest: String="") ->
 		return
 	var before: Variant = character_snapshot.get("equipment",{})
 	var old_owner: String=str(character_snapshot.get("username",""))
-	if not practice_mode and not old_owner.is_empty() and not data.get("state",{}).is_empty() and str(data.get("username",""))!=old_owner:
+	if not practice_mode and not data.get("state",{}).is_empty() and ((not old_owner.is_empty() and str(data.get("username",""))!=old_owner) or (not field_owner_name.is_empty() and str(data.get("username",""))!=field_owner_name)):
 		push_warning("Rejected snapshot for another character; reopen world from Account.")
 		return
 	character_snapshot=data.duplicate(true)
 	if old_owner!=str(character_snapshot.get("username","")) or character_snapshot.get("state",{}).is_empty():
 		_clear_rare()
 		field_archive=FIELD_ARCHIVE.new()
+		field_archive_configured=false
 		if is_instance_valid(source_map): source_map.get("annex_exploration").get("discovered").clear()
 		if not character_snapshot.get("state",{}).is_empty(): _configure_field_archive()
 		if is_instance_valid(modal) and modal.has_method("_build_markers"): _close_modal()
@@ -2260,7 +2262,7 @@ func apply_snapshot(data: Dictionary,tab: String="Overview",quest: String="") ->
 		if is_instance_valid(level_up_fx): level_up_fx.call("cancel")
 		if is_instance_valid(soundscape): soundscape.call("stop_level_up")
 	if data.get("cloud_play",false): cloud_blocked=false
-	if field_archive.owner_key.is_empty() and not character_snapshot.get("state",{}).is_empty(): _configure_field_archive()
+	if not field_archive_configured and not character_snapshot.get("state",{}).is_empty(): _configure_field_archive()
 	if character_snapshot.get("state",{}).is_empty() and is_instance_valid(live_world):
 		live_world.call("stop")
 		live_actors.call("clear")
@@ -2353,7 +2355,7 @@ func _open_journal(tab: String="Quests",quest: String="",skill: String="",media_
 	modal.connect("command_requested",func(command: Dictionary): call_deferred("_practice_command",command))
 
 func _can_progress() -> bool:
-	return ae4_layer=="legacy" and (practice_mode or (cloud_commit.is_valid() and not cloud_busy and not cloud_blocked and character_snapshot.get("cloud_play",false)))
+	return ae4_layer=="legacy" and not character_snapshot.get("state",{}).is_empty() and (practice_mode or (cloud_commit.is_valid() and not cloud_busy and not cloud_blocked and character_snapshot.get("cloud_play",false)))
 
 func _commit_cloud(candidate: Dictionary,tab: String="Overview",quest: String="",source: String="world_command") -> bool:
 	if not _can_progress() or practice_mode or candidate.is_empty(): return false
@@ -2363,7 +2365,7 @@ func _commit_cloud(candidate: Dictionary,tab: String="Overview",quest: String=""
 	_notice("Saving to cloud…")
 	var result: Variant=await cloud_commit.call(candidate,str(character_snapshot.get("revision","")))
 	cloud_busy=false
-	if result is Dictionary and result.get("snapshot") is Dictionary and not result["snapshot"].is_empty():
+	if result is Dictionary and result.get("snapshot") is Dictionary and not result["snapshot"].get("state",{}).is_empty() and result["snapshot"].get("username")==previous_snapshot.get("username") and character_snapshot.get("username")==previous_snapshot.get("username") and not character_snapshot.get("state",{}).is_empty():
 		apply_snapshot(result["snapshot"],tab,quest)
 		# Only the returned authoritative state, never the speculative candidate.
 		if SAVE_CONTRACT.same_json(candidate,character_snapshot.get("state",{})):
@@ -4888,7 +4890,7 @@ func _ae7_nearest() -> Dictionary:
 	return buildings.call("nearest",Vector2(player.position.x,player.position.z),source_map.get("loaded"))
 
 func _ae4_travel_allowed() -> bool:
-	return is_instance_valid(source_map) and (practice_mode or bool(source_map.call("ae4_live_available")))
+	return is_instance_valid(source_map) and (practice_mode or (not character_snapshot.get("state",{}).is_empty() and bool(source_map.call("ae4_live_available"))))
 
 func _ae4_try_move(before: Vector2,step: Vector2) -> Dictionary:
 	if not ae4_armed or not _ae4_travel_allowed(): return {}
@@ -5395,7 +5397,7 @@ func _toggle_interior() -> void:
 		else: _enter_interior(entry)
 
 func _enter_interior(entry: Dictionary) -> void:
-	if battle_live or is_instance_valid(room): return
+	if battle_live or cloud_busy or is_instance_valid(room): return
 	var requested_room: Dictionary=entry.get("room",{})
 	var prepared: Node3D=null
 	if requested_room.get("ae7_interior",false):
@@ -5860,7 +5862,7 @@ func _ae12_settings_available() -> bool:
 	return _world_panel_available() or (ae4_layer!="legacy" and _ae4_travel_allowed() and not cloud_busy and not battle_live and not photo_active and not is_instance_valid(modal))
 
 func _configure_field_archive() -> void:
-	if not is_instance_valid(source_map): return
+	if field_archive_configured or not is_instance_valid(source_map): return
 	var exploration: RefCounted=source_map.get("annex_exploration")
 	if not exploration.get("ready"): return
 	var name: String=str(character_snapshot.get("username",""))
@@ -5868,4 +5870,5 @@ func _configure_field_archive() -> void:
 	if not field_owner_name.is_empty() and name!=field_owner_name: return
 	field_owner_name=name
 	field_archive.configure(position_owner,practice_mode,exploration.get("records"),source_map.get("annex_people"))
+	field_archive_configured=true
 	exploration.set("discovered",field_archive.sites.duplicate())
