@@ -96,7 +96,7 @@ func accept(payload: Variant,now: int) -> bool:
 	if not payload is Dictionary: return false
 	var id: Variant=payload.get("id")
 	var name: Variant=payload.get("name")
-	if not valid_id(id) or id==local_id or not valid_name(name) or name==local_name or payload.get("layout") not in [LAYOUT,EXPANDED_LAYOUT]: return false
+	if not valid_id(id) or id==local_id or not valid_name(name) or name==local_name or (payload.get("layout")!=LAYOUT and payload.get("layout")!=EXPANDED_LAYOUT): return false
 	# Roster consistency is not identity proof; the browser protocol trusts
 	# client-advertised public usernames.
 	if roster.get(id)!=name: return false

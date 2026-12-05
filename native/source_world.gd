@@ -6,6 +6,8 @@ const ANNEX=preload("res://ae_annex_terrain.gd")
 var annex:=ANNEX.new()
 const INFRASTRUCTURE=preload("res://ae_infrastructure.gd")
 var infrastructure:=INFRASTRUCTURE.new()
+const CIVIC=preload("res://ae_civic_spaces.gd")
+var civic:=CIVIC.new()
 const ROOT="res://assets/world/"
 const DATA=ROOT+"world.json"
 var data: Dictionary={}
@@ -140,6 +142,7 @@ func open(snapshot: Dictionary) -> bool:
 				var key:=Vector2i(i,j)
 				if not collision_grid.has(key): collision_grid[key]=[]
 				collision_grid[key].append(o)
+	if not civic.configure(self): push_warning("AE5 civic plan unavailable; original ground retained")
 	for chunk in data["chunks"]:
 		var cell:=Vector2i(int(chunk["x"]),int(chunk["z"]))
 		if not chunks_by_cell.has(cell): chunks_by_cell[cell]=[]
@@ -206,6 +209,7 @@ func open(snapshot: Dictionary) -> bool:
 		nature=preload("res://source_nature.gd").new()
 		add_child(nature)
 		nature.set("ground_offset",Callable(self,"terrain_offset"))
+		nature.set("civic_exclusion",Callable(civic,"suppress_nature"))
 		if archive_installed: nature.set("native_archive_exclusion",true)
 		if wayfarer_installed: nature.set("native_wayfarer_exclusion",true)
 		nature.call("open",data["natureCells"])

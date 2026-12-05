@@ -14,6 +14,7 @@ const WOODLAND=["briarwood","amber","verdant","mossfen","frostpine"]
 const ROCKY=["greywatch","crown","tide","brickwright"]
 const SETTLED=["alderwick","barleyfield","market","brickwright"]
 var world: Node3D
+var civic: RefCounted
 var field: ImageTexture
 var field_image: Image
 var land_material: ShaderMaterial
@@ -52,11 +53,12 @@ static func density_factor(p: Vector2,region: String) -> float:
 
 func open(source: Node3D,biome: Texture2D,bundle: Dictionary) -> void:
 	world=source
+	civic=world.get("civic")
 	_build_exclusions()
 	var began: int=Time.get_ticks_msec()
 	var edge: float=float(world.get("edge"))
 	var data: Dictionary=world.get("data")
-	var key: String=str(data.get("sourceRevision",""))+":"+str(data.get("exportVersion",0))+":"+str(edge)+":"+str(data.get("scale",0))
+	var key: String=str(data.get("sourceRevision",""))+":"+str(data.get("exportVersion",0))+":"+str(edge)+":"+str(data.get("scale",0))+":"+str(civic.get("revision_key") if civic!=null else "ae5-none")
 	if cached_image!=null and cached_field!=null and cached_key==key and not str(data.get("sourceRevision","")).is_empty():
 		field_image=cached_image
 		field=cached_field
@@ -84,6 +86,7 @@ func open(source: Node3D,biome: Texture2D,bundle: Dictionary) -> void:
 				var damp: float=0.82 if region=="mossfen" else 0.48 if region in WOODLAND else 0.18
 				damp=maxf(damp,bank*0.93)
 				field_image.set_pixel(x,z,Color(clampf(distance/4.0+0.5,0.0,1.0),paved,bank,damp))
+		if civic!=null: civic.call("apply_field",field_image,edge)
 		field=ImageTexture.create_from_image(field_image)
 		cached_key=key
 		cached_image=field_image
@@ -192,6 +195,7 @@ func _clear_decor(p: Vector2) -> bool:
 	return true
 
 func safe(p: Vector2,kind: String,root: bool=false) -> bool:
+	if not root and civic!=null and civic.call("suppress_detail",kind,p): return false
 	var edge: float=float(world.get("play_edge"))
 	if maxf(absf(p.x),absf(p.y))>edge-0.7 or world.call("bridge",p): return false
 	var bank: float=absf(p.x-float(world.call("river_x",p.y)))-float(world.get("river_width"))

@@ -66,6 +66,8 @@ func _json(file: String) -> Variant:
 	var bytes:=FileAccess.get_file_as_bytes(ROOT+file).decompress_dynamic(64*1024*1024,FileAccess.COMPRESSION_GZIP)
 	return JSON.parse_string(bytes.get_string_from_utf8())
 
+var civic_exclusion: Callable
+
 func open(keys: Array) -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--season-date="):
@@ -263,6 +265,7 @@ func _load_cell(cell: Vector2i) -> void:
 		var point: Vector3=grounded_origin(p["matrix"])
 		if native_archive_exclusion and ARCHIVE_SITE.exclude_nature(Vector2(point.x,point.z)): continue
 		if native_wayfarer_exclusion and WAYFARER_SITE.exclude_nature(Vector2(point.x,point.z)): continue
+		if civic_exclusion.is_valid() and key.get_slice(":",0) in ["grass","flowers"] and civic_exclusion.call(key.get_slice(":",0),Vector2(point.x,point.z)): continue
 		p["_terrain_origin"]=point
 		if key.get_slice(":",0) in ["oak","pine","birch","willow","tree"]:
 			anchors.append(point+Vector3.UP*3.0)

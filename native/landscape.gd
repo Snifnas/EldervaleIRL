@@ -1396,14 +1396,31 @@ func _nearest_npc() -> Dictionary:
 	var here:=Vector2(player.position.x,player.position.z)
 	var best: Dictionary={}
 	var distance: float=3.0
+	var compact: bool=is_instance_valid(source_map) and source_map.call("gate",here)=="alderwick"
+	var labels: Array[Dictionary]=[]
 	for entry in npc_entries:
 		if not is_instance_valid(entry["node"]): continue
 		var d: float=here.distance_to(entry["point"])
 		var tag: Label3D=entry["label"]
-		tag.visible=d<13.0
+		if compact:
+			if d<9.0:
+				# Retain a bounded nearest-four list, not a full sort.
+				var index: int=0
+				while index<labels.size() and float(labels[index].distance)<=d: index+=1
+				if index<4:
+					labels.insert(index,{"tag":tag,"distance":d})
+					if labels.size()>4: labels.pop_back()
+			tag.visible=false
+		else: tag.visible=d<13.0
 		if d<distance and (not _first_person() or PERSPECTIVE.facing(yaw,here,entry["point"])):
 			distance=d
 			best=entry
+	if compact:
+		# Reserve a slot for the actual interaction target in first person.
+		if not best.is_empty() and not labels.any(func(row: Dictionary): return row.tag==best["label"]):
+			if labels.size()>=4: labels.pop_back()
+			labels.append({"tag":best["label"],"distance":distance})
+		for row in labels: row.tag.visible=true
 	return best
 
 func _world_panel_available() -> bool:

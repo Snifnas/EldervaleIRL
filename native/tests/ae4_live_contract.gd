@@ -68,7 +68,8 @@ static func check(world: TestWorld,owner: String) -> String:
 	var packet: Dictionary=sender.outgoing(q,0.0,false,false,{},"ae4:annex")
 	if packet.get("layout")!=30 or packet.size()!=10 or receiver.accept(packet,100): return "layout separation"
 	receiver.configure_layers(Callable(world,"ae4_presence_valid"))
-	if not receiver.accept(packet,100): return "expanded packet rejected"
+	var expanded_wire: Variant=JSON.parse_string(JSON.stringify(packet))
+	if not receiver.accept(expanded_wire,100): return "expanded JSON packet rejected"
 	var peer: Dictionary=receiver.advance(0.1,100)[0]
 	if peer.room!="ae4:annex" or peer.display!=q: return "expanded room isolation"
 	var wrong: Dictionary=packet.duplicate()
@@ -81,7 +82,8 @@ static func check(world: TestWorld,owner: String) -> String:
 	wrong["z"]=0.0
 	if receiver.accept(wrong,101): return "off-deck peer"
 	var legacy: Dictionary=sender.outgoing(Vector2(1,2),0.0,false,false,{},null)
-	if legacy.get("layout")!=29 or legacy.size()!=10 or not receiver.accept(legacy,200): return "legacy wire compatibility"
+	var legacy_wire: Variant=JSON.parse_string(JSON.stringify(legacy))
+	if legacy.get("layout")!=29 or legacy.size()!=10 or not receiver.accept(legacy_wire,200): return "legacy JSON wire compatibility"
 	peer=receiver.advance(0.1,200)[0]
 	if peer.room!=null or peer.display!=Vector2(1,2): return "layer change interpolated through locked land"
 	world.released=false

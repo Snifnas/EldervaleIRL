@@ -1,0 +1,210 @@
+{
+  "schema": 1,
+  "revision": "ae5-r1",
+  "policy": "Visual-only public-space renewal. No collider, actor, road routing, foundation, or quest changes.",
+  "areas": [
+    {
+      "id": "hearthcross_court",
+      "district": "Hearthcross",
+      "surface": "cobble",
+      "candidates": [
+        [
+          3.5,
+          -5.5,
+          2.4
+        ],
+        [
+          3,
+          -0.5,
+          2.4
+        ],
+        [
+          3,
+          -7.5,
+          2.4
+        ],
+        [
+          -3,
+          0.5,
+          2
+        ]
+      ]
+    },
+    {
+      "id": "common_approach",
+      "district": "The Village Common",
+      "surface": "gravel",
+      "candidates": [
+        [
+          -7,
+          -6,
+          1.6
+        ],
+        [
+          -3,
+          -5,
+          1.6
+        ]
+      ]
+    },
+    {
+      "id": "scribe_reading_court",
+      "district": "Scribe’s Quarter",
+      "surface": "cobble",
+      "candidates": [
+        [
+          -16.5,
+          -28,
+          2.4
+        ],
+        [
+          -17.5,
+          -26,
+          2.4
+        ],
+        [
+          -12,
+          -31,
+          2.4
+        ],
+        [
+          -17.5,
+          -30.5,
+          2.4
+        ]
+      ]
+    },
+    {
+      "id": "artisan_forecourt",
+      "district": "Artisan Row",
+      "surface": "cobble",
+      "candidates": [
+        [
+          -27.5,
+          -5,
+          2.4
+        ],
+        [
+          -29.5,
+          -5.5,
+          2.4
+        ],
+        [
+          -23.5,
+          -5,
+          2
+        ],
+        [
+          -21,
+          -5,
+          1.6
+        ]
+      ]
+    },
+    {
+      "id": "willow_footcourt",
+      "district": "Willow Green",
+      "surface": "gravel",
+      "candidates": [
+        [
+          -15,
+          23,
+          1.6
+        ],
+        [
+          -8.5,
+          22.5,
+          1.6
+        ],
+        [
+          -7,
+          19.5,
+          1.6
+        ]
+      ]
+    },
+    {
+      "id": "silverbank_approach",
+      "district": "Silverbank",
+      "surface": "cobble",
+      "candidates": [
+        [
+          11.5,
+          0,
+          2.4
+        ],
+        [
+          13.5,
+          -0.5,
+          2.4
+        ],
+        [
+          4.5,
+          5,
+          2
+        ],
+        [
+          4,
+          -0.5,
+          2
+        ]
+      ]
+    },
+    {
+      "id": "lantern_garden_walk",
+      "district": "Lantern Gardens",
+      "surface": "gravel",
+      "candidates": [
+        [
+          9,
+          -33.5,
+          1.6
+        ]
+      ]
+    },
+    {
+      "id": "rookgate_forecourt",
+      "district": "Rookgate",
+      "surface": "gravel",
+      "candidates": [
+        [
+          -41,
+          17.5,
+          2
+        ],
+        [
+          -42,
+          15.5,
+          1.6
+        ],
+        [
+          -33.5,
+          23.5,
+          1.6
+        ]
+      ]
+    },
+    {
+      "id": "windwhistle_walk",
+      "district": "Windwhistle Fields",
+      "surface": "gravel",
+      "candidates": [
+        [
+          -28,
+          39,
+          2.4
+        ],
+        [
+          -30.5,
+          36,
+          2.4
+        ],
+        [
+          -21.5,
+          39.5,
+          1.6
+        ]
+      ]
+    }
+  ]
+}
