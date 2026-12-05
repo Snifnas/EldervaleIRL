@@ -243,7 +243,7 @@ func configure(p: Vector2,sites: Dictionary,people: Array[Dictionary],waypoint: 
 					region_select.add_item(str(district.name))
 				title_label.text="Eldervale  ·  Greater Alderwick atlas"
 	else: edge=38.0
-	bookmarks=NAV.valid_bookmarks(saved,edge if expanded_map else float(data.get("playEdge",36.0)))
+	bookmarks=_validated_bookmarks(saved)
 	_refresh_bookmarks()
 	_build_markers()
 	center=player_pos.clamp(Vector2.ONE*-edge,Vector2.ONE*edge)
@@ -263,13 +263,13 @@ func _refresh_bookmarks() -> void:
 	for b in bookmarks: bookmark_picker.add_item(str(b["name"]))
 	bookmark_picker.select(0)
 	bookmark_remove.disabled=true
-	bookmark_add.disabled=not (selected is Vector2) or bookmarks.size()>=NAV.LIMIT
+	bookmark_add.disabled=not (selected is Vector2) or bookmarks.size()>=_bookmark_limit()
 
 func _save_bookmark() -> void:
 	if not selected is Vector2 or not interior_plan.is_empty() or bookmarks.size()>=NAV.LIMIT: return
 	var name: String=bookmark_name.text.strip_edges()
 	if name.is_empty(): name=route_name if not route_name.is_empty() else "Waypoint %d" % (bookmarks.size()+1)
-	var next: Array=NAV.valid_bookmarks(bookmarks+[{"point":selected,"name":name}],edge if expanded_map else float(data.get("playEdge",36.0)))
+	var next: Array=_validated_bookmarks(bookmarks+[{"point":selected,"name":name}])
 	if next.size()==bookmarks.size():
 		message.text="A bookmark already exists near this waypoint."
 		return
@@ -307,7 +307,7 @@ func _redraw() -> void:
 		if not hovered.is_empty(): hover_label.text=str(hovered["name"])+(" · locked" if hovered.get("locked",false) else " · "+str(hovered["kind"]))
 		elif last_hover_screen.is_finite() and is_instance_valid(world) and interior_plan.is_empty():
 			var p: Vector2=_world(last_hover_screen)
-			hover_label.text=str(world.call("region_name",world.call("gate",p))) if maxf(absf(p.x),absf(p.y))<edge else ""
+			hover_label.text=_area_name(p)
 		else: hover_label.text=""
 
 func _region_selected(i: int) -> void:
@@ -320,8 +320,8 @@ func _region_selected(i: int) -> void:
 		if not region_bounds.has(id):
 			var low:=Vector2(INF,INF)
 			var high:=Vector2(-INF,-INF)
-			for z in range(-int(edge),int(edge)+1,2):
-				for x in range(-int(edge),int(edge)+1,2):
+			for z in range(-int(world.get("edge")),int(world.get("edge"))+1,2):
+				for x in range(-int(world.get("edge")),int(world.get("edge"))+1,2):
 					var p:=Vector2(x,z)
 					if world.call("gate",p)==id:
 						low=low.min(p)
@@ -662,7 +662,7 @@ func _chart_input(event: InputEvent) -> void:
 				_redraw()
 			elif is_instance_valid(world) and hovered.is_empty():
 				var p: Vector2=_world(event.position)
-				hover_label.text=str(world.call("region_name",world.call("gate",p))) if maxf(absf(p.x),absf(p.y))<edge else ""
+				hover_label.text=_area_name(p)
 
 func _choose(p: Vector2,name: String="") -> void:
 	if not interior_plan.is_empty(): return
@@ -855,3 +855,18 @@ func _draw_annex() -> void:
 			for corner in [Vector2(-1,-1),Vector2(1,-1),Vector2(1,1),Vector2(-1,1),Vector2(-1,-1)]:
 				poly.append(_map(p+side*half.x*corner.x+facing*half.y*corner.y))
 			chart.draw_polyline(poly,Color("#d0b998"),1.0,true)
+
+func _bookmark_limit() -> int:
+	return NAV.LIMIT*2 if expanded_map else NAV.LIMIT
+
+func _validated_bookmarks(records: Array) -> Array:
+	var legacy: Array=NAV.valid_bookmarks(records,float(data.get("playEdge",36.0)))
+	if not expanded_map: return legacy
+	return legacy+NAV.valid_annex_bookmarks(records,world)
+
+func _area_name(p: Vector2) -> String:
+	if expanded_map and AE11.WEST.has_point(p):
+		var district: Dictionary=world.get("district_plan").call("district_at",p)
+		return str(district.get("name","Greater Alderwick"))
+	if maxf(absf(p.x),absf(p.y))>=float(world.get("edge")): return ""
+	return str(world.call("region_name",world.call("gate",p)))
