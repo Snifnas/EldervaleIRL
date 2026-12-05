@@ -1,0 +1,10 @@
+# Integration plan register
+
+Read this file at the start of every implementation conversation. All plans are maintained under the repository-wide `AGENTS.md` rule. Each row points to its canonical source; implementation status must be reconciled with current main and actual CI.
+
+| Plan | Canonical document | Current next action |
+|---|---|---|
+| Greater Alderwick (AE1–AE15) | [AE_MASTER.md](../AE_MASTER.md) | AE7B original architecture integration, then AE8 |
+| AE7B complete inn and forge | [AE7B_COMPLETE_BUILDINGS.md](AE7B_COMPLETE_BUILDINGS.md) | Survey authored floor geometry and full-size sites; stage verified exterior and original interior geometry |
+
+Existing feature roadmaps should be linked here when resumed. Do not invent completion status for prior work. Every new or amended integration plan must be recorded here or linked from an existing canonical plan.
