@@ -400,11 +400,16 @@ func _foot_contact(position: Vector3,speed: float,_foot: String) -> void:
 	var gate: String=str(source_map.call("gate",point)) if is_instance_valid(source_map) and inside.is_empty() else "alderwick"
 	var wetness: float=float(atmosphere.get("wetness")) if is_instance_valid(atmosphere) else 0.0
 	var surface: String=preload("res://audio_policy.gd").surface(inside,_on_bridge(point) or ae4_layer in ["rookgate_walk","creek_walk"],_path_distance(point.x,point.y),gate,wetness)
+	if inside.is_empty() and ae4_layer=="annex" and is_instance_valid(source_map):
+		var environment: RefCounted=source_map.get("annex_environment")
+		if environment.get("ready"):
+			var snow: float=float(atmosphere.get("snow_cover")) if is_instance_valid(atmosphere) else 0.0
+			surface=environment.call("surface",point,wetness,snow)
 	var gear: Dictionary=character_snapshot.get("equipment",{})
 	var weight: float=0.0
 	for slot in ["body","legs","shield"]:
 		if str(gear.get(slot,"")).to_lower().contains("plate") or str(gear.get(slot,"")).to_lower().contains("metal"): weight+=0.33
-	if inside.is_empty() and not _on_bridge(point) and absf(point.x-_river_x(point.y))<1.7 and _walk_height(point)<-0.1: surface="water"
+	if inside.is_empty() and ae4_layer=="legacy" and not _on_bridge(point) and absf(point.x-_river_x(point.y))<1.7 and _walk_height(point)<-0.1: surface="water"
 	soundscape.call("play_contact",surface,speed,wetness,weight)
 
 func _audio_caption(title: String) -> void:
@@ -3319,7 +3324,7 @@ func _add_look_choice(parent: Control,preview: bool=false) -> void:
 		else: atmosphere.call("set_option","colour_look",value))
 
 func _open_graphics(return_to: Callable=Callable()) -> void:
-	if not _world_panel_available() or not is_instance_valid(atmosphere): return
+	if not _ae12_settings_available() or not is_instance_valid(atmosphere): return
 	var dialog:=PanelContainer.new()
 	dialog.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	var bounds: Vector2=get_viewport().get_visible_rect().size
@@ -3448,7 +3453,7 @@ func _mixer_link(parent: Control,return_to: Callable) -> void:
 		_open_audio(return_to))
 
 func _open_audio(return_to: Callable=Callable()) -> void:
-	if not _world_panel_available() or soundscape==null: return
+	if not _ae12_settings_available() or soundscape==null: return
 	var dialog := PanelContainer.new()
 	dialog.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	dialog.offset_left=-260
@@ -3724,6 +3729,14 @@ func _process(delta: float) -> void:
 				audio_environment_clock=0.0
 				var room_kind: String=str(room.get("room_source").get("type","room")) if is_instance_valid(room) else ""
 				var river:=Vector3(_river_x(outdoors.z),-0.16,outdoors.z)
+				var district_mix:=Vector3.ONE
+				if is_instance_valid(source_map):
+					var annex_env: RefCounted=source_map.get("annex_environment")
+					if annex_env.get("ready"):
+						river=annex_env.call("water_anchor",outdoors,river)
+						var nature: Node3D=source_map.get("nature")
+						var season: Vector4=nature.get("season_state") if is_instance_valid(nature) else Vector4(0,1,0,0)
+						district_mix=annex_env.call("district_mix",Vector2(outdoors.x,outdoors.z),season)
 				var fountain: Variant=null
 				var distance: float=INF
 				if room_kind.is_empty() and is_instance_valid(source_map):
@@ -3743,7 +3756,7 @@ func _process(delta: float) -> void:
 				if is_instance_valid(room): fires=room.call("hearth_positions")
 				var projector: Vector3=room.call("archive_projector_anchor") if is_instance_valid(room) else Vector3.INF
 				soundscape.call("archive_projector_sample",projector,player.global_position)
-				soundscape.call("update_environment",elapsed,gate,float(atmosphere.get("daylight")),float(atmosphere.get("precipitation_amount")) if weather_kind=="rain" else 0.0,clampf(wind.length()/8.0,0.0,1.0),room_kind,player.position,river,fountain,wildlife,fires)
+				soundscape.call("update_environment",elapsed,gate,float(atmosphere.get("daylight")),float(atmosphere.get("precipitation_amount")) if weather_kind=="rain" else 0.0,clampf(wind.length()/8.0,0.0,1.0),room_kind,player.position,river,fountain,wildlife,fires,district_mix)
 	if is_instance_valid(modal):
 		if battle_live: _stop_live("Encounter interrupted.")
 		orbit_drag=false
@@ -5174,6 +5187,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			if not discovery.is_empty(): _ae10_notes(discovery)
 		elif event.physical_keycode==int(key_bindings.get("Inspect",0)) and is_instance_valid(room) and room.get("room_source").get("cb3_complete",false):
 			_complete_stair_action()
+		elif event.physical_keycode==KEY_F8: _open_graphics()
 		elif event.physical_keycode==KEY_F7: _toggle_performance_capture()
 		elif event.physical_keycode==KEY_F3 and is_instance_valid(diagnostic_label): diagnostic_label.visible=not diagnostic_label.visible
 		get_viewport().set_input_as_handled()
@@ -5820,3 +5834,6 @@ func _update_ae11_waypoint(here: Vector2,dt: float) -> void:
 	var remaining: float=here.distance_to(waypoint_route[route_index])
 	for i in range(route_index+1,waypoint_route.size()): remaining+=waypoint_route[i-1].distance_to(waypoint_route[i])
 	waypoint_label.text="◆ "+(waypoint_title if not waypoint_title.is_empty() else "Waypoint")+" · "+str(roundi(remaining))+" m · M: atlas"
+
+func _ae12_settings_available() -> bool:
+	return _world_panel_available() or (ae4_layer!="legacy" and _ae4_travel_allowed() and not cloud_busy and not battle_live and not photo_active and not is_instance_valid(modal))
