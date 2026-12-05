@@ -1,6 +1,6 @@
 {
-  "baseline": "bf86bc341f17dd9bd02e656c9064ab67249c3bda",
-  "note": "SE1: pin current main browser/companion tree; companion MC1-MC9 presentation, shared account/habits and packaging changes; retain strict blob-hash checks and native/browser runtime regression gates. Native-only paths excluded as before. MC10 companion-only output and cache regression updates pinned; archived native export source unchanged.",
+  "baseline": "8487072d426e181c3f043119c9e7a809351489b1",
+  "note": "SE1: pin current main browser/companion tree; companion MC1-MC9 presentation, shared account/habits and packaging changes; retain strict blob-hash checks and native/browser runtime regression gates. Native-only paths excluded as before. MC10 companion-only output and cache regression updates pinned; archived native export source unchanged. DR1: pin nine reviewed Diagnostic Ritual browser changes to the merged source revision; shared owner-scoped clinical receipt, two-step attestation, fixed Magic reward, mobile presentation, history, tests and cache identity. Native reducer/card and source catalogue updated in the same feature. No audit exclusions or guard changes.",
   "files": [
     {
       "path": ".github/workflows/mobile-companion.yml",
@@ -388,8 +388,8 @@
     },
     {
       "path": "habits-mc1.js",
-      "sha": "051fc1575904e820204771a66cb52acf77299fe0",
-      "bytes": 2330,
+      "sha": "6e8bf6d6208a065acf1d19698b1d0f20994e90b9",
+      "bytes": 3243,
       "domain": "Mobile companion packaging and regression"
     },
     {
@@ -424,8 +424,8 @@
     },
     {
       "path": "index.html",
-      "sha": "cb3a161dbf03785490e44d91a55d29a0baa30211",
-      "bytes": 438513,
+      "sha": "41f31a9cf9b9fede7457eb2d5ab6f0584e9fec02",
+      "bytes": 439666,
       "domain": "Core progression and UI"
     },
     {
@@ -490,14 +490,14 @@
     },
     {
       "path": "mobile-habits-mc3.css",
-      "sha": "2a72a144a119e6e0730059a6a7fa1d9bdc54ccef",
-      "bytes": 5014,
+      "sha": "a8d448e456faa51b3e6a1033926a3bd80af7586d",
+      "bytes": 5356,
       "domain": "Mobile companion packaging and regression"
     },
     {
       "path": "mobile-habits-mc3.js",
-      "sha": "18778e72a9411ab5017df556a7b0fcd3cceda4be",
-      "bytes": 9289,
+      "sha": "b133c07a6808aff69a75f01a58b292238dd494ad",
+      "bytes": 11147,
       "domain": "Mobile companion packaging and regression"
     },
     {
@@ -520,8 +520,8 @@
     },
     {
       "path": "mobile-progress-mc6.js",
-      "sha": "ffb31214e5368ee8d0111b4e8f85805368c8e9fa",
-      "bytes": 9648,
+      "sha": "603a784aec86d6b9f5941dea6013f7c45b829567",
+      "bytes": 9726,
       "domain": "Mobile companion packaging and regression"
     },
     {
@@ -928,8 +928,8 @@
     },
     {
       "path": "scripts/test-habits-mc1.mjs",
-      "sha": "9a15fe86012e6ffcdc2355b32486dae82db8120f",
-      "bytes": 5894,
+      "sha": "7f8e927849474880bd128bbafca9013cbc746ec2",
+      "bytes": 7352,
       "domain": "Mobile companion packaging and regression"
     },
     {
@@ -958,8 +958,8 @@
     },
     {
       "path": "scripts/test-mobile-browser-mc3.mjs",
-      "sha": "22828128ccb339edbd4ddea4e649026dd073c114",
-      "bytes": 2916,
+      "sha": "c5e3952f14900ad332b5c6e16e4049ad2efdf17c",
+      "bytes": 3692,
       "domain": "Mobile companion packaging and regression"
     },
     {
@@ -1000,8 +1000,8 @@
     },
     {
       "path": "scripts/test-mobile-habits-mc3.mjs",
-      "sha": "282a349eca7fa3af629826086622975e9628952c",
-      "bytes": 2496,
+      "sha": "7db17c4823b773e6198d598ad9e5fab1289170cf",
+      "bytes": 3171,
       "domain": "Mobile companion packaging and regression"
     },
     {
@@ -1108,8 +1108,8 @@
     },
     {
       "path": "sw.js",
-      "sha": "704a29c49550d89b024893268a85973cd861e75d",
-      "bytes": 3134,
+      "sha": "a342fbcdd2381ee0161b0f27f9531883bdf6ea21",
+      "bytes": 3136,
       "domain": "Browser packaging"
     },
     {
