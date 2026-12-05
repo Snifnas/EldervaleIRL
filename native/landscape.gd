@@ -128,6 +128,8 @@ var marker: Label3D
 var route_marker: Label3D
 var waypoint_route:=PackedVector2Array()
 var route_index: int=1
+var ae15_route_suffix:=PackedFloat32Array()
+var ae15_route_ms: float=0.0
 var route_clock: float=0
 var route_origin:=Vector2(INF,INF)
 var route_checked_from:=Vector2.INF
@@ -2506,7 +2508,14 @@ func _refresh_world_route(here: Vector2) -> void:
 	if AE11.available(source_map) and (ae4_layer!="legacy" or ae11_goal_layer=="annex"):
 		var atlas: RefCounted=source_map.get("annex_atlas")
 		if atlas.get("tile_bounds").is_empty(): atlas.call("configure",source_map)
+		var began: int=Time.get_ticks_usec()
 		waypoint_route=atlas.call("route",here,ae4_layer,waypoint,ae11_goal_layer if not ae11_goal_layer.is_empty() else "legacy")
+		ae15_route_ms=float(Time.get_ticks_usec()-began)/1000.0
+		ae15_route_suffix.resize(waypoint_route.size())
+		if not ae15_route_suffix.is_empty():
+			ae15_route_suffix[-1]=0.0
+			for i in range(waypoint_route.size()-2,-1,-1):
+				ae15_route_suffix[i]=ae15_route_suffix[i+1]+waypoint_route[i].distance_to(waypoint_route[i+1])
 	else:
 		waypoint_route=source_map.call("route",here,waypoint)
 	route_index=1
@@ -3640,7 +3649,7 @@ func _performance_metrics() -> Dictionary:
 		if is_instance_valid(entry.get("rig")):
 			var rate: int=int(entry["rig"].get("animation_lod"))
 			lod_counts["full" if rate==0 else str(rate)+"hz"]+=1
-	return {"actor_lod":lod_counts,"combat_effects":battle_fx.get("effects").size() if is_instance_valid(battle_fx) else 0,"fx_pool_reuses":int(battle_fx.get("pooled_reuses")) if is_instance_valid(battle_fx) else 0,"fx_allocations":int(battle_fx.get("effect_allocations")) if is_instance_valid(battle_fx) else 0,"draw_calls":int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)),"primitives":int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)),"video_mib":Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED)/1048576.0,"texture_mib":Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED)/1048576.0,"static_mib":Performance.get_monitor(Performance.MEMORY_STATIC)/1048576.0,"chunks":source_map.get("loaded").size() if is_instance_valid(source_map) else 0,"stream_pending":int(source_map.call("pending_jobs")) if is_instance_valid(source_map) else 0,"stream_peak_ms":float(source_map.get("peak_stream_ms")) if is_instance_valid(source_map) else 0.0,"stream_jobs":source_map.get("stream_completed").duplicate() if is_instance_valid(source_map) else [0,0,0],"uniform_updates":int(source_map.get("uniform_updates")) if is_instance_valid(source_map) else 0,"creatures":active_count,"render_scale":float(atmosphere.get("render_scale")),"window_reflections":source_map.call("window_budget_metrics") if is_instance_valid(source_map) else {}}
+	return {"actor_lod":lod_counts,"combat_effects":battle_fx.get("effects").size() if is_instance_valid(battle_fx) else 0,"fx_pool_reuses":int(battle_fx.get("pooled_reuses")) if is_instance_valid(battle_fx) else 0,"fx_allocations":int(battle_fx.get("effect_allocations")) if is_instance_valid(battle_fx) else 0,"draw_calls":int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)),"primitives":int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)),"video_mib":Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED)/1048576.0,"texture_mib":Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED)/1048576.0,"static_mib":Performance.get_monitor(Performance.MEMORY_STATIC)/1048576.0,"chunks":source_map.get("loaded").size() if is_instance_valid(source_map) else 0,"stream_pending":int(source_map.call("pending_jobs")) if is_instance_valid(source_map) else 0,"stream_peak_ms":float(source_map.get("peak_stream_ms")) if is_instance_valid(source_map) else 0.0,"stream_jobs":source_map.get("stream_completed").duplicate() if is_instance_valid(source_map) else [0,0,0],"uniform_updates":int(source_map.get("uniform_updates")) if is_instance_valid(source_map) else 0,"creatures":active_count,"render_scale":float(atmosphere.get("render_scale")),"window_reflections":source_map.call("window_budget_metrics") if is_instance_valid(source_map) else {},"annex":source_map.call("ae15_metrics") if is_instance_valid(source_map) else {},"annex_route_ms":ae15_route_ms,"annex_active_residents":ae9_population.get("active").size() if is_instance_valid(ae9_population) else 0}
 
 func _toggle_performance_capture() -> void:
 	if not is_instance_valid(atmosphere): return
@@ -3687,7 +3696,7 @@ func _process(delta: float) -> void:
 		var celebration_visible: bool=is_instance_valid(level_up_toast) and level_up_toast.visible
 		notice_label.offset_top=20.0 if celebration_visible else (196.0 if battle_live else 20.0)
 	var now: int=Time.get_ticks_usec()
-	if perf_probe.active and (is_instance_valid(modal) or photo_active or not DisplayServer.window_is_focused()):
+	if perf_probe.active and ((is_instance_valid(modal) and not modal.has_method("_build_markers")) or photo_active or not DisplayServer.window_is_focused()):
 		perf_probe.finish(now,"interrupted")
 	var metrics: Dictionary={}
 	# Sample the renderer only once per second during a capture; diagnostics
@@ -5850,12 +5859,13 @@ func _update_ae11_waypoint(here: Vector2,dt: float) -> void:
 		if route_index>0 and route_index<waypoint_route.size():
 			near_path=here.distance_to(Geometry2D.get_closest_point_to_segment(here,waypoint_route[route_index-1],waypoint_route[route_index]))<3.0
 		if not near_path: _refresh_world_route(here)
+		else: route_clock=0.0
 	if is_instance_valid(route_marker): route_marker.hide()
 	if waypoint_route.size()<2 or route_index>=waypoint_route.size():
 		waypoint_label.text="◆ "+waypoint_title+" · no verified route"
 		return
 	var remaining: float=here.distance_to(waypoint_route[route_index])
-	for i in range(route_index+1,waypoint_route.size()): remaining+=waypoint_route[i-1].distance_to(waypoint_route[i])
+	if ae15_route_suffix.size()==waypoint_route.size(): remaining+=ae15_route_suffix[route_index]
 	waypoint_label.text="◆ "+(waypoint_title if not waypoint_title.is_empty() else "Waypoint")+" · "+str(roundi(remaining))+" m · M: atlas"
 
 func _ae12_settings_available() -> bool:
