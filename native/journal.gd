@@ -15,6 +15,7 @@ const ECONOMY_PANEL=preload("res://economy_panel.gd")
 const HOME=preload("res://home_rules.gd")
 const SCHOLAR=preload("res://scholar_catalog.gd")
 const GLIMPSE=preload("res://sublime_habit.gd")
+const DIAGNOSTIC=preload("res://diagnostic_habit.gd")
 const SCHOLAR_BOOK=preload("res://scholar_book.gd")
 const LORE=preload("res://lore_rules.gd")
 const EVIDENCE_BOARD=preload("res://evidence_board.gd")
@@ -799,6 +800,9 @@ func _habits() -> void:
 		var id: String=str(h["id"])
 		var days: Dictionary=_dict(records.get(id))
 		var done: bool=days.has(stamp)
+		if id==DIAGNOSTIC.ID:
+			_diagnostic_card(body,days,stamp)
+			continue
 		if id==GLIMPSE.ID:
 			_glimpse_card(body,days,stamp)
 			continue
@@ -814,7 +818,7 @@ func _habits() -> void:
 		else: _label(ritual,"Enable account saving to record this ritual.",true)
 	if assigned==0: _empty(body,"No rituals assigned to this adventurer.")
 	for key in records:
-		if str(key)==GLIMPSE.ID: continue # Dedicated calendar, never duplicate the memories.
+		if str(key) in [GLIMPSE.ID,DIAGNOSTIC.ID]: continue # Dedicated history.
 		var history: VBoxContainer=UI.card(body)
 		_heading(history,"Iron Discipline" if str(key)=="gym-strength" else str(key))
 		var days: Dictionary = _dict(records[key])
@@ -826,6 +830,59 @@ func _habits() -> void:
 		for date in dates.slice(0,30):
 			UI.pill(history_grid,str(date)+"  ✓",UI.GREEN)
 	if records.is_empty(): _empty(body,"No recurring completion records in this snapshot.")
+
+func _diagnostic_card(parent: Control,days: Dictionary,today: String) -> void:
+	var done: bool=days.has(today)
+	var ritual: VBoxContainer=UI.card(parent,UI.GREEN if done else UI.GOLD,true)
+	UI.illustrated_title(ritual,UI.skill_art(DIAGNOSTIC.SKILL),DIAGNOSTIC.NAME,"Clinical study · Magic")
+	_label(ritual,"Finish the puzzle before reviewing the revealed condition. Incorrect guesses count just as much as correct ones.")
+	UI.stat_line(ritual,"Reward","+30 Magic XP · no gold",UI.GOLD)
+	var completed: Array=DIAGNOSTIC.dates(days)
+	UI.stat_line(ritual,"Lifetime cases",str(completed.size()))
+	_habit_week(ritual,days,today)
+	var links:=HFlowContainer.new()
+	ritual.add_child(links)
+	for link in [["Open Doctordle",DIAGNOSTIC.D],["AMBOSS Library",DIAGNOSTIC.A]]:
+		var external:=Button.new()
+		external.text=link[0]
+		var url: String=link[1]
+		external.pressed.connect(func(): OS.shell_open(url))
+		links.add_child(external)
+	_label(ritual,"Use the AMBOSS article link on Doctordle’s results page, or search the library.",true)
+	if done:
+		UI.label(ritual,"Today’s review is recorded.",16,UI.GREEN)
+		_label(ritual,str(_dict(days[today]).get("diagnosis","")))
+	elif practice_mode:
+		var puzzle:=CheckBox.new()
+		puzzle.text="Completed a Doctordle puzzle"
+		ritual.add_child(puzzle)
+		var dx:=LineEdit.new()
+		dx.placeholder_text="Revealed diagnosis (required)"
+		dx.max_length=DIAGNOSTIC.MAX_DIAGNOSIS
+		ritual.add_child(dx)
+		var reviewed:=CheckBox.new()
+		reviewed.text="Read the corresponding AMBOSS summary"
+		ritual.add_child(reviewed)
+		var record:=Button.new()
+		record.text="Record clinical review" if cloud_play else "Record practice review"
+		UI.primary(record)
+		ritual.add_child(record)
+		var update:=func(): record.disabled=command_pending or not DIAGNOSTIC.valid({"diagnosis":dx.text,"puzzleDone":puzzle.button_pressed,"reviewDone":reviewed.button_pressed})
+		puzzle.toggled.connect(func(_value: bool): update.call())
+		reviewed.toggled.connect(func(_value: bool): update.call())
+		dx.text_changed.connect(func(_value: String): update.call())
+		update.call()
+		record.pressed.connect(func(): _submit({"kind":"habit","id":DIAGNOSTIC.ID,"day":today,"clinical":{"diagnosis":dx.text,"puzzleDone":puzzle.button_pressed,"reviewDone":reviewed.button_pressed}},"Habits","",record))
+		if not cloud_play: _label(ritual,"Practice only. This review will not be saved to your account.",true)
+	else:
+		_label(ritual,"Enable account saving to record this ritual.",true)
+	UI.section(ritual,"Clinical milestones")
+	for tier in DIAGNOSTIC.MILESTONES:
+		UI.stat_line(ritual,str(tier[1]),"%d / %d" % [mini(completed.size(),int(tier[0])),int(tier[0])],UI.GREEN if completed.size()>=int(tier[0]) else UI.MUTED)
+	UI.section(ritual,"Recent diagnoses")
+	completed.reverse()
+	for date in completed.slice(0,10):
+		_label(ritual,str(date)+" · "+str(days[date]["diagnosis"]),true)
 
 func _glimpse_card(parent: Control,days: Dictionary,today: String) -> void:
 	var done: bool=days.has(today)
