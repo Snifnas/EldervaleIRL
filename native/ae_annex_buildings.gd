@@ -45,8 +45,9 @@ func configure(terrain: RefCounted,districts: RefCounted,infra: RefCounted=null,
 	var replaced: int=0
 	if complete.ready:
 		for id in complete.records:
-			if occupied.has(str(id).trim_prefix("ae7:")): replaced+=1
-		if replaced!=complete.records.size(): return false
+			var lot: String=str(id).trim_prefix("ae7:")
+			if not plots.has(lot): return false
+			if occupied.has(lot): replaced+=1
 	if records.size()!=raw.buildings.size()-replaced:
 		complete.ready=false
 		return false
