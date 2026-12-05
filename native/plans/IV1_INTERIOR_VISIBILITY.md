@@ -25,3 +25,5 @@ CB3 follow-up: IV1 validation run 47508242219 failed parsing `maxf()` with three
 CB4 adds mandatory actual room screenshots for legacy cottage and Collegium, including eye-level exit and solid-wall orbit. Acceptance requires inspecting actual captured images; headless node visibility alone is not sufficient.
 
 CB4 mandatory native software gallery implemented (legacy player cottage and Collegium actual eye-level exit and solid-wall orbit, plus source inn and smithy both floors). PNG evidence and manifest will be produced by full native build only after functional fixtures; no screenshot or human art acceptance claimed yet.
+
+Actual IV1_INTERIOR_OK, AE7_ARCHITECTURE_OK and launcher fixture succeeded at 6acd80e in native run 47510661932; Windows package succeeded. Render review outstanding in CB4 run 47511284162.

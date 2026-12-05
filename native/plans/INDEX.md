@@ -4,8 +4,9 @@ Read this file at the start of every implementation conversation. All plans are 
 
 | Plan | Canonical document | Current next action |
 |---|---|---|
-| Greater Alderwick (AE1–AE15) | [AE_MASTER.md](../AE_MASTER.md) | AE7B original architecture integration, then AE8 |
-| IV1 interior visibility | [IV1_INTERIOR_VISIBILITY.md](IV1_INTERIOR_VISIBILITY.md) | Implemented; identified parser error corrected in CB3; native/render acceptance pending |
-| AE7B complete inn and forge | [AE7B_COMPLETE_BUILDINGS.md](AE7B_COMPLETE_BUILDINGS.md) | CB2 original exteriors and shaped approaches implemented (Practice); native acceptance pending. CB3 original rooms and verified landing transitions implemented; CB4 render gate implemented; inspect actual CI/screenshots and resolve blockers before acceptance |
+| Greater Alderwick (AE1–AE15) | [AE_MASTER.md](../AE_MASTER.md) | AE8 natural landscape implementation; CB4 render acceptance outstanding |
+| AE8 nature and landscape | [AE8_LANDSCAPE.md](AE8_LANDSCAPE.md) | Deterministic native artist vegetation, clearance and streaming |
+| IV1 interior visibility | [IV1_INTERIOR_VISIBILITY.md](IV1_INTERIOR_VISIBILITY.md) | Native runtime passed 47510661932; rendered acceptance pending |
+| AE7B complete inn and forge | [AE7B_COMPLETE_BUILDINGS.md](AE7B_COMPLETE_BUILDINGS.md) | CB1–CB3 runtime and Windows package passed 47510661932; CB4 rendered acceptance pending 47511284162 |
 
 Existing feature roadmaps should be linked here when resumed. Do not invent completion status for prior work. Every new or amended integration plan must be recorded here or linked from an existing canonical plan.
