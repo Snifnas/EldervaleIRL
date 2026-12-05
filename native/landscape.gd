@@ -292,6 +292,7 @@ func _ready() -> void:
 	add_child(source_map)
 	if source_map.call("open",character_snapshot):
 		_setup_source_map()
+		if not practice_mode and source_map.call("ae4_live_available"): ae4_armed=true
 	else:
 		source_map.queue_free()
 		source_map=null
@@ -1641,6 +1642,8 @@ func _setup_live_world() -> void:
 		live_world.queue_free()
 		live_world=null
 		return
+	if source_map.call("ae4_live_available"):
+		live_world.get("presence").call("configure_layers",Callable(source_map,"ae4_presence_valid"))
 	live_actors=REMOTE_ACTORS.new()
 	add_child(live_actors)
 	live_button.show()
@@ -1715,6 +1718,8 @@ func _update_live(dt: float,moving: bool=false,running: bool=false) -> void:
 		live_auth_clock=0.0
 		live_session_refresh_requested.emit()
 	var key: Variant=_room_live_key()
+	var expanded: bool=ae4_layer!="legacy" and not is_instance_valid(room)
+	if expanded: key="ae4:"+ae4_layer
 	var origin: Vector3=room.global_position if is_instance_valid(room) else Vector3.ZERO
 	var p:=Vector2(player.position.x-origin.x,player.position.z-origin.z)
 	live_world.call("publish",p,heading,moving,running,character_snapshot.get("equipment",{}),key)
@@ -1726,7 +1731,15 @@ func _update_live(dt: float,moving: bool=false,running: bool=false) -> void:
 	var wind: Vector2=atmosphere.get("wind_vector") if is_instance_valid(atmosphere) else Vector2.ZERO
 	var frame: int=Engine.get_process_frames()
 	var can_build: bool=not is_instance_valid(modal) and not photo_active and npc_spawned_frame!=frame and (not is_instance_valid(source_map) or source_map.get("defer_stream_frame")!=frame)
-	live_actors.call("sync",live_world.get("peers"),key,origin,p,Callable(self,"_walkable"),Callable(self,"_walk_height"),quality,reduce,wind,dt,can_build,Time.get_ticks_msec())
+	var allowed: Callable=Callable(self,"_walkable")
+	var height: Callable=Callable(self,"_walk_height")
+	if expanded:
+		var layer: String=ae4_layer
+		allowed=func(point: Vector2) -> bool: return bool(source_map.call("ae4_presence_valid",layer,point))
+		height=func(point: Vector2) -> float:
+			var pose: Dictionary=source_map.call("ae4_layer_pose",layer,point)
+			return float(pose.position.y) if not pose.is_empty() else NAN
+	live_actors.call("sync",live_world.get("peers"),key,origin,p,allowed,height,quality,reduce,wind,dt,can_build,Time.get_ticks_msec())
 	if live_actors.get("built_this_frame") and is_instance_valid(source_map): source_map.set("defer_stream_frame",frame)
 
 func _add_overlay_child(child: Node) -> void:
@@ -3721,7 +3734,7 @@ func _process(delta: float) -> void:
 		velocity_flat=Vector2.ZERO
 	var destination := before+step
 	var preview_pose: Dictionary = {}
-	if ae4_armed and practice_mode and not is_instance_valid(room) and battle==null and not photo_active:
+	if ae4_armed and _ae4_travel_allowed() and not is_instance_valid(room) and battle==null and not photo_active:
 		preview_pose=_ae4_try_move(before,step)
 	if not preview_pose.is_empty():
 		var prior_layer: String=ae4_layer
@@ -3732,8 +3745,9 @@ func _process(delta: float) -> void:
 			if is_instance_valid(gait): gait.call("reset")
 			if ae4_layer!="legacy":
 				_set_waypoint(null)
-				_notice("Offline terrain survey · "+ae4_layer.replace("_"," ").capitalize())
+				_notice(("Offline terrain survey · " if practice_mode else "Greater Alderwick · ")+ae4_layer.replace("_"," ").capitalize())
 			else: _notice("Returned to Old Alderwick")
+			if is_instance_valid(live_actors): live_actors.call("clear")
 	elif ae4_layer!="legacy":
 		destination=before
 	else:
@@ -3797,14 +3811,15 @@ func _process(delta: float) -> void:
 	if is_instance_valid(source_map): source_map.call("stream_at",here)
 	if ae4_layer!="legacy":
 		# Do not query or interact with actors beneath the raised deck.
-		location.text="Greater Alderwick · Offline survey" if ae4_layer=="annex" else "Rookgate crossing · Offline survey" if ae4_layer=="rookgate_walk" else "Creek crossing · Offline survey"
+		location.text=("Greater Alderwick" if ae4_layer=="annex" else "Rookgate crossing" if ae4_layer=="rookgate_walk" else "Creek crossing")+(" · Offline survey" if practice_mode else "")
 		proximity_label.text=""
 		curiosity_hint.text=""
 		combat_hint.text=""
 		if is_instance_valid(fight_button): fight_button.disabled=true
-		door_hint.text="F6 · End survey (local reset) · No progression or multiplayer"
+		door_hint.text="F6 · End survey (local reset) · No progression or multiplayer" if practice_mode else "Follow the crossing to return · Esc to leave world"
 		waypoint_label.text="Rookgate landing · %d m"%roundi(here.distance_to(Vector2(-110,32.5)))
 		if is_instance_valid(minimap): minimap.hide()
+		_update_live(delta,moving,mode=="run")
 		return
 	_update_people(here)
 	_update_npc_routines(delta,here)
@@ -4631,6 +4646,7 @@ func _dismiss_death() -> void:
 	_respawn_player()
 
 func _respawn_player() -> void:
+	ae4_layer="legacy"
 	var p:=Vector2.ZERO
 	if not _walkable(p): p=_npc_spot(p)
 	player.position=Vector3(p.x,_walk_height(p),p.y)
@@ -4654,8 +4670,11 @@ func _stop_live(reason: String) -> void:
 	if not candidate.is_empty(): await _commit_cloud(candidate,"Overview","","combat")
 	_update_snapshot_label()
 
+func _ae4_travel_allowed() -> bool:
+	return is_instance_valid(source_map) and (practice_mode or bool(source_map.call("ae4_live_available")))
+
 func _ae4_try_move(before: Vector2,step: Vector2) -> Dictionary:
-	if not ae4_armed or not practice_mode or not is_instance_valid(source_map): return {}
+	if not ae4_armed or not _ae4_travel_allowed(): return {}
 	var infra: RefCounted=source_map.get("infrastructure")
 	if infra==null or not infra.call("preview_available"): return {}
 	# Ordinary practice movement is unchanged until the exact entry portal.
@@ -4933,7 +4952,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	if ae4_layer!="legacy" and event is InputEventKey and event.pressed and not event.echo:
-		if event.physical_keycode==KEY_ESCAPE: _ae4_toggle_survey()
+		if event.physical_keycode==KEY_ESCAPE:
+			if practice_mode: _ae4_toggle_survey()
+			else: _back()
 		elif event.physical_keycode==KEY_F7: _toggle_performance_capture()
 		elif event.physical_keycode==KEY_F3 and is_instance_valid(diagnostic_label): diagnostic_label.visible=not diagnostic_label.visible
 		get_viewport().set_input_as_handled()
@@ -5059,14 +5080,22 @@ func _restore_position() -> void:
 	var record: Dictionary=POSITION.load_for(position_owner,practice_mode,source_map)
 	if record.is_empty(): return
 	var point:=Vector2(record["x"],record["z"])
-	player.position=Vector3(point.x,_walk_height(point),point.y)
+	if record.get("version")==2:
+		var layer: String=str(record.get("layer",""))
+		var pose: Dictionary=source_map.call("ae4_layer_pose",layer,point)
+		if pose.is_empty(): return
+		ae4_layer=layer
+		ae4_armed=true
+		player.position=pose.position
+	else:
+		player.position=Vector3(point.x,_walk_height(point),point.y)
 	yaw=float(record["yaw"])
 	heading=float(record["heading"])
 	pitch=float(record["pitch"])
 	zoom_target=float(record["zoom"])
 	zoom=zoom_target
 	player.rotation.y=heading
-	last_safe_position=point
+	last_safe_position=point if ae4_layer=="legacy" else Vector2(-36,32.5)
 	last_position_record=record
 	source_map.call("stream_at",point,true)
 	_update_camera(1.0)
@@ -5075,10 +5104,14 @@ func _save_position() -> void:
 	if practice_mode or photo_active or position_owner.is_empty() or not is_instance_valid(player) or not is_instance_valid(source_map) or character_snapshot.get("state",{}).is_empty() or battle!=null: return
 	var outside: Vector3=return_position if is_instance_valid(room) else player.position
 	var point:=Vector2(outside.x,outside.z)
-	if source_map.call("walkable",point): last_safe_position=point
+	var expanded: bool=ae4_layer!="legacy" and not is_instance_valid(room)
+	if expanded:
+		if source_map.call("ae4_layer_pose",ae4_layer,point).is_empty(): return
+	elif source_map.call("walkable",point): last_safe_position=point
 	elif source_map.call("walkable",last_safe_position): point=last_safe_position
 	else: return
-	var record: Dictionary={"version":1,"x":point.x,"z":point.y,"yaw":wrapf(return_yaw if is_instance_valid(room) else yaw,-PI,PI),"heading":wrapf(heading,-PI,PI),"pitch":clampf(return_pitch if is_instance_valid(room) else pitch,0.26,1.15),"zoom":clampf(return_zoom if is_instance_valid(room) else zoom_target,4.5,18)}
+	var record: Dictionary={"version":2 if expanded else 1,"x":point.x,"z":point.y,"yaw":wrapf(return_yaw if is_instance_valid(room) else yaw,-PI,PI),"heading":wrapf(heading,-PI,PI),"pitch":clampf(return_pitch if is_instance_valid(room) else pitch,0.26,1.15),"zoom":clampf(return_zoom if is_instance_valid(room) else zoom_target,4.5,18)}
+	if expanded: record["layer"]=ae4_layer
 	if record==last_position_record: return
 	if POSITION.save_for(position_owner,practice_mode,source_map,record): last_position_record=record
 

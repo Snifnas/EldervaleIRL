@@ -411,5 +411,10 @@
         ]
       ]
     }
-  ]
+  ],
+  "liveRelease": {
+    "enabled": false,
+    "revision": 1,
+    "reason": "Pending native crossing clearance, ramp acceptance and visual QA"
+  }
 }

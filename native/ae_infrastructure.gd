@@ -17,6 +17,7 @@ var links: Dictionary = {}
 var indices: Dictionary = {}
 var graph := AStar2D.new()
 var ready: bool = false
+var release_requested: bool = false
 var diagnostics: Dictionary = {}
 var bridge_material: StandardMaterial3D
 
@@ -24,6 +25,7 @@ func configure(source: Node3D,land: RefCounted) -> bool:
 	world = source
 	annex = land
 	ready = false
+	release_requested = false
 	nodes.clear()
 	links.clear()
 	indices.clear()
@@ -32,6 +34,8 @@ func configure(source: Node3D,land: RefCounted) -> bool:
 	if annex == null or not annex.get("ready"): return false
 	var raw: Variant = JSON.parse_string(FileAccess.get_file_as_string(DATA))
 	if not raw is Dictionary or raw.get("schema")!=1 or raw.get("state")!="reserved": return false
+	var policy: Dictionary = raw.get("liveRelease",{})
+	release_requested = policy.get("enabled",false)==true and policy.get("revision")==1
 	for row in raw.get("nodes",[]):
 		var id: String = str(row.get("id",""))
 		var p := Vector2(float(row.point[0]),float(row.point[1]))
@@ -219,6 +223,24 @@ func portal_transition(node_id: String,deck_id: String,from_layer: String,to_lay
 	if not diagnostics.get(deck_id,{}).get("portals_fit",false): return false
 	return p.is_finite() and p.distance_to(node.point)<=0.55
 
+static func release_requested_on_disk() -> bool:
+	var raw: Variant=JSON.parse_string(FileAccess.get_file_as_string(DATA))
+	if not raw is Dictionary: return false
+	var policy: Dictionary=raw.get("liveRelease",{})
+	return policy.get("enabled",false)==true and policy.get("revision")==1
+
+func live_available() -> bool:
+	return release_requested and preview_available() and diagnostics.get("creek_walk",{}).get("portals_fit",false)
+
+func layer_pose(layer: String,p: Vector2) -> Dictionary:
+	# Absolute metre coordinates, reconstructed locally; no client-supplied Y.
+	if not ready or not p.is_finite(): return {}
+	if layer in ["legacy","annex"]: return _surface_pose(layer,p)
+	if layer not in ["rookgate_walk","creek_walk"]: return {}
+	var deck: Dictionary=deck_pose(layer,p)
+	if deck.is_empty() or not diagnostics.get(layer,{}).get("portals_fit",false): return {}
+	return {"layer":layer,"position":Vector3(p.x,float(deck.height),p.y)}
+
 func preview_available() -> bool:
 	return ready and diagnostics.get("rookgate_walk",{}).get("portals_fit",false)
 
@@ -231,8 +253,8 @@ func _surface_pose(layer: String,p: Vector2) -> Dictionary:
 	return {}
 
 func preview_step(layer: String,from: Vector3,to: Vector2) -> Dictionary:
-	# Only the explicit offline practice client is permitted to consume this
-	# geometry-only result. Never call it from an NPC, combat, save or live API.
+	# Player-only geometry. Callers must enforce either offline practice or
+	# the checked-in live release policy; NPC/combat ground queries stay legacy.
 	if not preview_available() or not from.is_finite() or not to.is_finite(): return {}
 	var p := Vector2(from.x,from.z)
 	if p.distance_to(to)>0.35: return {}

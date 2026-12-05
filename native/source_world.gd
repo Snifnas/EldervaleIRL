@@ -150,12 +150,14 @@ func open(snapshot: Dictionary) -> bool:
 		chunks_by_cell[cell].append(chunk)
 	# The unvalidated structures have no legacy surface collision. Render
 	# them only in explicit local Practice, not in authenticated play.
-	if bool(snapshot.get("practice",false)) and infrastructure.configure(self,annex):
+	var practice: bool=bool(snapshot.get("practice",false))
+	var requested: bool=INFRASTRUCTURE.release_requested_on_disk()
+	if (practice or requested) and infrastructure.configure(self,annex) and (practice or infrastructure.live_available()):
 		for chunk in infrastructure.chunk_records():
 			var cell:=Vector2i(int(chunk["x"]),int(chunk["z"]))
 			if not chunks_by_cell.has(cell): chunks_by_cell[cell]=[]
 			chunks_by_cell[cell].append(chunk)
-	elif bool(snapshot.get("practice",false)): push_warning("AE4 staged infrastructure unavailable; legacy world retained")
+	elif practice or requested: push_warning("AE4 infrastructure unavailable; legacy world retained")
 	material=ShaderMaterial.new()
 	material.shader=preload("res://source_world.gdshader")
 	window_material=ShaderMaterial.new()
@@ -281,6 +283,16 @@ func update_state(snapshot: Dictionary) -> void:
 	if is_instance_valid(features):
 		features.call("refresh_gates")
 		features.call("refresh_restorations")
+
+func ae4_live_available() -> bool:
+	return infrastructure.live_available()
+
+func ae4_layer_pose(layer: String,p: Vector2) -> Dictionary:
+	if not ae4_live_available() or layer not in ["annex","rookgate_walk","creek_walk"]: return {}
+	return infrastructure.layer_pose(layer,p)
+
+func ae4_presence_valid(layer: String,p: Vector2) -> bool:
+	return not ae4_layer_pose(layer,p).is_empty()
 
 func height(x: float,z: float) -> float:
 	if terrain_geometry!=null: return float(terrain_geometry.call("height",x,z))

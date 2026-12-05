@@ -1,6 +1,9 @@
 extends RefCounted
 # Exact browser season-15 public appearance payload, never a save payload.
 const LAYOUT=29
+const EXPANDED_LAYOUT=30
+const LAYER_PREFIX="ae4:"
+var layer_validator: Callable
 const SECTORS=preload("res://world_sectors.gd")
 const MAX_PEERS=96
 const STALE_MS=15000
@@ -60,6 +63,18 @@ func appearance(value: Variant) -> Dictionary:
 		if not definition.is_empty() and definition.get("slot")==slot: result[slot]=item
 	return result
 
+func configure_layers(validator: Callable) -> void:
+	layer_validator=validator
+	# Layout policy changes are session-local and old displayed points must
+	# not survive a validator change.
+	peers.clear()
+
+static func is_expanded_room(room: Variant) -> bool:
+	return room is String and room in ["ae4:annex","ae4:rookgate_walk","ae4:creek_walk"]
+
+func valid_expanded_room(room: Variant,p: Vector2) -> bool:
+	return is_expanded_room(room) and p.is_finite() and layer_validator.is_valid() and bool(layer_validator.call(str(room).trim_prefix(LAYER_PREFIX),p))
+
 func valid_room(room: Variant,p: Vector2) -> bool:
 	if room==null: return SECTORS.legacy_presence_contains(p)
 	if not room is String or room.length()>80 or room=="private-home": return false
@@ -72,21 +87,25 @@ func valid_room(room: Variant,p: Vector2) -> bool:
 	return absf(p.x)<=float(plan.get("w",0.0))*0.5+0.6 and absf(p.y)<=float(plan.get("d",0.0))*0.5+0.6
 
 func outgoing(point: Vector2,heading: float,walking: bool,running: bool,equip: Dictionary,room: Variant) -> Dictionary:
-	if not valid_name(local_name) or not valid_id(local_id) or not point.is_finite() or not is_finite(heading) or not valid_room(room,point): return {}
-	return {"id":local_id,"name":local_name,"layout":LAYOUT,"x":point.x,"z":point.y,"h":wrapf(heading,-PI,PI),"walk":walking,"run":running and walking,"equip":appearance(equip),"room":room}
+	if not valid_name(local_name) or not valid_id(local_id) or not point.is_finite() or not is_finite(heading): return {}
+	var expanded: bool=is_expanded_room(room)
+	if not (valid_expanded_room(room,point) if expanded else valid_room(room,point)): return {}
+	return {"id":local_id,"name":local_name,"layout":EXPANDED_LAYOUT if expanded else LAYOUT,"x":point.x,"z":point.y,"h":wrapf(heading,-PI,PI),"walk":walking,"run":running and walking,"equip":appearance(equip),"room":room}
 
 func accept(payload: Variant,now: int) -> bool:
 	if not payload is Dictionary: return false
 	var id: Variant=payload.get("id")
 	var name: Variant=payload.get("name")
-	if not valid_id(id) or id==local_id or not valid_name(name) or name==local_name or payload.get("layout")!=LAYOUT: return false
+	if not valid_id(id) or id==local_id or not valid_name(name) or name==local_name or payload.get("layout") not in [LAYOUT,EXPANDED_LAYOUT]: return false
 	# Roster consistency is not identity proof; the browser protocol trusts
 	# client-advertised public usernames.
 	if roster.get(id)!=name: return false
 	if not finite(payload.get("x")) or not finite(payload.get("z")) or not finite(payload.get("h")): return false
 	var p:=Vector2(float(payload["x"]),float(payload["z"]))
 	var room: Variant=payload.get("room")
-	if not valid_room(room,p): return false
+	if payload.get("layout")==EXPANDED_LAYOUT:
+		if not valid_expanded_room(room,p): return false
+	elif is_expanded_room(room) or not valid_room(room,p): return false
 	if not peers.has(id) and peers.size()>=MAX_PEERS: return false
 	var old: Dictionary=peers.get(id,{})
 	var angle: float=wrapf(float(payload["h"]),-PI,PI)
