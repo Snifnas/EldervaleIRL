@@ -1,0 +1,302 @@
+{
+  "schema": 1,
+  "legacySector": {
+    "id": "legacy_surface",
+    "layer": "surface",
+    "state": "active",
+    "revision": 1,
+    "source": "res://assets/world/world.json",
+    "renderBounds": [
+      -98,
+      -98,
+      98,
+      98
+    ],
+    "playBounds": [
+      -93.1,
+      -93.1,
+      93.1,
+      93.1
+    ],
+    "sourceScale": 1.75,
+    "sourceExportVersion": 7,
+    "sourceGrid": [
+      393,
+      0.5
+    ],
+    "sourceChunks": 16
+  },
+  "legacyRules": [
+    {
+      "kind": "rect",
+      "gate": "alderwick",
+      "x": [
+        -25,
+        -19
+      ],
+      "z": [
+        5.5,
+        19
+      ],
+      "inclusive": "LBT"
+    },
+    {
+      "kind": "rect",
+      "gate": "alderwick",
+      "x": [
+        -25,
+        -19
+      ],
+      "z": [
+        -17,
+        -8
+      ],
+      "inclusive": "LBT"
+    },
+    {
+      "kind": "rect",
+      "gate": "alderwick",
+      "x": [
+        -19,
+        -9.5
+      ],
+      "z": [
+        18,
+        24
+      ],
+      "inclusive": "LRT"
+    },
+    {
+      "kind": "rect",
+      "gate": "alderwick",
+      "x": [
+        5,
+        10
+      ],
+      "z": [
+        -25,
+        -20
+      ],
+      "inclusive": "LRB"
+    },
+    {
+      "kind": "frontier",
+      "radius": 35.2,
+      "west": "amber",
+      "east": "tide",
+      "north": "crown",
+      "south": "verdant"
+    },
+    {
+      "kind": "rect",
+      "gate": "briarwood",
+      "x": [
+        null,
+        -19
+      ],
+      "z": [
+        null,
+        null
+      ],
+      "inclusive": ""
+    },
+    {
+      "kind": "rect",
+      "gate": "greywatch",
+      "x": [
+        -19,
+        -4
+      ],
+      "z": [
+        null,
+        -20
+      ],
+      "inclusive": ""
+    },
+    {
+      "kind": "river_east",
+      "gate": "eastmere",
+      "centre": 15,
+      "amplitude": 1.25,
+      "frequency": 0.105,
+      "margin": 3.4
+    },
+    {
+      "kind": "rect",
+      "gate": "frostpine",
+      "x": [
+        null,
+        null
+      ],
+      "z": [
+        null,
+        -20
+      ],
+      "inclusive": ""
+    },
+    {
+      "kind": "rect",
+      "gate": "mossfen",
+      "x": [
+        null,
+        null
+      ],
+      "z": [
+        18,
+        null
+      ],
+      "inclusive": ""
+    },
+    {
+      "kind": "rect",
+      "gate": "barleyfield",
+      "x": [
+        2.7,
+        11.5
+      ],
+      "z": [
+        4,
+        12
+      ],
+      "inclusive": ""
+    },
+    {
+      "kind": "rect",
+      "gate": "market",
+      "x": [
+        -6.7,
+        6.7
+      ],
+      "z": [
+        -15.8,
+        -10
+      ],
+      "inclusive": ""
+    },
+    {
+      "kind": "rect",
+      "gate": "brickwright",
+      "x": [
+        -13.5,
+        -9.4
+      ],
+      "z": [
+        8.3,
+        12.5
+      ],
+      "inclusive": ""
+    },
+    {
+      "kind": "default",
+      "gate": "alderwick"
+    }
+  ],
+  "ids": {
+    "districts": [
+      "scholars_rise",
+      "eastbank",
+      "greenfields",
+      "artisans_hollow",
+      "elderwood",
+      "watchers_ridge"
+    ],
+    "plots": [
+      "scholars_rise_01",
+      "scholars_rise_02",
+      "scholars_rise_03",
+      "scholars_rise_04",
+      "scholars_rise_05",
+      "scholars_rise_06",
+      "scholars_rise_07",
+      "scholars_rise_08",
+      "eastbank_01",
+      "eastbank_02",
+      "eastbank_03",
+      "eastbank_04",
+      "eastbank_05",
+      "eastbank_06",
+      "eastbank_07",
+      "greenfields_01",
+      "greenfields_02",
+      "greenfields_03",
+      "greenfields_04",
+      "greenfields_05",
+      "greenfields_06",
+      "greenfields_07",
+      "artisans_hollow_01",
+      "artisans_hollow_02",
+      "artisans_hollow_03",
+      "artisans_hollow_04",
+      "artisans_hollow_05",
+      "artisans_hollow_06",
+      "elderwood_01",
+      "elderwood_02",
+      "elderwood_03",
+      "elderwood_04",
+      "watchers_ridge_01",
+      "watchers_ridge_02",
+      "watchers_ridge_03"
+    ],
+    "buildings": [
+      "ae7:scholars_rise_01",
+      "ae7:eastbank_02",
+      "ae7:greenfields_01",
+      "ae7:artisans_hollow_01",
+      "ae7:elderwood_01",
+      "ae7:watchers_ridge_02"
+    ],
+    "residents": [
+      "ae9:collegium_keeper",
+      "ae9:silverreed_host",
+      "ae9:harvest_steward",
+      "ae9:studio_keeper",
+      "ae9:lodge_warden",
+      "ae9:observatory_keeper"
+    ],
+    "discoveries": [
+      "ae10:survey_refuge",
+      "ae10:woodland_boundary",
+      "ae10:keepers_garden",
+      "ae10:observation_station"
+    ],
+    "roads": [
+      "rookgate_walk",
+      "creek_walk",
+      "road_1",
+      "road_2",
+      "road_3",
+      "road_4",
+      "road_5",
+      "road_6",
+      "road_7",
+      "road_8",
+      "road_9",
+      "road_10",
+      "road_11",
+      "road_12",
+      "road_13"
+    ],
+    "portals": [
+      "rookgate",
+      "landing",
+      "east_junction",
+      "central_east",
+      "scholar_slope",
+      "north_east",
+      "north_meadow",
+      "south_garden",
+      "south_east",
+      "creek_east",
+      "creek_west",
+      "central_west",
+      "west_south",
+      "west_north",
+      "south_ridge",
+      "north_ridge"
+    ],
+    "precincts": [
+      "ae7:eastbank_02",
+      "ae7:artisans_hollow_02"
+    ]
+  }
+}
