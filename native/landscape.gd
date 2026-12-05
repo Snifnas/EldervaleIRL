@@ -160,6 +160,8 @@ var last_position_record: Dictionary={}
 var last_safe_position: Vector2=Vector2.ZERO
 var npc_entries: Array[Dictionary] = []
 const AE9_POPULATION=preload("res://ae9_population.gd")
+const AE11=preload("res://ae11_atlas.gd")
+var ae11_goal_layer: String=""
 var ae9_population: Node3D
 var ae9_attempted: bool=false
 const ROADWARD=preload("res://roadward_merchant.gd")
@@ -324,6 +326,7 @@ func _ready() -> void:
 	minimap_enabled=prefs["minimap"]
 	minimap_radius=prefs["range"]
 	bookmarks=NAV.load_bookmarks(position_owner,practice_mode,_navigation_edge())
+	if AE11.available(source_map): bookmarks.append_array(NAV.load_annex_bookmarks(position_owner,practice_mode,source_map))
 	_hud()
 	perspective=PERSPECTIVE.load_settings()
 	_apply_perspective()
@@ -1510,10 +1513,13 @@ func _guide_quest() -> void:
 	else: _notice("Track a discovered quest with an accessible world location first.")
 
 func _update_bookmarks(records: Array) -> void:
-	bookmarks=NAV.valid_bookmarks(records,_navigation_edge())
+	var legacy: Array=NAV.valid_bookmarks(records,_navigation_edge())
+	var west: Array=NAV.valid_annex_bookmarks(records,source_map) if AE11.available(source_map) else []
+	bookmarks=legacy+west
 	if not practice_mode and not position_owner.is_empty():
-		if not NAV.save_bookmarks(position_owner,false,_navigation_edge(),bookmarks):
-			_notice("Bookmark changed for this session; local save failed.")
+		var saved: bool=NAV.save_bookmarks(position_owner,false,_navigation_edge(),legacy)
+		if AE11.available(source_map): saved=NAV.save_annex_bookmarks(position_owner,false,source_map,west) and saved
+		if not saved: _notice("Bookmark changed for this session; local save failed.")
 	minimap_clock=1.0
 
 func _update_minimap(dt: float,force: bool=false) -> void:
@@ -2415,7 +2421,7 @@ func _practice_command(command: Dictionary) -> void:
 		modal.call("show_command_result",("Practice progress recorded (not synced)." if practice_mode else "Cloud progress saved.")+("  +%d XP · +%d gp" % [earned.get("xp",0),earned.get("gp",0)] if not earned.is_empty() else ""))
 
 func _open_map() -> void:
-	if not _world_panel_available(): return
+	if not _world_panel_available() and (not _ae4_travel_allowed() or ae4_layer=="legacy" or cloud_busy or battle_live or photo_active or is_instance_valid(modal)): return
 	orbit_drag=false
 	if is_instance_valid(room):
 		var plan: Dictionary=room.get("plan")
@@ -2434,7 +2440,7 @@ func _open_map() -> void:
 		if person.has("loreAct") and (int(person["loreAct"])!=QUEST_RULES.chapter(catalog,character_snapshot.get("state",{})) or not LORE.visible(catalog,character_snapshot.get("state",{}),str(person.get("gate","alderwick")))): continue
 		if SILAS.identity(person) and not silas_met and not preload("res://game_progress.gd").valid(character_snapshot.get("state",{}),preload("res://game_catalog.gd").RDR2): continue
 		points.append({"name":str(person.get("name","NPC")),"point":entry["point"]})
-	modal.call("configure",Vector2(player.position.x,player.position.z),spots,points,waypoint,source_map,character_snapshot,inspected,bookmarks,waypoint_route,waypoint_title)
+	modal.call("configure",Vector2(player.position.x,player.position.z),spots,points,waypoint,source_map,character_snapshot,inspected,bookmarks,waypoint_route,waypoint_title,ae4_layer)
 	modal.connect("closed",func(): modal=null)
 	var map_panel: Control=modal
 	modal.connect("waypoint_set",func(point: Variant):
@@ -2444,6 +2450,7 @@ func _open_map() -> void:
 	modal.connect("bookmarks_changed",_update_bookmarks)
 
 func _set_waypoint(point: Variant) -> void:
+	ae11_goal_layer=AE11.goal_layer(source_map,point) if point is Vector2 and AE11.available(source_map) else ""
 	waypoint=point
 	if not point is Vector2: waypoint_title=""
 	minimap_clock=1.0
@@ -2468,13 +2475,22 @@ func _set_waypoint(point: Variant) -> void:
 		marker.modulate=Color("#efc76d")
 		add_child(marker)
 		var altitude: float=_walk_height(point)
+		if ae11_goal_layer=="annex":
+			var pose: Dictionary=source_map.get("infrastructure").call("layer_pose","annex",point)
+			if pose.is_empty(): return
+			altitude=float(pose.position.y)
 		marker.position=Vector3(point.x,altitude+1.2,point.y)
 		marker.visible=not is_instance_valid(room)
 		if is_instance_valid(source_map) and not is_instance_valid(room): _refresh_world_route(Vector2(player.position.x,player.position.z))
 
 func _refresh_world_route(here: Vector2) -> void:
 	if not waypoint is Vector2 or not is_instance_valid(source_map) or is_instance_valid(room): return
-	waypoint_route=source_map.call("route",here,waypoint)
+	if AE11.available(source_map) and (ae4_layer!="legacy" or ae11_goal_layer=="annex"):
+		var atlas: RefCounted=source_map.get("annex_atlas")
+		if atlas.get("tile_bounds").is_empty(): atlas.call("configure",source_map)
+		waypoint_route=atlas.call("route",here,ae4_layer,waypoint,ae11_goal_layer if not ae11_goal_layer.is_empty() else "legacy")
+	else:
+		waypoint_route=source_map.call("route",here,waypoint)
 	route_index=1
 	route_origin=here
 	route_gate_key=str(source_map.get("navigation_key"))
@@ -2486,6 +2502,9 @@ func _refresh_world_route(here: Vector2) -> void:
 func _update_waypoint_route(here: Vector2,dt: float) -> void:
 	if not waypoint is Vector2:
 		waypoint_label.text=""
+		return
+	if AE11.available(source_map) and (ae4_layer!="legacy" or ae11_goal_layer=="annex"):
+		_update_ae11_waypoint(here,dt)
 		return
 	var distance: float=here.distance_to(waypoint)
 	if distance<0.7:
@@ -3777,9 +3796,11 @@ func _process(delta: float) -> void:
 		if prior_layer!=ae4_layer:
 			if is_instance_valid(gait): gait.call("reset")
 			if ae4_layer!="legacy":
-				_set_waypoint(null)
+				if waypoint is Vector2: _refresh_world_route(Vector2(player.position.x,player.position.z))
 				_notice(("Offline terrain survey · " if practice_mode else "Greater Alderwick · ")+ae4_layer.replace("_"," ").capitalize())
-			else: _notice("Returned to Old Alderwick")
+			else:
+				if waypoint is Vector2: _refresh_world_route(Vector2(player.position.x,player.position.z))
+				_notice("Returned to Old Alderwick")
 			if is_instance_valid(live_actors): live_actors.call("clear")
 	elif ae4_layer!="legacy" and not is_instance_valid(room):
 		destination=before
@@ -3856,6 +3877,7 @@ func _process(delta: float) -> void:
 		if is_instance_valid(fight_button): fight_button.disabled=true
 		door_hint.text="F6 · End survey (local reset) · No progression or multiplayer" if practice_mode else "Follow the crossing to return · Esc to leave world"
 		waypoint_label.text="Rookgate landing · %d m"%roundi(here.distance_to(Vector2(-110,32.5)))
+		if waypoint is Vector2: _update_ae11_waypoint(here,delta)
 		if ae4_layer=="annex":
 			if _ae4_travel_allowed():
 				_ae9_tick(here,delta)
@@ -5141,6 +5163,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			else:
 				var entry: Dictionary=_ae7_nearest()
 				if not entry.is_empty(): _enter_interior(entry)
+		elif event.physical_keycode==int(key_bindings.get("Map",0)):
+			_open_map()
 		elif event.physical_keycode==int(key_bindings.get("Talk",0)) and _ae4_travel_allowed() and ae4_layer=="annex" and not is_instance_valid(room):
 			_ae9_talk()
 		elif event.physical_keycode==int(key_bindings.get("Quests",0)) and _ae4_travel_allowed() and ae4_layer=="annex" and not is_instance_valid(room):
@@ -5773,3 +5797,26 @@ func _show_interior_detail(detail: Dictionary) -> void:
 	close.text="Continue exploring"
 	stack.add_child(close)
 	close.pressed.connect(_close_modal)
+
+func _update_ae11_waypoint(here: Vector2,dt: float) -> void:
+	if not waypoint is Vector2: return
+	if ae4_layer==ae11_goal_layer and here.distance_to(waypoint)<0.7:
+		_notice("Waypoint reached"+(" · "+waypoint_title if not waypoint_title.is_empty() else ""))
+		_set_waypoint(null)
+		return
+	route_clock+=dt
+	while route_index<waypoint_route.size()-1 and here.distance_to(waypoint_route[route_index])<1.6:
+		route_index+=1
+	# Rebuild only after meaningful deviation, not every frame.
+	if route_clock>=2.0 and here.distance_to(route_origin)>4.0:
+		var near_path: bool=false
+		if route_index>0 and route_index<waypoint_route.size():
+			near_path=here.distance_to(Geometry2D.get_closest_point_to_segment(here,waypoint_route[route_index-1],waypoint_route[route_index]))<3.0
+		if not near_path: _refresh_world_route(here)
+	if is_instance_valid(route_marker): route_marker.hide()
+	if waypoint_route.size()<2 or route_index>=waypoint_route.size():
+		waypoint_label.text="◆ "+waypoint_title+" · no verified route"
+		return
+	var remaining: float=here.distance_to(waypoint_route[route_index])
+	for i in range(route_index+1,waypoint_route.size()): remaining+=waypoint_route[i-1].distance_to(waypoint_route[i])
+	waypoint_label.text="◆ "+(waypoint_title if not waypoint_title.is_empty() else "Waypoint")+" · "+str(roundi(remaining))+" m · M: atlas"
