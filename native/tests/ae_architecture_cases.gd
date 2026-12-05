@@ -22,7 +22,7 @@ func check(world: Node3D) -> String:
 	var art: RefCounted=world.get("annex_buildings")
 	if art==null or not art.get("ready"): return "building plan unavailable"
 	var records: Dictionary=art.get("records")
-	if records.size()!=6: return "district coverage"
+	if records.size()!=(5 if art.get("complete").ready else 6): return "district coverage"
 	var districts: Dictionary={}
 	var sources: Dictionary={}
 	for record in records.values():
@@ -91,5 +91,5 @@ func check(world: Node3D) -> String:
 	world.stream_at(Vector2.ZERO,true)
 	for chunk in art.call("chunk_records"):
 		if world.get("loaded").has(chunk.key): return "annex building not evicted"
-	print("AE7 six district shells, ",sources.size()," artist wall sources, six furnished rooms, streamed lifecycle")
+	print("AE7 ",records.size()," prototype shells, ",sources.size()," artist wall sources, furnished rooms, streamed lifecycle")
 	return ""

@@ -3851,6 +3851,9 @@ func _process(delta: float) -> void:
 		if ae4_layer=="annex":
 			var entry: Dictionary=_ae7_nearest()
 			if not entry.is_empty(): door_hint.text=_key("Enter")+"  •  Enter "+str(entry.name)
+			else:
+				var pending: Dictionary=source_map.get("annex_buildings").call("pending_entry",here,source_map.get("loaded"))
+				if not pending.is_empty(): door_hint.text=str(pending.name)+" · Interior being fitted"
 		if is_instance_valid(minimap): minimap.hide()
 		_update_live(delta,moving,mode=="run")
 		return

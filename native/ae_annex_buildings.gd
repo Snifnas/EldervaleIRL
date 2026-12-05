@@ -4,6 +4,8 @@ const DATA="res://data/ae_buildings.json"
 const SHELL=preload("res://hf2_modular_architecture.gd")
 const HD=preload("res://architecture_hd.gd")
 const MASONRY=preload("res://ae7b_masonry_hall.gd")
+const COMPLETE=preload("res://ae_complete_exteriors.gd")
+var complete:=COMPLETE.new()
 const CELL: float=16.0
 const BODY_MARGIN: float=0.24
 const RAMP_HALF: float=0.62
@@ -14,7 +16,7 @@ var failed: Dictionary={}
 var land: RefCounted
 var stone: Material
 
-func configure(terrain: RefCounted,districts: RefCounted) -> bool:
+func configure(terrain: RefCounted,districts: RefCounted,infra: RefCounted=null,practice: bool=false) -> bool:
 	ready=false
 	records.clear()
 	cells.clear()
@@ -23,19 +25,28 @@ func configure(terrain: RefCounted,districts: RefCounted) -> bool:
 	if land==null or districts==null or not districts.get("ready"): return false
 	var raw: Variant=JSON.parse_string(FileAccess.get_file_as_string(DATA))
 	if not raw is Dictionary or raw.get("schema")!=1 or raw.get("state")!="staged": return false
+	complete.ready=false
+	if practice and infra!=null:
+		if not complete.configure(terrain,districts,infra): push_warning("CB2 complete architecture not activated: "+str(complete.errors))
 	var plots: Dictionary=districts.get("plots")
 	var occupied: Dictionary={}
 	for row in raw.get("buildings",[]):
 		var id: String=str(row.get("id",""))
 		var plot_id: String=str(row.get("plot",""))
 		if id!="ae7:"+plot_id or not plots.has(plot_id) or occupied.has(plot_id): return false
+		if complete.ready and complete.records.has(id): continue
 		var p: Dictionary=plots[plot_id]
 		var item: Dictionary=_resolve(row,p)
 		if item.is_empty(): return false
 		records[id]=item
 		occupied[plot_id]=true
 		_index(item)
-	if records.size()!=6: return false
+	if records.size()!=(5 if complete.ready else 6):
+		complete.ready=false
+		return false
+	if complete.ready and not districts.call("adopt_complete",complete.survey):
+		complete.ready=false
+		return false
 	ready=true
 	return true
 
@@ -100,6 +111,7 @@ func nearby(p: Vector2) -> Array:
 	return cells.get(Vector2i((p/CELL).floor()),[])
 
 func blocked(p: Vector2) -> bool:
+	if complete.ready and complete.blocked(p): return true
 	for id in nearby(p):
 		if failed.has(id): continue
 		var row: Dictionary=records[id]
@@ -109,6 +121,7 @@ func blocked(p: Vector2) -> bool:
 
 func surface_height(p: Vector2) -> float:
 	var ground: float=land.call("height",p)
+	if complete.ready: ground=complete.surface_height(p,ground)
 	for id in nearby(p):
 		if failed.has(id): continue
 		var row: Dictionary=records[id]
@@ -124,6 +137,7 @@ func chunk_records() -> Array[Dictionary]:
 	for row in records.values():
 		var cell:=Vector2i((row.point/CELL).floor())
 		out.append({"key":"ae7_"+str(row.plot),"x":cell.x,"z":cell.y,"kind":"annex_building","ae7":true,"id":row.id})
+	out.append_array(complete.chunk_records())
 	return out
 
 func _stone() -> Material:
@@ -147,6 +161,7 @@ func _box(root: Node3D,center: Vector3,size: Vector3) -> MeshInstance3D:
 	return node
 
 func build(id: String) -> Node3D:
+	if ready and complete.ready and complete.records.has(id): return complete.build(id)
 	if not ready or not records.has(id) or failed.has(id): return null
 	var row: Dictionary=records[id]
 	var size: Vector2=row.size
@@ -207,3 +222,6 @@ func nearest(p: Vector2,loaded: Dictionary) -> Dictionary:
 			distance=d
 			best={"name":row.name,"point":row.entry,"room":room_record(id)}
 	return best
+
+func pending_entry(p: Vector2,loaded: Dictionary) -> Dictionary:
+	return complete.pending_entry(p,loaded) if ready and complete.ready else {}

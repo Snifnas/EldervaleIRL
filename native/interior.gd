@@ -188,6 +188,10 @@ func _walls() -> void:
 	for i in [-1,1]:
 		_box(self,Vector3(float(i)*half.x,0.05,0),Vector3(0.12,0.10,half.y*2.0),wood)
 		_box(self,Vector3(0,0.05,float(i)*half.y),Vector3(half.x*2.0,0.10,0.12),wood)
+	frontier_ceiling=_box(self,Vector3(0,3.05,0),Vector3(half.x*2.0,0.10,half.y*2.0),plaster)
+	frontier_ceiling.name="ceiling"
+	frontier_ceiling.hide()
+	cutaway_nodes.append(frontier_ceiling)
 
 func _lamp(p: Vector3,color: Color,energy: float,radius: float,fire: bool=false,kind: String="lamp") -> void:
 	var l:=OmniLight3D.new()

@@ -66,6 +66,32 @@ func configure(land: RefCounted,roads: RefCounted) -> bool:
 	ready=true
 	return true
 
+func adopt_complete(survey: RefCounted) -> bool:
+	# Atomic offline substitution after the independent CB1/CB2 checks. The
+	# original district file remains the rollback and legacy release plan.
+	if not ready or survey==null or not survey.get("ready"): return false
+	var next: Dictionary=survey.get("lots").duplicate(true)
+	var sites: Dictionary=survey.get("sites")
+	if next.size()+sites.size()!=plots.size(): return false
+	for site in sites.values():
+		if not plots.has(site.id) or next.has(site.id): return false
+		var old: Dictionary=plots[site.id]
+		var row: Dictionary=site.duplicate(true)
+		row.merge({"state":"precinct","use":old.use,"style":old.style,"reserve":site.size.length()*0.5+SETBACK,"door":site.entry,"foundation_y":site.base,"yaw":atan2(site.facing.x,site.facing.y)},true)
+		next[site.id]=row
+	for id in plots:
+		if not next.has(id): return false
+	plots=next
+	cells.clear()
+	access.clear()
+	for p in plots.values():
+		_index(p)
+		var path:=PackedVector2Array([p.door,p.frontage])
+		if p.state=="precinct": path=PackedVector2Array([p.door,p.outside,p.frontage])
+		access.append({"id":p.id,"kind":"road","points":path,"width":ACCESS_HALF})
+	revision+=":cb2"
+	return true
+
 func _resolve_plot(row: Dictionary,district: Dictionary,land: RefCounted,roads: Dictionary) -> Dictionary:
 	var id: String=str(row.get("id",""))
 	if not id.begins_with(str(district.id)+"_") or str(row.get("use","")).is_empty(): return {}
@@ -145,7 +171,11 @@ func plot_at(p: Vector2) -> Dictionary:
 	var cell:=Vector2i((p/CELL).floor())
 	for id in cells.get(cell,[]):
 		var plot: Dictionary=plots[id]
-		if p.distance_squared_to(plot.point)<=float(plot.reserve)*float(plot.reserve): return plot
+		if plot.state=="precinct":
+			var delta: Vector2=p-plot.point
+			var extent: Vector2=plot.size*0.5+Vector2.ONE*SETBACK
+			if absf(delta.dot(plot.right))<=extent.x and absf(delta.dot(plot.facing))<=extent.y: return plot
+		elif p.distance_squared_to(plot.point)<=float(plot.reserve)*float(plot.reserve): return plot
 	return {}
 
 func reserved(p: Vector2) -> bool:
@@ -158,5 +188,6 @@ func footprint_area() -> float:
 
 func access_length() -> float:
 	var length: float=0.0
-	for row in access: length+=row.points[0].distance_to(row.points[1])
+	for row in access:
+		for j in range(row.points.size()-1): length+=row.points[j].distance_to(row.points[j+1])
 	return length

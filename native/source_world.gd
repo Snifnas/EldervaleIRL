@@ -161,7 +161,7 @@ func open(snapshot: Dictionary) -> bool:
 	var requested: bool=INFRASTRUCTURE.release_requested_on_disk()
 	if (practice or requested) and infrastructure.configure(self,annex) and (practice or infrastructure.live_available()):
 		if not district_plan.configure(annex,infrastructure): push_warning("AE6 district plan unavailable: "+str(district_plan.errors))
-		if district_plan.ready and annex_buildings.configure(annex,district_plan):
+		if district_plan.ready and annex_buildings.configure(annex,district_plan,infrastructure,practice):
 			for chunk in annex_buildings.chunk_records():
 				var cell:=Vector2i(int(chunk["x"]),int(chunk["z"]))
 				if not chunks_by_cell.has(cell): chunks_by_cell[cell]=[]

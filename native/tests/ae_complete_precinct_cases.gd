@@ -1,6 +1,7 @@
 extends SceneTree
 const SOURCE=preload("res://source_world.gd")
 const SURVEY=preload("res://ae_complete_precincts.gd")
+const DISTRICTS=preload("res://ae_district_plan.gd")
 
 func _initialize() -> void:
 	call_deferred("_test")
@@ -18,11 +19,13 @@ func _test() -> void:
 	quit(0)
 
 static func check(world: Node3D) -> String:
+	var baseline:=DISTRICTS.new()
+	if not baseline.configure(world.get("annex"),world.get("infrastructure")): return "original district plan unavailable"
 	var survey:=SURVEY.new()
-	if not survey.configure(world.get("annex"),world.get("district_plan"),world.get("infrastructure")): return "precinct resolution failed "+str(survey.errors)
+	if not survey.configure(world.get("annex"),baseline,world.get("infrastructure")): return "precinct resolution failed "+str(survey.errors)
 	if survey.sites.size()!=2 or survey.lots.size()!=33: return "plot count"
-	var active: Dictionary=world.get("district_plan").get("plots")
-	if active["eastbank_02"].point==survey.sites["eastbank_02"].point: return "survey accidentally changed active lots"
+	var original: Dictionary=baseline.get("plots")
+	if original["eastbank_02"].point==survey.sites["eastbank_02"].point: return "survey mutated baseline lots"
 	for site in survey.sites.values():
 		var model: Dictionary=survey.geometry[site.model]
 		var path: String="res://assets/ae7b_complete/"+str(site.model)+".glb"

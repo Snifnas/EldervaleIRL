@@ -98,8 +98,9 @@ static func show_shell(room: Node3D,first_person: bool) -> void:
 		if node.visible!=wanted: node.visible=wanted
 	var ceiling: Node3D=room.get("frontier_ceiling")
 	if is_instance_valid(ceiling) and ceiling.visible!=first_person: ceiling.visible=first_person
-	var door: Variant=room.get_meta("iv1_exit",null)
-	if is_instance_valid(door) and not door.visible: door.show()
+	if room.has_meta("iv1_exit"):
+		var door: Variant=room.get_meta("iv1_exit")
+		if is_instance_valid(door) and not door.visible: door.show()
 
 static func orbit(room: Node3D,world_target: Vector3,desired: Vector3) -> Vector3:
 	# Keep the entire camera-to-player ray inside the room's outer walls.
