@@ -20,6 +20,7 @@ const COMBAT=preload("res://combat_progress.gd")
 const COMBAT_RULES=preload("res://combat_rules.gd")
 const MEDIA=preload("res://media_quest.gd")
 const GLIMPSE=preload("res://sublime_habit.gd")
+const DIAGNOSTIC=preload("res://diagnostic_habit.gd")
 
 static func reject(reason: String) -> Dictionary:
 	return {"ok":false,"reason":reason}
@@ -167,6 +168,8 @@ static func apply(c: Dictionary,before: Dictionary,command: Dictionary,stamp: St
 	if kind not in ["quest","daily","habit"]:
 		return reject("unsupported_command")
 	# Momentary rituals are self-reported, not fabricated minute-based sessions.
+	if kind=="habit" and command.get("id")==DIAGNOSTIC.ID:
+		return _diagnostic(c,before,s,command,day,stamp)
 	if kind=="habit" and command.get("id")==GLIMPSE.ID:
 		return _glimpse(c,before,s,command,day,stamp)
 	if not _integer(command.get("minutes"),1,720):
@@ -317,3 +320,28 @@ static func _glimpse(c: Dictionary,before: Dictionary,s: Dictionary,command: Dic
 		QUEST.message(s,"Moment of wonder milestone: "+str(title)+".","system",stamp)
 	REWARD.unlocks(c,s,stamp)
 	return _result(c,before,s,{"xp":GLIMPSE.XP,"gp":0,"credited":0,"drop":null})
+
+static func _diagnostic(c: Dictionary,before: Dictionary,s: Dictionary,command: Dictionary,day: String,stamp: String) -> Dictionary:
+	if command.get("day")!=day: return reject("day_changed")
+	if s.get("name")!=DIAGNOSTIC.OWNER: return reject("habit_unavailable")
+	var assigned: bool=false
+	for h in c.get("habits",[]):
+		if h.get("id")==DIAGNOSTIC.ID and h.get("owner")==DIAGNOSTIC.OWNER and h.get("clinical")==true:
+			assigned=true
+			break
+	if not assigned or DIAGNOSTIC.SKILL not in c.get("skills",[]): return reject("habit_unavailable")
+	if command.has("minutes") and not _integer(command["minutes"],0,0): return reject("invalid_minutes")
+	var history: Dictionary=REWARD.obj(REWARD.obj(s,"habitCompletions"),DIAGNOSTIC.ID)
+	if history.has(day): return reject("already_completed")
+	var payload: Variant=command.get("clinical")
+	if not DIAGNOSTIC.valid(payload): return reject("incomplete_clinical_review")
+	history[day]=DIAGNOSTIC.receipt(payload,stamp)
+	REWARD.gain(c,s,DIAGNOSTIC.SKILL,DIAGNOSTIC.XP,stamp)
+	s["log"].push_front({"k":DIAGNOSTIC.SKILL,"name":DIAGNOSTIC.NAME,"m":0,"credited":0,"xp":DIAGNOSTIC.XP,"gp":0,"t":stamp,"rewardEpoch":18,"habit":DIAGNOSTIC.ID,"habitDay":day})
+	s["log"]=s["log"].slice(0,500)
+	s["actionCount"]=maxi(s["log"].size(),REWARD.num(s.get("actionCount",0))+1)
+	QUEST.message(s,"Diagnostic ritual complete. +30 Magic XP.","level",stamp)
+	for title in DIAGNOSTIC.record_milestones(s,history,day):
+		QUEST.message(s,"Clinical study milestone: "+str(title)+".","system",stamp)
+	REWARD.unlocks(c,s,stamp)
+	return _result(c,before,s,{"xp":DIAGNOSTIC.XP,"gp":0,"credited":0,"drop":null})
