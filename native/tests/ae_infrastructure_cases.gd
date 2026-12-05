@@ -45,6 +45,28 @@ static func check(world: Node3D) -> String:
 			prior=sample
 		if infra.call("deck_pose",id,Vector2.INF).size()!=0: return "nonfinite deck position"
 		print("AE4 staged profile ",id,": ",infra.get("diagnostics")[id])
+	if infra.call("preview_available"):
+		var row: Dictionary=links.rookgate_walk
+		var start: Vector2=nodes.rookgate.point
+		var pose := Vector3(start.x,float(world.walk_height(start)),start.y)
+		var layer: String="legacy"
+		for i in range(row.samples.size()-1):
+			var a: Vector2=row.samples[i].p
+			var b: Vector2=row.samples[i+1].p
+			for fraction in [0.5,1.0]:
+				var next: Dictionary=infra.call("preview_step",layer,pose,a.lerp(b,fraction))
+				if next.is_empty(): return "preview cannot traverse surveyed deck"
+				pose=next.position
+				layer=next.layer
+				if layer!="rookgate_walk": return "unexpected preview layer"
+		var landing: Vector2=nodes.landing.point
+		var outward: Vector2=(landing-row.samples[-2].p).normalized()
+		var result: Dictionary=infra.call("preview_step",layer,pose,landing+outward*0.2)
+		if result.is_empty() or result.layer!="annex": return "preview cannot exit at landing"
+		var mid: Dictionary=row.samples[row.samples.size()/2]
+		var side: Vector2=mid.p+mid.side*0.85
+		if not infra.call("preview_step","rookgate_walk",Vector3(mid.p.x,float(mid.height),mid.p.y),side).is_empty(): return "deck railing traversal"
+		if not infra.call("preview_step","legacy",Vector3(mid.p.x,float(mid.height),mid.p.y),mid.p+mid.side*0.1).is_empty(): return "side entry into deck"
 	# Every legacy collider is screened against the surveyed Rookgate
 	# width. This is a horizontal footprint test, not 3D asset clearance.
 	for sample in links.rookgate_walk.samples:

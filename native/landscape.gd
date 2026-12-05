@@ -74,6 +74,9 @@ var activity_log: RichTextLabel
 var activity_events: Array[String]=[]
 var battle_event_seen: int=-1
 var practice_mode: bool=false
+# AE4 survey traversal is opt-in and isolated from authenticated play.
+var ae4_armed: bool=false
+var ae4_layer: String="legacy"
 var cloud_commit: Callable
 var cloud_busy: bool=false
 var cloud_blocked: bool=false
@@ -389,7 +392,7 @@ func _foot_contact(position: Vector3,speed: float,_foot: String) -> void:
 	var inside: String=str(room.get("room_source").get("type","room")) if is_instance_valid(room) else ""
 	var gate: String=str(source_map.call("gate",point)) if is_instance_valid(source_map) and inside.is_empty() else "alderwick"
 	var wetness: float=float(atmosphere.get("wetness")) if is_instance_valid(atmosphere) else 0.0
-	var surface: String=preload("res://audio_policy.gd").surface(inside,_on_bridge(point),_path_distance(point.x,point.y),gate,wetness)
+	var surface: String=preload("res://audio_policy.gd").surface(inside,_on_bridge(point) or ae4_layer in ["rookgate_walk","creek_walk"],_path_distance(point.x,point.y),gate,wetness)
 	var gear: Dictionary=character_snapshot.get("equipment",{})
 	var weight: float=0.0
 	for slot in ["body","legs","shield"]:
@@ -1387,6 +1390,7 @@ func _npc_spot(p: Vector2) -> Vector2:
 	return p
 
 func _nearest_npc() -> Dictionary:
+	if ae4_layer!="legacy": return {}
 	if is_instance_valid(room): return room.call("nearest_resident",Vector2(player.position.x,player.position.z))
 	var here:=Vector2(player.position.x,player.position.z)
 	var best: Dictionary={}
@@ -1402,7 +1406,7 @@ func _nearest_npc() -> Dictionary:
 	return best
 
 func _world_panel_available() -> bool:
-	return not cloud_busy and not battle_live and not photo_active and not is_instance_valid(modal)
+	return ae4_layer=="legacy" and not cloud_busy and not battle_live and not photo_active and not is_instance_valid(modal)
 
 func _navigation_edge() -> float:
 	return float(source_map.get("play_edge")) if is_instance_valid(source_map) else 36.0
@@ -1485,7 +1489,7 @@ func _update_bookmarks(records: Array) -> void:
 
 func _update_minimap(dt: float,force: bool=false) -> void:
 	if not is_instance_valid(minimap): return
-	minimap.visible=minimap_enabled and not is_instance_valid(modal) and not photo_active and not diagnostic_label.visible
+	minimap.visible=ae4_layer=="legacy" and minimap_enabled and not is_instance_valid(modal) and not photo_active and not diagnostic_label.visible
 	minimap.set("active",_world_panel_available())
 	minimap.mouse_filter=Control.MOUSE_FILTER_STOP if _world_panel_available() else Control.MOUSE_FILTER_IGNORE
 	if not minimap.visible: return
@@ -2285,7 +2289,7 @@ func _open_journal(tab: String="Quests",quest: String="",skill: String="",media_
 	modal.connect("command_requested",func(command: Dictionary): call_deferred("_practice_command",command))
 
 func _can_progress() -> bool:
-	return practice_mode or (cloud_commit.is_valid() and not cloud_busy and not cloud_blocked and character_snapshot.get("cloud_play",false))
+	return ae4_layer=="legacy" and (practice_mode or (cloud_commit.is_valid() and not cloud_busy and not cloud_blocked and character_snapshot.get("cloud_play",false)))
 
 func _commit_cloud(candidate: Dictionary,tab: String="Overview",quest: String="",source: String="world_command") -> bool:
 	if not _can_progress() or practice_mode or candidate.is_empty(): return false
@@ -3069,7 +3073,7 @@ func _accept_npc_quest(quest: String,eligible: bool) -> void:
 	_open_journal("Quests",quest)
 
 func _toggle_photo() -> void:
-	if battle!=null or is_instance_valid(modal): return
+	if ae4_layer!="legacy" or battle!=null or is_instance_valid(modal): return
 	if photo_active:
 		photo_active=false
 		if is_instance_valid(photo_panel): photo_panel.queue_free()
@@ -3593,7 +3597,7 @@ func _process(delta: float) -> void:
 		orbit_drag=false
 		orbit_button=0
 	if is_instance_valid(skill_hud): skill_hud.visible=not is_instance_valid(modal) and not skill_buttons.is_empty()
-	if is_instance_valid(action_dock): action_dock.visible=not is_instance_valid(modal) and not photo_active and not is_instance_valid(room)
+	if is_instance_valid(action_dock): action_dock.visible=ae4_layer=="legacy" and not is_instance_valid(modal) and not photo_active and not is_instance_valid(room)
 	if is_instance_valid(health_dock): health_dock.visible=not is_instance_valid(modal) and not photo_active
 	if is_instance_valid(target_dock): target_dock.visible=battle_live and not photo_active and not is_instance_valid(modal)
 	if is_instance_valid(notice_label):
@@ -3621,9 +3625,9 @@ func _process(delta: float) -> void:
 	if position_clock>=5.0:
 		position_clock=0.0
 		_save_position()
-		_stream_rare(Vector2(player.position.x,player.position.z))
+		if ae4_layer=="legacy": _stream_rare(Vector2(player.position.x,player.position.z))
 	var outdoors: Vector3=return_position if is_instance_valid(room) else player.position
-	var gate: String=source_map.call("gate",Vector2(outdoors.x,outdoors.z)) if is_instance_valid(source_map) else "alderwick"
+	var gate: String=source_map.call("gate",Vector2(outdoors.x,outdoors.z)) if is_instance_valid(source_map) and ae4_layer=="legacy" else "alderwick"
 	if is_instance_valid(atmosphere):
 		atmosphere.set("adaptive_paused",is_instance_valid(modal) or photo_active or not DisplayServer.window_is_focused())
 		atmosphere.call("update_frame",delta,gate,is_instance_valid(room))
@@ -3639,7 +3643,7 @@ func _process(delta: float) -> void:
 		if is_instance_valid(precipitation): precipitation.call("update_weather",delta,0.0 if world_precip or weather_kind not in ["rain","snow"] else float(atmosphere.get("precipitation_amount")),bool(atmosphere.get("reduced_motion")),is_instance_valid(room),str(atmosphere.get("profile")),weather_kind,atmosphere.get("wind_vector"))
 		if is_instance_valid(modular):
 			modular.call("cloth_quality",str(atmosphere.get("profile")),bool(atmosphere.get("reduced_motion")),atmosphere.get("wind_vector"))
-			modular.call("set_ground_query",Callable(self,"_walk_height"))
+			modular.call("set_ground_query",Callable(self,"_ae4_player_height") if ae4_layer!="legacy" else Callable(self,"_walk_height"))
 		_refresh_npc_quality(str(atmosphere.get("profile")),bool(atmosphere.get("reduced_motion")))
 		_update_actor_lod(delta,outdoors,str(atmosphere.get("profile")))
 		if is_instance_valid(room): room.call("presentation",delta,player.position,str(atmosphere.get("profile")),bool(atmosphere.get("reduced_motion")),float(atmosphere.get("daylight")),float(atmosphere.get("current_cloud")))
@@ -3716,18 +3720,32 @@ func _process(delta: float) -> void:
 		step=dodge_direction*5.5*dodge_dt
 		velocity_flat=Vector2.ZERO
 	var destination := before+step
-	if not _walkable(destination):
-		var x_only := before+Vector2(step.x,0)
-		var z_only := before+Vector2(0,step.y)
-		if _walkable(x_only):
-			destination=x_only
-		elif _walkable(z_only):
-			destination=z_only
-		else:
-			destination=before
+	var preview_pose: Dictionary = {}
+	if ae4_armed and practice_mode and not is_instance_valid(room) and battle==null and not photo_active:
+		preview_pose=_ae4_try_move(before,step)
+	if not preview_pose.is_empty():
+		var prior_layer: String=ae4_layer
+		ae4_layer=str(preview_pose.layer)
+		player.position=preview_pose.position
+		destination=Vector2(player.position.x,player.position.z)
+		if prior_layer!=ae4_layer:
+			if is_instance_valid(gait): gait.call("reset")
+			if ae4_layer!="legacy":
+				_set_waypoint(null)
+				_notice("Offline terrain survey · "+ae4_layer.replace("_"," ").capitalize())
+			else: _notice("Returned to Old Alderwick")
+	elif ae4_layer!="legacy":
+		destination=before
+	else:
+		if not _walkable(destination):
+			var x_only := before+Vector2(step.x,0)
+			var z_only := before+Vector2(0,step.y)
+			if _walkable(x_only): destination=x_only
+			elif _walkable(z_only): destination=z_only
+			else: destination=before
+		player.position=Vector3(destination.x,_walk_height(destination),destination.y)
 	var travelled := destination-before
 	var actual_speed := travelled.length()/maxf(delta,0.001)
-	player.position = Vector3(destination.x,_walk_height(destination),destination.y)
 	if _first_person():
 		# Keep the world avatar facing the camera direction when strafing.
 		# An active authored combat pose retains its target-facing orientation.
@@ -3777,6 +3795,17 @@ func _process(delta: float) -> void:
 		return
 	var here:=Vector2(player.position.x,player.position.z)
 	if is_instance_valid(source_map): source_map.call("stream_at",here)
+	if ae4_layer!="legacy":
+		# Do not query or interact with actors beneath the raised deck.
+		location.text="Greater Alderwick · Offline survey" if ae4_layer=="annex" else "Rookgate crossing · Offline survey" if ae4_layer=="rookgate_walk" else "Creek crossing · Offline survey"
+		proximity_label.text=""
+		curiosity_hint.text=""
+		combat_hint.text=""
+		if is_instance_valid(fight_button): fight_button.disabled=true
+		door_hint.text="F6 · End survey (local reset) · No progression or multiplayer"
+		waypoint_label.text="Rookgate landing · %d m"%roundi(here.distance_to(Vector2(-110,32.5)))
+		if is_instance_valid(minimap): minimap.hide()
+		return
 	_update_people(here)
 	_update_npc_routines(delta,here)
 	_update_encounter_markers(here,delta)
@@ -3808,6 +3837,8 @@ func _process(delta: float) -> void:
 			if not last_notice_region.is_empty() and not battle_live and not photo_active:
 				_notice("Entering "+str(source_map.call("region_name",current_region)))
 			last_notice_region=current_region
+	if practice_mode and ae4_armed and here.distance_to(Vector2(-36,32.5))<4.0:
+		door_hint.text="Rookgate survey · Walk onto the crossing · F6 to disarm"
 	var npc: Dictionary = _nearest_npc()
 	if not npc.is_empty() and (preload("res://lantern_archivist.gd").identity(npc["data"]) or SILAS.identity(npc["data"])) and not battle_live and not photo_active:
 		var actor: Node3D=npc["node"]
@@ -4284,7 +4315,7 @@ func _direct_target(id: String="") -> Dictionary:
 	return best
 
 func _combat_command(action: String,target_id: String="") -> void:
-	if cloud_busy or cloud_blocked or photo_active or is_instance_valid(room) or is_instance_valid(modal): return
+	if ae4_layer!="legacy" or cloud_busy or cloud_blocked or photo_active or is_instance_valid(room) or is_instance_valid(modal): return
 	if action=="retreat":
 		if battle_live: _stop_live("Retreated.")
 		return
@@ -4623,6 +4654,57 @@ func _stop_live(reason: String) -> void:
 	if not candidate.is_empty(): await _commit_cloud(candidate,"Overview","","combat")
 	_update_snapshot_label()
 
+func _ae4_try_move(before: Vector2,step: Vector2) -> Dictionary:
+	if not ae4_armed or not practice_mode or not is_instance_valid(source_map): return {}
+	var infra: RefCounted=source_map.get("infrastructure")
+	if infra==null or not infra.call("preview_available"): return {}
+	# Ordinary practice movement is unchanged until the exact entry portal.
+	if ae4_layer=="legacy" and before.distance_to(Vector2(-36,32.5))>1.0: return {}
+	for delta in [step,Vector2(step.x,0),Vector2(0,step.y)]:
+		var pose: Dictionary=infra.call("preview_step",ae4_layer,player.position,before+delta)
+		if pose.is_empty(): continue
+		# Wait for the actual near terrain/bridge streaming job before advancing.
+		var p: Vector3=pose.position
+		var kind: String="ground" if pose.layer=="annex" else "infrastructure"
+		if pose.layer!="legacy":
+			var cell:=Vector2i(floori(p.x/16.0),floori(p.z/16.0))
+			var loaded_here: bool=false
+			for entry in source_map.get("loaded").values():
+				if entry.cell==cell and entry.kind==kind and (kind!="ground" or entry.get("annex",false)):
+					loaded_here=true
+					break
+			if not loaded_here: continue
+		return pose
+	return {}
+
+func _ae4_player_height(p: Vector2) -> float:
+	if ae4_layer=="legacy" or not is_instance_valid(source_map): return _walk_height(p)
+	var infra: RefCounted=source_map.get("infrastructure")
+	return float(infra.call("preview_height",ae4_layer,p,player.position.y))
+
+func _ae4_toggle_survey() -> void:
+	if not practice_mode or not is_instance_valid(source_map) or is_instance_valid(room) or is_instance_valid(modal) or battle!=null or photo_active: return
+	if ae4_layer!="legacy":
+		# Explicit local-only emergency exit, never used for ordinary traversal.
+		ae4_layer="legacy"
+		ae4_armed=false
+		var p:=Vector2(-36,32.5)
+		if not _walkable(p): p=_npc_spot(Vector2.ZERO)
+		player.position=Vector3(p.x,_walk_height(p),p.y)
+		velocity_flat=Vector2.ZERO
+		if is_instance_valid(gait): gait.call("reset")
+		source_map.call("stream_at",p,true)
+		_update_people(p,true)
+		_update_camera(1.0)
+		_notice("Offline survey ended · returned to Rookgate")
+		return
+	var infra: RefCounted=source_map.get("infrastructure")
+	if infra==null or not infra.call("preview_available"):
+		_notice("Rookgate survey unavailable · ramp clearance needs review")
+		return
+	ae4_armed=not ae4_armed
+	_notice("Survey armed · approach Rookgate at (-36, 32.5) and walk west onto the deck" if ae4_armed else "Survey disarmed")
+
 func _on_bridge(p: Vector2) -> bool:
 	if is_instance_valid(source_map): return bool(source_map.call("bridge",p))
 	return absf(p.y+1.5)<1.03 and absf(p.x-_river_x(-1.5))<3.35
@@ -4713,7 +4795,7 @@ func _aimed_target(screen: Vector2) -> String:
 	return target
 
 func _action_pointer(event: InputEventMouseButton) -> bool:
-	if not _action_mode() or not event.pressed or cloud_busy or cloud_blocked or is_instance_valid(room): return false
+	if ae4_layer!="legacy" or not _action_mode() or not event.pressed or cloud_busy or cloud_blocked or is_instance_valid(room): return false
 	if event.button_index not in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT,MOUSE_BUTTON_MIDDLE]: return false
 	if _first_person() and Input.mouse_mode!=Input.MOUSE_MODE_CAPTURED: return false
 	var screen: Vector2=get_viewport().get_visible_rect().get_center() if _first_person() else event.position
@@ -4807,7 +4889,7 @@ func _update_camera(weight: float) -> void:
 	if _first_person():
 		var forward: Vector3=PERSPECTIVE.forward(yaw)
 		var ahead: Vector3=player.position+forward*PERSPECTIVE.EYE_FORWARD
-		var advance: bool=_walkable(Vector2(ahead.x,ahead.z))
+		var advance: bool=ae4_layer!="legacy" or _walkable(Vector2(ahead.x,ahead.z))
 		camera.position=player.position+PERSPECTIVE.eye_offset(yaw,advance,first_bob)
 		camera.rotation=Vector3(first_pitch,yaw,0)
 		camera.fov=float(perspective["fov"])
@@ -4832,13 +4914,28 @@ func _update_camera(weight: float) -> void:
 	camera_focus=AAA12.approach(camera_focus,target,weight,snap)
 	camera.position=AAA12.approach(camera.position,camera_focus+offset,weight,snap)
 	if is_instance_valid(source_map) and not inside:
-		camera.position.y=AAA12.terrain_clearance(camera.position.y,_height(camera.position.x,camera.position.z))
+		var terrain_y: float=_height(camera.position.x,camera.position.z)
+		if ae4_layer!="legacy":
+			var land: RefCounted=source_map.get("annex")
+			var camera_point:=Vector2(camera.position.x,camera.position.z)
+			if land!=null and land.call("contains",camera_point): terrain_y=float(land.call("height",camera_point))
+		camera.position.y=AAA12.terrain_clearance(camera.position.y,terrain_y)
 	if camera.position.distance_squared_to(camera_focus)>0.001: camera.look_at(camera_focus)
 	if is_instance_valid(audio_listener):
 		audio_listener.global_position=player.global_position+Vector3.UP*1.55
 		audio_listener.global_rotation=Vector3(0,yaw,0)
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode==KEY_F6 and practice_mode:
+		_ae4_toggle_survey()
+		get_viewport().set_input_as_handled()
+		return
+	if ae4_layer!="legacy" and event is InputEventKey and event.pressed and not event.echo:
+		if event.physical_keycode==KEY_ESCAPE: _ae4_toggle_survey()
+		elif event.physical_keycode==KEY_F7: _toggle_performance_capture()
+		elif event.physical_keycode==KEY_F3 and is_instance_valid(diagnostic_label): diagnostic_label.visible=not diagnostic_label.visible
+		get_viewport().set_input_as_handled()
+		return
 	if photo_active:
 		if event.is_action_pressed("ui_cancel") or (event is InputEventKey and event.pressed and not event.echo and event.physical_keycode==KEY_F9):
 			_toggle_photo()
@@ -4984,6 +5081,7 @@ func _save_position() -> void:
 	if POSITION.save_for(position_owner,practice_mode,source_map,record): last_position_record=record
 
 func _nearest_entrance() -> Dictionary:
+	if ae4_layer!="legacy": return {}
 	if is_instance_valid(room): return {}
 	var p:=Vector2(player.position.x,player.position.z)
 	var best: Dictionary={}
@@ -5194,6 +5292,7 @@ func _sync_room_audio() -> void:
 	audio_environment_clock=1.0
 
 func _nearest_curiosity() -> Dictionary:
+	if ae4_layer!="legacy": return {}
 	if is_instance_valid(room): return {}
 	var p:=Vector2(player.position.x,player.position.z)
 	var best: Dictionary={}

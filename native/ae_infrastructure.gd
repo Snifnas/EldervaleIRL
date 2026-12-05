@@ -6,6 +6,7 @@ const DATA = "res://data/ae_roads.json"
 const SAMPLE: float = 0.45
 const MAX_GRADE: float = 0.35
 const CHUNK: float = 16.0
+const POSE_CELL: float = 2.0
 const ROAD_RES := Vector2i(256,512)
 const ROAD_ORIGIN := Vector2(-191.625,-98.0)
 const ROAD_SIZE := Vector2(93.625,196.0)
@@ -60,11 +61,12 @@ func configure(source: Node3D,land: RefCounted) -> bool:
 		if kind=="road" and (nodes[a].layer!="annex" or nodes[b].layer!="annex"): return false
 		var samples: Array[Dictionary] = _sample(points)
 		if samples.size()<2: return false
-		var record: Dictionary = {"id":id,"a":a,"b":b,"kind":kind,"width":width,"samples":samples,"length":samples[-1].s}
+		var record: Dictionary = {"id":id,"a":a,"b":b,"kind":kind,"width":width,"samples":samples,"points":points,"length":samples[-1].s}
 		if kind=="road":
 			if not _validate_road(record): return false
 		else:
 			if not _profile(record): return false
+			_index_deck(record)
 		links[id] = record
 		graph.connect_points(indices[a],indices[b],true)
 	if nodes.size()<2 or links.size()<1: return false
@@ -164,13 +166,34 @@ func route_between(start: String,goal: String) -> Array[Dictionary]:
 		if not found: return []
 	return out
 
+func _index_deck(row: Dictionary) -> void:
+	var cells: Dictionary = {}
+	var margin: Vector2 = Vector2.ONE*(float(row.width)+0.3)
+	for i in range(row.samples.size()-1):
+		var a: Vector2 = row.samples[i].p
+		var b: Vector2 = row.samples[i+1].p
+		var lo := Vector2i(((Vector2(minf(a.x,b.x),minf(a.y,b.y))-margin)/POSE_CELL).floor())
+		var hi := Vector2i(((Vector2(maxf(a.x,b.x),maxf(a.y,b.y))+margin)/POSE_CELL).floor())
+		for z in range(lo.y,hi.y+1):
+			for x in range(lo.x,hi.x+1):
+				var key := Vector2i(x,z)
+				if not cells.has(key): cells[key]=[]
+				cells[key].append(i)
+	row["pose_cells"] = cells
+
 func deck_pose(id: String,p: Vector2) -> Dictionary:
 	if not ready or not links.has(id) or not p.is_finite(): return {}
 	var row: Dictionary = links[id]
 	if row.kind!="deck": return {}
+	var first: Vector2 = row.samples[0].p
+	var last: Vector2 = row.samples[-1].p
+	var begin_direction: Vector2 = row.samples[1].p-first
+	var end_direction: Vector2 = last-row.samples[-2].p
+	if (p-first).dot(begin_direction)<-0.00001 or (p-last).dot(end_direction)>0.00001: return {}
 	var best: float = INF
 	var result: Dictionary = {}
-	for i in range(row.samples.size()-1):
+	var key := Vector2i((p/POSE_CELL).floor())
+	for i in row.pose_cells.get(key,[]):
 		var a: Dictionary = row.samples[i]
 		var b: Dictionary = row.samples[i+1]
 		var delta: Vector2 = b.p-a.p
@@ -196,6 +219,62 @@ func portal_transition(node_id: String,deck_id: String,from_layer: String,to_lay
 	if not diagnostics.get(deck_id,{}).get("portals_fit",false): return false
 	return p.is_finite() and p.distance_to(node.point)<=0.55
 
+func preview_available() -> bool:
+	return ready and diagnostics.get("rookgate_walk",{}).get("portals_fit",false)
+
+func _surface_pose(layer: String,p: Vector2) -> Dictionary:
+	if layer=="legacy":
+		if not world.call("walkable",p): return {}
+		return {"layer":layer,"position":Vector3(p.x,float(world.call("walk_height",p)),p.y)}
+	if layer=="annex" and annex.call("candidate_walkable",p):
+		return {"layer":layer,"position":Vector3(p.x,float(annex.call("height",p)),p.y)}
+	return {}
+
+func preview_step(layer: String,from: Vector3,to: Vector2) -> Dictionary:
+	# Only the explicit offline practice client is permitted to consume this
+	# geometry-only result. Never call it from an NPC, combat, save or live API.
+	if not preview_available() or not from.is_finite() or not to.is_finite(): return {}
+	var p := Vector2(from.x,from.z)
+	if p.distance_to(to)>0.35: return {}
+	if layer in ["legacy","annex"]:
+		var old: Dictionary = _surface_pose(layer,p)
+		if old.is_empty() or absf(from.y-float(old.position.y))>0.25: return {}
+		for id in ["rookgate_walk","creek_walk"]:
+			var row: Dictionary = links[id]
+			for node_id in [row.a,row.b]:
+				if not portal_transition(node_id,id,layer,id,p): continue
+				var node: Dictionary = nodes[node_id]
+				var entering: Vector2 = (row.samples[1].p-node.point).normalized() if node_id==row.a else (row.samples[-2].p-node.point).normalized()
+				if (to-p).dot(entering)<=0.01 or to.distance_to(node.point)>0.85: continue
+				var deck: Dictionary = deck_pose(id,to)
+				if not deck.is_empty() and absf(float(deck.height)-from.y)<=0.32:
+					return {"layer":id,"position":Vector3(to.x,float(deck.height),to.y)}
+		var result: Dictionary = _surface_pose(layer,to)
+		if result.is_empty() or _surface_pose(layer,p.lerp(to,0.5)).is_empty() or absf(float(result.position.y)-from.y)>0.35: return {}
+		return result
+	if layer not in ["rookgate_walk","creek_walk"]: return {}
+	var current: Dictionary = deck_pose(layer,p)
+	if current.is_empty() or absf(float(current.height)-from.y)>0.25: return {}
+	var deck: Dictionary = deck_pose(layer,to)
+	if not deck.is_empty() and not deck_pose(layer,p.lerp(to,0.5)).is_empty():
+		return {"layer":layer,"position":Vector3(to.x,float(deck.height),to.y)}
+	var row: Dictionary = links[layer]
+	for node_id in [row.a,row.b]:
+		var node: Dictionary = nodes[node_id]
+		if not portal_transition(node_id,layer,layer,node.layer,p): continue
+		var outward: Vector2 = (node.point-row.samples[1].p).normalized() if node_id==row.a else (node.point-row.samples[-2].p).normalized()
+		if (to-p).dot(outward)<=0.01 or to.distance_to(node.point)>0.85: continue
+		var surface: Dictionary = _surface_pose(node.layer,to)
+		if not surface.is_empty() and absf(float(surface.position.y)-from.y)<=0.32: return surface
+	return {}
+
+func preview_height(layer: String,p: Vector2,fallback: float) -> float:
+	if layer=="annex":
+		var h: float = float(annex.call("height",p))
+		return h if is_finite(h) else fallback
+	var pose: Dictionary = deck_pose(layer,p)
+	return float(pose.height) if not pose.is_empty() else fallback
+
 func road_texture() -> ImageTexture:
 	if not ready: return null
 	var image := Image.create_empty(ROAD_RES.x,ROAD_RES.y,false,Image.FORMAT_R8)
@@ -204,9 +283,9 @@ func road_texture() -> ImageTexture:
 	for row in links.values():
 		if row.kind!="road": continue
 		# Rasterize each short segment into its bounded pixel rectangle.
-		for i in range(row.samples.size()-1):
-			var a: Vector2 = row.samples[i].p
-			var b: Vector2 = row.samples[i+1].p
+		for i in range(row.points.size()-1):
+			var a: Vector2 = row.points[i]
+			var b: Vector2 = row.points[i+1]
 			var pad := Vector2.ONE*(float(row.width)+2.0)
 			var lo := Vector2i(((Vector2(minf(a.x,b.x),minf(a.y,b.y))-pad-ROAD_ORIGIN)/pixel).floor())
 			var hi := Vector2i(((Vector2(maxf(a.x,b.x),maxf(a.y,b.y))+pad-ROAD_ORIGIN)/pixel).ceil())
