@@ -79,6 +79,7 @@ func segment(a: Vector2,b: Vector2,layer: String) -> bool:
 	var previous: Dictionary={}
 	for i in range(count+1):
 		var p: Vector2=a.lerp(b,float(i)/count)
+		if layer=="annex" and absf(p.x-float(land.call("creek_x",p.y)))<2.6: return false
 		var pose: Dictionary=infra.call("layer_pose",layer,p)
 		if pose.is_empty(): return false
 		if not previous.is_empty() and absf(float(pose.position.y)-float(previous.position.y))>0.32: return false
