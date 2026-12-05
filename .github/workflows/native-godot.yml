@@ -179,6 +179,9 @@ jobs:
           timeout 180 "$G" --headless --path native --script res://tests/ae_annex_cases.gd 2>&1 | tee /tmp/godot-ae3.log
           if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed to load script' /tmp/godot-ae3.log; then exit 1; fi
           grep -Fxq 'AE3_TERRAIN_OK' /tmp/godot-ae3.log
+          timeout 180 "$G" --headless --path native --script res://tests/ae_infrastructure_cases.gd 2>&1 | tee /tmp/godot-ae4.log
+          if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed to load script' /tmp/godot-ae4.log; then exit 1; fi
+          grep -Fxq 'AE4_INFRASTRUCTURE_OK' /tmp/godot-ae4.log
           ELDERVALE_REQUIRE_PBR=1 ELDERVALE_REQUIRE_AAA4=1 ELDERVALE_REQUIRE_AAA5=1 ELDERVALE_REQUIRE_PC3=1 timeout 300 "$G" --headless --path native --script res://tests/smoke.gd 2>&1 | tee /tmp/godot-smoke.log
           if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed to load script' /tmp/godot-smoke.log; then exit 1; fi
           grep -q '^Avatar, equipment, journal, village, NPC, map, foot contacts, all room entry and isolated practice UI tests passed' /tmp/godot-smoke.log

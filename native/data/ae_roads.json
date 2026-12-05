@@ -1,0 +1,415 @@
+{
+  "schema": 1,
+  "state": "reserved",
+  "nodes": [
+    {
+      "id": "rookgate",
+      "point": [
+        -36,
+        32.5
+      ],
+      "layer": "legacy"
+    },
+    {
+      "id": "landing",
+      "point": [
+        -110,
+        32.5
+      ],
+      "layer": "annex"
+    },
+    {
+      "id": "east_junction",
+      "point": [
+        -125,
+        32
+      ],
+      "layer": "annex"
+    },
+    {
+      "id": "central_east",
+      "point": [
+        -125,
+        0
+      ],
+      "layer": "annex"
+    },
+    {
+      "id": "scholar_slope",
+      "point": [
+        -122,
+        -30
+      ],
+      "layer": "annex"
+    },
+    {
+      "id": "north_east",
+      "point": [
+        -124,
+        -64
+      ],
+      "layer": "annex"
+    },
+    {
+      "id": "north_meadow",
+      "point": [
+        -140,
+        -79
+      ],
+      "layer": "annex"
+    },
+    {
+      "id": "south_garden",
+      "point": [
+        -140,
+        65
+      ],
+      "layer": "annex"
+    },
+    {
+      "id": "south_east",
+      "point": [
+        -126,
+        64
+      ],
+      "layer": "annex"
+    },
+    {
+      "id": "creek_east",
+      "point": [
+        -148,
+        0
+      ],
+      "layer": "annex"
+    },
+    {
+      "id": "creek_west",
+      "point": [
+        -166,
+        0
+      ],
+      "layer": "annex"
+    },
+    {
+      "id": "central_west",
+      "point": [
+        -174,
+        0
+      ],
+      "layer": "annex"
+    },
+    {
+      "id": "west_south",
+      "point": [
+        -173,
+        30
+      ],
+      "layer": "annex"
+    },
+    {
+      "id": "west_north",
+      "point": [
+        -174,
+        -30
+      ],
+      "layer": "annex"
+    },
+    {
+      "id": "south_ridge",
+      "point": [
+        -180,
+        65
+      ],
+      "layer": "annex"
+    },
+    {
+      "id": "north_ridge",
+      "point": [
+        -176,
+        -65
+      ],
+      "layer": "annex"
+    }
+  ],
+  "links": [
+    {
+      "id": "rookgate_walk",
+      "a": "rookgate",
+      "b": "landing",
+      "kind": "deck",
+      "halfWidth": 1,
+      "points": [
+        [
+          -36,
+          32.5
+        ],
+        [
+          -44,
+          32.5
+        ],
+        [
+          -48,
+          35.6
+        ],
+        [
+          -55,
+          37
+        ],
+        [
+          -65,
+          40
+        ],
+        [
+          -83,
+          38.2
+        ],
+        [
+          -92,
+          38.2
+        ],
+        [
+          -110,
+          32.5
+        ]
+      ]
+    },
+    {
+      "id": "creek_walk",
+      "a": "creek_east",
+      "b": "creek_west",
+      "kind": "deck",
+      "halfWidth": 1,
+      "points": [
+        [
+          -148,
+          0
+        ],
+        [
+          -166,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "road_1",
+      "a": "landing",
+      "b": "east_junction",
+      "kind": "road",
+      "halfWidth": 1.15,
+      "points": [
+        [
+          -110,
+          32.5
+        ],
+        [
+          -125,
+          32
+        ]
+      ]
+    },
+    {
+      "id": "road_2",
+      "a": "east_junction",
+      "b": "central_east",
+      "kind": "road",
+      "halfWidth": 0.9,
+      "points": [
+        [
+          -125,
+          32
+        ],
+        [
+          -125,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "road_3",
+      "a": "central_east",
+      "b": "scholar_slope",
+      "kind": "road",
+      "halfWidth": 0.9,
+      "points": [
+        [
+          -125,
+          0
+        ],
+        [
+          -122,
+          -30
+        ]
+      ]
+    },
+    {
+      "id": "road_4",
+      "a": "scholar_slope",
+      "b": "north_east",
+      "kind": "road",
+      "halfWidth": 0.9,
+      "points": [
+        [
+          -122,
+          -30
+        ],
+        [
+          -124,
+          -64
+        ]
+      ]
+    },
+    {
+      "id": "road_5",
+      "a": "north_east",
+      "b": "north_meadow",
+      "kind": "road",
+      "halfWidth": 0.9,
+      "points": [
+        [
+          -124,
+          -64
+        ],
+        [
+          -140,
+          -79
+        ]
+      ]
+    },
+    {
+      "id": "road_6",
+      "a": "east_junction",
+      "b": "south_east",
+      "kind": "road",
+      "halfWidth": 0.9,
+      "points": [
+        [
+          -125,
+          32
+        ],
+        [
+          -126,
+          64
+        ]
+      ]
+    },
+    {
+      "id": "road_7",
+      "a": "south_east",
+      "b": "south_garden",
+      "kind": "road",
+      "halfWidth": 0.9,
+      "points": [
+        [
+          -126,
+          64
+        ],
+        [
+          -140,
+          65
+        ]
+      ]
+    },
+    {
+      "id": "road_8",
+      "a": "central_east",
+      "b": "creek_east",
+      "kind": "road",
+      "halfWidth": 0.9,
+      "points": [
+        [
+          -125,
+          0
+        ],
+        [
+          -148,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "road_9",
+      "a": "creek_west",
+      "b": "central_west",
+      "kind": "road",
+      "halfWidth": 0.9,
+      "points": [
+        [
+          -166,
+          0
+        ],
+        [
+          -174,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "road_10",
+      "a": "central_west",
+      "b": "west_south",
+      "kind": "road",
+      "halfWidth": 0.9,
+      "points": [
+        [
+          -174,
+          0
+        ],
+        [
+          -173,
+          30
+        ]
+      ]
+    },
+    {
+      "id": "road_11",
+      "a": "central_west",
+      "b": "west_north",
+      "kind": "road",
+      "halfWidth": 0.9,
+      "points": [
+        [
+          -174,
+          0
+        ],
+        [
+          -174,
+          -30
+        ]
+      ]
+    },
+    {
+      "id": "road_12",
+      "a": "west_south",
+      "b": "south_ridge",
+      "kind": "road",
+      "halfWidth": 0.9,
+      "points": [
+        [
+          -173,
+          30
+        ],
+        [
+          -180,
+          65
+        ]
+      ]
+    },
+    {
+      "id": "road_13",
+      "a": "west_north",
+      "b": "north_ridge",
+      "kind": "road",
+      "halfWidth": 0.9,
+      "points": [
+        [
+          -174,
+          -30
+        ],
+        [
+          -176,
+          -65
+        ]
+      ]
+    }
+  ]
+}

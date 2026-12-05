@@ -4,6 +4,8 @@ const SECTORS=preload("res://world_sectors.gd")
 var sectors:=SECTORS.new()
 const ANNEX=preload("res://ae_annex_terrain.gd")
 var annex:=ANNEX.new()
+const INFRASTRUCTURE=preload("res://ae_infrastructure.gd")
+var infrastructure:=INFRASTRUCTURE.new()
 const ROOT="res://assets/world/"
 const DATA=ROOT+"world.json"
 var data: Dictionary={}
@@ -146,6 +148,12 @@ func open(snapshot: Dictionary) -> bool:
 		var cell:=Vector2i(int(chunk["x"]),int(chunk["z"]))
 		if not chunks_by_cell.has(cell): chunks_by_cell[cell]=[]
 		chunks_by_cell[cell].append(chunk)
+	if infrastructure.configure(self,annex):
+		for chunk in infrastructure.chunk_records():
+			var cell:=Vector2i(int(chunk["x"]),int(chunk["z"]))
+			if not chunks_by_cell.has(cell): chunks_by_cell[cell]=[]
+			chunks_by_cell[cell].append(chunk)
+	else: push_warning("AE4 staged infrastructure unavailable; legacy world retained")
 	material=ShaderMaterial.new()
 	material.shader=preload("res://source_world.gdshader")
 	window_material=ShaderMaterial.new()
@@ -216,6 +224,12 @@ func open(snapshot: Dictionary) -> bool:
 	ground_art=GROUND_ART.new()
 	var biome: Texture2D=regional_environment.get("field")
 	ground_art.call("open",self,biome,PBR.get_bundle())
+	if infrastructure.ready:
+		var road_field: ImageTexture=infrastructure.road_texture()
+		var land_material: ShaderMaterial=ground_art.get("land_material")
+		if road_field!=null and land_material!=null:
+			land_material.set_shader_parameter("annex_road_field",road_field)
+			land_material.set_shader_parameter("has_annex_roads",true)
 	if is_instance_valid(nature):
 		nature.set("grass_height_query",Callable(ground_art,"grass_height"))
 		nature.set("root_builder",Callable(ground_art,"build_roots"))
@@ -414,7 +428,7 @@ func stream_at(p: Vector2,immediate: bool=false) -> void:
 				if maxi(absi(x),absi(z))!=radius: continue
 				for chunk in chunks_by_cell.get(cell+Vector2i(x,z),[]):
 					if not loaded.has(chunk["key"]):
-						if immediate and radius<=1 and not chunk.get("annex",false): _load_chunk(chunk)
+						if immediate and radius<=1 and not chunk.get("annex",false) and not chunk.get("ae4",false): _load_chunk(chunk)
 						else: queue.append(chunk)
 
 func set_outdoor_active(active: bool) -> void:
@@ -462,6 +476,9 @@ func _process(_delta: float) -> void:
 func _load_chunk(chunk: Dictionary) -> void:
 	var key: String=str(chunk["key"])
 	if loaded.has(key): return
+	if chunk.get("ae4",false):
+		_load_infrastructure_chunk(chunk)
+		return
 	if chunk.get("annex",false):
 		_load_annex_chunk(chunk)
 		return
@@ -614,6 +631,18 @@ func _load_chunk(chunk: Dictionary) -> void:
 		entry["bed"]=bed
 		riverbed_count+=1
 	loaded[key]=entry
+
+func _load_infrastructure_chunk(chunk: Dictionary) -> void:
+	if not infrastructure.ready: return
+	var mesh: ArrayMesh=infrastructure.mesh_for(chunk)
+	if mesh==null: return
+	var node:=MeshInstance3D.new()
+	node.name="WorldChunk_"+str(chunk["key"])
+	node.mesh=mesh
+	node.material_override=infrastructure.material()
+	node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON if terrain_shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(node)
+	loaded[chunk["key"]]={"node":node,"cell":Vector2i(int(chunk["x"]),int(chunk["z"])),"kind":"infrastructure","ae4":true}
 
 func _load_annex_chunk(chunk: Dictionary) -> void:
 	if not annex.ready: return

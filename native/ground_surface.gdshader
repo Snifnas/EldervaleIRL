@@ -2,6 +2,8 @@ shader_type spatial;
 render_mode cull_disabled, diffuse_burley;
 // I4: only land uses this material. Building and water shaders remain independent.
 uniform sampler2D land_field : filter_linear, repeat_disable;
+uniform sampler2D annex_road_field : filter_linear, repeat_disable;
+uniform bool has_annex_roads=false;
 uniform sampler2D biome_field : filter_linear, repeat_disable;
 uniform bool has_biome_field=false;
 uniform float edge=98.0;
@@ -89,6 +91,10 @@ void fragment(){
  float creek_delta=(p.x-creek)/4.5;
  float creekbed=exp(-creek_delta*creek_delta);
  field=mix(field,vec4(1.0,0.0,creekbed*0.7,creekbed*0.65),annex);
+ if(has_annex_roads&&p.x<-edge&&p.x>=-191.625&&abs(p.y)<=98.0){
+  vec2 road_uv=(p-vec2(-191.625,-98.0))/vec2(93.625,196.0);
+  field.r=min(field.r,texture(annex_road_field,road_uv).r);
+ }
  float distance_to_road=(field.r-0.5)*4.0;
  float broad=noise2(p*0.28+vec2(13.7,8.1));
  float patch=noise2(p*1.35);
