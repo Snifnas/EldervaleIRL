@@ -6,6 +6,6 @@ Read this file at the start of every implementation conversation. All plans are 
 |---|---|---|
 | Greater Alderwick (AE1–AE15) | [AE_MASTER.md](../AE_MASTER.md) | AE7B original architecture integration, then AE8 |
 | IV1 interior visibility | [IV1_INTERIOR_VISIBILITY.md](IV1_INTERIOR_VISIBILITY.md) | Implemented; native/render acceptance pending. Continue CB2 |
-| AE7B complete inn and forge | [AE7B_COMPLETE_BUILDINGS.md](AE7B_COMPLETE_BUILDINGS.md) | CB2 original exteriors and shaped approaches implemented (Practice); native acceptance pending. Next CB3 authored interiors and floors |
+| AE7B complete inn and forge | [AE7B_COMPLETE_BUILDINGS.md](AE7B_COMPLETE_BUILDINGS.md) | CB2 original exteriors and shaped approaches implemented (Practice); native acceptance pending. CB3 clearance, original interiors and explicit stair landing transitions in progress |
 
 Existing feature roadmaps should be linked here when resumed. Do not invent completion status for prior work. Every new or amended integration plan must be recorded here or linked from an existing canonical plan.
