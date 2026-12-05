@@ -17,6 +17,10 @@ var failed: Dictionary={}
 var errors: Array[String]=[]
 var population_ready: bool=false
 var clock: float=0.0
+var path_cells: Dictionary={}
+var survey_queries: int=0
+var focus_cell:=Vector2i(99999,99999)
+var nearby_ids: Array=[]
 
 static func cell(p: Vector2) -> Vector2i:
 	return Vector2i((p/CELL).floor())
@@ -27,6 +31,10 @@ func configure(source: Node3D) -> bool:
 	cells.clear()
 	errors.clear()
 	failed.clear()
+	path_cells.clear()
+	focus_cell=Vector2i(99999,99999)
+	nearby_ids.clear()
+	survey_queries=0
 	population_ready=false
 	world=source
 	if not is_instance_valid(world): return false
@@ -35,6 +43,18 @@ func configure(source: Node3D) -> bool:
 	var buildings: RefCounted=world.get("annex_buildings")
 	var plants: RefCounted=world.get("annex_landscape")
 	if not infra.get("ready") or not plan.get("ready") or not buildings.get("ready") or not plants.get("ready"): return false
+	_index_paths(plan.get("access"))
+	var prior: Dictionary=world.get("annex_people")
+	if not prior.is_empty():
+		for id in prior:
+			var record: Dictionary=prior[id].duplicate(true)
+			records[id]=record
+			var key: Vector2i=cell(record.home)
+			if not cells.has(key): cells[key]=[]
+			cells[key].append(id)
+		population_ready=records.size()==CATALOGUE.resident_count()
+		if not population_ready: errors.append("incomplete validated resident catalogue")
+		return population_ready
 	var lots: Dictionary=plan.get("plots")
 	var paths: Array=plan.get("access")
 	var authored: Dictionary=CATALOGUE.residents()
@@ -70,13 +90,27 @@ func configure(source: Node3D) -> bool:
 	population_ready=not records.is_empty() and errors.is_empty()
 	return population_ready
 
-func _off_paths(p: Vector2) -> bool:
+func _index_paths(access: Array) -> void:
 	var paths: Array=infra.get("links").values()
-	paths.append_array(world.get("district_plan").get("access"))
+	paths.append_array(access)
 	for path in paths:
 		var points: PackedVector2Array=path.points
+		var margin: float=float(path.width)+0.45
 		for i in range(points.size()-1):
-			if p.distance_to(Geometry2D.get_closest_point_to_segment(p,points[i],points[i+1]))<float(path.width)+0.45: return false
+			var a: Vector2=points[i]
+			var b: Vector2=points[i+1]
+			var rect:=Rect2(a,Vector2.ZERO).expand(b).grow(margin)
+			var lo: Vector2i=cell(rect.position)
+			var hi: Vector2i=cell(rect.end)
+			for z in range(lo.y,hi.y+1):
+				for x in range(lo.x,hi.x+1):
+					var key:=Vector2i(x,z)
+					if not path_cells.has(key): path_cells[key]=[]
+					path_cells[key].append({"a":a,"b":b,"margin":margin})
+func _off_paths(p: Vector2) -> bool:
+	survey_queries+=1
+	for row in path_cells.get(cell(p),[]):
+		if p.distance_to(Geometry2D.get_closest_point_to_segment(p,row.a,row.b))<float(row.margin): return false
 	return true
 
 func geometry_safe(p: Vector2) -> bool:
@@ -141,7 +175,12 @@ func tick(here: Vector2,delta: float,hour: int,catalog: Dictionary,quality: Stri
 			row.node.queue_free()
 			active.erase(id)
 			failed.erase(id)
-	for id in nearby(here,SPAWN):
+	var next_cell: Vector2i=cell(here)
+	if focus_cell!=next_cell:
+		focus_cell=next_cell
+		# Cache a conservative cell neighbourhood, retaining exact distance checks.
+		nearby_ids=nearby(Vector2(focus_cell)*CELL+Vector2.ONE*CELL*0.5,SPAWN+CELL*0.71)
+	for id in nearby_ids:
 		if active.size()>=MAX_ACTIVE: break
 		if active.has(id) or failed.has(id) or here.distance_to(records[id].home)>SPAWN: continue
 		var home: Vector2=records[id].home
