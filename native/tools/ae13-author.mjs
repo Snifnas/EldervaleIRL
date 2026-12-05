@@ -32,6 +32,8 @@ if(command==='validate'){
  const result=validate(data,baseline);
  if(result.errors.length){report(result);process.exit(1)}
  await mkdir(folder,{recursive:false});
+ data.ae_roads.liveRelease.enabled=false;
+ data.ae_roads.liveRelease.reason='Inactive authoring draft; no release authorization.';
  for(const name of files)await write(resolve(folder,name+'.json'),data[name]);
  await write(resolve(folder,'DRAFT.json'),{
   schema:1,id,status:'draft-only',runtimeEnabled:false,
