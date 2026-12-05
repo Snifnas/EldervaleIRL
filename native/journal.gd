@@ -841,6 +841,39 @@ func _diagnostic_card(parent: Control,days: Dictionary,today: String) -> void:
 	_habit_week(ritual,days,today)
 	if done:
 		UI.label(ritual,"Today’s review is recorded.",16,UI.GREEN)
+		var receipt: Dictionary=_dict(days[today])
+		if not str(receipt.get("diagnosis","")).is_empty(): _label(ritual,str(receipt["diagnosis"]))
+		if receipt.has("memory"):
+			if GLIMPSE.valid_memory(receipt["memory"]): _label(ritual,str(receipt["memory"]))
+		elif practice_mode and DIAGNOSTIC.valid_receipt(receipt):
+			var add_note:=Button.new()
+			add_note.text="+ Add a note"
+			ritual.add_child(add_note)
+			add_note.disabled=command_pending
+			var form:=VBoxContainer.new()
+			ritual.add_child(form)
+			form.hide()
+			var note:=LineEdit.new()
+			note.placeholder_text="Diagnosis or clinical takeaway"
+			note.max_length=GLIMPSE.MAX_MEMORY
+			form.add_child(note)
+			_label(form,"Optional · 120 characters · no additional XP",true)
+			var save_note:=Button.new()
+			save_note.text="Save note"
+			save_note.disabled=true
+			form.add_child(save_note)
+			var cancel:=Button.new()
+			cancel.text="Cancel"
+			form.add_child(cancel)
+			add_note.pressed.connect(func():
+				form.show()
+				add_note.hide()
+				note.grab_focus())
+			cancel.pressed.connect(func():
+				form.hide()
+				add_note.show())
+			note.text_changed.connect(func(value: String): save_note.disabled=command_pending or not GLIMPSE.valid_memory(value) or value.strip_edges().is_empty())
+			save_note.pressed.connect(func(): _submit({"kind":"habit_note","id":DIAGNOSTIC.ID,"day":today,"memory":note.text},"Habits","",save_note))
 	elif practice_mode:
 		var record:=Button.new()
 		record.text="Log" if cloud_play else "Log practice review"
@@ -879,6 +912,8 @@ func _diagnostic_card(parent: Control,days: Dictionary,today: String) -> void:
 	for date in completed.slice(0,10):
 		var diagnosis: String=str(days[date].get("diagnosis",""))
 		_label(details,str(date)+" · "+(diagnosis if not diagnosis.is_empty() else "Clinical review"),true)
+		var memory: Variant=days[date].get("memory","")
+		if GLIMPSE.valid_memory(memory) and not str(memory).is_empty(): _label(details,str(memory),true)
 
 func _glimpse_card(parent: Control,days: Dictionary,today: String) -> void:
 	var done: bool=days.has(today)
