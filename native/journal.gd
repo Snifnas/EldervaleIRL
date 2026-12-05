@@ -1904,7 +1904,7 @@ func _game_dossier(id: String) -> void:
 		track.pressed.connect(func(): _submit({"kind":"track","quest":name,"toggle":true},"Quests",name,track))
 	var bar:=HBoxContainer.new()
 	quest_actions.add_child(bar)
-	for section in ["Journey","History","Review"]:
+	for section in ["Journey","History","Review","Rewards"]:
 		var tab_button:=Button.new()
 		tab_button.text=section
 		tab_button.disabled=section==game_section or command_pending
@@ -1913,6 +1913,9 @@ func _game_dossier(id: String) -> void:
 		tab_button.pressed.connect(func(): game_section=chosen; _game_dossier(id))
 	if game_section=="Review":
 		_game_review(id,view,name)
+		return
+	if game_section=="Rewards":
+		_game_rewards(id,view,name)
 		return
 	if game_section=="History":
 		UI.section(quest_objectives,"Chronicle history")
@@ -1985,6 +1988,28 @@ func _game_dossier(id: String) -> void:
 	UI.section(quest_rewards,"Final collection")
 	_label(quest_rewards,"Game case · "+("Entitlement earned" if view["finished"] else "Finish the story to earn"))
 	_label(quest_rewards,"Physical cottage display is not yet available.",true)
+
+func _game_rewards(id: String,view: Dictionary,name: String) -> void:
+	var collection=preload("res://game_collectibles.gd")
+	UI.section(quest_objectives,"Frontier collection")
+	_label(quest_objectives,"Appearance only. No combat bonuses or inventory changes. Frontier head/cape overlays take priority over other cosmetic styles while enabled.",true)
+	for entry in collection.entries(state,id):
+		var card: VBoxContainer=UI.card(quest_objectives)
+		UI.section(card,str(entry["name"])+" · "+str(entry["rarity"]))
+		_label(card,str(entry["description"]),true)
+		var stage: String=""
+		for step in GAME_CATALOG.route(id)["steps"]:
+			if step["id"]==entry["step"]: stage=step["label"]
+		_label(card,("Unlocked" if entry["earned"] else "Complete "+stage+" (newly confirmed)"),true)
+		var button:=Button.new()
+		button.text="Remove appearance" if entry["enabled"] else "Wear appearance" if entry["earned"] else "Locked"
+		button.disabled=not entry["earned"] or not practice_mode or command_pending
+		card.add_child(button)
+		var cosmetic: String=entry["id"]
+		var enabled: bool=not entry["enabled"]
+		button.pressed.connect(func(): _submit({"kind":"game_cosmetic","route":id,"id":cosmetic,"enabled":enabled},"Quests",name,button))
+	UI.section(quest_rewards,"Final collection")
+	_label(quest_rewards,"Game case · "+("Entitlement earned" if view["finished"] else "Finish the story to earn"))
 
 func _game_review(id: String,view: Dictionary,name: String) -> void:
 	UI.section(quest_objectives,"Personal review")

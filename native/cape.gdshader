@@ -7,6 +7,7 @@ uniform float pace=0.0;
 uniform bool physical_cloth=false;
 uniform float motion_scale=1.0;
 uniform bool archive_mantle=false;
+uniform bool frontier_mantle=false;
 uniform bool sublime_mantle=false;
 uniform bool trimmed=false;
 uniform bool has_photos=false;
@@ -45,6 +46,15 @@ void fragment(){
   float spokes=(1.0-smoothstep(0.008,0.018,abs(sin(atan(p.y,p.x)*3.0))))*smoothstep(0.016,0.025,r)*(1.0-smoothstep(0.070,0.080,r));
   float hub=1.0-smoothstep(0.017,0.024,r);
   brocade=max(piping,max(ring,max(spokes,hub)));
+ }
+ if(frontier_mantle){
+  vec2 p=(uv-vec2(0.5,0.34))*vec2(1.0,1.48);
+  float r=length(p);
+  float ring=aaa_line(r-0.12,0.004);
+  float inner=aaa_line(r-0.103,0.002);
+  float compass=(1.0-smoothstep(0.005,0.012,min(abs(p.x),abs(p.y))))*(1.0-smoothstep(0.095,0.108,r));
+  float diamond=aaa_line(abs(p.x)+abs(p.y)-0.065,0.004);
+  brocade=max(piping,max(ring,max(inner,max(compass,diamond))));
  }
  if(sublime_mantle){
   vec2 p=(uv-vec2(0.5,0.40))*vec2(1.0,1.45);

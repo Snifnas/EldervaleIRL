@@ -19,7 +19,7 @@ static func transition(before: Dictionary,after: Dictionary) -> bool:
 	var next: Dictionary=b[id]
 	var reward: Dictionary={"xp":{},"gp":0,"qp":0}
 	if not a.has(id):
-		if not next["completed"].is_empty() or not next.get("checkpoints",[]).is_empty() or next.has("review"): return false
+		if not next["completed"].is_empty() or not next.get("checkpoints",[]).is_empty() or next.has("review") or next.has("cosmetics"): return false
 	else:
 		if not P.valid(before,id): return false
 		var prev: Dictionary=a[id]
@@ -33,7 +33,20 @@ static func transition(before: Dictionary,after: Dictionary) -> bool:
 		var prior_review: Dictionary=prev.get("review",{})
 		var review: Dictionary=next.get("review",{})
 		if prev.has("review") and not next.has("review"): return false
-		if prior_review!=review:
+		var prior_cosmetics: Dictionary=prev.get("cosmetics",{})
+		var cosmetics: Dictionary=next.get("cosmetics",{})
+		if prev.has("cosmetics") and not next.has("cosmetics"): return false
+		if prior_cosmetics!=cosmetics:
+			if receipts!=old or points!=prior_points or prior_review!=review: return false
+			var changed_cosmetics: int=0
+			for key in prior_cosmetics:
+				if not cosmetics.has(key): return false
+			for key in cosmetics:
+				if not prior_cosmetics.has(key) or prior_cosmetics[key]!=cosmetics[key]:
+					if not P.earned_row(prev,key) or bool(prior_cosmetics.get(key,false))==cosmetics[key]: return false
+					changed_cosmetics+=1
+			if changed_cosmetics!=1: return false
+		elif prior_review!=review:
 			if receipts!=old or points!=prior_points or not P.case_earned(before,id) or review.is_empty(): return false
 			if int(review["revision"])!=int(prior_review.get("revision",0))+1: return false
 			if not prior_review.is_empty() and str(review["at"])<str(prior_review["at"]): return false

@@ -27,7 +27,7 @@ static func record(s: Dictionary,id: String) -> Dictionary:
 static func valid(s: Dictionary,id: String) -> bool:
 	var r: Dictionary=C.route(id)
 	var row: Dictionary=record(s,id)
-	if r.is_empty() or row.size()<5 or row.size()>7 or owner(s).is_empty() or row.get("owner")!=owner(s) or row.get("version")!=r["version"]: return false
+	if r.is_empty() or row.size()<5 or row.size()>8 or owner(s).is_empty() or row.get("owner")!=owner(s) or row.get("version")!=r["version"]: return false
 	if not stamp_ok(row.get("accepted_at")) or not archive_ok(row.get("archived"),r["steps"].size()) or not row.get("completed") is Array: return false
 	var start: int=int(row["archived"])
 	var receipts: Array=row["completed"]
@@ -39,7 +39,7 @@ static func valid(s: Dictionary,id: String) -> bool:
 		if str(rec["at"])<last: return false
 		last=rec["at"]
 	for key in row:
-		if key not in ["owner","version","accepted_at","archived","completed","checkpoints","review"]: return false
+		if key not in ["owner","version","accepted_at","archived","completed","checkpoints","review","cosmetics"]: return false
 	var points: Variant=row.get("checkpoints",[])
 	if not points is Array or points.size()>64: return false
 	if id!=C.RDR2 and not points.is_empty(): return false
@@ -60,6 +60,11 @@ static func valid(s: Dictionary,id: String) -> bool:
 		point_last=point["at"]
 	if row.has("review"):
 		if frontier!=r["steps"].size() or not review_valid(row["review"],last): return false
+	if row.has("cosmetics"):
+		var prefs: Variant=row["cosmetics"]
+		if id!=C.RDR2 or not prefs is Dictionary or prefs.size()>C.COSMETICS.size(): return false
+		for key in prefs:
+			if not prefs[key] is bool or not earned_row(row,key): return false
 	return true
 
 static func review_valid(value: Variant,finished_at: String) -> bool:
@@ -135,4 +140,21 @@ static func mark(s: Dictionary,id: String,step_id: Variant,marker: Variant,stamp
 		if point["step"]==step_id and point["id"]==marker: return false
 	points.append({"step":step_id,"id":marker,"at":stamp})
 	row["checkpoints"]=points
+	return true
+
+static func earned_row(row: Dictionary,cosmetic: Variant) -> bool:
+	for def in C.COSMETICS:
+		if def["id"]!=cosmetic: continue
+		for receipt in row.get("completed",[]):
+			if receipt["id"]==def["step"]: return true
+	return false
+
+static func cosmetic_toggle(s: Dictionary,id: String,cosmetic: Variant,enabled: Variant) -> bool:
+	if id!=C.RDR2 or not enabled is bool or not valid(s,id): return false
+	var row: Dictionary=record(s,id)
+	if not earned_row(row,cosmetic): return false
+	var prefs: Dictionary=row.get("cosmetics",{}).duplicate(true)
+	if bool(prefs.get(cosmetic,false))==enabled: return false
+	prefs[cosmetic]=enabled
+	row["cosmetics"]=prefs
 	return true

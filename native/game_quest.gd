@@ -4,7 +4,7 @@ const C=preload("res://game_catalog.gd")
 const P=preload("res://game_progress.gd")
 const REWARD=preload("res://progress_rewards.gd")
 const QUEST=preload("res://quest_rules.gd")
-const KINDS=["game_accept","game_complete","game_checkpoint","game_review"]
+const KINDS=["game_accept","game_complete","game_checkpoint","game_review","game_cosmetic"]
 
 static func reject(reason: String) -> Dictionary:
 	return {"ok":false,"reason":reason}
@@ -26,6 +26,9 @@ static func mutate(c: Dictionary,s: Dictionary,command: Dictionary,stamp: String
 		s[P.FIELD]=field
 		QUEST.adopt_idle(c,s,str(r["quest"]))
 		QUEST.message(s,"Quest accepted: "+str(r["quest"])+".","system",stamp)
+		return {"ok":true,"reward":{}}
+	if command.get("kind")=="game_cosmetic":
+		if not P.cosmetic_toggle(s,id,command.get("id"),command.get("enabled")): return reject("invalid_game_cosmetic")
 		return {"ok":true,"reward":{}}
 	if command.get("kind")=="game_review":
 		if not P.review(s,id,command.get("rating"),command.get("text"),command.get("revision"),stamp): return reject("invalid_game_review")
@@ -59,6 +62,9 @@ static func mutate(c: Dictionary,s: Dictionary,command: Dictionary,stamp: String
 	s["actionCount"]=maxi(s["log"].size(),REWARD.num(s.get("actionCount",0))+1)
 	REWARD.milestone(c,s,"game:"+id+":"+str(current["id"]),"game",label,"Story milestone completed",stamp)
 	QUEST.message(s,label+" completed. +"+str(total)+" XP, +"+str(budget["gp"])+" coins.","system",stamp)
+	if id==C.RDR2:
+		for def in C.COSMETICS:
+			if def["step"]==current["id"]: QUEST.message(s,"Cosmetic earned: "+str(def["name"])+". Equip in Gaming Chronicles.","rare",stamp)
 	if P.case_earned(s,id):
 		if s.get("trackedQuest")==r["quest"]: s["trackedQuest"]=null
 		if s.get("followupQuest")==r["quest"]: s["followupQuest"]=null

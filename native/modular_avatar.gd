@@ -12,6 +12,10 @@ const VOSS=preload("res://lantern_archivist.gd")
 const VOSS_ART=preload("res://archivist_accessories.gd")
 const MEDIA_COLLECTIBLES=preload("res://media_collectibles.gd")
 const MEDIA_ART=preload("res://media_collectible_art.gd")
+const GAME_ART=preload("res://frontier_cosmetic_art.gd")
+const GAME_COLLECTIBLES=preload("res://game_collectibles.gd")
+var frontier_buckle: Node3D
+var frontier_hat: bool=false
 var archivist_watch: Node3D
 var fitted_eyewear: bool=false
 var fitted_neck: bool=false
@@ -121,6 +125,9 @@ func build(data: Dictionary) -> bool:
 	if bool(gear.get("_wayfarer",false)):
 		_catalog_colors=_catalog_colors.duplicate()
 		_catalog_colors.merge(preload("res://wayfarer_chronicler.gd").costume(),true)
+	if gear.get("head")==GAME_COLLECTIBLES.HAT or gear.get("cape")==GAME_COLLECTIBLES.MANTLE:
+		_catalog_colors=_catalog_colors.duplicate()
+		_catalog_colors.merge(GAME_COLLECTIBLES.costume(),true)
 	source_index=cached_catalog.get("sourceGear",{})
 	_dyes=cached_catalog.get("dyes",{})
 	for slot in gear.keys():
@@ -642,6 +649,18 @@ func _build_equipment() -> void:
 			helmet.transform=global_transform.affine_inverse()*face.global_transform
 			fitted_eyewear=true
 			source_parts["head"]=helmet
+	if head==GAME_COLLECTIBLES.HAT and model_status.begins_with("Modular"):
+		helmet=GAME_ART.hat()
+		add_child(helmet)
+		frontier_hat=true
+		var skull: MeshInstance3D=_accessory_mesh("ev_face_superhero_male")
+		if skull!=null:
+			var face_box: AABB=skull.mesh.get_aabb()
+			var center: Vector3=face_box.get_center()
+			var y: float=face_box.end.y-0.018
+			helmet.transform=global_transform.affine_inverse()*skull.global_transform*Transform3D(Basis.IDENTITY,Vector3(center.x,y,center.z))
+		else: helmet.position=_bone_position(["Head","head"],Vector3(0,1.58,0))+Vector3(0,0.15,0)
+		if skull==null: frontier_hat=false
 	if helmet==null and head_design!="hood": helmet=_source_part("head",head)
 	if helmet==null and _metal_item(head):
 		helmet=_helmet_mesh(head)
@@ -655,6 +674,16 @@ func _build_equipment() -> void:
 			archivist_watch=VOSS_ART.watch(vertices,_metal_item(str(gear.get("body",""))))
 			add_child(archivist_watch)
 			archivist_watch.transform=global_transform.affine_inverse()*vest.global_transform
+	if bool(gear.get("_frontier_buckle",false)) and model_status.begins_with("Modular"):
+		var torso: MeshInstance3D=_accessory_mesh("ev_body_")
+		if torso!=null:
+			var vertices:=PackedVector3Array()
+			for surface in range(torso.mesh.get_surface_count()):
+				var arrays: Array=torso.mesh.surface_get_arrays(surface)
+				if arrays[Mesh.ARRAY_VERTEX] is PackedVector3Array: vertices.append_array(arrays[Mesh.ARRAY_VERTEX])
+			frontier_buckle=GAME_ART.buckle(vertices,_metal_item(str(gear.get("body",""))))
+			add_child(frontier_buckle)
+			frontier_buckle.transform=global_transform.affine_inverse()*torso.global_transform
 	var body: String = str(gear.get("body",""))
 	if _metal_item(body) and not fitted_slots.has("body"):
 		cuirass=_breastplate(body)
@@ -772,7 +801,7 @@ func _update_attachments() -> void:
 	var hip: Vector3 = _bone_position(["pelvis","Hips","Body"],Vector3(0,0.9,0))
 	var left: Vector3 = _bone_position(["hand_l","Palm.L"],Vector3(-0.31,0.9,0))
 	var right: Vector3 = _bone_position(["hand_r","Palm.R"],Vector3(0.31,0.9,0))
-	if helmet!=null and not fitted_eyewear:
+	if helmet!=null and not fitted_eyewear and not frontier_hat:
 		helmet.position=head+Vector3(0,0.063,0.012)
 		if source_parts.has("head"):
 			var design: String=source_index.get(str(gear.get("head","")),{}).get("design","")
@@ -878,9 +907,10 @@ func _bind_rigid_parts() -> void:
 		shield.scale*=0.91
 		_bind_part(shield,["spine_03"])
 	else: _bind_part(shield,["lowerarm_l","hand_l"])
-	if fitted_eyewear: _bind_rest_part(helmet,["Head","head"])
+	if fitted_eyewear or frontier_hat: _bind_rest_part(helmet,["Head","head"])
 	else: _bind_part(helmet,["Head","head"])
 	if is_instance_valid(archivist_watch): _bind_rest_part(archivist_watch,["spine_03","spine_02"])
+	if is_instance_valid(frontier_buckle): _bind_rest_part(frontier_buckle,["pelvis","spine_01"])
 	if fitted_neck: _bind_rest_part(neck_item,["spine_03","neck_01"])
 	else: _bind_part(neck_item,["spine_03","neck_01"])
 	_bind_part(ring_item,["ring_01_r","hand_r"])
@@ -1172,6 +1202,8 @@ func _make_cape(name: String) -> void:
 	var color: Color = _item_color(name)
 	cape_mat.set_shader_parameter("cloth",Color("#526946") if color==Color.WHITE else color)
 	cape_mat.set_shader_parameter("archive_mantle",name==MEDIA_COLLECTIBLES.MANTLE)
+	cape_mat.set_shader_parameter("frontier_mantle",name==GAME_COLLECTIBLES.MANTLE)
+	if name==GAME_COLLECTIBLES.MANTLE: cape_mat.set_shader_parameter("thread",Color("#b09a73"))
 	var sublime_mantle: bool=name==preload("res://sublime_catalog.gd").MANTLE
 	cape_mat.set_shader_parameter("sublime_mantle",sublime_mantle)
 	if sublime_mantle: cape_mat.set_shader_parameter("thread",Color("#b9c9d8"))

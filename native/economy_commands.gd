@@ -130,7 +130,7 @@ static func visual(c: Dictionary,s: Dictionary,with_dyes: bool=true) -> Dictiona
 			var dye: String=str(q["dyes"][slot])
 			if result.get(slot) and c.get("relics",{}).get("dyes",{}).has(dye) and slot in _slots(c):
 				result[slot]="~65:"+dye+":"+str(result[slot])
-	return MEDIA_COLLECTIBLES.visual(s,result)
+	return preload("res://game_collectibles.gd").visual(s,MEDIA_COLLECTIBLES.visual(s,result))
 
 static func _gear_names(gear: Dictionary) -> Dictionary:
 	var result: Dictionary={}

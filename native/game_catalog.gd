@@ -35,3 +35,9 @@ static func quest_route(name: String) -> String:
 	for id in ROUTES:
 		if ROUTES[id]["quest"]==name: return id
 	return ""
+
+const COSMETICS=[
+	{"id":"hat","step":"ch2","name":"Frontier Wanderer's Hat","slot":"head","rarity":"Rare","description":"Weathered felt, a curved brim and a stitched leather band."},
+	{"id":"buckle","step":"ch4","name":"Wayfarer's Buckle","slot":"waist","rarity":"Epic","description":"A small engraved brass compass set into an aged leather belt."},
+	{"id":"mantle","step":"ch6","name":"Mantle of the Frontier","slot":"cape","rarity":"Epic","description":"Dust-brown woven cloth with muted brass compass embroidery."}
+]
