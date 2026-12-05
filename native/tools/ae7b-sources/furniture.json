@@ -1,0 +1,89 @@
+{
+  "schema": 1,
+  "license": "CC0-1.0",
+  "license_url": "https://polyhaven.com/license",
+  "mode": "original-only",
+  "stage": "AE7B",
+  "models": [
+    {
+      "name": "chest",
+      "slug": "treasure_chest",
+      "author": "Rico Cilliers",
+      "source": "https://polyhaven.com/a/treasure_chest",
+      "resolution": "2k",
+      "required": true
+    },
+    {
+      "name": "chair_b",
+      "slug": "painted_wooden_chair_02",
+      "author": "Kirill Sannikov",
+      "source": "https://polyhaven.com/a/painted_wooden_chair_02",
+      "resolution": "2k",
+      "required": true
+    },
+    {
+      "name": "bench",
+      "slug": "painted_wooden_bench",
+      "author": "Kirill Sannikov",
+      "source": "https://polyhaven.com/a/painted_wooden_bench",
+      "resolution": "2k",
+      "required": true
+    },
+    {
+      "name": "table",
+      "slug": "wooden_table_02",
+      "author": "Fran Calvente",
+      "source": "https://polyhaven.com/a/wooden_table_02",
+      "resolution": "2k",
+      "required": true
+    },
+    {
+      "name": "table_b",
+      "slug": "painted_wooden_table",
+      "author": "Kirill Sannikov",
+      "source": "https://polyhaven.com/a/painted_wooden_table",
+      "resolution": "2k",
+      "required": true
+    },
+    {
+      "name": "round_table",
+      "slug": "round_wooden_table_01",
+      "author": "Ulan Cabanilla",
+      "source": "https://polyhaven.com/a/round_wooden_table_01",
+      "resolution": "2k",
+      "required": true
+    },
+    {
+      "name": "shelf",
+      "slug": "wooden_bookshelf_worn",
+      "author": "Ulan Cabanilla",
+      "source": "https://polyhaven.com/a/wooden_bookshelf_worn",
+      "resolution": "2k",
+      "required": true
+    },
+    {
+      "name": "shelf_b",
+      "slug": "painted_wooden_shelves",
+      "author": "Kirill Sannikov",
+      "source": "https://polyhaven.com/a/painted_wooden_shelves",
+      "resolution": "2k",
+      "required": true
+    },
+    {
+      "name": "cabinet",
+      "slug": "GothicCabinet_01",
+      "author": "Kirill Sannikov",
+      "source": "https://polyhaven.com/a/GothicCabinet_01",
+      "resolution": "2k",
+      "required": true
+    },
+    {
+      "name": "bed",
+      "slug": "GothicBed_01",
+      "author": "Kirill Sannikov",
+      "source": "https://polyhaven.com/a/GothicBed_01",
+      "resolution": "2k",
+      "required": true
+    }
+  ]
+}

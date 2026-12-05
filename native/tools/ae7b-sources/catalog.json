@@ -46,50 +46,6 @@
       "status": "manual download review required"
     }
   ],
-  "commercial": [
-    {
-      "title": "Enterables medieval village",
-      "url": "https://enterables.artstation.com/store/pJqo/aaa-next-gen-medieval-village-settlement-builder-pack-collection",
-      "price": "$99.99 extended license listed",
-      "notes": "Enterable floors, most two LODs, FBX/OBJ; empty interiors",
-      "status": "not purchased; license and actual art review required"
-    },
-    {
-      "title": "Enterables Nordic village",
-      "url": "https://enterables.artstation.com/store/19Pz/next-gen-viking-medieval-village-settlement-builder-collection",
-      "price": "paid",
-      "notes": "Three LODs, enterable, distinct longhouses; FBX/OBJ",
-      "status": "not purchased; license and actual art review required"
-    },
-    {
-      "title": "Coldforge Medieval Village",
-      "url": "https://coldforgestudio.itch.io/medieval-village-kit",
-      "price": "paid",
-      "notes": "Ten ready-made types; glTF/FBX/Blender; 4K PBR; raw asset redistribution forbidden",
-      "status": "not purchased; license and actual art review required"
-    },
-    {
-      "title": "Coldforge Medieval Interiors",
-      "url": "https://www.fab.com/listings/6e510918-c650-4ac8-8f0b-d7839957b260",
-      "price": "paid",
-      "notes": "Five room templates; glTF/FBX/Blender",
-      "status": "not purchased; license and actual art review required"
-    },
-    {
-      "title": "Rifteverse fantasy interiors",
-      "url": "https://rifteverse.com/assets?category=Medieval",
-      "price": "$15.99 personal / $29.99 professional listed",
-      "notes": "133 assets, library/chapel/alchemist/hall/tavern; FBX/GLB",
-      "status": "not purchased; license and actual art review required"
-    },
-    {
-      "title": "Fantasy Medieval Village",
-      "url": "https://www.fab.com/listings/9934884f-6c00-41ac-99b1-bad91c96c3d5",
-      "price": "paid",
-      "notes": "15 furnished buildings, 265 meshes; FBX/Blender; evaluate originality and performance",
-      "status": "not purchased; license and actual art review required"
-    }
-  ],
   "requirements": [
     "Artist-authored distinct forms, not AI-generated models or reskinned clones",
     "Actual geometry and PBR textures inspected; no entire staging scenes",
@@ -204,5 +160,70 @@
         "ritual hall"
       ]
     }
+  ],
+  "budget": {
+    "maximum_eur": 0,
+    "policy": "Only freely redistributable CC0 or verified CC BY (CC BY-SA only with compatible derivative licensing); no paid assets, cracks, or unauthorized copies."
+  },
+  "excluded_commercial": [
+    {
+      "title": "Enterables medieval village",
+      "status": "excluded: zero-cost-only policy"
+    },
+    {
+      "title": "Enterables Nordic village",
+      "status": "excluded: zero-cost-only policy"
+    },
+    {
+      "title": "Coldforge Medieval Village",
+      "status": "excluded: zero-cost-only policy"
+    },
+    {
+      "title": "Coldforge Medieval Interiors",
+      "status": "excluded: zero-cost-only policy"
+    },
+    {
+      "title": "Rifteverse fantasy interiors",
+      "status": "excluded: zero-cost-only policy"
+    },
+    {
+      "title": "Fantasy Medieval Village",
+      "status": "excluded: zero-cost-only policy"
+    }
+  ],
+  "reviewed_run": 47503334409,
+  "actual_review": [
+    {
+      "id": "stone_hall_kit",
+      "decision": "select for source bank; select individual wall/floor/arch components; exclude staging layout and skeleton",
+      "reason": "Useful dark textured masonry for vaulted or curved spaces; no complete room"
+    },
+    {
+      "id": "chapel",
+      "decision": "select for source bank; site-specific adaptation pending",
+      "reason": "Distinct large stone silhouette and authored doorway/roof elements; cannot fit existing small lots at usable scale"
+    },
+    {
+      "id": "forge",
+      "decision": "reject for current art direction",
+      "reason": "Exaggerated bright green roof, glowing windows and decorative diorama ground"
+    },
+    {
+      "id": "watermill",
+      "decision": "reject for current art direction",
+      "reason": "Oversaturated stylized blue roof; prioritize authentic CC0 sawmill"
+    },
+    {
+      "id": "rural_house",
+      "decision": "hold, not selected",
+      "reason": "Simple dark weathered cabin, visually limited; no verified usable interior"
+    }
+  ],
+  "unavailable_or_rejected": [
+    "merchant_house",
+    "townhouse",
+    "city_kit",
+    "tavern_room",
+    "fantasy_tavern"
   ]
 }

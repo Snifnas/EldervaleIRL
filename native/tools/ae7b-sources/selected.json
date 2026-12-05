@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "source_run": 47503334409,
+  "artifact": "AE7B-sketchfab-candidate-review",
+  "review": "actual Godot renders and material/part inventory inspected",
+  "status": "source-bank-selected-not-gameplay-approved",
+  "models": [
+    {
+      "id": "stone_hall_kit",
+      "uid": "bde29c804d6247c59d29a2ade11e69bc",
+      "sha256": "bf8bf1ad328ec16ac8a26b7b8c53acbf88279ac7bd6d1ad9966ac9ea236750f6",
+      "author": "Pedram Ashoori",
+      "license": "CC-BY-4.0",
+      "triangles": 7409,
+      "bytes": 14777356,
+      "notes": "Extract modules individually; no assembled display scene."
+    },
+    {
+      "id": "chapel",
+      "uid": "c932bc5680854c8ea2f89d4556dce7f1",
+      "sha256": "a896a2806edf5cefb482a5ccc22fa031393b7da5d3854c2fcd6a63216831e320",
+      "author": "AnyRPG",
+      "license": "CC-BY-4.0",
+      "triangles": 47818,
+      "bytes": 8147920,
+      "notes": "Large landmark; do not shrink doors to fit a cottage plot. No gameplay installation yet."
+    }
+  ]
+}

@@ -59,7 +59,9 @@ static func furnish(room: Node3D,record: Dictionary,plan: Dictionary) -> bool:
 	var positions: Array[Vector2]=[Vector2(-half.x+0.78,-half.y+0.76),Vector2(half.x-0.78,-half.y+0.76),Vector2(-half.x+0.78,half.y*0.34),Vector2(half.x-0.78,half.y*0.34)]
 	for i in range(names.size()):
 		var packed: PackedScene=HF.scene_for(str(names[i]))
-		if packed==null: return false
+		if packed==null:
+			push_warning("AE7 missing approved artist furniture: "+str(names[i]))
+			return false
 		var model: Node3D=packed.instantiate() as Node3D
 		if model==null: return false
 		var bounds: AABB=HF.bounds(model,true)

@@ -31,7 +31,8 @@ jobs:
           mkdir -p /tmp/ae7b/candidates
           python native/tools/fetch-hf2-architecture.py native/tools/ae7b-sources/opengameart.json /tmp/ae7b-original
           sudo apt-get update -qq
-          sudo apt-get install -y blender
+          sudo apt-get install -y blender python3-numpy
+          export PYTHONPATH=/usr/lib/python3/dist-packages
           blender -b --disable-autoexec --python-exit-code 1 --python native/tools/export-ae7b-candidates.py -- /tmp/ae7b-original /tmp/ae7b/candidates 2>&1 | tee /tmp/ae7b-export.log
       - name: Retrieve individual CC BY originals with annotation verification
         if: matrix.bank == 'sketchfab'
