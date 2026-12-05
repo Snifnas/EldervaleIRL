@@ -574,9 +574,11 @@ func _process(_delta: float) -> void:
 	var urgent: bool=false
 	if not queue.is_empty():
 		var cell:=Vector2i(int(queue[0]["x"]),int(queue[0]["z"]))
-		urgent=maxi(absi(cell.x-last_cell.x),absi(cell.y-last_cell.y))<=1
+		urgent=maxi(absi(cell.x-last_cell.x),absi(cell.y-last_cell.y))<=1 and _ae15_stream_priority(queue[0])==0
 	var available: Array=[not queue.is_empty(),is_instance_valid(nature) and not nature.get("pending").is_empty(),is_instance_valid(regional_environment) and not regional_environment.get("pending").is_empty()]
-	if not urgent and Engine.get_process_frames()<stream_resume_frame: return
+	if Engine.get_process_frames()<stream_resume_frame:
+		# Only the player cell can override recovery after an expensive job.
+		if not urgent or Vector2i(int(queue[0].x),int(queue[0].z))!=last_cell: return
 	var lane: int=FRAME_BUDGET.next_lane(available,stream_lane,urgent)
 	if lane<0: return
 	var began: int=Time.get_ticks_usec()
