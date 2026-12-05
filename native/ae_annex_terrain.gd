@@ -14,16 +14,28 @@ const PAD_Y: float = 1.8
 const CHUNK: float = 16.0
 var legacy: RefCounted
 var ready: bool = false
+# Bounded per-world exact lattice memoization (96,535 doubles + validity bytes).
+var height_cache:=PackedFloat64Array()
+var height_valid:=PackedByteArray()
+var cache_hits: int=0
+var cache_misses: int=0
 
 func configure(field: RefCounted, definition: Dictionary) -> bool:
 	legacy = field
 	ready = false
+	height_cache.clear()
+	height_valid.clear()
+	cache_hits=0
+	cache_misses=0
 	if legacy == null or not legacy.get("ready"): return false
 	if not is_equal_approx(float(legacy.get("edge")),98.0) or not is_equal_approx(float(legacy.get("step")),STEP): return false
 	if definition.get("state") != "reserved" or definition.get("layer") != "surface": return false
 	var terrain: Dictionary = definition.get("terrain",{})
 	if terrain.get("revision") != 1 or terrain.get("bounds") != [MIN_X,MIN_Z,MAX_X,MAX_Z] or terrain.get("step") != STEP: return false
 	if terrain.get("landing") != [LANDING.x,LANDING.y] or terrain.get("landingHeight") != PAD_Y: return false
+	height_cache.resize((NX+1)*(NZ+1))
+	height_valid.resize(height_cache.size())
+	height_valid.fill(0)
 	ready = true
 	return true
 
@@ -66,7 +78,18 @@ func point(i: int,j: int) -> Vector2:
 	return Vector2(MIN_X+float(i)*STEP,MIN_Z+float(j)*STEP)
 
 func grid_height(i: int,j: int) -> float:
-	return sample_vertex(point(clampi(i,0,NX),clampi(j,0,NZ)))
+	var x: int=clampi(i,0,NX)
+	var z: int=clampi(j,0,NZ)
+	if height_valid.is_empty(): return sample_vertex(point(x,z))
+	var index: int=z*(NX+1)+x
+	if height_valid[index]!=0:
+		cache_hits+=1
+		return height_cache[index]
+	var value: float=sample_vertex(point(x,z))
+	height_cache[index]=value
+	height_valid[index]=1
+	cache_misses+=1
+	return value
 
 func height(p: Vector2) -> float:
 	if not contains(p): return NAN
