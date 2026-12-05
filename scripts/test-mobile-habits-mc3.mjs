@@ -18,3 +18,6 @@ s.habitCompletions['diagnostic-ritual']={[today]:H.receipt(hs[2],0,'',today+'T12
 
 // DR3: each ritual has its own vector emblem, independent of the XP skill.
 for(const habit of hs){const art=w.irlSkillsMC2.habitIcon(habit.id,habit.skill);assert(art.includes('data-habit-art="'+habit.id+'"'));assert.notEqual(art,w.irlSkillsMC2.icon(habit.skill));assert(board().includes(art))}assert.equal(w.irlSkillsMC2.habitIcon('future-habit','Magic'),w.irlSkillsMC2.icon('Magic'));console.log('DR3 dedicated habit icon and future fallback passed.');
+
+// DR4: notes are optional, only after completion, visible in history and escaped.
+const dr=s.habitCompletions['diagnostic-ritual'][today];assert(board().includes('data-mc3-add-memory="diagnostic-ritual"'));assert(board().includes('+ Add a note'));v.memory='diagnostic-ritual';assert(board().includes('Diagnosis or clinical takeaway'));assert(board().includes('Optional note'));assert(H.addMemory(hs[2],dr,'<clinical takeaway>'));v.memory=null;assert(!board().includes('data-mc3-add-memory="diagnostic-ritual"'));assert(board().includes('&lt;clinical takeaway&gt;'));assert(!board().includes('<clinical takeaway>'));assert.equal(dr.xp,30);assert.equal(w.irlRitual60.stats(s,hs[2].id,today).n,2);console.log('DR4 optional clinical note, escaping, history and reward invariance passed.');
