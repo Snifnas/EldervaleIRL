@@ -3861,6 +3861,11 @@ func _process(delta: float) -> void:
 				_ae9_tick(here,delta)
 				var resident: Dictionary=_ae9_nearest()
 				if not resident.is_empty(): proximity_label.text=_key("Talk")+"  •  Talk to "+str(resident.data.name)
+				var discovery: Dictionary=_ae10_nearest()
+				if not discovery.is_empty():
+					var known: bool=source_map.get("annex_exploration").get("discovered").has(discovery.id)
+					curiosity_hint.text=_key("Inspect")+"  •  "+(str(discovery.name) if known else "Inspect unusual remains")
+				waypoint_label.text+="  ·  J: Field notes"
 			var entry: Dictionary=_ae7_nearest()
 			if not entry.is_empty(): door_hint.text=_key("Enter")+"  •  Enter "+str(entry.name)
 			else:
@@ -4718,6 +4723,64 @@ func _stop_live(reason: String) -> void:
 	if not candidate.is_empty(): await _commit_cloud(candidate,"Overview","","combat")
 	_update_snapshot_label()
 
+func _ae10_nearest() -> Dictionary:
+	if not practice_mode or ae4_layer!="annex" or is_instance_valid(room) or not is_instance_valid(source_map) or photo_active or is_instance_valid(modal): return {}
+	var plan: RefCounted=source_map.get("annex_exploration")
+	var here:=Vector2(player.position.x,player.position.z)
+	var row: Dictionary=plan.call("nearest",here,source_map.get("loaded"))
+	if not row.is_empty() and _first_person() and here.distance_to(row.point)>0.25 and not PERSPECTIVE.facing(yaw,here,row.point): return {}
+	return row
+
+func _ae10_notes(site: Dictionary={}) -> void:
+	if not practice_mode or ae4_layer!="annex" or is_instance_valid(room) or not is_instance_valid(source_map) or photo_active or is_instance_valid(modal): return
+	var plan: RefCounted=source_map.get("annex_exploration")
+	if not plan.get("ready"): return
+	if not site.is_empty() and not bool(plan.call("inspect",str(site.id))): return
+	var ui=preload("res://interface_style.gd")
+	var dialog:=PanelContainer.new()
+	dialog.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	dialog.offset_left=-325
+	dialog.offset_right=325
+	dialog.offset_top=-240
+	dialog.offset_bottom=240
+	dialog.add_theme_stylebox_override("panel",ui.surface(ui.INK,ui.GOLD,18.0,true))
+	_add_overlay_child(dialog)
+	modal=dialog
+	var scroll:=ScrollContainer.new()
+	scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	dialog.add_child(scroll)
+	var stack:=VBoxContainer.new()
+	stack.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	stack.add_theme_constant_override("separation",12)
+	scroll.add_child(stack)
+	var seen: Dictionary=plan.get("discovered")
+	var records: Dictionary=plan.get("records")
+	ui.section(stack,"Greater Alderwick · field notes")
+	ui.heading(stack,str(site.get("name","Survey journal")),"%d / %d local discoveries"%[seen.size(),records.size()])
+	if not site.is_empty():
+		var note:=Label.new()
+		note.text=str(site.detail)
+		note.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+		stack.add_child(note)
+		var journal:=Button.new()
+		journal.text="Open field journal"
+		stack.add_child(journal)
+		journal.pressed.connect(func(): _close_modal();_ae10_notes())
+	else:
+		for id in records:
+			var row: Dictionary=records[id]
+			var card: VBoxContainer=ui.card(stack)
+			ui.section(card,str(row.name) if seen.has(id) else "Unexplored")
+			var note:=Label.new()
+			note.text=str(row.detail) if seen.has(id) else str(row.hint)
+			note.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+			card.add_child(note)
+	ui.label(stack,"Offline survey only. Notes last until you leave this world; no XP, quest progress or live records.",14,ui.MUTED)
+	var close:=Button.new()
+	close.text="Continue exploring"
+	stack.add_child(close)
+	close.pressed.connect(_close_modal)
+
 func _ae9_tick(here: Vector2,delta: float) -> void:
 	if not ae9_attempted:
 		ae9_attempted=true
@@ -5037,6 +5100,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	if ae4_layer!="legacy" and event is InputEventKey and event.pressed and not event.echo:
+		if is_instance_valid(modal):
+			if event.physical_keycode==KEY_ESCAPE: _close_modal()
+			get_viewport().set_input_as_handled()
+			return
 		if event.physical_keycode==KEY_ESCAPE:
 			if is_instance_valid(room): _leave_interior()
 			elif practice_mode: _ae4_toggle_survey()
@@ -5051,6 +5118,11 @@ func _unhandled_input(event: InputEvent) -> void:
 				if not entry.is_empty(): _enter_interior(entry)
 		elif event.physical_keycode==int(key_bindings.get("Talk",0)) and practice_mode and ae4_layer=="annex" and not is_instance_valid(room):
 			_ae9_talk()
+		elif event.physical_keycode==KEY_J and practice_mode and ae4_layer=="annex" and not is_instance_valid(room):
+			_ae10_notes()
+		elif event.physical_keycode==int(key_bindings.get("Inspect",0)) and practice_mode and ae4_layer=="annex" and not is_instance_valid(room):
+			var discovery: Dictionary=_ae10_nearest()
+			if not discovery.is_empty(): _ae10_notes(discovery)
 		elif event.physical_keycode==int(key_bindings.get("Inspect",0)) and is_instance_valid(room) and room.get("room_source").get("cb3_complete",false):
 			_complete_stair_action()
 		elif event.physical_keycode==KEY_F7: _toggle_performance_capture()
