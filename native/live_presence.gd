@@ -158,10 +158,24 @@ func advance(dt: float,now: int) -> Array:
 	for id in peers.keys():
 		var p: Dictionary=peers[id]
 		var age: int=now-int(p["seen"])
-		if age>STALE_MS or (not roster.has(id) and age>1500):
+		if age>STALE_MS or (roster.get(id)!=p["name"] and age>1500):
 			peers.erase(id)
 			continue
-		p["display"]=p["display"].lerp(p["point"],weight)
+		var next: Vector2=p["display"].lerp(p["point"],weight)
+		if is_expanded_room(p["room"]):
+			if not valid_expanded_room(p["room"],p["point"]):
+				peers.erase(id)
+				continue
+			# Reject interpolation across a creek bank, building, or deck edge.
+			var old: Vector2=p["display"]
+			var count: int=clampi(ceili(old.distance_to(next)/0.28),1,32)
+			var safe: bool=true
+			for i in range(1,count+1):
+				if not valid_expanded_room(p["room"],old.lerp(next,float(i)/count)):
+					safe=false
+					break
+			if not safe: next=p["point"]
+		p["display"]=next
 		p["angle"]=lerp_angle(p["angle"],p["heading"],weight)
 		result.append(p)
 	result.sort_custom(func(a: Dictionary,b: Dictionary): return int(a["seen"])>int(b["seen"]))
