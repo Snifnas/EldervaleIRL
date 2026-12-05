@@ -159,6 +159,9 @@ var position_clock: float=0
 var last_position_record: Dictionary={}
 var last_safe_position: Vector2=Vector2.ZERO
 var npc_entries: Array[Dictionary] = []
+const AE9_POPULATION=preload("res://ae9_population.gd")
+var ae9_population: Node3D
+var ae9_attempted: bool=false
 const ROADWARD=preload("res://roadward_merchant.gd")
 const INCIDENTS=preload("res://regional_incidents.gd")
 const FESTIVAL=preload("res://lantern_festival.gd")
@@ -3616,6 +3619,10 @@ func _toggle_performance_capture() -> void:
 func _process(delta: float) -> void:
 	if player == null:
 		return
+	if is_instance_valid(ae9_population):
+		var ae9_outside: bool=practice_mode and ae4_layer=="annex" and not is_instance_valid(room)
+		if not ae9_outside: ae9_population.call("clear_actors")
+		ae9_population.process_mode=Node.PROCESS_MODE_INHERIT if ae9_outside and not photo_active and not is_instance_valid(modal) else Node.PROCESS_MODE_DISABLED
 	lock_check_clock+=delta
 	if lock_check_clock>=0.20:
 		lock_check_clock=0.0
@@ -3850,6 +3857,10 @@ func _process(delta: float) -> void:
 		door_hint.text="F6 · End survey (local reset) · No progression or multiplayer" if practice_mode else "Follow the crossing to return · Esc to leave world"
 		waypoint_label.text="Rookgate landing · %d m"%roundi(here.distance_to(Vector2(-110,32.5)))
 		if ae4_layer=="annex":
+			if practice_mode:
+				_ae9_tick(here,delta)
+				var resident: Dictionary=_ae9_nearest()
+				if not resident.is_empty(): proximity_label.text=_key("Talk")+"  •  Talk to "+str(resident.data.name)
 			var entry: Dictionary=_ae7_nearest()
 			if not entry.is_empty(): door_hint.text=_key("Enter")+"  •  Enter "+str(entry.name)
 			else:
@@ -4707,6 +4718,30 @@ func _stop_live(reason: String) -> void:
 	if not candidate.is_empty(): await _commit_cloud(candidate,"Overview","","combat")
 	_update_snapshot_label()
 
+func _ae9_tick(here: Vector2,delta: float) -> void:
+	if not ae9_attempted:
+		ae9_attempted=true
+		ae9_population=AE9_POPULATION.new()
+		add_child(ae9_population)
+		if not bool(ae9_population.call("configure",source_map)):
+			push_warning("AE9 population unavailable: "+str(ae9_population.get("errors")))
+	if not is_instance_valid(ae9_population): return
+	var hour: int=ROUTINE.hour(str(atmosphere.get("time_mode")) if is_instance_valid(atmosphere) else "live",Time.get_time_dict_from_system())
+	var quality: String=str(atmosphere.get("profile")) if is_instance_valid(atmosphere) else "high"
+	var reduce: bool=is_instance_valid(atmosphere) and bool(atmosphere.get("reduced_motion"))
+	ae9_population.call("tick",here,delta,hour,catalog,quality,reduce,photo_active or is_instance_valid(modal))
+
+func _ae9_nearest() -> Dictionary:
+	if not practice_mode or ae4_layer!="annex" or is_instance_valid(room) or not is_instance_valid(ae9_population) or photo_active or is_instance_valid(modal): return {}
+	var here:=Vector2(player.position.x,player.position.z)
+	var row: Dictionary=ae9_population.call("nearest",here)
+	if not row.is_empty() and _first_person() and not PERSPECTIVE.facing(yaw,here,row.point): return {}
+	return row
+
+func _ae9_talk() -> void:
+	var row: Dictionary=_ae9_nearest()
+	if not row.is_empty(): _notice(str(row.data.name)+": "+str(row.data.intro))
+
 func _ae7_nearest() -> Dictionary:
 	if ae4_layer!="annex" or is_instance_valid(room) or not _ae4_travel_allowed(): return {}
 	var buildings: RefCounted=source_map.get("annex_buildings")
@@ -5014,6 +5049,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			else:
 				var entry: Dictionary=_ae7_nearest()
 				if not entry.is_empty(): _enter_interior(entry)
+		elif event.physical_keycode==int(key_bindings.get("Talk",0)) and practice_mode and ae4_layer=="annex" and not is_instance_valid(room):
+			_ae9_talk()
 		elif event.physical_keycode==int(key_bindings.get("Inspect",0)) and is_instance_valid(room) and room.get("room_source").get("cb3_complete",false):
 			_complete_stair_action()
 		elif event.physical_keycode==KEY_F7: _toggle_performance_capture()
