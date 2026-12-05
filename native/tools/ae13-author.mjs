@@ -46,7 +46,7 @@ if(command==='validate'){
    plot:{id:'district_id_01',center:null,size:[4,4],use:''},
    building:{id:'ae7:district_id_01',plot:'district_id_01',name:'',type:'home',variant:0,large:false,brick:false,furnishings:['table','chair']},
    resident:{id:'ae9:replace_me',plot:'district_id_01',name:'',role:'',intro:'',color:'#756b91'},
-   discovery:{id:'ae10:replace_me',thread:'shelter',name:'',anchor:null,radius:5,hint:'',detail:'',props:[['FrontierHearth',1.3],['Crate',0.58]]},
+   discovery:{id:'ae10:replace_me',thread:'shelter',name:'',anchor:null,radius:5,hint:'',detail:'',props:[['FrontierHearth',0.9],['Crate',0.58]]},
    regionPlan:{id:'replace_me',sector:'replace_me',status:'reserved',storyPrerequisites:[],boss:null,questlines:[],approvedAssetSources:[],geometryReview:null,progressionReview:null}
   }
  });
