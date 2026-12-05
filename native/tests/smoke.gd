@@ -52,6 +52,23 @@ func _test() -> void:
 	if not _require(test_bed.get_surface_count()==1 and test_bed.get_aabb().end.y<-0.16,"Riverbed not below original water surface"): return
 	var test_pebble: ArrayMesh=river.pebble_mesh()
 	if not _require(test_pebble.get_surface_count()==1 and test_pebble.get_aabb().size.is_finite() and test_pebble.surface_get_array_len(0)==180,"Invalid river stone mesh"): return
+	var seasons=preload("res://seasonal_foliage.gd")
+	var summer: Vector4=seasons.sample_date("2026-07-15")
+	var autumn: Vector4=seasons.sample_date("2026-11-15")
+	var december: Vector4=seasons.sample_date("2026-12-05")
+	var winter: Vector4=seasons.sample_date("2027-01-15")
+	if not _require(summer==Vector4(0,1,0,0) and autumn.x>0.9 and autumn.y>december.y and december.y>winter.y and winter.y<0.05 and december.w>0.9,"SE1 seasonal curve invalid"): return
+	if not _require(seasons.valid_date("2028-02-29") and not seasons.valid_date("2026-02-29") and not seasons.valid_date("2026-13-01") and seasons.sample_date("2026-12-31").distance_to(seasons.sample_date("2027-01-01"))<0.01,"SE1 calendar boundary invalid"): return
+	if not _require(seasons.material_kind("oak:0:near",0.0)==0 and seasons.material_kind("oak:0:near",0.42)==1 and seasons.material_kind("pine:0:near",0.37)==2 and seasons.material_kind("bush:0:near",0.42)==3 and seasons.material_kind("planter:0:near",0.42)==0,"SE1 material isolation invalid"): return
+	for count in [72,18,15,6]:
+		var ranks: PackedVector2Array=seasons.card_ranks(count*6)
+		var unique: Dictionary={}
+		for i in range(count):
+			unique[ranks[i*6].x]=true
+			for j in range(6):
+				if not _require(ranks[i*6]==ranks[i*6+j],"SE1 partial card removal"): return
+		if not _require(unique.size()==count and ranks==seasons.card_ranks(count*6),"SE1 deterministic card ranks invalid"): return
+	print("SE1 seasonal calendar, material isolation and card ranks passed")
 	var nature_rules=preload("res://source_nature.gd")
 	var lod_fixture: Array=[{"color":[1,1,1],"texture":"x","alpha":0.5}]
 	if not _require(nature_rules.compatible_templates(lod_fixture,lod_fixture) and not nature_rules.compatible_templates(lod_fixture,[]) and nature_rules.far_distance("grass","ultra")>nature_rules.far_distance("grass","balanced") and nature_rules.visible_count(100,"grass","ultra")==100 and nature_rules.visible_count(100,"grass","balanced")==78,"Nature LOD contract invalid"): return

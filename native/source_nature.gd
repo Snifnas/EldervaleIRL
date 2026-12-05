@@ -23,12 +23,32 @@ var texture_cache: Dictionary={}
 var regional_field: Texture2D
 var regional_edge: float=98.0
 const PBR=preload("res://pbr_library.gd")
+const SEASON=preload("res://seasonal_foliage.gd")
+const BOTANY=preload("res://region_botany.gd")
+var season_state:=Vector4(0,1,0,0)
+var season_date: String=""
+var season_preview: String=""
+var season_next_check: int=0
+var seasonal_materials: Array[ShaderMaterial]=[]
+var tree_points: Dictionary={}
+var litter_mesh: ArrayMesh
+var falling_leaves: CPUParticles3D
+var leaf_fx_next: int=0
+var leaf_fx_anchor:=Vector3.INF
+var leaf_fx_quality: String=""
+var season_updates: int=0
+
 
 func _json(file: String) -> Variant:
 	var bytes:=FileAccess.get_file_as_bytes(ROOT+file).decompress_dynamic(64*1024*1024,FileAccess.COMPRESSION_GZIP)
 	return JSON.parse_string(bytes.get_string_from_utf8())
 
 func open(keys: Array) -> void:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--season-date="):
+			var date: String=arg.trim_prefix("--season-date=")
+			if SEASON.valid_date(date): season_preview=date
+	_refresh_season(true)
 	var parsed: Variant=_json("nature_templates.json.gz")
 	if not parsed is Dictionary:
 		push_error("Missing native vegetation templates")
@@ -48,6 +68,7 @@ func stream_at(cell: Vector2i,immediate: bool=false) -> void:
 			live[k].hide()
 			live[k].queue_free()
 			live.erase(k)
+			tree_points.erase(k)
 	for r in range(3):
 		for z in range(-r,r+1):
 			for x in range(-r,r+1):
@@ -100,10 +121,20 @@ func _template(key: String) -> Array:
 		arrays[Mesh.ARRAY_VERTEX]=vertices
 		arrays[Mesh.ARRAY_NORMAL]=normals
 		arrays[Mesh.ARRAY_TEX_UV]=uvs
+		var seasonal_kind: int=SEASON.material_kind(key,float(d.get("alpha",0)))
+		if seasonal_kind in [1,3]:
+			var ranks: PackedVector2Array=SEASON.card_ranks(count)
+			if ranks.size()==count: arrays[Mesh.ARRAY_TEX_UV2]=ranks
+			else: seasonal_kind=0 # fail safe for an unknown future geometry
+
 		var mesh:=ArrayMesh.new()
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
 		var mat:=ShaderMaterial.new()
 		mat.shader=preload("res://source_nature.gdshader")
+		if seasonal_kind!=0:
+			mat.set_shader_parameter("season_kind",seasonal_kind)
+			mat.set_shader_parameter("season_state",season_state)
+			seasonal_materials.append(mat)
 		if regional_field!=null:
 			mat.set_shader_parameter("regional_field",regional_field)
 			mat.set_shader_parameter("regional_edge",regional_edge)
@@ -152,6 +183,10 @@ func _load_cell(cell: Vector2i) -> void:
 		var key: String=str(p["key"])
 		if not groups.has(key): groups[key]=[]
 		groups[key].append(p)
+	var oaks: Array=[]
+	for point in parsed:
+		if str(point["key"]).begins_with("oak:"): oaks.append(point)
+	tree_points[cell]=oaks
 	for key in groups:
 		var instances: Array=groups[key]
 		var near_root:=Node3D.new()
@@ -168,6 +203,7 @@ func _load_cell(cell: Vector2i) -> void:
 		near_root.set_meta("far_key",far_key if has_far else "")
 		near_root.set_meta("using_far",false)
 		_build_batch(near_root,key,instances)
+	_build_season_litter(holder,oaks)
 	last_lod_pos=Vector3.INF
 
 static func point_rank(point: Dictionary) -> int:
@@ -214,6 +250,8 @@ func _build_batch(parent: Node3D,key: String,instances: Array) -> void:
 		parent.add_child(node)
 
 func presentation(p: Vector3,reduce: bool,quality: String,wind: Vector2=Vector2(0.35,0.12),wet: float=0.0,snow: float=0.0) -> void:
+	_refresh_season()
+	_update_leaf_fx(p,quality,wind,reduce)
 	# Avoid repeating hundreds of identical uniform writes while stationary.
 	var immediate: bool=uniforms_dirty or not last_uniform_pos.is_finite() or last_uniform_quality!=quality or last_uniform_reduce!=reduce
 	var moving: bool=last_uniform_pos.distance_to(p)>0.10 or last_uniform_wind.distance_to(wind)>0.018 or absf(last_uniform_wet-wet)>0.015 or absf(last_uniform_snow-snow)>0.015
@@ -248,6 +286,9 @@ func presentation(p: Vector3,reduce: bool,quality: String,wind: Vector2=Vector2(
 		var meters: float=cell_center.distance_to(Vector2(p.x,p.z))
 		for group in live[cell].get_children():
 			var kind: String=str(group.get_meta("kind",""))
+			if kind=="seasonal_litter":
+				_update_litter(group,quality,distance)
+				continue
 			var threshold: float=far_distance(kind,quality)
 			var far_key: String=str(group.get_meta("far_key",""))
 			var was_far: bool=bool(group.get_meta("using_far",false))
@@ -267,3 +308,132 @@ func presentation(p: Vector3,reduce: bool,quality: String,wind: Vector2=Vector2(
 				var casts: bool=bool(node.get_meta("canopy",false)) or (distance==0 and quality in ["ultra","cinematic"] and bool(node.get_meta("near_shadow",false)))
 				var setting: int=GeometryInstance3D.SHADOW_CASTING_SETTING_ON if casts else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				if node.cast_shadow!=setting: node.cast_shadow=setting
+
+# Refresh the cached date only once a minute (and on explicit preview changes).
+func set_season_preview(date: String) -> bool:
+	if not date.is_empty() and not SEASON.valid_date(date): return false
+	season_preview=date
+	_refresh_season(true)
+	return true
+
+func _refresh_season(force: bool=false) -> void:
+	var now: int=Time.get_ticks_msec()
+	if not force and now<season_next_check: return
+	season_next_check=now+60000
+	var date: String=SEASON.live_date() if season_preview.is_empty() else season_preview
+	if date==season_date: return
+	season_date=date
+	var next: Vector4=SEASON.sample_date(date)
+	if next==season_state: return
+	season_state=next
+	season_updates+=1
+	for mat in seasonal_materials: mat.set_shader_parameter("season_state",season_state)
+	last_lod_pos=Vector3.INF
+	leaf_fx_next=0
+
+# Extra ground litter uses existing authored regional botanical leaves, not
+# altered tree meshes. One small batch per streamed oak cell, never per leaf.
+func _build_season_litter(holder: Node3D,oaks: Array) -> void:
+	if oaks.is_empty() or not get_parent().has_method("height"): return
+	if litter_mesh==null:
+		litter_mesh=BOTANY.make("autumn",Color("#987047"),0)
+		var mat:=StandardMaterial3D.new()
+		mat.vertex_color_use_as_albedo=true
+		mat.cull_mode=BaseMaterial3D.CULL_DISABLED
+		mat.roughness=0.93
+		litter_mesh.surface_set_material(0,mat)
+	var patches: Array=[]
+	for point in oaks:
+		var a: Array=point["matrix"]
+		var seed_value: int=point_rank(point)
+		var scale_value: float=clampf(Vector3(a[0],a[1],a[2]).length(),0.55,3.0)
+		for j in range(3):
+			var angle: float=float(posmod(seed_value+j*911,6283))*0.001
+			var radius: float=scale_value*(0.30+0.27*float(j))
+			var x: float=float(a[12])+cos(angle)*radius
+			var z: float=float(a[14])+sin(angle)*radius
+			var y: float=float(get_parent().call("height",x,z))
+			if not is_finite(y) or absf(y-float(a[13]))>0.65: continue
+			patches.append({"rank":posmod(seed_value+j*83492791,2147483647),"transform":Transform3D(Basis(Vector3.UP,angle).scaled(Vector3.ONE*clampf(scale_value*0.65,0.65,1.6)),Vector3(x,y+0.018,z))})
+	if patches.is_empty(): return
+	patches.sort_custom(func(a: Dictionary,b: Dictionary):return int(a["rank"])<int(b["rank"]))
+	var mm:=MultiMesh.new()
+	mm.transform_format=MultiMesh.TRANSFORM_3D
+	mm.mesh=litter_mesh
+	mm.instance_count=patches.size()
+	for i in range(patches.size()): mm.set_instance_transform(i,patches[i]["transform"])
+	mm.visible_instance_count=0
+	var group:=Node3D.new()
+	group.set_meta("kind","seasonal_litter")
+	holder.add_child(group)
+	var node:=MultiMeshInstance3D.new()
+	node.multimesh=mm
+	node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	group.add_child(node)
+	_update_litter(group,last_quality if not last_quality.is_empty() else "balanced",2)
+
+func _update_litter(group: Node3D,quality: String,distance: int) -> void:
+	var node: MultiMeshInstance3D=group.get_child(0) as MultiMeshInstance3D
+	var fraction: float=season_state.w*(0.0 if quality=="classic" or distance>1 else 0.55 if quality=="balanced" else 1.0)
+	var count: int=roundi(float(node.multimesh.instance_count)*fraction)
+	if node.multimesh.visible_instance_count!=count: node.multimesh.visible_instance_count=count
+	group.visible=count>0
+
+# A single bounded local emitter. Select an actual nearby deciduous crown,
+# not a camera-attached confetti field. Never simulate distant individual leaves.
+func _update_leaf_fx(p: Vector3,quality: String,wind: Vector2,reduce: bool) -> void:
+	var active: bool=not reduce and quality in ["high","ultra","cinematic"] and season_state.x>0.5 and season_state.y>0.06 and season_state.y<0.92
+	if not active:
+		if is_instance_valid(falling_leaves): falling_leaves.emitting=false
+		leaf_fx_anchor=Vector3.INF
+		return
+	var now: int=Time.get_ticks_msec()
+	if now<leaf_fx_next: return
+	leaf_fx_next=now+750
+	var best:=Vector3.INF
+	var best_distance: float=9.0
+	for cell in tree_points:
+		if maxi(absi(cell.x-focus.x),absi(cell.y-focus.y))>1: continue
+		for point in tree_points[cell]:
+			var a: Array=point["matrix"]
+			var distance: float=Vector2(float(a[12])-p.x,float(a[14])-p.z).length()
+			if distance>=best_distance: continue
+			best_distance=distance
+			best=Vector3(a[12],a[13],a[14])+Vector3(a[4],a[5],a[6])*2.55
+	if not best.is_finite():
+		if is_instance_valid(falling_leaves): falling_leaves.emitting=false
+		leaf_fx_anchor=Vector3.INF
+		return
+	if not is_instance_valid(falling_leaves):
+		var leaf:=SurfaceTool.new()
+		leaf.begin(Mesh.PRIMITIVE_TRIANGLES)
+		BOTANY.leaf(leaf,Vector3.ZERO,Vector3(0.085,0.008,0),0.025,Color("#bf8a43"),0.014)
+		var mesh: ArrayMesh=leaf.commit()
+		var mat:=StandardMaterial3D.new()
+		mat.vertex_color_use_as_albedo=true
+		mat.cull_mode=BaseMaterial3D.CULL_DISABLED
+		mat.roughness=0.92
+		mesh.surface_set_material(0,mat)
+		falling_leaves=CPUParticles3D.new()
+		falling_leaves.emitting=false
+		falling_leaves.amount=18
+		falling_leaves.lifetime=3.0
+		falling_leaves.local_coords=false
+		falling_leaves.mesh=mesh
+		falling_leaves.emission_shape=CPUParticles3D.EMISSION_SHAPE_BOX
+		falling_leaves.emission_box_extents=Vector3(0.65,0.22,0.65)
+		falling_leaves.direction=Vector3(0,-1,0)
+		falling_leaves.spread=35.0
+		falling_leaves.initial_velocity_min=0.10
+		falling_leaves.initial_velocity_max=0.28
+		falling_leaves.angular_velocity_min=-80.0
+		falling_leaves.angular_velocity_max=80.0
+		falling_leaves.scale_amount_min=0.75
+		falling_leaves.scale_amount_max=1.35
+		falling_leaves.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(falling_leaves)
+	if best!=leaf_fx_anchor:
+		leaf_fx_anchor=best
+		falling_leaves.global_position=best
+	falling_leaves.gravity=Vector3(wind.x*0.24,-0.48,wind.y*0.24)
+	falling_leaves.emitting=true
