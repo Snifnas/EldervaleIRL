@@ -720,6 +720,21 @@ func _test() -> void:
 		var p: Vector3=world.get("player").position
 		if not _require(room.call("walkable",Vector2(p.x,p.z)),"Interior spawn blocked"): return
 		if not _require(not room.call("walkable",Vector2(p.x+30,p.z)),"Interior boundary failed"): return
+		if entry.get("room",{}).get("native_wayfarer",false):
+			var gp=preload("res://game_progress.gd")
+			var gc=preload("res://game_catalog.gd")
+			var original: Dictionary=room.get("home_state").duplicate(true)
+			var fixture: Dictionary={"name":"vg10-lazy"}
+			fixture[gp.FIELD]={gc.RDR2:gp.fresh(gc.RDR2,"vg10-lazy",0,"2026-12-05T00:00:00.000Z")}
+			room.call("refresh_home",fixture)
+			if not _require(room.get("wayfarer_journals").is_empty(),"VG10 locked journals allocated"): return
+			gp.append(fixture,gc.RDR2,"ch1","2026-12-05T00:00:00.000Z")
+			room.call("refresh_home",fixture)
+			if not _require(room.get("wayfarer_journals").size()==1,"VG10 earned journal missing"): return
+			var first_journal: Node3D=room.get("wayfarer_journals")[0]
+			room.call("refresh_home",fixture)
+			if not _require(room.get("wayfarer_journals")[0]==first_journal,"VG10 journal recreated on unchanged snapshot"): return
+			room.call("refresh_home",original)
 		if entry.get("room",{}).get("type")=="player-home":
 			var home_groups: Dictionary=room.get("home_groups")
 			if not _require(is_instance_valid(room.get("room_details")) and int(room.get("room_trim_count"))>0,"AAA10 cottage detailing missing"): return

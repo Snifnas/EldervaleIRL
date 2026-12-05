@@ -592,6 +592,7 @@ func _refresh_frontier_mechanism() -> void:
 
 var wayfarer_journals: Array[Node3D]=[]
 var wayfarer_count: int=-1
+var wayfarer_shelf_origin: Vector3=Vector3.ZERO
 
 func _refresh_wayfarer_collection() -> void:
 	var progress=preload("res://game_progress.gd")
@@ -599,8 +600,18 @@ func _refresh_wayfarer_collection() -> void:
 	var count: int=progress.completed_count(home_state,catalog.RDR2)
 	if count==wayfarer_count: return
 	wayfarer_count=count
-	for i in range(wayfarer_journals.size()):
-		if is_instance_valid(wayfarer_journals[i]): wayfarer_journals[i].visible=i<count
+	# Do not instantiate seven invisible books for someone who has just started.
+	while wayfarer_journals.size()>count:
+		var old: Node3D=wayfarer_journals.pop_back()
+		if is_instance_valid(old):
+			old.hide()
+			old.queue_free()
+	while wayfarer_journals.size()<count:
+		var i: int=wayfarer_journals.size()
+		var journal: Node3D=ART.place(self,"Book1_Closed",wayfarer_shelf_origin+Vector3((float(i)-3.5)*0.27,1.18,0),0.23,0.08*float(i%3-1),Color.WHITE)
+		_mark_reflection_geometry(journal)
+		wayfarer_journals.append(journal)
+	_clear_room_probe()
 
 func _load_wayfarer_interior(index: int,next: Dictionary) -> bool:
 	for child in get_children():
@@ -640,9 +651,7 @@ func _load_wayfarer_interior(index: int,next: Dictionary) -> bool:
 		if kind=="collection":
 			_box(self,p+Vector3(0,0.55,0),Vector3(2.4,1.1,0.55),wood)
 			_box(self,p+Vector3(0,1.13,0),Vector3(2.46,0.08,0.61),wood)
-			for i in range(8):
-				var journal: Node3D=ART.place(self,"Book1_Closed",p+Vector3((float(i)-3.5)*0.27,1.18,0),0.23,0.08*float(i%3-1),Color.WHITE)
-				wayfarer_journals.append(journal)
+			wayfarer_shelf_origin=p
 		elif kind=="Fireplace": _hearth(p)
 		else:
 			var prop: Node3D=ART.place(self,kind,p,float(item["w"]),float(item["angle"]),Color.WHITE)

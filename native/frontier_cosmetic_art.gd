@@ -3,13 +3,22 @@ extends RefCounted
 const FIT=preload("res://accessory_fit.gd")
 static var hat_meshes: Dictionary={}
 static var buckle_mesh: ArrayMesh
+static var fixed_meshes: Dictionary={}
+static var fixed_materials: Dictionary={}
 
 static func material(color: String,roughness: float) -> StandardMaterial3D:
-	var m:=StandardMaterial3D.new()
-	m.albedo_color=Color(color)
-	m.roughness=roughness
-	m.cull_mode=BaseMaterial3D.CULL_DISABLED
-	return m
+	var key: String=color+":"+str(roughness)
+	if not fixed_materials.has(key):
+		var m:=StandardMaterial3D.new()
+		m.albedo_color=Color(color)
+		m.roughness=roughness
+		m.cull_mode=BaseMaterial3D.CULL_DISABLED
+		fixed_materials[key]=m
+	return fixed_materials[key]
+
+static func metal(color: String) -> Material:
+	if not fixed_materials.has(color): fixed_materials[color]=FIT.metal(Color(color))
+	return fixed_materials[color]
 
 static func mesh_node(root: Node3D,mesh: Mesh,mat: Material,at: Vector3=Vector3.ZERO) -> MeshInstance3D:
 	var n:=MeshInstance3D.new()
@@ -46,9 +55,11 @@ static func hat() -> Node3D:
 	mesh_node(root,hat_meshes["brim"],felt)
 	mesh_node(root,hat_meshes["crown"],felt)
 	mesh_node(root,hat_meshes["band"],material("#493326",0.75))
-	var clasp:=BoxMesh.new()
-	clasp.size=Vector3(0.026,0.021,0.008)
-	mesh_node(root,clasp,FIT.metal(Color("#9b8455")),Vector3(0.041,0.037,0.133))
+	if not fixed_meshes.has("clasp"):
+		var clasp:=BoxMesh.new()
+		clasp.size=Vector3(0.026,0.021,0.008)
+		fixed_meshes["clasp"]=clasp
+	mesh_node(root,fixed_meshes["clasp"],metal("#9b8455"),Vector3(0.041,0.037,0.133))
 	return root
 
 static func buckle(vertices: PackedVector3Array,plated: bool) -> Node3D:
@@ -57,20 +68,23 @@ static func buckle(vertices: PackedVector3Array,plated: bool) -> Node3D:
 	var y: float=0.98
 	var depth: float=FIT.chest_depth(vertices,0.0,y,0.12,plated)+0.012
 	var center:=Vector3(0,y,depth)
-	var brass: Material=FIT.metal(Color("#ad8950"))
-	var iron: Material=FIT.metal(Color("#59493b"))
-	var plate:=CylinderMesh.new()
-	plate.top_radius=0.042
-	plate.bottom_radius=0.042
-	plate.height=0.010
-	plate.radial_segments=32
-	mesh_node(root,plate,brass,center).rotation.x=PI*0.5
-	var inset:=CylinderMesh.new()
-	inset.top_radius=0.033
-	inset.bottom_radius=0.033
-	inset.height=0.004
-	inset.radial_segments=32
-	mesh_node(root,inset,iron,center+Vector3(0,0,0.006)).rotation.x=PI*0.5
+	var brass: Material=metal("#ad8950")
+	var iron: Material=metal("#59493b")
+	if not fixed_meshes.has("plate"):
+		var plate:=CylinderMesh.new()
+		plate.top_radius=0.042
+		plate.bottom_radius=0.042
+		plate.height=0.010
+		plate.radial_segments=32
+		fixed_meshes["plate"]=plate
+		var inset:=CylinderMesh.new()
+		inset.top_radius=0.033
+		inset.bottom_radius=0.033
+		inset.height=0.004
+		inset.radial_segments=32
+		fixed_meshes["inset"]=inset
+	mesh_node(root,fixed_meshes["plate"],brass,center).rotation.x=PI*0.5
+	mesh_node(root,fixed_meshes["inset"],iron,center+Vector3(0,0,0.006)).rotation.x=PI*0.5
 	if buckle_mesh==null:
 		var paths: Array=[]
 		var ring:=PackedVector3Array()
