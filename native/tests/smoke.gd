@@ -37,7 +37,9 @@ func _test() -> void:
 	if not _require(game_journal_error.is_empty(),game_journal_error): return
 	var game_cosmetic_error: String=preload("res://tests/game_cosmetic_cases.gd").run(gaming_catalog)
 	if not _require(game_cosmetic_error.is_empty(),game_cosmetic_error): return
-	print("VG1_VG6_DOMAIN_OK")
+	var game_case_error: String=preload("res://tests/game_case_cases.gd").run()
+	if not _require(game_case_error.is_empty(),game_case_error): return
+	print("VG1_VG7_DOMAIN_OK")
 	var hd12_budget=preload("res://frame_budget.gd")
 	if not _require(hd12_budget.next_lane([true,true,true],0)==1 and hd12_budget.next_lane([true,true,true],1)==2 and hd12_budget.next_lane([true,true,true],2)==0 and hd12_budget.next_lane([true,true,true],2,true)==0 and hd12_budget.next_lane([false,false,false],1)==-1,"HD12 streaming scheduler invalid"): return
 	if not _require(is_equal_approx(hd12_budget.resolution_step(1.0,1.0,0.024,60,2,0),0.95) and hd12_budget.resolution_step(0.7,1.0,0.024,60,3,0)==0.7 and hd12_budget.resolution_step(1.0,1.0,0.008,60,0,3)==1.0,"HD12 scale hysteresis invalid"): return

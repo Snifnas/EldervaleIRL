@@ -1987,7 +1987,7 @@ func _game_dossier(id: String) -> void:
 		else: _label(quest_objectives,str(step["label"])+" · "+str(step["status"]).capitalize(),step["status"]!="current")
 	UI.section(quest_rewards,"Final collection")
 	_label(quest_rewards,"Game case · "+("Entitlement earned" if view["finished"] else "Finish the story to earn"))
-	_label(quest_rewards,"Physical cottage display is not yet available.",true)
+	_label(quest_rewards,"Inspect the earned game case in Rewards. Cottage placement arrives in VG8.",true)
 
 func _game_rewards(id: String,view: Dictionary,name: String) -> void:
 	var collection=preload("res://game_collectibles.gd")
@@ -2009,7 +2009,21 @@ func _game_rewards(id: String,view: Dictionary,name: String) -> void:
 		var enabled: bool=not entry["enabled"]
 		button.pressed.connect(func(): _submit({"kind":"game_cosmetic","route":id,"id":cosmetic,"enabled":enabled},"Quests",name,button))
 	UI.section(quest_rewards,"Final collection")
-	_label(quest_rewards,"Game case · "+("Entitlement earned" if view["finished"] else "Finish the story to earn"))
+	_label(quest_rewards,"Game case · "+("Legendary · earned" if view["finished"] else "Finish the story to earn"))
+	if preload("res://game_case_art.gd").earned(state,id):
+		_label(quest_rewards,"Physical case · 135 × 170 × 15 mm · The Last Frontier",true)
+		var button:=Button.new()
+		button.text="Inspect game case in 3D"
+		quest_rewards.add_child(button)
+		var viewer:=VBoxContainer.new()
+		quest_rewards.add_child(viewer)
+		button.pressed.connect(func():
+			if viewer.get_child_count()>0:
+				_clear_content(viewer)
+				button.text="Inspect game case in 3D"
+			else:
+				preload("res://game_case_art.gd").inspector(viewer,state,id)
+				button.text="Close inspection")
 
 func _game_review(id: String,view: Dictionary,name: String) -> void:
 	UI.section(quest_objectives,"Personal review")
