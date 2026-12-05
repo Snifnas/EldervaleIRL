@@ -34,7 +34,8 @@ static func creek_x(z: float) -> float:
 	return -157.0 + 5.0*sin(z*0.043) + 2.0*sin(z*0.091)
 
 static func creek_weight(p: Vector2) -> float:
-	return exp(-pow((p.x-creek_x(p.y))/4.5,2.0))
+	var d: float = (p.x-creek_x(p.y))/4.5
+	return exp(-d*d)
 
 static func hill(p: Vector2, c: Vector2, extent: Vector2, amplitude: float) -> float:
 	var d: Vector2 = (p-c)/extent
@@ -44,8 +45,7 @@ func sample_vertex(p: Vector2) -> float:
 	# Continue the existing west edge at its exact refined height. Blend
 	# to the new land over 12m without touching any legacy vertex.
 	var seam_distance: float = MAX_X-p.x
-	var seam: float = float(legacy.call("height",MAX_X,p.y))
-	if seam_distance <= 0.0: return seam
+	if seam_distance <= 0.0: return float(legacy.call("height",MAX_X,p.y))
 	var rise: float = 1.7 + 0.7*sin(p.y*0.038+p.x*0.029) + 0.32*cos(p.x*0.14-p.y*0.083)
 	rise += hill(p,Vector2(-178,-65),Vector2(24,30),7.2)
 	rise += hill(p,Vector2(-174,65),Vector2(26,27),5.8)
@@ -59,7 +59,8 @@ func sample_vertex(p: Vector2) -> float:
 	var blend: float = smoothstep(0.0,12.0,seam_distance)
 	# Keep the landing exactly level including its eastern edge.
 	blend = maxf(blend,pad)
-	return lerpf(seam,rise,blend)
+	if blend >= 1.0: return rise
+	return lerpf(float(legacy.call("height",MAX_X,p.y)),rise,blend)
 
 func point(i: int,j: int) -> Vector2:
 	return Vector2(MIN_X+float(i)*STEP,MIN_Z+float(j)*STEP)
@@ -142,16 +143,40 @@ func mesh_arrays(record: Dictionary) -> Array:
 	colors.resize(count)
 	uv.resize(count)
 	uv2.resize(count)
+	indices.resize(int(record.triangles)*3)
+	# One sample per vertex plus a one-vertex halo, shared for finite differences.
+	# No persistent chunk height cache or per-quad temporary allocations.
+	var halo_i: int = maxi(0,i0-1)
+	var halo_j: int = maxi(0,j0-1)
+	var halo_right: int = mini(NX,i1+1)
+	var halo_top: int = mini(NZ,j1+1)
+	var halo_width: int = halo_right-halo_i+1
+	var samples := PackedFloat32Array()
+	samples.resize(halo_width*(halo_top-halo_j+1))
+	for j in range(halo_j,halo_top+1):
+		for i in range(halo_i,halo_right+1):
+			samples[(j-halo_j)*halo_width+i-halo_i] = grid_height(i,j)
 	for j in range(j0,j1+1):
 		for i in range(i0,i1+1):
 			var k: int = (j-j0)*width+i-i0
 			var p: Vector2 = point(i,j)
-			vertices[k] = Vector3(p.x,grid_height(i,j),p.y)
-			normals[k] = normal_at(i,j)
+			var h: int = (j-halo_j)*halo_width+i-halo_i
+			vertices[k] = Vector3(p.x,samples[h],p.y)
+			if i==NX:
+				normals[k] = legacy.call("normal_at",MAX_X,p.y)
+			else:
+				var left: int = maxi(0,i-1)-i
+				var right: int = mini(NX,i+1)-i
+				var low: int = maxi(0,j-1)-j
+				var high: int = mini(NZ,j+1)-j
+				var dx: float = (samples[h+right]-samples[h+left])/(float(right-left)*STEP)
+				var dz: float = (samples[h+high*halo_width]-samples[h+low*halo_width])/(float(high-low)*STEP)
+				normals[k] = Vector3(-dx,1.0,-dz).normalized()
 			var tint: float = 0.5+0.5*sin(p.x*0.16+p.y*0.11)*cos(p.y*0.13)
 			colors[k] = Color("#78865b").lerp(Color("#9a9c70"),tint).lerp(Color("#796d56"),creek_weight(p)*0.45)
 			uv[k] = p*0.35
 			uv2[k] = Vector2(0.0,1.0)
+	var offset: int = 0
 	for j in range(j1-j0):
 		for i in range(i1-i0):
 			var a: int = j*width+i
@@ -159,7 +184,13 @@ func mesh_arrays(record: Dictionary) -> Array:
 			var c: int = a+width
 			var d: int = c+1
 			# Godot clockwise winding, SW–NE diagonal matches height().
-			indices.append_array(PackedInt32Array([a,b,d,a,d,c]))
+			indices[offset] = a
+			indices[offset+1] = b
+			indices[offset+2] = d
+			indices[offset+3] = a
+			indices[offset+4] = d
+			indices[offset+5] = c
+			offset += 6
 	var arrays: Array = []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = vertices

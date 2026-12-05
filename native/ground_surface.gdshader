@@ -86,7 +86,8 @@ void fragment(){
  // west edge into natural turf and a damp streambed; never smear roads.
  float annex=smoothstep(0.0,8.0,-edge-p.x);
  float creek=-157.0+5.0*sin(p.y*0.043)+2.0*sin(p.y*0.091);
- float creekbed=exp(-pow((p.x-creek)/4.5,2.0));
+ float creek_delta=(p.x-creek)/4.5;
+ float creekbed=exp(-creek_delta*creek_delta);
  field=mix(field,vec4(1.0,0.0,creekbed*0.7,creekbed*0.65),annex);
  float distance_to_road=(field.r-0.5)*4.0;
  float broad=noise2(p*0.28+vec2(13.7,8.1));
