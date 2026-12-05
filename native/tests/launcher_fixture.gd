@@ -45,6 +45,9 @@ func _test() -> void:
 	if not _require(worlds.size()==1 and worlds[0].get("practice_mode") and not launcher.visible and not launcher.get("launch_busy"),"duplicate launch or practice isolation"): return
 	if not _require(not title.get("on_title") and not title.playing,"title music leaked into world"): return
 	if not _require(not worlds[0].get("soundscape").get("initial_music_held"),"world score not released"): return
+	# Exercise AE2 through the launcher and real, isolated practice map.
+	var sector_error:=preload("res://tests/ae_sector_cases.gd").check_world(worlds[0].get("source_map"))
+	if not _require(sector_error.is_empty(),sector_error): return
 	worlds[0].queue_free()
 	await process_frame
 	await process_frame

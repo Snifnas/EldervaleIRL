@@ -214,7 +214,7 @@ func configure(p: Vector2,sites: Dictionary,people: Array[Dictionary],waypoint: 
 	if is_instance_valid(world):
 		var world_data: Variant=world.get("data")
 		data=world_data if world_data is Dictionary else {}
-		edge=clampf(float(data.get("edge",98.0)),1.0,512.0)
+		edge=float(world.get("edge"))
 		# Imported resource path works inside the Windows PCK, unlike Image.load_from_file.
 		if ResourceLoader.exists("res://assets/world/atlas.png"):
 			atlas=load("res://assets/world/atlas.png") as Texture2D

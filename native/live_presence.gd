@@ -1,7 +1,7 @@
 extends RefCounted
 # Exact browser season-15 public appearance payload, never a save payload.
 const LAYOUT=29
-const EDGE=93.1
+const SECTORS=preload("res://world_sectors.gd")
 const MAX_PEERS=96
 const STALE_MS=15000
 var peers: Dictionary={}
@@ -61,7 +61,7 @@ func appearance(value: Variant) -> Dictionary:
 	return result
 
 func valid_room(room: Variant,p: Vector2) -> bool:
-	if room==null: return absf(p.x)<=EDGE and absf(p.y)<=EDGE
+	if room==null: return SECTORS.legacy_presence_contains(p)
 	if not room is String or room.length()>80 or room=="private-home": return false
 	var parts: PackedStringArray=room.split("#")
 	if parts.size()!=2 or not rooms.has(parts[0]) or not parts[1].is_valid_int(): return false

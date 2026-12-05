@@ -723,7 +723,7 @@ func _test() -> void:
 		if entry.get("room",{}).get("native_wayfarer",false):
 			var gp=preload("res://game_progress.gd")
 			var gc=preload("res://game_catalog.gd")
-			var original: Dictionary=room.get("home_state").duplicate(true)
+			var original_home: Dictionary=room.get("home_state").duplicate(true)
 			var fixture: Dictionary={"name":"vg10-lazy"}
 			fixture[gp.FIELD]={gc.RDR2:gp.fresh(gc.RDR2,"vg10-lazy",0,"2026-12-05T00:00:00.000Z")}
 			room.call("refresh_home",fixture)
@@ -734,7 +734,7 @@ func _test() -> void:
 			var first_journal: Node3D=room.get("wayfarer_journals")[0]
 			room.call("refresh_home",fixture)
 			if not _require(room.get("wayfarer_journals")[0]==first_journal,"VG10 journal recreated on unchanged snapshot"): return
-			room.call("refresh_home",original)
+			room.call("refresh_home",original_home)
 		if entry.get("room",{}).get("type")=="player-home":
 			var home_groups: Dictionary=room.get("home_groups")
 			if not _require(is_instance_valid(room.get("room_details")) and int(room.get("room_trim_count"))>0,"AAA10 cottage detailing missing"): return

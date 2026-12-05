@@ -1,5 +1,7 @@
 extends Node3D
 # The browser's generated terrain and scenery, compiled into spatial chunks.
+const SECTORS=preload("res://world_sectors.gd")
+var sectors:=SECTORS.new()
 const ROOT="res://assets/world/"
 const DATA=ROOT+"world.json"
 var data: Dictionary={}
@@ -95,6 +97,7 @@ func open(snapshot: Dictionary) -> bool:
 	var parsed: Variant=JSON.parse_string(FileAccess.get_file_as_string(DATA))
 	if not parsed is Dictionary: return false
 	data=parsed
+	if not sectors.configure(data): return false
 	var gameplay: Variant=JSON.parse_string(FileAccess.get_file_as_string("res://data/catalog.json"))
 	if gameplay is Dictionary: gameplay_catalog=gameplay
 	edge=float(data["edge"])
@@ -110,7 +113,7 @@ func open(snapshot: Dictionary) -> bool:
 	if heights.size()!=grid_size*grid_size: return false
 	archive_installed=ARCHIVE_SITE.install(data)
 	wayfarer_installed=WAYFARER_SITE.install(data)
-	var terrain_key: String=str(data.get("sourceRevision",""))+":"+str(data.get("exportVersion",0))+":"+str(grid_size)+":"+str(scale_factor)+":archive-i113:"+str(archive_installed)+":wayfarer-vg3:"+str(wayfarer_installed)
+	var terrain_key: String=sectors.revision_key+":"+str(data.get("sourceRevision",""))+":"+str(data.get("exportVersion",0))+":"+str(grid_size)+":"+str(scale_factor)+":archive-i113:"+str(archive_installed)+":wayfarer-vg3:"+str(wayfarer_installed)
 	if terrain_cache==null or terrain_cache_key!=terrain_key:
 		var field: RefCounted=TERRAIN.new()
 		if not field.call("build",data,heights,gameplay_catalog): return false
@@ -259,6 +262,7 @@ func terrain_offset(x: float,z: float) -> float:
 	return height(x,z)-base_height(x,z)
 
 func walk_height(p: Vector2) -> float:
+	if not sectors.contains_rendered(p): return NAN
 	return 0.35 if bridge(p) else height(p.x,p.y)
 
 func base_height(x: float,z: float) -> float:
@@ -275,23 +279,10 @@ func bridge(p: Vector2) -> bool:
 	return absf(p.y-bridge_z)<1.5*scale_factor and absf(p.x-river_x(bridge_z))<4.2*scale_factor
 
 func gate(p: Vector2) -> String:
-	var x: float=p.x/scale_factor
-	var z: float=p.y/scale_factor
-	if (x>=-25 and x< -19 and ((z>=5.5 and z<=19) or (z>=-17 and z<=-8))) or (z>18 and z<=24 and x>=-19 and x<=-9.5) or (z< -20 and z>=-25 and x>=5 and x<=10): return "alderwick"
-	if maxf(absf(x),absf(z))>=35.2:
-		if absf(x)>absf(z): return "amber" if x<0 else "tide"
-		return "crown" if z<0 else "verdant"
-	if x< -19: return "briarwood"
-	if x> -19 and x< -4 and z< -20: return "greywatch"
-	if x>15+1.25*sin(z*0.105)-3.4: return "eastmere"
-	if z< -20: return "frostpine"
-	if z>18: return "mossfen"
-	if x>2.7 and x<11.5 and z>4 and z<12: return "barleyfield"
-	if z< -10 and z> -15.8 and x> -6.7 and x<6.7: return "market"
-	if x> -13.5 and x< -9.4 and z>8.3 and z<12.5: return "brickwright"
-	return "alderwick"
+	return sectors.gate_at(p)
 
 func unlocked(id: String) -> bool:
+	if not sectors.gate_ids.has(id): return false
 	if not gameplay_catalog.is_empty() and gameplay_catalog.has("brickwrightQuest"):
 		return RULES.region(gameplay_catalog,state,id)
 	# Older checked-in bundles are read-only and use the exact source's default gate policy.
@@ -306,7 +297,7 @@ func unlocked(id: String) -> bool:
 		for skill in r.get("levels",{}):
 			if RULES.level(float(state.get("xp",{}).get(skill,0)))<int(r["levels"][skill]): return false
 		return true
-	return true
+	return false
 
 func region_name(id: String) -> String:
 	for r in data["regions"]:
@@ -324,7 +315,7 @@ func blocked(p: Vector2) -> bool:
 	return false
 
 func physical_walkable(p: Vector2) -> bool:
-	return maxf(absf(p.x),absf(p.y))<play_edge and (absf(p.x-river_x(p.y))>river_width+0.18 or bridge(p)) and not blocked(p)
+	return sectors.contains_playable(p) and (absf(p.x-river_x(p.y))>river_width+0.18 or bridge(p)) and not blocked(p)
 
 func walkable(p: Vector2) -> bool:
 	if not unlocked(gate(p)) or not physical_walkable(p): return false

@@ -19,7 +19,7 @@ const SITES=[
 	{"id":"crystal-witness","name":"The Crystal Witness","region":"crown","landmark":"Crownspire Crystal Circle","model":"Rock_Moss_4","width":0.7,"hint":"Look beyond the crystal circle for a low stone, separate from the monument.","detail":"A dated observation compares reflected light with distant signals. Its author explicitly records uncertainty about the source, contradicting later confident accounts."},
 	{"id":"beacon-register","name":"The Beacon Register","region":"tide","landmark":"Stormglass Beacon","model":"Barrel","width":0.46,"hint":"Explore the ground beyond the beacon, where a supply container might have survived.","detail":"A beacon register records three intervals of darkness during otherwise clear weather. The keeper notes that the light could have been obscured rather than extinguished."},
 	{"id":"menhir-testimony","name":"The Menhir Testimony","region":"verdant","landmark":"The Emerald Menhirs","model":"Rock_Moss_4","width":0.65,"hint":"Look around the outer grounds of the Emerald Menhirs for a lesser stone.","detail":"A small inscription remembers the people who maintained the monuments rather than their builders. Three responsibilities match the Alderwick memorial, but the names remain unknown."},
-	{"id":"pilgrims-hearth","name":"The Pilgrim's Hearth","region":"alderwick","landmark":"The Wishing Basin","model":"Crate","width":0.65,"clearance":3,"near_margin":5,"road_margin":2.8,"forgotten":true,"hint":"Beyond the old wishing basin, seek traces of a hearth away from the maintained roads.","detail":"A surviving hearth and a small supply station preserve evidence of an informal place of rest. A tally inside the crate distinguishes firewood from gifts left anonymously."},
+	{"id":"pilgrims-hearth","name":"The Pilgrim's Hearth","fallback":[-40.4,-17.2],"region":"alderwick","landmark":"The Wishing Basin","model":"Crate","width":0.65,"clearance":3,"near_margin":5,"road_margin":2.8,"forgotten":true,"hint":"Beyond the old wishing basin, seek traces of a hearth away from the maintained roads.","detail":"A surviving hearth and a small supply station preserve evidence of an informal place of rest. A tally inside the crate distinguishes firewood from gifts left anonymously."},
 	{"id":"ashward-wall","name":"The Ashward Wall","region":"amber","landmark":"Amberfall Terraces","model":"Crate","width":0.6,"clearance":3,"near_margin":5,"road_margin":2.8,"forgotten":true,"hint":"Beyond Amberfall's terraces, search the unmaintained ground for an isolated stretch of masonry.","detail":"A broken frontier wall stands apart from the later terraces. An inventory records tools moved out before the road was abandoned; there is no record of an attack."},
 	{"id":"last-waystation","name":"The Last Waystation","region":"tide","landmark":"The Tideward Arch","model":"Crate","width":0.6,"clearance":3,"near_margin":5,"road_margin":2.8,"forgotten":true,"hint":"Explore the quiet ground beyond the Tideward Arch for a former travellers' stop.","detail":"A surviving stone gateway and provisioning remnants mark a route no longer maintained. The old inventory suggests shelter remained available after the official road closed."},
 	{"id":"garden-of-keepers","name":"The Garden of the Keepers","region":"verdant","landmark":"Verdant Lotus Court","model":"Crate","width":0.6,"clearance":3,"near_margin":5,"road_margin":2.8,"forgotten":true,"hint":"Search beyond the Lotus Court for the remains of a smaller resting place.","detail":"An isolated wall and worn seating mark a place used by the monument keepers. A supply record remembers their work, but offers no names or titles."}
@@ -73,15 +73,19 @@ static func layout(world: Node3D) -> Array:
 					break
 		if not anchor.is_finite(): continue
 		var point: Vector2=_locate(world,data,row,anchor,result)
+		if not point.is_finite() and row.has("fallback"):
+			var fallback:=Vector2(row.fallback[0],row.fallback[1])
+			point=_locate(world,data,row,fallback,result,true)
 		if not point.is_finite(): continue
 		var site: Dictionary=row.duplicate(true)
 		site["point"]=point
 		site["dressing"]=ENVIRONMENT.dressing(world,site)
 		result.append(site)
 	return result
-static func _locate(world: Node3D,data: Dictionary,row: Dictionary,anchor: Vector2,prior: Array) -> Vector2:
+static func _locate(world: Node3D,data: Dictionary,row: Dictionary,anchor: Vector2,prior: Array,exact: bool=false) -> Vector2:
 	var radii: Array=[0.0] if row.has("fixed") else [4.5,6.0,7.5,9.0,10.5,12.0,14.0,16.0,18.0,20.0]
 	if row.get("forgotten",false): radii=[6.0,8.0,10.0,12.0,14.0,16.0,18.0,20.0,23.0,26.0,30.0,34.0]
+	if exact: radii=[0.0]
 	var clearance: float=float(row.get("clearance",1.2))
 	var margin: float=float(row.get("near_margin",3.0))
 	for radius in radii:

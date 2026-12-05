@@ -1,5 +1,5 @@
 # AE — Greater Alderwick expansion: master plan and AE1 survey
-Status (2026-12-05): AE1 static survey/masterplan complete; runtime baseline and precise connector geometry remain open gates. Next implementation: AE2. This file is the durable cross-chat handoff and canonical roadmap. Update status, commit, evidence and next step after every pass; never mark runtime verification complete without actual evidence.
+Status (2026-12-05): AE1 static survey/masterplan complete; AE2 sector and old-gate parity implemented. Next implementation: AE3 terrain. Runtime hardware baseline and built connector clearance remain open. This file is the durable cross-chat handoff and canonical roadmap. Update status, commit, evidence and next step after every pass; never mark runtime verification complete without actual evidence.
 Native Godot on main only; browser is companion only. Keep existing Supabase project, account progression, all quest/XP/reward rules and gates, artist vegetation and seasons, architectural quality, interiors, multiplayer, lore and bosses. No browser 3D revival. Each pass independently playable, tested, optimized, documented, committed to main with release/CI status checked. No direct writes to player data during tests.
 
 ## AE1 — measured baseline
@@ -42,4 +42,14 @@ AE14 — progression/persistence audit: quests, NPC discoveries, lore gates, bos
 AE15 — final optimization/release: matched hardware profiling and regression suite, long traversal/streaming, memory/CPU/GPU, both camera modes, night/rain/winter/combat/interiors; Windows build and CI verification; commit/push main. Final optimization mandatory; optimize each pass too.
 
 ## Cross-chat handoff
-Prompt: "Continue the Greater Alderwick expansion from native/AE_MASTER.md on main in Snifnas/EldervaleIRL. Read the AE1 inventory and latest commits, implement the next incomplete pass, optimize, test, document and commit/push main. Report CI and distinguish static from hardware verification." No need to reconstruct this plan from chat memory. Next AE2, not AE3; do not mark pending runtime gates as passed.
+Prompt: "Continue the Greater Alderwick expansion from native/AE_MASTER.md on main in Snifnas/EldervaleIRL. Read the AE1 inventory and latest commits, implement the next incomplete pass, optimize, test, document and commit/push main. Report CI and distinguish static from hardware verification." No need to reconstruct this plan from chat memory. Continue at the first incomplete stage below.
+
+### AE2 — sector and old-gate parity (2026-12-05)
+
+Based on main `da24d48`. The native manifest records metre origin, stable sector and layer IDs, bounds, source dimensions and revisions. The active sector reproduces the ordered legacy regions using a small cell index. Unregistered land has no gameplay gate or walk height. Layout 29 keeps its original outdoor limits. The annex is reserved. Existing coordinates and save keys need no migration.
+
+Godot 4.5.1 on Linux exercised the actual launcher, offline practice world and return. Compared 3,467,044 legacy midpoints, explicit boundaries and river samples against the frozen resolver, checked all 85 NPC gates, eight crossings for fresh and unlocked states, and rejected unknown land. Verified a nine-waypoint starter route from Hearthcross to the Rookgate approach at (-36, 32.5). All four sides of the old perimeter are locked by the frontier rule. The reserved elevated alignment bends north of Emberwood Ruins through (-65, 40) and (-92, 40) before reaching the western annex. AE3/4 must prove actual deck clearance, ramp slope, layer isolation, navigation and seam geometry before enabling it.
+
+The AE1 native workflow failed to parse a duplicate fixture variable. Renamed it and kept its assertions. The old source also resolved only 18 of 19 discoveries. Pilgrim’s Hearth now uses a surveyed fallback at (-40.4, -17.2) only when the existing placement fails. All 19 resolve deterministically with the original gate, spacing, approach and full decoration checks. Source audit passed for 200 files. Remote CI for this pass starts on push. Windows package/startup and matched RTX captures remain open. Reproduce with the pinned engine and `--headless --path native --script res://tests/launcher_fixture.gd -- --native-launcher-fixture`.
+
+Next: author AE3 terrain in the western reservation, including protected landing pads, shared heights and normals at the legacy and internal edges, bounded near-chunk streaming, and an area/walkability fixture. Keep it closed pending the AE4 crossing.

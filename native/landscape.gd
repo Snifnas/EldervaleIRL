@@ -1405,7 +1405,7 @@ func _world_panel_available() -> bool:
 	return not cloud_busy and not battle_live and not photo_active and not is_instance_valid(modal)
 
 func _navigation_edge() -> float:
-	return float(source_map.get("data").get("playEdge",36.0)) if is_instance_valid(source_map) else 36.0
+	return float(source_map.get("play_edge")) if is_instance_valid(source_map) else 36.0
 
 func _key(action: String) -> String:
 	return OS.get_keycode_string(int(key_bindings.get(action,0)))
@@ -1791,7 +1791,7 @@ func _hud() -> void:
 	minimap.offset_top=8
 	minimap.offset_bottom=214
 	minimap.set("radius",minimap_radius)
-	if is_instance_valid(source_map): minimap.set("edge",float(source_map.get("data").get("edge",98.0)))
+	if is_instance_valid(source_map): minimap.set("edge",float(source_map.get("edge")))
 	hud.add_child(minimap)
 	minimap.connect("destination_requested",func(p: Vector2): _navigate_to(p))
 	minimap.connect("atlas_requested",_open_map)
