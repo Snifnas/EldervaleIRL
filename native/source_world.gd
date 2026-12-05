@@ -275,7 +275,7 @@ func open(snapshot: Dictionary) -> bool:
 		var population: Node3D=preload("res://ae9_population.gd").new()
 		if population.call("configure",self):
 			annex_people=population.get("records").duplicate(true)
-		var complete_population: bool=annex_people.size()==preload("res://ae13_catalogue.gd").resident_count()
+		var complete_population: bool=not annex_people.is_empty() and annex_people.size()==preload("res://ae13_catalogue.gd").resident_count()
 		population.free()
 		var complete_rooms: bool=annex_buildings.complete.ready
 		if complete_rooms:
