@@ -3,6 +3,12 @@ signal closed
 signal waypoint_set(point)
 signal bookmarks_changed(records: Array)
 const NAV=preload("res://navigation_preferences.gd")
+const AE11=preload("res://ae11_atlas.gd")
+var annex_atlas: RefCounted
+var expanded_map: bool=false
+var player_layer: String="legacy"
+var discovered_only: bool=false
+var district_choices: Array=[]
 var bookmarks: Array=[]
 var bookmark_name: LineEdit
 var bookmark_picker: OptionButton
@@ -118,6 +124,10 @@ func _ready() -> void:
 			"Clear":
 				clear_button=button
 				button.pressed.connect(_clear_waypoint)
+	var discovered_filter:=CheckButton.new()
+	discovered_filter.text="Known only"
+	toolbar.add_child(discovered_filter)
+	discovered_filter.toggled.connect(func(value: bool): discovered_only=value; _refresh_visible())
 	search_matches=Label.new()
 	search_matches.modulate=Color("#adc7b7")
 	stack.add_child(search_matches)
@@ -203,8 +213,9 @@ func _ready() -> void:
 	hover_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
 	foot.add_child(hover_label)
 
-func configure(p: Vector2,sites: Dictionary,people: Array[Dictionary],waypoint: Variant,source: Node3D=null,save: Dictionary={},local_seen: Dictionary={},saved: Array=[],cached_route: Variant=null,cached_title: String="") -> void:
+func configure(p: Vector2,sites: Dictionary,people: Array[Dictionary],waypoint: Variant,source: Node3D=null,save: Dictionary={},local_seen: Dictionary={},saved: Array=[],cached_route: Variant=null,cached_title: String="",layer: String="legacy") -> void:
 	player_pos=p
+	player_layer=layer
 	landmarks=sites.duplicate()
 	npcs=people.duplicate()
 	selected=waypoint
@@ -221,8 +232,18 @@ func configure(p: Vector2,sites: Dictionary,people: Array[Dictionary],waypoint: 
 		for r in data.get("regions",[]):
 			var id: String=str(r["id"])
 			region_select.add_item(str(r["name"])+("" if world.call("unlocked",id) else " (locked)"))
+		if AE11.available(world):
+			annex_atlas=world.get("annex_atlas")
+			if annex_atlas.get("tile_bounds").is_empty(): annex_atlas.call("configure",world)
+			expanded_map=not annex_atlas.get("tile_bounds").is_empty()
+			if expanded_map:
+				edge=AE11.WORLD_EDGE
+				for district in world.get("district_plan").get("districts").values():
+					district_choices.append(district)
+					region_select.add_item(str(district.name))
+				title_label.text="Eldervale  ·  Greater Alderwick atlas"
 	else: edge=38.0
-	bookmarks=NAV.valid_bookmarks(saved,float(data.get("playEdge",36.0)))
+	bookmarks=NAV.valid_bookmarks(saved,edge if expanded_map else float(data.get("playEdge",36.0)))
 	_refresh_bookmarks()
 	_build_markers()
 	center=player_pos.clamp(Vector2.ONE*-edge,Vector2.ONE*edge)
@@ -248,7 +269,7 @@ func _save_bookmark() -> void:
 	if not selected is Vector2 or not interior_plan.is_empty() or bookmarks.size()>=NAV.LIMIT: return
 	var name: String=bookmark_name.text.strip_edges()
 	if name.is_empty(): name=route_name if not route_name.is_empty() else "Waypoint %d" % (bookmarks.size()+1)
-	var next: Array=NAV.valid_bookmarks(bookmarks+[{"point":selected,"name":name}],float(data.get("playEdge",36.0)))
+	var next: Array=NAV.valid_bookmarks(bookmarks+[{"point":selected,"name":name}],edge if expanded_map else float(data.get("playEdge",36.0)))
 	if next.size()==bookmarks.size():
 		message.text="A bookmark already exists near this waypoint."
 		return
@@ -292,8 +313,8 @@ func _redraw() -> void:
 func _region_selected(i: int) -> void:
 	if not is_instance_valid(world) and i!=0: return
 	if i==0:
-		center=Vector2.ZERO
-		zoom=1.0
+		center=AE11.WORLD_CENTER if expanded_map else Vector2.ZERO
+		zoom=1.25 if expanded_map else 1.0
 	elif i-1<data.get("regions",[]).size():
 		var id: String=str(data["regions"][i-1]["id"])
 		if not region_bounds.has(id):
@@ -310,6 +331,12 @@ func _region_selected(i: int) -> void:
 			var b: Rect2=region_bounds[id]
 			center=b.get_center()
 			zoom=clampf(edge*2.0/maxf(15.0,maxf(b.size.x,b.size.y)+10.0),1.0,12.0)
+	elif expanded_map:
+		var index: int=i-1-data.get("regions",[]).size()
+		if index>=0 and index<district_choices.size():
+			var rect: Rect2=district_choices[index].rect
+			center=rect.get_center()
+			zoom=clampf(edge*2.0/maxf(15.0,maxf(rect.size.x,rect.size.y)+10.0),1.0,15.0)
 	hovered={}
 	_redraw()
 
@@ -319,6 +346,7 @@ func _add_marker(p: Vector2,name: String,kind: String,locked: bool=false,tracked
 	markers.append({"point":p,"goal":target,"name":name,"kind":kind,"locked":locked,"tracked":tracked,"unknown":unknown,"priority":120 if tracked else ART.LABEL_PRIORITY.get(kind,0),"color":Color("#f3d37e") if tracked else Color("#a6aaa2") if locked else ART.COLORS.get(kind,Color.WHITE)})
 
 func _locked(p: Vector2) -> bool:
+	if expanded_map and AE11.WEST.has_point(p): return false
 	return is_instance_valid(world) and not bool(world.call("unlocked",world.call("gate",p)))
 
 func _build_markers() -> void:
@@ -369,6 +397,7 @@ func _build_markers() -> void:
 		for g in data.get("accessGates",[]):
 			var id: String=str(g[0])
 			_add_marker(Vector2(g[1],g[2]),str(world.call("region_name",id)),"Regional gates",not bool(world.call("unlocked",id)))
+	if expanded_map: _annex_markers()
 	for b in bookmarks:
 		_add_marker(b["point"],b["name"],"Bookmarks",_locked(b["point"]))
 	markers=ART.sorted_markers(markers)
@@ -379,6 +408,7 @@ func _refresh_visible() -> void:
 	displayed_markers.clear()
 	label_hits.clear()
 	for m in markers:
+		if discovered_only and m.get("unknown",false): continue
 		if not ART.match_marker(m,query): continue
 		if not query.is_empty() or category=="All markers" or category==m["kind"] or m["tracked"]: visible_markers.append(m)
 	search_matches.text=("%d matches · Enter to focus the nearest" % visible_markers.size()) if not query.is_empty() else "%d markers · %s · click a marker or terrain to navigate" % [visible_markers.size(),category]
@@ -438,13 +468,15 @@ func _draw_map() -> void:
 	if not interior_plan.is_empty():
 		_draw_interior()
 		return
-	var b:=Rect2(_map(Vector2(-edge,-edge)),Vector2.ONE*_size())
+	var legacy_bounds: Rect2=AE11.LEGACY if expanded_map else Rect2(Vector2.ONE*-edge,Vector2.ONE*edge*2.0)
+	var b:=Rect2(_map(legacy_bounds.position),legacy_bounds.size*_size()/(edge*2.0))
 	chart.draw_rect(Rect2(Vector2.ZERO,chart.size),Color("#14221d"))
 	if atlas!=null:
 		chart.draw_texture_rect(atlas,b,false)
 	else:
 		chart.draw_rect(b,Color("#324b36"))
 	chart.draw_rect(b,Color("#ad985f"),false,2)
+	if expanded_map: _draw_annex()
 	# Exact source building footprints remain crisp at all zoom levels.
 	if zoom>=3.0:
 		var unit: float=_size()/(edge*2.0)
@@ -472,7 +504,8 @@ func _draw_map() -> void:
 	var drawn: Array=[]
 	displayed_markers.clear()
 	label_hits.clear()
-	for m in visible_markers:
+	var candidates: Array=_cluster_markers(visible_markers) if expanded_map and zoom<4.0 and query.is_empty() else visible_markers
+	for m in candidates:
 		if displayed_markers.size()>=MAX_DRAW_MARKERS: break
 		if not m is Dictionary or not m.get("point") is Vector2 or not m.has("kind"): continue
 		var pt: Vector2=_map(m["point"])
@@ -485,11 +518,16 @@ func _draw_map() -> void:
 		if too_close and not m["tracked"]: continue
 		drawn.append(pt)
 		displayed_markers.append(m)
-		_draw_symbol(pt,m["kind"],m["color"],6.2 if m["tracked"] else 4.5)
+		if m.has("cluster"):
+			chart.draw_circle(pt,10,Color("#344f42"))
+			chart.draw_arc(pt,10,0,TAU,24,Color("#e9cb88"),1.4,true)
+			_text_at(pt+Vector2(-5,4),str(m.cluster),11)
+		else: _draw_symbol(pt,m["kind"],m["color"],6.2 if m["tracked"] else 4.5)
 		occupied.append(Rect2(pt-Vector2.ONE*6,Vector2.ONE*12))
 	for m in displayed_markers:
 		if label_hits.size()>=MAX_DRAW_LABELS: break
 		var pt: Vector2=_map(m["point"])
+		if m.has("cluster"): continue
 		var show_name: bool=not query.is_empty() or m["tracked"] or (m["kind"]=="Landmarks") or zoom>=3.0
 		if m["kind"]=="Quest sites" and zoom<6.0 and query.is_empty() and not m["tracked"]: show_name=false
 		if not show_name: continue
@@ -525,8 +563,13 @@ func _overview_point(p: Vector2) -> Vector2:
 func _draw_overview() -> void:
 	if not overview_rect.has_area(): return
 	chart.draw_rect(overview_rect.grow(3),Color("#14221d"))
-	if atlas!=null: chart.draw_texture_rect(atlas,overview_rect,false)
-	else: chart.draw_rect(overview_rect,Color("#324b36"))
+	chart.draw_rect(overview_rect,Color("#324b36"))
+	if expanded_map:
+		var west:=Rect2(_overview_point(AE11.WEST.position),AE11.WEST.size*overview_rect.size.x/(edge*2.0))
+		chart.draw_rect(west,Color("#6f835f"))
+		var old:=Rect2(_overview_point(AE11.LEGACY.position),AE11.LEGACY.size*overview_rect.size.x/(edge*2.0))
+		if atlas!=null: chart.draw_texture_rect(atlas,old,false)
+	elif atlas!=null: chart.draw_texture_rect(atlas,overview_rect,false)
 	var a: Vector2=_overview_point(_world(Vector2.ZERO))
 	var b: Vector2=_overview_point(_world(chart.size))
 	var view_rect: Rect2=Rect2(a,b-a).intersection(overview_rect)
@@ -593,6 +636,11 @@ func _chart_input(event: InputEvent) -> void:
 						_redraw()
 						return
 					var near: Dictionary=_nearest_marker(event.position)
+					if near.has("cluster"):
+						center=near.point
+						zoom=maxf(4.0,zoom*1.6)
+						_redraw()
+						return
 					if near.get("locked",false):
 						message.text=str(near["name"])+" is locked by your current progression."
 					else:
@@ -618,10 +666,10 @@ func _chart_input(event: InputEvent) -> void:
 
 func _choose(p: Vector2,name: String="") -> void:
 	if not interior_plan.is_empty(): return
-	var limit: float=float(data.get("playEdge",36))
+	var limit: float=edge if expanded_map else float(data.get("playEdge",36))
 	if not p.is_finite() or maxf(absf(p.x),absf(p.y))>=limit: return
 	if is_instance_valid(world):
-		var dest: Variant=NAV.destination(world,p,limit)
+		var dest: Variant=AE11.destination(world,p) if expanded_map else NAV.destination(world,p,limit)
 		if not dest is Vector2:
 			message.text="No accessible waypoint near that marker."
 			return
@@ -650,7 +698,7 @@ func _calculate_route() -> void:
 	if not is_instance_valid(world):
 		message.text="Waypoint placed"
 		return
-	var path: PackedVector2Array=world.call("route",player_pos,selected)
+	var path: PackedVector2Array=annex_atlas.call("route",player_pos,player_layer,selected,AE11.goal_layer(world,selected)) if expanded_map else world.call("route",player_pos,selected)
 	set_world_route(path)
 
 # Landscape owns the route. Reopening the atlas must not rebuild its AStar
@@ -719,3 +767,91 @@ func _draw_interior() -> void:
 	chart.draw_circle(_map(player_pos),8.0,Color("#16211d"),true,-1.0,true)
 	chart.draw_circle(_map(player_pos),5.0,Color.WHITE,true,-1.0,true)
 	_draw_cartouche()
+
+func _annex_markers() -> void:
+	var plan: RefCounted=world.get("district_plan")
+	for district in plan.get("districts").values():
+		var rect: Rect2=district.rect
+		_add_marker(rect.get_center(),str(district.name),"Landmarks")
+	var buildings: RefCounted=world.get("annex_buildings")
+	for row in buildings.get("records").values():
+		_add_marker(row.point,str(row.name),"Buildings",false,false,false,row.entry)
+	var complete: RefCounted=buildings.get("complete")
+	if complete.get("ready"):
+		for row in complete.get("records").values():
+			_add_marker(row.point,str(row.get("name",row.get("room","Building"))),"Buildings",false,false,false,row.get("approach_entry",row.entry))
+	for row in world.get("annex_people").values():
+		_add_marker(row.home,str(row.data.name),"Quest keepers")
+	for row in AE11.discovery_markers(world):
+		_add_marker(row.point,str(row.name),"Discoveries")
+	_add_marker(Vector2(-110,32.5),"Rookgate landing","Regional gates")
+	_add_marker(Vector2(-36,32.5),"Rookgate crossing","Regional gates")
+
+func _cluster_markers(entries: Array) -> Array:
+	var bins: Dictionary={}
+	var out: Array=[]
+	var viewport:=Rect2(Vector2.ZERO,chart.size)
+	for m in entries:
+		if m.get("tracked",false):
+			out.append(m)
+			continue
+		var point: Vector2=_map(m.point)
+		if not viewport.has_point(point): continue
+		var key:=Vector2i((point/24.0).floor())
+		if not bins.has(key): bins[key]=[]
+		bins[key].append(m)
+	for bin in bins.values():
+		if bin.size()==1:
+			out.append(bin[0])
+			continue
+		var point:=Vector2.ZERO
+		for row in bin: point+=row.point
+		point/=float(bin.size())
+		out.append({"point":point,"name":str(bin.size())+" nearby places","kind":"Landmarks","color":Color("#e9cb88"),"cluster":bin.size(),"tracked":false,"locked":false})
+	return out
+
+func _draw_annex() -> void:
+	var viewport:=Rect2(Vector2.ZERO,chart.size)
+	var unit: float=_size()/(edge*2.0)
+	var generated: int=0
+	var pending: bool=false
+	var bounds: Dictionary=annex_atlas.get("tile_bounds")
+	var cached: Dictionary=annex_atlas.get("tiles")
+	for key in bounds:
+		var rect: Rect2=bounds[key]
+		var target:=Rect2(_map(rect.position),rect.size*unit)
+		if not viewport.intersects(target): continue
+		var texture: Texture2D=cached.get(key)
+		if texture==null and generated<3:
+			texture=annex_atlas.call("tile",key)
+			generated+=1
+		if texture!=null: chart.draw_texture_rect(texture,target,false)
+		else:
+			chart.draw_rect(target,Color("#64775a"))
+			pending=true
+	if pending: chart.call_deferred("queue_redraw")
+	var districts: RefCounted=world.get("district_plan")
+	for district in districts.get("districts").values():
+		var rect: Rect2=district.rect
+		var target:=Rect2(_map(rect.position),rect.size*unit)
+		if not viewport.intersects(target): continue
+		chart.draw_rect(target,Color(0.9,0.78,0.45,0.65),false,1.3)
+	var paths: Array=world.get("infrastructure").get("links").values()
+	paths.append_array(districts.get("access"))
+	for row in AE11.discovery_markers(world):
+		paths.append({"kind":"trail","points":row.route,"width":0.28})
+	for row in paths:
+		var points:=PackedVector2Array()
+		for p in row.points: points.append(_map(p))
+		if points.size()>1:
+			chart.draw_polyline(points,Color("#b2a07b") if row.kind=="road" else Color("#e2ca92") if row.kind=="deck" else Color("#a6aa80"),maxf(1.0,float(row.width)*unit*2.0),true)
+	if zoom>=3.0:
+		for plot in districts.get("plots").values():
+			var p: Vector2=plot.point
+			var facing: Vector2=plot.facing
+			var side: Vector2=facing.orthogonal()
+			var half: Vector2=plot.size*0.5
+			var poly:=PackedVector2Array()
+			for corner in [Vector2(-1,-1),Vector2(1,-1),Vector2(1,1),Vector2(-1,1),Vector2(-1,-1)]:
+				poly.append(_map(p+side*half.x*corner.x+facing*half.y*corner.y))
+			chart.draw_polyline(poly,Color("#d0b998"),1.0,true)
