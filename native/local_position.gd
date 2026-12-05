@@ -1,4 +1,5 @@
 extends RefCounted
+const LOCAL_IO=preload("res://local_preference_io.gd")
 # Local display/navigation preference, not gameplay state or an auth credential.
 # No position records for anonymous or practice sessions.
 static func path(owner: String) -> String:
@@ -40,8 +41,8 @@ static func save_for(owner: String,practice: bool,world: Node,data: Dictionary) 
 	if owner.is_empty() or practice or not valid(data,world): return false
 	var config:=ConfigFile.new()
 	config.set_value("position","value",data)
-	if data.get("version")==2: return config.save(expanded_path(owner))==OK
-	if config.save(path(owner))!=OK: return false
+	if data.get("version")==2: return LOCAL_IO.replace_config(config,expanded_path(owner))
+	if not LOCAL_IO.replace_config(config,path(owner)): return false
 	# Returning to legacy invalidates the expanded preference after the
 	# legacy record is successfully written.
 	if FileAccess.file_exists(expanded_path(owner)): DirAccess.remove_absolute(ProjectSettings.globalize_path(expanded_path(owner)))
