@@ -1,0 +1,3 @@
+# Native exporter: asynchronous habit oracle
+
+The MC10 web release passed. Native Godot validation stopped before Godot at the browser action fixture for gym-strength: the old synchronous fixture neither awaited the async modal handler nor emulated authenticated cloud confirmation. The exporter now awaits all action submit handlers, supplies a yielding in-memory confirmation transport only within the offline fixture, asserts the real gym receipt and rejects a duplicate, and restores both hooks in finally. No browser source, account authentication, production cloud writes, or native reward logic is changed. The native parity runner requires a gym fixture; it cannot silently drop this coverage.

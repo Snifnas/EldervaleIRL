@@ -4,9 +4,11 @@ const SAVE=preload("res://save_contract.gd")
 static func run(c: Dictionary,f: Dictionary) -> String:
 	if f.get("progress",[]).size()<9:
 		return "Missing browser action-submit fixtures"
+	var gym_fixture: bool=false
 	for case in f["progress"]:
 		var before: Dictionary=case["state"].duplicate(true)
 		var command: Dictionary=case["command"]
+		if command.get("kind")=="habit" and command.get("id")=="gym-strength": gym_fixture=true
 		var actual: Dictionary=REDUCER.apply(c,before,command,case["stamp"],int(case["unix"]),float(case["roll"]),float(case["pick"]))
 		if not actual.get("ok",false):
 			return "Valid browser command rejected: "+str(command)+" "+str(actual)
@@ -36,6 +38,7 @@ static func run(c: Dictionary,f: Dictionary) -> String:
 		var unknown: Dictionary={"kind":"grant_xp","skill":"Magic","minutes":100}
 		if REDUCER.apply(c,before,unknown,case["stamp"],int(case["unix"])).get("ok",false):
 			return "Arbitrary skill XP accepted"
+	if not gym_fixture: return "Missing confirmed browser gym-habit fixture"
 	return _glimpse_case(c,f["progress"][0]["state"])
 
 static func _glimpse_case(source: Dictionary,fixture: Dictionary) -> String:

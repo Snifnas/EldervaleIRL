@@ -137,43 +137,52 @@ const capture=String.raw`
    }finally{window.Date=originalDate;save=originalSave;window.irlReward60=originalCue}
    // Run the real browser action modal submit handlers, not a second JS port.
    // Suppress unrelated render-time repair/migration systems; keep diary updates.
-   const saved={date:window.Date,random:Math.random,save,render,progressSummary,owner:window.irlAccountId,cue:window.irlReward60,refresh:window.irlRefreshObjectives};
+   const saved={date:window.Date,random:Math.random,save,render,progressSummary,owner:window.irlAccountId,cue:window.irlReward60,refresh:window.irlRefreshObjectives,ready:window.irlProgressReady,claim:window.irlClaimHabitMC1};
    const stamp='2026-11-30T12:00:00.000Z',unix=Date.parse(stamp)/1000,dayStamp='2026-11-30';
    try{
     window.Date=class extends saved.date{constructor(...a){super(...(a.length?a:[stamp]))}static now(){return saved.date.parse(stamp)}};
     save=()=>{};render=()=>{updateDiaries()};progressSummary=()=>{};window.irlReward60=()=>{};window.irlRefreshObjectives=()=>{};window.irlAccountId=()=>S.name;
+    // Export runs offline in a disposable browser with synthetic state. Keep the
+    // real claim callback and modal, but emulate the confirmed cloud transaction.
+    // Yield before applying it so a forgotten await fails the fixture.
+    window.irlProgressReady=()=>true;
+    window.irlClaimHabitMC1=async apply=>{await Promise.resolve();return apply()?'confirmed':'duplicate'};
     const clone=x=>JSON.parse(JSON.stringify(x));
     const reset=(owner='fixture')=>{S=base();S.name=owner;S.discoveredQuests={};S.worldUnlocks={};S.trackedQuest=null;S.followupQuest=null;syncPersonalQuest();window.irlRelics65.init(S,gearContext65())};
-    const run=(command,roll=.99)=>{
+    const run=async(command,roll=.99)=>{
      const before=clone(S);Math.random=()=>roll;
      if(command.kind==='quest'||command.kind==='daily'){
       action('', '', command.kind==='quest'?{quest:command.quest,step:command.step}:{daily:command.id,dailyDay:command.day});
       const f=el('actform');if(!f)throw Error('Missing browser action form '+JSON.stringify(command));
       el('amin').value=command.minutes;el('adiff').value=command.effort;if(command.kind==='quest')el('finish-step').checked=command.finish;
-      f.onsubmit({preventDefault(){}});
+      await f.onsubmit({preventDefault(){}});
      }else if(command.kind==='habit'){
-      openPersonalHabit(command.id);const f=el('habit-form');if(!f)throw Error('Missing browser habit form');el('habit-minutes').value=command.minutes;f.onsubmit({preventDefault(){}});
+      openPersonalHabit(command.id);const f=el('habit-form');if(!f)throw Error('Missing browser habit form');el('habit-minutes').value=command.minutes;await f.onsubmit({preventDefault(){}});
+      const receipt=S.habitCompletions?.[command.id]?.[command.day];
+      if(receipt?.minutes!==command.minutes||receipt.xp!==150||receipt.gp!==30)throw Error('Confirmed gym habit receipt missing or incorrect');
+      const confirmed=clone(S),duplicate=await claimPersonalHabit(command.id,command.minutes,'',command.day);
+      if(duplicate!=='duplicate'||JSON.stringify(confirmed)!==JSON.stringify(S))throw Error('Duplicate browser habit changed progression');
      }
      if(JSON.stringify(before)===JSON.stringify(S))throw Error('Browser action fixture produced no change '+JSON.stringify(command));
      progressFixtures.push({state:before,command,stamp,unix,roll,pick:roll,expected:clone(S)});
     };
     reset();const q=QUESTS.find(a=>a[0]==="Cook's Assistant")||QUESTS.find(a=>a[3].length>1&&!questIsLocked(a)&&regionUnlocked(questSite(a)?.gate));
     S.discoveredQuests[q[0]]=true;
-    run({kind:'quest',quest:q[0],step:0,minutes:Math.ceil(q[3][0][2]*1.5),effort:2,finish:false});
-    run({kind:'quest',quest:q[0],step:0,minutes:10,effort:2,finish:true});
-    for(let i=1;i<q[3].length;i++)run({kind:'quest',quest:q[0],step:i,minutes:q[3][i][2],effort:3,finish:true},i===q[3].length-1?0:.99);
+    await run({kind:'quest',quest:q[0],step:0,minutes:Math.ceil(q[3][0][2]*1.5),effort:2,finish:false});
+    await run({kind:'quest',quest:q[0],step:0,minutes:10,effort:2,finish:true});
+    for(let i=1;i<q[3].length;i++)await run({kind:'quest',quest:q[0],step:i,minutes:q[3][i][2],effort:3,finish:true},i===q[3].length-1?0:.99);
     reset('nuninhooo');const personal=QUESTS.find(a=>a[0]===mapleBrickQuest[0]);const idx=personal[3].findIndex(x=>x[2]>=90);if(idx<0)throw Error('Missing long Maple objective');
     S.discoveredQuests[personal[0]]=true;S.quests[personal[0]]=idx;
-    run({kind:'quest',quest:personal[0],step:idx,minutes:60,effort:2,finish:false});
-    run({kind:'quest',quest:personal[0],step:idx,minutes:90,effort:2,finish:true});
+    await run({kind:'quest',quest:personal[0],step:idx,minutes:60,effort:2,finish:false});
+    await run({kind:'quest',quest:personal[0],step:idx,minutes:90,effort:2,finish:true});
     reset();D.pin(S,dayStamp,SKILLS,DAILY_LIBRARY);
-    for(const d of dailyTasks())run({kind:'daily',id:d.id,key:d.key,day:dayStamp,minutes:d.min,effort:2});
+    for(const d of dailyTasks())await run({kind:'daily',id:d.id,key:d.key,day:dayStamp,minutes:d.min,effort:2});
     reset();let rare=catalogue.dailyCatalogue.find(d=>d.rare&&d.tier===2);
-    if(rare){D.pin(S,dayStamp,SKILLS,DAILY_LIBRARY);S.daily66.days[dayStamp][2]={...rare,id:3};run({kind:'daily',id:3,key:rare.key,day:dayStamp,minutes:40,effort:3},0)}
-    reset('nuninhooo');run({kind:'habit',id:'gym-strength',day:dayStamp,minutes:45});
+    if(rare){D.pin(S,dayStamp,SKILLS,DAILY_LIBRARY);S.daily66.days[dayStamp][2]={...rare,id:3};await run({kind:'daily',id:3,key:rare.key,day:dayStamp,minutes:40,effort:3},0)}
+    reset('nuninhooo');await run({kind:'habit',id:'gym-strength',day:dayStamp,minutes:45});
     reset();const mining=QUESTS.find(q=>q[3][0][1]==='Mining'&&!questIsLocked(q)&&regionUnlocked(questSite(q)?.gate));
-    if(mining){S.discoveredQuests[mining[0]]=true;S.xp.Mining=X[99]-1;S.materialMinutes.Mining=29;run({kind:'quest',quest:mining[0],step:0,minutes:60,effort:2,finish:true},0)}
-   }finally{window.Date=saved.date;Math.random=saved.random;save=saved.save;render=saved.render;progressSummary=saved.progressSummary;window.irlAccountId=saved.owner;window.irlReward60=saved.cue;window.irlRefreshObjectives=saved.refresh;S=old;syncPersonalQuest()}
+    if(mining){S.discoveredQuests[mining[0]]=true;S.xp.Mining=X[99]-1;S.materialMinutes.Mining=29;await run({kind:'quest',quest:mining[0],step:0,minutes:60,effort:2,finish:true},0)}
+   }finally{window.Date=saved.date;Math.random=saved.random;save=saved.save;render=saved.render;progressSummary=saved.progressSummary;window.irlAccountId=saved.owner;window.irlReward60=saved.cue;window.irlRefreshObjectives=saved.refresh;window.irlProgressReady=saved.ready;window.irlClaimHabitMC1=saved.claim;S=old;syncPersonalQuest()}
    // Actual v65 engine and original inventory/shop form handlers; freeze time.
    const econSaved={date:window.Date,save,render,owner:window.irlAccountId,cue:window.irlReward60};
    try{
