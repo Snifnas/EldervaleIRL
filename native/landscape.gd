@@ -4668,12 +4668,9 @@ func _ae4_try_move(before: Vector2,step: Vector2) -> Dictionary:
 		var kind: String="ground" if pose.layer=="annex" else "infrastructure"
 		if pose.layer!="legacy":
 			var cell:=Vector2i(floori(p.x/16.0),floori(p.z/16.0))
-			var loaded_here: bool=false
-			for entry in source_map.get("loaded").values():
-				if entry.cell==cell and entry.kind==kind and (kind!="ground" or entry.get("annex",false)):
-					loaded_here=true
-					break
-			if not loaded_here: continue
+			var prefix: String="ae3_west_" if kind=="ground" else "ae4_crossing_"
+			var key: String=prefix+"%d_%d"%[cell.x,cell.y]
+			if not source_map.get("loaded").has(key): continue
 		return pose
 	return {}
 

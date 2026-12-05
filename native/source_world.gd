@@ -148,12 +148,14 @@ func open(snapshot: Dictionary) -> bool:
 		var cell:=Vector2i(int(chunk["x"]),int(chunk["z"]))
 		if not chunks_by_cell.has(cell): chunks_by_cell[cell]=[]
 		chunks_by_cell[cell].append(chunk)
-	if infrastructure.configure(self,annex):
+	# The unvalidated structures have no legacy surface collision. Render
+	# them only in explicit local Practice, not in authenticated play.
+	if bool(snapshot.get("practice",false)) and infrastructure.configure(self,annex):
 		for chunk in infrastructure.chunk_records():
 			var cell:=Vector2i(int(chunk["x"]),int(chunk["z"]))
 			if not chunks_by_cell.has(cell): chunks_by_cell[cell]=[]
 			chunks_by_cell[cell].append(chunk)
-	else: push_warning("AE4 staged infrastructure unavailable; legacy world retained")
+	elif bool(snapshot.get("practice",false)): push_warning("AE4 staged infrastructure unavailable; legacy world retained")
 	material=ShaderMaterial.new()
 	material.shader=preload("res://source_world.gdshader")
 	window_material=ShaderMaterial.new()

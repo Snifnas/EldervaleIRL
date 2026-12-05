@@ -8,7 +8,7 @@ func _initialize() -> void:
 func _test() -> void:
 	var world:=SOURCE.new()
 	root.add_child(world)
-	var error: String = check(world) if world.open({}) else "world open failed"
+	var error: String = check(world) if world.open({"practice":true}) else "world open failed"
 	world.free()
 	if not error.is_empty():
 		push_error("AE4: "+error)
@@ -63,10 +63,28 @@ static func check(world: Node3D) -> String:
 		var outward: Vector2=(landing-row.samples[-2].p).normalized()
 		var result: Dictionary=infra.call("preview_step",layer,pose,landing+outward*0.2)
 		if result.is_empty() or result.layer!="annex": return "preview cannot exit at landing"
-		var mid: Dictionary=row.samples[row.samples.size()/2]
-		var side: Vector2=mid.p+mid.side*0.85
-		if not infra.call("preview_step","rookgate_walk",Vector3(mid.p.x,float(mid.height),mid.p.y),side).is_empty(): return "deck railing traversal"
+		var mid: Dictionary=row.samples[floori(float(row.samples.size())*0.5)]
+		var edge: Vector2=mid.p+mid.side*0.65
+		var side: Vector2=mid.p+mid.side*1.05
+		var edge_pose: Dictionary=infra.call("deck_pose","rookgate_walk",edge)
+		if edge_pose.is_empty(): return "inner deck edge unavailable"
+		if not infra.call("preview_step","rookgate_walk",Vector3(edge.x,float(edge_pose.height),edge.y),edge.lerp(side,0.75)).is_empty(): return "deck railing traversal"
 		if not infra.call("preview_step","legacy",Vector3(mid.p.x,float(mid.height),mid.p.y),mid.p+mid.side*0.1).is_empty(): return "side entry into deck"
+		# Return through the same endpoint, then back down the raised layer.
+		pose=result.position
+		result=infra.call("preview_step","annex",pose,landing)
+		if result.is_empty() or result.layer!="rookgate_walk": return "return portal unavailable"
+		pose=result.position
+		for i in range(row.samples.size()-2,-1,-1):
+			var a: Vector2=row.samples[i+1].p
+			var b: Vector2=row.samples[i].p
+			for fraction in [0.5,1.0]:
+				var next: Dictionary=infra.call("preview_step","rookgate_walk",pose,a.lerp(b,fraction))
+				if next.is_empty() or next.layer!="rookgate_walk": return "return deck traversal"
+				pose=next.position
+		var east: Vector2=(start-row.samples[1].p).normalized()
+		result=infra.call("preview_step","rookgate_walk",pose,start+east*0.2)
+		if result.is_empty() or result.layer!="legacy": return "return to Old Alderwick failed"
 	# Every legacy collider is screened against the surveyed Rookgate
 	# width. This is a horizontal footprint test, not 3D asset clearance.
 	for sample in links.rookgate_walk.samples:
