@@ -13,7 +13,13 @@ export function catalogue(scholar,sublime){
  for(const [title,description,skill,minutes] of rows(scholar,'CASES')){
   add(title,line,[['Work through the fictional encounter, write your reasoning and identify uncertainties.',skill,minutes]],[previous],false,description);previous=title;
  }
- add(beyond,value(sublime,'LINE'),rows(sublime,'ROWS').map(row=>[row[0]+' · '+row[1]+' (PDF pp. '+row[2]+'–'+row[3]+'). '+row[7],row[4],row[5]]));
+ const chapters=rows(sublime,'ROWS');
+ add(beyond,value(sublime,'LINE'),chapters.map(row=>[row[0]+' · '+row[1]+' (PDF pp. '+row[2]+'–'+row[3]+'). '+row[7],row[4],row[5]]));
+ const completion=sublime.match(/c\["quests"\]\[NAME\]=[^\n]*?"qp":(\d+),"gp":(\d+),"reward":BOOK/);
+ if(!completion)throw Error('Native reading completion format changed');
+ const bonus=JSON.parse(sublime.match(/const BONUS=(\{[^\n]+\})/)[1]);
+ result.at(-1).reading={xp:chapters.map(row=>row[6]),qp:Number(completion[1]),gp:Number(completion[2]),bonus,book:value(sublime,'BOOK'),items:['PENDANT','MANTLE','SPHERE'].map(k=>value(sublime,k)),milestone:value(sublime,'RECEIPT'),achievement:value(sublime,'ACHIEVEMENT'),title:value(sublime,'TITLE')};
+ if(result.at(-1).reading.xp.some(x=>!Number.isInteger(x)||x<=0))throw Error('Invalid fixed chapter XP');
  for(const row of rows(sublime,'PRACTICES'))add(row[0],value(sublime,'EPILOGUE'),[[row[4],row[1],row[2]]],[beyond],true);
  if(new Set(result.map(q=>q.name)).size!==result.length||result.some(q=>!q.steps.length||q.steps.some(s=>typeof s[0]!=='string'||typeof s[1]!=='string'||!Number.isInteger(s[2])||s[2]<1)))throw Error('Invalid native quest catalogue');
  return result;

@@ -23,6 +23,29 @@ on:
       - 'sw.js'
       - 'scripts/test-mobile-*.mjs'
       - '.github/workflows/mobile-companion.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'mobile-*.js'
+      - 'mobile-*.css'
+      - 'habits-*.js'
+      - 'cloud-v15.js'
+      - 'classic.js'
+      - 'audio-engine-v60.js'
+      - 'native/data/habits-mc1.json'
+      - 'native/sublime_habit.gd'
+      - 'native/scholar_catalog.gd'
+      - 'native/sublime_catalog.gd'
+      - 'scripts/sync-mobile-native-quests.mjs'
+      - 'scripts/test-habits-mc1.mjs'
+      - 'scripts/build-companion.mjs'
+      - 'scripts/test-companion-release.mjs'
+      - 'scripts/publish-static.mjs'
+      - 'vercel.json'
+      - 'sw.js'
+      - 'scripts/test-mobile-*.mjs'
+      - '.github/workflows/mobile-companion.yml'
   workflow_dispatch:
 jobs:
   companion:

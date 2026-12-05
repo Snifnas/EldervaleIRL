@@ -147,6 +147,12 @@ static func skill_art(skill: String) -> Texture2D:
 	if ResourceLoader.exists(path): return load(path) as Texture2D
 	return icon("skills")
 
+static func habit_art(id: String,skill: String) -> Texture2D:
+	if id in ["gym-strength","sublime-glimpse","diagnostic-ritual"]:
+		var path: String="res://assets/habits/"+id+".svg"
+		if ResourceLoader.exists(path): return load(path) as Texture2D
+	return skill_art(skill)
+
 static func illustrated_title(parent: Control,texture: Texture2D,heading_text: String,caption: String="",extent: int=40) -> VBoxContainer:
 	var row:=HBoxContainer.new()
 	row.add_theme_constant_override("separation",10)
