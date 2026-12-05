@@ -40,7 +40,9 @@ static func run(c: Dictionary,f: Dictionary) -> String:
 	var fa3: String=_fa3_board(c,f)
 	if not fa3.is_empty(): return fa3
 	var fa4: String=_fa4_outdoor(c,f)
-	return fa4 if not fa4.is_empty() else _fa5_indoor(c,f)
+	if not fa4.is_empty(): return fa4
+	var fa5: String=_fa5_indoor(c,f)
+	return fa5 if not fa5.is_empty() else _fa6_pc(c,f)
 
 static func _fa1_offers(c: Dictionary,f: Dictionary) -> String:
 	var cat: Dictionary=c.duplicate(true)
@@ -206,4 +208,40 @@ static func _fa5_indoor(c: Dictionary,f: Dictionary) -> String:
 	var first: String="The Banquet of Contrasts"
 	var next: Dictionary=QUEST.discover(c,s,first,"2026-12-05T13:00:00.000Z")
 	if next.is_empty() or not QUEST.known(next,first) or not SAVE.same_json(s,before): return "FA5 discovery mutates original or fails"
+	return ""
+
+static func _fa6_pc(c: Dictionary,f: Dictionary) -> String:
+	var board=preload("res://adventure_board.gd")
+	var s: Dictionary=f["discovery"][0]["state"].duplicate(true)
+	var names: Dictionary={}
+	var rewards: Dictionary={}
+	var hubs: Dictionary={}
+	var before: Dictionary=s.duplicate(true)
+	for site in c.get("questSites",[]):
+		var meta: Variant=site.get("adventure")
+		if not meta is Dictionary or meta.get("pack")!="FA6": continue
+		var name: String=str(site["q"])
+		var q: Dictionary=c["quests"][name]
+		if names.has(name) or rewards.has(q["reward"]): return "FA6 duplicate identity"
+		names[name]=true
+		rewards[q["reward"]]=true
+		hubs[site["hub"]]=true
+		if q["steps"].size()!=2 or not q["prerequisites"].is_empty() or site.get("minHubRep",0)!=0: return "FA6 artificial gate"
+		if board.tags_for(q,name)!=["PC",meta["activity"]]: return "FA6 missing board metadata"
+		if not c["items"].has(q["reward"]) or not c["items"][q["reward"]].get("rewardOnly",false): return "FA6 reward item missing"
+		for step in q["steps"]:
+			if not step[1] in c["skills"] or int(step[2])<5 or int(step[2])>45: return "FA6 invalid objective"
+		if QUEST.locked(c,s,name): return "FA6 unexpectedly locked"
+		var offered: bool=false
+		for offer in QUEST.hub_offers(c,s,str(site["hub"])):
+			if offer["name"]==name: offered=true
+		if not offered: return "FA6 NPC does not offer "+name
+	if names.size()!=50 or hubs.size()<10: return "FA6 catalogue coverage: "+str(names.size())+" / "+str(hubs.size())
+	var found: Dictionary={}
+	for row in board.filtered(board.entries(c,s),"PC","Any activity",0,""):
+		if names.has(row["name"]): found[row["name"]]=true
+	if found.size()!=50: return "FA6 board coverage: "+str(found.size())
+	var first: String="The Bass Beneath the Fog"
+	var next: Dictionary=QUEST.discover(c,s,first,"2026-12-05T13:00:00.000Z")
+	if next.is_empty() or not QUEST.known(next,first) or not SAVE.same_json(s,before): return "FA6 discovery mutates original or fails"
 	return ""
