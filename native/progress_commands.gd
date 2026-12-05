@@ -60,6 +60,24 @@ static func apply(c: Dictionary,before: Dictionary,command: Dictionary,stamp: St
 	var kind: String=str(command.get("kind",""))
 	var s: Dictionary=before.duplicate(true)
 	var day: String=RULES.lisbon_day(unix)
+	if kind=="habit_note":
+		if command.get("id")!=DIAGNOSTIC.ID or s.get("name")!=DIAGNOSTIC.OWNER: return reject("habit_unavailable")
+		if command.get("day")!=day: return reject("day_changed")
+		var assigned: bool=false
+		for h in c.get("habits",[]):
+			if h.get("id")==DIAGNOSTIC.ID and h.get("owner")==DIAGNOSTIC.OWNER and h.get("clinical")==true:
+				assigned=true
+				break
+		if not assigned: return reject("habit_unavailable")
+		var note: Variant=command.get("memory")
+		if not GLIMPSE.valid_memory(note) or str(note).strip_edges().is_empty(): return reject("invalid_memory")
+		var rec: Variant=s.get("habitCompletions",{}).get(DIAGNOSTIC.ID,{}).get(day)
+		if not DIAGNOSTIC.valid_receipt(rec): return reject("habit_unavailable")
+		if rec.has("memory"): return reject("already_completed")
+		rec["memory"]=str(note).strip_edges()
+		# No new activity, reward, or milestone; preserve the original receipt.
+		if SAVE.prepare("domain-fixture","revision",before,s,c.get("skills",[])).is_empty(): return reject("invalid_candidate")
+		return {"ok":true,"state":s,"reward":{}}
 	if kind in MEDIA.KINDS:
 		var media_result: Dictionary=MEDIA.mutate(c,s,command,stamp)
 		if not media_result.get("ok"): return reject(str(media_result.get("reason","media_unavailable")))
