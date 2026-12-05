@@ -250,6 +250,32 @@ jobs:
             grep -q '^LV5_RENDER_OK:' "/tmp/godot-lv2-$method.log"
             grep -q '^LV6_RENDER_OK:' "/tmp/godot-lv2-$method.log"
           done
+      - name: Render actual CB4 architecture and IV1 interior visibility acceptance
+        shell: bash
+        run: |
+          set -euo pipefail
+          G=/tmp/godot/Godot_v4.5.1-stable_linux.x86_64
+          rm -rf native/previews/cb4
+          mkdir -p native/previews/cb4
+          timeout 300 xvfb-run -a -s '-screen 0 960x540x24' "$G" --rendering-method gl_compatibility --path native --script res://tests/ae_complete_gallery.gd 2>&1 | tee /tmp/godot-cb4-render.log
+          if grep -Ei 'SHADER ERROR|Shader compilation failed|SCRIPT ERROR|Parse Error|Failed to load script' /tmp/godot-cb4-render.log; then exit 1; fi
+          grep -Fxq 'AE7B_CB4_RENDER_OK 16' /tmp/godot-cb4-render.log
+          /tmp/eldervale-pbr/bin/python native/tools/verify-cb4-gallery.py native/previews/cb4
+      - name: Upload exact CB4 rendered evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: AE7B-CB4-native-render-evidence
+          path: |
+            native/previews/cb4/
+            /tmp/godot-cb4-render.log
+            /tmp/godot-cb1.log
+            /tmp/godot-cb2.log
+            /tmp/godot-cb3.log
+            /tmp/godot-iv1.log
+            /tmp/godot-launcher.log
+          if-no-files-found: warn
+          retention-days: 14
       - name: Capture clean full-HD launcher landscape
         continue-on-error: true
         if: ${{ github.ref_name == 'main' }}

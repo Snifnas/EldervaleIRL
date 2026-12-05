@@ -37,6 +37,9 @@ func configure(terrain: RefCounted,districts: RefCounted,infra: RefCounted) -> b
 		var record: Dictionary=site.duplicate(true)
 		record["supports"]=_polygons(shape.get("supports",[]))
 		record["blockers"]=_polygons(shape.get("blockers",[]))
+		record["blocker_bounds"]=_bounds(record.blockers)
+		var radius: float=record.size.length()*0.5+5.0
+		record["near_radius_squared"]=radius*radius
 		if record.supports.is_empty() or record.blockers.is_empty(): return false
 		record["source_floor_y"]=float(shape.floorY)
 		record["approach_entry"]=site.entry+site.facing*float(shape.entryOffset)
@@ -68,14 +71,22 @@ static func _polygons(rows: Array) -> Array[PackedVector2Array]:
 		result.append(polygon)
 	return result
 
+static func _bounds(polygons: Array) -> Array[Rect2]:
+	var out: Array[Rect2]=[]
+	for polygon in polygons:
+		var bounds:=Rect2(polygon[0],Vector2.ZERO)
+		for point in polygon: bounds=bounds.expand(point)
+		out.append(bounds.grow(0.001))
+	return out
+
 static func _source(record: Dictionary,p: Vector2) -> Vector2:
 	var delta: Vector2=p-record.point
 	return record.source_center+record.source_right*delta.dot(record.right)+record.source_normal*delta.dot(record.facing)
 
 static func _source_blocked(record: Dictionary,p: Vector2) -> bool:
 	var q: Vector2=_source(record,p)
-	for polygon in record.blockers:
-		if Geometry2D.is_point_in_polygon(q,polygon): return true
+	for k in range(record.blockers.size()):
+		if record.blocker_bounds[k].has_point(q) and Geometry2D.is_point_in_polygon(q,record.blockers[k]): return true
 	return false
 
 static func _path_point(record: Dictionary,distance: float) -> Vector2:
@@ -121,7 +132,7 @@ func _profile(record: Dictionary) -> Dictionary:
 	return {"points":points,"heights":heights,"ground":ground,"rails":rails,"step":step,"length":length}
 
 static func _near(record: Dictionary,p: Vector2) -> bool:
-	return p.distance_squared_to(record.point)<pow(record.size.length()*0.5+5.0,2)
+	return p.distance_squared_to(record.point)<float(record.near_radius_squared)
 
 static func path_pose(record: Dictionary,p: Vector2) -> Dictionary:
 	var best: float=INF

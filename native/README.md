@@ -82,3 +82,11 @@ Use the latest green **Native Godot validation** run (all jobs successful) at ht
 
 ## N8 release readiness
 See [N8 release audit](N8_RELEASE_AUDIT.md) for remaining production blockers and acceptance order. A green preview is not a production replacement. Keep browser/mobile for real progression; use native practice for testing. Do not attempt to bypass the production mutation gate.
+
+
+### Greater Alderwick artist architecture credits
+
+- Pedram Ashoori, [original stone hall kit](https://sketchfab.com/3d-models/bde29c804d6247c59d29a2ade11e69bc), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Eldervale selects individual masonry/floor modules, changes dimensions, assembles a new Collegium and adds doors, roof, furnishings and lighting. Original source bank included with attribution.
+- AnyRPG, [original medieval chapel](https://sketchfab.com/3d-models/c932bc5680854c8ea2f89d4556dce7f1), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Source bank only; not a placed building. Model imported and converted for Godot.
+- Daniel Andersson / AnyRPG, [medieval tavern](https://opengameart.org/content/medieval-tavern-interior) and [medieval blacksmith](https://opengameart.org/content/medieval-blacksmith-interior), [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Converted original meshes at 1:1, with adapted foundations, approach collision, doors and interior furnishings. Source provenance in native asset manifests.
+- Poly Haven artist furniture, CC0 1.0. Imported originals retain authored textures and proportions; source identifiers and hashes in the hf_artist manifest.
