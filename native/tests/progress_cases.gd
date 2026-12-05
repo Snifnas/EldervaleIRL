@@ -127,11 +127,13 @@ static func _diagnostic_case(source: Dictionary,fixture: Dictionary) -> String:
 	var original: Dictionary=s.duplicate(true)
 	var stamp: String="2026-12-03T12:00:00.000Z"
 	var unix: int=int(Time.get_unix_time_from_datetime_string(stamp.left(19)))
-	var cmd: Dictionary={"kind":"habit","id":d.ID,"day":"2026-12-03","clinical":{"diagnosis":"  Example diagnosis  ","puzzleDone":true,"reviewDone":true}}
-	var bad: Dictionary=cmd.duplicate(true)
+	var cmd: Dictionary={"kind":"habit","id":d.ID,"day":"2026-12-03"}
+	var legacy: Dictionary=cmd.duplicate(true)
+	legacy["clinical"]={"diagnosis":"  Example diagnosis  ","puzzleDone":true,"reviewDone":true}
+	var bad: Dictionary=legacy.duplicate(true)
 	bad["clinical"]["reviewDone"]=false
 	if REDUCER.apply(c,s,bad,stamp,unix).get("reason")!="incomplete_clinical_review": return "DR1 partial review accepted"
-	bad=cmd.duplicate(true)
+	bad=legacy.duplicate(true)
 	bad["clinical"]["diagnosis"]=" "
 	if REDUCER.apply(c,s,bad,stamp,unix).get("ok"): return "DR1 blank diagnosis accepted"
 	bad=cmd.duplicate(true)
@@ -143,7 +145,18 @@ static func _diagnostic_case(source: Dictionary,fixture: Dictionary) -> String:
 	if not SAVE.same_json(s,original): return "DR1 reducer mutated input"
 	if after["xp"]["Magic"]!=30 or after["coins"]!=s["coins"]: return "DR1 reward mismatch"
 	var rec: Dictionary=after["habitCompletions"][d.ID]["2026-12-03"]
-	if not d.valid_receipt(rec) or rec["diagnosis"]!="Example diagnosis": return "DR1 receipt mismatch"
+	if not d.valid_receipt(rec) or rec.has("diagnosis") or rec.has("puzzleDone"): return "DR2 quick receipt mismatch"
+	var old_result: Dictionary=REDUCER.apply(c,s,legacy,stamp,unix)
+	if not old_result.get("ok"): return "DR2 old client rejected"
+	var old_record: Dictionary=old_result["state"]["habitCompletions"][d.ID]["2026-12-03"]
+	if not d.valid_receipt(old_record) or old_record.get("diagnosis")!="Example diagnosis": return "DR2 old receipt mismatch"
+	var tomorrow: Dictionary=cmd.duplicate(true)
+	tomorrow["day"]="2026-12-04"
+	var mixed: Dictionary=REDUCER.apply(c,old_result["state"],tomorrow,"2026-12-04T12:00:00.000Z",unix+86400)
+	if not mixed.get("ok"): return "DR2 next day rejected"
+	var mixed_state: Dictionary=mixed["state"]
+	if mixed_state["xp"]["Magic"]!=60 or d.dates(mixed_state["habitCompletions"][d.ID]).size()!=2 or not SAVE.same_json(old_record,mixed_state["habitCompletions"][d.ID]["2026-12-03"]): return "DR2 old/new history or XP mismatch"
+	if REDUCER.apply(c,old_result["state"],cmd,stamp,unix).get("reason")!="already_completed": return "DR2 old/new duplicate accepted"
 	if not after.get("milestones",{}).has("habit:"+d.ID+":1"): return "DR1 milestone absent"
 	if REDUCER.apply(c,after,cmd,stamp,unix).get("reason")!="already_completed": return "DR1 duplicate accepted"
 	var stranger: Dictionary=s.duplicate(true)

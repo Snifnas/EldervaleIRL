@@ -334,8 +334,9 @@ static func _diagnostic(c: Dictionary,before: Dictionary,s: Dictionary,command: 
 	var history: Dictionary=REWARD.obj(REWARD.obj(s,"habitCompletions"),DIAGNOSTIC.ID)
 	if history.has(day): return reject("already_completed")
 	var payload: Variant=command.get("clinical")
-	if not DIAGNOSTIC.valid(payload): return reject("incomplete_clinical_review")
-	history[day]=DIAGNOSTIC.receipt(payload,stamp)
+	# New clients self-attest with one action; old structured clients remain compatible.
+	if command.has("clinical") and not DIAGNOSTIC.valid(payload): return reject("incomplete_clinical_review")
+	history[day]=DIAGNOSTIC.receipt(stamp,payload)
 	REWARD.gain(c,s,DIAGNOSTIC.SKILL,DIAGNOSTIC.XP,stamp)
 	s["log"].push_front({"k":DIAGNOSTIC.SKILL,"name":DIAGNOSTIC.NAME,"m":0,"credited":0,"xp":DIAGNOSTIC.XP,"gp":0,"t":stamp,"rewardEpoch":18,"habit":DIAGNOSTIC.ID,"habitDay":day})
 	s["log"]=s["log"].slice(0,500)

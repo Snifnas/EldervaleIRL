@@ -16,11 +16,17 @@ static func valid(v: Variant) -> bool:
 	var dx: Variant=v.get("diagnosis")
 	return TEXT.valid_memory(dx) and not str(dx).strip_edges().is_empty()
 
-static func receipt(v: Dictionary,stamp: String) -> Dictionary:
-	return {"t":stamp,"minutes":0,"xp":XP,"gp":0,"untimed":true,"diagnosis":str(v["diagnosis"]).strip_edges(),"puzzleDone":true,"reviewDone":true}
+static func receipt(stamp: String,legacy: Variant=null) -> Dictionary:
+	var record: Dictionary={"t":stamp,"minutes":0,"xp":XP,"gp":0,"untimed":true}
+	if valid(legacy):
+		record["diagnosis"]=str(legacy["diagnosis"]).strip_edges()
+		record["puzzleDone"]=true
+		record["reviewDone"]=true
+	return record
 
 static func valid_receipt(v: Variant) -> bool:
-	return valid(v) and v.get("untimed")==true and v.get("minutes")==0 and v.get("xp")==XP and v.get("gp")==0
+	if not v is Dictionary or v.get("untimed")!=true or v.get("minutes")!=0 or v.get("xp")!=XP or v.get("gp")!=0: return false
+	return not (v.has("diagnosis") or v.has("puzzleDone") or v.has("reviewDone")) or valid(v)
 
 static func dates(days: Dictionary) -> Array:
 	var result: Array=[]

@@ -835,54 +835,50 @@ func _diagnostic_card(parent: Control,days: Dictionary,today: String) -> void:
 	var done: bool=days.has(today)
 	var ritual: VBoxContainer=UI.card(parent,UI.GREEN if done else UI.GOLD,true)
 	UI.illustrated_title(ritual,UI.skill_art(DIAGNOSTIC.SKILL),DIAGNOSTIC.NAME,"Clinical study · Magic")
-	_label(ritual,"Finish the puzzle before reviewing the revealed condition. Incorrect guesses count just as much as correct ones.")
 	UI.stat_line(ritual,"Reward","+30 Magic XP · no gold",UI.GOLD)
 	var completed: Array=DIAGNOSTIC.dates(days)
 	UI.stat_line(ritual,"Lifetime cases",str(completed.size()))
 	_habit_week(ritual,days,today)
+	if done:
+		UI.label(ritual,"Today’s review is recorded.",16,UI.GREEN)
+	elif practice_mode:
+		var record:=Button.new()
+		record.text="Log" if cloud_play else "Log practice review"
+		UI.primary(record)
+		ritual.add_child(record)
+		record.disabled=command_pending
+		record.pressed.connect(func(): _submit({"kind":"habit","id":DIAGNOSTIC.ID,"day":today},"Habits","",record))
+		if not cloud_play: _label(ritual,"Practice only. This review will not be saved to your account.",true)
+	else:
+		_label(ritual,"Enable account saving to record this ritual.",true)
+	var toggle:=Button.new()
+	toggle.text="Details"
+	toggle.toggle_mode=true
+	ritual.add_child(toggle)
+	var details:=VBoxContainer.new()
+	ritual.add_child(details)
+	details.hide()
+	toggle.toggled.connect(func(open: bool):
+		details.visible=open
+		toggle.text="Hide details" if open else "Details")
+	_label(details,"Finish a Doctordle puzzle, then read the AMBOSS summary of the revealed diagnosis. Log once both are done. Incorrect guesses count.")
 	var links:=HFlowContainer.new()
-	ritual.add_child(links)
+	details.add_child(links)
 	for link in [["Open Doctordle",DIAGNOSTIC.D],["AMBOSS Library",DIAGNOSTIC.A]]:
 		var external:=Button.new()
 		external.text=link[0]
 		var url: String=link[1]
 		external.pressed.connect(func(): OS.shell_open(url))
 		links.add_child(external)
-	_label(ritual,"Use the AMBOSS article link on Doctordle’s results page, or search the library.",true)
-	if done:
-		UI.label(ritual,"Today’s review is recorded.",16,UI.GREEN)
-		_label(ritual,str(_dict(days[today]).get("diagnosis","")))
-	elif practice_mode:
-		var puzzle:=CheckBox.new()
-		puzzle.text="Completed a Doctordle puzzle"
-		ritual.add_child(puzzle)
-		var dx:=LineEdit.new()
-		dx.placeholder_text="Revealed diagnosis (required)"
-		dx.max_length=DIAGNOSTIC.MAX_DIAGNOSIS
-		ritual.add_child(dx)
-		var reviewed:=CheckBox.new()
-		reviewed.text="Read the corresponding AMBOSS summary"
-		ritual.add_child(reviewed)
-		var record:=Button.new()
-		record.text="Record clinical review" if cloud_play else "Record practice review"
-		UI.primary(record)
-		ritual.add_child(record)
-		var update:=func(): record.disabled=command_pending or not DIAGNOSTIC.valid({"diagnosis":dx.text,"puzzleDone":puzzle.button_pressed,"reviewDone":reviewed.button_pressed})
-		puzzle.toggled.connect(func(_value: bool): update.call())
-		reviewed.toggled.connect(func(_value: bool): update.call())
-		dx.text_changed.connect(func(_value: String): update.call())
-		update.call()
-		record.pressed.connect(func(): _submit({"kind":"habit","id":DIAGNOSTIC.ID,"day":today,"clinical":{"diagnosis":dx.text,"puzzleDone":puzzle.button_pressed,"reviewDone":reviewed.button_pressed}},"Habits","",record))
-		if not cloud_play: _label(ritual,"Practice only. This review will not be saved to your account.",true)
-	else:
-		_label(ritual,"Enable account saving to record this ritual.",true)
-	UI.section(ritual,"Clinical milestones")
+	_label(details,"Use the AMBOSS article link on Doctordle’s results page, or search the library.",true)
+	UI.section(details,"Clinical milestones")
 	for tier in DIAGNOSTIC.MILESTONES:
-		UI.stat_line(ritual,str(tier[1]),"%d / %d" % [mini(completed.size(),int(tier[0])),int(tier[0])],UI.GREEN if completed.size()>=int(tier[0]) else UI.MUTED)
-	UI.section(ritual,"Recent diagnoses")
+		UI.stat_line(details,str(tier[1]),"%d / %d" % [mini(completed.size(),int(tier[0])),int(tier[0])],UI.GREEN if completed.size()>=int(tier[0]) else UI.MUTED)
+	UI.section(details,"Recent reviews")
 	completed.reverse()
 	for date in completed.slice(0,10):
-		_label(ritual,str(date)+" · "+str(days[date]["diagnosis"]),true)
+		var diagnosis: String=str(days[date].get("diagnosis",""))
+		_label(details,str(date)+" · "+(diagnosis if not diagnosis.is_empty() else "Clinical review"),true)
 
 func _glimpse_card(parent: Control,days: Dictionary,today: String) -> void:
 	var done: bool=days.has(today)
