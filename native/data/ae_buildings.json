@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "revision": "ae7-r1",
+  "revision": "ae7-r2-ae7b",
   "state": "staged",
   "buildings": [
     {
@@ -14,9 +14,14 @@
       "furnishings": [
         "shelf",
         "shelf_b",
+        "shelf_b",
+        "shelf",
         "table",
-        "chair"
-      ]
+        "table_b",
+        "chair",
+        "chair_b"
+      ],
+      "architecture": "masonry_hall"
     },
     {
       "id": "ae7:eastbank_02",

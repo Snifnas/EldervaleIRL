@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "source_run": 47503920566,
+  "artifact": "AE7B-opengameart-candidate-review",
+  "status": "selected-source-bank-not-gameplay-approved",
+  "models": [
+    {
+      "id": "tavern",
+      "candidate_file": "tavern_interior_0",
+      "sha256": "530f5abb47ab2766689a26245e8bb382362b6a7cc49f40da2e49ab9051abcc91",
+      "bytes": 2375384,
+      "triangles": 9338,
+      "author": "Daniel Andersson; adapted by AnyRPG",
+      "license": "CC0-1.0",
+      "source": "https://opengameart.org/content/medieval-tavern-interior",
+      "notes": "Original multi-level L-shaped inn. 16.11765 x 8.334978 x 14.76799 source dimensions. Preserve source floors and stair layout; no full-scene downscaling."
+    },
+    {
+      "id": "forge",
+      "candidate_file": "forge_interior_0",
+      "sha256": "0d12d88a522f843953d028f9987716577701f8eee8411188ac1b6e1063356041",
+      "bytes": 6114428,
+      "triangles": 31760,
+      "author": "Daniel Andersson; adapted by AnyRPG",
+      "license": "CC0-1.0",
+      "source": "https://opengameart.org/content/medieval-blacksmith-interior",
+      "notes": "Original open-sided workshop and upper rooms, authored anvil/forge/bellows/tools. 9.829906 x 10.18935 x 13.52609 review dimensions. Fit site and real access before gameplay placement."
+    }
+  ]
+}

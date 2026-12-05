@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "revision": "ae6-r1",
+  "revision": "ae6-r2-ae7b",
   "sector": "western_annex",
   "state": "reserved",
   "districts": [
@@ -27,8 +27,8 @@
             -39
           ],
           "size": [
-            6,
-            5
+            8,
+            6
           ],
           "use": "library"
         },

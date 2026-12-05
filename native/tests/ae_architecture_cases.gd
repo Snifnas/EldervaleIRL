@@ -42,6 +42,9 @@ func check(world: Node3D) -> String:
 		var shell: Node3D=node.get_child(0)
 		if not shell.get_meta("hf2_artist_shell",false): return "not an artist shell"
 		sources[str(shell.get_meta("hf2_wall_source",""))]=true
+		if record.id=="ae7:scholars_rise_01":
+			if not shell.get_meta("ae7b_masonry",false) or shell.get_meta("hf2_wall_source","")!="ae7b:stone_hall_kit": return "Collegium reused a cottage shell"
+			if shell.find_children("AE7B_Masonry*","MeshInstance3D",true,false).size()<8: return "original masonry missing"
 		if art.call("nearest",record.entry,loaded).get("room",{}).get("id")!=record.id: return "entrance binding"
 		var pose: Dictionary=world.get("infrastructure").call("layer_pose","annex",record.entry)
 		if pose.is_empty() or absf(float(pose.position.y)-float(art.call("surface_height",record.entry)))>0.001: return "entry height"
@@ -63,6 +66,9 @@ func check(world: Node3D) -> String:
 		if not room.get_meta("ae7_furnished",false) or room.get("plan").is_empty():
 			room.free()
 			return "artist room construction "+str(record.id)
+		if record.id=="ae7:scholars_rise_01" and (not room.get_meta("ae7b_masonry_interior",false) or room.get("plan").blocks.size()!=8):
+			room.free()
+			return "Collegium interior architectural/furnishing coverage"
 		var spawn: Vector3=room.to_global(room.get("spawn_point"))
 		if not room.call("walkable",Vector2(spawn.x,spawn.z)):
 			room.free()

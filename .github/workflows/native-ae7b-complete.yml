@@ -1,0 +1,46 @@
+name: AE7B complete CC0 building source bank
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - native/tools/ae7b-sources/selected-complete.json
+      - native/tools/ae7b-publish-complete.py
+      - .github/workflows/native-ae7b-complete.yml
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: native-ae7b-complete
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: 47503920566
+          name: AE7B-opengameart-candidate-review
+          path: /tmp/ae7b-reviewed
+      - name: Validate exact selected CC0 originals
+        run: |
+          set -euo pipefail
+          python native/tools/ae7b-publish-complete.py /tmp/ae7b-reviewed native/tools/ae7b-sources/selected-complete.json /tmp/ae7b-complete
+      - name: Publish reviewed source bank without overwriting newer work
+        run: |
+          set -euo pipefail
+          git fetch origin main
+          git diff --quiet HEAD origin/main -- native/tools/ae7b-sources/selected-complete.json native/tools/ae7b-publish-complete.py native/assets/ae7b_complete .github/workflows/native-ae7b-complete.yml
+          mkdir -p native/assets/ae7b_complete
+          cp /tmp/ae7b-complete/* native/assets/ae7b_complete/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f native/assets/ae7b_complete/*.glb native/assets/ae7b_complete/manifest.json
+          if ! git diff --cached --quiet; then
+            git commit -m "AE7B: publish reviewed CC0 original tavern and forge scenes"
+            git rebase origin/main
+            git push origin HEAD:main
+          fi

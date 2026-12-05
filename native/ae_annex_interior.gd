@@ -4,9 +4,18 @@ extends RefCounted
 const A=preload("res://hf2_architecture_assets.gd")
 const HF=preload("res://hf_artist_models.gd")
 const HD=preload("res://architecture_hd.gd")
+const MASONRY=preload("res://ae7b_masonry_hall.gd")
 
 static func furnish(room: Node3D,record: Dictionary,plan: Dictionary) -> bool:
 	var half:=Vector2(float(plan.w),float(plan.d))*0.5
+	var masonry: bool=record.get("architecture","")=="masonry_hall"
+	if masonry:
+		if not MASONRY.interior_shell(room,half): return false
+	else:
+		if not _ordinary_shell(room,record,half): return false
+	return _furnish_models(room,record,plan,half,masonry)
+
+static func _ordinary_shell(room: Node3D,record: Dictionary,half: Vector2) -> bool:
 	var floor_id: String="medium_housemediumfloor" if record.get("large",false) else "small_housesmallfloor"
 	var floor: MeshInstance3D=A.fitted(A.source(floor_id),AABB(Vector3(-half.x,-0.13,-half.y),Vector3(half.x*2.0,0.13,half.y*2.0)))
 	if floor==null: return false
@@ -52,11 +61,18 @@ static func furnish(room: Node3D,record: Dictionary,plan: Dictionary) -> bool:
 		var leaf: MeshInstance3D=A.fitted(A.source("castle_door",id),AABB(Vector3(-0.55 if side<0 else 0.0,0.02,-0.09),Vector3(0.55,2.20,0.12)))
 		if leaf==null: return false
 		groups[1].add_child(leaf)
+	return true
+
+static func _furnish_models(room: Node3D,record: Dictionary,plan: Dictionary,half: Vector2,masonry: bool) -> bool:
 	# Keep a generous central aisle. Each furnished object uses its exact
 	# artist mesh proportions and measured transformed collision footprint.
 	var names: Array=record.get("artist_furnishings",[])
-	if names.size()!=4: return false
+	if names.size()!=(8 if masonry else 4): return false
 	var positions: Array[Vector2]=[Vector2(-half.x+0.78,-half.y+0.76),Vector2(half.x-0.78,-half.y+0.76),Vector2(-half.x+0.78,half.y*0.34),Vector2(half.x-0.78,half.y*0.34)]
+	if masonry:
+		# Four stacks around a deep archive aisle, separate two reading
+		# stations with chairs along the front. No furniture in the doorway.
+		positions.assign([Vector2(-half.x+0.78,-half.y+0.60),Vector2(half.x-0.78,-half.y+0.60),Vector2(-half.x+0.78,-half.y+1.50),Vector2(half.x-0.78,-half.y+1.50),Vector2(-1.65,0.65),Vector2(1.65,0.65),Vector2(-1.65,1.65),Vector2(1.65,1.65)])
 	for i in range(names.size()):
 		var packed: PackedScene=HF.scene_for(str(names[i]))
 		if packed==null:
@@ -77,7 +93,7 @@ static func furnish(room: Node3D,record: Dictionary,plan: Dictionary) -> bool:
 		var wrapper:=Node3D.new()
 		wrapper.name="AE7_Artist_"+str(names[i])
 		var q: Vector2=positions[i]
-		if i<2: q.y=-half.y+maxf(0.76,bounds.size.z*factor*0.5+0.15)
+		if i<2 and not masonry: q.y=-half.y+maxf(0.76,bounds.size.z*factor*0.5+0.15)
 		var center: Vector3=bounds.get_center()*factor
 		wrapper.transform=Transform3D(Basis.IDENTITY.scaled(Vector3.ONE*factor),Vector3(q.x-center.x,-bounds.position.y*factor,q.y-center.z))
 		wrapper.add_child(model)
@@ -90,7 +106,8 @@ static func furnish(room: Node3D,record: Dictionary,plan: Dictionary) -> bool:
 			if footprint.grow(0.08).intersects(other): return false
 		plan.blocks.append({"x":fit.get_center().x,"z":fit.get_center().z,"w":fit.size.x,"d":fit.size.z})
 		wrapper.set_meta("ae7_artist_furniture",true)
-	room.call("_lamp",Vector3(0,2.25,-half.y*0.45),Color("#ffe0b4"),0.95,5.0)
-	room.call("_lamp",Vector3(0,2.25,half.y*0.55),Color("#ffe9cb"),0.70,4.0)
+	var lamp_height: float=2.85 if masonry else 2.25
+	room.call("_lamp",Vector3(0,lamp_height,-half.y*0.45),Color("#ffe0b4"),1.15 if masonry else 0.95,5.0)
+	room.call("_lamp",Vector3(0,lamp_height,half.y*0.55),Color("#ffe9cb"),0.90 if masonry else 0.70,4.0)
 	room.set_meta("ae7_furnished",true)
 	return true

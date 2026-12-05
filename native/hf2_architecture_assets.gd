@@ -5,6 +5,7 @@ const FITTED_LODS=preload("res://fitted_mesh_lods.gd")
 const ROOT="res://assets/hf2_components/"
 const STONE_ROOT="res://assets/hf2_stone/"
 const SPECIAL_ROOT="res://assets/hf2_special/"
+const AE7B_ROOT="res://assets/ae7b_architecture/"
 const COLLECT=preload("res://hf1_ground_models.gd")
 static var approved: Dictionary={}
 static var checked: bool=false
@@ -14,22 +15,25 @@ const GRID: int=96
 static func _manifest() -> void:
 	if checked: return
 	checked=true
-	for bank in [ROOT,STONE_ROOT,SPECIAL_ROOT]:
+	for bank in [ROOT,STONE_ROOT,SPECIAL_ROOT,AE7B_ROOT]:
 		if not FileAccess.file_exists(bank+"manifest.json"): continue
 		var m: Variant=JSON.parse_string(FileAccess.get_file_as_string(bank+"manifest.json"))
 		if not m is Dictionary or m.get("schema",0)!=1: continue
-		if bank==SPECIAL_ROOT and m.get("license","")!="mixed-CC": continue
-		if bank!=SPECIAL_ROOT and m.get("license","")!="CC0-1.0": continue
+		if bank in [SPECIAL_ROOT,AE7B_ROOT] and m.get("license","")!="mixed-CC": continue
+		if bank not in [SPECIAL_ROOT,AE7B_ROOT] and m.get("license","")!="CC0-1.0": continue
+		if bank==AE7B_ROOT and m.get("state","")!="selected-source-bank": continue
 		for row in m.get("models",[]):
 			var id: String=str(row.get("id",row.get("name","")))
 			if id.is_empty() or str(row.get("sha256","")).length()!=64: continue
-			if bank==SPECIAL_ROOT and row.get("license","") not in ["CC-BY-4.0","CC-BY-SA-4.0"]: continue
+			if bank in [SPECIAL_ROOT,AE7B_ROOT] and row.get("license","") not in ["CC-BY-4.0","CC-BY-SA-4.0"]: continue
+			if bank==AE7B_ROOT and (id!="stone_hall_kit" or not row.get("source_bank_only",false)): continue
 			approved[id]=bank
 static func source(id: String,part: String="") -> ArrayMesh:
 	_manifest()
 	var key: String=id+":"+part
 	if cache.has(key): return cache[key] as ArrayMesh
 	if not approved.has(id): return null
+	if id=="stone_hall_kit" and part not in ["Plane002_01 - Default_0","Plane004_02 - Default_0","Plane003_03 - Default_0","Plane010_08 - Default_0"]: return null
 	var path: String=str(approved[id])+id+".glb"
 	if not ResourceLoader.exists(path): return null
 	var packed: PackedScene=load(path) as PackedScene

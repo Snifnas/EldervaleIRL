@@ -3,6 +3,7 @@ extends RefCounted
 const DATA="res://data/ae_buildings.json"
 const SHELL=preload("res://hf2_modular_architecture.gd")
 const HD=preload("res://architecture_hd.gd")
+const MASONRY=preload("res://ae7b_masonry_hall.gd")
 const CELL: float=16.0
 const BODY_MARGIN: float=0.24
 const RAMP_HALF: float=0.62
@@ -150,7 +151,7 @@ func build(id: String) -> Node3D:
 	var row: Dictionary=records[id]
 	var size: Vector2=row.size
 	var shell_row: Dictionary={"id":id,"type":row.type,"w":size.x,"d":size.y,"door":1,"plans":[{}],"ae7_variant":row.variant,"ae7_large":row.large,"ae7_brick":row.brick}
-	var shell: Node3D=SHELL.build(shell_row,{})
+	var shell: Node3D=MASONRY.shell(size.x,size.y) if row.get("architecture","")=="masonry_hall" else SHELL.build(shell_row,{})
 	if shell==null or not shell.get_meta("hf2_artist_shell",false):
 		if shell!=null: shell.free()
 		failed[id]=true
@@ -192,7 +193,7 @@ func room_record(id: String) -> Dictionary:
 	if not ready or not records.has(id) or failed.has(id): return {}
 	var row: Dictionary=records[id]
 	var size: Vector2=row.size-Vector2.ONE*0.28
-	return {"id":row.id,"name":row.name,"type":row.type,"ae7_interior":true,"artist_furnishings":row.furnishings,"large":row.large,"w":size.x,"d":size.y,"plans":[{"w":size.x,"d":size.y,"spawn":{"x":0.0,"z":size.y*0.5-0.55},"blocks":[],"doors":[],"spots":[],"lights":[],"items":[]}]}
+	return {"id":row.id,"name":row.name,"type":row.type,"ae7_interior":true,"architecture":row.get("architecture",""),"artist_furnishings":row.furnishings,"large":row.large,"w":size.x,"d":size.y,"plans":[{"w":size.x,"d":size.y,"spawn":{"x":0.0,"z":size.y*0.5-0.55},"blocks":[],"doors":[],"spots":[],"lights":[],"items":[]}]}
 
 func nearest(p: Vector2,loaded: Dictionary) -> Dictionary:
 	var best: Dictionary={}
