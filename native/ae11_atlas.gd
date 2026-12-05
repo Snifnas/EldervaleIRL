@@ -17,7 +17,7 @@ var graph_meta: Dictionary={}
 var graph_built: bool=false
 
 static func available(source: Node3D) -> bool:
-	return is_instance_valid(source) and (bool(source.call("ae4_live_available")) or (bool(source.get("annex_practice")) and bool(source.get("infrastructure").call("preview_available"))))
+	return is_instance_valid(source) and source.has_method("ae4_live_available") and (bool(source.call("ae4_live_available")) or (bool(source.get("annex_practice")) and bool(source.get("infrastructure").call("preview_available"))))
 
 func configure(source: Node3D) -> bool:
 	if not available(source): return false
