@@ -1219,6 +1219,8 @@ func _test() -> void:
 	if not _require(icon_sheet!=null and icon_sheet.get_width()==2048,"Missing source item artwork atlas"): return
 	var media_quest_error: String=preload("res://tests/media_quest_cases.gd").run(c)
 	if not _require(media_quest_error.is_empty(),media_quest_error): return
+	var game_quest_error: String=preload("res://tests/game_quest_cases.gd").run(c)
+	if not _require(game_quest_error.is_empty(),game_quest_error): return
 	var media_investigation_error: String=preload("res://tests/media_investigation_cases.gd").run(c)
 	if not _require(media_investigation_error.is_empty(),media_investigation_error): return
 	var media_collectible_error: String=preload("res://tests/media_collectible_cases.gd").run(c)

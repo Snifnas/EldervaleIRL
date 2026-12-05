@@ -1,0 +1,59 @@
+extends RefCounted
+# VG1 domain reducer; only progress_commands calls this on an isolated candidate.
+const C=preload("res://game_catalog.gd")
+const P=preload("res://game_progress.gd")
+const REWARD=preload("res://progress_rewards.gd")
+const QUEST=preload("res://quest_rules.gd")
+const KINDS=["game_accept","game_complete"]
+
+static func reject(reason: String) -> Dictionary:
+	return {"ok":false,"reason":reason}
+
+static func mutate(c: Dictionary,s: Dictionary,command: Dictionary,stamp: String) -> Dictionary:
+	var id: String=str(command.get("route",""))
+	var r: Dictionary=C.route(id)
+	if r.is_empty() or P.owner(s).is_empty(): return reject("unknown_game")
+	var field: Variant=s.get(P.FIELD,{})
+	if not field is Dictionary: return reject("invalid_game_state")
+	if command.get("kind")=="game_accept":
+		if field.has(id): return reject("game_already_accepted")
+		# Explicit self-reported resume, never inferred from an account or paid retroactively.
+		var archived: Variant=command.get("archived",0)
+		if archived!=0 and command.get("confirm_archive")!=true: return reject("game_archive_confirmation_required")
+		var fresh: Dictionary=P.fresh(id,P.owner(s),archived,stamp)
+		if fresh.is_empty(): return reject("invalid_game_checkpoint")
+		field[id]=fresh
+		s[P.FIELD]=field
+		QUEST.message(s,"Quest accepted: "+str(r["quest"])+".","system",stamp)
+		return {"ok":true,"reward":{}}
+	if command.get("kind")!="game_complete": return reject("unknown_game_command")
+	var v: Dictionary=P.projection(s,id)
+	if not v.get("ok"): return reject("game_unavailable")
+	var current: Dictionary=v["current"]
+	if current.is_empty() or command.get("step")!=current["id"]: return reject("stale_game_checkpoint")
+	for skill in C.SKILLS:
+		if skill not in c.get("skills",[]): return reject("unknown_skill")
+	var budget: Dictionary=current["reward"]
+	if not P.append(s,id,command.get("step"),stamp): return reject("invalid_game_completion")
+	var actual: Dictionary={}
+	var total: int=0
+	for skill in C.SKILLS:
+		var old: float=float(s["xp"][skill])
+		REWARD.gain(c,s,skill,int(budget["xp"][skill]),stamp)
+		actual[skill]=int(float(s["xp"][skill])-old)
+		total+=int(actual[skill])
+	s["coins"]+=budget["gp"]
+	s["qp"]+=budget["qp"]
+	var label: String=str(r["title"])+" · "+str(current["label"])
+	# One activity receipt, no fabricated playtime or gear/effort modifiers.
+	s["log"].push_front({"k":"Ranged","name":label,"m":0,"credited":0,"xp":actual["Ranged"],"xpBreakdown":actual,"totalXp":total,"gp":budget["gp"],"t":stamp,"rewardEpoch":18,"effort":1,"game":id,"step":current["id"]})
+	s["log"]=s["log"].slice(0,500)
+	s["actionCount"]=maxi(s["log"].size(),REWARD.num(s.get("actionCount",0))+1)
+	REWARD.milestone(c,s,"game:"+id+":"+str(current["id"]),"game",label,"Story milestone completed",stamp)
+	QUEST.message(s,label+" completed. +"+str(total)+" XP, +"+str(budget["gp"])+" coins.","system",stamp)
+	if P.case_earned(s,id):
+		REWARD.milestone(c,s,"game:"+id+":finished","achievement",r["achievement"],"Title unlocked: "+str(r["title_reward"]),stamp)
+		QUEST.message(s,"QUEST COMPLETE: "+str(r["quest"])+". Collection entitlement earned.","rare",stamp)
+	REWARD.unlocks(c,s,stamp)
+	REWARD.diaries(c,s,stamp)
+	return {"ok":true,"reward":{"xp":total,"xpBreakdown":actual,"gp":budget["gp"],"qp":budget["qp"],"credited":0,"drop":null}}

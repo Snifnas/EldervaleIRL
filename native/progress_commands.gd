@@ -19,6 +19,7 @@ const LORE=preload("res://lore_rules.gd")
 const COMBAT=preload("res://combat_progress.gd")
 const COMBAT_RULES=preload("res://combat_rules.gd")
 const MEDIA=preload("res://media_quest.gd")
+const GAMES=preload("res://game_quest.gd")
 const GLIMPSE=preload("res://sublime_habit.gd")
 const DIAGNOSTIC=preload("res://diagnostic_habit.gd")
 
@@ -78,6 +79,10 @@ static func apply(c: Dictionary,before: Dictionary,command: Dictionary,stamp: St
 		# No new activity, reward, or milestone; preserve the original receipt.
 		if SAVE.prepare("domain-fixture","revision",before,s,c.get("skills",[])).is_empty(): return reject("invalid_candidate")
 		return {"ok":true,"state":s,"reward":{}}
+	if kind in GAMES.KINDS:
+		var game_result: Dictionary=GAMES.mutate(c,s,command,stamp)
+		if not game_result.get("ok"): return reject(str(game_result.get("reason","game_unavailable")))
+		return _result(c,before,s,game_result.get("reward",{}))
 	if kind in MEDIA.KINDS:
 		var media_result: Dictionary=MEDIA.mutate(c,s,command,stamp)
 		if not media_result.get("ok"): return reject(str(media_result.get("reason","media_unavailable")))
