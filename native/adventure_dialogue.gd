@@ -26,22 +26,29 @@ static func dialogue(q: Dictionary,s: Dictionary,name: String,status: String) ->
 
 static func offers(c: Dictionary,s: Dictionary,available: Array,filter: String,query: String) -> Array:
 	var result: Array=[]
-	var needle: String=query.strip_edges().to_lower()
 	for offer in available:
 		var name: String=str(offer["name"])
 		var status: String=str(offer["status"])
-		if filter=="Open quests" and status=="completed": continue
-		if filter=="New" and status!="available": continue
-		if filter=="In progress" and status!="in_progress": continue
-		if filter=="Completed" and status!="completed": continue
 		var q: Dictionary=RULES.quest(c,name,str(s.get("name","")))
 		if q.is_empty(): continue
 		var meta: Variant=q.get("adventure")
 		var environment: String=str(meta.get("environment","")) if meta is Dictionary else ""
 		var activity: String=str(meta.get("activity","")) if meta is Dictionary else ""
 		var search: String=(name+" "+environment+" "+activity+" "+str(q.get("description",""))).to_lower()
-		if not needle.is_empty() and not search.contains(needle): continue
 		var rank: int=0 if s.get("trackedQuest")==name and status=="in_progress" else 1 if status=="in_progress" else 2 if status=="available" else 3
-		result.append({"name":name,"status":status,"rank":rank,"description":dialogue(q,s,name,status),"environment":environment,"activity":activity,"minutes":minutes(q),"reward":str(q.get("reward","")),"secret":meta is Dictionary and meta.get("public",true)==false})
+		result.append({"name":name,"status":status,"rank":rank,"search_text":search,"description":dialogue(q,s,name,status),"environment":environment,"activity":activity,"minutes":minutes(q),"reward":str(q.get("reward","")),"secret":meta is Dictionary and meta.get("public",true)==false})
 	result.sort_custom(func(a: Dictionary,b: Dictionary): return int(a["rank"])<int(b["rank"]) if a["rank"]!=b["rank"] else str(a["name"]).naturalnocasecmp_to(str(b["name"]))<0)
+	return filtered(result,filter,query)
+
+static func filtered(rows: Array,filter: String,query: String) -> Array:
+	var result: Array=[]
+	var needle: String=query.strip_edges().to_lower()
+	for row in rows:
+		var status: String=str(row["status"])
+		if filter=="Open quests" and status=="completed": continue
+		if filter=="New" and status!="available": continue
+		if filter=="In progress" and status!="in_progress": continue
+		if filter=="Completed" and status!="completed": continue
+		if not needle.is_empty() and not str(row["search_text"]).contains(needle): continue
+		result.append(row)
 	return result

@@ -34,14 +34,15 @@ static func state(c: Dictionary,s: Dictionary) -> Dictionary:
 static func quest_count(c: Dictionary,s: Dictionary) -> int:
 	var count: int=0
 	for name in c.get("quests",{}):
-		if QUEST.visible(c,s,QUEST.site(c,name)) and RULES.done(c,s,name): count+=1
+		if RULES.done(c,s,name) and QUEST.visible(c,s,QUEST.site(c,name)): count+=1
 	return count
 
 static func trophies(c: Dictionary,s: Dictionary) -> Array:
 	var list: Array=[]
 	for name in c.get("quests",{}):
+		if not RULES.done(c,s,name): continue
 		var entry: Dictionary=QUEST.site(c,name)
-		if QUEST.visible(c,s,entry) and RULES.done(c,s,name):
+		if QUEST.visible(c,s,entry):
 			var trophy: Dictionary={"id":"quest:"+name,"name":name,"kind":"quest"}
 			var souvenir: Dictionary=preload("res://adventure_trophy_art.gd").definition(entry)
 			if not souvenir.is_empty(): trophy["souvenir"]=souvenir

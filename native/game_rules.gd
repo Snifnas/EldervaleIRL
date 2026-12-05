@@ -9,9 +9,14 @@ static func threshold(lvl: int) -> int:
 	return roundi(100*n+7*n*n+0.025*n*n*n)
 
 static func level(xp: float) -> int:
-	var l: int=1
-	while l<99 and xp>=threshold(l+1): l+=1
-	return l
+	# Monotonic thresholds: at most seven comparisons, rather than up to 98.
+	var low: int=1
+	var high: int=99
+	while low<high:
+		var mid: int=(low+high+1)>>1
+		if xp>=threshold(mid): low=mid
+		else: high=mid-1
+	return low
 
 static func quest(c: Dictionary,name: String,username: String="") -> Dictionary:
 	var variant: Dictionary=c.get("questVariants",{}).get(username.to_lower(),{})

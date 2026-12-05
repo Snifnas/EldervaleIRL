@@ -48,7 +48,9 @@ static func run(c: Dictionary,f: Dictionary) -> String:
 	var fa7: String=_fa7_secrets(c,f)
 	if not fa7.is_empty(): return fa7
 	var fa8: String=_fa8_rewards(c,f)
-	return fa8 if not fa8.is_empty() else _fa9_dialogue(c,f)
+	if not fa8.is_empty(): return fa8
+	var fa9: String=_fa9_dialogue(c,f)
+	return fa9 if not fa9.is_empty() else _fa10_optimisation(c,f)
 
 static func _fa1_offers(c: Dictionary,f: Dictionary) -> String:
 	var cat: Dictionary=c.duplicate(true)
@@ -385,4 +387,51 @@ static func _fa9_dialogue(c: Dictionary,f: Dictionary) -> String:
 	var match_rows: Array=talk.offers(c,s,entries,"New",b)
 	if match_rows.size()!=1 or match_rows[0]["name"]!=b: return "FA9 search/status"
 	if not SAVE.same_json(before,s): return "FA9 presentation mutated save"
+	return ""
+
+static func _fa10_optimisation(c: Dictionary,f: Dictionary) -> String:
+	var board=preload("res://adventure_board.gd")
+	var rules=preload("res://game_rules.gd")
+	var talk=preload("res://adventure_dialogue.gd")
+	var index: Dictionary=QUEST.site_index(c)
+	for case in f["questGates"]:
+		var s: Dictionary=case["state"]
+		for name in index:
+			if not SAVE.same_json(index[name],QUEST.site(c,name)) or QUEST.locked(c,s,name,index)!=QUEST.locked(c,s,name): return "FA10 indexed gate parity "+name
+	for lv in range(2,100):
+		var xp: float=rules.threshold(lv)
+		if rules.level(xp)!=lv or rules.level(xp-1)!=lv-1: return "FA10 binary level boundary "+str(lv)
+	var s: Dictionary=f["discovery"][0]["state"].duplicate(true)
+	var before: Dictionary=s.duplicate(true)
+	var rows: Array=board.entries(c,s)
+	var expected: Array=[]
+	var seen: Dictionary={}
+	for entry in c.get("questSites",[]):
+		var name: String=str(entry.get("q",""))
+		if seen.has(name): continue
+		var q: Dictionary=rules.quest(c,name,str(s.get("name","")))
+		if q.is_empty() or board.tags_for(q,name).is_empty(): continue
+		if not QUEST.visible(c,s,entry) or not QUEST.active(c,s,entry) or QUEST.locked(c,s,name) or not rules.region(c,s,entry.get("gate","alderwick")) or rules.done(c,s,name): continue
+		var p: int=clampi(int(s.get("quests",{}).get(name,0)),0,q["steps"].size())
+		if p>=q["steps"].size() or not q["steps"][p] is Array or q["steps"][p].size()<3: continue
+		seen[name]=true
+		expected.append(name)
+	var names: Array=rows.map(func(row: Dictionary): return row["name"])
+	names.sort()
+	expected.sort()
+	if names!=expected: return "FA10 board projection changed eligibility"
+	for row in rows:
+		if not row.has("search_text"): return "FA10 search index missing"
+	var offers: Array=QUEST.hub_offers(c,s,"original-6")
+	var prepared: Array=talk.offers(c,s,offers,"All","")
+	if not SAVE.same_json(talk.filtered(prepared,"New","compass"),talk.offers(c,s,offers,"New","compass")): return "FA10 cached dialogue filter mismatch"
+	var first: String="The Compass of Borrowed Streets"
+	var second: String="The Quarter of Four Eras"
+	var accepted: Dictionary=QUEST.discover(c,s,first,"2026-12-05T13:00:00.000Z")
+	if accepted.is_empty(): return "FA10 first discovery failed"
+	accepted=QUEST.discover(c,accepted,second,"2026-12-05T13:01:00.000Z")
+	if accepted.is_empty() or not QUEST.known(accepted,first) or not QUEST.known(accepted,second): return "FA10 independent discoveries lost"
+	var wire: Variant=JSON.parse_string(JSON.stringify(accepted))
+	if not wire is Dictionary or not SAVE.same_json(accepted,wire) or not SAVE.same_json(s,before): return "FA10 persistence/preview changed data"
+	print("FA10_OPTIMISATION_OK: indexed gate parity, 98 level boundaries, cached filters, ",rows.size()," public offers, two independent discoveries and save round-trip")
 	return ""

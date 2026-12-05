@@ -14,6 +14,14 @@ static func site(c: Dictionary,name: String) -> Dictionary:
 			return s
 	return {}
 
+# FA10: a local first-site index preserves source order, including duplicates.
+static func site_index(c: Dictionary) -> Dictionary:
+	var result: Dictionary={}
+	for entry in c.get("questSites",[]):
+		var name: String=str(entry.get("q",""))
+		if not result.has(name): result[name]=entry
+	return result
+
 static func known(s: Dictionary,name: String) -> bool:
 	if name==MEDIA_VIEW.NAME: return bool(MEDIA_VIEW.view(s).get("ok",false))
 	var route: String=GAMES.quest_route(name)
@@ -55,11 +63,11 @@ static func hub_reputation(c: Dictionary,s: Dictionary,hub: String,exclude: Stri
 		if RULES.done(c,s,name): completed[name]=true
 	return completed.size()
 
-static func locked(c: Dictionary,s: Dictionary,name: String) -> bool:
+static func locked(c: Dictionary,s: Dictionary,name: String,index: Dictionary={}) -> bool:
 	var q: Dictionary = RULES.quest(c,name,str(s.get("name","")))
 	if q.is_empty():
 		return true
-	var entry: Dictionary=site(c,name)
+	var entry: Dictionary=index.get(name,{}) if not index.is_empty() else site(c,name)
 	# FA7: a hidden commission needs every authored curiosity receipt.
 	if not known(s,name) and not RULES.done(c,s,name):
 		for clue in entry.get("secretClues",[]):
@@ -224,13 +232,13 @@ static func hub_offers(c: Dictionary,s: Dictionary,hub: String,fallback: String=
 		entries.append(site(c,fallback))
 	var seen: Dictionary={}
 	var offers: Array=[]
+	var index: Dictionary=site_index(c)
 	for entry in entries:
 		var name: String=str(entry.get("q",""))
-		if name.is_empty() or seen.has(name) or not visible(c,s,entry): continue
-		if not RULES.region(c,s,entry.get("gate","alderwick")) or locked(c,s,name): continue
+		if name.is_empty() or seen.has(name) or (entry.get("personal",false) and not c.get("personalQuestRequired",true)): continue
 		var discovered: bool=known(s,name)
 		if visiting and not discovered: continue
-		if not discovered and not active(c,s,entry): continue
+		if not RULES.region(c,s,entry.get("gate","alderwick")) or locked(c,s,name,index): continue
 		var status: String="available"
 		if discovered:
 			status="completed" if RULES.done(c,s,name) else "in_progress"

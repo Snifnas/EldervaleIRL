@@ -524,6 +524,8 @@ static func tags_for(q: Dictionary,name: String) -> Array:
 static func entries(c: Dictionary,s: Dictionary) -> Array:
 	var result: Array=[]
 	var seen: Dictionary={}
+	var index: Dictionary=QUEST.site_index(c)
+	var gates: Dictionary={}
 	for site in c.get("questSites",[]):
 		var name: String=str(site.get("q",""))
 		if name.is_empty() or seen.has(name): continue
@@ -531,8 +533,10 @@ static func entries(c: Dictionary,s: Dictionary) -> Array:
 		if q.is_empty(): continue
 		var tags: Array=tags_for(q,name)
 		if tags.is_empty(): continue
-		if not QUEST.visible(c,s,site) or not QUEST.active(c,s,site) or QUEST.locked(c,s,name): continue
-		if not RULES.region(c,s,site.get("gate","alderwick")) or RULES.done(c,s,name): continue
+		if (site.get("personal",false) and not c.get("personalQuestRequired",true)) or RULES.done(c,s,name): continue
+		var gate: String=str(site.get("gate","alderwick"))
+		if not gates.has(gate): gates[gate]=RULES.region(c,s,gate)
+		if not gates[gate] or QUEST.locked(c,s,name,index): continue
 		var steps: Array=q.get("steps",[])
 		var progress: int=clampi(int(s.get("quests",{}).get(name,0)),0,steps.size())
 		if progress>=steps.size(): continue
@@ -545,8 +549,12 @@ static func entries(c: Dictionary,s: Dictionary) -> Array:
 			if steps[i] is Array and steps[i].size()>=3: total+=maxi(0,ceili(float(steps[i][2])))
 		seen[name]=true
 		result.append({"name":name,"environment":tags[0],"activity":tags[1],"minutes":remaining,"total":total,"step":str(current[0]),"skill":str(current[1]),"keeper":str(q.get("keeper","")),"site":str(site.get("name",q.get("site",""))),"area":str(site.get("area","")),"known":QUEST.known(s,name),"description":str(q.get("description",""))})
+	for row in result: row["search_text"]=_search_text(row)
 	result.sort_custom(func(a: Dictionary,b: Dictionary): return str(a["name"]).naturalnocasecmp_to(str(b["name"]))<0)
 	return result
+
+static func _search_text(row: Dictionary) -> String:
+	return (str(row["name"])+" "+str(row["keeper"])+" "+str(row["site"])+" "+str(row["step"])+" "+str(row["skill"])+" "+str(row.get("description",""))).to_lower()
 
 static func filtered(rows: Array,environment: String,activity: String,maximum: int,query: String,status: String="All open") -> Array:
 	var result: Array=[]
@@ -557,7 +565,8 @@ static func filtered(rows: Array,environment: String,activity: String,maximum: i
 		if maximum>0 and int(row["minutes"])>maximum: continue
 		if status=="New" and row["known"]: continue
 		if status=="In progress" and not row["known"]: continue
-		var haystack: String=(str(row["name"])+" "+str(row["keeper"])+" "+str(row["site"])+" "+str(row["step"])+" "+str(row["skill"])+" "+str(row.get("description",""))).to_lower()
-		if not needle.is_empty() and not haystack.contains(needle): continue
+		if not needle.is_empty():
+			var haystack: String=str(row["search_text"]) if row.has("search_text") else _search_text(row)
+			if not haystack.contains(needle): continue
 		result.append(row)
 	return result

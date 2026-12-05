@@ -176,11 +176,13 @@ func _ready() -> void:
 	shell.add_child(tabs)
 	tabs.tab_changed.connect(func(_index: int): _sync_navigation())
 	nav_ready=true
-	var parsed: Variant = preload("res://scholar_catalog.gd").load_catalog(CATALOG_PATH)
-	if parsed is Dictionary:
-		catalog=parsed
-		for row in catalog.get("skillRows",[]):
-			if row is Array and row.size()>1: skill_icons[str(row[0])]=str(row[1])
+	# World-owned catalogue is immutable during journal presentation. Standalone
+	# account previews/tests still load their own source when necessary.
+	if catalog.is_empty():
+		var parsed: Variant=preload("res://scholar_catalog.gd").load_catalog(CATALOG_PATH)
+		if parsed is Dictionary: catalog=parsed
+	for row in catalog.get("skillRows",[]):
+		if row is Array and row.size()>1: skill_icons[str(row[0])]=str(row[1])
 
 func select_page(key: String) -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

@@ -2340,6 +2340,7 @@ func _capture_life_archive() -> void:
 func _open_journal(tab: String="Quests",quest: String="",skill: String="",media_section: String="Viewing") -> void:
 	if not _world_panel_available(): return
 	modal=JOURNAL.new()
+	modal.set("catalog",catalog)
 	modal.set("world_dock",true)
 	var event_owner: String=position_owner if not practice_mode and not character_snapshot.get("state",{}).is_empty() else ""
 	if world_event_book==null or world_event_book.account_key!=event_owner or world_event_book.practice!=practice_mode:
@@ -2660,6 +2661,7 @@ func _talk_to_npc() -> void:
 				ui.label(assignment,candidate+" · Unlocks after "+str(required)+" completed assignments here",13,ui.MUTED)
 	ui.label(assignment,"Choose any available assignment. You can pursue several quests at once.",14,ui.MUTED)
 	var presentation=preload("res://adventure_dialogue.gd")
+	var presented: Array=presentation.offers(catalog,state,offers,"All","")
 	for offer in offers: offered_names[offer["name"]]=true
 	var filter:=OptionButton.new()
 	for option in presentation.STATUSES: filter.add_item(option)
@@ -2686,7 +2688,7 @@ func _talk_to_npc() -> void:
 		for child in results.get_children():
 			results.remove_child(child)
 			child.queue_free()
-		var matches: Array=presentation.offers(catalog,state,offers,filter.get_item_text(filter.selected),search.text)
+		var matches: Array=presentation.filtered(presented,filter.get_item_text(filter.selected),search.text)
 		var last: int=maxi(0,ceili(float(matches.size())/float(presentation.PAGE_SIZE))-1)
 		page[0]=clampi(int(page[0]),0,last)
 		counter.text="%d assignments · %d / %d" % [matches.size(),int(page[0])+1,last+1]
