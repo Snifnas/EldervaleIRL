@@ -8,6 +8,9 @@ const BOTANICAL=preload("res://botanical_trophy.gd")
 const MEDIA_ART=preload("res://media_collectible_art.gd")
 const SCHOLAR_BOOK=preload("res://scholar_book.gd")
 var library_anchors: Array=[]
+const GAME_COLLECTION=preload("res://game_collection.gd")
+var game_shelf: Node3D
+var game_shelf_key: String=""
 var library_root: Node3D
 var wonder_root: Node3D
 const WONDER=preload("res://wonder_lantern.gd")
@@ -395,6 +398,8 @@ func load_floor(index: int) -> bool:
 	wonder_root=null
 	library_art_key=""
 	library_anchors.clear()
+	game_shelf=null
+	game_shelf_key=""
 	room_details=null
 	room_trim_count=0
 	home_groups.clear()
@@ -842,6 +847,12 @@ func nearest_detail(world_point: Vector2) -> Dictionary:
 			if d<distance:
 				distance=d
 				best={"x":point.x,"z":point.y,"name":entry["name"],"label":entry["name"],"title":"Inspect your scholarly collection","action":"scholar_book","library_id":entry["id"]}
+	if floor_index==0 and is_instance_valid(game_shelf):
+		var game_point: Vector2=GAME_COLLECTION.APPROACH
+		var game_distance: float=p.distance_to(game_point)
+		if game_distance<distance:
+			distance=game_distance
+			best={"x":game_point.x,"z":game_point.y,"name":"Gaming Chronicles","label":"Gaming Chronicles","title":"Inspect your game collection","action":"scholar_book","library_id":"gaming:collection"}
 	if not best.is_empty() and distance<0.82: return best
 	for spot in plan["spots"]:
 		var d: float=p.distance_to(Vector2(float(spot["x"]),float(spot["z"])))
@@ -1186,10 +1197,35 @@ func _refresh_guests(unix: int) -> void:
 		guests.append({"data":guest,"node":actor,"label":tag,"rig":rig,"anchor":point,"activity":"","seat":{},"role":""})
 
 func refresh_scholarly_art() -> void:
-	if floor_index==0 and room_source.get("type")=="player-home" and library_art_key!=LIBRARY.signature(home_state): _refresh_trophies()
+	if floor_index==0 and room_source.get("type")=="player-home":
+		if library_art_key!=LIBRARY.signature(home_state): _refresh_trophies()
+		_refresh_game_shelf()
+
+func _refresh_game_shelf() -> void:
+	if floor_index!=0 or room_source.get("type")!="player-home" or plan.is_empty(): return
+	var entries: Array=GAME_COLLECTION.owned(home_catalog,home_state)
+	var spine: bool=GAME_COLLECTION.preference(home_state)
+	var eligible: bool=not entries.is_empty() and GAME_COLLECTION.clear_site(plan)
+	var key: String=GAME_COLLECTION.signature(entries,home_state,spine) if eligible else ""
+	if key==game_shelf_key and (not eligible or is_instance_valid(game_shelf)): return
+	game_shelf_key=key
+	if is_instance_valid(game_shelf):
+		game_shelf.hide()
+		game_shelf.queue_free()
+		game_shelf=null
+	if not eligible: return
+	game_shelf=GAME_COLLECTION.build(entries,home_state,spine)
+	add_child(game_shelf)
+	game_shelf.position=Vector3(GAME_COLLECTION.CENTRE.x,0,GAME_COLLECTION.CENTRE.y)
+	game_shelf.rotation.y=GAME_COLLECTION.TURN
+	_mark_reflection_geometry(game_shelf)
+	_clear_room_probe()
+	for row in entries:
+		preload("res://game_case_art.gd").fetch_missing(self,home_state,row["route"],_refresh_game_shelf)
 
 func _refresh_trophies() -> void:
 	if room_source.get("type")!="player-home" or plan.is_empty(): return
+	_refresh_game_shelf()
 	var displays: Array=HOME.displays(home_catalog,home_state)
 	var botanical: Dictionary=HOME.botanical_exhibit(home_catalog,home_state) if floor_index==0 else {}
 	var cinema: Dictionary=HOME.media_exhibit(home_catalog,home_state) if floor_index==0 else {}

@@ -1515,7 +1515,12 @@ func _home() -> void:
 		_command_button(body,"Claim deed",{"kind":"home_claim"},"Cottage",count>=1)
 		return
 	_label(body,"Owned · "+str(int(state["coins"]))+" gp · Construction "+str(RULES.level(float(state["xp"].get("Construction",0)))),true)
-	_scholarly_library(body)
+	if requested_quest=="gaming:collection":
+		_gaming_collection(body)
+		_scholarly_library(body)
+	else:
+		_scholarly_library(body)
+		_gaming_collection(body)
 	_heading(body,"Furnishings")
 	var furnishings:=UI.adaptive_grid(body,body.get_parent(),300,3)
 	for row in catalog.get("home",{}).get("furniture",[]):
@@ -1573,6 +1578,51 @@ func _home() -> void:
 			if h["displays"].get(id)==trophy["id"]: select.select(select.item_count-1)
 		body.add_child(select)
 		select.item_selected.connect(func(index: int): _submit({"kind":"home_display","id":id,"value":select.get_item_metadata(index)},"Cottage","",select))
+
+func _gaming_collection(body: Control) -> void:
+	var games=preload("res://game_collection.gd")
+	var art=preload("res://game_case_art.gd")
+	var entries: Array=games.owned(catalog,state)
+	var collection: VBoxContainer=UI.card(body,UI.GOLD,true)
+	UI.section(collection,"Gaming Chronicles collection")
+	if entries.is_empty():
+		_label(collection,"Complete a videogame adventure to unlock your first physical game case.")
+		return
+	_label(collection,"%d earned cases · dedicated ground-floor wall shelf · no trophy mount consumed" % entries.size(),true)
+	var style:=OptionButton.new()
+	style.add_item("Front covers facing out")
+	style.add_item("Spines facing out")
+	style.select(1 if games.preference(state) else 0)
+	collection.add_child(style)
+	style.item_selected.connect(func(index: int): games.set_preference(state,index==1))
+	_label(collection,"Display orientation is local to this installation. Excess cases stay in this journal.",true)
+	for entry in entries:
+		var card: VBoxContainer=UI.card(collection)
+		UI.section(card,str(entry["name"])+" · Legendary")
+		_label(card,"Started: "+str(entry["accepted"]).replace("T"," ").left(19)+" UTC",true)
+		_label(card,"Completed: "+str(entry["date"]).replace("T"," ").left(19)+" UTC",true)
+		var parts:=PackedStringArray()
+		for skill in entry["xp_budget"]: parts.append("%d %s XP" % [entry["xp_budget"][skill],skill])
+		_label(card,"Fixed reward budget (excluding archived stages): "+", ".join(parts)+" · %d gp · %d QP" % [entry["gp"],entry["qp"]],true)
+		if not entry["review"].is_empty(): _label(card,"Personal rating: %d / 10" % int(entry["review"]["rating"]))
+		var inspect:=Button.new()
+		inspect.text="Inspect case in 3D"
+		card.add_child(inspect)
+		var viewer:=VBoxContainer.new()
+		card.add_child(viewer)
+		var route: String=entry["route"]
+		inspect.pressed.connect(func():
+			if viewer.get_child_count()>0:
+				_clear_content(viewer)
+				inspect.text="Inspect case in 3D"
+			else:
+				art.inspector(viewer,state,route)
+				inspect.text="Close inspection")
+		var history:=Button.new()
+		history.text="Open completed adventure"
+		card.add_child(history)
+		var quest: String=entry["quest"]
+		history.pressed.connect(func(): open_snapshot(snapshot,"Quests",quest))
 
 func _scholarly_library(body: Control) -> void:
 	var registry=preload("res://scholarly_library.gd")
@@ -1987,7 +2037,7 @@ func _game_dossier(id: String) -> void:
 		else: _label(quest_objectives,str(step["label"])+" · "+str(step["status"]).capitalize(),step["status"]!="current")
 	UI.section(quest_rewards,"Final collection")
 	_label(quest_rewards,"Game case · "+("Entitlement earned" if view["finished"] else "Finish the story to earn"))
-	_label(quest_rewards,"Inspect the earned game case in Rewards. Cottage placement arrives in VG8.",true)
+	_label(quest_rewards,"Inspect the earned game case in Rewards or on the dedicated cottage shelf.",true)
 
 func _game_rewards(id: String,view: Dictionary,name: String) -> void:
 	var collection=preload("res://game_collectibles.gd")

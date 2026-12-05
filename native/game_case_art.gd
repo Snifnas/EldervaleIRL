@@ -8,6 +8,12 @@ const WIDTH=0.135
 const HEIGHT=0.170
 const DEPTH=0.015
 const FACE_NAMES=["front","spine","back"]
+# Actual retail scans; AU front and UK back have different region labels.
+const SOURCE_URLS={
+	"front":"https://cdn.mobygames.com/covers/7422709-red-dead-redemption-ii-playstation-4-front-cover.jpg",
+	"back":"https://cdn.mobygames.com/covers/6389650-red-dead-redemption-ii-playstation-4-back-cover.jpg"
+}
+static var attempted: Dictionary={}
 const MAX_BYTES=16*1024*1024
 static var meshes: Dictionary={}
 static var materials: Dictionary={}
@@ -30,6 +36,36 @@ static func face_path(s: Dictionary,id: String,face: String) -> String:
 	var folder: String=owner_folder(s,id)
 	if folder.is_empty() or face not in FACE_NAMES: return ""
 	return folder+"/"+face+".png"
+
+static func default_path(id: String,face: String) -> String:
+	if id!=C.RDR2 or face not in FACE_NAMES: return ""
+	return "user://game-covers/defaults/"+id+"/"+face+".png"
+
+static func resolved_path(s: Dictionary,id: String,face: String) -> String:
+	var local: String=face_path(s,id,face)
+	if local.is_empty(): return ""
+	if FileAccess.file_exists(local): return local
+	return default_path(id,face)
+
+static func fetch_missing(parent: Node,s: Dictionary,id: String,changed: Callable) -> void:
+	if not earned(s,id) or DisplayServer.get_name()=="headless" or not is_instance_valid(parent): return
+	for face in SOURCE_URLS:
+		var path: String=resolved_path(s,id,face)
+		if FileAccess.file_exists(path) or attempted.has(face): continue
+		var request:=HTTPRequest.new()
+		request.timeout=12.0
+		request.body_size_limit=MAX_BYTES
+		parent.add_child(request)
+		var selected: String=face
+		var cache: String=default_path(id,face)
+		attempted[selected]=true
+		request.request_completed.connect(func(result: int,code: int,_headers: PackedStringArray,body: PackedByteArray):
+			if result==HTTPRequest.RESULT_SUCCESS and code==200 and body.size()<=MAX_BYTES and not FileAccess.file_exists(cache):
+				var im:=Image.new()
+				if im.load_jpg_from_buffer(body)==OK and valid_image(im,selected):
+					if write_face(cache,im) and changed.is_valid(): changed.call_deferred()
+			if is_instance_valid(request): request.queue_free())
+		if request.request(SOURCE_URLS[face])!=OK: request.queue_free()
 
 static func valid_image(im: Image,face: String) -> bool:
 	if im==null or im.is_empty() or im.get_width()>4096 or im.get_height()>4096 or im.get_height()<128 or im.get_width()<12: return false
@@ -93,7 +129,7 @@ static func texture_signature(s: Dictionary,id: String) -> String:
 	if folder.is_empty(): return ""
 	var parts:=PackedStringArray([folder,str(import_revision)])
 	for face in FACE_NAMES:
-		var path: String=face_path(s,id,face)
+		var path: String=resolved_path(s,id,face)
 		parts.append(str(FileAccess.get_modified_time(path)) if FileAccess.file_exists(path) else "missing")
 	return ":".join(parts)
 
@@ -105,8 +141,8 @@ static func texture(s: Dictionary,id: String,face: String) -> Texture2D:
 		textures.clear()
 		texture_keys.clear()
 		for key in ["face:front","face:spine","face:back"]: materials.erase(key)
-	var path: String=face_path(s,id,face)
-	var signature: String=str(FileAccess.get_modified_time(path))+":"+str(import_revision) if FileAccess.file_exists(path) else "missing"
+	var path: String=resolved_path(s,id,face)
+	var signature: String=path+":"+str(FileAccess.get_modified_time(path))+":"+str(import_revision) if FileAccess.file_exists(path) else "missing"
 	if texture_keys.get(face,"")!=signature:
 		texture_keys[face]=signature
 		textures.erase(face)
@@ -309,8 +345,18 @@ static func inspector(parent: Control,s: Dictionary,id: String=C.RDR2) -> void:
 		var present:=PackedStringArray()
 		for face in FACE_NAMES:
 			if texture(s,id,face)!=null: present.append(face)
-		status.text="Local artwork: "+(", ".join(present) if not present.is_empty() else "none installed")+". Other faces use original identification, not official artwork."
+		status.text="Authentic artwork: "+(", ".join(present) if not present.is_empty() else "not cached yet")+". Missing faces use original identification; imports override default scans."
 	update.call()
+	fetch_missing(container,s,id,func():
+		if not is_instance_valid(pivot): return
+		for child in pivot.get_children():
+			pivot.remove_child(child)
+			child.queue_free()
+		var replacement: Node3D=build(s,id)
+		pivot.add_child(replacement)
+		replacement.position.y=-HEIGHT*0.5
+		update.call()
+		redraw.call())
 	var import_row:=HFlowContainer.new()
 	container.add_child(import_row)
 	for face in ["front","spine","back","wrap"]:
