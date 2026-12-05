@@ -39,7 +39,10 @@ static func project(c: Dictionary,s: Dictionary) -> Array:
 			if not s["habitCompletions"][id][day]: continue
 			var rec: Dictionary=dict(s["habitCompletions"][id][day])
 			if id==DIAGNOSTIC.ID and (s.get("name")!=DIAGNOSTIC.OWNER or not DIAGNOSTIC.valid_receipt(rec)): continue
-			var detail: String=str(rec["diagnosis"])+" · AMBOSS reviewed" if id==DIAGNOSTIC.ID else "Recorded ritual"
+			var detail: String="Recorded ritual"
+			if id==DIAGNOSTIC.ID:
+				var diagnosis: String=str(rec.get("diagnosis",""))
+				detail="Clinical review" if diagnosis.is_empty() else diagnosis+" · AMBOSS reviewed"
 			add(rows,"habit:"+str(id)+":"+str(day),"Habit",str(h.get("name",id)),rec.get("t") if not date(rec.get("t")).is_empty() else day,detail,int(rec.get("minutes",0)),int(rec.get("xp",0)),str(h.get("skill","")))
 	for name in dict(s.get("questCompletions")):
 		if not s["questCompletions"][name]: continue
