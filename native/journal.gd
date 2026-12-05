@@ -808,7 +808,7 @@ func _habits() -> void:
 			continue
 		var ritual: VBoxContainer=UI.card(body,UI.GREEN if done else UI.GOLD,true)
 		UI.section(ritual,"Recorded today" if done else "Today's ritual")
-		UI.illustrated_title(ritual,UI.skill_art(str(h["skill"])),str(h.get("name",id)),str(h["skill"]))
+		UI.illustrated_title(ritual,UI.habit_art(id,str(h["skill"])),str(h.get("name",id)),str(h["skill"]))
 		UI.stat_line(ritual,"Minimum",str(int(h["minimum"]))+" min")
 		UI.stat_line(ritual,"Reward","+%d XP · %d gp" % [int(h["xp"]),int(h["gp"])],UI.GREEN)
 		UI.stat_line(ritual,"Recorded completions",str(days.size()))
@@ -834,7 +834,7 @@ func _habits() -> void:
 func _diagnostic_card(parent: Control,days: Dictionary,today: String) -> void:
 	var done: bool=days.has(today)
 	var ritual: VBoxContainer=UI.card(parent,UI.GREEN if done else UI.GOLD,true)
-	UI.illustrated_title(ritual,UI.skill_art(DIAGNOSTIC.SKILL),DIAGNOSTIC.NAME,"Clinical study · Magic")
+	UI.illustrated_title(ritual,UI.habit_art(DIAGNOSTIC.ID,DIAGNOSTIC.SKILL),DIAGNOSTIC.NAME,"Clinical study · Magic")
 	UI.stat_line(ritual,"Reward","+30 Magic XP · no gold",UI.GOLD)
 	var completed: Array=DIAGNOSTIC.dates(days)
 	UI.stat_line(ritual,"Lifetime cases",str(completed.size()))
@@ -883,7 +883,7 @@ func _diagnostic_card(parent: Control,days: Dictionary,today: String) -> void:
 func _glimpse_card(parent: Control,days: Dictionary,today: String) -> void:
 	var done: bool=days.has(today)
 	var ritual: VBoxContainer=UI.card(parent,Color("#9a845e"),true)
-	UI.illustrated_title(ritual,UI.icon("sublime-glimpse"),GLIMPSE.NAME,"A quiet ritual · Prayer",56)
+	UI.illustrated_title(ritual,UI.habit_art(GLIMPSE.ID,GLIMPSE.SKILL),GLIMPSE.NAME,"A quiet ritual · Prayer",56)
 	_label(ritual,GLIMPSE.DESCRIPTION)
 	UI.stat_line(ritual,"Reward","+5 Prayer XP · no gold",UI.GOLD)
 	UI.stat_line(ritual,"Moments remembered",str(GLIMPSE.recorded_dates(days).size()))
