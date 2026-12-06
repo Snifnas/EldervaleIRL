@@ -4,6 +4,10 @@ on:
     paths:
       - 'shared/appearance/**'
       - 'scripts/ec1-appearance.mjs'
+      - 'scripts/test-ec2-icons.mjs'
+      - 'native/data/ec2-icons.json'
+      - 'native/economy_panel.gd'
+      - 'classic.js'
       - 'native/data/catalog.json'
       - '.github/workflows/ec1-appearance.yml'
   workflow_dispatch:
@@ -16,3 +20,4 @@ jobs:
         with:
           node-version: '22'
       - run: node scripts/ec1-appearance.mjs --check
+      - run: node scripts/test-ec2-icons.mjs
