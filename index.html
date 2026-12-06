@@ -498,7 +498,56 @@ async function archiveActionVA2(action,name,value,finish=false){
   window.irlRefreshObjectives?.();
  }else toast(result==='duplicate'?'Archive progress changed or already saved. Reopen the investigation.':result==='pending'?'Archive save pending.':result==='conflict'?'Another device saved first. Review the cloud save.':'Archive save unavailable. Reconnect and try again.');
 }
+// VA3: edits use the same fresh-read / compare-and-swap cloud path as quest progress.
+function openDossierVA3(view={}){
+ const M=window.irlQuestSyncMC9,owner=window.irlAccountId?.();
+ if(!owner||String(S.name||'').toLowerCase()!==String(owner).toLowerCase()||!M.dossier(S)){toast('Sign in to your private archive first.');return}
+ showDialog(M.dossierMarkup(S,esc,view));
+ const modal=el('modal'),root=modal.querySelector('.va3-dossier');
+ modal.querySelector('[data-va3-close]').onclick=closeDialog;
+ if(!root)return;
+ const revision=Number(root.dataset.revision),status=root.querySelector('[data-va3-status]');
+ const ready=()=>window.irlAccountId?.()===owner&&!!window.irlProgressReady?.()&&!!window.irlClaimHabitMC1;
+ let busy=false;
+ function controls(disabled){root.querySelectorAll('button:not([data-va3-close]),select,textarea,input').forEach(x=>x.disabled=disabled)}
+ function active(){return modal.open&&root.isConnected&&window.irlAccountId?.()===owner}
+ async function submit(cmd){
+  if(busy||!ready()||!active())return;
+  busy=true;controls(true);status.textContent='Saving private dossier…';
+  let result;
+  try{result=await window.irlClaimHabitMC1(()=>window.irlAccountId?.()===owner&&M.editDossier(S,{...cmd,revision,stamp:new Date().toISOString()}))}
+  catch{result='unavailable'}
+  if(!active())return;
+  busy=false;controls(false);
+  if(result==='confirmed'){openDossierVA3({...view,edit:undefined,status:'Saved to your character.'});return}
+  status.textContent=result==='duplicate'?'Not saved: unchanged, invalid, over the storage limit, or updated on another device. Check the fields; reload only after copying any unsaved text.':result==='pending'?'Save pending. Reconnect before making another edit.':result==='conflict'?'Another device saved first. Your form is still here; resolve the cloud conflict before retrying.':'Save unavailable. Your form has not been cleared.';
+ }
+ root.querySelector('[data-va3-reload]').onclick=async()=>{
+  if(busy||!ready()||!active())return;
+  if(!confirm('Reload the saved dossier? Unsaved text in these forms will be discarded.'))return;
+  busy=true;controls(true);
+  try{await window.irlClaimHabitMC1(()=>false)}catch{}
+  if(active())openDossierVA3({...view,edit:undefined,status:'Showing the latest available saved copy.'});
+ };
+ root.querySelector('[data-va3-note-select]').onchange=e=>openDossierVA3({...view,quest:e.target.value});
+ root.querySelector('[data-va3-filter]').onchange=e=>openDossierVA3({...view,filter:e.target.value});
+ root.querySelectorAll('[data-va3-edit]').forEach(b=>b.onclick=()=>openDossierVA3({...view,edit:b.dataset.va3Edit}));
+ root.querySelector('[data-va3-cancel-edit]')?.addEventListener('click',()=>openDossierVA3({...view,edit:undefined}));
+ root.querySelectorAll('[data-va3-delete]').forEach(b=>b.onclick=()=>{if(confirm('Delete this claim and its classification history?'))void submit({kind:'delete',id:b.dataset.va3Delete})});
+ root.querySelectorAll('[data-va3-form]').forEach(form=>form.onsubmit=e=>{
+  e.preventDefault();if(!form.reportValidity())return;
+  const kind=form.dataset.va3Form,f=form.elements;
+  if(kind==='claim'){
+   if(f.classification.value==='Documented'&&!f.reference.value.trim()&&!f.url.value.trim()){status.textContent='Documented claims need a source reference or URL.';return}
+   const previous=M.dossier(S)?.claims.find(c=>c.id===form.dataset.id);
+   if(previous&&previous.classification!==f.classification.value&&!f.reason?.value.trim()){status.textContent='Add a reason for changing the classification.';return}
+   void submit({kind,id:form.dataset.id,claim:{quest:f.quest.value,claim:f.claim.value,classification:f.classification.value,reference:f.reference.value,url:f.url.value,reasoning:f.reasoning.value,reason:f.reason?.value||''}});
+  }else void submit({kind,quest:form.dataset.quest,body:f.body.value});
+ });
+ if(!ready()){root.querySelectorAll('[type=submit],[data-va3-delete],[data-va3-reload]').forEach(b=>b.disabled=true);status.textContent='Read-only until your account is connected and ready to save.'}
+}
 function bindArchiveVA2(root){
+ root.querySelectorAll('[data-va3-open]').forEach(b=>b.onclick=()=>openDossierVA3());
  const ready=!!window.irlAccountId?.()&&!!window.irlProgressReady?.()&&!!window.irlClaimHabitMC1;
  root.querySelectorAll('[data-va2-open]').forEach(b=>b.onclick=()=>{
   const q=nativeQuestModelsMC9().find(x=>x.archive&&x.name===b.dataset.va2Open);if(!q)return;
