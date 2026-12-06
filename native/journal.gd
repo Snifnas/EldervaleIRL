@@ -38,6 +38,11 @@ var life_query: String=""
 var life_page: int=0
 var life_content: VBoxContainer
 const UI=preload("res://interface_style.gd")
+const GRIMOIRE=preload("res://writing_grimoire.gd")
+const GRIMOIRE_STORE=preload("res://writing_grimoire_store.gd")
+var grimoire_context: Callable
+var grimoire_owner: String=""
+var grimoire_panel: Control
 const NAV_GROUPS={"CHARACTER":["Overview","Skills","Inventory","Cottage"],"ADVENTURES":["Quests","Adventures","Daily","Habits","History"],"THE REALM":["Lore","World","Exploration","Bestiary"]}
 const NAV_LABELS={"Overview":"Overview","Skills":"Skills & mastery","Inventory":"Inventory & gear","Cottage":"Cottage","Quests":"Quest journal","Adventures":"Adventure board","Daily":"Daily commissions","Habits":"Recurring rituals","History":"Life chronicle","Lore":"Chronicle","World":"Regions","Exploration":"Exploration journal","Bestiary":"Bestiary"}
 var navigation: Dictionary={}
@@ -670,6 +675,11 @@ func _quest_selected(index: int) -> void:
 	if not known and not done: rows.append("Speak to the quest keeper to accept this assignment. Prerequisites still apply.")
 	if not practice_mode: rows.append("Read-only preview")
 	quest_detail.text="\n".join(rows)
+	if (known or done) and name in GRIMOIRE_STORE.TITLES and grimoire_context.is_valid() and not grimoire_owner.is_empty():
+		var write_button:=Button.new()
+		write_button.text="Write in Grimoire" if cloud_play else "Read Grimoire"
+		quest_actions.add_child(write_button)
+		write_button.pressed.connect(func(): _open_grimoire(name))
 	UI.section(quest_objectives,"Objectives")
 	var steps: Array=_arr(q.get("steps"))
 	for i in range(steps.size()):
@@ -1612,6 +1622,12 @@ func _home() -> void:
 		_command_button(body,"Claim deed",{"kind":"home_claim"},"Cottage",count>=1)
 		return
 	_label(body,"Owned · "+str(int(state["coins"]))+" gp · Construction "+str(RULES.level(float(state["xp"].get("Construction",0)))),true)
+	if grimoire_context.is_valid() and not grimoire_owner.is_empty():
+		var writing_button:=Button.new()
+		writing_button.text="Open the Writer’s Grimoire"
+		body.add_child(writing_button)
+		writing_button.pressed.connect(func(): _open_grimoire(""))
+		if requested_quest=="writing:grimoire": call_deferred("_open_grimoire","")
 	if requested_quest=="gaming:collection":
 		_gaming_collection(body)
 		_scholarly_library(body)
@@ -2562,7 +2578,27 @@ func _action_form(parent: Control,command: Dictionary,skill: String,minimum: int
 		_submit(data,tab,quest,submit))
 	update.call()
 
+func _open_grimoire(initial: String) -> void:
+	if is_instance_valid(grimoire_panel) or not grimoire_context.is_valid() or grimoire_owner.is_empty() or command_pending: return
+	var allowed: Array[String]=[]
+	var seen: Dictionary={}
+	for name in GRIMOIRE_STORE.TITLES:
+		var key: String=GRIMOIRE_STORE.key_for(name)
+		if not seen.has(key) and (_known_quest(name) or _quest_complete(name)):
+			seen[key]=true
+			allowed.append(name)
+	grimoire_panel=GRIMOIRE.new()
+	add_child(grimoire_panel)
+	grimoire_panel.connect("closed",func(): grimoire_panel=null)
+	grimoire_panel.call("configure",grimoire_context,grimoire_owner,allowed,initial,cloud_play)
+
+func close_grimoire_if_open() -> bool:
+	if not is_instance_valid(grimoire_panel): return false
+	grimoire_panel.call("request_close")
+	return true
+
 func close_journal() -> void:
+	if close_grimoire_if_open(): return
 	if cloud_play and command_pending:
 		show_command_result("Saving progress. Close after the save is confirmed.")
 		return
