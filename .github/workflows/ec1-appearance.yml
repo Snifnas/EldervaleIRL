@@ -1,0 +1,18 @@
+name: EC1 appearance catalogue
+on:
+  pull_request:
+    paths:
+      - 'shared/appearance/**'
+      - 'scripts/ec1-appearance.mjs'
+      - 'native/data/catalog.json'
+      - '.github/workflows/ec1-appearance.yml'
+  workflow_dispatch:
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/ec1-appearance.mjs --check
