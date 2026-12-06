@@ -159,6 +159,30 @@ func _test() -> void:
 	var ok: bool = model.call("build",equipment)
 	await process_frame
 	if not _require(ok and str(model.get("model_status")).begins_with("Modular"),"Converted modular avatar failed to initialise"): return
+	# EC3: actual modular rig, not only isolated mesh bounds.
+	for ec3_case in [
+		[{"head":"Dustgroove headphones","neck":"Brickwright's mosaic pendant","ring":"Mossbound ring","body":"Iron platebody"},"EC3MosaicPendant","EC3MossboundRing"],
+		[{"neck":"Copperleaf amulet","ring":"Merchant’s coin purse"},"EC3CopperleafAmulet","EC3MerchantPurse"],
+		[{"ring":"Cutpurse buckle"},"","EC3CutpurseBuckle"],
+		[{"ring":"Ring of Waking Threshold"},"","EC3ThresholdRing"]]:
+		var ec3_avatar: Node3D=load("res://modular_avatar.gd").new()
+		root.add_child(ec3_avatar)
+		if not _require(ec3_avatar.call("build",ec3_case[0]),"EC3 modular build failed"): return
+		await process_frame
+		var ec3_ring: Node3D=ec3_avatar.get("ring_item")
+		if not _require(ec3_ring!=null and str(ec3_ring.name)==ec3_case[2],"EC3 ring/waist fit fell back unexpectedly"): return
+		var ec3_bound: bool=false
+		for ec3_binding in ec3_avatar.get("rigid_binds"):
+			if ec3_binding["node"]==ec3_ring: ec3_bound=true
+		if not _require(ec3_bound and ec3_ring.position.is_finite(),"EC3 missing finite skeletal attachment"): return
+		if not str(ec3_case[1]).is_empty():
+			var ec3_neck: Node3D=ec3_avatar.get("neck_item")
+			if not _require(ec3_neck!=null and str(ec3_neck.name)==ec3_case[1],"EC3 fitted pendant unavailable"): return
+		if ec3_case[0].has("head"):
+			var ec3_head: Node3D=ec3_avatar.get("helmet")
+			if not _require(ec3_head!=null and str(ec3_head.name)=="EC3DustgrooveHeadphones","EC3 fitted headphones unavailable"): return
+		ec3_avatar.queue_free()
+		await process_frame
 	var pose: SkeletonModifier3D=model.get("pose_modifier")
 	if not _require(is_instance_valid(pose),"Native pose modifier missing"): return
 	await process_frame
