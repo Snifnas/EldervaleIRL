@@ -88,6 +88,22 @@ for(const engine of [chromium,webkit]){
   assert.equal(await page.evaluate(()=>S.xp.Magic),380);assert.equal(await page.evaluate(()=>S.veiledArchiveV1.submissions.entries[0].status),'complete');
   assert.equal(await page.evaluate(()=>S.veiledArchiveV1.position),1872);assert.equal(await page.evaluate(()=>S.trackedQuest),'Beyond the Veil');
   await submitted.locator('[data-va4-close]').click();
+  // VA5: navigate the actual graph, create a concept and connect it to a curated topic.
+  await archive.locator('[data-va5-open]').click();const graph=page.locator('.va5-graph');await graph.waitFor();
+  assert((await graph.innerText()).includes('Knowledge graph'));
+  const conceptForm=graph.locator('[data-va5-form=concept]');await conceptForm.locator('xpath=..').locator('summary').click();
+  await conceptForm.locator('input[name=title]').fill('A private concept');
+  await conceptForm.locator('textarea[name=note]').fill('A question rather than an assertion.');
+  await conceptForm.locator('button[type=submit]').click();
+  await page.waitForFunction(()=>document.querySelector('.va5-graph')?.dataset.focus.startsWith('concept:u'));
+  const linkForm=graph.locator('[data-va5-form=link]');await linkForm.locator('xpath=..').locator('summary').click();
+  await linkForm.locator('select[name=to]').selectOption('concept:alchemy');await linkForm.locator('textarea[name=reason]').fill('Compare interpretations of symbols.');
+  await linkForm.locator('button[type=submit]').click();
+  await graph.getByText('Compare interpretations of symbols.',{exact:true}).waitFor();
+  assert.equal(await page.evaluate(()=>S.xp.Magic),380);assert.equal(await page.evaluate(()=>S.veiledArchiveV1.graph.links.length),1);
+  await graph.locator('svg [data-va5-node="concept:alchemy"]').click();
+  await page.waitForFunction(()=>document.querySelector('.va5-graph')?.dataset.focus==='concept:alchemy');
+  await graph.locator('[data-va5-close]').click();
   console.log(engine.name(),'MC9 actual mobile quest and canonical icon integration');await context.close();
  }finally{await browser.close()}
 }
