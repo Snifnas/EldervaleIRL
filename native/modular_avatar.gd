@@ -119,6 +119,10 @@ func build(data: Dictionary) -> bool:
 	if gear.get("neck")==sublime.PENDANT or gear.get("cape")==sublime.MANTLE:
 		_catalog_colors=_catalog_colors.duplicate()
 		_catalog_colors.merge(sublime.costume(),true)
+	var archive=preload("res://veiled_archive_catalog.gd")
+	if gear.get("cape")==archive.MANTLE or gear.get("ring")==archive.RING:
+		_catalog_colors=_catalog_colors.duplicate()
+		_catalog_colors.merge(archive.costume(),true)
 	if bool(gear.get("_archivist",false)):
 		_catalog_colors=_catalog_colors.duplicate()
 		_catalog_colors.merge(VOSS.costume(),true)
@@ -1207,6 +1211,9 @@ func _make_cape(name: String) -> void:
 	var sublime_mantle: bool=name==preload("res://sublime_catalog.gd").MANTLE
 	cape_mat.set_shader_parameter("sublime_mantle",sublime_mantle)
 	if sublime_mantle: cape_mat.set_shader_parameter("thread",Color("#b9c9d8"))
+	var veiled_mantle: bool=name==preload("res://veiled_archive_catalog.gd").MANTLE
+	cape_mat.set_shader_parameter("veiled_mantle",veiled_mantle)
+	if veiled_mantle: cape_mat.set_shader_parameter("thread",Color("#c6a567"))
 	cape_mat.set_shader_parameter("trimmed",name.ends_with(" cape") and (name in PALETTE.COLORS and PALETTE.COLORS[name]=="#c5a14f"))
 	var photos: Dictionary=preload("res://pbr_library.gd").get_bundle()
 	if not photos.is_empty():
