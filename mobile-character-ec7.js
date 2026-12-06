@@ -1,0 +1,133 @@
+/* EC7: read-only native-source character viewer, loaded only when opened. */
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const slots=['head','cape','neck','body','weapon','shield','hands','legs','feet','ring','ammo','tool'];
+const palette={skin:[.78,.60,.46],hair:[.27,.20,.16],cloth:[.42,.39,.30],lining:[.20,.22,.23]};
+const newAccessories=new Set(["Brickwright's mosaic pendant","Copperleaf amulet","Mossbound ring","Ring of Waking Threshold","Cutpurse buckle","Merchant’s coin purse","Dustgroove headphones"]);
+const newGear=new Set(["Rune sword","Dragon sword","Dragon scimitar","Rune kiteshield","Dragon kiteshield","Iron axe","Rune axe","Dragon axe","Iron pickaxe","Rune pickaxe","Dragon pickaxe","Runewright's crystal staff","Resonance crystal staff"]);
+const authored=n=>newAccessories.has(n)||newGear.has(n)||/^(Iron|Rune|Dragon) (full helm|platebody|platelegs|boots)$/.test(n);
+const hex=s=>/^#[0-9a-f]{6}$/i.test(s||'')?[1,3,5].map(i=>parseInt(s.slice(i,i+2),16)/255):palette.cloth;
+const norm=a=>{const n=Math.hypot(...a)||1;return a.map(x=>x/n)};
+const sub=(a,b)=>a.map((x,i)=>x-b[i]),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const mix=(a,b,t)=>a.map((x,i)=>x+(b[i]-x)*t);
+const safeFile=n=>typeof n==='string'&&/^[a-z0-9-]+\.bin$/.test(n);
+export function projection(effective,lookup){
+ const out={};
+ for(const slot of slots){const value=effective?.[slot];if(typeof value!=='string'||!value||value==='hide')continue;const match=/^~65:([^:]+):(.+)$/.exec(value),name=match?match[2]:value,meta=lookup(name)||{};out[slot]={name,dye:match?.[1]||'',color:meta.c||meta.color||'',design:meta.design||'',newArt:authored(name)}}
+ return out;
+}
+export function selection(manifest,gear){
+ const name=s=>gear[s]?.name||'',meta=s=>manifest.items[name(s)]||gear[s]||{},d=s=>meta(s).design||'',metal=n=>/plate|helm|iron|steel|bronze|mithril|adamant|rune|dragon|sentinel|armou?r/i.test(n),ranger=n=>!!n&&!/peasant|novice|linen|apron|vest|scholar|robe|tunic|work|chef|toque/i.test(n),body=ranger(name('body'))&&!['apron','robe','coat','archivist'].includes(d('body')),head=d('head'),hood=head==='hood'||/hood|cowl/i.test(name('head')),closed=['fullhelm','greathelm'].includes(head)||/full helm|greathelm/i.test(name('head'));
+ const chosen=[];
+ for(const g of manifest.groups){
+  const n=g.name.toLowerCase();let slot='',visible=true;
+  if(n.startsWith('ev_body_')){slot='body';visible=n.includes('ranger')===body}
+  else if(n.startsWith('ev_arms_')){slot='hands';visible=n.includes('ranger')===body}
+  else if(n.startsWith('ev_legs_')){slot='legs';visible=n.includes('ranger')===!!(name('legs')&&(metal(name('legs'))||ranger(name('legs'))))}
+  else if(n.startsWith('ev_feet_')){slot='feet';visible=n.includes('ranger')===!!name('feet')}
+  else if(n.startsWith('ev_hood_')){slot='head';visible=hood}
+  else if(n.startsWith('ev_face_'))visible=!closed;
+  else if(n.startsWith('ev_hair_'))visible=!hood&&(!name('head')||['circlet','goggles','spectacles','headphones','antler'].includes(head));
+  else if(n.startsWith('ev_pauldron_')){slot='body';visible=d('body')==='brigandine'}
+  if(!visible)continue;
+  const item=gear[slot]||{},color=manifest.dyes[item.dye]||manifest.items[item.name]?.color||item.color;
+  let rgb=n.startsWith('ev_hair_')||n.includes('eyebrows')?palette.hair:n.includes('eyes')?[.62,.65,.59]:n.startsWith('ev_face_')||/regular_male|skin/i.test(g.material)?palette.skin:color?hex(color):palette.cloth;
+  if(slot==='body'&&metal(name('body'))&&/regular_male|skin/i.test(g.material))rgb=palette.lining;
+  chosen.push({...g,rgb,metal:slot&&metal(name(slot))?1:0});
+ }
+ const pieces=[],missing=[],approx=[];
+ for(const [slot,item] of Object.entries(gear)){
+  const g=manifest.gear[item.name];
+  if(item.newArt)approx.push(item.name);
+  if(['body','hands','legs','feet'].includes(slot)||slot==='head'&&hood){if(!item.newArt)approx.push(item.name);continue}
+  if(!g){missing.push(item.name);continue}
+  pieces.push({...g,name:item.name,dye:manifest.dyes[item.dye]||null});
+ }
+ return {chosen,pieces,missing,approx:[...new Set(approx)]};
+}
+function meshBase(buffer){
+ const d=new DataView(buffer),n=d.getUint32(0,true),m=d.getUint32(4,true);
+ if(n<3||n>150000||m<3||m%3||buffer.byteLength!==8+n*24+m*4)throw Error('Invalid body geometry');
+ return {vertices:new Float32Array(buffer,8,n*6),indices:new Uint32Array(buffer,8+n*24,m)};
+}
+function gearMesh(buffer,g,bones){
+ if(buffer.byteLength!==g.count*9||g.count>300000||g.count%3)throw Error('Invalid equipment geometry');
+ const d=new DataView(buffer),out=new Float32Array(g.count*9),p=(n,f)=>bones[n]||f,hip=p('pelvis',[0,.92,0]),head=p('Head',[0,1.58,0]),neck=p('neck_01',[0,1.45,0]),right=p('hand_r',[.3,.9,0]),left=p('hand_l',[-.3,.9,0]),rs=right[0]>=left[0]?1:-1;
+ const palm=side=>{const w=p('hand_'+side,side==='r'?right:left),j=['middle','index','ring'].map(n=>p(n+'_01_'+side,w));return mix(w,j.reduce((a,b)=>a.map((x,i)=>x+b[i]/3),[0,0,0]),.79)};
+ let at=[0,0,0],angle=0,scale=1,sx=1;
+ switch(g.slot){
+ case 'weapon':{const side=g.design==='longbow'?'l':'r';at=palm(side);sx=side==='r'?rs:-rs;angle=sx*.10;break}
+ case 'shield':at=mix(palm('l'),p('lowerarm_l',left),.27);at=at.map((x,i)=>x+[-rs*.035,0,.072][i]);sx=rs;break;
+ case 'head':at=head.map((x,i)=>x+[0,.063,.012][i]);scale=['fullhelm','greathelm','openhelm'].includes(g.design)?1.08:.88;break;
+ case 'neck':at=mix(neck,hip,.18).map((x,i)=>x+[0,0,.17][i]);break;
+ case 'ring':at=p('ring_01_r',right);break;
+ case 'tool':at=hip.map((x,i)=>x+[.20,.23,-.20][i]);angle=-.05;break;
+ case 'ammo':at=neck.map((x,i)=>x+[.10,-.18,-.16][i]);break;
+ }
+ const cos=Math.cos(angle),sin=Math.sin(angle),dye=g.dye?hex(g.dye):null;
+ for(let i=0;i<g.count;i+=3){
+  const pts=[],colors=[];
+  for(let k=0;k<3;k++){const o=(i+k)*9,x=d.getInt16(o,true)/8192*scale*sx,y=d.getInt16(o+2,true)/8192*scale,z=d.getInt16(o+4,true)/8192*scale;pts.push([at[0]+x*cos-y*sin,at[1]+x*sin+y*cos,at[2]+z]);const c=[6,7,8].map(j=>d.getUint8(o+j)/255);colors.push(dye?c.map((v,j)=>v*(.35+.65*dye[j])):c)}
+  const normal=norm(cross(sub(pts[1],pts[0]),sub(pts[2],pts[0])));
+  for(let k=0;k<3;k++)out.set([...pts[k],...normal,...colors[k]],(i+k)*9);
+ }
+ return out;
+}
+const vertex='attribute vec3 p;attribute vec3 n;attribute vec3 c;uniform vec2 rot;uniform vec2 frame;uniform float zoom;uniform float center;varying vec3 col;varying vec3 normal;void main(){float a=rot.x,b=rot.y;mat3 R=mat3(cos(a),0.,-sin(a),0.,1.,0.,sin(a),0.,cos(a));mat3 T=mat3(1.,0.,0.,0.,cos(b),sin(b),0.,-sin(b),cos(b));vec3 q=T*R*(p-vec3(0.,center,0.));normal=T*R*n;col=c;gl_Position=vec4(q.x*zoom*frame.x,q.y*zoom*frame.y,-q.z*.40,1.);}';
+const fragment='precision mediump float;varying vec3 col;varying vec3 normal;uniform float metal;void main(){vec3 N=normalize(normal);float l=abs(dot(N,normalize(vec3(-.4,.7,.6))));float rim=pow(1.-abs(N.z),2.);vec3 color=col*(.48+.65*l)+vec3(.17)*rim+metal*vec3(.12)*pow(l,8.);gl_FragColor=vec4(color,1.);}';
+function makeRenderer(canvas,manifest){
+ const gl=canvas.getContext('webgl',{alpha:false,antialias:true,preserveDrawingBuffer:false,powerPreference:'low-power'});
+ if(!gl)throw Error('3D unavailable');const ext=gl.getExtension('OES_element_index_uint');
+ const shaders=[],buffers=[],draws=[],program=gl.createProgram();
+ function shader(type,src){const s=gl.createShader(type);shaders.push(s);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error('Shader unavailable');gl.attachShader(program,s)}
+ function dispose(){for(const b of buffers)gl.deleteBuffer(b);for(const s of shaders)gl.deleteShader(s);gl.deleteProgram(program)}
+ try{shader(gl.VERTEX_SHADER,vertex);shader(gl.FRAGMENT_SHADER,fragment);gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error('3D unavailable');gl.useProgram(program)}catch(e){dispose();throw e}
+ const attr=Object.fromEntries(['p','n','c'].map(k=>[k,gl.getAttribLocation(program,k)])),u=Object.fromEntries(['rot','frame','zoom','center','metal'].map(k=>[k,gl.getUniformLocation(program,k)]));
+ function buffer(target,data){const b=gl.createBuffer();buffers.push(b);gl.bindBuffer(target,b);gl.bufferData(target,data,gl.STATIC_DRAW);return b}
+ function addBase(data,g){
+  let verts=data.vertices,indices=data.indices,indexType=gl.UNSIGNED_INT;
+  if(!ext){if(verts.length/6>65535)throw Error('Index budget');indices=new Uint16Array(indices);indexType=gl.UNSIGNED_SHORT}
+  draws.push({v:buffer(gl.ARRAY_BUFFER,verts),i:buffer(gl.ELEMENT_ARRAY_BUFFER,indices),count:indices.length,type:indexType,color:g.rgb,metal:g.metal,stride:24});
+ }
+ function addGear(data){draws.push({v:buffer(gl.ARRAY_BUFFER,data),count:data.length/9,metal:1,stride:36})}
+ function draw(yaw,pitch,zoom){
+  if(document.hidden||gl.isContextLost())return;const ratio=Math.min(1.5,devicePixelRatio||1),w=Math.max(1,Math.round(canvas.clientWidth*ratio)),h=Math.max(1,Math.round(canvas.clientHeight*ratio));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
+  gl.viewport(0,0,w,h);gl.clearColor(.115,.16,.135,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);
+  gl.uniform2f(u.rot,yaw,pitch);gl.uniform2f(u.frame,Math.min(1,h/w),Math.min(1,w/h));gl.uniform1f(u.zoom,zoom*1.6/(manifest.bounds[1][1]-manifest.bounds[0][1]));gl.uniform1f(u.center,(manifest.bounds[1][1]+manifest.bounds[0][1])*.5);
+  for(const d of draws){gl.bindBuffer(gl.ARRAY_BUFFER,d.v);for(const [k,off] of [['p',0],['n',12]]){gl.enableVertexAttribArray(attr[k]);gl.vertexAttribPointer(attr[k],3,gl.FLOAT,false,d.stride,off)}
+   if(d.color){gl.disableVertexAttribArray(attr.c);gl.vertexAttrib3fv(attr.c,d.color)}else{gl.enableVertexAttribArray(attr.c);gl.vertexAttribPointer(attr.c,3,gl.FLOAT,false,d.stride,24)}
+   gl.uniform1f(u.metal,d.metal);if(d.i){gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,d.i);gl.drawElements(gl.TRIANGLES,d.count,d.type,0)}else gl.drawArrays(gl.TRIANGLES,0,d.count);
+  }
+ }
+ return {draw,addBase,addGear,dispose};
+}
+export async function mount(root,gear,{live,signal}){
+ const status=root.querySelector('[data-ec7-status]'),canvas=root.querySelector('canvas'),notes=root.querySelector('[data-ec7-notes]'),controls=root.querySelector('[data-ec7-controls]');
+ let renderer=null,frame=0,closed=false,yaw=0,pitch=0,zoom=1,points=new Map(),pinch=0,observer;
+ const alive=()=>!closed&&!signal.aborted&&live()&&root.isConnected;
+ const cleanup=()=>{if(closed)return;closed=true;cancelAnimationFrame(frame);observer?.disconnect();document.removeEventListener('visibilitychange',schedule);renderer?.dispose();points.clear()};
+ signal.addEventListener('abort',cleanup,{once:true});
+ function schedule(){if(!alive()||document.hidden||!renderer||frame)return;frame=requestAnimationFrame(()=>{frame=0;if(alive())renderer.draw(yaw,pitch,zoom)})}
+ try{
+  const get=async path=>{const res=await fetch('./ec7/'+path,{signal,credentials:'same-origin'});if(!res.ok)throw Error('Preview asset unavailable');return res};
+  const m=await (await get('manifest.json')).json();if(!alive())return cleanup();if(m.schema!==1||!Array.isArray(m.groups)||!Array.isArray(m.bounds))throw Error('Preview format');
+  const chosen=selection(m,gear),names=[...chosen.missing,...chosen.approx];
+  notes.textContent=names.length?'Simplified or unavailable geometry: '+[...new Set(names)].join(', ')+'. New native armour/accessories, cape cloth and textures are not yet fully exported.':'Native source geometry · fixed idle pose · simplified materials.';
+  renderer=makeRenderer(canvas,m);
+  const load=async file=>{if(!safeFile(file))throw Error('Preview asset path');return (await get(file)).arrayBuffer()};
+  for(const g of chosen.chosen){const b=await load(g.file);if(!alive())return cleanup();renderer.addBase(meshBase(b),g)}
+  for(const g of chosen.pieces){const b=await load(g.file);if(!alive())return cleanup();renderer.addGear(gearMesh(b,g,m.bones))}
+  if(!alive())return cleanup();status.textContent='Drag to rotate · pinch to zoom';controls.hidden=false;canvas.hidden=false;
+  observer=new ResizeObserver(schedule);observer.observe(canvas);document.addEventListener('visibilitychange',schedule);
+  const dist=()=>{const p=[...points.values()];return p.length===2?Math.hypot(p[0][0]-p[1][0],p[0][1]-p[1][1]):0};
+  canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);points.set(e.pointerId,[e.clientX,e.clientY]);pinch=dist()};
+  canvas.onpointermove=e=>{if(!points.has(e.pointerId))return;const old=points.get(e.pointerId);points.set(e.pointerId,[e.clientX,e.clientY]);if(points.size===1){yaw+=(e.clientX-old[0])*.012;pitch=Math.max(-.55,Math.min(.55,pitch+(e.clientY-old[1])*.008))}else if(points.size===2){const next=dist();if(pinch>0)zoom=Math.max(.65,Math.min(2.4,zoom*next/pinch));pinch=next}schedule()};
+  canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{points.delete(e.pointerId);pinch=dist()};
+  controls.onclick=e=>{const a=e.target.closest('button')?.dataset.ec7Control;if(!a)return;if(a==='front'){yaw=0;pitch=0;zoom=1}else if(a==='back'){yaw=Math.PI;pitch=0}else if(a==='in')zoom=Math.min(2.4,zoom*1.2);else if(a==='out')zoom=Math.max(.65,zoom/1.2);schedule()};
+  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();if(alive()){status.textContent='3D context lost. Reopen Character to retry.';canvas.hidden=true;controls.hidden=true}cleanup()},{once:true});
+  schedule();return cleanup;
+ }catch(e){if(alive()){status.textContent='3D preview unavailable. Your equipment list is still available below.';canvas.hidden=true;controls.hidden=true}cleanup();return cleanup}
+}
+export function view(name,gear,icon,live){
+ const rows=slots.map(slot=>{const i=gear[slot];return '<div class="ec7-slot">'+(i?icon(i.name):'<span class="ec7-empty">◇</span>')+'<span><small>'+esc(slot)+'</small><b>'+esc(i?.name||'Empty')+'</b>'+(i?.dye?'<small>'+esc(i.dye)+' dye</small>':'')+'</span></div>'}).join('');
+ return '<section class="ec7-character"><h2>Character</h2><p class="ec7-player">'+esc(name)+'</p><div class="ec7-stage"><canvas hidden aria-label="Interactive native-source character preview"></canvas><p data-ec7-status role="status">'+(live?'Loading native-source preview…':'Waiting for character sync…')+'</p></div><div data-ec7-controls hidden><button class="btn" data-ec7-control="front">Front</button><button class="btn" data-ec7-control="back">Rear</button><button class="btn" data-ec7-control="in">Zoom +</button><button class="btn" data-ec7-control="out">Zoom −</button></div><p data-ec7-notes class="tiny"></p><h3>Displayed equipment</h3><div class="ec7-slots">'+rows+'</div><button class="btn" data-ec7-close>Close</button></section>';
+}
