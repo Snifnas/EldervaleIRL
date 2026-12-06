@@ -108,3 +108,38 @@ assert(!se({kind:'start',id:backlog[4].id}));assert(se({kind:'retire',id:backlog
 assert(!M.submissionEdit({...sub,name:'other'},{kind:'retire',id:backlog[1].id,revision:M.submissions(sub).revision,stamp},hooks(sub)));
 assert(M.submissionMarkup(sub,x=>String(x),{id:sid}).includes('The Recorded Judgment'));assert(h.includes('openSubmissionsVA4'));assert(h.includes('M.submissionEdit(S,'));
 console.log('VA4 templates: canonical sources, no duplicate or premature XP, sequential receipts, account isolation, active cap and save round-trip passed.');
+
+
+// VA5: graph projection, explicit relationships, isolated revisions and deletion.
+const graph=makeState();graph.veiledArchiveV1={position:3140};
+let gm=M.graphModel(graph);assert(gm.nodes.some(n=>n.id==='case:jung-001'));assert.equal(gm.nodes.filter(n=>n.type==='Source').length,3);assert.equal(gm.nodes.filter(n=>n.type==='Concept').length,6);
+assert.equal(M.graphModel({...graph,name:'other'}),null);
+const ge=c=>M.graphEdit(graph,{revision:M.graphStore(graph).revision,stamp,...c});
+assert(ge({kind:'concept',title:'Symbolic interpretation',note:'A personal question, not a fact.'}));
+const concept=M.graphStore(graph).concepts[0].id,conceptNode='concept:'+concept;
+assert(!ge({kind:'concept',title:' SYMBOLIC INTERPRETATION ',note:''}));
+assert(!ge({kind:'concept',title:'Persona',note:''}));
+assert(!ge({kind:'link',from:conceptNode,to:conceptNode,relation:'Related to',reason:'self'}));
+assert(!ge({kind:'link',from:conceptNode,to:'missing',relation:'Related to',reason:'missing'}));
+assert(!ge({kind:'link',from:conceptNode,to:'concept:alchemy',relation:'Related to',reason:''}));
+assert(ge({kind:'link',from:conceptNode,to:'concept:alchemy',relation:'Related to',reason:'Compare symbolic uses.'}));
+assert(!ge({kind:'link',from:'concept:alchemy',to:conceptNode,relation:'Related to',reason:'same'}));
+assert(!M.graphEdit(graph,{kind:'concept',revision:0,stamp,title:'Stale',note:''}));
+assert(M.editDossier(graph,{kind:'claim',revision:0,stamp,claim:{...claim,claim:'An unverified historical interpretation.'}}));
+gm=M.graphModel(graph);const gc=gm.nodes.find(n=>n.type==='Claim');assert(gc);assert(gm.edges.some(l=>l.to===gc.id&&l.relation==='Recorded claim'));
+assert(ge({kind:'link',from:conceptNode,to:gc.id,relation:'Challenges',reason:'Unresolved contradiction.'}));
+assert(M.submissionEdit(graph,{revision:0,stamp,...source},hooks(graph)));
+gm=M.graphModel(graph);assert(gm.nodes.some(n=>n.id.startsWith('submission:')));assert(gm.edges.some(l=>l.to.startsWith('submission-source:')));
+assert.equal(M.neighborhood(gm,conceptNode).neighbors.length,2);
+assert(M.graphSVG(gm,conceptNode,x=>String(x)).includes('data-va5-node'));
+assert(M.graphMarkup(graph,x=>String(x),{focus:conceptNode}).includes('Compare symbolic uses.'));
+assert(M.editDossier(graph,{kind:'delete',revision:1,stamp,id:gc.id.slice(6)}));
+assert.equal(M.graphModel(graph).orphaned.length,1);
+assert(ge({kind:'deleteLink',id:M.graphModel(graph).orphaned[0].id}));
+assert(ge({kind:'concept',id:concept,title:'Symbolic reading',note:'Revised question.'}));
+assert.equal(M.graphStore(graph).concepts[0].id,concept);
+assert.equal(M.graphStore(JSON.parse(JSON.stringify(graph))).links.length,1);
+assert(ge({kind:'deleteConcept',id:concept}));assert.equal(M.graphStore(graph).links.length,0);
+assert.equal(graph.xp.Magic,0);assert.equal(graph.log.length,0);assert.equal(graph.veiledArchiveV1.position,3140);
+assert(h.includes('openGraphVA5'));assert(h.includes('M.graphEdit(S,'));
+console.log('VA5 graph: derived relationships, personal concepts, duplicate and stale rejection, deleted references, persistence and reward neutrality passed.');
