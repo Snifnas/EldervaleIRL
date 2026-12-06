@@ -1839,6 +1839,7 @@ func _scholarly_library(body: Control) -> void:
 				match row["builder"]:
 					"shea": SCHOLAR_BOOK.inspector(viewer,state)
 					"greene": preload("res://sublime_book.gd").inspector(viewer,state)
+					"veiled": preload("res://veiled_archive_art.gd").inspector(viewer,state,row["id"])
 					"sphere": preload("res://celestial_sphere.gd").inspector(viewer,state)
 					"wonder": preload("res://wonder_lantern.gd").inspector(viewer,int(row["count"]))
 				inspect.text="Close inspection"
