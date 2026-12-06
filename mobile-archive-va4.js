@@ -8,7 +8,7 @@ const owner=s=>String(s.name||'').trim().toLowerCase();
 const DOSSIER_ID='jung-001',DOSSIER_LIMIT=32768,CLAIM_LIMIT=20;
 const CLASSIFICATIONS=['Unclassified','Documented','Theoretical','Interpretative','Speculative','Disputed'];
 const CLASS_HELP=['Not yet assessed.','Supported by credible historical evidence.','An explanatory framework, not necessarily an empirical finding.','A possible reading of symbols or events.','Insufficient supporting evidence.','Credible competing accounts exist.'];
-const archiveDefs=()=>catalog.filter(q=>q.archive);
+const archiveDefs=()=>catalog.filter(q=>q.archive&&!q.archive.branch);
 const dossierOwner=s=>archiveDefs().some(q=>q.owner===owner(s));
 const isObject=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
 const emptyDossier=()=>({revision:0,notes:{},claims:[],conclusion:'',updated:''});
@@ -146,7 +146,7 @@ function submissionEdit(s,cmd,hooks){
  const x=v.entries.find(x=>x.id===cmd.id);
  if(cmd.kind==='submit'){
   const url=canonicalSubmissionURL(cmd.url);
-  if(!url||v.entries.length>=SUB_LIMIT||v.entries.some(x=>x.url===url)||archiveDefs().some(q=>canonicalSubmissionURL(q.archive.source)===url)||!Object.hasOwn(TEMPLATES,cmd.type)||!bounded(cmd.title,100)||!cmd.title.trim()||!bounded(cmd.reason,400)||!bounded(cmd.scope,160)||!cmd.scope.trim())return null;
+  if(!url||v.entries.length>=SUB_LIMIT||v.entries.some(x=>x.url===url)||catalog.some(q=>q.archive&&canonicalSubmissionURL(q.archive.source)===url)||!Object.hasOwn(TEMPLATES,cmd.type)||!bounded(cmd.title,100)||!cmd.title.trim()||!bounded(cmd.reason,400)||!bounded(cmd.scope,160)||!cmd.scope.trim())return null;
   v.entries.push({id:'s'+(v.revision+1),title:cmd.title.trim(),type:cmd.type,url,reason:cmd.reason.trim(),scope:cmd.scope.trim(),status:'queued',receipts:[],created:cmd.stamp,updated:cmd.stamp});
  }else if(cmd.kind==='start'){
   if(!x||x.status!=='queued'||v.entries.filter(x=>x.status==='active').length>=ACTIVE_LIMIT)return null;
