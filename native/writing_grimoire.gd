@@ -201,7 +201,7 @@ func _open(index: int) -> void:
 	pending_id = ""
 	pending_text = ""
 	pending_revision = 0
-	pending_journal = DRAFT.new("user://writing-" + store.owner.sha256_text() + "-" + STORE.key_for(current).sha256_text() + ".dpapi.json")
+	pending_journal = DRAFT.new("user://writing-" + store.account_owner.sha256_text() + "-" + STORE.key_for(current).sha256_text() + ".dpapi.json")
 	revision = 0
 	confirmed = ""
 	page.text = ""
@@ -236,7 +236,7 @@ func _open(index: int) -> void:
 	_controls()
 
 func _recover_draft(server_known: bool) -> void:
-	var local: Dictionary = pending_journal.load_for(store.owner)
+	var local: Dictionary = pending_journal.load_for(store.account_owner)
 	if local.get("status") == "absent": return
 	if local.get("status") != "ready":
 		blocked = true
@@ -262,7 +262,7 @@ func _recover_draft(server_known: bool) -> void:
 
 func _clear_pending() -> bool:
 	if pending_id.is_empty(): return true
-	if not pending_journal.clear(store.owner, pending_id): return false
+	if not pending_journal.clear(store.account_owner, pending_id): return false
 	pending_id = ""
 	pending_text = ""
 	pending_revision = 0
@@ -284,7 +284,7 @@ func _save() -> void:
 	var candidate: String = page.text
 	if pending_id.is_empty():
 		var id: String = Crypto.new().generate_random_bytes(16).hex_encode()
-		var draft: Dictionary = {"owner": store.owner, "id": id, "quest_key": STORE.key_for(current), "base_revision": revision, "body": candidate}
+		var draft: Dictionary = {"owner": store.account_owner, "id": id, "quest_key": STORE.key_for(current), "base_revision": revision, "body": candidate}
 		if id.length() != 32 or not pending_journal.save(draft):
 			status.text = "Could not stage an encrypted draft. Your unsaved text remains here."
 			_controls()
