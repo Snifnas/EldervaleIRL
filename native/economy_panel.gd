@@ -340,6 +340,7 @@ func _selected(idx: int) -> void:
 func _icon(name: String) -> Texture2D:
 	if icon_cache.has(name): return icon_cache[name]
 	var custom: String=preload("res://sublime_catalog.gd").icon_path(name)
+	if custom.is_empty(): custom=preload("res://veiled_archive_catalog.gd").icon_path(name)
 	if not custom.is_empty() and ResourceLoader.exists(custom):
 		icon_cache[name]=load(custom) as Texture2D
 		return icon_cache[name]
