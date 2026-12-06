@@ -16,3 +16,31 @@ let stale=makeState();stale.questMinutes['Beyond the Veil'][1]=13;assert.equal(M
 assert(M.applyReading(fixture,cmd,digest,hooks(fixture)));assert.equal(fixture.quests['Beyond the Veil'],2);assert.equal(fixture.xp.Magic,165);assert.equal(fixture.questMinutes['Beyond the Veil'][1],75);assert.equal(fixture.sublimeChronicleV1['Beyond the Veil'][1].id,'activity:'+digest);assert.equal(fixture.trackedQuest,'Beyond the Veil');assert.equal(M.applyReading(fixture,cmd,digest,hooks(fixture)),null);assert.equal(fixture.xp.Magic,165);
 let final=makeState();final.quests['Beyond the Veil']=12;let end=M.prepareReading(final,'Beyond the Veil',12,90,stamp);assert(M.applyReading(final,end,digest,hooks(final)).finished);assert.equal(final.quests['Beyond the Veil'],13);assert.equal(final.xp.Prayer,410);assert.equal(final.xp.Magic,400);assert.equal(final.xp.Runecraft,120);assert.equal(final.xp.Crafting,80);assert.equal(final.coins,1800);assert.equal(final.qp,3);assert.equal(final.trackedQuest,null);assert.equal(final.questCompletions['Beyond the Veil'].item,'The Law of the Sublime');for(const n of ['The Law of the Sublime','Pendant of the Sublime','Mantle of Wonder','The Celestial Sphere']){assert.equal(final.inventory[n],1);assert.equal(final.boundRewards[n],1)}assert.equal(final.inventory['Masterwork Seal'],1);assert.equal(final.milestones['scholar:greene:sl2'].name,'Beyond the Ordinary');assert.equal(M.applyReading(final,end,digest,hooks(final)),null);assert.equal(final.coins,1800);
 assert(!h.includes('panel.innerHTML=window.irlQuestSyncMC9.readingShortcut(native,esc)+M.board'));assert(h.includes('nativeReadingCompleteMC9'));console.log('DR3 reading reward, owner, stale time, duplicate, final receipt and clean Skills tests passed.');
+
+
+ // VA2: archive-specific mobile actions share native receipts and budgets.
+const aDefs=M.definitions.filter(q=>q.archive);
+assert.equal(aDefs.length,7);
+const v=makeState();v.quests={};v.discoveredQuests={};v.questMinutes={};v.trackedQuest='Beyond the Veil';
+let va=M.models(v,base).filter(q=>q.archive);
+assert.equal(va.filter(q=>q.canAccept).length,1);assert.equal(va[0].name,aDefs[0].name);
+assert(J.questCard(va[0]).includes('data-va2-accept'));assert(!J.questCard(va[0]).includes('data-mc9-complete'));
+assert(M.archivePanel(va,v,x=>x).includes('Resume on YouTube'));
+assert(!M.archivePanel(M.models({...v,name:'other'},base),v,x=>x));
+assert(!M.acceptArchive(v,aDefs[1].name,stamp));assert(!M.acceptArchive({...v,name:'other'},aDefs[0].name,stamp));
+assert(M.setArchivePosition(v,3140,0));assert.equal(M.archivePosition(JSON.parse(JSON.stringify(v))),3140);
+assert(!M.setArchivePosition(v,100,0));assert(!M.setArchivePosition(v,9121,3140));
+assert(M.archivePanel(va,v,x=>x).includes('&t=3140s'));
+assert.equal(v.xp.Magic,0);
+for(const q of aDefs){
+ assert(M.acceptArchive(v,q.name,stamp));assert(!M.acceptArchive(v,q.name,stamp));assert.equal(v.trackedQuest,'Beyond the Veil');
+ let partial=M.prepareArchive(v,q.name,10,false,stamp);
+ assert.equal(partial.record.xp,0);assert(M.applyArchive(v,partial,hooks(v)));assert.equal(M.applyArchive(v,partial,hooks(v)),null);
+ assert.equal(v.questMinutes[q.name][0],10);assert.equal(v.quests[q.name]||0,0);
+ const model=M.models(v,base).find(x=>x.name===q.name);assert(model.canLog);assert(J.questCard(model).includes('data-va2-session'));assert(!J.questCard(model).includes('data-mc9-complete'));
+ const cmd=M.prepareArchive(v,q.name,30,true,stamp),before=v.xp.Magic;
+ assert(M.applyArchive(v,cmd,hooks(v)).finished);assert.equal(v.xp.Magic-before,q.archive.xp);assert.equal(v.questCompletions[q.name].item,q.archive.reward);assert.equal(v.inventory[q.archive.reward],1);assert.equal(M.applyArchive(v,cmd,hooks(v)),null);
+}
+assert.equal(v.xp.Magic,660);assert.equal(v.qp,2);assert.equal(v.coins,300);assert.equal(v.inventory['Masterwork Seal'],7);assert.equal(v.trackedQuest,'Beyond the Veil');assert.equal(M.models(v,base).filter(q=>q.archive&&q.done).length,7);
+assert(h.includes('archiveActionVA2'));assert(h.includes('archivePanel(native,S,esc)'));assert(h.includes('bindArchiveVA2(root)'));
+console.log('VA2: owner, order, partial sessions, stale commands, bookmark, cross-device tracking and exact completion budgets passed.');
