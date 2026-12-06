@@ -34,5 +34,13 @@ function today(o){
     (o.recent?'<article class="mr1-card"><h3>Latest achievement</h3><p>'+e(o.recent.name)+'</p><small>'+e(o.recent.date||'')+'</small><button type="button" class="btn" data-mr1="Log">Open adventure log</button></article>':'')+
     '</section>';
 }
-w.irlProgressMC6={questCard,pct,group,journal,daily,bank,history,today};
+// MR2: pure paginated keeper directory, no world traversal or reward calls.
+function keepers(rows,query='',status='all',page=0){
+ const needle=String(query||'').trim().toLowerCase(),size=8;
+ const matched=rows.filter(q=>(status==='all'||(status==='new'?!q.known:status==='known'&&q.known))&&(!needle||[q.name,q.keeper,q.role,q.place,q.line,q.skill].some(s=>String(s||'').toLowerCase().includes(needle)))).sort((a,b)=>Number(!!b.tracked)-Number(!!a.tracked)||Number(!!b.known)-Number(!!a.known)||String(a.name).localeCompare(String(b.name)));
+ const pages=Math.max(1,Math.ceil(matched.length/size));page=Math.max(0,Math.min(pages-1,Math.floor(Number(page)||0)));
+ const e=escape,html=matched.slice(page*size,(page+1)*size).map(q=>'<article class="mr2-keeper"><div><small>'+e(q.keeper)+' · '+e(q.role)+'</small><h3>'+e(q.name)+'</h3><small>'+e(q.place)+(q.line?' · '+e(q.line):'')+'</small><p>'+e(q.skill)+' · '+e(q.minutes)+' min remaining · '+(q.tracked?'Tracked':q.known?'Accepted':'New')+'</p></div><button type="button" class="btn" data-mr2-quest="'+e(q.name)+'">'+(q.known?'Speak to keeper':'Meet keeper')+'</button></article>').join('')||'<p class="mc6-hint">No matching available quests.</p>';
+ return {count:matched.length,pages,page,html};
+}
+w.irlProgressMC6={questCard,pct,group,journal,daily,bank,history,today,keepers};
 })(window);
