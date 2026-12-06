@@ -171,7 +171,7 @@ function submissionEdit(s,cmd,hooks){
  if(new TextEncoder().encode(JSON.stringify({...s,veiledArchiveV1:next})).length>=495000)return null;
  if(reward){
   hooks.gain('Magic',reward.xp);
-  s.log.unshift({k:'Magic',name:'Veiled Archive · '+x.title+' · '+submittedSteps(x.type)[cmd.step].title,m:cmd.minutes,credited:reward.credited,xp:reward.xp,gp:0,drop:'',supply:null,t:cmd.stamp,rewardEpoch:18,effort:1,partial:false,archiveSubmission:x.id,archiveStep:cmd.step});
+  s.log.unshift({k:'Magic',name:'Veiled Archive · Submitted investigation · '+submittedSteps(x.type)[cmd.step].title,m:cmd.minutes,credited:reward.credited,xp:reward.xp,gp:0,drop:'',supply:null,t:cmd.stamp,rewardEpoch:18,effort:1,partial:false,archiveSubmission:x.id,archiveStep:cmd.step});
   s.log=s.log.slice(0,500);s.actionCount=Math.max(s.log.length,(s.actionCount||0)+1);
  }
  s.veiledArchiveV1=next;return {reward};
