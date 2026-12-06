@@ -146,3 +146,49 @@
 
 /* VA6: native-matched reward artwork and collection. */
 .mobile-skills-only .va6-artefact .row{justify-content:flex-start;align-items:center;gap:12px}.mobile-skills-only .va6-artefact .va6-icon{width:48px;height:48px;flex-shrink:0}.mobile-skills-only .va6-artefact .row>div{display:grid;gap:4px;min-width:0}.mobile-skills-only .va6-collection .mc6-quest{display:grid;gap:6px}
+
+/* EC6: RuneScape-inspired icon-first bank, mobile only. */
+.mobile-skills-only .ec6-bank{min-width:0;gap:8px}
+.mobile-skills-only .ec6-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.mobile-skills-only .ec6-summary>div{display:grid;gap:3px;padding:8px 6px;background:#23392e;border:1px solid #62765c;border-radius:4px;min-width:0}
+.mobile-skills-only .ec6-summary small,.mobile-skills-only .ec6-inspect-facts small{color:#bfcab6;font:11px/1.3 system-ui}
+.mobile-skills-only .ec6-summary b{color:#e8cf99;font:600 15px/1.3 Georgia;overflow-wrap:anywhere}
+.mobile-skills-only .ec6-view{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.mobile-skills-only .ec6-view button{min-height:44px;background:#263a30;border:1px solid #677b63;border-radius:4px;color:#c5d1bd;font:600 12px system-ui;touch-action:manipulation}
+.mobile-skills-only .ec6-view button[aria-pressed=true]{background:#486247;border-color:#c8b07b;color:#f1dfb6}
+.mobile-skills-only .ec6-controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.mobile-skills-only .ec6-controls input{grid-column:1/-1}
+.mobile-skills-only .ec6-controls input,.mobile-skills-only .ec6-controls select{box-sizing:border-box;width:100%;min-width:0;min-height:44px;font:16px/1.2 system-ui}
+.mobile-skills-only .ec6-bank .mc6-bank-count{display:flex;justify-content:space-between;gap:5px;flex-wrap:wrap}
+.mobile-skills-only .ec6-bank .mc6-bank-grid.ec6-compact{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.mobile-skills-only .ec6-bank .mc6-bank-grid.ec6-detailed{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.mobile-skills-only .ec6-bank .mc6-bank-item{background:radial-gradient(ellipse at 50% 35%,#3b4d3e,#26372e 74%);border:1px solid #657561;border-bottom:3px solid var(--mc6-rarity);border-radius:4px;padding:4px;min-width:0;overflow:hidden}
+.mobile-skills-only .ec6-bank .ec6-compact .mc6-bank-item{aspect-ratio:1;min-height:44px;height:auto;justify-content:center}
+.mobile-skills-only .ec6-bank .ec6-compact .mc6-bank-item .itempic{width:min(78%,48px)!important;height:auto!important;aspect-ratio:1;display:grid;place-items:center}
+.mobile-skills-only .ec6-bank .ec6-compact .ec6-item-name,.mobile-skills-only .ec6-bank .ec6-compact .ec6-item-meta{display:none}
+.mobile-skills-only .ec6-bank .ec6-detailed .mc6-bank-item{min-height:96px;display:grid;grid-template-columns:44px minmax(0,1fr);grid-template-rows:auto auto;gap:3px 6px;text-align:left;align-content:center;padding:9px 5px}
+.mobile-skills-only .ec6-bank .ec6-detailed .itempic{width:44px!important;height:44px!important;grid-row:span 2}
+.mobile-skills-only .ec6-bank .ec6-detailed .ec6-item-name{font:600 12px/1.3 system-ui;color:#e5ddc2;align-self:end}
+.mobile-skills-only .ec6-bank .ec6-detailed .ec6-item-meta{font:10px/1.3 system-ui;white-space:normal;overflow-wrap:anywhere;align-self:start}
+.mobile-skills-only .ec6-bank .itempic svg,.mobile-skills-only .ec6-inspect-art svg{width:100%;height:100%;display:block}
+.mobile-skills-only .ec6-bank .mc6-qty{position:absolute;right:3px;top:3px;font:700 11px/1 system-ui;color:#f6dfa2;text-shadow:0 1px 3px #101710;background:#17241dcc;border-radius:2px;padding:2px;max-width:90%;overflow:hidden}
+.mobile-skills-only .ec6-bank .ec6-worn{position:absolute;left:2px;top:2px;border-radius:2px;background:#385d3c;color:#eff5d3;border:1px solid #a6c58e;padding:2px 3px;font:700 10px/1 system-ui}
+.mobile-skills-only .ec6-bank .ec6-cosmetic{background:#56517b;border-color:#b3a5db}
+.mobile-skills-only .ec6-bank .ec6-equipped{box-shadow:inset 0 0 0 1px #a0bb82}
+.mobile-skills-only .ec6-bank .mc6-bank-item:focus-visible,.mobile-skills-only .ec6-view button:focus-visible{outline:2px solid #f4d791;outline-offset:-2px}
+.mobile-skills-only .ec6-inspector{display:grid;gap:8px;min-width:0}
+.mobile-skills-only .ec6-inspect-hero{display:grid;grid-template-columns:88px minmax(0,1fr);gap:10px;padding:10px;align-items:center;background:linear-gradient(130deg,#3b4c3b,#24362c);border:1px solid #6b7b62;border-bottom:3px solid var(--mc6-rarity);border-radius:5px}
+.mobile-skills-only .ec6-inspect-art{width:88px;height:88px;display:grid;place-items:center;border:1px solid #62765c;background:radial-gradient(ellipse,#4c5a45,#223329);border-radius:5px}
+.mobile-skills-only .ec6-inspect-art .itempic,.mobile-skills-only .ec6-inspect-art>svg{width:76px!important;height:76px!important;display:grid;place-items:center}
+.mobile-skills-only .ec6-inspect-title{min-width:0;overflow-wrap:anywhere;display:grid;gap:4px}
+.mobile-skills-only .ec6-inspect-title h2{margin:0;font:600 19px/1.2 Georgia;color:#f0dfb6}
+.mobile-skills-only .ec6-inspect-title small{color:var(--mc6-rarity);font:600 11px/1.3 system-ui}
+.mobile-skills-only .ec6-inspect-title p{margin:0;color:#dce4d4;font:12px/1.4 system-ui}
+.mobile-skills-only .ec6-inspect-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.mobile-skills-only .ec6-inspect-facts>div{display:grid;gap:4px;border:1px solid #60715d;border-radius:4px;padding:7px;min-width:0;overflow-wrap:anywhere}
+.mobile-skills-only .ec6-inspect-facts b{font:600 12px/1.35 system-ui;color:#e8cf99}
+.mobile-skills-only .ec6-inspect-source{margin:0;overflow-wrap:anywhere;font:12px/1.45 system-ui;color:#e8cf99}
+.mobile-skills-only .ec6-inspect-source small{color:#c1ceba}
+.mobile-skills-only #modal:has(.ec6-inspector) .btn{min-height:44px}
+@media(max-width:350px){.mobile-skills-only .ec6-bank .mc6-bank-grid.ec6-compact{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(min-width:640px){.mobile-skills-only .ec6-bank .mc6-bank-grid.ec6-compact{grid-template-columns:repeat(8,minmax(0,1fr))}.mobile-skills-only .ec6-bank .mc6-bank-grid.ec6-detailed{grid-template-columns:repeat(3,minmax(0,1fr))}}
