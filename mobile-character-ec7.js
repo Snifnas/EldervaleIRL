@@ -10,6 +10,13 @@ const norm=a=>{const n=Math.hypot(...a)||1;return a.map(x=>x/n)};
 const sub=(a,b)=>a.map((x,i)=>x-b[i]),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 const mix=(a,b,t)=>a.map((x,i)=>x+(b[i]-x)*t);
 const safeFile=n=>typeof n==='string'&&/^[a-z0-9-]+\.bin$/.test(n);
+// Bounded byte cache, not merely a count cap. Never retain player data.
+export function cachePacket(cache,file,bytes,limit=16*1024*1024){
+ if(!safeFile(file)||!(bytes instanceof ArrayBuffer)||bytes.byteLength>limit)return;
+ cache.delete(file);let total=0;for(const value of cache.values())if(value instanceof ArrayBuffer)total+=value.byteLength;
+ for(const [key,value] of cache){if(total+bytes.byteLength<=limit&&cache.size<32)break;if(value instanceof ArrayBuffer){total-=value.byteLength;cache.delete(key)}}
+ cache.set(file,bytes);
+}
 export function projection(effective,lookup){
  const out={};
  for(const slot of slots){const value=effective?.[slot];if(typeof value!=='string'||!value||value==='hide')continue;const match=/^~65:([^:]+):(.+)$/.exec(value),name=match?match[2]:value,meta=lookup(name)||{};out[slot]={name,dye:match?.[1]||'',color:meta.c||meta.color||'',design:meta.design||'',newArt:authored(name)}}
@@ -48,10 +55,11 @@ export function selection(manifest,gear){
  }
  return {chosen,pieces,missing,approx:[...new Set(approx)]};
 }
-function meshBase(buffer){
+export function meshBase(buffer){
+ if(buffer.byteLength<8)throw Error('Invalid body geometry');
  const d=new DataView(buffer),n=d.getUint32(0,true),m=d.getUint32(4,true);
  if(n<3||n>150000||m<3||m%3||buffer.byteLength!==8+n*24+m*4)throw Error('Invalid body geometry');
- return {vertices:new Float32Array(buffer,8,n*6),indices:new Uint32Array(buffer,8+n*24,m)};
+ const vertices=new Float32Array(buffer,8,n*6),indices=new Uint32Array(buffer,8+n*24,m);if(indices.some(i=>i>=n)||vertices.some(v=>!Number.isFinite(v)))throw Error('Invalid body geometry data');return {vertices,indices};
 }
 function gearMesh(buffer,g,bones,isolated=false){
  if(buffer.byteLength!==g.count*9||g.count>300000||g.count%3)throw Error('Invalid equipment geometry');
@@ -99,10 +107,10 @@ function makeRenderer(canvas,manifest){
  const shaders=[],buffers=[],draws=[],program=gl.createProgram();let bounds=null;
  function include(data,stride){const b=meshBounds(data,stride);bounds=bounds?[bounds[0].map((v,i)=>Math.min(v,b[0][i])),bounds[1].map((v,i)=>Math.max(v,b[1][i]))]:b}
  function shader(type,src){const s=gl.createShader(type);shaders.push(s);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error('Shader unavailable');gl.attachShader(program,s)}
- function dispose(){for(const b of buffers)gl.deleteBuffer(b);for(const s of shaders)gl.deleteShader(s);gl.deleteProgram(program)}
+ let disposed=false;function dispose(){if(disposed)return;disposed=true;gl.useProgram(null);for(const b of buffers)gl.deleteBuffer(b);for(const s of shaders)gl.deleteShader(s);gl.deleteProgram(program);buffers.length=0;shaders.length=0;draws.length=0;gl.getExtension('WEBGL_lose_context')?.loseContext()}
  try{shader(gl.VERTEX_SHADER,vertex);shader(gl.FRAGMENT_SHADER,fragment);gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error('3D unavailable');gl.useProgram(program)}catch(e){dispose();throw e}
  const attr=Object.fromEntries(['p','n','c','finish'].map(k=>[k,gl.getAttribLocation(program,k)])),u=Object.fromEntries(['rot','frame','zoom','center','light','warmth'].map(k=>[k,gl.getUniformLocation(program,k)]));
- function buffer(target,data){const b=gl.createBuffer();buffers.push(b);gl.bindBuffer(target,b);gl.bufferData(target,data,gl.STATIC_DRAW);return b}
+ function buffer(target,data){const b=gl.createBuffer();if(!b)throw Error('GPU buffer unavailable');buffers.push(b);gl.bindBuffer(target,b);gl.bufferData(target,data,gl.STATIC_DRAW);if(gl.getError()!==gl.NO_ERROR)throw Error('GPU upload failed');return b}
  function addBase(data,g){
   let verts=data.vertices,indices=data.indices,indexType=gl.UNSIGNED_INT;include(verts,6);
   if(!ext){if(verts.length/6>65535)throw Error('Index budget');indices=new Uint16Array(indices);indexType=gl.UNSIGNED_SHORT}
@@ -126,19 +134,21 @@ export async function mount(root,gear,{live,signal,assets=new Map(),inspectSlot=
  const status=root.querySelector('[data-ec7-status]'),canvas=root.querySelector('canvas'),notes=root.querySelector('[data-ec7-notes]'),controls=root.querySelector('[data-ec7-controls]');
  let renderer=null,frame=0,closed=false,yaw=inspectSlot ? .35 : 0,pitch=0,zoom=1,points=new Map(),pinch=0,observer,lighting='studio';
  const alive=()=>!closed&&!signal.aborted&&live()&&root.isConnected;
- const cleanup=()=>{if(closed)return;closed=true;cancelAnimationFrame(frame);observer?.disconnect();document.removeEventListener('visibilitychange',schedule);renderer?.dispose();points.clear()};
- signal.addEventListener('abort',cleanup,{once:true});
- function schedule(){if(!alive()||document.hidden||!renderer||frame)return;frame=requestAnimationFrame(()=>{frame=0;if(alive())renderer.draw(yaw,pitch,zoom,lighting)})}
+ const cleanup=()=>{if(closed)return;closed=true;cancelAnimationFrame(frame);observer?.disconnect();document.removeEventListener('visibilitychange',schedule);signal.removeEventListener('abort',cleanup);canvas.removeEventListener('webglcontextlost',contextLost);canvas.onpointerdown=canvas.onpointermove=canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=null;controls.onclick=null;const light=root.querySelector('[data-ec10-light]');if(light)light.onchange=null;renderer?.dispose();renderer=null;points.clear()};
+ function contextLost(e){e.preventDefault();fail('3D context lost. Reopen the preview to retry.')}
+ if(signal.aborted)return cleanup();signal.addEventListener('abort',cleanup,{once:true});
+ function fail(message){if(alive()){status.textContent=message;canvas.hidden=true;controls.hidden=true}cleanup()}
+ function schedule(){if(!alive()||document.hidden||!renderer||frame)return;frame=requestAnimationFrame(()=>{frame=0;if(alive())try{renderer.draw(yaw,pitch,zoom,lighting)}catch{fail('3D preview unavailable. Equipment details remain available.')}})}
  try{
   const get=async path=>{const res=await fetch('./ec7/'+path,{signal,credentials:'same-origin'});if(!res.ok)throw Error('Preview asset unavailable');return res};
   const m=assets.get('manifest.json')||await (await get('manifest.json')).json();if(!alive())return cleanup();assets.set('manifest.json',m);if(m.schema!==1||!Array.isArray(m.groups)||!Array.isArray(m.bounds))throw Error('Preview format');
-  const all=selection(m,gear),piece=inspectSlot?inspectionPiece(m,gear,inspectSlot):null;
+  const all=selection(m,gear),piece=inspectSlot?all.pieces.find(g=>g.name===gear[inspectSlot]?.name)||null:null;
   if(inspectSlot&&!piece){status.textContent='Individual geometry not available for this item. Its icon and equipment details remain available.';notes.textContent='This item has no standalone exported model.';cleanup();return cleanup}
   const chosen=inspectSlot?{chosen:[],pieces:[piece],missing:[],approx:[]}:all,names=[...chosen.missing,...chosen.approx];
   notes.textContent=names.length?'Simplified or unavailable geometry: '+[...new Set(names)].join(', ')+'. Cape cloth, base mesh textures and some dyes remain simplified.':'Original native geometry · fixed idle pose · simplified base mesh textures.';
   if(inspectSlot)notes.textContent=piece.format==='ec9-v1'?'Original fitted native assembly · fixed geometry · studio lighting.':'Legacy native mesh · simplified materials.';
   renderer=makeRenderer(canvas,m);
-  const load=async file=>{if(!safeFile(file))throw Error('Preview asset path');if(assets.has(file))return assets.get(file);const b=await (await get(file)).arrayBuffer();if(alive()&&b.byteLength<=4000000){while(assets.size>=32){const key=[...assets.keys()].find(k=>k!=='manifest.json');if(!key)break;assets.delete(key)}assets.set(file,b)}return b};
+  const load=async file=>{if(!safeFile(file))throw Error('Preview asset path');if(assets.has(file)){const b=assets.get(file);cachePacket(assets,file,b);return b}const b=await (await get(file)).arrayBuffer();if(alive())cachePacket(assets,file,b);return b};
   for(const g of chosen.chosen){const b=await load(g.file);if(!alive())return cleanup();renderer.addBase(meshBase(b),g)}
   for(const g of chosen.pieces){const b=await load(g.file);if(!alive())return cleanup();if(g.format==='ec9-v1')renderer.addAuthored(authoredMesh(b,g));else renderer.addGear(gearMesh(b,g,m.bones,!!inspectSlot))}
   if(!alive())return cleanup();status.textContent='Drag to rotate · pinch to zoom';controls.hidden=false;canvas.hidden=false;
@@ -149,9 +159,9 @@ export async function mount(root,gear,{live,signal,assets=new Map(),inspectSlot=
   canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{points.delete(e.pointerId);pinch=dist()};
   controls.onclick=e=>{const a=e.target.closest('button')?.dataset.ec7Control;if(!a)return;if(a==='front'){yaw=0;pitch=0;zoom=1}else if(a==='back'){yaw=Math.PI;pitch=0}else if(a==='in')zoom=Math.min(2.4,zoom*1.2);else if(a==='out')zoom=Math.max(.65,zoom/1.2);schedule()};
   const lightingSelect=root.querySelector('[data-ec10-light]');if(lightingSelect)lightingSelect.onchange=()=>{lighting=lightingSelect.value;canvas.closest('.ec7-stage').dataset.light=lighting;schedule()};
-  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();if(alive()){status.textContent='3D context lost. Reopen Character to retry.';canvas.hidden=true;controls.hidden=true}cleanup()},{once:true});
+  canvas.addEventListener('webglcontextlost',contextLost,{once:true});
   schedule();return cleanup;
- }catch(e){if(alive()){status.textContent='3D preview unavailable. Your equipment list is still available below.';canvas.hidden=true;controls.hidden=true}cleanup();return cleanup}
+ }catch(e){fail('3D preview unavailable. Equipment details remain available.');return cleanup}
 }
 export function view(name,gear,icon,live,interactive=false,inspectSlot=null){
  const rows=slots.map(slot=>{const i=gear[slot];return (interactive?'<button type="button" class="ec7-slot" data-ec8-slot-button="'+slot+'" aria-label="Try '+slot+' equipment">':'<div class="ec7-slot">')+(i?icon(i.name):'<span class="ec7-empty">◇</span>')+'<span><small>'+esc(slot)+'</small><b>'+esc(i?.name||'Empty')+'</b>'+(i?.dye?'<small>'+esc(i.dye)+' dye</small>':'')+'</span>'+(interactive?'</button>':'</div>')}).join('');
