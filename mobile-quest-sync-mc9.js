@@ -92,6 +92,7 @@ function applyArchive(s,command,o){
  const fresh=prepareArchive(s,command.name,command.record.m,command.finish,command.record.t);
  if(!fresh||JSON.stringify(fresh)!==JSON.stringify(command))return null;
  const q=defs.get(command.name),a=q.archive,r=fresh.record;
+ let titles=[];
  const map=(root,k)=>{if(root[k]===undefined)root[k]={};if(!root[k]||typeof root[k]!=='object'||Array.isArray(root[k]))throw Error('Invalid archive history');return root[k]};
  const time=map(map(s,'questMinutes'),q.name);time[0]=fresh.prior+r.credited;
  if(r.xp)o.gain(r.k,r.xp);
@@ -104,7 +105,7 @@ function applyArchive(s,command,o){
   if(!s.collection.includes(a.reward))s.collection.push(a.reward);
   map(s,'questCompletions')[q.name]={t:r.t,qp:a.qp,gp:a.gp,xp:{Magic:0},item:a.reward};
   if(a.index===6)o.grant('Masterwork Seal');
-  w.irlQuestSyncMC9.awardArchive(s,o);
+  titles=w.irlQuestSyncMC9.awardArchive(s,o);
   if(s.trackedQuest===q.name||!s.trackedQuest&&(!s.followupQuest||s.followupQuest===q.name)){
    const next=catalog.find(x=>x.archive&&x.pre.includes(q.name)&&archiveEligible(s,x.name));
    s.trackedQuest=next&&obj(s.discoveredQuests)[next.name]===true?next.name:null;
@@ -113,7 +114,7 @@ function applyArchive(s,command,o){
   o.objective('quest:'+q.name+':0',r.k,fresh.prior+r.credited);
  }
  o.message((fresh.finish?'Investigation complete: ':'Investigation session saved: ')+q.name+' · +'+r.xp+' Magic XP.');
- return {xp:r.xp,gp:0,credited:r.credited,drop:null,skill:r.k,finished:fresh.finish};
+ return {xp:r.xp,gp:0,credited:r.credited,drop:null,skill:r.k,finished:fresh.finish,titles};
 }
 function archivePanel(quests,s,e){
  const all=quests.filter(q=>q.archive).sort((a,b)=>a.archive.index-b.archive.index);
