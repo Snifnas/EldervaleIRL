@@ -11,7 +11,7 @@ const writingQuests = new Set([
 
 function manuscriptButton(title, label) {
   return writingQuests.has(title)
-    ? '<button type="button" class="btn" data-manuscript="' + esc(title) + '">' + label + '</button>'
+    ? (window.irlWritingWR?.button(title)||'') + '<button type="button" class="btn" data-manuscript="' + esc(title) + '">' + label + '</button>'
     : '';
 }
 

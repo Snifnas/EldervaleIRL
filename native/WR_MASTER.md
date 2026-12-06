@@ -40,3 +40,6 @@ This extends rather than replaces the native Grimoire. Main at 67e2e69ff087a5e3d
 Rollback: additive migration only, preserve original PDF and account state; keep incomplete feature on branch until required checks. Do not write to the real player's private records during tests. Document each actual test and release blocker. No new Supabase project or paid services.
 
 Status: native baseline merged with successful native CI, cross-device expansion not yet implemented. Next: companion shared transport and editor with source tests, then native/reminder integration and final validation. Container cannot resolve GitHub or run Godot locally; use connector for source edits and GitHub CI, with target-device acceptance still required.
+
+### Cross-device candidate 1
+Companion source: active NPC and journal writing desk, private authenticated CAS transport, session-only draft recovery, word/byte count, copy/discard, archive and existing PDF retained. Added mock transport test to companion build. No offline persisted drafts, reminder metadata, native date editor, Web Push or complete catalogue migration in this candidate; do not merge until remaining phases and CI pass. No production user writes.

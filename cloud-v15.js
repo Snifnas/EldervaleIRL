@@ -2,6 +2,7 @@
 (()=>{'use strict';const ROOT='gielinor-irl-v15',URL_='https://tdnyfdtmmlrcbdtbtcez.supabase.co',KEY="sb_publishable_CxfW2exErWUHkiaiVdKtvw_pAmT_xXy",ROOM='eldervale-world-15';
 let sb,user=null,username=null,loaded=false,pending=null,timer=null,saving=false,serial=0,busy=false,revision=null,conflict=false,adopting=null,adoptingId=null,habitBusy=false,refreshBusy=false,authKnown=false,bootBusy=false;
 window.irlManuscriptStore=()=>user&&loaded?{owner:user.id,bucket:sb.storage.from('quest-manuscripts')}:null;
+window.irlWritingStore=()=>user&&loaded&&sb?{owner:user.id,client:sb}:null;
 const originalSave=save;window.irlAccountId=()=>username;window.irlProgressReady=()=>!(window.irlMobileSkills&&!authKnown)&&(!user||loaded&&!conflict&&!habitBusy&&!refreshBusy);window.irlHabitSyncMC3=()=>conflict?'conflict':pending||saving?'pending':'ready';window.irlPositionKey=()=>ROOT+':position:'+(user?.id||'guest');
 const nav=document.createElement('div');nav.className='account-nav';(document.querySelector('header .row')||document.querySelector('header')).prepend(nav);
 let accountStatusMC4='Connecting…';
