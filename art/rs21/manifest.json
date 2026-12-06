@@ -1,5 +1,5 @@
 {
-  "triangles": 40534,
+  "triangles": 40726,
   "bodyTriangles": 24200,
   "bodyTrianglesBefore": 26756,
   "removedBodyTriangles": 2556,
@@ -18,13 +18,15 @@
     "belt": 512,
     "buckle": 60,
     "tunic_stitching": 404,
+    "tunic_placket": 48,
+    "tunic_lacing": 144,
     "body": 24200
   },
-  "textureCount": 9,
+  "textureCount": 10,
   "rigged": false,
-  "bytes": 1602052,
-  "vertices": 23086,
-  "meshes": 11,
+  "bytes": 1625560,
+  "vertices": 23294,
+  "meshes": 13,
   "textureSizes": [
     {
       "name": "skin_albedo_elden",
@@ -77,6 +79,12 @@
       "bytes": 12747,
       "width": 128,
       "height": 128
+    },
+    {
+      "name": "belt_grain_stitch",
+      "bytes": 13613,
+      "width": 256,
+      "height": 64
     }
   ],
   "sources": {
@@ -105,7 +113,17 @@
       "license": "CC0-1.0 per LICENSE-NOTES.md; MakeHuman-derived graphical data only, no GPL code included."
     }
   },
-  "render": "Actual CPU rasterization of mesh, textured diffuse and alpha mask; normal map embedded, not sampled in CPU review.",
+  "render": "Actual CPU rasterization of mesh, textured diffuse and alpha mask; normal map embedded, not sampled in CPU review. Comparison left RS2, right RS2.1, identical camera and lighting.",
   "validation": "GLB chunk sizes, finite attributes, index bounds, nondegenerate triangles, texture signatures, totals verified.",
+  "topology": {
+    "before": {
+      "boundary": 0,
+      "nonmanifold": 0
+    },
+    "after": {
+      "boundary": 0,
+      "nonmanifold": 0
+    }
+  },
   "status": "Static candidate, not runtime approved"
 }
