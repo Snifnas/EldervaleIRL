@@ -2641,6 +2641,37 @@ func _talk_to_npc() -> void:
 	spoken.add_child(speech)
 	var state: Dictionary=character_snapshot.get("state",{})
 	var hub: String=str(data.get("id",data.get("hub","")))
+	if hub=="veiled-archive" and not practice_mode and str(state.get("name","")).to_lower()==preload("res://veiled_archive_catalog.gd").OWNER:
+		var dossier: Dictionary=preload("res://veiled_archive_dossier.gd").view(state)
+		if not dossier.is_empty():
+			var dossier_button:=Button.new()
+			dossier_button.text="Read private investigation dossier"
+			stack.add_child(dossier_button)
+			var dossier_card: VBoxContainer=ui.card(stack,ui.GOLD,true)
+			dossier_card.hide()
+			ui.section(dossier_card,"Case 001 · Carl Gustav Jung")
+			ui.label(dossier_card,"Read-only shared save. Edit in the mobile companion.",14,ui.MUTED)
+			for observation in dossier["notes"]:
+				ui.section(dossier_card,str(observation["quest"]))
+				var note_label:=Label.new()
+				note_label.text=str(observation["body"])
+				note_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+				dossier_card.add_child(note_label)
+			for claim in dossier["claims"]:
+				ui.section(dossier_card,str(claim["classification"])+" · "+str(claim["quest"]))
+				var claim_label:=Label.new()
+				claim_label.text=str(claim["claim"])+"\n"+str(claim["reference"])+"\n"+str(claim["reasoning"])
+				claim_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+				dossier_card.add_child(claim_label)
+			if not str(dossier["conclusion"]).is_empty():
+				ui.section(dossier_card,"Final assessment")
+				var conclusion_label:=Label.new()
+				conclusion_label.text=str(dossier["conclusion"])
+				conclusion_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+				dossier_card.add_child(conclusion_label)
+			if dossier["notes"].is_empty() and dossier["claims"].is_empty() and str(dossier["conclusion"]).is_empty():
+				ui.label(dossier_card,"No private entries yet.",14,ui.MUTED)
+			dossier_button.pressed.connect(func(): dossier_card.visible=not dossier_card.visible)
 	_add_incident_conversation(stack,hub)
 	_add_festival_action(stack,hub,false)
 	_add_phenomenon_action(stack,hub,false)
