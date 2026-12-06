@@ -9,4 +9,4 @@ const sw=await readFile('dist/sw.js','utf8');
 const precache=JSON.parse(sw.match(/const A=(\[[^;]+\]);/)[1]);
 for(const path of precache)await stat('dist/'+path.slice(2));
 for(let i=0;i<5;i++)await stat('dist/assets/portraits/keepers-'+i+'.webp');
-console.log('Companion production output: '+precache.length+' verified precache assets, five portrait sheets, no native or legacy asset generation required.');
+console.log('Companion production output: '+precache.length+' verified precache assets, five portrait sheets, native equipment generated at build time; no native engine or legacy runtime published.');
