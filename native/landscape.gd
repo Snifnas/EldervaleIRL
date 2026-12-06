@@ -782,6 +782,18 @@ func _spawn_npcs() -> void:
 	for point in veiled.candidate_points():
 		if not _silas_site_clear(point): continue
 		var person: Dictionary=veiled.person(point)
+		var art=preload("res://veiled_archive_art.gd")
+		# The outpost is a safe entry marker, not a new unvalidated world collider.
+		entrances.append({"name":art.TITLE,"point":point,"room":art.room_record(point)})
+		var sign:=Label3D.new()
+		sign.text="THE VEILED ARCHIVE"
+		sign.font_size=29
+		sign.pixel_size=0.005
+		sign.modulate=Color("#e4c891")
+		sign.outline_size=5
+		sign.billboard=BaseMaterial3D.BILLBOARD_ENABLED
+		add_child(sign)
+		sign.position=Vector3(point.x,2.7,point.y)
 		npc_entries.append({"data":person,"point":point,"authored_point":point,"node":null,"label":null,"rig":null,"failed":false})
 		for site in catalog.get("questSites",[]):
 			if site.get("hub")!=veiled.ID: continue
@@ -1327,7 +1339,7 @@ func _update_npc_routines(delta: float,here: Vector2) -> void:
 		if not is_instance_valid(node) or not is_instance_valid(rig): continue
 		var point: Vector2=entry["point"]
 		var data: Dictionary=entry["data"]
-		if data.has("roadward") or SILAS.identity(data):
+		if data.has("roadward") or SILAS.identity(data) or data.get("id")=="veiled-archive":
 			if refresh: rig.call("move_animation","idle",0.0)
 			continue
 		var id: String=str(data.get("id",data.get("name","resident")))
@@ -5605,7 +5617,7 @@ func _enter_interior(entry: Dictionary) -> void:
 			guest_data[str(data["id"])]=data
 		room.call("configure_guests",guest_data)
 	for npc in npc_entries:
-		if npc["data"].get("id")==room_id and not room_id.is_empty() and (npc["data"].has("quest") or preload("res://lantern_archivist.gd").identity(npc["data"]) or SILAS.identity(npc["data"])):
+		if npc["data"].get("id")==room_id and not room_id.is_empty() and (npc["data"].has("quest") or preload("res://lantern_archivist.gd").identity(npc["data"]) or SILAS.identity(npc["data"]) or npc["data"].get("id")=="veiled-archive"):
 			room.call("configure_resident",npc["data"])
 			break
 	if not is_instance_valid(prepared): room.call("build",str(entry["name"]),entry.get("room",{}))
@@ -5938,6 +5950,9 @@ func _show_interior_detail(detail: Dictionary) -> void:
 		var running: bool=room.call("toggle_archive_projector")
 		if is_instance_valid(soundscape): soundscape.call("archive_projector_sample",room.call("archive_projector_anchor"),player.global_position)
 		_notice("Projector running" if running else "Projector stopped")
+		return
+	if action=="veiled_collection" and source.get("native_veiled",false):
+		_open_journal("Overview")
 		return
 	if action=="record_player" and source.get("type")=="player-home":
 		var deck: Node3D=room.get("record_player")
