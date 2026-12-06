@@ -1,5 +1,5 @@
 {
-  "triangles": 41418,
+  "triangles": 40534,
   "bodyTriangles": 24200,
   "bodyTrianglesBefore": 26756,
   "removedBodyTriangles": 2556,
@@ -8,11 +8,11 @@
   "bootTriangles": 3204,
   "degenerateRemoved": 0,
   "surfaces": {
-    "eyes": 2048,
     "linen_tunic": 3932,
     "trousers": 2346,
-    "brows": 88,
     "hair": 3344,
+    "eyes": 1060,
+    "brows": 192,
     "boots": 3204,
     "tunic_skirt": 1280,
     "belt": 512,
@@ -20,15 +20,15 @@
     "tunic_stitching": 404,
     "body": 24200
   },
-  "textureCount": 7,
+  "textureCount": 9,
   "rigged": false,
-  "bytes": 1562972,
-  "vertices": 23682,
+  "bytes": 1602052,
+  "vertices": 23086,
   "meshes": 11,
   "textureSizes": [
     {
       "name": "skin_albedo_elden",
-      "bytes": 161619,
+      "bytes": 161944,
       "width": 1024,
       "height": 1024
     },
@@ -41,6 +41,18 @@
       "bytes": 188006,
       "width": 512,
       "height": 512
+    },
+    {
+      "name": "eye_iris_and_sclera",
+      "bytes": 36230,
+      "width": 512,
+      "height": 512
+    },
+    {
+      "name": "brow_strands",
+      "bytes": 28267,
+      "width": 256,
+      "height": 256
     },
     {
       "name": "boots_leather",
