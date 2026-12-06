@@ -68,3 +68,15 @@
 .mobile-skills-only .mr2-keeper small,.mobile-skills-only .mr2-keeper p{font:12px/1.4 system-ui;color:#c4d2bf;margin:3px 0}
 .mobile-skills-only .mr2-directory .btn{min-height:44px;white-space:normal}
 .mobile-skills-only #mr1-host{margin-bottom:10px}
+
+/* MR3: compact private chronology, no new fonts or image dependencies. */
+.mobile-skills-only #mr3-chronicle{display:grid;gap:7px;min-width:0}
+.mobile-skills-only .mr3-shortcuts,.mobile-skills-only .mr3-actions{display:flex;flex-wrap:wrap;gap:6px}
+.mobile-skills-only .mr3-shortcuts .btn,.mobile-skills-only .mr3-actions .btn{flex:1 1 120px;white-space:normal;min-height:44px}
+.mobile-skills-only .mr3-date{font:600 12px/1.3 system-ui;color:#d4be89;margin:12px 0 5px}
+.mobile-skills-only .mr3-entry{display:grid;gap:5px;border-left:2px solid #a48f60;background:#293e34;padding:10px;margin:6px 0;border-radius:4px;overflow-wrap:anywhere;min-width:0}
+.mobile-skills-only .mr3-entry h4{font:600 16px/1.3 Georgia;color:#e8cf99;margin:0}
+.mobile-skills-only .mr3-entry small,.mobile-skills-only .mr3-entry p,.mobile-skills-only .mr3-entry summary{font:12px/1.45 system-ui;color:#c4d2bf;margin:0}
+.mobile-skills-only .mr3-entry details p{white-space:pre-wrap;padding:5px 0}
+.mobile-skills-only .mr3-thumbnail{max-width:100%;max-height:180px;object-fit:contain;display:block;border-radius:3px}
+.mobile-skills-only #mr3-log-open{min-height:44px;width:100%;margin:7px 0}
