@@ -89,5 +89,43 @@ function chroniclePage(rows,o={}){
  }
  return {html:html||'<p class="mc6-hint">No matching recorded memories.</p>',count:matches.length,page,pages};
 }
-w.irlProgressMC6={questCard,pct,group,journal,daily,bank,history,today,keepers,chronicleKinds,chronicleRows,chronicleArchive,chroniclePage};
+// MR4: projection of the canonical skill thresholds and retained award records.
+const masteryLevels=[10,25,50,75,99],masteryRanks=['Novice','Initiate','Apprentice','Adept','Expert','Master'];
+const positive=n=>Number.isFinite(Number(n))?Math.max(0,Number(n)):0;
+function mastery(skill,level,xp,thresholds){
+ const l=Math.max(1,Math.min(99,Math.floor(positive(level)||1))),x=positive(xp),next=masteryLevels.find(n=>n>l),from=masteryLevels.filter(n=>n<=l).at(-1)||1;
+ return {skill,level:l,xp:x,rank:masteryRanks[masteryLevels.filter(n=>n<=l).length],nextLevel:l===99?null:l+1,nextLevelXP:l===99?0:Math.max(0,positive(thresholds[l+1])-x),nextMilestone:next||null,milestoneXP:next?Math.max(0,positive(thresholds[next])-x):0,progress:next?pct(x-positive(thresholds[from]),positive(thresholds[next])-positive(thresholds[from])):100};
+}
+function recordedXP(log,skill,days,now,dayOf){
+ const dayKey=dayOf(now),start=new Date(dayKey+'T12:00:00Z');start.setUTCDate(start.getUTCDate()-days+1);
+ const buckets=Array.from({length:days},(_,i)=>{const d=new Date(start);d.setUTCDate(d.getUTCDate()+i);return {day:d.toISOString().slice(0,10),xp:0}});
+ const byDay=new Map(buckets.map(b=>[b.day,b])),recent=[];
+ for(const r of log||[]){
+  if(!r||r.k!==skill||!Number.isFinite(Number(r.xp))||Number(r.xp)<=0||typeof r.t!=='string'||!Number.isFinite(Date.parse(r.t))||Date.parse(r.t)>now.getTime())continue;
+  const key=dayOf(new Date(r.t)),bucket=byDay.get(key);if(!bucket)continue;
+  bucket.xp+=Number(r.xp);recent.push({name:r.name||'Recorded activity',t:r.t,xp:Number(r.xp)});
+ }
+ recent.sort((a,b)=>Date.parse(b.t)-Date.parse(a.t));
+ return {buckets,total:buckets.reduce((n,b)=>n+b.xp,0),count:recent.length,recent:recent.slice(0,8)};
+}
+function masteryDetail(m,opts={}){
+ const e=escape,fmt=opts.fmt||String,next=m.nextMilestone;
+ const milestones=masteryLevels.map(n=>'<span class="'+(m.level>=n?'earned':n===next?'next':'')+'">'+n+'</span>').join('');
+ return '<section class="mr4-mastery"><div class="row"><b>'+e(m.rank)+' · '+e(m.skill)+'</b><small>'+e(m.level===99?'Mastered':'Level '+m.level)+'</small></div><div class="mr4-milestones" aria-label="Mastery milestones">'+milestones+'</div>'+meter(m.progress,100)+'<p class="tiny">'+(next?e(fmt(m.milestoneXP))+' XP to level '+next+' milestone':'All mastery milestones reached')+'</p>'+(opts.cape?'<p class="tiny">'+e(opts.cape)+'</p>':'')+'<button type="button" class="btn" data-mr4-detail="'+e(m.skill)+'">Mastery &amp; XP history</button></section>';
+}
+function masteryOverview(models,o={}){
+ const e=escape,fmt=o.fmt||String,all=models.slice().sort((a,b)=>b.level-a.level||b.xp-a.xp||a.skill.localeCompare(b.skill));
+ const max=all.filter(m=>m.level===99).length,levels=all.reduce((n,m)=>n+m.level,0),xp=all.reduce((n,m)=>n+m.xp,0);
+ return '<div class="mr4-summary"><div><small>Total level</small><b>'+e(fmt(levels))+' / '+(99*all.length)+'</b></div><div><small>Total XP</small><b>'+e(fmt(xp))+'</b></div><div><small>Mastered skills</small><b>'+max+' / '+all.length+'</b></div></div><div class="mr4-skill-list">'+all.map(m=>'<button type="button" class="mr4-skill" data-mr4-detail="'+e(m.skill)+'">'+icon(m.skill)+'<span><b>'+e(m.skill)+'</b><small>'+e(m.rank)+' · '+e(fmt(m.xp))+' XP</small>'+meter(m.progress,100)+'</span><strong>'+m.level+'</strong></button>').join('')+'</div>';
+}
+function masteryHistory(m,recorded,days,o={}){
+ const e=escape,fmt=o.fmt||String,peak=Math.max(1,...recorded.buckets.map(b=>b.xp));
+ const bars=recorded.buckets.map(b=>'<span class="mr4-bar" title="'+e(b.day+' · '+fmt(b.xp)+' recorded XP')+'"><i style="height:'+Math.max(0,Math.min(100,b.xp/peak*100))+'%"></i></span>').join('');
+ return '<div class="mr4-summary"><div><small>Current XP</small><b>'+e(fmt(m.xp))+'</b></div><div><small>Next level</small><b>'+(m.nextLevel?e(fmt(m.nextLevelXP))+' XP':'Maxed')+'</b></div><div><small>Recorded XP · '+days+'d</small><b>'+e(fmt(recorded.total))+'</b></div></div><div class="mr4-chart" role="img" aria-label="'+e(recorded.total+' recorded XP across '+days+' days')+'">'+bars+'</div><div class="row tiny"><span>'+e(recorded.buckets[0]?.day||'')+'</span><span>'+e(recorded.buckets.at(-1)?.day||'')+'</span></div><p class="tiny">Retained activity awards only. Quest completion bonuses, recovered receipts and older discarded logs may be absent. Zero means no retained award, not necessarily no activity.</p><h3>Recent recorded awards</h3>'+ (recorded.recent.map(r=>'<article class="mr4-award"><div><b>'+e(r.name)+'</b><small>'+e(o.time?o.time(r.t):r.t)+'</small></div><strong>+'+e(fmt(r.xp))+' XP</strong></article>').join('')||'<p class="mc6-hint">No retained awards for this period.</p>');
+}
+function progressionGoals(diaries,regions,titles,o={}){
+ const e=escape,fmt=o.fmt||String;
+ return '<h3>Achievement titles</h3>'+(titles.length?titles.map(t=>'<article class="mr4-award"><div><b>'+e(t.name)+'</b><small>'+e(t.detail||'Earned')+'</small></div><span class="green">Earned</span></article>').join(''):'<p class="mc6-hint">No recorded titles yet.</p>')+'<h3>Achievement diary · '+diaries.filter(d=>d.earned).length+' / '+diaries.length+'</h3>'+diaries.slice().sort((a,b)=>Number(a.earned)-Number(b.earned)).map(d=>'<article class="mr4-goal"><b>'+e(d.name)+'</b><p>'+e(d.detail)+'</p>'+meter(d.earned?d.target:d.value,d.target)+'<small>'+(d.earned?'Earned':e(fmt(Math.min(d.value,d.target)))+' / '+e(fmt(d.target)))+'</small></article>').join('')+'<h3>Region rewards</h3>'+regions.map(r=>'<article class="mr4-goal"><div class="row"><b>'+e(r.name)+'</b><small>'+ (r.open?'Unlocked':'Locked')+'</small></div><p>'+e(r.requirements)+'</p>'+(r.reward?'<small>'+e(r.open?'Unlock reward: ':'Reward on unlock: ')+e(r.reward)+'</small>':'')+'</article>').join('');
+}
+w.irlProgressMC6={questCard,pct,group,journal,daily,bank,history,today,keepers,chronicleKinds,chronicleRows,chronicleArchive,chroniclePage,mastery,recordedXP,masteryDetail,masteryOverview,masteryHistory,progressionGoals};
 })(window);
