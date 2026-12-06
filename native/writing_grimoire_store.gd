@@ -130,3 +130,14 @@ func original_pdf(title: String) -> Dictionary:
 	var bytes: PackedByteArray = reply["bytes"]
 	if bytes.size() < 5 or bytes.slice(0, 5).get_string_from_utf8() != "%PDF-": return {"ok": false, "code": 0}
 	return {"ok": true, "bytes": bytes}
+
+func recover_original_text(title: String) -> Dictionary:
+	var key: String = key_for(title)
+	if key.is_empty(): return {"ok": false, "code": 0}
+	var reply: Dictionary = await _request("/functions/v1/grimoire-recover", HTTPClient.METHOD_POST, JSON.stringify({"quest_key":key}), 524288)
+	if not reply.get("ok", false): return {"ok": false, "code":reply.get("code",0)}
+	var row: Variant = JSON.parse_string(reply["bytes"].get_string_from_utf8())
+	if not row is Dictionary or row.get("quest_key") != key or not row.get("text") is String: return {"ok": false, "code":0}
+	var body: String = row["text"]
+	if not valid_body(body) or body.strip_edges().is_empty(): return {"ok":false,"code":0}
+	return {"ok":true,"text":body}
