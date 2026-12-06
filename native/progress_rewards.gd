@@ -277,7 +277,9 @@ static func finish_quest(c: Dictionary,s: Dictionary,name: String,q: Dictionary,
 	s["questCompletions"][name]={"t":stamp,"qp":q["qp"],"gp":q["gp"],"xp":bonus.duplicate(true),"item":item}
 	var sublime=preload("res://sublime_catalog.gd")
 	if not q.get("sublimePractice",false) and (not q.get("veiledArchive",false) or name==preload("res://veiled_archive_catalog.gd").ROWS[-1][0]): give(c,s,"Masterwork Seal",stamp,1,true)
-	if q.get("veiledArchive",false): archive_rewards(c,s,stamp)
+	if q.get("veiledArchive",false):
+		obj(s,"boundRewards")[item]=1
+		archive_rewards(c,s,stamp)
 	if name==sublime.NAME: sublime_rewards(c,s,stamp)
 	if q.get("sublimePractice",false):
 		obj(s,"boundRewards")[item]=1
