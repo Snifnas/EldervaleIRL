@@ -32,6 +32,7 @@ static func _quest(c: Dictionary,name: String,difficulty: String,description: St
 static func augment(c: Dictionary) -> void:
 	preload("res://sublime_habit.gd").augment(c)
 	preload("res://sublime_catalog.gd").augment(c)
+	preload("res://veiled_archive_catalog.gd").augment(c)
 	if not c.has("quests") or c["quests"].has(NAME): return
 	_item(c,BOOK,"material","",3,1,"#573479",0,NAME)
 	_item(c,AMULET,"neck","Magic",3,8,"#a47cda",3,NAME)
