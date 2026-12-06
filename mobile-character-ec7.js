@@ -100,7 +100,7 @@ function makeRenderer(canvas,manifest){
  }
  return {draw,addBase,addGear,dispose};
 }
-export async function mount(root,gear,{live,signal}){
+export async function mount(root,gear,{live,signal,assets=new Map()}){
  const status=root.querySelector('[data-ec7-status]'),canvas=root.querySelector('canvas'),notes=root.querySelector('[data-ec7-notes]'),controls=root.querySelector('[data-ec7-controls]');
  let renderer=null,frame=0,closed=false,yaw=0,pitch=0,zoom=1,points=new Map(),pinch=0,observer;
  const alive=()=>!closed&&!signal.aborted&&live()&&root.isConnected;
@@ -109,11 +109,11 @@ export async function mount(root,gear,{live,signal}){
  function schedule(){if(!alive()||document.hidden||!renderer||frame)return;frame=requestAnimationFrame(()=>{frame=0;if(alive())renderer.draw(yaw,pitch,zoom)})}
  try{
   const get=async path=>{const res=await fetch('./ec7/'+path,{signal,credentials:'same-origin'});if(!res.ok)throw Error('Preview asset unavailable');return res};
-  const m=await (await get('manifest.json')).json();if(!alive())return cleanup();if(m.schema!==1||!Array.isArray(m.groups)||!Array.isArray(m.bounds))throw Error('Preview format');
+  const m=assets.get('manifest.json')||await (await get('manifest.json')).json();if(!alive())return cleanup();assets.set('manifest.json',m);if(m.schema!==1||!Array.isArray(m.groups)||!Array.isArray(m.bounds))throw Error('Preview format');
   const chosen=selection(m,gear),names=[...chosen.missing,...chosen.approx];
   notes.textContent=names.length?'Simplified or unavailable geometry: '+[...new Set(names)].join(', ')+'. New native armour/accessories, cape cloth and textures are not yet fully exported.':'Native source geometry · fixed idle pose · simplified materials.';
   renderer=makeRenderer(canvas,m);
-  const load=async file=>{if(!safeFile(file))throw Error('Preview asset path');return (await get(file)).arrayBuffer()};
+  const load=async file=>{if(!safeFile(file))throw Error('Preview asset path');if(assets.has(file))return assets.get(file);const b=await (await get(file)).arrayBuffer();if(alive()&&b.byteLength<=4000000){while(assets.size>=32){const key=[...assets.keys()].find(k=>k!=='manifest.json');if(!key)break;assets.delete(key)}assets.set(file,b)}return b};
   for(const g of chosen.chosen){const b=await load(g.file);if(!alive())return cleanup();renderer.addBase(meshBase(b),g)}
   for(const g of chosen.pieces){const b=await load(g.file);if(!alive())return cleanup();renderer.addGear(gearMesh(b,g,m.bones))}
   if(!alive())return cleanup();status.textContent='Drag to rotate · pinch to zoom';controls.hidden=false;canvas.hidden=false;
@@ -145,7 +145,7 @@ export function trialGear(baseline,slot,name,owned,lookup){
 }
 export function fittingRoom(root,baseline,{name,owned,equipped,lookup,icon,live,signal,close,review}){
  const options=owned.filter(i=>slots.includes(i.slot)).slice().sort((a,b)=>a.name.localeCompare(b.name));
- let slot='body',choice=null,compare=false,active=null;const trials=new Map();
+ let slot='body',choice=null,compare=false,active=null,lastKey=null;const trials=new Map(),assets=new Map();
  root.innerHTML='<section class="ec8-room"><h2>Fitting room</h2><p class="tiny">Try owned equipment without saving. Compare with your current outfit. An existing cosmetic can still cover an equipped item after confirmation.</p><div class="ec8-controls"><label>Equipment slot<select data-ec8-slot>'+slots.map(s=>'<option value="'+s+'"'+(s===slot?' selected':'')+'>'+esc(s)+'</option>').join('')+'</select></label><label>Try on<select data-ec8-item></select></label><div class="ec8-actions"><button type="button" class="btn" data-ec8-compare aria-pressed="false">Compare current</button><button type="button" class="btn" data-ec8-reset>Reset outfit</button><button type="button" class="btn" data-ec8-showcase aria-pressed="false">Showcase</button></div><p data-ec8-summary class="tiny" role="status"></p><button type="button" class="btn" data-ec8-review disabled>Review equipment change</button></div><div data-ec8-preview></div></section>';
  const select=root.querySelector('[data-ec8-item]'),preview=root.querySelector('[data-ec8-preview]'),summary=root.querySelector('[data-ec8-summary]'),confirm=root.querySelector('[data-ec8-review]'),comparison=root.querySelector('[data-ec8-compare]');
  function choices(){
@@ -154,7 +154,6 @@ export function fittingRoom(root,baseline,{name,owned,equipped,lookup,icon,live,
  }
  function paint(){
   if(!live()||signal.aborted)return;
-  active?.abort();const next=new AbortController();active=next;
   let draft=baseline;for(const [s,n] of trials)draft=trialGear(draft,s,n,options,lookup);
   const target=choice===''?equipped[slot]:choice;
   const candidate=options.find(i=>i.name===target&&i.slot===slot);
@@ -163,10 +162,13 @@ export function fittingRoom(root,baseline,{name,owned,equipped,lookup,icon,live,
   comparison.setAttribute('aria-pressed',String(compare));comparison.disabled=trials.size===0;
   comparison.textContent=compare?'Return to trial':'Compare current';
   summary.textContent=compare?'Showing current outfit for comparison':trials.size===0?'Current outfit · no changes':trials.size+' trial slot(s) · '+(choice===null?'select an item for '+slot:choice===''?'empty '+slot+' slot':choice+(candidate?.eligible?'':' · requirements unmet'))+'. Nothing has been saved.';
+  const key=JSON.stringify(compare?baseline:draft);
+  if(key===lastKey){for(const b of preview.querySelectorAll('[data-ec8-slot-button]'))b.setAttribute('aria-pressed',String(b.dataset.ec8SlotButton===slot));return}
+  lastKey=key;active?.abort();const next=new AbortController();active=next;
   preview.innerHTML=view(name,compare?baseline:draft,icon,true,true);
   for(const b of preview.querySelectorAll('[data-ec8-slot-button]')){b.setAttribute('aria-pressed',String(b.dataset.ec8SlotButton===slot));b.onclick=()=>{selectSlot(b.dataset.ec8SlotButton);select.focus({preventScroll:true})}}
   preview.querySelector('[data-ec7-close]').onclick=close;
-  void mount(preview,compare?baseline:draft,{live:()=>live()&&active===next,signal:next.signal});
+  void mount(preview,compare?baseline:draft,{live:()=>live()&&active===next,signal:next.signal,assets});
  }
  function selectSlot(s){if(!slots.includes(s))return;slot=s;root.querySelector('[data-ec8-slot]').value=s;choice=trials.has(slot)?trials.get(slot):null;compare=false;choices();paint()}
  root.querySelector('[data-ec8-slot]').onchange=e=>selectSlot(e.target.value);
@@ -175,6 +177,6 @@ export function fittingRoom(root,baseline,{name,owned,equipped,lookup,icon,live,
  root.querySelector('[data-ec8-reset]').onclick=()=>{trials.clear();choice=null;compare=false;choices();paint()};
  confirm.onclick=()=>{if(!live()||confirm.disabled)return;review(slot,choice,equipped[slot])};
  root.querySelector('[data-ec8-showcase]').onclick=e=>{const b=e.currentTarget,enabled=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',String(enabled));b.textContent=enabled?'Exit showcase':'Showcase';root.querySelector('.ec8-room').classList.toggle('ec8-showcase',enabled);if(enabled)preview.querySelector('.ec7-stage')?.scrollIntoView({block:'nearest'})};
- signal.addEventListener('abort',()=>active?.abort(),{once:true});
+ signal.addEventListener('abort',()=>{active?.abort();assets.clear()},{once:true});
  choices();paint();
 }
