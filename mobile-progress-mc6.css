@@ -53,3 +53,73 @@
 
 #wr-editor textarea{display:block;width:100%;min-height:40vh;resize:vertical;box-sizing:border-box;padding:14px;border:1px solid #aa9364;border-radius:6px;background:#eee3c9;color:#3b3024;font:17px/1.6 Georgia,serif}#wr-editor [role=status]{min-height:1.6em;color:var(--gold,#e5ce94)}#wr-archive>div{display:grid;gap:8px;margin:12px 0}#wr-editor button,#wr-archive button{min-height:44px}.mc6-quest>[data-writing-quest]{margin-top:8px;width:100%}
 #wr-editor [hidden],#wr-editor textarea[hidden]{display:none!important}.wr-correspondence{padding:10px;border:1px solid #aa9364;border-radius:6px;margin:12px 0}.wr-correspondence label{display:block;margin:8px 0}.wr-correspondence input[type=datetime-local]{display:block;width:100%;min-height:44px;box-sizing:border-box}
+/* MR1: bounded mobile-only Today overview, native font and palette. */
+.mobile-skills-only .mr1-today{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;max-width:760px;margin:0 auto 13px;color:#dce4d4}
+.mobile-skills-only .mr1-heading{grid-column:1/-1;display:flex;align-items:baseline;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.mobile-skills-only .mr1-heading h2{margin:0!important}.mobile-skills-only .mr1-heading span,.mobile-skills-only .mr1-card small{font:11px/1.4 system-ui;color:#b9c9b8}
+.mobile-skills-only .mr1-card{min-width:0;display:flex;flex-direction:column;gap:5px;border:1px solid #6f806b;border-radius:6px;background:#293e34;padding:9px;overflow-wrap:anywhere}
+.mobile-skills-only .mr1-card h3{margin:0;color:#e8cf99;font:600 15px/1.25 Georgia}.mobile-skills-only .mr1-card p,.mobile-skills-only .mr1-card li{font:12px/1.45 system-ui;margin:0}.mobile-skills-only .mr1-card ul{margin:0;padding-left:17px}.mobile-skills-only .mr1-card .btn{min-height:44px;margin-top:auto;white-space:normal;font:12px/1.3 system-ui}
+@media(max-width:350px){.mobile-skills-only .mr1-today{grid-template-columns:1fr}}
+
+/* MR2: a compact searchable dialogue directory using the existing modal. */
+.mobile-skills-only .mr2-directory #mr2-results{display:grid;gap:7px;margin:9px 0}
+.mobile-skills-only .mr2-keeper{display:grid;gap:6px;padding:10px;border:1px solid #6f806b;border-radius:6px;background:#293e34;overflow-wrap:anywhere;min-width:0}
+.mobile-skills-only .mr2-keeper h3{margin:3px 0;color:#e8cf99;font:600 16px/1.3 Georgia}
+.mobile-skills-only .mr2-keeper small,.mobile-skills-only .mr2-keeper p{font:12px/1.4 system-ui;color:#c4d2bf;margin:3px 0}
+.mobile-skills-only .mr2-directory .btn{min-height:44px;white-space:normal}
+.mobile-skills-only #mr1-host{margin-bottom:10px}
+
+/* MR3: compact private chronology, no new fonts or image dependencies. */
+.mobile-skills-only #mr3-chronicle{display:grid;gap:7px;min-width:0}
+.mobile-skills-only .mr3-shortcuts,.mobile-skills-only .mr3-actions{display:flex;flex-wrap:wrap;gap:6px}
+.mobile-skills-only .mr3-shortcuts .btn,.mobile-skills-only .mr3-actions .btn{flex:1 1 120px;white-space:normal;min-height:44px}
+.mobile-skills-only .mr3-date{font:600 12px/1.3 system-ui;color:#d4be89;margin:12px 0 5px}
+.mobile-skills-only .mr3-entry{display:grid;gap:5px;border-left:2px solid #a48f60;background:#293e34;padding:10px;margin:6px 0;border-radius:4px;overflow-wrap:anywhere;min-width:0}
+.mobile-skills-only .mr3-entry h4{font:600 16px/1.3 Georgia;color:#e8cf99;margin:0}
+.mobile-skills-only .mr3-entry small,.mobile-skills-only .mr3-entry p,.mobile-skills-only .mr3-entry summary{font:12px/1.45 system-ui;color:#c4d2bf;margin:0}
+.mobile-skills-only .mr3-entry details p{white-space:pre-wrap;padding:5px 0}
+.mobile-skills-only .mr3-thumbnail{max-width:100%;max-height:180px;object-fit:contain;display:block;border-radius:3px}
+.mobile-skills-only #mr3-log-open{min-height:44px;width:100%;margin:7px 0}
+
+/* MR4: mastery and recorded award history. Keep compact grid unchanged. */
+.mobile-skills-only .mr4-mastery,.mobile-skills-only .mr4-goal{padding:9px;border:1px solid #6f806b;border-radius:6px;background:#293e34;margin:7px 0;display:grid;gap:6px;min-width:0;overflow-wrap:anywhere}
+.mobile-skills-only .mr4-milestones{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;text-align:center}
+.mobile-skills-only .mr4-milestones span{font:600 12px/1.5 system-ui;color:#b9c9b8;padding:4px 0;border:1px solid #637463;border-radius:3px}
+.mobile-skills-only .mr4-milestones .earned{background:#506e48;color:#f3e5b7}.mobile-skills-only .mr4-milestones .next{border-color:#e1c995;color:#e8cf99}
+.mobile-skills-only #mr4-progression,.mobile-skills-only .mr4-selected{display:grid;gap:8px;min-width:0}
+.mobile-skills-only .mr4-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:6px 0}
+.mobile-skills-only .mr4-summary>div{background:#243a2f;border:1px solid #6f806b;border-radius:4px;padding:8px 5px;display:grid;gap:4px;overflow-wrap:anywhere}
+.mobile-skills-only .mr4-summary small,.mobile-skills-only .mr4-skill small,.mobile-skills-only .mr4-award small,.mobile-skills-only .mr4-goal small{font:11px/1.4 system-ui;color:#c4d2bf}
+.mobile-skills-only .mr4-summary b{font:600 14px/1.3 Georgia;color:#e8cf99}
+.mobile-skills-only .mr4-controls{display:flex;gap:6px;flex-wrap:wrap}.mobile-skills-only .mr4-controls .btn{flex:1 1 125px;min-height:44px;white-space:normal}
+.mobile-skills-only .mr4-controls [aria-pressed=true]{border-color:#e1c995;background:#506e48}
+.mobile-skills-only .mr4-skill-list{display:grid;gap:5px}.mobile-skills-only .mr4-skill,.mobile-skills-only .mr4-award{display:flex;align-items:center;text-align:left;gap:8px;border:1px solid #637463;border-radius:4px;background:#293e34;padding:8px;min-height:44px;color:#e8cf99}
+.mobile-skills-only .mr4-skill>span,.mobile-skills-only .mr4-award>div{display:grid;gap:4px;flex:1;min-width:0;overflow-wrap:anywhere}.mobile-skills-only .mr4-award{margin:5px 0}.mobile-skills-only .mr4-award strong{font:600 12px/1.4 system-ui;white-space:nowrap}
+.mobile-skills-only .mr4-goal p{margin:0;font:12px/1.45 system-ui;color:#dce4d4}
+.mobile-skills-only .mr4-chart{display:flex;align-items:stretch;gap:3px;height:76px;border-bottom:1px solid #a48f60;padding:4px 2px;background:#22342a}
+.mobile-skills-only .mr4-bar{flex:1;min-width:0;display:flex;align-items:flex-end}.mobile-skills-only .mr4-bar i{width:100%;background:#c9ae71;border-radius:2px 2px 0 0}
+.mobile-skills-only .mr4-mastery .btn,.mobile-skills-only #mr4-close{min-height:44px;white-space:normal}
+
+/* MR5: illustrated regional atlas, lightweight inline SVG and accessible region buttons. */
+.mobile-skills-only #mr5-atlas{display:grid;gap:7px;min-width:0}
+.mobile-skills-only .mr5-map{position:relative;width:min(100%,480px);aspect-ratio:1;margin:4px auto;isolation:isolate;border-radius:4px;box-shadow:0 2px 6px #101c16}
+.mobile-skills-only .mr5-terrain{display:block;width:100%;height:100%;border-radius:4px}
+.mobile-skills-only .mr5-marker{position:absolute;transform:translate(-50%,-50%);width:clamp(23px,6.6vw,32px);height:clamp(23px,6.6vw,32px);min-height:0;padding:0;border:1.5px solid #e8cf99;border-radius:50%;background:#293e34;color:#fff0c9;font:700 12px/1 system-ui;display:grid;place-items:center;z-index:1;box-shadow:0 1px 3px #1a251b}
+.mobile-skills-only .mr5-marker.locked{background:#454b43;border-color:#a6a99b;color:#d4d7ce}.mobile-skills-only .mr5-marker.restored{background:#526b37;border-color:#f5d477}
+.mobile-skills-only .mr5-marker[aria-pressed=true]{background:#e5c785;color:#26382d;outline:2px solid #f8edc6;z-index:2}
+.mobile-skills-only .mr5-region-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:6px 0}
+.mobile-skills-only .mr5-region-list button{display:grid;grid-template-columns:20px minmax(0,1fr);grid-template-rows:auto auto;align-items:center;text-align:left;gap:1px 5px;padding:5px;min-height:44px;background:#293e34;border:1px solid #6f806b;color:#e8cf99;border-radius:4px;font:12px/1.3 system-ui;white-space:normal;overflow-wrap:anywhere}
+.mobile-skills-only .mr5-region-list button[aria-pressed=true]{border-color:#e1c995;background:#506e48}.mobile-skills-only .mr5-key{grid-row:span 2;font-weight:700;color:#e1c995}.mobile-skills-only .mr5-region-list small{grid-column:2;font:10px/1.3 system-ui;color:#c4d2bf}
+.mobile-skills-only .mr5-detail,.mobile-skills-only .mr5-lore{display:grid;gap:6px;padding:9px;border:1px solid #6f806b;border-radius:5px;background:#293e34;overflow-wrap:anywhere;min-width:0}
+.mobile-skills-only .mr5-detail h3,.mobile-skills-only .mr5-detail h4{margin:0;color:#e8cf99}.mobile-skills-only .mr5-detail p{margin:0;font:12px/1.45 system-ui}.mobile-skills-only .mr5-quests{display:grid;gap:5px}.mobile-skills-only .mr5-detail .btn,.mobile-skills-only #mr5-close,.mobile-skills-only #mr5-quest-atlas{min-height:44px;white-space:normal}
+
+/* MR6: portable cottage displays and earned collection. */
+.mobile-skills-only #mr6-cottage{display:grid;gap:7px;min-width:0}
+.mobile-skills-only .mr6-house{padding:16px 10px;border:1px solid #a48f60;border-radius:6px;background:linear-gradient(130deg,#445b46,#26382d);display:grid;gap:5px;color:#e8cf99;overflow-wrap:anywhere}
+.mobile-skills-only .mr6-house b{font:600 19px/1.3 Georgia}.mobile-skills-only .mr6-house small{font:12px/1.4 system-ui;color:#d4deca}
+.mobile-skills-only .mr6-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.mobile-skills-only .mr6-controls [aria-pressed=true]{border-color:#e1c995;background:#506e48}
+.mobile-skills-only .mr6-mount,.mobile-skills-only .mr6-exhibit{display:grid;gap:6px;border:1px solid #6f806b;border-radius:5px;background:#293e34;padding:9px;margin:6px 0;overflow-wrap:anywhere;min-width:0}
+.mobile-skills-only .mr6-exhibit{grid-template-columns:40px minmax(0,1fr);align-items:start}.mobile-skills-only .mr6-exhibit>button{grid-column:1/-1}.mobile-skills-only .mr6-exhibit>div:nth-child(2){min-width:0;display:grid;gap:4px}
+.mobile-skills-only .mr6-emblem{display:grid;place-items:center;background:#394f40;border:1px solid #a48f60;border-radius:5px;width:38px;height:42px;font:24px/1 Georgia;color:#e8cf99}
+.mobile-skills-only .mr6-mount h3,.mobile-skills-only .mr6-exhibit h4{margin:0;color:#e8cf99}.mobile-skills-only .mr6-mount p,.mobile-skills-only .mr6-exhibit p{font:12px/1.45 system-ui;margin:0;color:#dce4d4}.mobile-skills-only .mr6-mount small,.mobile-skills-only .mr6-exhibit small{font:11px/1.4 system-ui;color:#c4d2bf}
+.mobile-skills-only #mr6-cottage .btn{min-height:44px;white-space:normal}.mobile-skills-only #mr6-body{display:grid;gap:4px;min-width:0}

@@ -29,3 +29,8 @@
 @keyframes mc5-row{0%{outline:2px solid #d5c285;outline-offset:-2px}100%{outline:2px solid transparent;outline-offset:-2px}}
 @keyframes mc5-seal{from{transform:scale(1.35) rotate(-8deg);opacity:.2}to{transform:scale(1) rotate(0);opacity:1}}
 @media(prefers-reduced-motion:reduce){.mobile-skills-only .mc5-reward,.mobile-skills-only .mc5-amount,.mobile-skills-only .mc5-confirmed,.mobile-skills-only .mc5-quest-motion .victory-seal{animation:none!important}.mobile-skills-only .mc5-particles{display:none}}
+
+/* MR7: immediate tactile feedback, no per-frame scripts or infinite animations. */
+.mobile-skills-only #tabs button,.mobile-skills-only .mc2-skill,.mobile-skills-only .mc4-entries button,.mobile-skills-only .mc5-dismiss,.mobile-skills-only .mr4-skill,.mobile-skills-only .mr5-region-list button,.mobile-skills-only #modal button{touch-action:manipulation}
+.mobile-skills-only #tabs button:active,.mobile-skills-only .mc2-skill:active,.mobile-skills-only .mc4-entries button:active,.mobile-skills-only .mr4-skill:active,.mobile-skills-only .mr5-region-list button:active{background-color:#405e49;border-color:#e0c47e}
+.mobile-skills-only .mc5-reward{contain:layout style}
