@@ -20,4 +20,6 @@ Read this file at the start of every implementation conversation. All plans are 
 
 | Freedom of Adventure (FA1–FA10) | [FA_MASTER.md](FA_MASTER.md) | FA1–FA10 source implemented; performance-first native/mobile integration and regression tests; final native/Windows release gate pending |
 
+| Writing & correspondence (WR1–WR6) | [WR_MASTER.md](../WR_MASTER.md) | Native baseline merged; cross-device writing, sealed letter and push extension pending |
+
 Existing feature roadmaps should be linked here when resumed. Do not invent completion status for prior work. Every new or amended integration plan must be recorded here or linked from an existing canonical plan.
