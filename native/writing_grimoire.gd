@@ -39,6 +39,8 @@ var previous_button: Button
 var next_button: Button
 var page_voice: AudioStreamPlayer
 var page_tween: Tween
+var page_fold: ColorRect
+var fold_material: ShaderMaterial
 static var paper_sound: AudioStreamWAV
 
 func configure(provider: Callable, account_id: String, allowed: Array[String], initial: String, can_write: bool) -> void:
@@ -166,6 +168,14 @@ func _build() -> void:
 	handwriting.font_names = PackedStringArray(["Segoe Print", "Bradley Hand", "Comic Sans MS"])
 	_typeface(true)
 	spread.add_child(page)
+	page_fold = ColorRect.new()
+	page_fold.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	page_fold.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	fold_material = ShaderMaterial.new()
+	fold_material.shader = preload("res://shaders/grimoire_page_turn.gdshader")
+	page_fold.material = fold_material
+	page.add_child(page_fold)
+	page_fold.hide()
 	page.text_changed.connect(_changed)
 	counter = Label.new()
 	stack.add_child(counter)
@@ -446,9 +456,11 @@ func _page_turn_effect() -> void:
 	graphics.load("user://graphics.cfg")
 	if not bool(graphics.get_value("graphics","reduce",false)):
 		if page_tween != null and page_tween.is_valid(): page_tween.kill()
-		page.modulate = Color(1,1,1,0.32)
+		fold_material.set_shader_parameter("turn",0.0)
+		page_fold.show()
 		page_tween = create_tween()
-		page_tween.tween_property(page,"modulate",Color.WHITE,0.26).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		page_tween.tween_method(func(t: float): fold_material.set_shader_parameter("turn",t),0.0,1.0,0.34).set_trans(Tween.TRANS_SINE)
+		page_tween.tween_callback(page_fold.hide)
 	var audio := ConfigFile.new()
 	audio.load("user://audio.cfg")
 	var master: float = clampf(float(audio.get_value("audio","master",0.8)),0,1)
