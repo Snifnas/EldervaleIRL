@@ -2462,6 +2462,14 @@ func _practice_command(command: Dictionary) -> void:
 		# Confirmed level-up batches own the level cue, even if queued behind another toast.
 		if cue=="level" and not LEVEL_UP.transitions(before,character_snapshot.get("state",{}),catalog.get("skills",[])).is_empty(): cue=""
 		if not cue.is_empty(): soundscape.call("play_reward",cue)
+	var archive=preload("res://veiled_archive_catalog.gd")
+	if command.get("kind")=="quest" and archive.earned_count(result["state"])>archive.earned_count(before):
+		var completed_count: int=archive.earned_count(result["state"])
+		var artefact: String=archive.ROWS[completed_count-1][5]
+		var notice: String="ARCHIVE COMPLETE: "+artefact+" recovered"
+		for row in archive.TITLE_ROWS:
+			if int(row[0])==completed_count: notice+=" · "+row[3]
+		_notice(notice)
 	if is_instance_valid(modal) and modal.has_method("show_command_result"):
 		var earned: Dictionary=result.get("reward",{})
 		modal.call("show_command_result",("Practice progress recorded (not synced)." if practice_mode else "Cloud progress saved.")+("  +%d XP · +%d gp" % [earned.get("xp",0),earned.get("gp",0)] if not earned.is_empty() else ""))
