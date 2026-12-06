@@ -64,6 +64,30 @@ for(const engine of [chromium,webkit]){
   assert.equal(await page.evaluate(()=>S.xp.Magic),255);assert.equal(await page.evaluate(()=>S.veiledArchiveV1.position),1872);
   await dossier.locator('[data-va3-close]').click();await archive.locator('[data-va3-open]').click();
   assert((await dossier.innerText()).includes('A historical claim.'));await dossier.locator('[data-va3-close]').click();
+  // VA4: submit a new source, start its template, complete the three objectives.
+  await archive.locator('[data-va4-open]').click();const submitted=page.locator('.va4-submissions');await submitted.waitFor();
+  const add=submitted.locator('[data-va4-form=submit]');
+  await add.locator('input[name=title]').fill('An example article');
+  await add.locator('select[name=type]').selectOption('Article');
+  await add.locator('input[name=url]').fill('https://example.org/article?utm_source=fixture');
+  await add.locator('input[name=scope]').fill('Entire article');
+  await add.locator('textarea[name=reason]').fill('A friend recommended it.');
+  await add.locator('button[type=submit]').click();
+  await submitted.locator('[data-va4-case]').waitFor();assert.equal(await page.evaluate(()=>S.xp.Magic),255);
+  await submitted.locator('[data-va4-case]').click();await submitted.locator('[data-va4-start]').click();
+  const work=submitted.locator('[data-va4-form=finish]');
+  await work.waitFor();
+  for(let i=0;i<3;i++){
+   await work.locator('input[name=minutes]').fill('25');
+   await work.locator('textarea[name=body]').fill('An original observation about the source and its argument.');
+   if(i===1){await work.locator('input[name=reference]').fill('Independent source, page 12');await work.locator('select[name=classification]').selectOption('Speculative')}
+   await work.locator('button[type=submit]').click();
+   await page.waitForFunction(n=>S.veiledArchiveV1.submissions.entries[0].receipts.length===n,i+1);
+   if(i<2)await page.waitForFunction(n=>document.querySelector('.va4-submissions')?.dataset.step===String(n),i+1);
+  }
+  assert.equal(await page.evaluate(()=>S.xp.Magic),380);assert.equal(await page.evaluate(()=>S.veiledArchiveV1.submissions.entries[0].status),'complete');
+  assert.equal(await page.evaluate(()=>S.veiledArchiveV1.position),1872);assert.equal(await page.evaluate(()=>S.trackedQuest),'Beyond the Veil');
+  await submitted.locator('[data-va4-close]').click();
   console.log(engine.name(),'MC9 actual mobile quest and canonical icon integration');await context.close();
  }finally{await browser.close()}
 }
