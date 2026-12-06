@@ -33,7 +33,8 @@ func _run() -> void:
 	if not require(not plan.is_empty() and room.get("room_source").get("native_veiled",false),"room plan unavailable"): return
 	var spawn: Vector3=room.get("spawn_point")
 	var start:=Vector2i(roundi(spawn.x*10),roundi(spawn.z*10))
-	var reachable: Dictionary={start:true}
+	var reachable: Dictionary={}
+	reachable[start]=true
 	var queue: Array[Vector2i]=[start]
 	var cursor: int=0
 	while cursor<queue.size():
