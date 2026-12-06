@@ -2,7 +2,7 @@ extends PanelContainer
 # PA3: on-demand two-page album. No persistent disk cache or per-frame work.
 signal closed
 const STORE=preload("res://photo_album_store.gd")
-var store: Node
+var store
 var titles: Array[String]=[]
 var writable: bool=false
 var loading: bool=false
