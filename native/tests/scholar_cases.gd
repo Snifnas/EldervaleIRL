@@ -349,6 +349,7 @@ func _va1(c: Dictionary) -> bool:
 	var original: Dictionary=s.duplicate(true)
 	var xp_before: float=float(s["xp"]["Magic"])
 	var qp_before: float=float(s["qp"])
+	var seals_before: int=int(s["inventory"].get("Masterwork Seal",0))
 	if not QUEST.locked(c,s,archive.ROWS[1][0]): return false
 	if commands.apply(c,s,{"kind":"discover","quest":archive.ROWS[1][0]},stamp,unix).get("ok"): return false
 	var other: Dictionary=s.duplicate(true)
@@ -372,6 +373,16 @@ func _va1(c: Dictionary) -> bool:
 		s=done["state"]
 		if not RULES.done(c,s,name) or int(s["inventory"].get(row[5],0))!=1 or not s["questCompletions"].has(name): return false
 		if commands.apply(c,s,finish,stamp,unix).get("ok"): return false
+		if int(s["boundRewards"].get(row[5],0))!=1 or archive.earned_count(s)!=i+1: return false
+		if not ResourceLoader.exists(archive.icon_path(row[5])): return false
+		if row[6] in ["cape","ring"] and not RULES.equip_eligibility(c,s,row[5]).get("ok"): return false
+	if int(s["inventory"].get("Masterwork Seal",0))-seals_before!=1 or archive.earned_titles(s).size()!=3: return false
+	for title in archive.TITLE_ROWS:
+		if not s["milestones"].has(title[1]) or s["milestones"][title[1]]["detail"]!="Title unlocked: "+title[3]: return false
+	var replay: Dictionary=s.duplicate(true)
+	preload("res://progress_rewards.gd").archive_rewards(c,replay,stamp)
+	if not save.same_json(s,replay): return false
+	print("VA6_REWARDS_OK")
 	var restored: Variant=JSON.parse_string(save.browser_json(s))
 	return restored is Dictionary and save.same_json(s,restored) and float(s["xp"]["Magic"])-xp_before==660 and float(s["qp"])-qp_before==2 and not RULES.done(c,original,archive.ROWS[0][0])
 
