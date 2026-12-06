@@ -27,9 +27,6 @@ function models(s,base){
  }
  return out;
 }
-// Fixed reading rewards are exported from the native catalogue. Commands pin the
-// chapter and previously credited minutes, so a concurrent native save cannot advance
-// a different chapter or issue the same reward twice.
 function prepareReading(s,name,step,minutes,stamp){
  const q=defs.get(name);if(!q?.reading||q.owner!==owner(s)||obj(s.discoveredQuests)[name]!==true||finished(s,name)||q.pre.some(n=>!finished(s,n))||!Number.isInteger(step)||step!==(obj(s.quests)[name]??0)||step<0||step>=q.steps.length||!Number.isInteger(minutes)||minutes<1||minutes>720||typeof stamp!=='string'||!Number.isFinite(Date.parse(stamp)))return null;
  const prior=Number(obj(obj(s.questMinutes)[name])[step]??0);if(!Number.isFinite(prior)||prior<0)return null;
@@ -107,7 +104,7 @@ function applyArchive(s,command,o){
   if(a.index===6)o.grant('Masterwork Seal');
   titles=w.irlQuestSyncMC9.awardArchive(s,o);
   if(s.trackedQuest===q.name||!s.trackedQuest&&(!s.followupQuest||s.followupQuest===q.name)){
-   const next=catalog.find(x=>x.archive&&x.pre.includes(q.name)&&archiveEligible(s,x.name));
+   const next=catalog.find(x=>x.archive&&x.line===q.line&&x.pre.includes(q.name)&&archiveEligible(s,x.name));
    s.trackedQuest=next&&obj(s.discoveredQuests)[next.name]===true?next.name:null;
    s.followupQuest=next&&!s.trackedQuest?next.name:null;
   }
@@ -117,7 +114,7 @@ function applyArchive(s,command,o){
  return {xp:r.xp,gp:0,credited:r.credited,drop:null,skill:r.k,finished:fresh.finish,titles};
 }
 function archivePanel(quests,s,e){
- const all=quests.filter(q=>q.archive).sort((a,b)=>a.archive.index-b.archive.index);
+ const all=quests.filter(q=>q.archive&&!q.archive.branch).sort((a,b)=>a.archive.index-b.archive.index);
  if(!all.length)return '';
  const done=all.filter(q=>q.done).length,current=all.find(q=>!q.done&&!q.locked),position=archivePosition(s),minutes=Math.floor(position/60),seconds=position%60;
  const video=all[0].archive.source,href=video+'&t='+position+'s';
@@ -127,9 +124,9 @@ function archivePanel(quests,s,e){
 function archiveControls(q,e){
  if(!q.archive||q.done||q.locked)return '';
  const a=q.archive;
- return '<p><i>'+e(a.dialogue)+'</i></p>'+(a.source?'<p><a href="'+e(a.source)+'" target="_blank" rel="noopener noreferrer">'+(a.index<3?'Open documentary':a.index===3?'Open Library of Congress exhibition':'Open Deirdre Bair interview')+'</a></p>':'')+'<small>Reward: '+e(a.reward)+' · '+a.xp+' Magic XP · '+a.gp+' gp'+(a.qp?' · '+a.qp+' QP':'')+'</small>'+(q.canAccept?'<div class="mc6-actions"><button type="button" class="mc6-primary" data-va2-accept="'+e(q.name)+'">Accept from the Archivist</button></div>':q.canLog?'<form class="mc9-reading-log" data-va2-session="'+e(q.name)+'"><label>Actual work minutes<input name="minutes" type="number" inputmode="numeric" min="1" max="720" step="1" required placeholder="'+q.minutes+' estimated"></label><small>Partial sessions award no XP. Confirm only after the objective is finished.</small><button type="submit" value="partial"'+(q.logged>=Math.ceil(q.minutes*1.5)?' disabled':'')+'>Save session</button><button type="submit" value="finish" class="mc6-primary">Complete investigation</button></form>':'');
+ return '<p><i>'+e(a.dialogue)+'</i></p>'+(a.source?'<p><a href="'+e(a.source)+'" target="_blank" rel="noopener noreferrer">'+e(a.sourceLabel|| (a.index<3?'Open documentary':a.index===3?'Open Library of Congress exhibition':'Open Deirdre Bair interview'))+'</a></p>':'')+'<small>Reward: '+e(a.reward)+' · '+a.xp+' Magic XP · '+a.gp+' gp'+(a.qp?' · '+a.qp+' QP':'')+'</small>'+(q.canAccept?'<div class="mc6-actions"><button type="button" class="mc6-primary" data-va2-accept="'+e(q.name)+'">Accept from the Archivist</button></div>':q.canLog?'<form class="mc9-reading-log" data-va2-session="'+e(q.name)+'"><label>Actual work minutes<input name="minutes" type="number" inputmode="numeric" min="1" max="720" step="1" required placeholder="'+q.minutes+' estimated"></label><small>Partial sessions award no XP. Confirm only after the objective is finished.</small><button type="submit" value="partial"'+(q.logged>=Math.ceil(q.minutes*1.5)?' disabled':'')+'>Save session</button><button type="submit" value="finish" class="mc6-primary">Complete investigation</button></form>':'');
 }
 
 
-w.irlQuestSyncMC9={archivePanel,archiveControls,archivePosition,setArchivePosition,acceptArchive,prepareArchive,applyArchive,prepareReading,applyReading,canonicalReadingRecord,models,preserve,known,finished,addOpportunities,readingShortcut,definitions:catalog};
+w.irlQuestSyncMC9={archivePanel,archiveControls,archivePosition,setArchivePosition,acceptArchive,prepareArchive,applyArchive,prepareReading,applyReading,canonicalReadingRecord,models,preserve,known,finished,addOpportunities,readingShortcut,definitions:catalog,register:qs=>{for(const q of qs){if(defs.has(q.name))throw Error('Duplicate quest');catalog.push(q);defs.set(q.name,q)}}};
 })(window);
