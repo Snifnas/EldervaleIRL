@@ -45,7 +45,7 @@ Deno.test("authenticated path is derived from the verified owner; no arbitrary p
       if (url === "https://fixture.invalid/auth/v1/user") return Response.json({id:owner,is_anonymous:false});
       assert(url === "https://fixture.invalid/storage/v1/object/authenticated/quest-manuscripts/" + owner + "/the-hundred-word-tale/manuscript.pdf","untrusted storage path");
       storageCalls++;
-      return new Response(fixturePdf("Synthetic original."),{headers:{"Content-Type":"application/pdf"}});
+      return new Response(new Uint8Array(fixturePdf("Synthetic original.")),{headers:{"Content-Type":"application/pdf"}});
     };
     const call = (body: unknown, auth = authorization) => handler(new Request("https://fixture.invalid/functions/v1/grimoire-recover",{method:"POST",headers:{Authorization:auth,"Content-Type":"application/json"},body:JSON.stringify(body)}));
     assert((await call({quest_key:"the-hundred-word-tale"},"")).status === 401,"anonymous accepted");
