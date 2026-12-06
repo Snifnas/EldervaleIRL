@@ -140,3 +140,6 @@
 .mobile-skills-only .va3-form{margin:8px 0;min-width:0}
 .mobile-skills-only .va3-dossier [data-va3-status]:empty{display:none}
 .mobile-skills-only .va3-dossier [data-va3-status]{font:12px/1.45 system-ui;color:#e8cf99}
+
+/* VA5: static neighborhood map; no animation, layout worker, or frame loop. */
+.mobile-skills-only .va5-map{display:block;width:100%;max-width:480px;margin:auto;background:#202e27;border:1px solid #6f806b;border-radius:6px;min-height:220px}.mobile-skills-only .va5-map g:focus{outline:none}.mobile-skills-only .va5-map g:focus circle{stroke:#fff;stroke-width:3}.mobile-skills-only .va5-nodes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.mobile-skills-only .va5-nodes button{display:grid;gap:3px;text-align:left;overflow-wrap:anywhere;min-width:0}.mobile-skills-only .va5-nodes button[aria-pressed=true]{border-color:#e1c995;background:#506e48}
