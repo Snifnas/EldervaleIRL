@@ -15,7 +15,7 @@ Account:'<circle cx="12" cy="7" r="4" fill="#b9a577"/><path d="M4 21v-3q0-5 8-5t
 Back:'<path d="M20 12H5m7-7-7 7 7 7" fill="none" stroke="#e6cc92" stroke-width="2" stroke-linecap="round"/>'
 };
 const primary=['Skills','Quests','Habits','Daily','More'],secondary=['Bank','Log','More'];
-const entries=[['Bank','Bank','Equipment and treasures'],['Log','Adventure log','Recorded activities and milestones'],['Chronicles','Chronicles','Campaign, evidence and letters'],['Combat','Combat records','Bestiary and victories'],['Settings','Settings','Sound, motion and celebrations'],['Account','Account','Sign in and manage cloud saves']];
+const entries=[['Bank','Bank','Equipment and treasures'],['Log','Adventure log','Recorded activities and milestones'],['Life','Life chronicle','Books, memories and creative work'],['Chronicles','Chronicles','Campaign, evidence and letters'],['Combat','Combat records','Bestiary and victories'],['Settings','Settings','Sound, motion and celebrations'],['Account','Account','Sign in and manage cloud saves']];
 const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function icon(n){return '<svg class="mc4-icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false">'+(shapes[n]||shapes.More)+'</svg>'}
 function navigation(tab){return primary.map(n=>{let active=n===tab||n==='More'&&secondary.includes(tab);return '<button type="button" data-tab="'+n+'" aria-label="'+n+'" aria-pressed="'+active+'" class="'+(active?'active':'')+'">'+icon(n)+'<small>'+n+'</small>'+(n==='Daily'?'<i class="daily-dot" aria-hidden="true"></i>':n==='Habits'?'<i class="habit-dot" aria-hidden="true"></i>':'')+'</button>'}).join('')}
