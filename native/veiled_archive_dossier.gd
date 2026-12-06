@@ -16,10 +16,12 @@ static func view(s: Dictionary) -> Dictionary:
 	var notes: Variant=d.get("notes",{})
 	var claims: Variant=d.get("claims",[])
 	var conclusion: Variant=d.get("conclusion","")
-	if not notes is Dictionary or not claims is Array or claims.size()>20 or not conclusion is String or conclusion.length()>1800: return {}
+	if not notes is Dictionary or not claims is Array or claims.size()>40 or not conclusion is String or conclusion.length()>1800: return {}
 	var result: Dictionary={"notes":[],"claims":[],"conclusion":conclusion}
-	for row in ARCHIVE.ROWS:
-		var name: String=row[0]
+	var names: Array[String]=[]
+	for row in ARCHIVE.ROWS: names.append(row[0])
+	for row in ARCHIVE.BRANCH_ROWS: names.append(row[2])
+	for name in names:
 		var note: Variant=notes.get(name,"")
 		if note is String and not note.is_empty() and note.length()<=1200:
 			result["notes"].append({"quest":name,"body":note})
