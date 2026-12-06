@@ -77,3 +77,34 @@ assert(!M.editDossier({name:'nuninhooo',veiledArchiveV1:{dossiers:{'jung-001':{r
 for(let i=0;i<20;i++)assert(edit({kind:'claim',claim:{...claim,claim:'Claim '+i}}));assert(!edit({kind:'claim',claim}));
 assert(h.includes('openDossierVA3'));assert(h.includes('M.editDossier(S,'));
 console.log('VA3 private dossier: stale revisions, source safety, escaped notes, classification changes, limits, round-trip and reward neutrality passed.');
+
+
+ // VA4: reusable template backlog, owner isolation, canonical URL and reward bounds.
+const sub=makeState();sub.veiledArchiveV1={position:1872,dossiers:{'jung-001':{revision:0,notes:{},claims:[],conclusion:'',updated:''}}};
+const se=c=>M.submissionEdit(sub,{revision:M.submissions(sub).revision,stamp,...c},hooks(sub));
+const source={kind:'submit',title:'A new documentary',type:'Documentary',url:'https://youtu.be/abcdefghijk?t=42',scope:'Whole documentary',reason:'A recommendation'};
+assert.equal(M.TEMPLATE_TYPES.length,5);for(const type of M.TEMPLATE_TYPES)assert.equal(M.submittedSteps(type).length,3);
+assert.equal(M.canonicalSubmissionURL(source.url),'https://www.youtube.com/watch?v=abcdefghijk');
+assert.equal(M.canonicalSubmissionURL('https://example.org/a?utm_source=x&z=2&a=1#ref'),'https://example.org/a?a=1&z=2');
+assert.equal(M.canonicalSubmissionURL('javascript:alert(1)'),null);assert.equal(M.canonicalSubmissionURL('http://example.org'),null);
+assert.equal(M.submissions({...sub,name:'other'}),null);
+assert(se(source));const sid=M.submissions(sub).entries[0].id;
+assert.equal(sub.xp.Magic,0);assert.equal(sub.log.length,0);
+assert(!se({...source,url:'https://www.youtube.com/watch?v=abcdefghijk&si=xyz'}));
+assert(!se({...source,url:aDefs[0].archive.source}));
+assert(!M.submissionEdit(sub,{kind:'start',id:sid,revision:0,stamp},hooks(sub)));
+assert(!se({kind:'finish',id:sid,step:0,minutes:20,body:'A sufficiently detailed observation.',reference:'',classification:''}));
+assert(se({kind:'start',id:sid}));assert(!se({kind:'start',id:sid}));
+const work={kind:'finish',id:sid,step:0,minutes:60,body:'A sufficiently detailed observation about the work.',reference:'12:00',classification:''};
+assert(!se({...work,step:1}));assert(!se({...work,body:'too short'}));assert(se(work));assert.equal(sub.xp.Magic,60);
+assert(!se(work));assert(!se({...work,step:1,classification:'Speculative',reference:''}));
+assert(se({...work,step:1,minutes:25,classification:'Speculative',reference:'Independent source unavailable; searched catalogue.'}));
+assert(se({...work,step:2,minutes:20}));assert.equal(sub.xp.Magic,150);assert.equal(sub.coins,0);assert.equal(sub.qp,0);assert.equal(sub.log.length,3);
+assert.equal(M.submissions(sub).entries[0].status,'complete');assert(!se({...work,step:2}));assert(!se({kind:'retire',id:sid}));
+assert.equal(sub.veiledArchiveV1.position,1872);assert.equal(M.dossier(sub).revision,0);assert.equal(M.submissions(JSON.parse(JSON.stringify(sub))).entries[0].receipts.length,3);
+for(let i=0;i<5;i++)assert(se({...source,title:'Article '+i,type:'Article',url:'https://example.org/article-'+i}));
+const backlog=M.submissions(sub).entries.slice(1);for(let i=0;i<4;i++)assert(se({kind:'start',id:backlog[i].id}));
+assert(!se({kind:'start',id:backlog[4].id}));assert(se({kind:'retire',id:backlog[0].id}));assert(se({kind:'start',id:backlog[4].id}));assert(!se({...source,url:backlog[0].url}));
+assert(!M.submissionEdit({...sub,name:'other'},{kind:'retire',id:backlog[1].id,revision:M.submissions(sub).revision,stamp},hooks(sub)));
+assert(M.submissionMarkup(sub,x=>String(x),{id:sid}).includes('The Recorded Judgment'));assert(h.includes('openSubmissionsVA4'));assert(h.includes('M.submissionEdit(S,'));
+console.log('VA4 templates: canonical sources, no duplicate or premature XP, sequential receipts, account isolation, active cap and save round-trip passed.');
