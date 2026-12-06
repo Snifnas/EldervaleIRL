@@ -1,0 +1,99 @@
+{
+  "triangles": 41418,
+  "bodyTriangles": 24200,
+  "bodyTrianglesBefore": 26756,
+  "removedBodyTriangles": 2556,
+  "uvMatches": 14234,
+  "hairTriangles": 3344,
+  "bootTriangles": 3204,
+  "degenerateRemoved": 0,
+  "surfaces": {
+    "eyes": 2048,
+    "linen_tunic": 3932,
+    "trousers": 2346,
+    "brows": 88,
+    "hair": 3344,
+    "boots": 3204,
+    "tunic_skirt": 1280,
+    "belt": 512,
+    "buckle": 60,
+    "tunic_stitching": 404,
+    "body": 24200
+  },
+  "textureCount": 7,
+  "rigged": false,
+  "bytes": 1562972,
+  "vertices": 23682,
+  "meshes": 11,
+  "textureSizes": [
+    {
+      "name": "skin_albedo_elden",
+      "bytes": 161619,
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "name": "skin_micro_normal_cc0",
+      "bytes": 147997
+    },
+    {
+      "name": "hair_strands",
+      "bytes": 188006,
+      "width": 512,
+      "height": 512
+    },
+    {
+      "name": "boots_leather",
+      "bytes": 9354,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "name": "woven_normal",
+      "bytes": 474,
+      "width": 128,
+      "height": 128
+    },
+    {
+      "name": "linen_weave",
+      "bytes": 18101,
+      "width": 128,
+      "height": 128
+    },
+    {
+      "name": "wool_weave",
+      "bytes": 12747,
+      "width": 128,
+      "height": 128
+    }
+  ],
+  "sources": {
+    "candidate": {
+      "repo": "Snifnas/EldervaleIRL",
+      "commit": "f45344dd0ad4947f7f9c07ec7e099be7204209f7",
+      "blob": "fb6de218b56c9464a298a1351acac7b29ac5f6f3"
+    },
+    "characterCreator": {
+      "repo": "kblood/CharacterCreator",
+      "commit": "852e48f316b90a0937234886630e4fb4cdfd1f78",
+      "assets": [
+        [
+          "output/base_body.glb",
+          "a5632913dddae4f7f50188e9f8eb273b78d7d1b0"
+        ],
+        [
+          "output/hair_short02.glb",
+          "55243e1eb018ca44bd890f9acacb8c874eeb96f8"
+        ],
+        [
+          "output/clothing_boots.glb",
+          "7fea477d6496c9ccbfc4694a06ecebe9ed80abec"
+        ]
+      ],
+      "license": "CC0-1.0 per LICENSE-NOTES.md; MakeHuman-derived graphical data only, no GPL code included."
+    }
+  },
+  "render": "Actual CPU rasterization of mesh, textured diffuse and alpha mask; normal map embedded, not sampled in CPU review.",
+  "validation": "GLB chunk sizes, finite attributes, index bounds, nondegenerate triangles, texture signatures, totals verified.",
+  "status": "Static candidate, not runtime approved"
+}
