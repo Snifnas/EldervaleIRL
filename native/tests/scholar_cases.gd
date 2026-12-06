@@ -26,6 +26,11 @@ func _initialize() -> void:
 	assert(model.get_child_count()>1)
 	model.free()
 	assert(_sublime(c))
+	if not _va1(c):
+		push_error("VA1 quest regression")
+		quit(1)
+		return
+	print("VA1_ARCHIVE_OK")
 	if not _sl2(c):
 		push_error("SL2 reward regression")
 		quit(1)
@@ -312,3 +317,45 @@ func _sl6(c: Dictionary) -> bool:
 	if not save.same_json(s,snapshot): return false
 	var restored: Variant=JSON.parse_string(save.browser_json(s))
 	return restored is Dictionary and save.same_json(restored,s)
+
+func _va1(c: Dictionary) -> bool:
+	var archive=preload("res://veiled_archive_catalog.gd")
+	var commands=preload("res://progress_commands.gd")
+	var save=preload("res://save_contract.gd")
+	var s: Dictionary=c["base"].duplicate(true)
+	s["name"]=archive.OWNER
+	var count: int=c["questSites"].size()
+	archive.augment(c)
+	if c["questSites"].size()!=count or archive.ROWS.size()!=7: return false
+	var offers: Array=QUEST.hub_offers(c,s,archive.ID)
+	if offers.size()!=1 or offers[0]["name"]!=archive.ROWS[0][0]: return false
+	var stamp: String="2026-12-06T15:00:00.000Z"
+	var unix: int=int(Time.get_unix_time_from_datetime_string(stamp))
+	var original: Dictionary=s.duplicate(true)
+	var xp_before: float=float(s["xp"]["Magic"])
+	var qp_before: float=float(s["qp"])
+	if not QUEST.locked(c,s,archive.ROWS[1][0]): return false
+	if commands.apply(c,s,{"kind":"discover","quest":archive.ROWS[1][0]},stamp,unix).get("ok"): return false
+	var other: Dictionary=s.duplicate(true)
+	other["name"]="another_player"
+	if not QUEST.hub_offers(c,other,archive.ID).is_empty(): return false
+	for i in range(archive.ROWS.size()):
+		var row: Array=archive.ROWS[i]
+		var name: String=row[0]
+		var q: Dictionary=RULES.quest(c,name,archive.OWNER)
+		if q.is_empty() or not RULES.quest(c,name,"another_player").is_empty(): return false
+		if q["fixedReadingXp"]!=[row[2]] or q["reward"]!=row[5] or QUEST.locked(c,s,name): return false
+		var discover: Dictionary=commands.apply(c,s,{"kind":"discover","quest":name},stamp,unix)
+		if not discover.get("ok"): return false
+		s=discover["state"]
+		var partial: Dictionary=commands.apply(c,s,{"kind":"quest","quest":name,"step":0,"minutes":1,"effort":3,"finish":false},stamp,unix)
+		if not partial.get("ok") or partial["reward"]["xp"]!=0: return false
+		s=partial["state"]
+		var finish: Dictionary={"kind":"quest","quest":name,"step":0,"minutes":1,"effort":3,"finish":true}
+		var done: Dictionary=commands.apply(c,s,finish,stamp,unix)
+		if not done.get("ok") or done["reward"]["xp"]!=row[2]: return false
+		s=done["state"]
+		if not RULES.done(c,s,name) or int(s["inventory"].get(row[5],0))!=1 or not s["questCompletions"].has(name): return false
+		if commands.apply(c,s,finish,stamp,unix).get("ok"): return false
+	var restored: Variant=JSON.parse_string(save.browser_json(s))
+	return restored is Dictionary and save.same_json(s,restored) and float(s["xp"]["Magic"])-xp_before==660 and float(s["qp"])-qp_before==2 and not RULES.done(c,original,archive.ROWS[0][0])
