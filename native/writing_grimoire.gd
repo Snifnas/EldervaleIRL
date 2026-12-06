@@ -2,6 +2,8 @@ extends PanelContainer
 # WR2 — private, on-demand writing desk. No progression commands.
 signal closed
 const STORE = preload("res://writing_grimoire_store.gd")
+const DRAFT = preload("res://draft_journal.gd")
+const VAULT = preload("res://session_vault.gd")
 var store
 var titles: Array[String] = []
 var current: String = ""
@@ -21,12 +23,20 @@ var close_button: Button
 var discard_button: Button
 var autosave: Timer
 var pdf_dialog: FileDialog
-var pending_pdf: PackedByteArray
+var original_exists: bool = false
+var loading: bool = false
+var pending_journal
+var pending_id: String = ""
+var pending_text: String = ""
+var pending_revision: int = 0
+var export_title: String = ""
+var import_dialog: FileDialog
+var import_button: Button
 var handwriting: SystemFont
 
 func configure(provider: Callable, owner: String, allowed: Array[String], initial: String, can_write: bool) -> void:
 	titles = allowed.duplicate()
-	writable = can_write
+	writable = can_write and VAULT.supported()
 	store = STORE.new()
 	add_child(store)
 	var session: Variant = provider.call() if provider.is_valid() else {}
@@ -83,6 +93,10 @@ func _build() -> void:
 	original_button.disabled = true
 	left.add_child(original_button)
 	original_button.pressed.connect(_choose_pdf)
+	import_button = Button.new()
+	import_button.text = "Import exact text (.txt)"
+	left.add_child(import_button)
+	import_button.pressed.connect(func(): import_dialog.popup_centered_ratio(0.65))
 	var typeface := CheckButton.new()
 	typeface.text = "Handwritten type"
 	typeface.button_pressed = true
@@ -148,6 +162,13 @@ func _build() -> void:
 	pdf_dialog.add_filter("*.pdf", "PDF manuscript")
 	add_child(pdf_dialog)
 	pdf_dialog.file_selected.connect(_export_pdf)
+	import_dialog = FileDialog.new()
+	import_dialog.title = "Import your original text"
+	import_dialog.file_mode = FileDialog.FILE_MODE_OPEN_FILE
+	import_dialog.access = FileDialog.ACCESS_FILESYSTEM
+	import_dialog.add_filter("*.txt", "UTF-8 text")
+	add_child(import_dialog)
+	import_dialog.file_selected.connect(_import_text)
 	_controls()
 
 func _typeface(enabled: bool) -> void:
@@ -159,53 +180,93 @@ func _dirty() -> bool:
 	return is_instance_valid(page) and page.text != confirmed
 
 func _controls() -> void:
-	var busy: bool = store.busy
+	var busy: bool = loading or store.busy
 	picker.disabled = busy or _dirty() or titles.is_empty()
-	page.editable = ready_to_edit and writable and not blocked
-	save_button.disabled = busy or not page.editable or not _dirty() or not STORE.valid_body(page.text)
-	discard_button.disabled = busy or not _dirty()
+	page.editable = ready_to_edit and writable and not blocked and not busy and pending_id.is_empty()
+	save_button.disabled = busy or not ready_to_edit or not writable or blocked or not _dirty() or not STORE.valid_body(page.text)
+	discard_button.disabled = busy or (not _dirty() and pending_id.is_empty())
 	close_button.disabled = busy
-	counter.text = "%d words · %d / %d bytes" % [STORE.word_count(page.text), page.text.to_utf8_buffer().size(), STORE.MAX_TEXT]
+	original_button.disabled = busy or not original_exists
+	import_button.disabled = not page.editable or not page.text.is_empty()
+	counter.text = "%d words%s · %d / %d bytes" % [STORE.word_count(page.text), " / 100 target" if current == STORE.TITLES[0] else "", page.text.to_utf8_buffer().size(), STORE.MAX_TEXT]
 
 func _open(index: int) -> void:
-	if index < 0 or index >= titles.size() or store.busy or _dirty(): return
+	if index < 0 or index >= titles.size() or store.busy or loading or _dirty(): return
 	autosave.stop()
 	current = titles[index]
 	ready_to_edit = false
 	blocked = false
+	loading = true
+	original_exists = false
+	pending_id = ""
+	pending_text = ""
+	pending_revision = 0
+	pending_journal = DRAFT.new("user://writing-" + store.owner.sha256_text() + "-" + STORE.key_for(current).sha256_text() + ".dpapi.json")
 	revision = 0
 	confirmed = ""
 	page.text = ""
-	original_button.disabled = true
 	provenance.text = "Checking the original manuscript…"
 	status.text = "Loading private entry…"
 	_controls()
-	picker.disabled = true
 	var info: Dictionary = await store.legacy_info(current)
 	if not is_inside_tree(): return
 	if info.get("ok", false):
-		if info.get("exists", false):
+		original_exists = info.get("exists", false)
+		if original_exists:
 			provenance.text = "Original PDF · " + str(info.get("uploaded_at", "")).left(10)
-			original_button.disabled = false
 		else: provenance.text = "No original PDF attached."
 	else: provenance.text = "Original PDF status unavailable."
 	var entry: Dictionary = await store.load_entry(current)
 	if not is_inside_tree(): return
-	if not entry.get("ok", false):
-		status.text = "Editable storage unavailable. Original PDF remains intact."
-		_controls()
-		return
-	if entry.get("exists", false):
-		var row: Dictionary = entry["row"]
-		confirmed = row["body"]
-		revision = int(row["revision"])
-		status.text = "Saved revision %d · %s" % [revision, str(row.get("updated_at", "")).left(10)]
+	loading = false
+	if entry.get("ok", false):
+		if entry.get("exists", false):
+			var row: Dictionary = entry["row"]
+			confirmed = row["body"]
+			revision = int(row["revision"])
+			status.text = "Saved revision %d · %s" % [revision, str(row.get("updated_at", "")).left(10)]
+		else:
+			status.text = "No editable text yet. Existing original PDFs can be exported."
+		ready_to_edit = true
 	else:
-		status.text = "No editable text yet. Existing original PDFs can be exported."
+		status.text = "Editable storage unavailable. Original PDF remains intact."
 	page.text = confirmed
-	ready_to_edit = true
-	if not writable: status.text += " · Read only"
+	if writable: _recover_draft(entry.get("ok", false))
+	else: status.text += " · Read only"
 	_controls()
+
+func _recover_draft(server_known: bool) -> void:
+	var local: Dictionary = pending_journal.load_for(store.owner)
+	if local.get("status") == "absent": return
+	if local.get("status") != "ready":
+		blocked = true
+		status.text = "Encrypted draft could not be verified. Original files preserved."
+		return
+	var draft: Dictionary = local["draft"]
+	if draft.get("quest_key") != STORE.key_for(current) or not draft.get("body") is String or not STORE.valid_body(draft["body"]) or not draft.get("base_revision") is int and not draft.get("base_revision") is float or int(draft.get("base_revision", -1)) < 0:
+		blocked = true
+		status.text = "Encrypted draft has an unexpected format. Original files preserved."
+		return
+	pending_id = draft["id"]
+	pending_text = draft["body"]
+	pending_revision = int(draft["base_revision"])
+	if server_known and revision == pending_revision + 1 and confirmed == pending_text:
+		if _clear_pending(): status.text = "Previously saved revision recovered."
+		else:
+			blocked = true
+			status.text = "Previously saved revision confirmed; local cleanup pending."
+		return
+	page.text = pending_text
+	blocked = not server_known or revision != pending_revision
+	status.text = "Recovered an encrypted draft. Save now to retry." if not blocked else "Recovered encrypted draft; server state could not be reconciled. Copy your text or reopen later."
+
+func _clear_pending() -> bool:
+	if pending_id.is_empty(): return true
+	if not pending_journal.clear(store.owner, pending_id): return false
+	pending_id = ""
+	pending_text = ""
+	pending_revision = 0
+	return true
 
 func _changed() -> void:
 	if not ready_to_edit: return
@@ -218,50 +279,89 @@ func _changed() -> void:
 	_controls()
 
 func _save() -> void:
-	if not ready_to_edit or not writable or blocked or store.busy or not _dirty() or not STORE.valid_body(page.text): return
+	if not ready_to_edit or not writable or blocked or store.busy or loading or not _dirty() or not STORE.valid_body(page.text): return
 	autosave.stop()
 	var candidate: String = page.text
+	if pending_id.is_empty():
+		var id: String = Crypto.new().generate_random_bytes(16).hex_encode()
+		var draft: Dictionary = {"owner": store.owner, "id": id, "quest_key": STORE.key_for(current), "base_revision": revision, "body": candidate}
+		if id.length() != 32 or not pending_journal.save(draft):
+			status.text = "Could not stage an encrypted draft. Your unsaved text remains here."
+			_controls()
+			return
+		pending_id = id
+		pending_text = candidate
+		pending_revision = revision
+	if pending_text != candidate or pending_revision != revision:
+		blocked = true
+		status.text = "Draft no longer matches the loaded revision. Reopen to reconcile."
+		_controls()
+		return
+	loading = true
 	status.text = "Saving…"
-	picker.disabled = true
-	save_button.disabled = true
-	close_button.disabled = true
-	discard_button.disabled = true
-	original_button.disabled = true
+	_controls()
 	var result: Dictionary = await store.save_entry(current, candidate, revision)
 	if not is_inside_tree(): return
-	if result.get("ok", false) and result.get("exists", false):
+	if not result.get("ok", false):
+		# A lost acknowledgement must not cause another revision or overwrite.
+		result = await store.load_entry(current)
+		if not is_inside_tree(): return
+	loading = false
+	if result.get("exists", false) and result["row"].get("body") == candidate and int(result["row"].get("revision", 0)) == revision + 1:
 		confirmed = candidate
-		revision = int(result["row"]["revision"])
-		status.text = "Saved revision %d" % revision
-		if _dirty(): autosave.start()
+		revision += 1
+		if _clear_pending(): status.text = "Saved revision %d" % revision
+		else:
+			blocked = true
+			status.text = "Saved revision %d; local cleanup pending." % revision
 	else:
-		blocked = int(result.get("code", 0)) in [409, 400, 401, 403]
-		status.text = "Not saved. Your text remains here. Copy it before closing if needed. " + ("Reopen to reconcile with the server." if blocked else "Use Save now to retry.")
-	_controls()
-	var info: Dictionary = await store.legacy_info(current)
-	if not is_inside_tree(): return
-	original_button.disabled = not info.get("exists", false)
+		var remote_revision: int = int(result.get("row", {}).get("revision", 0))
+		blocked = result.get("ok", false) and remote_revision != revision
+		status.text = "Not confirmed. Encrypted draft preserved. " + ("Reopen to reconcile; no automatic overwrite." if blocked else "Use Save now to retry.")
 	_controls()
 
 func _discard() -> void:
-	if store.busy: return
+	if store.busy or loading: return
 	autosave.stop()
+	if not _clear_pending():
+		status.text = "Could not clear the encrypted draft. No data removed."
+		return
 	page.text = confirmed
-	status.text = "Unsaved edits discarded. Confirmed text unchanged."
+	if blocked:
+		ready_to_edit = false
+		status.text = "Unsaved draft discarded. Reopen to reload current server state."
+	else: status.text = "Unsaved edits discarded. Confirmed text unchanged."
 	_controls()
 
+func _import_text(path: String) -> void:
+	if not page.editable or not page.text.is_empty(): return
+	var file := FileAccess.open(path, FileAccess.READ)
+	if file == null or file.get_length() > STORE.MAX_TEXT:
+		status.text = "Choose a UTF-8 text file within the entry size limit."
+		return
+	var bytes: PackedByteArray = file.get_buffer(file.get_length())
+	file.close()
+	var imported: String = bytes.get_string_from_utf8()
+	if imported.to_utf8_buffer() != bytes or not STORE.valid_body(imported):
+		status.text = "Invalid UTF-8 text. Nothing imported."
+		return
+	page.text = imported
+	_changed()
+
 func _choose_pdf() -> void:
-	if store.busy or current.is_empty(): return
+	if store.busy or loading or current.is_empty(): return
+	export_title = current
 	pdf_dialog.current_file = STORE.key_for(current) + ".pdf"
 	pdf_dialog.popup_centered_ratio(0.65)
 
 func _export_pdf(path: String) -> void:
-	if store.busy or current.is_empty(): return
+	if store.busy or loading or current.is_empty() or current != export_title: return
+	loading = true
 	status.text = "Retrieving original PDF…"
-	close_button.disabled = true
-	picker.disabled = true
+	_controls()
 	var reply: Dictionary = await store.original_pdf(current)
 	if not is_inside_tree(): return
+	loading = false
 	if not reply.get("ok", false):
 		status.text = "Could not retrieve the original PDF."
 	else:
@@ -274,10 +374,10 @@ func _export_pdf(path: String) -> void:
 	_controls()
 
 func request_close() -> void:
-	if store.busy:
+	if store.busy or loading:
 		status.text = "A private request is in progress."
 		return
-	if _dirty():
+	if _dirty() and (pending_id.is_empty() or pending_text != page.text):
 		status.text = "Save or explicitly discard your unsaved edits before closing."
 		return
 	closed.emit()
