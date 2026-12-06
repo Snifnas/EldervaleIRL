@@ -60,3 +60,11 @@
 .mobile-skills-only .mr1-card{min-width:0;display:flex;flex-direction:column;gap:5px;border:1px solid #6f806b;border-radius:6px;background:#293e34;padding:9px;overflow-wrap:anywhere}
 .mobile-skills-only .mr1-card h3{margin:0;color:#e8cf99;font:600 15px/1.25 Georgia}.mobile-skills-only .mr1-card p,.mobile-skills-only .mr1-card li{font:12px/1.45 system-ui;margin:0}.mobile-skills-only .mr1-card ul{margin:0;padding-left:17px}.mobile-skills-only .mr1-card .btn{min-height:44px;margin-top:auto;white-space:normal;font:12px/1.3 system-ui}
 @media(max-width:350px){.mobile-skills-only .mr1-today{grid-template-columns:1fr}}
+
+/* MR2: a compact searchable dialogue directory using the existing modal. */
+.mobile-skills-only .mr2-directory #mr2-results{display:grid;gap:7px;margin:9px 0}
+.mobile-skills-only .mr2-keeper{display:grid;gap:6px;padding:10px;border:1px solid #6f806b;border-radius:6px;background:#293e34;overflow-wrap:anywhere;min-width:0}
+.mobile-skills-only .mr2-keeper h3{margin:3px 0;color:#e8cf99;font:600 16px/1.3 Georgia}
+.mobile-skills-only .mr2-keeper small,.mobile-skills-only .mr2-keeper p{font:12px/1.4 system-ui;color:#c4d2bf;margin:3px 0}
+.mobile-skills-only .mr2-directory .btn{min-height:44px;white-space:normal}
+.mobile-skills-only #mr1-host{margin-bottom:10px}
