@@ -5,12 +5,12 @@ const TABLE="/rest/v1/photo_album"
 const BUCKET="/storage/v1/object/"
 const COLS="owner_id,id,quest_key,digest,title,caption,photographed_on,favourite,frame_slot,created_at,revision"
 const MAX_IMAGE=4194304
-var account_owner: String=""
+var account_id: String=""
 var provider: Callable
 var busy: bool=false
 
 func configure(account: String,context: Callable) -> void:
-	account_owner=account
+	account_id=account
 	provider=context
 
 static func valid_uuid(value: String) -> bool:
@@ -29,9 +29,9 @@ static func valid_row(row: Variant,account: String,key: String) -> bool:
 	return regex.search(str(row.get("digest","")))!=null
 
 func _session() -> Dictionary:
-	if not provider.is_valid() or not valid_uuid(account_owner): return {}
+	if not provider.is_valid() or not valid_uuid(account_id): return {}
 	var s: Variant=provider.call()
-	if not s is Dictionary or s.get("owner")!=account_owner or str(s.get("token","")).is_empty() or float(s.get("expires_at",0))<=Time.get_unix_time_from_system(): return {}
+	if not s is Dictionary or s.get("owner")!=account_id or str(s.get("token","")).is_empty() or float(s.get("expires_at",0))<=Time.get_unix_time_from_system(): return {}
 	if not str(s.get("api","")).begins_with("https://") or str(s.get("public_key","")).is_empty(): return {}
 	return s
 
@@ -66,23 +66,23 @@ func _rows(reply: Dictionary,key: String) -> Dictionary:
 	var rows: Variant=JSON.parse_string(reply["bytes"].get_string_from_utf8())
 	if not rows is Array: return {"ok":false}
 	for row in rows:
-		if not valid_row(row,account_owner,key): return {"ok":false}
+		if not valid_row(row,account_id,key): return {"ok":false}
 	return {"ok":true,"rows":rows}
 
 func list_entries(title: String,offset: int=0) -> Dictionary:
 	var key: String=CATALOG.key_for(title)
 	if key.is_empty() or offset<0: return {"ok":false}
-	var r: Dictionary=await _request(TABLE+"?owner_id=eq."+account_owner+"&quest_key=eq."+key+"&select="+COLS+"&order=created_at.desc,id.asc&limit=20&offset="+str(offset),HTTPClient.METHOD_GET)
+	var r: Dictionary=await _request(TABLE+"?owner_id=eq."+account_id+"&quest_key=eq."+key+"&select="+COLS+"&order=created_at.desc,id.asc&limit=20&offset="+str(offset),HTTPClient.METHOD_GET)
 	return _rows(r,key)
 
 func _by_id(key: String,id: String) -> Dictionary:
 	if not valid_uuid(id): return {"ok":false}
-	var r: Dictionary=await _request(TABLE+"?owner_id=eq."+account_owner+"&id=eq."+id+"&select="+COLS,HTTPClient.METHOD_GET)
+	var r: Dictionary=await _request(TABLE+"?owner_id=eq."+account_id+"&id=eq."+id+"&select="+COLS,HTTPClient.METHOD_GET)
 	return _rows(r,key)
 
 func fetch_image(row: Dictionary,variant: String) -> Image:
-	if not valid_row(row,account_owner,str(row.get("quest_key",""))): return null
-	var path: String=image_path(account_owner,row["id"],variant)
+	if not valid_row(row,account_id,str(row.get("quest_key",""))): return null
+	var path: String=image_path(account_id,row["id"],variant)
 	if path.is_empty(): return null
 	var r: Dictionary=await _request(BUCKET+"authenticated/quest-photos/"+path,HTTPClient.METHOD_GET,PackedByteArray(),"application/json",MAX_IMAGE)
 	if not r.get("ok",false): return null
@@ -129,16 +129,16 @@ func import_file(title: String,path: String) -> Dictionary:
 	if key.is_empty() or _session().is_empty(): return {"ok":false,"message":"Sign in and select a known photography quest."}
 	var data: Dictionary=prepare(path)
 	if data.is_empty(): return {"ok":false,"message":"Choose a valid JPEG, PNG or WebP under 20 MB."}
-	var existing: Dictionary=await _request(TABLE+"?owner_id=eq."+account_owner+"&quest_key=eq."+key+"&digest=eq."+data["digest"]+"&select="+COLS,HTTPClient.METHOD_GET)
+	var existing: Dictionary=await _request(TABLE+"?owner_id=eq."+account_id+"&quest_key=eq."+key+"&digest=eq."+data["digest"]+"&select="+COLS,HTTPClient.METHOD_GET)
 	var checked: Dictionary=_rows(existing,key)
 	if not checked.get("ok",false): return {"ok":false,"message":"Duplicate check unavailable."}
 	if not checked["rows"].is_empty(): return {"ok":false,"message":"This photograph is already in your collection."}
 	var id: String=new_id()
 	if id.is_empty(): return {"ok":false,"message":"Could not create an image identifier."}
 	for variant in ["full","thumb"]:
-		var upload: Dictionary=await _request(BUCKET+"quest-photos/"+image_path(account_owner,id,variant),HTTPClient.METHOD_POST,data[variant],"image/jpeg")
+		var upload: Dictionary=await _request(BUCKET+"quest-photos/"+image_path(account_id,id,variant),HTTPClient.METHOD_POST,data[variant],"image/jpeg")
 		if not upload.get("ok",false): return {"ok":false,"message":"Image upload not confirmed. No quest progress changed."}
-	var payload: Dictionary={"owner_id":account_owner,"id":id,"quest_key":key,"digest":data["digest"],"title":path.get_file().get_basename().left(120)}
+	var payload: Dictionary={"owner_id":account_id,"id":id,"quest_key":key,"digest":data["digest"],"title":path.get_file().get_basename().left(120)}
 	var inserted: Dictionary=await _request(TABLE,HTTPClient.METHOD_POST,JSON.stringify(payload).to_utf8_buffer(),"application/json",524288,"return=representation")
 	var confirmed: Dictionary=_rows(inserted,key)
 	if not confirmed.get("ok",false) or confirmed["rows"].size()!=1 or confirmed["rows"][0].get("id")!=id:
@@ -148,28 +148,28 @@ func import_file(title: String,path: String) -> Dictionary:
 
 func update_entry(row: Dictionary,changes: Dictionary) -> bool:
 	var key: String=str(row.get("quest_key",""))
-	if not valid_row(row,account_owner,key): return false
+	if not valid_row(row,account_id,key): return false
 	var payload: Dictionary=changes.duplicate()
 	payload["revision"]=int(row["revision"])+1
-	var r: Dictionary=await _request(TABLE+"?owner_id=eq."+account_owner+"&id=eq."+str(row["id"])+"&revision=eq."+str(int(row["revision"])),HTTPClient.METHOD_PATCH,JSON.stringify(payload).to_utf8_buffer(),"application/json",524288,"return=representation")
+	var r: Dictionary=await _request(TABLE+"?owner_id=eq."+account_id+"&id=eq."+str(row["id"])+"&revision=eq."+str(int(row["revision"])),HTTPClient.METHOD_PATCH,JSON.stringify(payload).to_utf8_buffer(),"application/json",524288,"return=representation")
 	var verified: Dictionary=_rows(r,key)
 	return verified.get("ok",false) and verified["rows"].size()==1 and int(verified["rows"][0]["revision"])==payload["revision"]
 
 func delete_entry(row: Dictionary) -> Dictionary:
 	var key: String=str(row.get("quest_key",""))
-	if not valid_row(row,account_owner,key): return {"ok":false}
-	var r: Dictionary=await _request(TABLE+"?owner_id=eq."+account_owner+"&id=eq."+str(row["id"])+"&revision=eq."+str(int(row["revision"])),HTTPClient.METHOD_DELETE,PackedByteArray(),"application/json",524288,"return=representation")
+	if not valid_row(row,account_id,key): return {"ok":false}
+	var r: Dictionary=await _request(TABLE+"?owner_id=eq."+account_id+"&id=eq."+str(row["id"])+"&revision=eq."+str(int(row["revision"])),HTTPClient.METHOD_DELETE,PackedByteArray(),"application/json",524288,"return=representation")
 	var verified: Dictionary=_rows(r,key)
 	if not verified.get("ok",false) or verified["rows"].size()!=1: return {"ok":false}
-	var paths: Array=[image_path(account_owner,row["id"],"full"),image_path(account_owner,row["id"],"thumb")]
+	var paths: Array=[image_path(account_id,row["id"],"full"),image_path(account_id,row["id"],"thumb")]
 	var removed: Dictionary=await _request(BUCKET+"quest-photos",HTTPClient.METHOD_DELETE,JSON.stringify({"prefixes":paths}).to_utf8_buffer())
 	return {"ok":true,"cleanup":removed.get("ok",false)}
 
 func list_frames() -> Dictionary:
-	var r: Dictionary=await _request(TABLE+"?owner_id=eq."+account_owner+"&frame_slot=not.is.null&select="+COLS+"&order=frame_slot.asc&limit=4",HTTPClient.METHOD_GET)
+	var r: Dictionary=await _request(TABLE+"?owner_id=eq."+account_id+"&frame_slot=not.is.null&select="+COLS+"&order=frame_slot.asc&limit=4",HTTPClient.METHOD_GET)
 	if not r.get("ok",false): return {"ok":false}
 	var rows: Variant=JSON.parse_string(r["bytes"].get_string_from_utf8())
 	if not rows is Array or rows.size()>4: return {"ok":false}
 	for row in rows:
-		if not row is Dictionary or CATALOG.title_for(str(row.get("quest_key",""))).is_empty() or not valid_row(row,account_owner,str(row.get("quest_key",""))) or int(row.get("frame_slot",0)) not in [1,2,3,4]: return {"ok":false}
+		if not row is Dictionary or CATALOG.title_for(str(row.get("quest_key",""))).is_empty() or not valid_row(row,account_id,str(row.get("quest_key",""))) or int(row.get("frame_slot",0)) not in [1,2,3,4]: return {"ok":false}
 	return {"ok":true,"rows":rows}
