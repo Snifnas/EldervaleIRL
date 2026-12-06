@@ -15,7 +15,7 @@ permissions:
   contents: write
 concurrency:
   group: native-godot-${{ github.ref_name }}-${{ github.event_name == 'workflow_dispatch' && inputs.visual_review && 'visual' || 'standard' }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.ref_name == 'native/writer-grimoire' }}
 jobs:
   build:
     runs-on: ubuntu-24.04
@@ -472,7 +472,7 @@ jobs:
           for f in discovery-reset-v16 reward-rebalance-v18 unique-identity-v23; do git show "FETCH_HEAD:supabase/$f.sql" > "/tmp/$f.sql"; done
           node native/tools/seed-save-fixture.mjs /tmp/eldervale-browser-schema.sql /tmp/discovery-reset-v16.sql /tmp/reward-rebalance-v18.sql /tmp/unique-identity-v23.sql
           PGPASSWORD=fixture-db psql -h 127.0.0.1 -U postgres -d eldervale_fixture -v ON_ERROR_STOP=1 -f /tmp/eldervale-fixture.sql
-          PGPASSWORD=fixture-db psql -h 127.0.0.1 -U postgres -d eldervale_fixture -v ON_ERROR_STOP=1 -f supabase/writing-grimoire-wr1.sql
+          PGPASSWORD=fixture-db psql -h 127.0.0.1 -U postgres -d eldervale_fixture -v ON_ERROR_STOP=1 -f native/db/writing-grimoire-wr1.sql
           PGPASSWORD=fixture-db psql -h 127.0.0.1 -U postgres -d eldervale_fixture -v ON_ERROR_STOP=1 -f native/tests/writing_grimoire_rls.sql
           docker run -d --name eldervale-rest --network host -e PGRST_DB_URI=postgres://authenticator:fixture-only@127.0.0.1:5432/eldervale_fixture -e PGRST_DB_SCHEMAS=public -e PGRST_DB_ANON_ROLE=anon -e PGRST_JWT_SECRET=local-eldervale-disposable-jwt-signing-key-not-for-production postgrest/postgrest:v12.2.3
           for i in {1..30}; do if curl -fsS http://127.0.0.1:3000/ >/dev/null; then break; fi; sleep 1; done
