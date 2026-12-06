@@ -14,6 +14,7 @@ on:
       - 'native/db/photo-album-pa1.sql'
       - 'native/veiled_archive*.gd'
       - 'native/tests/scholar_cases.gd'
+      - 'native/tests/veiled_archive_room.gd'
   push:
     branches: [native-godot, main, native/writer-grimoire, wr-cross-device-correspondence]
     paths:
@@ -164,6 +165,9 @@ jobs:
           grep -Fxq 'VA5_GRAPH_OK' /tmp/godot-scholar.log
           grep -Fxq 'VA6_REWARDS_OK' /tmp/godot-scholar.log
           grep -Fxq 'VA7_BRANCHES_OK' /tmp/godot-scholar.log
+          timeout 90 "$G" --headless --path native --script res://tests/veiled_archive_room.gd 2>&1 | tee /tmp/godot-va8.log
+          if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed to load script' /tmp/godot-va8.log; then exit 1; fi
+          grep -Fxq 'VA8_ROOM_OK' /tmp/godot-va8.log
           timeout 45 "$G" --headless --path native --script res://tests/world_event_calendar.gd 2>&1 | tee /tmp/godot-we1.log
           if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed to load script' /tmp/godot-we1.log; then exit 1; fi
           grep -Fxq 'WE1_CALENDAR_OK' /tmp/godot-we1.log
