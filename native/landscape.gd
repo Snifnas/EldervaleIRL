@@ -2359,7 +2359,9 @@ func _open_journal(tab: String="Quests",quest: String="",skill: String="",media_
 	modal.call("open_snapshot",character_snapshot,tab,quest)
 	modal.connect("closed",func():
 		modal=null
-		if is_instance_valid(room): room.call("refresh_scholarly_art"))
+		if is_instance_valid(room):
+			room.call("refresh_scholarly_art")
+			room.call("refresh_photo_exhibition"))
 	modal.connect("command_requested",func(command: Dictionary): call_deferred("_practice_command",command))
 
 func _can_progress() -> bool:
@@ -5530,6 +5532,8 @@ func _enter_interior(entry: Dictionary) -> void:
 			room.call("configure_resident",npc["data"])
 			break
 	if not is_instance_valid(prepared): room.call("build",str(entry["name"]),entry.get("room",{}))
+	if not practice_mode and live_context.is_valid() and room.get("room_source").get("type")=="player-home" and not event_owner.is_empty():
+		room.call_deferred("configure_photo_exhibition",event_owner,live_context)
 	player.position=room.to_global(room.get("spawn_point"))
 	_sync_room_audio()
 	if is_instance_valid(live_actors): live_actors.call("clear")
@@ -5876,6 +5880,12 @@ func _show_interior_detail(detail: Dictionary) -> void:
 		record_stack.add_theme_constant_override("separation",10)
 		record_dialog.add_child(record_stack)
 		deck.call("populate",record_stack,_close_modal)
+		return
+	if action=="photo_album" and source.get("type")=="player-home":
+		if practice_mode or not live_context.is_valid():
+			_notice("Your private photography collection is available when signed in.")
+			return
+		_open_journal("Cottage","photo:album")
 		return
 	if action=="writing_grimoire" and source.get("type")=="player-home":
 		if practice_mode or not live_context.is_valid():
