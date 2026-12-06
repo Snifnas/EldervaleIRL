@@ -23,6 +23,13 @@ on:
       - 'scripts/test-habits-mc1.mjs'
       - 'scripts/build-companion.mjs'
       - 'scripts/export-character-ec7.mjs'
+      - 'scripts/export-authored-ec9.mjs'
+      - 'native/tools/export_ec9.gd'
+      - 'native/ec3_accessories.gd'
+      - 'native/ec4_plate.gd'
+      - 'native/ec5_gear.gd'
+      - 'native/accessory_fit.gd'
+      - 'native/shaders/sublime_stone.gdshader'
       - 'scripts/test-mobile-character-ec7.mjs'
       - 'scripts/test-companion-release.mjs'
       - 'scripts/publish-static.mjs'
@@ -53,6 +60,13 @@ on:
       - 'scripts/test-habits-mc1.mjs'
       - 'scripts/build-companion.mjs'
       - 'scripts/export-character-ec7.mjs'
+      - 'scripts/export-authored-ec9.mjs'
+      - 'native/tools/export_ec9.gd'
+      - 'native/ec3_accessories.gd'
+      - 'native/ec4_plate.gd'
+      - 'native/ec5_gear.gd'
+      - 'native/accessory_fit.gd'
+      - 'native/shaders/sublime_stone.gdshader'
       - 'scripts/test-mobile-character-ec7.mjs'
       - 'scripts/test-companion-release.mjs'
       - 'scripts/publish-static.mjs'
@@ -90,6 +104,8 @@ jobs:
           git show HEAD:native/assets/generated/avatar.glb > native/assets/generated/avatar.glb
           git show HEAD:native/data/catalog.json > native/data/catalog.json
           for slot in weapon shield head neck ring tool ammo; do git show HEAD:native/data/gear-$slot.bin > native/data/gear-$slot.bin; done
+          mkdir -p native/tools native/shaders
+          for f in ec3_accessories.gd ec4_plate.gd ec5_gear.gd accessory_fit.gd tools/export_ec9.gd shaders/sublime_stone.gdshader; do git show "HEAD:native/$f" > "native/$f"; done
           node scripts/build-companion.mjs
       - run: npm install --no-save --ignore-scripts playwright
       - run: npx playwright install --with-deps chromium webkit
