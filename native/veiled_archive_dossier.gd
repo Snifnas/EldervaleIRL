@@ -32,3 +32,29 @@ static func view(s: Dictionary) -> Dictionary:
 		var reasoning: Variant=c.get("reasoning","")
 		result["claims"].append({"claim":claim,"classification":classification,"quest":str(c.get("quest","")).left(100),"reference":reference.left(240) if reference is String else "","reasoning":reasoning.left(600) if reasoning is String else ""})
 	return result
+
+
+# VA4 submissions are authored and completed in the companion. This projection
+# exposes only the owner's saved case summaries; it never grants rewards.
+static func submissions(s: Dictionary) -> Array:
+	if str(s.get("name","")).to_lower()!=ARCHIVE.OWNER: return []
+	var root: Variant=s.get("veiledArchiveV1",{})
+	if not root is Dictionary: return []
+	var store: Variant=root.get("submissions",{})
+	if not store is Dictionary: return []
+	var entries: Variant=store.get("entries",[])
+	if not entries is Array or entries.size()>20: return []
+	var result: Array=[]
+	for entry in entries:
+		if not entry is Dictionary: continue
+		var title: Variant=entry.get("title","")
+		var type: Variant=entry.get("type","")
+		var status: Variant=entry.get("status","")
+		var receipts: Variant=entry.get("receipts",[])
+		if not title is String or title.is_empty() or title.length()>100: continue
+		if type not in ["Documentary","Book","Article","Podcast","Lecture"]: continue
+		if status not in ["queued","active","complete","retired"]: continue
+		if not receipts is Array or receipts.size()>3: continue
+		if status=="complete" and receipts.size()!=3: continue
+		result.append({"title":title,"type":type,"status":status,"completed":receipts.size()})
+	return result
