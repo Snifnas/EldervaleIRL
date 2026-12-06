@@ -18,20 +18,25 @@ var public_key: String = ""
 var owner: String = ""
 var context: Callable
 var busy: bool = false
+static var _word_regex: RegEx
+static var _slug_regex: RegEx
 
 static func key_for(title: String) -> String:
 	if title not in TITLES: return ""
-	var regex := RegEx.new()
-	regex.compile("[^a-z0-9]+")
-	return regex.sub(title.to_lower(), "-", true)
+	if _slug_regex == null:
+		_slug_regex = RegEx.new()
+		_slug_regex.compile("[^a-z0-9]+")
+	return _slug_regex.sub(title.to_lower(), "-", true)
 
 static func word_count(body: String) -> int:
-	var regex := RegEx.new()
-	regex.compile("\\S+")
-	return regex.search_all(body).size()
+	if _word_regex == null:
+		_word_regex = RegEx.new()
+		_word_regex.compile("\\S+")
+	return _word_regex.search_all(body).size()
 
 static func valid_body(body: String) -> bool:
-	return body.to_utf8_buffer().size() <= MAX_TEXT and not body.contains(String.chr(0))
+	var bytes: PackedByteArray = body.to_utf8_buffer()
+	return bytes.size() <= MAX_TEXT and not bytes.has(0)
 
 func configure(base: String, key: String, expected_owner: String, provider: Callable) -> void:
 	api = base.trim_suffix("/")
@@ -43,6 +48,7 @@ func _session() -> Dictionary:
 	if not context.is_valid() or owner.is_empty(): return {}
 	var value: Variant = context.call()
 	if not value is Dictionary or str(value.get("owner", "")) != owner: return {}
+	if float(value.get("expires_at", 0)) <= Time.get_unix_time_from_system(): return {}
 	if str(value.get("token", "")).is_empty(): return {}
 	return value
 
