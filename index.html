@@ -709,7 +709,25 @@ let fa10SkillPage=0,fa10SkillFocus='',fa10SkillOwner=null;const FA10_SKILL_PAGE_
 function mobileSelectSkill(k){if(!SKILLS.some(s=>s[0]===k))return;fa10SkillPage=0;selected=k;mobileSkillOpen=true;tab='Skills';renderMobileViewMC7();el('panel').scrollTop=0}
 function mobileFocusQuest(q){if(!q||complete(q)||questIsLocked(q))return false;let step=q[3][S.quests[q[0]]||0];if(!step)return false;fa10SkillOwner=window.irlAccountId?.()||S.name;fa10SkillFocus=q[0];mobileSelectSkill(step[1]);requestAnimationFrame(()=>{let b=Array.from(el('panel').querySelectorAll('[data-mobile-quest]')).find(e=>e.dataset.mobileQuest===q[0]);b?.closest('article')?.scrollIntoView({block:'nearest'})});return true}
 function mobileQuestEligible(q){let site=questSite(q),step=q[3][S.quests[q[0]]||0];return !!(site&&step&&(!site.personal||personalUser())&&!complete(q)&&regionUnlocked(site.gate)&&!questIsLocked(q))}
-function renderMobileSkills(){let panel=el('panel');const owner=window.irlAccountId?.()||S.name;if(owner!==fa10SkillOwner){fa10SkillOwner=owner;fa10SkillPage=0;fa10SkillFocus=''}mobileDailyStamp=day();if(!mobileSkillOpen){const M=window.irlSkillsMC2;const counts=M.opportunities(SKILLS,QUESTS,dailyTasks(),availableHabits(),{position:q=>S.quests[q[0]]||0,eligible:mobileQuestEligible,known:questKnown,dailyDone:d=>!!S.daily[mobileDailyStamp+':'+d.id],habitDone:h=>habitClaimed(h,mobileDailyStamp)});const native=nativeQuestModelsMC9();window.irlQuestSyncMC9.addOpportunities(counts,native);panel.innerHTML=M.board(SKILLS,{level,xp:k=>S.xp[k],thresholds:X,counts,total:total(),fmt,esc});bindNativeQuestMC9(panel);panel.querySelectorAll('[data-skill]').forEach(b=>b.onclick=()=>mobileSelectSkill(b.dataset.skill));return}
+// MR1: project authoritative existing state, without changing quests, XP or receipts.
+function mountTodayMR1(panel,native){
+ const ready=!window.irlProgressReady||window.irlProgressReady();
+ let view={ready};
+ if(ready){
+  const stamp=day(),hd=habitDay();
+  const habits=availableHabits().map(h=>({name:h.name,done:habitClaimed(h,hd)}));
+  const daily=dailyTasks().map(d=>({name:d.title||d.name,done:!!S.daily[stamp+':'+d.id]}));
+  const quests=QUESTS.filter(q=>questKnown(q)&&mobileQuestEligible(q)).map(mc6QuestModel).concat(native.filter(q=>q.known));
+  let recent=null;
+  for(const [name,r] of Object.entries(S.questCompletions||{}))if(validTimestamp(r?.t)&&(!recent||Date.parse(r.t)>Date.parse(recent.t)))recent={name,t:r.t};
+  for(const r of Object.values(S.milestones||{}))if(typeof r?.name==='string'&&validTimestamp(r.t)&&(!recent||Date.parse(r.t)>Date.parse(recent.t)))recent={name:r.name,t:r.t};
+  if(recent)recent.date=historyTime(recent.t);
+  view={ready,habits,daily,quests,recent,date:new Intl.DateTimeFormat(undefined,{weekday:'long',month:'short',day:'numeric',timeZone:'Europe/Lisbon'}).format(new Date())};
+ }
+ panel.insertAdjacentHTML('afterbegin',window.irlProgressMC6.today(view));
+ panel.querySelectorAll('[data-mr1]').forEach(b=>b.onclick=()=>{const name=b.dataset.mr1;if(['Habits','Daily','Quests','Log'].includes(name))switchGameTab(name)});
+}
+function renderMobileSkills(){let panel=el('panel');const owner=window.irlAccountId?.()||S.name;if(owner!==fa10SkillOwner){fa10SkillOwner=owner;fa10SkillPage=0;fa10SkillFocus=''}mobileDailyStamp=day();if(!mobileSkillOpen){const M=window.irlSkillsMC2;const counts=M.opportunities(SKILLS,QUESTS,dailyTasks(),availableHabits(),{position:q=>S.quests[q[0]]||0,eligible:mobileQuestEligible,known:questKnown,dailyDone:d=>!!S.daily[mobileDailyStamp+':'+d.id],habitDone:h=>habitClaimed(h,mobileDailyStamp)});const native=nativeQuestModelsMC9();window.irlQuestSyncMC9.addOpportunities(counts,native);panel.innerHTML=M.board(SKILLS,{level,xp:k=>S.xp[k],thresholds:X,counts,total:total(),fmt,esc});mountTodayMR1(panel,native);bindNativeQuestMC9(panel);panel.querySelectorAll('[data-skill]').forEach(b=>b.onclick=()=>mobileSelectSkill(b.dataset.skill));return}
 let k=selected,l=level(k),x=S.xp[k],pct=l===99?100:Math.max(0,Math.min(100,(x-X[l])/(X[l+1]-X[l])*100)),qs=mobileEligibleQuests(k),ds=mobileDailyFor(k),stamp=day();
 if(fa10SkillFocus){const index=qs.findIndex(q=>q[0]===fa10SkillFocus);if(index>=0)fa10SkillPage=Math.floor(index/FA10_SKILL_PAGE_SIZE);fa10SkillFocus=''}
 const fa10Last=Math.max(0,Math.ceil(qs.length/FA10_SKILL_PAGE_SIZE)-1);fa10SkillPage=Math.max(0,Math.min(fa10Last,fa10SkillPage));
