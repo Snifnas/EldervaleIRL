@@ -39,6 +39,9 @@ var life_page: int=0
 var life_content: VBoxContainer
 const UI=preload("res://interface_style.gd")
 const GRIMOIRE=preload("res://writing_grimoire.gd")
+const PHOTO_ALBUM=preload("res://photo_album.gd")
+const PHOTO_CATALOG=preload("res://photo_album_catalog.gd")
+var photo_album_panel: Control
 const GRIMOIRE_STORE=preload("res://writing_grimoire_store.gd")
 var grimoire_context: Callable
 var grimoire_owner: String=""
@@ -680,6 +683,11 @@ func _quest_selected(index: int) -> void:
 		write_button.text="Write in Grimoire" if cloud_play else "Read Grimoire"
 		quest_actions.add_child(write_button)
 		write_button.pressed.connect(func(): _open_grimoire(name))
+	if (known or done) and name in PHOTO_CATALOG.TITLES and grimoire_context.is_valid() and not grimoire_owner.is_empty():
+		var photo_button:=Button.new()
+		photo_button.text="Open photography album"
+		quest_actions.add_child(photo_button)
+		photo_button.pressed.connect(func(): _open_photo_album(name))
 	UI.section(quest_objectives,"Objectives")
 	var steps: Array=_arr(q.get("steps"))
 	for i in range(steps.size()):
@@ -1628,6 +1636,11 @@ func _home() -> void:
 		body.add_child(writing_button)
 		writing_button.pressed.connect(func(): _open_grimoire(""))
 		if requested_quest=="writing:grimoire": call_deferred("_open_grimoire","")
+		var photo_button:=Button.new()
+		photo_button.text="Open the Photographer’s Chronicle"
+		body.add_child(photo_button)
+		photo_button.pressed.connect(func(): _open_photo_album(""))
+		if requested_quest=="photo:album": call_deferred("_open_photo_album","")
 	if requested_quest=="gaming:collection":
 		_gaming_collection(body)
 		_scholarly_library(body)
@@ -2592,7 +2605,20 @@ func _open_grimoire(initial: String) -> void:
 	grimoire_panel.connect("closed",func(): grimoire_panel=null)
 	grimoire_panel.call("configure",grimoire_context,grimoire_owner,allowed,initial,cloud_play)
 
+func _open_photo_album(initial: String) -> void:
+	if is_instance_valid(photo_album_panel) or is_instance_valid(grimoire_panel) or not grimoire_context.is_valid() or grimoire_owner.is_empty() or command_pending: return
+	var allowed: Array[String]=[]
+	for name in PHOTO_CATALOG.TITLES:
+		if _known_quest(name) or _quest_complete(name): allowed.append(name)
+	photo_album_panel=PHOTO_ALBUM.new()
+	add_child(photo_album_panel)
+	photo_album_panel.connect("closed",func(): photo_album_panel=null)
+	photo_album_panel.call("configure",grimoire_context,grimoire_owner,allowed,initial,cloud_play)
+
 func close_grimoire_if_open() -> bool:
+	if is_instance_valid(photo_album_panel):
+		photo_album_panel.call("request_close")
+		return true
 	if not is_instance_valid(grimoire_panel): return false
 	grimoire_panel.call("request_close")
 	return true
