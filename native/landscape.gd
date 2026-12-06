@@ -2657,7 +2657,7 @@ func _talk_to_npc() -> void:
 			stack.add_child(dossier_button)
 			var dossier_card: VBoxContainer=ui.card(stack,ui.GOLD,true)
 			dossier_card.hide()
-			ui.section(dossier_card,"Case 001 · Carl Gustav Jung")
+			ui.section(dossier_card,"Veiled Archive · private evidence ledger")
 			ui.label(dossier_card,"Read-only shared save. Edit in the mobile companion.",14,ui.MUTED)
 			for observation in dossier["notes"]:
 				ui.section(dossier_card,str(observation["quest"]))
