@@ -8,6 +8,8 @@ on:
       - 'native/data/ec2-icons.json'
       - 'native/economy_panel.gd'
       - 'native/ec3_accessories.gd'
+      - 'native/ec4_plate.gd'
+      - 'native/tests/ec4_plate.gd'
       - 'native/modular_avatar.gd'
       - 'native/tests/ec3_accessories.gd'
       - 'classic.js'
@@ -39,11 +41,14 @@ jobs:
           set -o pipefail
           P=/tmp/eldervale-ec3
           mkdir -p "$P/shaders" "$P/tests"
-          cp native/ec3_accessories.gd native/accessory_fit.gd "$P/"
+          cp native/ec3_accessories.gd native/accessory_fit.gd native/ec4_plate.gd "$P/"
           cp native/shaders/sublime_stone.gdshader "$P/shaders/"
-          cp native/tests/ec3_accessories.gd "$P/tests/"
+          cp native/tests/ec3_accessories.gd native/tests/ec4_plate.gd "$P/tests/"
           printf 'config_version=5\n[application]\nconfig/name="EC3 fixture"\n' > "$P/project.godot"
           G=/tmp/godot/Godot_v4.5.1-stable_linux.x86_64
           timeout 45 "$G" --headless --path "$P" --script res://tests/ec3_accessories.gd 2>&1 | tee /tmp/ec3.log
           if grep -Ei 'SCRIPT ERROR|Parse Error|Failed to load script|Assertion failed' /tmp/ec3.log; then exit 1; fi
           grep -Fxq EC3_ACCESSORIES_OK /tmp/ec3.log
+          timeout 45 "$G" --headless --path "$P" --script res://tests/ec4_plate.gd 2>&1 | tee /tmp/ec4.log
+          if grep -Ei 'SCRIPT ERROR|Parse Error|Failed to load script|Assertion failed' /tmp/ec4.log; then exit 1; fi
+          grep -Fxq EC4_PLATE_OK /tmp/ec4.log
