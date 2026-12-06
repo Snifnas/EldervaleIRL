@@ -159,6 +159,23 @@ func _test() -> void:
 	var ok: bool = model.call("build",equipment)
 	await process_frame
 	if not _require(ok and str(model.get("model_status")).begins_with("Modular"),"Converted modular avatar failed to initialise"): return
+	# EC4: complete armour builds use the new geometry and existing bones.
+	for ec4_family in ["Rune","Dragon"]:
+		var ec4_avatar: Node3D=load("res://modular_avatar.gd").new()
+		root.add_child(ec4_avatar)
+		var ec4_gear: Dictionary={"head":ec4_family+" full helm","body":ec4_family+" platebody","legs":ec4_family+" platelegs","feet":ec4_family+" boots"}
+		if not _require(ec4_avatar.call("build",ec4_gear),"EC4 armour build failed"): return
+		await process_frame
+		var ec4_helmet: Node3D=ec4_avatar.get("helmet")
+		var ec4_parts: Array=ec4_avatar.get("ec4_parts")
+		if not _require(ec4_helmet!=null and str(ec4_helmet.name)=="EC4"+ec4_family+"Helm" and ec4_parts.size()>=10,"EC4 missing new rig geometry"): return
+		for ec4_part in ec4_parts:
+			var ec4_bound: bool=false
+			for binding in ec4_avatar.get("rigid_binds"):
+				if binding["node"]==ec4_part: ec4_bound=true
+			if not _require(ec4_bound and ec4_part.position.is_finite(),"EC4 invalid attachment"): return
+		ec4_avatar.queue_free()
+		await process_frame
 	# EC3: actual modular rig, not only isolated mesh bounds.
 	for ec3_case in [
 		[{"head":"Dustgroove headphones","neck":"Brickwright's mosaic pendant","ring":"Mossbound ring","body":"Iron platebody"},"EC3MosaicPendant","EC3MossboundRing"],
