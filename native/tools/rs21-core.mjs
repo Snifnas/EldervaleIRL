@@ -50,7 +50,7 @@ function build(old,baseG,hairG,bootG,{inflate,deflate,jpeg,jpegEncode}){
  const addTex=(tex,name)=>{tex.name=name;return textures.push(tex)-1;};
  const key=u=>u.map(x=>Math.round(x*1e5)).join(":");
  // Preserve source float32 UVs exactly. Weld equal position/UV pairs within a surface.
- for(const mesh of old.j.meshes){const s=mesh.name.replace("rs2_","");if(s==="hair")continue;const lookup=new Map();
+ for(const mesh of old.j.meshes){const s=mesh.name.replace("rs2_","");if(["hair","eyes","brows"].includes(s))continue;const lookup=new Map();
   for(const p of mesh.primitives){const a=read(old,p.attributes.POSITION),n=read(old,p.attributes.NORMAL),u=read(old,p.attributes.TEXCOORD_0),ix=read(old,p.indices).flat(),vv=a.map((v,i)=>{const k=[...v,...u[i]].map(x=>x.toPrecision(8)).join(":");let j=lookup.get(k);if(j===undefined){j=vertex(v,u[i],n[i]);lookup.set(k,j);}return j;});for(let i=0;i<ix.length;i+=3)add([vv[ix[i]],vv[ix[i+1]],vv[ix[i+2]]],s==="body"?0:p.material,s);}
  }
  const bodyIds=[...new Set(faces.filter(f=>f.surface==="body").flatMap(f=>f.v))];
@@ -59,12 +59,12 @@ function build(old,baseG,hairG,bootG,{inflate,deflate,jpeg,jpegEncode}){
  for(let i=0;i<bu.length;i++){const t=uvMap.get(key(bu[i]));if(t)pairs.push({a:ref[i],b:t,d:sub(t,ref[i])});}
  if(pairs.length<13800)throw Error("UV match "+pairs.length);
  function fit(v,pool){let close=[];for(const p of pool){const d=dist(v,p.a);if(close.length<6||d<close[5].d){close.push({p,d});close.sort((a,b)=>a.d-b.d);if(close.length>6)close.pop();}}const w=close.map(o=>1/(.000018+o.d)),t=w.reduce((a,b)=>a+b,0);return v.map((x,k)=>x+close.reduce((s,o,i)=>s+o.p.d[k]*w[i]/t,0));}
- function attach(g,pool,mat,surface){const p=g.j.meshes[0].primitives[0],a=read(g,p.attributes.POSITION),n=read(g,p.attributes.NORMAL),m=read(g,p.targets[1].POSITION),u=read(g,p.attributes.TEXCOORD_0),ix=read(g,p.indices).flat(),vv=a.map((x,i)=>vertex(fit(x.map((v,k)=>v+m[i][k]),pool),u[i],n[i]));for(let i=0;i<ix.length;i+=3)add([vv[ix[i]],vv[ix[i+1]],vv[ix[i+2]]],mat,surface);return ix.length/3;}
+ function attach(g,pool,mat,surface,meshIndex=0,primitiveIndex=0){const p=g.j.meshes[meshIndex].primitives[primitiveIndex],a=read(g,p.attributes.POSITION),n=read(g,p.attributes.NORMAL),m=read(g,p.targets[1].POSITION),u=read(g,p.attributes.TEXCOORD_0),ix=read(g,p.indices).flat(),vv=a.map((x,i)=>vertex(fit(x.map((v,k)=>v+m[i][k]),pool),u[i],n[i]));for(let i=0;i<ix.length;i+=3)add([vv[ix[i]],vv[ix[i+1]],vv[ix[i+2]]],mat,surface);return ix.length/3;}
  function decode(g,i){const o=imageBytes(g,i);return o.mime==="image/png"?pngDecode(o.bytes,inflate):jpeg(o.bytes,{useTArray:true,formatAsRGBA:true});}
  // The CC0 UV skin is a detail source, not a copied character identity. Colour-grade
  // it and paint a mild lower-face pigment mask in world-space projected onto the UV atlas.
  const skin=decode(baseG,1);
- let st=texture(1024,1024,(x,y,w,h)=>{const s=sample(skin,(x+.5)/w,(y+.5)/h);return [s[0]*.89+4,s[1]*.70+5,s[2]*.59+4,255];},deflate);
+ let st=texture(1024,1024,(x,y,w,h)=>{const s=sample(skin,(x+.5)/w,(y+.5)/h);return [s[0]*.88+3,s[1]*.70+2,s[2]*.58+2,255];},deflate);
  for(const f of faces.filter(f=>f.surface==="body")){const [A,B,C]=f.v.map(i=>[uv[i][0]*1023,uv[i][1]*1023,pos[i]]);if(Math.max(A[2][1],B[2][1],C[2][1])<1.53||Math.min(A[2][1],B[2][1],C[2][1])>1.65)continue;const den=(B[1]-C[1])*(A[0]-C[0])+(C[0]-B[0])*(A[1]-C[1]);if(Math.abs(den)<1e-8)continue;
   for(let y=Math.max(0,Math.floor(Math.min(A[1],B[1],C[1])));y<=Math.min(1023,Math.ceil(Math.max(A[1],B[1],C[1])));y++)for(let x=Math.max(0,Math.floor(Math.min(A[0],B[0],C[0])));x<=Math.min(1023,Math.ceil(Math.max(A[0],B[0],C[0])));x++){let u=((B[1]-C[1])*(x-C[0])+(C[0]-B[0])*(y-C[1]))/den,v=((C[1]-A[1])*(x-C[0])+(A[0]-C[0])*(y-C[1]))/den,w=1-u-v;if(Math.min(u,v,w)<0)continue;let [px,py,pz]=[0,1,2].map(k=>u*A[2][k]+v*B[2][k]+w*C[2][k]);if(Math.abs(px)>.077||pz<.047)continue;let jaw=smooth(1.532,1.56,py)*(1-smooth(1.592+Math.abs(px)*.40,1.626+Math.abs(px)*.16,py))*smooth(.048,.080,pz),d=clamp(0,.17,jaw*(.055+.09*noise(x,y))),i=(y*1024+x)*4;st.data[i]*=(1-d);st.data[i+1]*=(1-d*.8);st.data[i+2]*=(1-d*.5);}}
  st.bytes=jpegEncode({width:1024,height:1024,data:st.data},90).data;st.mime="image/jpeg";
@@ -73,6 +73,18 @@ function build(old,baseG,hairG,bootG,{inflate,deflate,jpeg,jpegEncode}){
  const ht=texture(512,512,(x,y,w,h)=>{const s=sample(hair,(x+.5)/w,(y+.5)/h),g=(s[0]+s[1]+s[2])/765;return [34+g*60,21+g*40,13+g*27,s[3]];},deflate);
  mats[4]={name:"hair_swept_chestnut",rgb:[1,1,1],rough:.65,tex:addTex(ht,"hair_strands"),alpha:true,doubleSided:true};
  const hairTriangles=attach(hairG,pairs.filter(p=>p.a[1]>1.48),4,"hair");
+ // Authored eyelid-adjacent assets and genuine iris texture, fitted to the same face.
+ const facePool=pairs.filter(p=>p.a[1]>1.48&&p.a[2]>.065);
+ const ei=decode(baseG,4);
+ const et=texture(512,512,(x,y,w,h)=>{const a=sample(ei,(x+.5)/w,(y+.5)/h);return [a[0],a[1],a[2],255];},deflate);et.bytes=jpegEncode({width:512,height:512,data:et.data},91).data;et.mime="image/jpeg";
+ const etId=addTex(et,"eye_iris_and_sclera");
+ mats[6]={name:"eye_sclera",rgb:[.95,.93,.91],rough:.27,tex:etId};
+ mats[7]={name:"eye_hazel",rgb:[.62,.45,.29],rough:.29,tex:etId};
+ attach(baseG,facePool,6,"eyes",3,0);
+ attach(baseG,facePool,7,"eyes",3,1);
+ const brow=decode(baseG,2),brt=texture(256,256,(x,y,w,h)=>{const a=sample(brow,(x+.5)/w,(y+.5)/h),g=(a[0]+a[1]+a[2])/765;return [38+g*35,24+g*24,15+g*16,a[3]];},deflate);
+ mats[9]={name:"brow_chestnut",rgb:[1,1,1],rough:.76,tex:addTex(brt,"brow_strands"),alpha:true,doubleSided:true};attach(baseG,facePool,9,"brows",1,0);
+
  const boot=decode(bootG,0),bt=texture(256,256,(x,y,w,h)=>{const s=sample(boot,(x+.5)/w,(y+.5)/h),g=(s[0]+s[1]+s[2])/765;return [32+g*76,22+g*51,14+g*35,255];},deflate);
  bt.bytes=jpegEncode({width:256,height:256,data:bt.data},87).data;bt.mime="image/jpeg";mats[3]={name:"boots_leather",rgb:[1,1,1],rough:.78,tex:addTex(bt,"boots_leather")};
  const bootTriangles=attach(bootG,pairs.filter(p=>p.a[1]<.28),3,"boots");for(const i of new Set(faces.filter(f=>f.surface==="boots").flatMap(f=>f.v))){let p=pos[i],n=originalNormals[i],d=.003+.004*smooth(.08,.15,p[1]);pos[i]=p.map((x,k)=>x+n[k]*d); }
@@ -88,10 +100,17 @@ function build(old,baseG,hairG,bootG,{inflate,deflate,jpeg,jpegEncode}){
  const N=64,rows=10,sk=[];
  for(let j=0;j<=rows;j++){const t=j/rows,y=.99-.235*t,rx=.193+.061*t,rz=.160+.004*t,row=[];for(let k=0;k<N;k++){const a=k/N*Math.PI*2,f=(.003+.008*t)*Math.sin(7*a+.5*t)+.0025*Math.cos(13*a-t);const sp=x=>Math.sign(x)*Math.pow(Math.abs(x),.65);row.push(vertex([(rx+f)*sp(Math.sin(a)),y+.008*t*Math.cos(2*a),(rz+f)*sp(Math.cos(a))-.004],[k/N*9,t*3]));}sk.push(row);}
  for(let j=0;j<rows;j++)for(let k=0;k<N;k++){const n=(k+1)%N;add([sk[j][k],sk[j+1][k],sk[j+1][n],sk[j][n]],j===rows-1?trim:1,"tunic_skirt");}
- const band=[];for(let j=0;j<4;j++){let row=[],y=1.011-(j%2)*.049,rx=.199-(j>=2?.008:0),rz=.169-(j>=2?.008:0);for(let k=0;k<N;k++){const a=k/N*2*Math.PI;const sp=x=>Math.sign(x)*Math.pow(Math.abs(x),.82);row.push(vertex([rx*sp(Math.sin(a)),y,rz*sp(Math.cos(a))-.004],[k/N,j/3]));}band.push(row);}
+ // Fit the belt to horizontal cross-sections of the actual tunic and skirt
+ // rather than a fixed ellipse. Ray/segment intersections preserve clearances.
+ function section(y){const segs=[];for(const f of faces){if(!["linen_tunic","tunic_skirt"].includes(f.surface))continue;const p=f.v.map(i=>pos[i]),out=[];for(let k=0;k<3;k++){const a=p[k],b=p[(k+1)%3];if((a[1]<y)===(b[1]<y))continue;const t=(y-a[1])/(b[1]-a[1]);out.push([a[0]+t*(b[0]-a[0]),a[2]+t*(b[2]-a[2])+.004]);}if(out.length===2)segs.push(out);}return segs;}
+ function radii(y){const segs=section(y),r=[];for(let k=0;k<N;k++){const a=k/N*Math.PI*2,dx=Math.sin(a),dz=Math.cos(a);let best=0;for(const [A,B] of segs){const ex=B[0]-A[0],ez=B[1]-A[1],det=dx*ez-dz*ex;if(Math.abs(det)<1e-10)continue;const d=(A[0]*ez-A[1]*ex)/det,t=(A[0]*dz-A[1]*dx)/det;if(d>0&&t>=-1e-5&&t<=1.00001)best=Math.max(best,d);}if(!best)best=1/Math.sqrt((dx/.20)**2+(dz/.17)**2);r.push(best);}
+ return r.map((v,k)=>Math.max(v,r[(k+N-1)%N]*.995,r[(k+1)%N]*.995)+.012);}
+ const ys=[1.011,.962],rad=ys.map(radii),band=[];
+ for(let j=0;j<4;j++){let row=[],y=ys[j%2];for(let k=0;k<N;k++){const a=k/N*Math.PI*2,r=rad[j%2][k]-(j>=2?.005:0);row.push(vertex([r*Math.sin(a),y,r*Math.cos(a)-.004],[k/N,j/3]));}band.push(row);}
  for(let k=0;k<N;k++){const n=(k+1)%N;for(const [a,b] of [[0,1],[1,3],[3,2],[2,0]])add([band[a][k],band[b][k],band[b][n],band[a][n]],leather,"belt");}
+ const buckleZ=Math.max(rad[0][0],rad[1][0])+.001;
  function box(center,sz,mat,surface){const [a,b,c]=sz.map(v=>v/2),p=[[-a,-b,-c],[a,-b,-c],[a,b,-c],[-a,b,-c],[-a,-b,c],[a,-b,c],[a,b,c],[-a,b,c]].map(q=>vertex(q.map((v,k)=>v+center[k]),[0,0]));for(const f of [[0,3,2,1],[4,5,6,7],[0,1,5,4],[3,7,6,2],[0,4,7,3],[1,2,6,5]])add(f.map(i=>p[i]),mat,surface);}
- for(const [x,y,w,h] of [[-.028,.985,.008,.047],[.028,.985,.008,.047],[0,1.005,.064,.007],[0,.965,.064,.007],[0,.985,.008,.039]])box([x,y,.171],[w,h,.009],brass,"buckle");
+ for(const [x,y,w,h] of [[-.028,.985,.008,.047],[.028,.985,.008,.047],[0,1.005,.064,.007],[0,.965,.064,.007],[0,.985,.008,.039]])box([x,y,buckleZ],[w,h,.009],brass,"buckle");
  // Neck and sleeve edge trim: detect actual open boundaries, excluding UV split seams.
  const bmap=new Map(),pk=i=>pos[i].map(x=>Math.round(x*1e5)).join(":");
  for(const f of faces.filter(f=>f.surface==="linen_tunic"))for(let k=0;k<3;k++){const a=f.v[k],b=f.v[(k+1)%3],id=[pk(a),pk(b)].sort().join("/");if(!bmap.has(id))bmap.set(id,[]);bmap.get(id).push({a,b,f});}
