@@ -1,6 +1,6 @@
 {
   "baseline": "9cce8dfd42cabc351851a3660d7d4a477eb34635",
-  "note": "SE1: pin current main browser/companion tree; companion MC1-MC9 presentation, shared account/habits and packaging changes; retain strict blob-hash checks and native/browser runtime regression gates. Native-only paths excluded as before. MC10 companion-only output and cache regression updates pinned; archived native export source unchanged. DR1: pin nine reviewed Diagnostic Ritual browser changes to the merged source revision; shared owner-scoped clinical receipt, two-step attestation, fixed Magic reward, mobile presentation, history, tests and cache identity. Native reducer/card and source catalogue updated in the same feature. No audit exclusions or guard changes. DR1.1: reviewed clinical form grid specificity and checkbox layout (local Chromium click check at 320/390/430 px), plus companion cache revision. The source guard remains unchanged. DR2: diagnostic one-tap self-attestation, preserved historical structured receipts and date-keyed XP, optional external links in details, fixed reward and milestone parity, mobile layout and updated regression fixtures; no guard exclusions. JavaScript receipt/markup/CAS suites executed; native and browser runtime tests pending. Correct legacy living chronicle and relic regression bootstrap selection to identify the actual SKILLS script and load its habit catalogue dependency; both full JavaScript regression scripts executed successfully in isolated execution. No gameplay changes from harness fixes. DR3: original independent habit emblems in native and companion, removal of reading shortcut from Skills board, native catalogue-derived Beyond the Veil fixed chapter rewards and guarded completion with actual minutes, durable chronology and final receipt; known accepted chapter only, stale step/time and duplicate checks; companion PR browser suite enabled. Catalogue generation and JS tests verified; full native/browser runtime CI not yet verified. DR4: optional write-once clinical note after confirmed same-day habit completion, existing revision-guarded companion save and native note-only command; retain legacy diagnoses, no additional reward or activity, escape displayed notes and omit private text from local archive; JS suites passed, native and browser runtime validation pending. VG9: reviewed nine companion source changes, nativeGamesV1 progression/reviews/cosmetics, owner and sequential receipt checks, fixed rewards and CAS, dedicated module capped at 32K, cache rotation and native parity tests; source audit guard unchanged. RH1: reviewed seven repeatable ritual browser changes; date-keyed first receipt retained, sequential additional receipt IDs, revision-guarded writes, per-receipt notes, fixed XP, gym parity, distinct calendar dates and cumulative milestones, mobile repeat-claim and rollover tests, cache version. Native reducer, journal and Life Chronicle updated alongside. Mobile companion CI passed for 25af39fe9e03608078e5cadfe9d1fb9b02d3f1f5; native runtime validation pending. Strict source audit guard retained unchanged. FA2/FA3: reviewed FA2 incidental predecessor and public hub reputation rules in index.html; updated legacy ritual source assertion to the existing repeatable receipt-key guard (RH1), with duplicate/day/owner checks retained. No audit guard exclusions. Native board is read-only and separately tested. FA4: reviewed fifty authored outdoor assignments in index.html, shared existing hub/reward/quest progression, explicit public board tags, no extra save schema or guard exemptions; native export carries adventure metadata. FA5: reviewed fifty independent indoor assignments, existing progression, reward-only souvenirs and explicit public board tags; source guard unchanged. FA5 follow-up: ring trial explicitly requires The Unreliable Narrator, its objective's actual source material; existing Witness Who Lied link preserved. FA3 native fixture exposed missing authored prerequisite. FA6: reviewed fifty independent PC commissions, privacy-safe fictional clinical cases, existing progression and reward-only souvenirs, explicit public board tags; source guard unchanged. FA7: reviewed twelve hidden curiosity-gated commissions and authored hints on existing physical landmarks; browser and native gate identical, public adventure metadata false, existing receipt and reward contracts retained. FA8: reviewed stable trophy metadata for all 162 commissions and 12 bounded reward-only equipment additions via existing quest extra contract; no source audit exemptions. FA9: reviewed shared keeper voices and stage dialogue for all FA commissions, explicitly independent follow-up behaviour and unchanged reward budget. FA10: reviewed companion-only on-demand public board, 8-card rendering, source metadata parity, one read-only projection per opening, indexed site access, filtered skill eligibility and linear questline grouping. No changes to cloud transport or save guards. FA10 follow-up: reviewed mobile workflow sparse-checkout restoration of native tag source, build script registration, pure and real-browser regressions, and 12-card skill pagination/focus; pin all modified/new browser paths. No audit bypass. FA10 spatial pass: mobile deep-link retains target on owner initialization; native footprint dedup is geometry-only with unchanged authored sites. WR1–WR6 cross-device candidate: reviewed private revision-guarded writing editor, catalogue, correspondence, opt-in reminders, worker, packaging and mock tests; no source-audit exemptions or progression writes. Final integrated CI and device tests pending. WR5 hotfix: prepare public push configuration before the user gesture, call subscribe directly, distinguish device permission from server registration, and test synchronous subscription invocation; source guard unchanged. PA1–PA7 candidate: reviewed private owner-scoped photo album, companion quest/archive entry points, cache rotation and parity regressions; no changes to quest reward or progression contracts and no audit exemptions. Live metadata migration and synthetic RLS tests passed; native full CI, browser image round-trip and physical playtest pending. PA7 companion CI caught the original 65-asset budget; bundle private photo client into existing archive asset, retain unchanged budget assertion. MR1 candidate: read-only daily overview on the companion skill landing page; reuse existing habits, rotating challenges, accepted quests and completion/milestone records. No rewards, sync schema, cache asset or source audit exemptions added. Six projection checks and inline JavaScript syntax checked; integrated browser CI pending. MR1 browser layout correction: actual Chromium CI reported a skill viewport overflow at 375×667; move overview to Daily while retaining five-tab navigation, existing skill geometry and cache count. MR2 candidate: bounded keeper directory, direct existing NPC dialogue and acceptance, shared quest/evidence commands only, hidden secret exclusion, owner/readiness checks, actual journal return and unchanged native-only contracts. Added logic and browser regression coverage. Eight isolated keeper checks and inline JS syntax passed; cumulative browser CI pending. No source-audit exemptions.",
+  "note": "SE1: pin current main browser/companion tree; companion MC1-MC9 presentation, shared account/habits and packaging changes; retain strict blob-hash checks and native/browser runtime regression gates. Native-only paths excluded as before. MC10 companion-only output and cache regression updates pinned; archived native export source unchanged. DR1: pin nine reviewed Diagnostic Ritual browser changes to the merged source revision; shared owner-scoped clinical receipt, two-step attestation, fixed Magic reward, mobile presentation, history, tests and cache identity. Native reducer/card and source catalogue updated in the same feature. No audit exclusions or guard changes. DR1.1: reviewed clinical form grid specificity and checkbox layout (local Chromium click check at 320/390/430 px), plus companion cache revision. The source guard remains unchanged. DR2: diagnostic one-tap self-attestation, preserved historical structured receipts and date-keyed XP, optional external links in details, fixed reward and milestone parity, mobile layout and updated regression fixtures; no guard exclusions. JavaScript receipt/markup/CAS suites executed; native and browser runtime tests pending. Correct legacy living chronicle and relic regression bootstrap selection to identify the actual SKILLS script and load its habit catalogue dependency; both full JavaScript regression scripts executed successfully in isolated execution. No gameplay changes from harness fixes. DR3: original independent habit emblems in native and companion, removal of reading shortcut from Skills board, native catalogue-derived Beyond the Veil fixed chapter rewards and guarded completion with actual minutes, durable chronology and final receipt; known accepted chapter only, stale step/time and duplicate checks; companion PR browser suite enabled. Catalogue generation and JS tests verified; full native/browser runtime CI not yet verified. DR4: optional write-once clinical note after confirmed same-day habit completion, existing revision-guarded companion save and native note-only command; retain legacy diagnoses, no additional reward or activity, escape displayed notes and omit private text from local archive; JS suites passed, native and browser runtime validation pending. VG9: reviewed nine companion source changes, nativeGamesV1 progression/reviews/cosmetics, owner and sequential receipt checks, fixed rewards and CAS, dedicated module capped at 32K, cache rotation and native parity tests; source audit guard unchanged. RH1: reviewed seven repeatable ritual browser changes; date-keyed first receipt retained, sequential additional receipt IDs, revision-guarded writes, per-receipt notes, fixed XP, gym parity, distinct calendar dates and cumulative milestones, mobile repeat-claim and rollover tests, cache version. Native reducer, journal and Life Chronicle updated alongside. Mobile companion CI passed for 25af39fe9e03608078e5cadfe9d1fb9b02d3f1f5; native runtime validation pending. Strict source audit guard retained unchanged. FA2/FA3: reviewed FA2 incidental predecessor and public hub reputation rules in index.html; updated legacy ritual source assertion to the existing repeatable receipt-key guard (RH1), with duplicate/day/owner checks retained. No audit guard exclusions. Native board is read-only and separately tested. FA4: reviewed fifty authored outdoor assignments in index.html, shared existing hub/reward/quest progression, explicit public board tags, no extra save schema or guard exemptions; native export carries adventure metadata. FA5: reviewed fifty independent indoor assignments, existing progression, reward-only souvenirs and explicit public board tags; source guard unchanged. FA5 follow-up: ring trial explicitly requires The Unreliable Narrator, its objective's actual source material; existing Witness Who Lied link preserved. FA3 native fixture exposed missing authored prerequisite. FA6: reviewed fifty independent PC commissions, privacy-safe fictional clinical cases, existing progression and reward-only souvenirs, explicit public board tags; source guard unchanged. FA7: reviewed twelve hidden curiosity-gated commissions and authored hints on existing physical landmarks; browser and native gate identical, public adventure metadata false, existing receipt and reward contracts retained. FA8: reviewed stable trophy metadata for all 162 commissions and 12 bounded reward-only equipment additions via existing quest extra contract; no source audit exemptions. FA9: reviewed shared keeper voices and stage dialogue for all FA commissions, explicitly independent follow-up behaviour and unchanged reward budget. FA10: reviewed companion-only on-demand public board, 8-card rendering, source metadata parity, one read-only projection per opening, indexed site access, filtered skill eligibility and linear questline grouping. No changes to cloud transport or save guards. FA10 follow-up: reviewed mobile workflow sparse-checkout restoration of native tag source, build script registration, pure and real-browser regressions, and 12-card skill pagination/focus; pin all modified/new browser paths. No audit bypass. FA10 spatial pass: mobile deep-link retains target on owner initialization; native footprint dedup is geometry-only with unchanged authored sites. WR1–WR6 cross-device candidate: reviewed private revision-guarded writing editor, catalogue, correspondence, opt-in reminders, worker, packaging and mock tests; no source-audit exemptions or progression writes. Final integrated CI and device tests pending. WR5 hotfix: prepare public push configuration before the user gesture, call subscribe directly, distinguish device permission from server registration, and test synchronous subscription invocation; source guard unchanged. PA1–PA7 candidate: reviewed private owner-scoped photo album, companion quest/archive entry points, cache rotation and parity regressions; no changes to quest reward or progression contracts and no audit exemptions. Live metadata migration and synthetic RLS tests passed; native full CI, browser image round-trip and physical playtest pending. PA7 companion CI caught the original 65-asset budget; bundle private photo client into existing archive asset, retain unchanged budget assertion. MR1 candidate: read-only daily overview on the companion skill landing page; reuse existing habits, rotating challenges, accepted quests and completion/milestone records. No rewards, sync schema, cache asset or source audit exemptions added. Six projection checks and inline JavaScript syntax checked; integrated browser CI pending. MR1 browser layout correction: actual Chromium CI reported a skill viewport overflow at 375×667; move overview to Daily while retaining five-tab navigation, existing skill geometry and cache count. MR2 candidate: bounded keeper directory, direct existing NPC dialogue and acceptance, shared quest/evidence commands only, hidden secret exclusion, owner/readiness checks, actual journal return and unchanged native-only contracts. Added logic and browser regression coverage. Eight isolated keeper checks and inline JS syntax passed; cumulative browser CI pending. No source-audit exemptions. MR3 candidate: private read-only life timeline from retained history, durable owner-assigned habit receipts and canonical native book completion receipts; bounded owner-filtered photo/writing metadata, no content/body/caption prefetch, no progress writes, thumbnails downloaded only on request and blob URLs revoked on navigation/profile change, existing archive editors reused. 12-row timeline pages, explicit archive loading/errors, no added cache assets. MR2 companion and isolated native CI passed. MR3 tests added, cumulative browser CI pending.",
   "files": [
     {
       "path": ".github/workflows/mobile-companion.yml",
@@ -424,8 +424,8 @@
     },
     {
       "path": "index.html",
-      "sha": "56104e26e7f70c4089c759bdf846b463793b15fd",
-      "bytes": 558915,
+      "sha": "a85c5da4b836adb91635ec1ff85899f244cbbfb0",
+      "bytes": 567423,
       "domain": "Core progression and UI"
     },
     {
@@ -514,20 +514,20 @@
     },
     {
       "path": "mobile-nav-mc4.js",
-      "sha": "54d48e5e407418fb921e17ea045386803e14e399",
-      "bytes": 4932,
+      "sha": "152eddbf43f4eb12274d541999b9947c9fc1b74a",
+      "bytes": 5193,
       "domain": "Mobile companion packaging and regression"
     },
     {
       "path": "mobile-progress-mc6.css",
-      "sha": "06a9dd58b6b626ab2f9366221f7f622294bb28c8",
-      "bytes": 8988,
+      "sha": "3895112b64838d4a3b06f7050a6f6ffafbb8151f",
+      "bytes": 10152,
       "domain": "Mobile companion packaging and regression"
     },
     {
       "path": "mobile-progress-mc6.js",
-      "sha": "5f51304fbad4d82bf50070d329d27c84172585a2",
-      "bytes": 13764,
+      "sha": "e9c510bcecfd975199569f0402c7ceb665063581",
+      "bytes": 18713,
       "domain": "Mobile companion packaging and regression"
     },
     {
@@ -982,8 +982,8 @@
     },
     {
       "path": "scripts/test-mobile-browser-mc4.mjs",
-      "sha": "3854a03d7e8d6612c925d0cb8b0b9cee5a3e13c0",
-      "bytes": 2111,
+      "sha": "c7a3c33f8c422565bf1ba8d9d783196d0587d4ec",
+      "bytes": 5820,
       "domain": "Mobile companion packaging and regression"
     },
     {
@@ -1030,8 +1030,8 @@
     },
     {
       "path": "scripts/test-mobile-nav-mc4.mjs",
-      "sha": "18027efac3c28be584f4987539bd01a983665a51",
-      "bytes": 1615,
+      "sha": "9eb87adade9559aca5002f1852fb60238f78ca30",
+      "bytes": 1663,
       "domain": "Mobile companion packaging and regression"
     },
     {
@@ -1048,8 +1048,8 @@
     },
     {
       "path": "scripts/test-mobile-progress-mc6.mjs",
-      "sha": "3cdb50cbbc6016a15398a2b70f572ace3508880f",
-      "bytes": 4557,
+      "sha": "9a7da955f38182b4485d426ee3223d2c6794c01f",
+      "bytes": 7606,
       "domain": "Mobile companion packaging and regression"
     },
     {
@@ -1144,7 +1144,7 @@
     },
     {
       "path": "sw.js",
-      "sha": "e3748c24ed816933df3bf316d330fee65bd0a6bc",
+      "sha": "2dbc2b97c947f0cd2bb6fcd481deb0931d5892f4",
       "bytes": 3834,
       "domain": "Browser packaging"
     },
