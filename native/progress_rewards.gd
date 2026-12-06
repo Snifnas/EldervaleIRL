@@ -226,6 +226,20 @@ static func sublime_rewards(c: Dictionary,s: Dictionary,stamp: String) -> bool:
 	QUEST.message(s,"ACHIEVEMENT: "+sublime.ACHIEVEMENT+" · "+sublime.TITLE+". Three scholarly rewards earned.","rare",stamp)
 	return true
 
+# VA6: once-only title entitlements from contiguous canonical quest receipts.
+static func archive_rewards(c: Dictionary,s: Dictionary,stamp: String) -> void:
+	var archive=preload("res://veiled_archive_catalog.gd")
+	var count: int=archive.earned_count(s)
+	for i in range(count):
+		var item: String=archive.ROWS[i][5]
+		if num(s["inventory"].get(item,0))==0: give(c,s,item,stamp)
+		if not s["collection"].has(item): s["collection"].append(item)
+		obj(s,"boundRewards")[item]=1
+	for row in archive.earned_titles(s):
+		var earned_at: String=str(s["questCompletions"][archive.ROWS[int(row[0])-1][0]]["t"])
+		if milestone(c,s,row[1],"achievement",row[2],"Title unlocked: "+row[3],earned_at):
+			QUEST.message(s,"ARCHIVE TITLE UNLOCKED: "+row[3]+".","rare",stamp)
+
 static func finish_quest(c: Dictionary,s: Dictionary,name: String,q: Dictionary,stamp: String) -> void:
 	if not RULES.done(c,s,name) or obj(s,"questCompletions").has(name):
 		return
@@ -262,7 +276,8 @@ static func finish_quest(c: Dictionary,s: Dictionary,name: String,q: Dictionary,
 		QUEST.message(s,"QUEST RELIC EARNED: "+str(q["extra"])+".","rare",stamp)
 	s["questCompletions"][name]={"t":stamp,"qp":q["qp"],"gp":q["gp"],"xp":bonus.duplicate(true),"item":item}
 	var sublime=preload("res://sublime_catalog.gd")
-	if not q.get("sublimePractice",false): give(c,s,"Masterwork Seal",stamp,1,true)
+	if not q.get("sublimePractice",false) and (not q.get("veiledArchive",false) or name==preload("res://veiled_archive_catalog.gd").ROWS[-1][0]): give(c,s,"Masterwork Seal",stamp,1,true)
+	if q.get("veiledArchive",false): archive_rewards(c,s,stamp)
 	if name==sublime.NAME: sublime_rewards(c,s,stamp)
 	if q.get("sublimePractice",false):
 		obj(s,"boundRewards")[item]=1
