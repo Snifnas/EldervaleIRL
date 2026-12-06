@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';import {readFile} from 'node:fs/promises';
-const w={};for(const p of ['mobile-skills-mc2.js','mobile-quest-sync-mc9.js','mobile-archive-va4.js','mobile-archive-va5.js','mobile-progress-mc6.js','mobile-reward-mc5.js'])new Function('window',await readFile(p,'utf8'))(w);
+const w={};for(const p of ['mobile-skills-mc2.js','mobile-quest-sync-mc9.js','mobile-archive-va4.js','mobile-archive-va5.js','mobile-archive-va6.js','mobile-progress-mc6.js','mobile-reward-mc5.js'])new Function('window',await readFile(p,'utf8'))(w);
 const M=w.irlQuestSyncMC9,I=w.irlSkillsMC2,J=w.irlProgressMC6;
 const s={name:'nuninhooo',quests:{'Beyond the Veil':1,'The Art of Understanding':4,'Future native quest':2},questCompletions:{'The Art of Understanding':{t:'2026-12-01'}},discoveredQuests:{'Beyond the Veil':true,'Future native quest':true},questMinutes:{'Beyond the Veil':{1:12}},trackedQuest:'Beyond the Veil',log:[{quest:'Future native quest',k:'Crafting'}]};
 const before=JSON.stringify(s),base=new Set(['Known shared quest']),all=M.models(s,base),get=n=>all.find(q=>q.name===n);
@@ -41,7 +41,7 @@ for(const q of aDefs){
  const cmd=M.prepareArchive(v,q.name,30,true,stamp),before=v.xp.Magic;
  assert(M.applyArchive(v,cmd,hooks(v)).finished);assert.equal(v.xp.Magic-before,q.archive.xp);assert.equal(v.questCompletions[q.name].item,q.archive.reward);assert.equal(v.inventory[q.archive.reward],1);assert.equal(M.applyArchive(v,cmd,hooks(v)),null);
 }
-assert.equal(v.xp.Magic,660);assert.equal(v.qp,2);assert.equal(v.coins,300);assert.equal(v.inventory['Masterwork Seal'],7);assert.equal(v.trackedQuest,'Beyond the Veil');assert.equal(M.models(v,base).filter(q=>q.archive&&q.done).length,7);
+assert.equal(v.xp.Magic,660);assert.equal(v.qp,2);assert.equal(v.coins,300);assert.equal(v.inventory['Masterwork Seal'],1);assert.equal(v.trackedQuest,'Beyond the Veil');assert.equal(M.models(v,base).filter(q=>q.archive&&q.done).length,7);
 assert(h.includes('archiveActionVA2'));assert(h.includes('archivePanel(native,S,esc)'));assert(h.includes('bindArchiveVA2(root)'));
 console.log('VA2: owner, order, partial sessions, stale commands, bookmark, cross-device tracking and exact completion budgets passed.');
 
@@ -143,3 +143,14 @@ assert(ge({kind:'deleteConcept',id:concept}));assert.equal(M.graphStore(graph).l
 assert.equal(graph.xp.Magic,0);assert.equal(graph.log.length,0);assert.equal(graph.veiledArchiveV1.position,3140);
 assert(h.includes('openGraphVA5'));assert(h.includes('M.graphEdit(S,'));
 console.log('VA5 graph: derived relationships, personal concepts, duplicate and stale rejection, deleted references, persistence and reward neutrality passed.');
+
+// VA6: all seven artefacts, titles, canonical receipts, no extra XP and no repeated awards.
+assert.equal(M.earnedCount(v),7);assert.equal(M.titlesEarned(v).length,3);assert.equal(M.archiveItems().length,7);
+for(const q of aDefs){assert.equal(v.boundRewards[q.archive.reward],1);assert.equal(v.inventory[q.archive.reward],1);assert(M.archiveIcon(q.archive.reward).includes('<svg'))}
+assert.equal(v.milestones['archive:jung:keeper'].detail,'Title unlocked: Keeper of the Archive');
+assert.equal(M.awardArchive(v,hooks(v)).length,0);assert.equal(v.inventory['Masterwork Seal'],1);assert.equal(v.xp.Magic,660);
+const forged=makeState();forged.quests={[aDefs[6].name]:1};forged.questCompletions={[aDefs[6].name]:{item:aDefs[6].archive.reward,t:stamp}};
+assert.equal(M.earnedCount(forged),0);assert.equal(M.awardArchive(forged,hooks(forged)).length,0);assert.equal(M.earnedCount({...v,name:'other'}),0);
+assert(M.archiveCollectionMarkup(v,x=>String(x)).includes('7/7 artefacts earned'));assert.equal(M.archiveCollectionMarkup({...v,name:'other'},x=>String(x)),'');
+const restoredVA6=JSON.parse(JSON.stringify(v));assert.equal(M.earnedCount(restoredVA6),7);assert.equal(restoredVA6.boundRewards[aDefs[6].archive.reward],1);
+console.log('VA6 artefacts, title receipts, owner and sequential entitlement, fixed budget, single seal and replay safety passed.');
