@@ -777,6 +777,17 @@ func _spawn_npcs() -> void:
 	if silas_point is Vector2:
 		var person: Dictionary=SILAS.person(silas_point)
 		npc_entries.append({"data":person,"point":silas_point,"authored_point":silas_point,"node":null,"label":null,"rig":null,"failed":false})
+	# VA1: choose a walkable temporary outpost without changing the exported map.
+	var veiled=preload("res://veiled_archive_catalog.gd")
+	for point in veiled.candidate_points():
+		if not _silas_site_clear(point): continue
+		var person: Dictionary=veiled.person(point)
+		npc_entries.append({"data":person,"point":point,"authored_point":point,"node":null,"label":null,"rig":null,"failed":false})
+		for site in catalog.get("questSites",[]):
+			if site.get("hub")!=veiled.ID: continue
+			site["x"]=point.x
+			site["z"]=point.y
+		break
 	_update_people(Vector2(player.position.x,player.position.z),true)
 
 # A single seasonal visitor joins the existing distance-streamed NPC pool.
@@ -1497,6 +1508,13 @@ func _tracked_destination() -> Variant:
 			if SILAS.identity(entry["data"]):
 				var point: Vector2=preload("res://wayfarer_site.gd").DOOR if source_map.get("wayfarer_installed") else entry["point"]
 				tracked_point=NAV.destination(source_map,point,_navigation_edge())
+				break
+		return tracked_point
+	var archive=preload("res://veiled_archive_catalog.gd")
+	if archive.ID==QUEST_RULES.site(catalog,last_tracked).get("hub"):
+		for entry in npc_entries:
+			if entry["data"].get("id")==archive.ID:
+				tracked_point=NAV.destination(source_map,entry["point"],_navigation_edge())
 				break
 		return tracked_point
 	for site in source_map.get("data").get("questSites",[]):
