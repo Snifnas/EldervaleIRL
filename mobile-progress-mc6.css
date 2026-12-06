@@ -80,3 +80,22 @@
 .mobile-skills-only .mr3-entry details p{white-space:pre-wrap;padding:5px 0}
 .mobile-skills-only .mr3-thumbnail{max-width:100%;max-height:180px;object-fit:contain;display:block;border-radius:3px}
 .mobile-skills-only #mr3-log-open{min-height:44px;width:100%;margin:7px 0}
+
+/* MR4: mastery and recorded award history. Keep compact grid unchanged. */
+.mobile-skills-only .mr4-mastery,.mobile-skills-only .mr4-goal{padding:9px;border:1px solid #6f806b;border-radius:6px;background:#293e34;margin:7px 0;display:grid;gap:6px;min-width:0;overflow-wrap:anywhere}
+.mobile-skills-only .mr4-milestones{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;text-align:center}
+.mobile-skills-only .mr4-milestones span{font:600 12px/1.5 system-ui;color:#b9c9b8;padding:4px 0;border:1px solid #637463;border-radius:3px}
+.mobile-skills-only .mr4-milestones .earned{background:#506e48;color:#f3e5b7}.mobile-skills-only .mr4-milestones .next{border-color:#e1c995;color:#e8cf99}
+.mobile-skills-only #mr4-progression,.mobile-skills-only .mr4-selected{display:grid;gap:8px;min-width:0}
+.mobile-skills-only .mr4-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:6px 0}
+.mobile-skills-only .mr4-summary>div{background:#243a2f;border:1px solid #6f806b;border-radius:4px;padding:8px 5px;display:grid;gap:4px;overflow-wrap:anywhere}
+.mobile-skills-only .mr4-summary small,.mobile-skills-only .mr4-skill small,.mobile-skills-only .mr4-award small,.mobile-skills-only .mr4-goal small{font:11px/1.4 system-ui;color:#c4d2bf}
+.mobile-skills-only .mr4-summary b{font:600 14px/1.3 Georgia;color:#e8cf99}
+.mobile-skills-only .mr4-controls{display:flex;gap:6px;flex-wrap:wrap}.mobile-skills-only .mr4-controls .btn{flex:1 1 125px;min-height:44px;white-space:normal}
+.mobile-skills-only .mr4-controls [aria-pressed=true]{border-color:#e1c995;background:#506e48}
+.mobile-skills-only .mr4-skill-list{display:grid;gap:5px}.mobile-skills-only .mr4-skill,.mobile-skills-only .mr4-award{display:flex;align-items:center;text-align:left;gap:8px;border:1px solid #637463;border-radius:4px;background:#293e34;padding:8px;min-height:44px;color:#e8cf99}
+.mobile-skills-only .mr4-skill>span,.mobile-skills-only .mr4-award>div{display:grid;gap:4px;flex:1;min-width:0;overflow-wrap:anywhere}.mobile-skills-only .mr4-award{margin:5px 0}.mobile-skills-only .mr4-award strong{font:600 12px/1.4 system-ui;white-space:nowrap}
+.mobile-skills-only .mr4-goal p{margin:0;font:12px/1.45 system-ui;color:#dce4d4}
+.mobile-skills-only .mr4-chart{display:flex;align-items:stretch;gap:3px;height:76px;border-bottom:1px solid #a48f60;padding:4px 2px;background:#22342a}
+.mobile-skills-only .mr4-bar{flex:1;min-width:0;display:flex;align-items:flex-end}.mobile-skills-only .mr4-bar i{width:100%;background:#c9ae71;border-radius:2px 2px 0 0}
+.mobile-skills-only .mr4-mastery .btn,.mobile-skills-only #mr4-close{min-height:44px;white-space:normal}
