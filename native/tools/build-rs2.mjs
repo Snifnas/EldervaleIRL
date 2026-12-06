@@ -27,9 +27,9 @@ function buildCandidate(obj,male,muscle){
    return [s*x*(1+.055*chest+.045*jaw-.035*cranial),s*(y-minY),s*(z-.25)];
  });
  const mats=[
-  {name:"skin_olive",rgb:[.59,.34,.22],rough:.72},{name:"linen_undyed",rgb:[.54,.48,.36],rough:.91},
+  {name:"skin_olive",rgb:[.72,.49,.35],rough:.72},{name:"linen_undyed",rgb:[.54,.48,.36],rough:.91},
   {name:"charcoal_trousers",rgb:[.12,.145,.15],rough:.87},{name:"leather_footwear",rgb:[.15,.095,.065],rough:.77},
-  {name:"hair_chestnut",rgb:[.085,.045,.025],rough:.68},{name:"hair_highlights",rgb:[.14,.073,.035],rough:.68},
+  {name:"hair_chestnut",rgb:[.15,.087,.052],rough:.68},{name:"hair_highlights",rgb:[.20,.12,.074],rough:.68},
   {name:"eye_sclera",rgb:[.72,.69,.61],rough:.42},{name:"eye_iris",rgb:[.17,.102,.051],rough:.4},{name:"eye_pupil",rgb:[.023,.019,.016],rough:.35}
  ];
  const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],sub=(a,b)=>a.map((v,i)=>v-b[i]),norm=a=>{const d=Math.hypot(...a)||1;return a.map(v=>v/d)};
@@ -38,7 +38,7 @@ function buildCandidate(obj,male,muscle){
  for(const f of groups.body){
    const [x,y,z]=center(f),ax=Math.abs(x);
    // Modesty / fit-review material zones on the anatomical surface, not finished cloth.
-   const mat=y< -6.75?3:y<.55?2:(y<5.55&&ax<1.50+(y>3.7?.60:0))?1:0;
+   const mat=y<.10&&y>-6.90?2:0;
    add(f,mat);
  }
  for(const g of ["helper-l-eye","helper-r-eye"]){
@@ -49,12 +49,12 @@ function buildCandidate(obj,male,muscle){
    }
  }
  // Original hair cap from the cranial surface, with coherent directional relief and a closed rim.
- const scalp=groups.body.filter(f=>{const [x,y,z]=center(f);return Math.abs(x)<1.02&&y>7.72+.65*smooth(.35,1.3,z)+.08*Math.sin(3*x)&&y>7.68;});
+ const scalp=groups.body.filter(f=>{const [x,y,z]=center(f);return Math.abs(x)<1.02&&y>7.72+.88*smooth(.30,1.28,z)+.075*Math.sin(3*x)&&y>7.68;});
  const hairMap=new Map(),edges=new Map();
  function hairIndex(i){if(hairMap.has(i))return hairMap.get(i);
    const p=pos[i], [x,y,z]=raw[i],n=norm([x,(y-8.28)*.95,(z-.46)*1.05]);
    const wave=.5+.5*Math.sin(21*(x+.48*z)+3.5*(y-8.4));
-   const lift=.009+.012*smooth(8.2,9.15,y)+.006*wave;
+   const lift=.006+.010*smooth(8.2,9.15,y)+.0035*wave;
    const h=p.map((q,j)=>q+n[j]*lift);
    h[0]+=.009*smooth(8.5,9.3,y);const idx=pos.push(h)-1;hairMap.set(i,idx);return idx;
  }
@@ -64,6 +64,42 @@ function buildCandidate(obj,male,muscle){
    for(let j=0;j<f.length;j++){const a=f[j],b=f[(j+1)%f.length],key=[a[0],b[0]].sort((a,b)=>a-b).join(":");if(edges.has(key))edges.delete(key);else edges.set(key,[a,b]);}
  }
  for(const [a,b] of edges.values())add([b,a,[hairIndex(a[0]),a[1]],[hairIndex(b[0]),b[1]]],4,"hair");
+ // Construct distinct garment meshes by clipping the anatomical surface continuously,
+ // rather than assigning whole body faces a jagged shirt boundary. Fit review only:
+ // open hems, no cloth deformation or tailoring approval yet.
+ const bodyN=Array.from({length:raw.length},()=>[0,0,0]);
+ for(const f of faces.filter(f=>f.surface==="body")){
+   const [a,b,c]=f.corners.map(t=>pos[t[0]]),n=cross(sub(b,a),sub(c,a));
+   for(const [i] of f.corners)for(let k=0;k<3;k++)bodyN[i][k]+=n[k];
+ }
+ const bn=bodyN.map(norm);
+ function garment(surface,mat,field,loft){
+   const vmap=new Map(),tmap=new Map();
+   const bodyFaces=faces.filter(f=>f.surface==="body");
+   function create(v1,v2,t,key){
+     if(vmap.has(key))return vmap.get(key);
+     const rp=raw[v1].map((p,k)=>p+(raw[v2][k]-p)*t);
+     const pp=pos[v1].map((p,k)=>p+(pos[v2][k]-p)*t);
+     const n=norm(bn[v1].map((p,k)=>p+(bn[v2][k]-p)*t));
+     const d=loft(rp,Math.max(0,field(rp)));
+     const i=pos.push(pp.map((p,k)=>p+d*n[k]))-1;
+     vmap.set(key,i);return i;
+   }
+   function original(c){return [create(c.v,c.v,0,"v"+c.v),c.t];}
+   function boundary(a,b){
+     const t=a.f/(a.f-b.f),key="e"+Math.min(a.v,b.v)+":"+Math.max(a.v,b.v);
+     const v=create(a.v,b.v,t,key),ukey=key+":"+Math.min(a.t,b.t)+":"+Math.max(a.t,b.t);
+     let u=tmap.get(ukey);if(u===undefined){u=uvs.push(uvs[a.t].map((p,k)=>p+(uvs[b.t][k]-p)*t))-1;tmap.set(ukey,u);}
+     return [v,u];
+   }
+   for(const f of bodyFaces){
+     const p=f.corners.map(([v,t])=>({v,t,f:field(raw[v])})),out=[];
+     for(let k=0;k<p.length;k++){const a=p[k],b=p[(k+1)%p.length];if(a.f>=0)out.push(original(a));if((a.f>=0)!==(b.f>=0))out.push(boundary(a,b));}
+     if(out.length>=3)add(out,mat,surface);
+   }
+ }
+ garment("linen_tunic",1,([x,y,z])=>Math.min(y-.03,5.67+.55*smooth(.35,1.25,Math.abs(x))+.18*(1-smooth(.2,1.1,z))-y,Math.max(2.0,2.45+.22*(y-4.5))-Math.abs(x)),([x,y,z],edge)=>.004+.009*smooth(0,.35,edge)+.003*smooth(.4,1.8,y));
+ garment("trousers",2,([x,y,z])=>Math.min(.55-y,y+7.12),([x,y,z],edge)=>.003+.006*smooth(0,.30,edge));
  const normalByVertex=Array.from({length:pos.length},()=>[0,0,0]);let degenerate=0;
  for(const f of faces){
    const [a,b,c]=f.corners.map(t=>pos[t[0]]);let n=cross(sub(b,a),sub(c,a));if(Math.hypot(...n)<1e-10){degenerate++;continue;}
@@ -74,7 +110,7 @@ function buildCandidate(obj,male,muscle){
  const used=new Set(good.flatMap(f=>f.corners.map(t=>t[0])));
  if(![...used].every(i=>pos[i].every(Number.isFinite)))throw Error("Nonfinite geometry");
  const bounds=[0,1,2].map(j=>[Math.min(...[...used].map(i=>pos[i][j])),Math.max(...[...used].map(i=>pos[i][j]))]);
- const stats={sourceBodyQuads:groups.body.length,triangles:good.length,bodyTriangles:good.filter(f=>f.surface==="body").length,hairTriangles:good.filter(f=>f.surface==="hair").length,eyeTriangles:good.filter(f=>f.surface==="eyes").length,sourceVertices:used.size,degenerateRemoved:degenerate,heightMetres:bounds[1][1]-bounds[1][0],bounds,materials:mats.map(m=>m.name),rigged:false,uvs:true};
+ const stats={sourceBodyQuads:groups.body.length,triangles:good.length,bodyTriangles:good.filter(f=>f.surface==="body").length,hairTriangles:good.filter(f=>f.surface==="hair").length,garmentTriangles:good.filter(f=>["linen_tunic","trousers"].includes(f.surface)).length,eyeTriangles:good.filter(f=>f.surface==="eyes").length,sourceVertices:used.size,degenerateRemoved:degenerate,heightMetres:bounds[1][1]-bounds[1][0],bounds,materials:mats.map(m=>m.name),rigged:false,uvs:true};
  return {pos,uvs,normals,faces:good,mats,stats};
 }
 function makeGLB(model){
@@ -113,13 +149,13 @@ function pngEncode(width,height,rgb){
  function chunk(name,data){const chars=[...name].map(x=>x.charCodeAt(0));let crc=0xffffffff;for(const x of chars)crc=crcTable[(crc^x)&255]^(crc>>>8);for(const x of data)crc=crcTable[(crc^x)&255]^(crc>>>8);const out=new Uint8Array(data.length+12);out.set(be(data.length),0);out.set(chars,4);out.set(data,8);out.set(be((crc^0xffffffff)>>>0),8+data.length);return out;}
  const pieces=[new Uint8Array([137,80,78,71,13,10,26,10]),chunk("IHDR",new Uint8Array([...be(width),...be(height),8,2,0,0,0])),chunk("IDAT",new Uint8Array(z)),chunk("IEND",new Uint8Array())];let p=0;const out=new Uint8Array(pieces.reduce((a,x)=>a+x.length,0));for(const c of pieces){out.set(c,p);p+=c.length;}return out;
 }
-function render(model){
+function render(model,detail=false){
  const W=720,H=440, rgb=new Uint8Array(W*H*3), zbuf=new Float32Array(W*H).fill(-Infinity);
  const {pos,normals,faces,mats}=model;
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){let k=(y*W+x)*3, v=31+Math.round(11*(1-Math.abs(y-H*.5)/(H*.5)));rgb[k]=v;rgb[k+1]=v+5;rgb[k+2]=v+7;if(x===239||x===479){rgb[k]=62;rgb[k+1]=68;rgb[k+2]=70;}}
  const dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0), norm=a=>{const d=Math.hypot(...a)||1;return a.map(v=>v/d)};
  const light=norm([-.48,.78,.62]),fill=norm([.75,.28,.45]);
- for(const [panel,angle] of [[0,0],[1,.70],[2,Math.PI]]){const c=Math.cos(angle),s=Math.sin(angle),scale=202,cx=120+240*panel,cy=411;
+ for(const [panel,angle] of (detail?[[0,0],[1,.75],[2,Math.PI/2]]:[[0,0],[1,.70],[2,Math.PI]])){const c=Math.cos(angle),s=Math.sin(angle),scale=detail?820:182,cx=120+240*panel,cy=detail?Math.round(230+820*1.66):397;
   const pp=pos.map(([x,y,z])=>[cx+scale*(c*x-s*z),cy-scale*y,s*x+c*z]);
   const nn=normals.map(([x,y,z])=>[c*x-s*z,y,s*x+c*z]);
   for(const f of faces){const ids=f.corners.map(t=>t[0]),[A,B,C]=ids.map(i=>pp[i]);const den=(B[1]-C[1])*(A[0]-C[0])+(C[0]-B[0])*(A[1]-C[1]);if(Math.abs(den)<1e-6)continue;
@@ -137,4 +173,4 @@ function render(model){
 const [sourceDir,out]=process.argv.slice(2);if(!sourceDir||!out)throw Error('Usage: node build-rs2.mjs MAKEHUMAN_DATA OUT');
 const paths=["3dobjs/base.obj","targets/macrodetails/caucasian-male-young.target","targets/macrodetails/universal-male-young-maxmuscle-averageweight.target"];
 const inputs=await Promise.all(paths.map(p=>fs.readFile(path.join(sourceDir,p),'utf8')));
-const model=buildCandidate(...inputs),{glb}=makeGLB(model);await fs.mkdir(out,{recursive:true});await fs.writeFile(path.join(out,'candidate.glb'),glb);await fs.writeFile(path.join(out,'review.png'),render(model));await fs.writeFile(path.join(out,'manifest.json'),JSON.stringify(model.stats,null,2)+'\n');
+const model=buildCandidate(...inputs),{glb}=makeGLB(model);await fs.mkdir(out,{recursive:true});await fs.writeFile(path.join(out,'candidate.glb'),glb);await fs.writeFile(path.join(out,'review.png'),render(model));await fs.writeFile(path.join(out,'head-review.png'),render(model,true));await fs.writeFile(path.join(out,'manifest.json'),JSON.stringify(model.stats,null,2)+'\n');

@@ -1,12 +1,13 @@
 {
   "sourceBodyQuads": 13378,
-  "triangles": 29724,
+  "triangles": 35588,
   "bodyTriangles": 26756,
-  "hairTriangles": 2688,
+  "hairTriangles": 2274,
+  "garmentTriangles": 6278,
   "eyeTriangles": 280,
-  "sourceVertices": 14808,
+  "sourceVertices": 17982,
   "degenerateRemoved": 0,
-  "heightMetres": 1.8044311934077732,
+  "heightMetres": 1.797501412044426,
   "bounds": [
     [
       -0.5789355482715817,
@@ -14,10 +15,10 @@
     ],
     [
       0,
-      1.8044311934077732
+      1.797501412044426
     ],
     [
-      -0.1224198657994543,
+      -0.13659521027220578,
       0.35930314107074424
     ]
   ],
@@ -34,7 +35,7 @@
   ],
   "rigged": false,
   "uvs": true,
-  "glbBytes": 726988,
+  "glbBytes": 861104,
   "upstream": {
     "repository": "makehumancommunity/makehuman",
     "commit": "1f508f6083b2f823dab15de924b3bde72e08d77c",
@@ -50,8 +51,9 @@
     "muscleMorph": 0.18,
     "customAnatomy": "upper chest, jaw, crown",
     "hair": "original directional shell",
-    "clothing": "placeholder material zones, not garment meshes"
+    "clothing": "independent clipped and lofted garment meshes; open hems, unrigged fit review only"
   },
   "status": "Unrigged candidate only; not production-approved",
-  "review": "CPU orthographic rasterization of actual geometry; no engine or legacy comparison"
+  "review": "CPU orthographic rasterization of actual geometry; no engine or legacy comparison",
+  "budget": "body alone exceeds 25k provisional target by 1756 triangles; separate garments increase total; decimation/LOD required before integration"
 }
