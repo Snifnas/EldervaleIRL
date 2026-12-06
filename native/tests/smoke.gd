@@ -159,6 +159,18 @@ func _test() -> void:
 	var ok: bool = model.call("build",equipment)
 	await process_frame
 	if not _require(ok and str(model.get("model_status")).begins_with("Modular"),"Converted modular avatar failed to initialise"): return
+	# EC5: real held mesh, grip origin and curved-blade trail endpoints.
+	var ec5_avatar: Node3D=load("res://modular_avatar.gd").new()
+	root.add_child(ec5_avatar)
+	if not _require(ec5_avatar.call("build",{"weapon":"Dragon scimitar","shield":"Dragon kiteshield","tool":"Rune pickaxe"}),"EC5 weapon rig unavailable"): return
+	await process_frame
+	for ec5_slot in ["weapon","shield","tool"]:
+		var ec5_part: Node3D=ec5_avatar.get(ec5_slot)
+		if not _require(ec5_part!=null and str(ec5_part.name).begins_with("EC5_"),"EC5 gear fell back: "+ec5_slot): return
+	var ec5_trail: PackedVector3Array=ec5_avatar.call("trail_points")
+	if not _require(ec5_trail.size()==2 and ec5_trail[0].distance_to(ec5_trail[1])>0.4,"EC5 invalid scimitar trail"): return
+	ec5_avatar.queue_free()
+	await process_frame
 	# EC4: complete armour builds use the new geometry and existing bones.
 	for ec4_family in ["Rune","Dragon"]:
 		var ec4_avatar: Node3D=load("res://modular_avatar.gd").new()
