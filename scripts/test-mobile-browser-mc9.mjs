@@ -45,6 +45,25 @@ for(const engine of [chromium,webkit]){
   assert.equal(await page.evaluate(()=>S.questCompletions['The Sealed Manuscript'].item),'Unopened Black Notebook');
   assert.equal(await page.evaluate(()=>S.trackedQuest),'Beyond the Veil');
   await page.locator('[data-quest-name="Behind the Persona"] [data-va2-accept]').waitFor();
+  // VA3: private dossier editor, revision, classification and persistence in the real UI.
+  await archive.locator('[data-va3-open]').click();const dossier=page.locator('.va3-dossier');await dossier.waitFor();
+  await dossier.locator('[data-va3-note-select]').selectOption('The Sealed Manuscript');
+  await dossier.locator('[data-va3-form=note] textarea').fill('A private observation.');
+  await dossier.locator('[data-va3-form=note] button').click();
+  await page.waitForFunction(()=>S.veiledArchiveV1?.dossiers?.['jung-001']?.notes?.['The Sealed Manuscript']==='A private observation.');
+  const form=dossier.locator('[data-va3-form=claim]');await form.locator('textarea[name=claim]').fill('A historical claim.');
+  await form.locator('select[name=classification]').selectOption('Speculative');
+  await form.locator('input[name=reference]').fill('Video, 12:10');
+  await form.locator('input[name=url]').fill('https://example.org/source');
+  await form.locator('button[type=submit]').click();
+  await dossier.locator('[data-va3-edit]').waitFor();await dossier.locator('[data-va3-edit]').click();
+  await form.locator('select[name=classification]').selectOption('Disputed');await form.locator('textarea[name=reason]').fill('A conflicting source.');
+  await form.locator('button[type=submit]').click();
+  await page.waitForFunction(()=>S.veiledArchiveV1.dossiers['jung-001'].claims[0].classification==='Disputed');
+  assert.equal(await page.evaluate(()=>S.veiledArchiveV1.dossiers['jung-001'].claims[0].history[0].from),'Speculative');
+  assert.equal(await page.evaluate(()=>S.xp.Magic),255);assert.equal(await page.evaluate(()=>S.veiledArchiveV1.position),1872);
+  await dossier.locator('[data-va3-close]').click();await archive.locator('[data-va3-open]').click();
+  assert((await dossier.innerText()).includes('A historical claim.'));await dossier.locator('[data-va3-close]').click();
   console.log(engine.name(),'MC9 actual mobile quest and canonical icon integration');await context.close();
  }finally{await browser.close()}
 }
