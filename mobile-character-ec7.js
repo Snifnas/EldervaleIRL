@@ -127,8 +127,8 @@ export async function mount(root,gear,{live,signal}){
   schedule();return cleanup;
  }catch(e){if(alive()){status.textContent='3D preview unavailable. Your equipment list is still available below.';canvas.hidden=true;controls.hidden=true}cleanup();return cleanup}
 }
-export function view(name,gear,icon,live){
- const rows=slots.map(slot=>{const i=gear[slot];return '<div class="ec7-slot">'+(i?icon(i.name):'<span class="ec7-empty">◇</span>')+'<span><small>'+esc(slot)+'</small><b>'+esc(i?.name||'Empty')+'</b>'+(i?.dye?'<small>'+esc(i.dye)+' dye</small>':'')+'</span></div>'}).join('');
+export function view(name,gear,icon,live,interactive=false){
+ const rows=slots.map(slot=>{const i=gear[slot];return (interactive?'<button type="button" class="ec7-slot" data-ec8-slot-button="'+slot+'" aria-label="Try '+slot+' equipment">':'<div class="ec7-slot">')+(i?icon(i.name):'<span class="ec7-empty">◇</span>')+'<span><small>'+esc(slot)+'</small><b>'+esc(i?.name||'Empty')+'</b>'+(i?.dye?'<small>'+esc(i.dye)+' dye</small>':'')+'</span>'+(interactive?'</button>':'</div>')}).join('');
  return '<section class="ec7-character"><h2>Character</h2><p class="ec7-player">'+esc(name)+'</p><div class="ec7-stage"><canvas hidden aria-label="Interactive native-source character preview"></canvas><p data-ec7-status role="status">'+(live?'Loading native-source preview…':'Waiting for character sync…')+'</p></div><div data-ec7-controls hidden><button class="btn" data-ec7-control="front">Front</button><button class="btn" data-ec7-control="back">Rear</button><button class="btn" data-ec7-control="in">Zoom +</button><button class="btn" data-ec7-control="out">Zoom −</button></div><p data-ec7-notes class="tiny"></p><h3>Displayed equipment</h3><div class="ec7-slots">'+rows+'</div><button class="btn" data-ec7-close>Close</button></section>';
 }
 
@@ -146,7 +146,7 @@ export function trialGear(baseline,slot,name,owned,lookup){
 export function fittingRoom(root,baseline,{name,owned,equipped,lookup,icon,live,signal,close,review}){
  const options=owned.filter(i=>slots.includes(i.slot)).slice().sort((a,b)=>a.name.localeCompare(b.name));
  let slot='body',choice=null,compare=false,active=null;const trials=new Map();
- root.innerHTML='<section class="ec8-room"><h2>Fitting room</h2><p class="tiny">Try owned equipment without saving. Compare with your current outfit. An existing cosmetic can still cover an equipped item after confirmation.</p><div class="ec8-controls"><label>Equipment slot<select data-ec8-slot>'+slots.map(s=>'<option value="'+s+'"'+(s===slot?' selected':'')+'>'+esc(s)+'</option>').join('')+'</select></label><label>Try on<select data-ec8-item></select></label><div class="ec8-actions"><button type="button" class="btn" data-ec8-compare aria-pressed="false">Compare current</button><button type="button" class="btn" data-ec8-reset>Reset outfit</button></div><p data-ec8-summary class="tiny" role="status"></p><button type="button" class="btn" data-ec8-review disabled>Review equipment change</button></div><div data-ec8-preview></div></section>';
+ root.innerHTML='<section class="ec8-room"><h2>Fitting room</h2><p class="tiny">Try owned equipment without saving. Compare with your current outfit. An existing cosmetic can still cover an equipped item after confirmation.</p><div class="ec8-controls"><label>Equipment slot<select data-ec8-slot>'+slots.map(s=>'<option value="'+s+'"'+(s===slot?' selected':'')+'>'+esc(s)+'</option>').join('')+'</select></label><label>Try on<select data-ec8-item></select></label><div class="ec8-actions"><button type="button" class="btn" data-ec8-compare aria-pressed="false">Compare current</button><button type="button" class="btn" data-ec8-reset>Reset outfit</button><button type="button" class="btn" data-ec8-showcase aria-pressed="false">Showcase</button></div><p data-ec8-summary class="tiny" role="status"></p><button type="button" class="btn" data-ec8-review disabled>Review equipment change</button></div><div data-ec8-preview></div></section>';
  const select=root.querySelector('[data-ec8-item]'),preview=root.querySelector('[data-ec8-preview]'),summary=root.querySelector('[data-ec8-summary]'),confirm=root.querySelector('[data-ec8-review]'),comparison=root.querySelector('[data-ec8-compare]');
  function choices(){
   select.innerHTML='<option value="current">Current appearance</option><option value="empty">Empty slot</option>'+options.filter(i=>i.slot===slot).map(i=>'<option value="item:'+esc(i.name)+'">'+esc(i.name)+(i.eligible?'':' (requirements unmet)')+'</option>').join('');
@@ -163,15 +163,18 @@ export function fittingRoom(root,baseline,{name,owned,equipped,lookup,icon,live,
   comparison.setAttribute('aria-pressed',String(compare));comparison.disabled=trials.size===0;
   comparison.textContent=compare?'Return to trial':'Compare current';
   summary.textContent=compare?'Showing current outfit for comparison':trials.size===0?'Current outfit · no changes':trials.size+' trial slot(s) · '+(choice===null?'select an item for '+slot:choice===''?'empty '+slot+' slot':choice+(candidate?.eligible?'':' · requirements unmet'))+'. Nothing has been saved.';
-  preview.innerHTML=view(name,compare?baseline:draft,icon,true);
+  preview.innerHTML=view(name,compare?baseline:draft,icon,true,true);
+  for(const b of preview.querySelectorAll('[data-ec8-slot-button]')){b.setAttribute('aria-pressed',String(b.dataset.ec8SlotButton===slot));b.onclick=()=>{selectSlot(b.dataset.ec8SlotButton);select.focus({preventScroll:true})}}
   preview.querySelector('[data-ec7-close]').onclick=close;
   void mount(preview,compare?baseline:draft,{live:()=>live()&&active===next,signal:next.signal});
  }
- root.querySelector('[data-ec8-slot]').onchange=e=>{slot=e.target.value;choice=trials.has(slot)?trials.get(slot):null;compare=false;choices();paint()};
+ function selectSlot(s){if(!slots.includes(s))return;slot=s;root.querySelector('[data-ec8-slot]').value=s;choice=trials.has(slot)?trials.get(slot):null;compare=false;choices();paint()}
+ root.querySelector('[data-ec8-slot]').onchange=e=>selectSlot(e.target.value);
  select.onchange=()=>{choice=select.value==='current'?null:select.value==='empty'?'':select.value.slice(5);if(choice===null)trials.delete(slot);else trials.set(slot,choice);compare=false;paint()};
  comparison.onclick=()=>{compare=!compare;paint()};
  root.querySelector('[data-ec8-reset]').onclick=()=>{trials.clear();choice=null;compare=false;choices();paint()};
  confirm.onclick=()=>{if(!live()||confirm.disabled)return;review(slot,choice,equipped[slot])};
+ root.querySelector('[data-ec8-showcase]').onclick=e=>{const b=e.currentTarget,enabled=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',String(enabled));b.textContent=enabled?'Exit showcase':'Showcase';root.querySelector('.ec8-room').classList.toggle('ec8-showcase',enabled);if(enabled)preview.querySelector('.ec7-stage')?.scrollIntoView({block:'nearest'})};
  signal.addEventListener('abort',()=>active?.abort(),{once:true});
  choices();paint();
 }
