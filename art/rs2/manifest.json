@@ -1,0 +1,57 @@
+{
+  "sourceBodyQuads": 13378,
+  "triangles": 29724,
+  "bodyTriangles": 26756,
+  "hairTriangles": 2688,
+  "eyeTriangles": 280,
+  "sourceVertices": 14808,
+  "degenerateRemoved": 0,
+  "heightMetres": 1.8044311934077732,
+  "bounds": [
+    [
+      -0.5789355482715817,
+      0.5789355482715817
+    ],
+    [
+      0,
+      1.8044311934077732
+    ],
+    [
+      -0.1224198657994543,
+      0.35930314107074424
+    ]
+  ],
+  "materials": [
+    "skin_olive",
+    "linen_undyed",
+    "charcoal_trousers",
+    "leather_footwear",
+    "hair_chestnut",
+    "hair_highlights",
+    "eye_sclera",
+    "eye_iris",
+    "eye_pupil"
+  ],
+  "rigged": false,
+  "uvs": true,
+  "glbBytes": 726988,
+  "upstream": {
+    "repository": "makehumancommunity/makehuman",
+    "commit": "1f508f6083b2f823dab15de924b3bde72e08d77c",
+    "paths": [
+      "3dobjs/base.obj",
+      "targets/macrodetails/caucasian-male-young.target",
+      "targets/macrodetails/universal-male-young-maxmuscle-averageweight.target"
+    ],
+    "license": "CC0 1.0; source asset files explicitly released September 2020"
+  },
+  "variant": {
+    "maleMorph": 1,
+    "muscleMorph": 0.18,
+    "customAnatomy": "upper chest, jaw, crown",
+    "hair": "original directional shell",
+    "clothing": "placeholder material zones, not garment meshes"
+  },
+  "status": "Unrigged candidate only; not production-approved",
+  "review": "CPU orthographic rasterization of actual geometry; no engine or legacy comparison"
+}
