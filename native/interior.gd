@@ -11,6 +11,9 @@ var library_anchors: Array=[]
 const GAME_COLLECTION=preload("res://game_collection.gd")
 var record_player: Node3D
 const RECORD_PLAYER=preload("res://record_player.gd")
+const GRIMOIRE_ART=preload("res://writing_grimoire_art.gd")
+var grimoire_desk: Node3D
+var grimoire_approach: Vector2
 var game_shelf: Node3D
 var game_shelf_key: String=""
 var library_root: Node3D
@@ -448,6 +451,7 @@ func _load_floor_geometry(index: int) -> bool:
 	library_art_key=""
 	library_anchors.clear()
 	record_player=null
+	grimoire_desk=null
 	game_shelf=null
 	game_shelf_key=""
 	room_details=null
@@ -516,6 +520,15 @@ func _load_floor_geometry(index: int) -> bool:
 			var footprint: Vector2=placement["size"]
 			plan["blocks"].append({"x":p.x,"z":p.y,"w":footprint.x,"d":footprint.y})
 			_mark_reflection_geometry(record_player)
+		var writing_site: Dictionary=GRIMOIRE_ART.placement(plan)
+		if not writing_site.is_empty():
+			grimoire_desk=GRIMOIRE_ART.build(writing_site)
+			add_child(grimoire_desk)
+			grimoire_approach=writing_site["approach"]
+			var wp: Vector2=writing_site["position"]
+			var ws: Vector2=writing_site["size"]
+			plan["blocks"].append({"x":wp.x,"z":wp.y,"w":ws.x,"d":ws.y})
+			_mark_reflection_geometry(grimoire_desk)
 	_spawn_resident()
 	_refresh_guests(int(Time.get_unix_time_from_system()))
 	return true
@@ -932,6 +945,11 @@ func nearest_detail(world_point: Vector2) -> Dictionary:
 		if rd<distance:
 			distance=rd
 			best={"x":rp.x,"z":rp.y,"name":"Record player","label":"Record player","title":"Play your own music","action":"record_player"}
+	if floor_index==0 and is_instance_valid(grimoire_desk):
+		var wd: float=p.distance_to(grimoire_approach)
+		if wd<distance:
+			distance=wd
+			best={"x":grimoire_approach.x,"z":grimoire_approach.y,"name":"Writer’s Grimoire","label":"Writer’s Grimoire","title":"Read or write your manuscript","action":"writing_grimoire"}
 	if not best.is_empty() and distance<0.82: return best
 	for spot in plan["spots"]:
 		var d: float=p.distance_to(Vector2(float(spot["x"]),float(spot["z"])))
