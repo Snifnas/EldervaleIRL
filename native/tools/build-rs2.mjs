@@ -30,7 +30,7 @@ function buildCandidate(obj,male,muscle){
   {name:"skin_olive",rgb:[.72,.49,.35],rough:.72},{name:"linen_undyed",rgb:[.54,.48,.36],rough:.91},
   {name:"charcoal_trousers",rgb:[.12,.145,.15],rough:.87},{name:"leather_footwear",rgb:[.15,.095,.065],rough:.77},
   {name:"hair_chestnut",rgb:[.15,.087,.052],rough:.68},{name:"hair_highlights",rgb:[.20,.12,.074],rough:.68},
-  {name:"eye_sclera",rgb:[.72,.69,.61],rough:.42},{name:"eye_iris",rgb:[.17,.102,.051],rough:.4},{name:"eye_pupil",rgb:[.023,.019,.016],rough:.35}
+  {name:"eye_sclera",rgb:[.72,.69,.61],rough:.42},{name:"eye_iris",rgb:[.17,.102,.051],rough:.4},{name:"eye_pupil",rgb:[.023,.019,.016],rough:.35},{name:"brow_chestnut",rgb:[.19,.105,.055],rough:.78},{name:"eye_limbus",rgb:[.085,.06,.035],rough:.40}
  ];
  const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],sub=(a,b)=>a.map((v,i)=>v-b[i]),norm=a=>{const d=Math.hypot(...a)||1;return a.map(v=>v/d)};
  const faces=[];const add=(corners,mat,surface="body")=>{for(let k=1;k+1<corners.length;k++)faces.push({corners:[corners[0],corners[k],corners[k+1]],mat,surface})};
@@ -41,29 +41,28 @@ function buildCandidate(obj,male,muscle){
    const mat=y<.10&&y>-6.90?2:0;
    add(f,mat);
  }
+ // Model calibrated eye spheres with dedicated pupil, iris and sclera geometry.
+ const eyeCenters=[];
  for(const g of ["helper-l-eye","helper-r-eye"]){
-   const fs=groups[g];const ii=[...new Set(fs.flatMap(f=>f.map(t=>t[0])))];
-   const ec=[0,1,2].map(j=>ii.reduce((a,i)=>a+raw[i][j],0)/ii.length);
-   for(const f of fs){const [x,y,z]=center(f);const radius=Math.hypot(x-ec[0],y-ec[1]);
-    add(f,z>ec[2]+.095&&radius<.066?8:z>ec[2]+.065&&radius<.105?7:6,"eyes");
+   const ii=[...new Set(groups[g].flatMap(f=>f.map(t=>t[0])))];
+   const bounds=[0,1,2].map(j=>[Math.min(...ii.map(i=>pos[i][j])),Math.max(...ii.map(i=>pos[i][j]))]);
+   const ec=bounds.map(([a,b])=>(a+b)*.5),rr=bounds.map(([a,b])=>(b-a)*.5);
+   eyeCenters.push({ec,rr});
+   const rings=[0,.18,.22,.33,.41,.46,.51,.70,.90,1.12,1.35,1.57,1.85,2.1,2.38,2.66,2.90,Math.PI],segments=32,idx=[];
+   for(let j=0;j<rings.length;j++){
+     const th=rings[j],count=(j===0||j===rings.length-1)?1:segments,row=[];
+     for(let k=0;k<count;k++){const a=2*Math.PI*k/segments;const p=[ec[0]+rr[0]*Math.sin(th)*Math.cos(a),ec[1]+rr[1]*Math.sin(th)*Math.sin(a),ec[2]+rr[2]*Math.cos(th)+.0008];const v=pos.push(p)-1,u=uvs.push([k/segments,j/(rings.length-1)])-1;row.push([v,u]);}
+     idx.push(row);
+   }
+   for(let j=0;j<idx.length-1;j++){
+     const a=idx[j],b=idx[j+1],theta=(rings[j]+rings[j+1])/2,mat=theta<.22?8:theta<.41?7:theta<.51?10:6;
+     for(let k=0;k<segments;k++){const next=(k+1)%segments;
+       if(a.length===1)add([a[0],b[k],b[next]],mat,"eyes");
+       else if(b.length===1)add([a[k],b[0],a[next]],mat,"eyes");
+       else add([a[k],b[k],b[next],a[next]],mat,"eyes");
+     }
    }
  }
- // Original hair cap from the cranial surface, with coherent directional relief and a closed rim.
- const scalp=groups.body.filter(f=>{const [x,y,z]=center(f);return Math.abs(x)<1.02&&y>7.72+.88*smooth(.30,1.28,z)+.075*Math.sin(3*x)&&y>7.68;});
- const hairMap=new Map(),edges=new Map();
- function hairIndex(i){if(hairMap.has(i))return hairMap.get(i);
-   const p=pos[i], [x,y,z]=raw[i],n=norm([x,(y-8.28)*.95,(z-.46)*1.05]);
-   const wave=.5+.5*Math.sin(21*(x+.48*z)+3.5*(y-8.4));
-   const lift=.006+.010*smooth(8.2,9.15,y)+.0035*wave;
-   const h=p.map((q,j)=>q+n[j]*lift);
-   h[0]+=.009*smooth(8.5,9.3,y);const idx=pos.push(h)-1;hairMap.set(i,idx);return idx;
- }
- for(const f of scalp){
-   const [x,y,z]=center(f);const band=Math.sin(21*(x+.48*z)+3.5*(y-8.4));
-   add(f.map(([i,u])=>[hairIndex(i),u]),band>.67?5:4,"hair");
-   for(let j=0;j<f.length;j++){const a=f[j],b=f[(j+1)%f.length],key=[a[0],b[0]].sort((a,b)=>a-b).join(":");if(edges.has(key))edges.delete(key);else edges.set(key,[a,b]);}
- }
- for(const [a,b] of edges.values())add([b,a,[hairIndex(a[0]),a[1]],[hairIndex(b[0]),b[1]]],4,"hair");
  // Construct distinct garment meshes by clipping the anatomical surface continuously,
  // rather than assigning whole body faces a jagged shirt boundary. Fit review only:
  // open hems, no cloth deformation or tailoring approval yet.
@@ -100,6 +99,24 @@ function buildCandidate(obj,male,muscle){
  }
  garment("linen_tunic",1,([x,y,z])=>Math.min(y-.03,5.67+.55*smooth(.35,1.25,Math.abs(x))+.18*(1-smooth(.2,1.1,z))-y,Math.max(2.0,2.45+.22*(y-4.5))-Math.abs(x)),([x,y,z],edge)=>.004+.009*smooth(0,.35,edge)+.003*smooth(.4,1.8,y));
  garment("trousers",2,([x,y,z])=>Math.min(.55-y,y+7.12),([x,y,z],edge)=>.003+.006*smooth(0,.30,edge));
+ // Continuous swept haircut, no per-face colour mosaic. Raised swept ridges
+ // taper into the precisely clipped hairline rather than appearing as plates.
+ garment("hair",4,([x,y,z])=>Math.min(y-(7.74+.84*smooth(.30,1.28,z)+.24*smooth(.60,.88,Math.abs(x))*smooth(.05,.70,z)+.10*Math.sin(3*x)),1.035-Math.abs(x)),
+ ([x,y,z],edge)=>{
+   const wave=.5+.5*Math.sin(26*(x+.48*z)+3.5*(y-8.4));
+   return .0028+smooth(0,.29,edge)*(.007+.009*smooth(8.15,9.25,y)+.0035*wave*wave);
+ });
+ // Brows are original tapered ribbons projected onto the actual facial surface.
+ // This avoids relying on approximate hand-placed world-space eyebrow meshes.
+ const faceTriangles=faces.filter(f=>f.surface==="body"&&f.corners.every(c=>pos[c[0]][1]>1.45));
+ function facialDepth(x,y){let max=-Infinity;for(const f of faceTriangles){const [a,b,c]=f.corners.map(t=>pos[t[0]]);const den=(b[1]-c[1])*(a[0]-c[0])+(c[0]-b[0])*(a[1]-c[1]);if(Math.abs(den)<1e-10)continue;const u=((b[1]-c[1])*(x-c[0])+(c[0]-b[0])*(y-c[1]))/den,v=((c[1]-a[1])*(x-c[0])+(a[0]-c[0])*(y-c[1]))/den,w=1-u-v;if(Math.min(u,v,w)>=-1e-5)max=Math.max(max,u*a[2]+v*b[2]+w*c[2]);}return max;}
+ for(const {ec,rr} of eyeCenters){const sign=ec[0]>0?1:-1;const rows=[];
+   for(let i=0;i<=22;i++){const t=i/22,x=ec[0]+sign*(t-.5)*rr[0]*2.55,y=ec[1]+rr[1]*(1.15+.43*Math.sin(Math.PI*t)-.19*t),w=.0012+.0031*Math.pow(Math.sin(Math.PI*t),.55);
+    const row=[];for(const e of [-1,1]){const yy=y+e*w*.5,z=facialDepth(x,yy);if(!Number.isFinite(z))continue;row.push([pos.push([x,yy,z+.0008])-1,uvs.push([t,(e+1)*.5])-1]);}
+    if(row.length===2)rows.push(row);
+   }
+   for(let i=1;i<rows.length;i++){const a=rows[i-1],b=rows[i];add(sign>0?[a[0],b[0],b[1],a[1]]:[a[0],a[1],b[1],b[0]],9,"brows");}
+ }
  const normalByVertex=Array.from({length:pos.length},()=>[0,0,0]);let degenerate=0;
  for(const f of faces){
    const [a,b,c]=f.corners.map(t=>pos[t[0]]);let n=cross(sub(b,a),sub(c,a));if(Math.hypot(...n)<1e-10){degenerate++;continue;}
@@ -110,7 +127,7 @@ function buildCandidate(obj,male,muscle){
  const used=new Set(good.flatMap(f=>f.corners.map(t=>t[0])));
  if(![...used].every(i=>pos[i].every(Number.isFinite)))throw Error("Nonfinite geometry");
  const bounds=[0,1,2].map(j=>[Math.min(...[...used].map(i=>pos[i][j])),Math.max(...[...used].map(i=>pos[i][j]))]);
- const stats={sourceBodyQuads:groups.body.length,triangles:good.length,bodyTriangles:good.filter(f=>f.surface==="body").length,hairTriangles:good.filter(f=>f.surface==="hair").length,garmentTriangles:good.filter(f=>["linen_tunic","trousers"].includes(f.surface)).length,eyeTriangles:good.filter(f=>f.surface==="eyes").length,sourceVertices:used.size,degenerateRemoved:degenerate,heightMetres:bounds[1][1]-bounds[1][0],bounds,materials:mats.map(m=>m.name),rigged:false,uvs:true};
+ const stats={sourceBodyQuads:groups.body.length,triangles:good.length,bodyTriangles:good.filter(f=>f.surface==="body").length,hairTriangles:good.filter(f=>f.surface==="hair").length,garmentTriangles:good.filter(f=>["linen_tunic","trousers"].includes(f.surface)).length,eyeTriangles:good.filter(f=>f.surface==="eyes").length,browTriangles:good.filter(f=>f.surface==="brows").length,sourceVertices:used.size,degenerateRemoved:degenerate,heightMetres:bounds[1][1]-bounds[1][0],bounds,materials:mats.map(m=>m.name),rigged:false,uvs:true};
  return {pos,uvs,normals,faces:good,mats,stats};
 }
 function makeGLB(model){

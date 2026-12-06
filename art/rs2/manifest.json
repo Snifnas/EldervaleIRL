@@ -1,13 +1,14 @@
 {
   "sourceBodyQuads": 13378,
-  "triangles": 35588,
+  "triangles": 37231,
   "bodyTriangles": 26756,
-  "hairTriangles": 2274,
+  "hairTriangles": 2061,
   "garmentTriangles": 6278,
-  "eyeTriangles": 280,
-  "sourceVertices": 17982,
+  "eyeTriangles": 2048,
+  "browTriangles": 88,
+  "sourceVertices": 19015,
   "degenerateRemoved": 0,
-  "heightMetres": 1.797501412044426,
+  "heightMetres": 1.8009913002762905,
   "bounds": [
     [
       -0.5789355482715817,
@@ -15,7 +16,7 @@
     ],
     [
       0,
-      1.797501412044426
+      1.8009913002762905
     ],
     [
       -0.13659521027220578,
@@ -31,11 +32,17 @@
     "hair_highlights",
     "eye_sclera",
     "eye_iris",
-    "eye_pupil"
+    "eye_pupil",
+    "brow_chestnut",
+    "eye_limbus"
   ],
   "rigged": false,
   "uvs": true,
-  "glbBytes": 861104,
+  "glbBytes": 894276,
+  "exportVertices": 20600,
+  "meshCount": 6,
+  "primitives": 10,
+  "structuralChecks": "PASS: GLB headers and chunks, accessor lengths, finite attributes, index bounds, triangle count, zero degenerate triangles",
   "upstream": {
     "repository": "makehumancommunity/makehuman",
     "commit": "1f508f6083b2f823dab15de924b3bde72e08d77c",
@@ -50,7 +57,8 @@
     "maleMorph": 1,
     "muscleMorph": 0.18,
     "customAnatomy": "upper chest, jaw, crown",
-    "hair": "original directional shell",
+    "hair": "continuously clipped swept scalp shell",
+    "eyes": "original ringed eye spheres and tapered projected brows",
     "clothing": "independent clipped and lofted garment meshes; open hems, unrigged fit review only"
   },
   "status": "Unrigged candidate only; not production-approved",
