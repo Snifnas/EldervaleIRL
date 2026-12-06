@@ -114,6 +114,22 @@ for(const engine of [chromium,webkit]){
   assert.equal(await page.evaluate(()=>item('Unopened Black Notebook').rewardOnly),true);
   assert.equal(await page.evaluate(()=>S.xp.Magic),380);
   await rewards.locator('[data-va6-close]').click();
+  // VA7: six parallel branches are open; final synthesis stays locked.
+  const paths=page.locator('.va7-branches');await paths.waitFor();
+  assert.equal(await paths.locator('[data-va2-open]').count(),6);
+  assert((await paths.innerText()).includes('The Great Synthesis'));
+  await paths.locator('[data-va2-open="The Library of Hermes"]').click();
+  const hermes=page.locator('[data-quest-name="The Library of Hermes"]');
+  await hermes.locator('[data-va2-accept]').click();
+  await page.waitForFunction(()=>S.discoveredQuests['The Library of Hermes']===true);
+  const study=hermes.locator('[data-va2-session]');
+  await study.locator('input[name=minutes]').fill('35');
+  await study.locator('button[value=finish]').click();
+  await page.waitForFunction(()=>S.quests['The Library of Hermes']===1);
+  assert.equal(await page.evaluate(()=>S.xp.Magic),445);
+  assert.equal(await page.evaluate(()=>S.boundRewards['Hermetic Index']),1);
+  assert.equal(await page.evaluate(()=>S.trackedQuest),'Beyond the Veil');
+  await paths.locator('[data-va2-open="The Furnace of Symbols"]').waitFor();
   console.log(engine.name(),'MC9 actual mobile quest and canonical icon integration');await context.close();
  }finally{await browser.close()}
 }
