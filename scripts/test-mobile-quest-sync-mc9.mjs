@@ -44,3 +44,36 @@ for(const q of aDefs){
 assert.equal(v.xp.Magic,660);assert.equal(v.qp,2);assert.equal(v.coins,300);assert.equal(v.inventory['Masterwork Seal'],7);assert.equal(v.trackedQuest,'Beyond the Veil');assert.equal(M.models(v,base).filter(q=>q.archive&&q.done).length,7);
 assert(h.includes('archiveActionVA2'));assert(h.includes('archivePanel(native,S,esc)'));assert(h.includes('bindArchiveVA2(root)'));
 console.log('VA2: owner, order, partial sessions, stale commands, bookmark, cross-device tracking and exact completion budgets passed.');
+
+
+ // VA3: private case files are isolated, bounded, safe to render and reward-neutral.
+const ds=makeState();ds.veiledArchiveV1={position:3140,futureField:{keep:true}};
+const fresh=M.dossier(ds);assert.equal(fresh.revision,0);assert.equal(M.dossier({...ds,name:'other'}),null);
+const edit=(c)=>M.editDossier(ds,{revision:M.dossier(ds).revision,stamp,...c});
+const quest=aDefs[0].name,claim={quest,claim:'A claim <script>alert(1)</script>',classification:'Speculative',reference:'Documentary, 12:10',url:'https://example.org/source',reasoning:'Independent corroboration needed.',reason:''};
+const xp0=JSON.stringify(ds.xp),log0=JSON.stringify(ds.log);
+assert(edit({kind:'note',quest,body:'My private observation <img src=x>'}));
+assert(edit({kind:'claim',claim}));let ledger=M.dossier(ds);const cid=ledger.claims[0].id;
+assert.equal(ledger.revision,2);assert.equal(ledger.claims[0].classification,'Speculative');
+assert(!M.editDossier(ds,{kind:'conclusion',revision:1,stamp,body:'stale'}));
+assert(!edit({kind:'claim',id:cid,claim:{...claim,classification:'Documented'}}));
+assert(!edit({kind:'claim',id:cid,claim:{...claim,classification:'Documented',reference:'',url:'',reason:'new evidence'}}));
+assert(!edit({kind:'claim',claim:{...claim,url:'javascript:alert(1)'}}));
+assert(!edit({kind:'claim',claim:{...claim,url:'https://user:password@example.org/'}}));
+assert(edit({kind:'claim',id:cid,claim:{...claim,classification:'Documented',reason:'Independent primary source.'}}));
+assert.equal(M.dossier(ds).claims[0].history[0].from,'Speculative');assert.equal(M.dossier(ds).claims[0].history[0].to,'Documented');
+assert(edit({kind:'conclusion',body:'I changed my view, but uncertainty remains.'}));
+assert.equal(ds.veiledArchiveV1.position,3140);assert(ds.veiledArchiveV1.futureField.keep);
+assert.equal(JSON.stringify(ds.xp),xp0);assert.equal(JSON.stringify(ds.log),log0);
+assert(!edit({kind:'note',quest,body:'x'.repeat(1201)}));assert(!edit({kind:'note',quest:'Unknown quest',body:'wrong'}));
+const markup=M.dossierMarkup(ds,x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),{quest});
+assert(markup.includes('Case 001'));assert(markup.includes('&lt;script&gt;'));assert(!markup.includes('<script>'));assert(!markup.includes('<img src=x>'));assert(markup.includes('noopener noreferrer'));assert(markup.includes('Classification history'));
+assert.equal(M.dossier(JSON.parse(JSON.stringify(ds))).claims[0].id,cid);
+assert(!M.editDossier({...ds,name:'another_player'},{kind:'delete',id:cid,revision:M.dossier(ds).revision,stamp}));
+for(let i=0;i<6;i++)assert(edit({kind:'claim',id:cid,claim:{...claim,classification:i%2?'Documented':'Disputed',reason:'Reassessment '+i}}));
+assert.equal(M.dossier(ds).claims[0].history.length,5);assert.equal(M.dossier(ds).claims[0].revisions,7);
+assert(edit({kind:'delete',id:cid}));assert(!edit({kind:'delete',id:cid}));assert(edit({kind:'note',quest,body:''}));assert(!Object.hasOwn(M.dossier(ds).notes,quest));
+assert(!M.editDossier({name:'nuninhooo',veiledArchiveV1:{dossiers:{'jung-001':{revision:'corrupt'}}}},{kind:'conclusion',revision:0,stamp,body:'do not overwrite'}));
+for(let i=0;i<20;i++)assert(edit({kind:'claim',claim:{...claim,claim:'Claim '+i}}));assert(!edit({kind:'claim',claim}));
+assert(h.includes('openDossierVA3'));assert(h.includes('M.editDossier(S,'));
+console.log('VA3 private dossier: stale revisions, source safety, escaped notes, classification changes, limits, round-trip and reward neutrality passed.');
