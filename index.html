@@ -1466,7 +1466,15 @@ async function openMobileCharacterEC7(){
   const isReady=ready(),gear=isReady?v.projection(window.irlRelics65?.visual(S,gearContext65())||S.equip,item):{};
   root.innerHTML=v.view(isReady?S.name||owner:'Character not synced',gear,n=>itempic(item(n)),isReady);
   root.querySelector('[data-ec7-close]').onclick=close;
-  if(isReady)await v.mount(root,gear,{live,signal:abort.signal});
+  if(isReady){
+   const equipped={...S.equip},owned=Object.keys(S.inventory).filter(n=>S.inventory[n]>0&&item(n)).map(n=>({name:n,slot:item(n).s,eligible:equipEligibility66(item(n)).ok}));
+   v.fittingRoom(root,gear,{name:S.name||owner,owned,equipped,lookup:item,icon:n=>itempic(item(n)),live:()=>live()&&ready(),signal:abort.signal,close,review:(slot,choice,expected)=>{
+    if(!live()||!ready()||gearContext65().combat()||S.equip[slot]!==expected){toast('Equipment changed or unavailable. Reopen Character.');return}
+    const n=choice===''?expected:choice,i=item(n);
+    if(!i||i.s!==slot||!S.inventory[n]||choice!==''&&!equipEligibility66(i).ok){toast('Equipment unavailable.');return}
+    abort.abort();itemDialog(n);
+   }});
+  }
  }catch{if(live())root.querySelector('[role=status]').textContent='Character preview could not load. Reopen to retry.'}
 }
 function renderMobileMoreMC4(){const root=el('panel'),account=window.irlAccountInfoMC4?.()||{};root.innerHTML=window.irlNavMC4.menu({name:account.name||(account.reconnect?'Account unavailable':window.irlAccountId?.()||'Guest'),status:account.status,total:fmt(total()),esc});const actions={Bank:()=>switchGameTab('Bank'),Log:()=>switchGameTab('Log'),Life:openMobileLifeChronicleMR3,Progression:()=>openMobileProgressionMR4(),Atlas:()=>openMobileAtlasMR5(),Cottage:openMobileCottageMR6,Chronicles:()=>window.irlLoreUI?.open(),Combat:mobileCombatRecordsMC4,Settings:mobileSettingsMC4,Account:()=>window.irlOpenAccountMC4?.()};root.querySelectorAll('[data-mc4-action]').forEach(b=>b.onclick=()=>actions[b.dataset.mc4Action]?.());root.querySelector('[data-ec7-open]')?.addEventListener('click',openMobileCharacterEC7)}
