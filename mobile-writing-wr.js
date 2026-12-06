@@ -46,10 +46,58 @@ function eligible(title){
  const q=typeof QUESTS!=='undefined'&&QUESTS.find(a=>a[0]===title);
  return !!(q&&(questKnown(q)||complete(q))&&!questIsLocked(q));
 }
+let configPromise=null,configOwner=null;
+function pushSupport(){return 'Notification'in w&&'serviceWorker'in navigator&&'PushManager'in w}
+async function pushConfig(store){
+ if(configOwner!==store.owner){configPromise=null;configOwner=store.owner}
+ if(!configPromise)configPromise=store.client.functions.invoke('writing-push',{body:{}}).then(r=>{if(r.error||!r.data?.publicKey)throw Error('Push unavailable');return r.data.publicKey}).catch(e=>{configPromise=null;throw e});
+ return configPromise;
+}
+function decodeKey(key){const base=key.replace(/-/g,'+').replace(/_/g,'/');return Uint8Array.from(atob(base+'='.repeat((4-base.length%4)%4)),c=>c.charCodeAt(0))}
+async function enablePush(status){
+ const store=w.irlWritingStore?.();if(!store||!pushSupport()){status.textContent='Install the companion on your Home Screen and sign in to enable notifications.';return}
+ try{
+  // Permission is requested directly from the user gesture, before network waits.
+  const permission=Notification.permission==='granted'?'granted':await Notification.requestPermission();
+  if(permission!=='granted'){status.textContent='Push permission denied. Due letters remain in your archive.';return}
+  const key=await pushConfig(store),reg=await navigator.serviceWorker.ready;
+  if(w.irlWritingStore?.()?.owner!==store.owner)return;
+  let sub=await reg.pushManager.getSubscription();
+  if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:decodeKey(key)});
+  if(w.irlWritingStore?.()?.owner!==store.owner){await sub.unsubscribe();return}
+  const json=sub.toJSON(),endpoint=json.endpoint,keys=json.keys;
+  if(!endpoint||!keys?.p256dh||!keys?.auth)throw Error('Invalid subscription');
+  const db=store.client.from('wr_push_subscriptions');
+  const existing=await db.select('endpoint').eq('owner_id',store.owner).eq('endpoint',endpoint).maybeSingle();
+  if(existing.error)throw existing.error;
+  const r=existing.data?await store.client.from('wr_push_subscriptions').update({p256dh:keys.p256dh,auth:keys.auth}).eq('owner_id',store.owner).eq('endpoint',endpoint).select('endpoint').maybeSingle():await store.client.from('wr_push_subscriptions').insert({owner_id:store.owner,endpoint,p256dh:keys.p256dh,auth:keys.auth}).select('endpoint').maybeSingle();
+  if(r.error||!r.data)throw Error('Subscription not confirmed');
+  status.textContent='Notifications enabled on this device.';
+ }catch{status.textContent='Could not enable push. Retry from the installed companion; your archive still shows due letters.'}
+}
+async function disablePush(){
+ const store=w.irlWritingStore?.();if(!store||!pushSupport())return true;
+ try{
+  const reg=await navigator.serviceWorker.getRegistration();const sub=await reg?.pushManager.getSubscription();if(!sub)return true;
+  const r=await store.client.from('wr_push_subscriptions').delete().eq('owner_id',store.owner).eq('endpoint',sub.endpoint);
+  const local=await sub.unsubscribe();
+  return !r.error||local;
+ }catch{return false}
+}
+function pushControls(root,store){
+ const section=document.createElement('section');section.className='wr-correspondence';
+ section.innerHTML='<p class="tiny" role="status">Reminders are private and do not contain your writing.</p><div class="row"><button type="button" class="btn" data-enable>Enable notifications</button><button type="button" class="btn" data-disable>Disable on this device</button></div>';
+ root.append(section);const status=section.querySelector('[role=status]');
+ section.querySelector('[data-enable]').onclick=()=>void enablePush(status);
+ section.querySelector('[data-disable]').onclick=async()=>{status.textContent=await disablePush()?'Notifications disabled on this device.':'Could not disable notifications. Retry or revoke permission in device settings.'};
+ if(pushSupport())void pushConfig(store).catch(()=>{});
+}
 function archive(){
  const store=w.irlWritingStore?.();if(!store){showDialog('<h2>Writing archive</h2><p>Sign in to your adventurer to use the private shared archive.</p><button class="btn" onclick="closeDialog()">Close</button>');return}
  const titles=[...writingQuests].filter(eligible);
- showDialog('<section id="wr-archive"><h2>Writing archive</h2><p class="sub">Private pages, shared with your native Grimoire.</p><div>'+titles.map(t=>button(t).replace('Open writing desk',escaped(t))).join('')+'</div>'+(!titles.length?'<p>No discovered writing quests yet.</p>':'')+'<button class="btn" onclick="closeDialog()">Close</button></section>');
+ showDialog('<section id="wr-archive"><h2>Writing archive</h2><p class="sub">Private pages, shared with your native Grimoire.</p><div>'+titles.map(t=>button(t).replace('Open writing desk',escaped(t))).join('')+'</div>'+(!titles.length?'<p>No discovered writing quests yet.</p>':'')+'<p data-due class="tiny" role="status"></p><button class="btn" onclick="closeDialog()">Close</button></section>');
+ const root=document.getElementById('wr-archive');pushControls(root,store);
+ void store.client.from(table).select('quest_key,revisit_at,opened_at').eq('owner_id',store.owner).not('revisit_at','is',null).then(r=>{if(root.isConnected&&w.irlWritingStore?.()?.owner===store.owner&&!r.error){const due=r.data?.filter(x=>!x.opened_at&&Date.parse(x.revisit_at)<=Date.now())||[];root.querySelector('[data-due]').textContent=due.length?'A sealed letter is ready to open.':'No letters due.'}});
 }
 let active=null;
 async function open(title){
@@ -65,7 +113,7 @@ async function open(title){
  if(isLetter){
   correspondence.className='wr-correspondence';
   correspondence.innerHTML='<p data-letter-status></p><label data-letter-date>Revisit date &amp; local time<input type="datetime-local" aria-label="Revisit date and time"></label><label data-letter-notify><input type="checkbox" checked> Request a reminder</label><button type="button" class="btn" data-letter-action>Seal letter</button>';
-  root.insertBefore(correspondence,root.querySelector('[data-count]'));
+  root.insertBefore(correspondence,root.querySelector('[data-count]'));pushControls(root,store);
  }
  function readMeta(row){due=row?.revisit_at||null;opened=!!row?.opened_at;reminder=!!row?.notify_on_revisit}
  const current=()=>root.isConnected&&w.irlWritingStore?.()?.owner===store.owner;
@@ -141,8 +189,16 @@ async function open(title){
 if(typeof document!=='undefined'){
  document.addEventListener('click',event=>{const b=event.target.closest?.('[data-writing-quest],[data-writing-archive]');if(!b)return;if(b.hasAttribute('data-writing-archive'))archive();else void open(b.dataset.writingQuest)});
  document.addEventListener('close',event=>{if(event.target.id==='modal'){active?.cancel();active=null}},true);
- w.addEventListener('irl-profile-change',()=>{active?.cancel();if(active?.root.isConnected)closeDialog();active=null;drafts.clear()});
+ function openDeepLink(){
+  if(!new URLSearchParams(location.search).has('writing')||!w.irlWritingStore?.())return;
+  if(!eligible('The Unsent Letter'))return;
+  const url=new URL(location.href);url.searchParams.delete('writing');history.replaceState(null,'',url);
+  void open('The Unsent Letter');
+ }
+ w.addEventListener('irl-profile-change',()=>{active?.cancel();if(active?.root.isConnected)closeDialog();active=null;drafts.clear();configPromise=null;configOwner=null;openDeepLink()});
+ navigator.serviceWorker?.addEventListener('message',e=>{if(e.data?.kind==='writing-letter-ready'&&eligible('The Unsent Letter'))void open('The Unsent Letter')});
+ w.addEventListener('pageshow',openDeepLink);
  w.addEventListener('beforeunload',event=>{if(drafts.size){event.preventDefault();event.returnValue=''}});
 }
-w.irlWritingWR={button,archive,open,keyFor,validBody,words,checkRow,load,saveEntry,localDate,letterMeta};
+w.irlWritingWR={button,archive,open,keyFor,validBody,words,checkRow,load,saveEntry,localDate,letterMeta,disablePush};
 })(window);

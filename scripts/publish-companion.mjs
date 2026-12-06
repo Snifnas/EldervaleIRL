@@ -42,7 +42,8 @@ const worker="const C="+JSON.stringify(cacheName)+";const A="+JSON.stringify(pre
 "self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(A)).then(()=>self.skipWaiting())));\n"+
 "self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('eldervale-irl-')&&k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));\n"+
 "self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;const u=new URL(e.request.url);if(u.origin!==location.origin)return;const nav=e.request.mode==='navigate';if(!allowed.has(u.pathname))return;e.respondWith(fetch(e.request).then(async r=>{if(r.ok){const c=await caches.open(C);await c.put(e.request,r.clone())}return r}).catch(async()=>{const c=await caches.open(C);return (await c.match(e.request))||(nav?await c.match('./index.html'):null)||Response.error()}))});\n";
-await writeFile(output+'/sw.js',worker);
+const writingPush="self.addEventListener('push',e=>{e.waitUntil(self.registration.showNotification('Eldervale IRL',{body:'A sealed letter is ready to open.',icon:'./icon-192.png',tag:'eldervale-letter-ready',data:{kind:'writing-letter-ready'}}))});\nself.addEventListener('notificationclick',e=>{e.notification.close();e.waitUntil((async()=>{const target=new URL('./?writing=letter',self.registration.scope);const windows=await self.clients.matchAll({type:'window',includeUncontrolled:true});for(const c of windows){if(new URL(c.url).origin!==target.origin)continue;await c.focus();c.postMessage({kind:'writing-letter-ready'});return}await self.clients.openWindow(target.href)})())});\n";
+await writeFile(output+'/sw.js',worker+writingPush);
 const publishedMode=html.match(/<script>([\s\S]*?)<\/script>/)[1];
 for(const search of ['','?companion=0','?mode=3d','?companion=1']){
  const window={};new Function('window','location',publishedMode)(window,{search});
@@ -55,5 +56,5 @@ for(const m of html.matchAll(/<link[^>]+href="\.\/([^"]+)"/g))await stat(output+
 for(const name of [...legacy,'world-start','world-v8'])assert(!await stat(output+'/'+name+'.js').then(()=>true,()=>false),'Legacy script published: '+name);
 assert(!await stat(output+'/models').then(()=>true,()=>false));
 assert(!await stat(output+'/vendor').then(()=>true,()=>false));
-new Function(worker);
+new Function(worker+writingPush);
 console.log('MC10 companion-only production: desktop and mobile forced to companion; legacy loaders/models excluded; offline cache rotated.');
