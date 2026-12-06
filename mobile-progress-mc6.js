@@ -127,5 +127,38 @@ function progressionGoals(diaries,regions,titles,o={}){
  const e=escape,fmt=o.fmt||String;
  return '<h3>Achievement titles</h3>'+(titles.length?titles.map(t=>'<article class="mr4-award"><div><b>'+e(t.name)+'</b><small>'+e(t.detail||'Earned')+'</small></div><span class="green">Earned</span></article>').join(''):'<p class="mc6-hint">No recorded titles yet.</p>')+'<h3>Achievement diary · '+diaries.filter(d=>d.earned).length+' / '+diaries.length+'</h3>'+diaries.slice().sort((a,b)=>Number(a.earned)-Number(b.earned)).map(d=>'<article class="mr4-goal"><b>'+e(d.name)+'</b><p>'+e(d.detail)+'</p>'+meter(d.earned?d.target:d.value,d.target)+'<small>'+(d.earned?'Earned':e(fmt(Math.min(d.value,d.target)))+' / '+e(fmt(d.target)))+'</small></article>').join('')+'<h3>Region rewards</h3>'+regions.map(r=>'<article class="mr4-goal"><div class="row"><b>'+e(r.name)+'</b><small>'+ (r.open?'Unlocked':'Locked')+'</small></div><p>'+e(r.requirements)+'</p>'+(r.reward?'<small>'+e(r.open?'Unlock reward: ':'Reward on unlock: ')+e(r.reward)+'</small>':'')+'</article>').join('');
 }
-w.irlProgressMC6={questCard,pct,group,journal,daily,bank,history,today,keepers,chronicleKinds,chronicleRows,chronicleArchive,chroniclePage,mastery,recordedXP,masteryDetail,masteryOverview,masteryHistory,progressionGoals};
+// MR5: illustrated regional atlas, sampled from the game's actual gate boundary function.
+const atlasPalette={alderwick:'#9eaa76',barleyfield:'#c1ac6c',market:'#bd936b',briarwood:'#527753',eastmere:'#91a99b',mossfen:'#668c76',frostpine:'#b6c9c8',greywatch:'#8d8a85',brickwright:'#a98b69',amber:'#b59a62',crown:'#adb9cf',tide:'#6f9fa4',verdant:'#7fa65f'};
+function atlasTerrain(gateAt,regions){
+ const visible=new Map(regions.map(r=>[r.id,r.open])),paths=new Map(),step=2,edge=56;
+ for(let z=-edge;z<edge;z+=step){
+  let start=-edge,prev=null;
+  for(let x=-edge;x<=edge;x+=step){
+   let g=x===edge?null:gateAt(x+step/2,z+step/2);if(x===-edge){prev=g;continue}
+   if(g!==prev){const d=paths.get(prev)||[];d.push('M'+(start+edge)+' '+(z+edge)+'h'+(x-start)+'v'+step+'h-'+(x-start)+'z');paths.set(prev,d);start=x;prev=g}
+  }
+ }
+ const land=[...paths].map(([g,d])=>'<path fill="'+(visible.get(g)?atlasPalette[g]||'#98a77c':'#5f665c')+'" d="'+d.join('')+'"/>').join('');
+ const river=Array.from({length:57},(_,i)=>{const z=-56+i*2;return (i?'L':'M')+(71+1.25*Math.sin(z*.105)).toFixed(2)+' '+(z+56)}).join('');
+ return '<svg class="mr5-terrain" viewBox="0 0 112 112" aria-hidden="true" focusable="false"><defs><pattern id="mr5-hatch" width="4" height="4" patternUnits="userSpaceOnUse"><path d="M0 4 4 0" stroke="#ded5aa" stroke-opacity=".13" stroke-width=".28"/></pattern></defs><rect width="112" height="112" fill="#5f665c"/>'+land+'<rect width="112" height="112" fill="url(#mr5-hatch)"/><path d="'+river+'" fill="none" stroke="#486c72" stroke-width="6.8"/><path d="'+river+'" fill="none" stroke="#87b3b0" stroke-width="4.5"/><path d="M67 54.5h8" stroke="#c8b07b" stroke-width="2"/><path d="M56 5v8m-4-4h8" stroke="#efe2bc" stroke-width=".6"/><text x="56" y="4" fill="#efe2bc" text-anchor="middle" font-size="3">N</text><rect x=".6" y=".6" width="110.8" height="110.8" fill="none" stroke="#d4bc82" stroke-width="1"/></svg>';
+}
+function atlasMap(regions,terrain,selected){
+ const e=escape;
+ return '<div class="mr5-map" aria-label="Regional atlas">'+terrain+regions.map((r,i)=>{
+  const left=Math.max(0,Math.min(100,(Number(r.x)+56)/112*100)),top=Math.max(0,Math.min(100,(Number(r.z)+56)/112*100));
+  return '<button type="button" class="mr5-marker '+(r.open?'open':'locked')+(r.restored?' restored':'')+'" data-mr5-region="'+e(r.id)+'" aria-label="'+e(r.name+(r.open?' · unlocked':' · locked'))+'" aria-pressed="'+(r.id===selected)+'" style="left:'+left.toFixed(2)+'%;top:'+top.toFixed(2)+'%">'+(i+1)+'</button>';
+ }).join('')+'</div><p class="tiny">North is up · numbered regions below · schematic, not a walking route</p><div class="mr5-region-list">'+regions.map((r,i)=>'<button type="button" data-mr5-region="'+e(r.id)+'" aria-pressed="'+(r.id===selected)+'"><span class="mr5-key">'+(i+1)+'</span><span>'+e(r.name)+'</span><small>'+e(r.restored?'Restored':r.open?'Open':'Locked')+'</small></button>').join('')+'</div>';
+}
+function atlasRegion(r,o={}){
+ const e=escape;if(!r)return {html:'<p class="mc6-hint">Choose a region.</p>',count:0,page:0,pages:1};
+ const head='<h3>'+e(r.name)+'</h3><p class="tiny">'+e(r.restored?'Seal restored':r.open?'Region unlocked':'Region locked')+'</p><p>'+e(r.requirements||'')+'</p>'+(r.reward?'<p class="tiny">Unlock reward: '+e(r.reward)+'</p>':'');
+ if(!r.open)return {html:'<section class="mr5-detail">'+head+'<p class="mc6-hint">Unlock this region to reveal its keepers and story.</p></section>',count:0,page:0,pages:1};
+ const lore=r.loreVisible?'<section class="mr5-lore"><h4>Regional chronicle</h4><p>'+e(r.intro||'')+'</p>'+meter(r.records,r.recordTotal)+'<small>'+e(r.records)+' / '+e(r.recordTotal)+' main records · '+e(r.restored?'Seal restored':r.bossAllowed?'Guardian available':r.bossWon?'Guardian defeated':'Investigation incomplete')+'</small><button type="button" class="btn" data-mr5-lore="'+e(r.id)+'">Open regional chronicle</button></section>':'<p class="mc6-hint">Regional story not revealed yet.</p>';
+ const rows=(r.quests||[]).filter(q=>o.filter==='Accepted'?q.known&&!q.done:o.filter==='Completed'?q.done:o.filter==='New'?!q.known&&!q.done&&!q.locked:!q.done&&!q.locked||q.known||q.done);
+ const query=String(o.query||'').trim().toLowerCase(),matches=rows.filter(q=>!query||[q.name,q.keeper,q.place,q.line].some(v=>String(v||'').toLowerCase().includes(query))).sort((a,b)=>Number(b.tracked)-Number(a.tracked)||Number(a.done)-Number(b.done)||Number(b.known)-Number(a.known)||a.name.localeCompare(b.name));
+ const size=8,pages=Math.max(1,Math.ceil(matches.length/size)),page=Math.min(pages-1,Math.max(0,Math.floor(Number(o.page)||0)));
+ const cards=matches.slice(page*size,(page+1)*size).map(q=>'<article class="mr2-keeper"><small>'+e(q.keeper)+' · '+e(q.place)+'</small><h4>'+e(q.name)+'</h4><small>'+e(q.line||'Independent quest')+' · '+(q.done?'Completed':q.locked?'Locked':q.known?'Accepted':'Available')+'</small>'+(!q.locked||q.done?'<button type="button" class="btn" data-mr5-quest="'+e(q.name)+'">'+(q.done?'Read record':q.known?'Speak to keeper':'Meet keeper')+'</button>':'')+'</article>').join('');
+ return {html:'<section class="mr5-detail">'+head+lore+'<h4>Keepers &amp; quests</h4><div class="mr5-quests">'+(cards||'<p class="mc6-hint">No matching revealed assignments.</p>')+'</div></section>',count:matches.length,page,pages};
+}
+w.irlProgressMC6={questCard,pct,group,journal,daily,bank,history,today,keepers,chronicleKinds,chronicleRows,chronicleArchive,chroniclePage,mastery,recordedXP,masteryDetail,masteryOverview,masteryHistory,progressionGoals,atlasTerrain,atlasMap,atlasRegion};
 })(window);
