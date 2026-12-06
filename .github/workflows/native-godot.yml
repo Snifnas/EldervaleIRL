@@ -519,8 +519,18 @@ jobs:
           & $g.FullName --headless --path native --script res://tests/vault_windows.gd -- --fixture-restore
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
+  grimoire-recovery:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Test private legacy PDF recovery with synthetic data
+        run: |
+          curl -fsSL --retry 3 https://github.com/denoland/deno/releases/download/v2.5.6/deno-x86_64-unknown-linux-gnu.zip -o /tmp/wr-deno.zip
+          unzip -q /tmp/wr-deno.zip -d /tmp/wr-deno
+          /tmp/wr-deno/deno test --no-lock --allow-env=SUPABASE_URL,SUPABASE_ANON_KEY native/tests/grimoire_recover_test.ts
   windows-package:
-    needs: [build,save-transport,windows-vault]
+    needs: [build,save-transport,windows-vault,grimoire-recovery]
     runs-on: windows-latest
     timeout-minutes: 10
     steps:
