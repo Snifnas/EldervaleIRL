@@ -36,12 +36,17 @@ function graphModel(s){
  const node=(id,type,title,detail='',extra={})=>{if(!seen.has(id)){seen.add(id);nodes.push({id,type,title,detail,...extra})}return id};
  const edge=(from,to,relation)=>{if(from!==to&&seen.has(from)&&seen.has(to)&&!edges.some(x=>x.from===from&&x.to===to&&x.relation===relation))edges.push({from,to,relation,automatic:true,id:'auto:'+edges.length})};
  const jung=node('case:jung-001','Investigation','Carl Gustav Jung','The Man of Two Worlds',{route:'dossier'});
- for(const q of M.definitions.filter(q=>q.archive)){
+ for(const q of M.definitions.filter(q=>q.archive&&!q.archive.branch)){
   const id=node('quest:'+q.archive.index,'Objective',q.name,M.finished(s,q.name)?'Completed':'Curated objective');edge(jung,id,'Includes objective');
   if(q.archive.source){
    const source=node('source:'+([0,1,2].includes(q.archive.index)?'video':q.archive.index===3?'redbook':'bair'),'Source',q.archive.index<3?'Double Agent: Carl Jung':q.archive.index===3?'Library of Congress · The Red Book':'Deirdre Bair interview','Curated reference',{url:q.archive.source});
    edge(id,source,'References');
   }
+ }
+ for(const q of M.branchDefinitions||[]){
+  const branch=node('case:'+q.archive.branch,'Investigation',q.line.replace('The Veiled Archive · ',''),'Curated research path');
+  const id=node('quest:'+q.archive.index,'Objective',q.name,M.finished(s,q.name)?'Completed':'Curated objective');edge(branch,id,'Includes objective');
+  if(q.archive.source){const source=node('branch-source:'+q.archive.index,'Source',q.archive.sourceLabel,'Curated reference',{url:q.archive.source});edge(id,source,'References')}
  }
  for(const [id,title,note] of seed){const k=node('concept:'+id,'Concept',title,note);edge(jung,k,'Suggested topic')}
  const d=M.dossier(s);
