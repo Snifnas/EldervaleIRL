@@ -550,7 +550,62 @@ function openDossierVA3(view={}){
  modal.querySelector('[data-va3-close]').onclick=()=>{if(discard())closeDialog()};
  if(!ready()){root.querySelectorAll('[type=submit],[data-va3-delete],[data-va3-reload]').forEach(b=>b.disabled=true);status.textContent='Read-only until your account is connected and ready to save.'}
 }
+// VA4: user-submitted source templates use the existing guarded cloud transaction.
+function openSubmissionsVA4(view={}){
+ const M=window.irlQuestSyncMC9,owner=window.irlAccountId?.();
+ if(!owner||String(S.name||'').toLowerCase()!==String(owner).toLowerCase()||!M.submissions(S)){toast('Sign in to your private archive first.');return}
+ showDialog(M.submissionMarkup(S,esc,view));
+ const modal=el('modal'),root=modal.querySelector('.va4-submissions');
+ modal.querySelector('[data-va4-close]').onclick=closeDialog;
+ if(!root)return;
+ const revision=Number(root.dataset.revision),id=root.dataset.id,step=Number(root.dataset.step),status=root.querySelector('[data-va4-status]');
+ const ready=()=>window.irlAccountId?.()===owner&&!!window.irlProgressReady?.()&&!!window.irlClaimHabitMC1;
+ let busy=false,dirty=false;
+ const form=root.querySelector('[data-va4-form]');
+ form?.addEventListener('input',()=>{dirty=true});
+ function discard(){return !dirty||confirm('Discard the unsaved investigation text?')}
+ function active(){return modal.open&&root.isConnected&&window.irlAccountId?.()===owner}
+ const controls=[...root.querySelectorAll('button:not([data-va4-close]),input,select,textarea')],initial=controls.map(x=>x.disabled);
+ const setBusy=b=>controls.forEach((x,i)=>x.disabled=b||initial[i]);
+ async function submit(cmd){
+  if(busy||!ready()||!active())return;
+  busy=true;setBusy(true);status.textContent='Saving investigation…';
+  let result,out,before;
+  try{
+   result=await window.irlClaimHabitMC1(()=>{
+    if(window.irlAccountId?.()!==owner)return false;
+    before=snapshotProgress();rewardBatch=true;
+    try{out=M.submissionEdit(S,{...cmd,revision,stamp:new Date().toISOString()},{gain});return !!out}finally{rewardBatch=false}
+   });
+  }catch{result='unavailable'}
+  if(!active())return;
+  busy=false;setBusy(false);
+  if(result==='confirmed'){
+   dirty=false;
+   render();
+   if(out?.reward){progressSummary(before,out.reward,out.reward.skill,{});window.irlRefreshObjectives?.()}
+   openSubmissionsVA4({id:cmd.kind==='submit'?undefined:id,status:cmd.kind==='submit'?'Source added to the backlog.':cmd.kind==='start'?'Investigation started.':cmd.kind==='retire'?'Investigation retired.':out?.reward?.finished?'Investigation completed.':'Objective saved.'});
+   return;
+  }
+  status.textContent=result==='duplicate'?'Not saved: duplicate source, invalid fields, storage limit or changed progress. Your input is still here.':result==='pending'?'Save pending. Reconnect before making another edit.':result==='conflict'?'Another device saved first. Resolve the cloud conflict before retrying.':'Save unavailable. Your input has not been cleared.';
+ }
+ root.querySelector('[data-va4-close]').onclick=()=>{if(discard())closeDialog()};
+ root.querySelector('[data-va4-back]')?.addEventListener('click',()=>{if(discard())openSubmissionsVA4()});
+ root.querySelectorAll('[data-va4-case]').forEach(b=>b.onclick=()=>{if(discard())openSubmissionsVA4({id:b.dataset.va4Case})});
+ root.querySelector('[data-va4-start]')?.addEventListener('click',()=>void submit({kind:'start',id}));
+ root.querySelector('[data-va4-retire]')?.addEventListener('click',()=>{if(discard()&&confirm('Retire this investigation permanently? Completed work remains recorded.'))void submit({kind:'retire',id})});
+ if(form)form.onsubmit=e=>{
+  e.preventDefault();if(!form.reportValidity())return;
+  const f=form.elements;
+  if(form.dataset.va4Form==='submit'){
+   if(!M.canonicalSubmissionURL(f.url.value)){status.textContent='Enter a valid HTTPS source URL.';return}
+   void submit({kind:'submit',title:f.title.value,type:f.type.value,url:f.url.value,scope:f.scope.value,reason:f.reason.value});
+  }else void submit({kind:'finish',id,step,minutes:Number(f.minutes.value),body:f.body.value,reference:f.reference.value,classification:f.classification?.value||''});
+ };
+ if(!ready()){root.querySelectorAll('[type=submit],[data-va4-start],[data-va4-retire]').forEach(x=>x.disabled=true);status.textContent='Read-only until your account is connected and ready to save.'}
+}
 function bindArchiveVA2(root){
+ root.querySelectorAll('[data-va4-open]').forEach(b=>b.onclick=()=>openSubmissionsVA4());
  root.querySelectorAll('[data-va3-open]').forEach(b=>b.onclick=()=>openDossierVA3());
  const ready=!!window.irlAccountId?.()&&!!window.irlProgressReady?.()&&!!window.irlClaimHabitMC1;
  root.querySelectorAll('[data-va2-open]').forEach(b=>b.onclick=()=>{
