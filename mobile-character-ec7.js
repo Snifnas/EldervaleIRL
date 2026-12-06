@@ -17,7 +17,7 @@ export function projection(effective,lookup){
 }
 export function selection(manifest,gear){
  const name=s=>gear[s]?.name||'',meta=s=>manifest.items[name(s)]||gear[s]||{},d=s=>meta(s).design||'',metal=n=>/plate|helm|iron|steel|bronze|mithril|adamant|rune|dragon|sentinel|armou?r/i.test(n),ranger=n=>!!n&&!/peasant|novice|linen|apron|vest|scholar|robe|tunic|work|chef|toque/i.test(n),body=ranger(name('body'))&&!['apron','robe','coat','archivist'].includes(d('body')),head=d('head'),hood=head==='hood'||/hood|cowl/i.test(name('head')),closed=['fullhelm','greathelm'].includes(head)||/full helm|greathelm/i.test(name('head'));
- const chosen=[];
+ const art=manifest.authored||{},plateBody=!!art[name('body')]&&/platebody$/.test(name('body')),chosen=[];
  for(const g of manifest.groups){
   const n=g.name.toLowerCase();let slot='',visible=true;
   if(n.startsWith('ev_body_')){slot='body';visible=n.includes('ranger')===body}
@@ -27,15 +27,19 @@ export function selection(manifest,gear){
   else if(n.startsWith('ev_hood_')){slot='head';visible=hood}
   else if(n.startsWith('ev_face_'))visible=!closed;
   else if(n.startsWith('ev_hair_'))visible=!hood&&(!name('head')||['circlet','goggles','spectacles','headphones','antler'].includes(head));
-  else if(n.startsWith('ev_pauldron_')){slot='body';visible=d('body')==='brigandine'}
+  else if(n.startsWith('ev_pauldron_')){slot='body';visible=d('body')==='brigandine'&&!plateBody}
   if(!visible)continue;
   const item=gear[slot]||{},color=manifest.dyes[item.dye]||manifest.items[item.name]?.color||item.color;
   let rgb=n.startsWith('ev_hair_')||n.includes('eyebrows')?palette.hair:n.includes('eyes')?[.62,.65,.59]:n.startsWith('ev_face_')||/regular_male|skin/i.test(g.material)?palette.skin:color?hex(color):palette.cloth;
   if(slot==='body'&&metal(name('body'))&&/regular_male|skin/i.test(g.material))rgb=palette.lining;
-  chosen.push({...g,rgb,metal:slot&&metal(name(slot))?1:0});
+  const lining=(slot==='body'||slot==='hands')&&plateBody||['legs','feet'].includes(slot)&&!!art[name(slot)];
+  if(lining&&!/regular_male|skin/i.test(g.material))rgb=palette.lining;
+  chosen.push({...g,rgb,metal:!lining&&slot&&metal(name(slot))?1:0});
  }
  const pieces=[],missing=[],approx=[];
  for(const [slot,item] of Object.entries(gear)){
+  const variants=art[item.name],original=variants?.default||variants?.[metal(name('body'))?'plated':'cloth'];
+  if(original){pieces.push({...original,name:item.name,dye:manifest.dyes[item.dye]||null});if(item.dye&&newAccessories.has(item.name))approx.push(item.name+' (dye)');continue}
   const g=manifest.gear[item.name];
   if(item.newArt)approx.push(item.name);
   if(['body','hands','legs','feet'].includes(slot)||slot==='head'&&hood){if(!item.newArt)approx.push(item.name);continue}
@@ -72,8 +76,14 @@ function gearMesh(buffer,g,bones){
  }
  return out;
 }
-const vertex='attribute vec3 p;attribute vec3 n;attribute vec3 c;uniform vec2 rot;uniform vec2 frame;uniform float zoom;uniform float center;varying vec3 col;varying vec3 normal;void main(){float a=rot.x,b=rot.y;mat3 R=mat3(cos(a),0.,-sin(a),0.,1.,0.,sin(a),0.,cos(a));mat3 T=mat3(1.,0.,0.,0.,cos(b),sin(b),0.,-sin(b),cos(b));vec3 q=T*R*(p-vec3(0.,center,0.));normal=T*R*n;col=c;gl_Position=vec4(q.x*zoom*frame.x,q.y*zoom*frame.y,-q.z*.40,1.);}';
-const fragment='precision mediump float;varying vec3 col;varying vec3 normal;uniform float metal;void main(){vec3 N=normalize(normal);float l=abs(dot(N,normalize(vec3(-.4,.7,.6))));float rim=pow(1.-abs(N.z),2.);vec3 color=col*(.48+.65*l)+vec3(.17)*rim+metal*vec3(.12)*pow(l,8.);gl_FragColor=vec4(color,1.);}';
+export function authoredMesh(buffer,g){
+ const d=new DataView(buffer);if(buffer.byteLength<8||d.getUint32(0,true)!==0x39434545||d.getUint32(4,true)!==g.count||!Number.isInteger(g.count)||g.count<3||g.count>150000||g.count%3||buffer.byteLength!==8+g.count*16)throw Error('Invalid authored geometry');
+ const out=new Float32Array(g.count*11),dye=g.dye?hex(g.dye):null;
+ for(let i=0;i<g.count;i++){const o=8+i*16,mask=d.getUint8(o+14),p=[0,2,4].map(j=>d.getInt16(o+j,true)/8192),n=norm([6,7,8].map(j=>d.getInt8(o+j)/127));if(mask>2)throw Error('Invalid dye mask');let rgb=[9,10,11].map(j=>d.getUint8(o+j)/255);if(dye&&mask)rgb=mask===2?dye.map(v=>v+(1-v)*.23):dye;out.set([...p,...n,...rgb,d.getUint8(o+12)/255,d.getUint8(o+13)/255],i*11)}
+ return out;
+}
+const vertex='attribute vec2 finish;varying vec2 surface;attribute vec3 p;attribute vec3 n;attribute vec3 c;uniform vec2 rot;uniform vec2 frame;uniform float zoom;uniform float center;varying vec3 col;varying vec3 normal;void main(){float a=rot.x,b=rot.y;mat3 R=mat3(cos(a),0.,-sin(a),0.,1.,0.,sin(a),0.,cos(a));mat3 T=mat3(1.,0.,0.,0.,cos(b),sin(b),0.,-sin(b),cos(b));vec3 q=T*R*(p-vec3(0.,center,0.));normal=T*R*n;col=c;surface=finish;gl_Position=vec4(q.x*zoom*frame.x,q.y*zoom*frame.y,-q.z*.40,1.);}';
+const fragment='precision mediump float;varying vec3 col;varying vec3 normal;varying vec2 surface;void main(){vec3 N=normalize(normal);if(N.z<0.)N=-N;vec3 L=normalize(vec3(-.48,.72,.56));float diffuse=max(0.,dot(N,L));float fill=max(0.,dot(N,normalize(vec3(.8,.15,.4))));float metal=surface.x,rough=surface.y;vec3 H=normalize(L+vec3(0.,0.,1.));float spec=pow(max(0.,dot(N,H)),mix(80.,5.,rough));float rim=pow(1.-abs(N.z),2.);vec3 color=col*(.40+.56*diffuse+.22*fill)+mix(vec3(.09),col*.75,metal)*spec*(1.-rough*.65)+vec3(.11)*rim;gl_FragColor=vec4(clamp(color,0.,1.),1.);}';
 function makeRenderer(canvas,manifest){
  const gl=canvas.getContext('webgl',{alpha:false,antialias:true,preserveDrawingBuffer:false,powerPreference:'low-power'});
  if(!gl)throw Error('3D unavailable');const ext=gl.getExtension('OES_element_index_uint');
@@ -81,7 +91,7 @@ function makeRenderer(canvas,manifest){
  function shader(type,src){const s=gl.createShader(type);shaders.push(s);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error('Shader unavailable');gl.attachShader(program,s)}
  function dispose(){for(const b of buffers)gl.deleteBuffer(b);for(const s of shaders)gl.deleteShader(s);gl.deleteProgram(program)}
  try{shader(gl.VERTEX_SHADER,vertex);shader(gl.FRAGMENT_SHADER,fragment);gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error('3D unavailable');gl.useProgram(program)}catch(e){dispose();throw e}
- const attr=Object.fromEntries(['p','n','c'].map(k=>[k,gl.getAttribLocation(program,k)])),u=Object.fromEntries(['rot','frame','zoom','center','metal'].map(k=>[k,gl.getUniformLocation(program,k)]));
+ const attr=Object.fromEntries(['p','n','c','finish'].map(k=>[k,gl.getAttribLocation(program,k)])),u=Object.fromEntries(['rot','frame','zoom','center'].map(k=>[k,gl.getUniformLocation(program,k)]));
  function buffer(target,data){const b=gl.createBuffer();buffers.push(b);gl.bindBuffer(target,b);gl.bufferData(target,data,gl.STATIC_DRAW);return b}
  function addBase(data,g){
   let verts=data.vertices,indices=data.indices,indexType=gl.UNSIGNED_INT;
@@ -89,16 +99,17 @@ function makeRenderer(canvas,manifest){
   draws.push({v:buffer(gl.ARRAY_BUFFER,verts),i:buffer(gl.ELEMENT_ARRAY_BUFFER,indices),count:indices.length,type:indexType,color:g.rgb,metal:g.metal,stride:24});
  }
  function addGear(data){draws.push({v:buffer(gl.ARRAY_BUFFER,data),count:data.length/9,metal:1,stride:36})}
+ function addAuthored(data){draws.push({v:buffer(gl.ARRAY_BUFFER,data),count:data.length/11,stride:44,authored:true})}
  function draw(yaw,pitch,zoom){
   if(document.hidden||gl.isContextLost())return;const ratio=Math.min(1.5,devicePixelRatio||1),w=Math.max(1,Math.round(canvas.clientWidth*ratio)),h=Math.max(1,Math.round(canvas.clientHeight*ratio));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
   gl.viewport(0,0,w,h);gl.clearColor(.115,.16,.135,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);
   gl.uniform2f(u.rot,yaw,pitch);gl.uniform2f(u.frame,Math.min(1,h/w),Math.min(1,w/h));gl.uniform1f(u.zoom,zoom*1.6/(manifest.bounds[1][1]-manifest.bounds[0][1]));gl.uniform1f(u.center,(manifest.bounds[1][1]+manifest.bounds[0][1])*.5);
   for(const d of draws){gl.bindBuffer(gl.ARRAY_BUFFER,d.v);for(const [k,off] of [['p',0],['n',12]]){gl.enableVertexAttribArray(attr[k]);gl.vertexAttribPointer(attr[k],3,gl.FLOAT,false,d.stride,off)}
    if(d.color){gl.disableVertexAttribArray(attr.c);gl.vertexAttrib3fv(attr.c,d.color)}else{gl.enableVertexAttribArray(attr.c);gl.vertexAttribPointer(attr.c,3,gl.FLOAT,false,d.stride,24)}
-   gl.uniform1f(u.metal,d.metal);if(d.i){gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,d.i);gl.drawElements(gl.TRIANGLES,d.count,d.type,0)}else gl.drawArrays(gl.TRIANGLES,0,d.count);
+   if(d.authored){gl.enableVertexAttribArray(attr.finish);gl.vertexAttribPointer(attr.finish,2,gl.FLOAT,false,d.stride,36)}else{gl.disableVertexAttribArray(attr.finish);gl.vertexAttrib2f(attr.finish,d.metal||0,d.metal ? .45 : .8)}if(d.i){gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,d.i);gl.drawElements(gl.TRIANGLES,d.count,d.type,0)}else gl.drawArrays(gl.TRIANGLES,0,d.count);
   }
  }
- return {draw,addBase,addGear,dispose};
+ return {draw,addBase,addGear,addAuthored,dispose};
 }
 export async function mount(root,gear,{live,signal,assets=new Map()}){
  const status=root.querySelector('[data-ec7-status]'),canvas=root.querySelector('canvas'),notes=root.querySelector('[data-ec7-notes]'),controls=root.querySelector('[data-ec7-controls]');
@@ -111,11 +122,11 @@ export async function mount(root,gear,{live,signal,assets=new Map()}){
   const get=async path=>{const res=await fetch('./ec7/'+path,{signal,credentials:'same-origin'});if(!res.ok)throw Error('Preview asset unavailable');return res};
   const m=assets.get('manifest.json')||await (await get('manifest.json')).json();if(!alive())return cleanup();assets.set('manifest.json',m);if(m.schema!==1||!Array.isArray(m.groups)||!Array.isArray(m.bounds))throw Error('Preview format');
   const chosen=selection(m,gear),names=[...chosen.missing,...chosen.approx];
-  notes.textContent=names.length?'Simplified or unavailable geometry: '+[...new Set(names)].join(', ')+'. New native armour/accessories, cape cloth and textures are not yet fully exported.':'Native source geometry · fixed idle pose · simplified materials.';
+  notes.textContent=names.length?'Simplified or unavailable geometry: '+[...new Set(names)].join(', ')+'. Cape cloth, base mesh textures and some dyes remain simplified.':'Original native geometry · fixed idle pose · simplified base mesh textures.';
   renderer=makeRenderer(canvas,m);
   const load=async file=>{if(!safeFile(file))throw Error('Preview asset path');if(assets.has(file))return assets.get(file);const b=await (await get(file)).arrayBuffer();if(alive()&&b.byteLength<=4000000){while(assets.size>=32){const key=[...assets.keys()].find(k=>k!=='manifest.json');if(!key)break;assets.delete(key)}assets.set(file,b)}return b};
   for(const g of chosen.chosen){const b=await load(g.file);if(!alive())return cleanup();renderer.addBase(meshBase(b),g)}
-  for(const g of chosen.pieces){const b=await load(g.file);if(!alive())return cleanup();renderer.addGear(gearMesh(b,g,m.bones))}
+  for(const g of chosen.pieces){const b=await load(g.file);if(!alive())return cleanup();if(g.format==='ec9-v1')renderer.addAuthored(authoredMesh(b,g));else renderer.addGear(gearMesh(b,g,m.bones))}
   if(!alive())return cleanup();status.textContent='Drag to rotate · pinch to zoom';controls.hidden=false;canvas.hidden=false;
   observer=new ResizeObserver(schedule);observer.observe(canvas);document.addEventListener('visibilitychange',schedule);
   const dist=()=>{const p=[...points.values()];return p.length===2?Math.hypot(p[0][0]-p[1][0],p[0][1]-p[1][1]):0};
