@@ -3,6 +3,7 @@
 import {readFile,writeFile,rm,mkdir,cp,readdir,stat} from 'node:fs/promises';
 import {dirname} from 'node:path';
 import assert from 'node:assert/strict';
+import {publishCharacter} from './export-character-ec7.mjs';
 const source=await readFile('index.html','utf8'),sw=await readFile('sw.js','utf8');
 const precache=JSON.parse(sw.match(/const A=(\[[^;]+\]);/)[1]);
 const marker=sw.match(/const C='([^']+)';/)[1];
@@ -31,6 +32,9 @@ for(const rel of files){
  await cp(path,output+'/'+path);
 }
 await writeFile(output+'/index.html',html);
+// Viewer code and meshes are optional same-origin assets, never shell precache.
+const characterAssets=['./mobile-character-ec7.js',...await publishCharacter(output)];
+await cp('mobile-character-ec7.js',output+'/mobile-character-ec7.js');
 const manifest=JSON.parse(await readFile('manifest.webmanifest','utf8'));
 manifest.name='Eldervale IRL Companion';manifest.description='Your Eldervale skills, quests, habits and daily progress. Play the 3D world in the native client.';
 await writeFile(output+'/manifest.webmanifest',JSON.stringify(manifest,null,2));
@@ -38,7 +42,7 @@ const cacheName=marker+'-companion-only-mc10';
 // Preserve existing app identity, account storage and offline shell. Only
 // companion-owned same-origin files may enter the new cache; no Three.js CDN.
 const worker="const C="+JSON.stringify(cacheName)+";const A="+JSON.stringify(precache)+";\n"+
-"const allowed=new Set(A.concat("+JSON.stringify(extras)+").map(p=>new URL(p,self.registration.scope).pathname));\n"+
+"const allowed=new Set(A.concat("+JSON.stringify([...extras,...characterAssets])+").map(p=>new URL(p,self.registration.scope).pathname));\n"+
 "self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(A)).then(()=>self.skipWaiting())));\n"+
 "self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('eldervale-irl-')&&k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));\n"+
 "self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;const u=new URL(e.request.url);if(u.origin!==location.origin)return;const nav=e.request.mode==='navigate';if(!allowed.has(u.pathname))return;e.respondWith(fetch(e.request).then(async r=>{if(r.ok){const c=await caches.open(C);await c.put(e.request,r.clone())}return r}).catch(async()=>{const c=await caches.open(C);return (await c.match(e.request))||(nav?await c.match('./index.html'):null)||Response.error()}))});\n";
