@@ -164,3 +164,12 @@ func delete_entry(row: Dictionary) -> Dictionary:
 	var paths: Array=[image_path(owner,row["id"],"full"),image_path(owner,row["id"],"thumb")]
 	var removed: Dictionary=await _request(BUCKET+"quest-photos",HTTPClient.METHOD_DELETE,JSON.stringify({"prefixes":paths}).to_utf8_buffer())
 	return {"ok":true,"cleanup":removed.get("ok",false)}
+
+func list_frames() -> Dictionary:
+	var r: Dictionary=await _request(TABLE+"?owner_id=eq."+owner+"&frame_slot=not.is.null&select="+COLS+"&order=frame_slot.asc&limit=4",HTTPClient.METHOD_GET)
+	if not r.get("ok",false): return {"ok":false}
+	var rows: Variant=JSON.parse_string(r["bytes"].get_string_from_utf8())
+	if not rows is Array or rows.size()>4: return {"ok":false}
+	for row in rows:
+		if not row is Dictionary or CATALOG.title_for(str(row.get("quest_key",""))).is_empty() or not valid_row(row,owner,str(row.get("quest_key",""))) or int(row.get("frame_slot",0)) not in [1,2,3,4]: return {"ok":false}
+	return {"ok":true,"rows":rows}
