@@ -1164,6 +1164,8 @@ func trail_points() -> PackedVector3Array:
 	if not is_instance_valid(weapon) or not weapon is MeshInstance3D: return PackedVector3Array()
 	var mesh_node: MeshInstance3D=weapon as MeshInstance3D
 	if mesh_node.mesh==null: return PackedVector3Array()
+	if str(gear.get("weapon",""))=="Dragon scimitar" and str(mesh_node.name).begins_with("EC5_"):
+		return PackedVector3Array([mesh_node.to_global(Vector3(0.012,0.22,0)),mesh_node.to_global(Vector3(0.235,0.82,0))])
 	var bounds: AABB=mesh_node.mesh.get_aabb()
 	var length: float=bounds.end.y
 	if length<0.08 or length>3.0: return PackedVector3Array()
