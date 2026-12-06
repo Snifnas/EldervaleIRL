@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import vm from 'node:vm';
-const source=await readFile('photo-album.js','utf8');
+const archive=await readFile('manuscripts.js','utf8');
+const source=archive.slice(archive.indexOf('/* PA4 candidate:'));
 const sandbox={window:{}};
 vm.runInNewContext(source,sandbox);
 const pa=sandbox.window.irlPhotoAlbum;
@@ -25,5 +26,5 @@ assert(!pa.checkRow({...row,digest:'x'},a,'a-frame-of-light'));
 assert(pa.button('A Frame of Light').includes('data-photo-quest'));
 assert.equal(pa.button('unknown'),'');
 const html=await readFile('index.html','utf8'),sw=await readFile('sw.js','utf8'),journal=await readFile('mobile-progress-mc6.js','utf8');
-assert(html.includes('src="./photo-album.js"'));assert(sw.includes('"./photo-album.js"'));assert(journal.includes('data-photo-archive'));assert(journal.includes('irlPhotoAlbum?.button'));
+assert(html.includes('src="./manuscripts.js"'));assert(sw.includes('"./manuscripts.js"'));assert(!sw.includes('"./photo-album.js"'));assert(journal.includes('data-photo-archive'));assert(journal.includes('irlPhotoAlbum?.button'));
 console.log('PA companion catalogue parity, ownership response checks, safe paths and integration assertions passed.');
