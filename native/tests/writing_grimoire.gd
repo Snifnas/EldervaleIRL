@@ -35,7 +35,7 @@ func _run() -> void:
 	var panel: Control=BOOK.new()
 	root.add_child(panel)
 	var empty: Array[String]=[]
-	panel.call("configure",Callable(),"",empty,false)
+	panel.call("configure",Callable(),"",empty,"",false)
 	if not _check(not panel.get("page").editable and panel.get("save_button").disabled,"guest cannot edit"): return
 	panel.call("request_close")
 	await process_frame
