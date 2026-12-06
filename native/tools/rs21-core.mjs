@@ -105,16 +105,29 @@ function build(old,baseG,hairG,bootG,{inflate,deflate,jpeg,jpegEncode}){
  function section(y){const segs=[];for(const f of faces){if(!["linen_tunic","tunic_skirt"].includes(f.surface))continue;const p=f.v.map(i=>pos[i]),out=[];for(let k=0;k<3;k++){const a=p[k],b=p[(k+1)%3];if((a[1]<y)===(b[1]<y))continue;const t=(y-a[1])/(b[1]-a[1]);out.push([a[0]+t*(b[0]-a[0]),a[2]+t*(b[2]-a[2])+.004]);}if(out.length===2)segs.push(out);}return segs;}
  function radii(y){const segs=section(y),r=[];for(let k=0;k<N;k++){const a=k/N*Math.PI*2,dx=Math.sin(a),dz=Math.cos(a);let best=0;for(const [A,B] of segs){const ex=B[0]-A[0],ez=B[1]-A[1],det=dx*ez-dz*ex;if(Math.abs(det)<1e-10)continue;const d=(A[0]*ez-A[1]*ex)/det,t=(A[0]*dz-A[1]*dx)/det;if(d>0&&t>=-1e-5&&t<=1.00001)best=Math.max(best,d);}if(!best)best=1/Math.sqrt((dx/.20)**2+(dz/.17)**2);r.push(best);}
  return r.map((v,k)=>Math.max(v,r[(k+N-1)%N]*.995,r[(k+1)%N]*.995)+.012);}
- const ys=[1.011,.962],rad=ys.map(radii),band=[];
- for(let j=0;j<4;j++){let row=[],y=ys[j%2];for(let k=0;k<N;k++){const a=k/N*Math.PI*2,r=rad[j%2][k]-(j>=2?.005:0);row.push(vertex([r*Math.sin(a),y,r*Math.cos(a)-.004],[k/N,j/3]));}band.push(row);}
+ const ys=Array.from({length:9},(_,i)=>1.011-.049*i/8),rad=ys.map(radii),band=[];
+ // Use the full measured vertical envelope, preventing intermediate cloth peaks
+ // from cutting through the belt. The belt is a continuous piece of leather.
+ const envelope=Array.from({length:N},(_,k)=>Math.max(...rad.map(row=>row[k]))+.004);
+ const bandTex=texture(256,64,(x,y)=>{const grain=(noise(x,y)-.5)*12,edge=y<4||y>59,thread=(y===6||y===57)&&x%8<4;return thread?[118,86,52,255]:edge?[53+grain,35+grain,20+grain,255]:[75+grain,48+grain,28+grain,255];},deflate,true);
+ mats[leather]={name:"waist_belt_leather",rgb:[1,1,1],rough:.78,tex:addTex(bandTex,"belt_grain_stitch")};
+ for(let j=0;j<4;j++){let row=[],y=j%2===0?ys[0]:ys[8];for(let k=0;k<N;k++){const a=k/N*Math.PI*2,r=envelope[k]-(j>=2?.005:0);row.push(vertex([r*Math.sin(a),y,r*Math.cos(a)-.004],[k/N*4,j%2]));}band.push(row);}
  for(let k=0;k<N;k++){const n=(k+1)%N;for(const [a,b] of [[0,1],[1,3],[3,2],[2,0]])add([band[a][k],band[b][k],band[b][n],band[a][n]],leather,"belt");}
- const buckleZ=Math.max(rad[0][0],rad[1][0])+.001;
+ const buckleZ=envelope[0]+.001;
  function box(center,sz,mat,surface){const [a,b,c]=sz.map(v=>v/2),p=[[-a,-b,-c],[a,-b,-c],[a,b,-c],[-a,b,-c],[-a,-b,c],[a,-b,c],[a,b,c],[-a,b,c]].map(q=>vertex(q.map((v,k)=>v+center[k]),[0,0]));for(const f of [[0,3,2,1],[4,5,6,7],[0,1,5,4],[3,7,6,2],[0,4,7,3],[1,2,6,5]])add(f.map(i=>p[i]),mat,surface);}
  for(const [x,y,w,h] of [[-.028,.985,.008,.047],[.028,.985,.008,.047],[0,1.005,.064,.007],[0,.965,.064,.007],[0,.985,.008,.039]])box([x,y,buckleZ],[w,h,.009],brass,"buckle");
  // Neck and sleeve edge trim: detect actual open boundaries, excluding UV split seams.
  const bmap=new Map(),pk=i=>pos[i].map(x=>Math.round(x*1e5)).join(":");
  for(const f of faces.filter(f=>f.surface==="linen_tunic"))for(let k=0;k<3;k++){const a=f.v[k],b=f.v[(k+1)%3],id=[pk(a),pk(b)].sort().join("/");if(!bmap.has(id))bmap.set(id,[]);bmap.get(id).push({a,b,f});}
  for(const list of bmap.values()){if(list.length!==1)continue;const {a,b,f}=list[0],A=pos[a],B=pos[b];if(Math.max(A[1],B[1])<1.05||dist(A,B)<1e-9)continue;const C=pos[f.v.find(v=>v!==a&&v!==b)],normal=unit(cross(sub(B,A),sub(C,A))),edge=unit(sub(B,A)),inside=unit(cross(normal,edge)),w=.0035;const strip=[A,B,B.map((x,k)=>x+inside[k]*w),A.map((x,k)=>x+inside[k]*w)].map(p=>vertex(p.map((x,k)=>x+normal[k]*.0018),[0,0]));add(strip,trim,"tunic_stitching");}
+ // A modest tailored placket and lacing, projected onto the actual cloth.
+ // Keeps the base tunic functional rather than turning it into an armour set.
+ const frontFaces=faces.filter(f=>f.surface==="linen_tunic"&&f.v.every(i=>pos[i][1]>1.24&&Math.abs(pos[i][0])<.11));
+ function clothZ(x,y){let z=-Infinity;for(const f of frontFaces){const [A,B,C]=f.v.map(i=>pos[i]),den=(B[1]-C[1])*(A[0]-C[0])+(C[0]-B[0])*(A[1]-C[1]);if(Math.abs(den)<1e-10)continue;const a=((B[1]-C[1])*(x-C[0])+(C[0]-B[0])*(y-C[1]))/den,b=((C[1]-A[1])*(x-C[0])+(A[0]-C[0])*(y-C[1]))/den,c=1-a-b;if(Math.min(a,b,c)>=-1e-5)z=Math.max(z,a*A[2]+b*B[2]+c*C[2]);}return z;}
+ function projectedRibbon(x0,y0,x1,y1,w,mat,surface){const dx=x1-x0,dy=y1-y0,len=Math.hypot(dx,dy),nx=-dy/len,ny=dx/len;let last=null;for(let i=0;i<=12;i++){const t=i/12,xx=x0+dx*t,yy=y0+dy*t,row=[];for(const side of [-1,1]){const x=xx+side*w*nx/2,y=yy+side*w*ny/2,z=clothZ(x,y);if(!Number.isFinite(z))continue;row.push(vertex([x,y,z+.0032],[t,(side+1)/2]));}if(row.length===2&&last)add([last[0],row[0],row[1],last[1]],mat,surface);last=row.length===2?row:null;}}
+ projectedRibbon(-.009,1.420,-.009,1.315,.006,trim,"tunic_placket");
+ projectedRibbon(.009,1.420,.009,1.315,.006,trim,"tunic_placket");
+ for(let i=0;i<3;i++){let y=1.402-i*.025;projectedRibbon(-.009,y,.009,y-.015,.003,leather,"tunic_lacing");projectedRibbon(.009,y,-.009,y-.015,.003,leather,"tunic_lacing");}
  // Conservative edge collapse on the actual body. Lock UV seams and boundaries,
  // head, hands, elbows and knees. Reject collapses with local orientation flips.
  let bf=faces.filter(f=>f.surface==="body"),before=bf.length;
@@ -165,4 +178,11 @@ function render(model,deflate,detail=false){
  return pngEncode(W,H,rgb,deflate);
 }
 
-export {parseGLB,read,build,writeGLB,render};
+// Load the previous real mesh for a controlled review with the same renderer.
+function reviewOriginal(g){const pos=[],uv=[],normals=[],faces=[],mats=g.j.materials.map(m=>({name:m.name,rgb:m.pbrMetallicRoughness.baseColorFactor.slice(0,3).map(x=>Math.pow(x,1/2.2)),rough:m.pbrMetallicRoughness.roughnessFactor,metal:0}));for(const mesh of g.j.meshes)for(const p of mesh.primitives){const a=read(g,p.attributes.POSITION),n=read(g,p.attributes.NORMAL),u=read(g,p.attributes.TEXCOORD_0),ix=read(g,p.indices).flat(),off=pos.length;pos.push(...a);normals.push(...n);uv.push(...u);for(let i=0;i<ix.length;i+=3)faces.push({v:ix.slice(i,i+3).map(k=>k+off),mat:p.material,surface:mesh.name});}return {pos,uv,normals,faces,mats,textures:[]};}
+function comparison(oldImage,newImage,inflate,deflate){
+ const a=pngDecode(oldImage,inflate),b=pngDecode(newImage,inflate),w=a.width+b.width,h=a.height,out=new Uint8Array(w*h*3);
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){const src=x<a.width?a:b,i=(y*src.width+(x<a.width?x:x-a.width))*4,j=(y*w+x)*3;out.set(src.data.subarray(i,i+3),j);}return pngEncode(w,h,out,deflate);
+}
+function thumbnail(img,inflate,deflate){const a=pngDecode(img,inflate),w=240,h=150,data=new Uint8Array(w*h*3);for(let y=0;y<h;y++)for(let x=0;x<w;x++){let q=[0,0,0];for(let j=0;j<4;j++)for(let i=0;i<4;i++){const k=((y*4+j)*a.width+x*4+i)*4;for(let c=0;c<3;c++)q[c]+=a.data[k+c];}for(let c=0;c<3;c++)data[(y*w+x)*3+c]=Math.round(q[c]/16);}return pngEncode(w,h,data,deflate);}
+export {parseGLB,read,build,writeGLB,render,reviewOriginal,comparison,thumbnail};
