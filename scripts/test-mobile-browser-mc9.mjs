@@ -104,6 +104,16 @@ for(const engine of [chromium,webkit]){
   await graph.locator('svg [data-va5-node="concept:alchemy"]').click();
   await page.waitForFunction(()=>document.querySelector('.va5-graph')?.dataset.focus==='concept:alchemy');
   await graph.locator('[data-va5-close]').click();
+  // VA6: first earned artefact/title, no seal until final completion, real collection UI.
+  await archive.locator('[data-va6-open]').click();const rewards=page.locator('.va6-collection');await rewards.waitFor();
+  assert((await rewards.innerText()).includes('1/7 artefacts earned'));
+  assert((await rewards.innerText()).includes('Initiate of the Archive'));
+  assert.equal(await rewards.locator('.va6-artefact svg').count(),7);
+  assert.equal(await page.evaluate(()=>S.boundRewards['Unopened Black Notebook']),1);
+  assert.equal(await page.evaluate(()=>S.milestones['archive:jung:initiated'].detail),'Title unlocked: Initiate of the Archive');
+  assert.equal(await page.evaluate(()=>item('Unopened Black Notebook').rewardOnly),true);
+  assert.equal(await page.evaluate(()=>S.xp.Magic),380);
+  await rewards.locator('[data-va6-close]').click();
   console.log(engine.name(),'MC9 actual mobile quest and canonical icon integration');await context.close();
  }finally{await browser.close()}
 }
