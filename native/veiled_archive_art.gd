@@ -205,3 +205,63 @@ static func cottage_book(s: Dictionary,id: String) -> Node3D:
 	for row in records(s):
 		if row["index"]==i: return artifact(i,row["name"],row["color"])
 	return null
+
+static func inspector(parent: Control,s: Dictionary,id: String) -> void:
+	var model: Node3D=cottage_book(s,id)
+	if model==null: return
+	var host:=SubViewportContainer.new()
+	host.custom_minimum_size=Vector2(280,280)
+	host.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	host.stretch=true
+	parent.add_child(host)
+	var vp:=SubViewport.new()
+	vp.own_world_3d=true
+	vp.render_target_update_mode=SubViewport.UPDATE_ONCE
+	host.add_child(vp)
+	var pivot:=Node3D.new()
+	vp.add_child(pivot)
+	pivot.add_child(model)
+	model.position.y=-0.13
+	pivot.rotation_degrees.y=18
+	var world:=WorldEnvironment.new()
+	var env:=Environment.new()
+	env.background_mode=Environment.BG_COLOR
+	env.background_color=Color("#24262c")
+	env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color=Color("#e6e5df")
+	env.ambient_light_energy=0.68
+	world.environment=env
+	vp.add_child(world)
+	var lamp:=DirectionalLight3D.new()
+	lamp.light_color=Color("#fff0dd")
+	lamp.light_energy=1.25
+	lamp.rotation_degrees=Vector3(-35,-35,0)
+	vp.add_child(lamp)
+	var camera:=Camera3D.new()
+	vp.add_child(camera)
+	camera.position=Vector3(0,0,0.7)
+	camera.look_at(Vector3.ZERO)
+	camera.projection=Camera3D.PROJECTION_ORTHOGONAL
+	camera.size=0.36
+	camera.current=true
+	var redraw: Callable=preload("res://scholarly_render.gd").attach(host,vp)
+	var rotation:=HSlider.new()
+	rotation.min_value=-180
+	rotation.max_value=180
+	rotation.step=1
+	rotation.value=18
+	rotation.tooltip_text="Rotate the volume"
+	parent.add_child(rotation)
+	rotation.value_changed.connect(func(value: float):
+		pivot.rotation_degrees.y=value
+		redraw.call())
+	var zoom:=HSlider.new()
+	zoom.min_value=0.8
+	zoom.max_value=1.6
+	zoom.step=0.05
+	zoom.value=1.0
+	zoom.tooltip_text="Zoom"
+	parent.add_child(zoom)
+	zoom.value_changed.connect(func(value: float):
+		camera.size=0.36/value
+		redraw.call())
