@@ -46,6 +46,11 @@ func _initialize() -> void:
 		quit(1)
 		return
 	print("VA5_GRAPH_OK")
+	if not _va7(c):
+		push_error("VA7 branch progression regression")
+		quit(1)
+		return
+	print("VA7_BRANCHES_OK")
 	if not _sl2(c):
 		push_error("SL2 reward regression")
 		quit(1)
@@ -436,3 +441,63 @@ func _va5(c: Dictionary) -> bool:
 	restored["name"]="another_player"
 	if not reader.graph_summary(restored).is_empty(): return false
 	return save.same_json(s,before)
+
+func _va7(c: Dictionary) -> bool:
+	var archive=preload("res://veiled_archive_catalog.gd")
+	var commands=preload("res://progress_commands.gd")
+	var save=preload("res://save_contract.gd")
+	var s: Dictionary=c["base"].duplicate(true)
+	s["name"]=archive.OWNER
+	var stamp: String="2026-12-06T15:00:00.000Z"
+	var unix: int=int(Time.get_unix_time_from_datetime_string(stamp))
+	var xp_before: float=float(s["xp"]["Magic"])
+	var coins_before: float=float(s["coins"])
+	var qp_before: float=float(s["qp"])
+	var seals_before: int=int(s["inventory"].get("Masterwork Seal",0))
+	if archive.BRANCH_ROWS.size()!=13: return false
+	for row in archive.BRANCH_ROWS:
+		if not QUEST.locked(c,s,row[2]): return false
+		if not RULES.quest(c,row[2],"another_player").is_empty(): return false
+	var first: String=archive.ROWS[0][0]
+	var discover: Dictionary=commands.apply(c,s,{"kind":"discover","quest":first},stamp,unix)
+	if not discover.get("ok"): return false
+	var done: Dictionary=commands.apply(c,discover["state"],{"kind":"quest","quest":first,"step":0,"minutes":30,"effort":3,"finish":true},stamp,unix)
+	if not done.get("ok"): return false
+	s=done["state"]
+	var available: int=0
+	for row in archive.BRANCH_ROWS:
+		if not QUEST.locked(c,s,row[2]): available+=1
+	if available!=6: return false
+	var final_name: String=archive.BRANCH_ROWS[-1][2]
+	if not QUEST.locked(c,s,final_name): return false
+	for i in range(archive.BRANCH_ROWS.size()-1):
+		var row: Array=archive.BRANCH_ROWS[i]
+		var name: String=row[2]
+		var q: Dictionary=RULES.quest(c,name,archive.OWNER)
+		if q.is_empty() or q["fixedReadingXp"]!=[row[4]] or q["reward"]!=row[6] or QUEST.locked(c,s,name): return false
+		discover=commands.apply(c,s,{"kind":"discover","quest":name},stamp,unix)
+		if not discover.get("ok"): return false
+		var partial: Dictionary=commands.apply(c,discover["state"],{"kind":"quest","quest":name,"step":0,"minutes":10,"effort":3,"finish":false},stamp,unix)
+		if not partial.get("ok") or partial["reward"]["xp"]!=0: return false
+		var command: Dictionary={"kind":"quest","quest":name,"step":0,"minutes":30,"effort":3,"finish":true}
+		done=commands.apply(c,partial["state"],command,stamp,unix)
+		if not done.get("ok") or done["reward"]["xp"]!=row[4]: return false
+		s=done["state"]
+		if s["boundRewards"].get(row[6],0)!=1 or s["inventory"].get(row[6],0)!=1 or commands.apply(c,s,command,stamp,unix).get("ok"): return false
+	if not QUEST.locked(c,s,final_name): return false
+	for i in range(1,archive.ROWS.size()):
+		var name: String=archive.ROWS[i][0]
+		discover=commands.apply(c,s,{"kind":"discover","quest":name},stamp,unix)
+		if not discover.get("ok"): return false
+		done=commands.apply(c,discover["state"],{"kind":"quest","quest":name,"step":0,"minutes":30,"effort":3,"finish":true},stamp,unix)
+		if not done.get("ok"): return false
+		s=done["state"]
+	if QUEST.locked(c,s,final_name): return false
+	discover=commands.apply(c,s,{"kind":"discover","quest":final_name},stamp,unix)
+	if not discover.get("ok"): return false
+	done=commands.apply(c,discover["state"],{"kind":"quest","quest":final_name,"step":0,"minutes":30,"effort":3,"finish":true},stamp,unix)
+	if not done.get("ok") or done["reward"]["xp"]!=90: return false
+	s=done["state"]
+	if s["inventory"].get("Codex of Open Questions",0)!=1 or s["boundRewards"].get("Codex of Open Questions",0)!=1: return false
+	var restored: Variant=JSON.parse_string(save.browser_json(s))
+	return restored is Dictionary and save.same_json(s,restored) and float(s["xp"]["Magic"])-xp_before==1590 and float(s["coins"])-coins_before==640 and float(s["qp"])-qp_before==2 and int(s["inventory"].get("Masterwork Seal",0))-seals_before==1
