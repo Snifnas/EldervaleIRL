@@ -97,7 +97,7 @@ function mastery(skill,level,xp,thresholds){
  return {skill,level:l,xp:x,rank:masteryRanks[masteryLevels.filter(n=>n<=l).length],nextLevel:l===99?null:l+1,nextLevelXP:l===99?0:Math.max(0,positive(thresholds[l+1])-x),nextMilestone:next||null,milestoneXP:next?Math.max(0,positive(thresholds[next])-x):0,progress:next?pct(x-positive(thresholds[from]),positive(thresholds[next])-positive(thresholds[from])):100};
 }
 function recordedXP(log,skill,days,now,dayOf){
- const dayKey=dayOf(now),start=new Date(dayKey+'T12:00:00Z');start.setUTCDate(start.getUTCDate()-days+1);
+ days=Number(days)===30?30:7;const dayKey=dayOf(now),start=new Date(dayKey+'T12:00:00Z');start.setUTCDate(start.getUTCDate()-days+1);
  const buckets=Array.from({length:days},(_,i)=>{const d=new Date(start);d.setUTCDate(d.getUTCDate()+i);return {day:d.toISOString().slice(0,10),xp:0}});
  const byDay=new Map(buckets.map(b=>[b.day,b])),recent=[];
  for(const r of log||[]){
@@ -111,7 +111,7 @@ function recordedXP(log,skill,days,now,dayOf){
 function masteryDetail(m,opts={}){
  const e=escape,fmt=opts.fmt||String,next=m.nextMilestone;
  const milestones=masteryLevels.map(n=>'<span class="'+(m.level>=n?'earned':n===next?'next':'')+'">'+n+'</span>').join('');
- return '<section class="mr4-mastery"><div class="row"><b>'+e(m.rank)+' · '+e(m.skill)+'</b><small>'+e(m.level===99?'Mastered':'Level '+m.level)+'</small></div><div class="mr4-milestones" aria-label="Mastery milestones">'+milestones+'</div>'+meter(m.progress,100)+'<p class="tiny">'+(next?e(fmt(m.milestoneXP))+' XP to level '+next+' milestone':'All mastery milestones reached')+'</p>'+(opts.cape?'<p class="tiny">'+e(opts.cape)+'</p>':'')+'<button type="button" class="btn" data-mr4-detail="'+e(m.skill)+'">Mastery &amp; XP history</button></section>';
+ return '<section class="mr4-mastery"><div class="row"><b>'+e(m.rank)+' · '+e(m.skill)+'</b><small>'+e(m.level===99?'Mastered':'Level '+m.level)+'</small></div><div class="mr4-milestones" aria-label="Mastery milestones">'+milestones+'</div>'+meter(m.progress,100)+'<p class="tiny">'+(next?e(fmt(m.milestoneXP))+' XP to level '+next+' milestone':'All mastery milestones reached')+'</p>'+(opts.cape?'<p class="tiny">'+e(opts.cape)+'</p>':'')+(opts.hideButton?'':'<button type="button" class="btn" data-mr4-detail="'+e(m.skill)+'">Mastery &amp; XP history</button>')+'</section>';
 }
 function masteryOverview(models,o={}){
  const e=escape,fmt=o.fmt||String,all=models.slice().sort((a,b)=>b.level-a.level||b.xp-a.xp||a.skill.localeCompare(b.skill));
