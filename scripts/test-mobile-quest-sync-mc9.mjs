@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';import {readFile} from 'node:fs/promises';
-const w={};for(const p of ['mobile-skills-mc2.js','mobile-quest-sync-mc9.js','mobile-archive-va4.js','mobile-progress-mc6.js','mobile-reward-mc5.js'])new Function('window',await readFile(p,'utf8'))(w);
+const w={};for(const p of ['mobile-skills-mc2.js','mobile-quest-sync-mc9.js','mobile-archive-va4.js','mobile-archive-va5.js','mobile-progress-mc6.js','mobile-reward-mc5.js'])new Function('window',await readFile(p,'utf8'))(w);
 const M=w.irlQuestSyncMC9,I=w.irlSkillsMC2,J=w.irlProgressMC6;
 const s={name:'nuninhooo',quests:{'Beyond the Veil':1,'The Art of Understanding':4,'Future native quest':2},questCompletions:{'The Art of Understanding':{t:'2026-12-01'}},discoveredQuests:{'Beyond the Veil':true,'Future native quest':true},questMinutes:{'Beyond the Veil':{1:12}},trackedQuest:'Beyond the Veil',log:[{quest:'Future native quest',k:'Crafting'}]};
 const before=JSON.stringify(s),base=new Set(['Known shared quest']),all=M.models(s,base),get=n=>all.find(q=>q.name===n);
