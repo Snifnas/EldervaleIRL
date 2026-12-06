@@ -53,3 +53,10 @@
 
 #wr-editor textarea{display:block;width:100%;min-height:40vh;resize:vertical;box-sizing:border-box;padding:14px;border:1px solid #aa9364;border-radius:6px;background:#eee3c9;color:#3b3024;font:17px/1.6 Georgia,serif}#wr-editor [role=status]{min-height:1.6em;color:var(--gold,#e5ce94)}#wr-archive>div{display:grid;gap:8px;margin:12px 0}#wr-editor button,#wr-archive button{min-height:44px}.mc6-quest>[data-writing-quest]{margin-top:8px;width:100%}
 #wr-editor [hidden],#wr-editor textarea[hidden]{display:none!important}.wr-correspondence{padding:10px;border:1px solid #aa9364;border-radius:6px;margin:12px 0}.wr-correspondence label{display:block;margin:8px 0}.wr-correspondence input[type=datetime-local]{display:block;width:100%;min-height:44px;box-sizing:border-box}
+/* MR1: bounded mobile-only Today overview, native font and palette. */
+.mobile-skills-only .mr1-today{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;max-width:760px;margin:0 auto 13px;color:#dce4d4}
+.mobile-skills-only .mr1-heading{grid-column:1/-1;display:flex;align-items:baseline;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.mobile-skills-only .mr1-heading h2{margin:0!important}.mobile-skills-only .mr1-heading span,.mobile-skills-only .mr1-card small{font:11px/1.4 system-ui;color:#b9c9b8}
+.mobile-skills-only .mr1-card{min-width:0;display:flex;flex-direction:column;gap:5px;border:1px solid #6f806b;border-radius:6px;background:#293e34;padding:9px;overflow-wrap:anywhere}
+.mobile-skills-only .mr1-card h3{margin:0;color:#e8cf99;font:600 15px/1.25 Georgia}.mobile-skills-only .mr1-card p,.mobile-skills-only .mr1-card li{font:12px/1.45 system-ui;margin:0}.mobile-skills-only .mr1-card ul{margin:0;padding-left:17px}.mobile-skills-only .mr1-card .btn{min-height:44px;margin-top:auto;white-space:normal;font:12px/1.3 system-ui}
+@media(max-width:350px){.mobile-skills-only .mr1-today{grid-template-columns:1fr}}
