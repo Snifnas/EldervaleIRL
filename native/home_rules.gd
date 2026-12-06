@@ -54,7 +54,7 @@ static func trophies(c: Dictionary,s: Dictionary) -> Array:
 	var used: Dictionary={}
 	for name in s.get("collection",[]):
 		var i: Dictionary=c.get("items",{}).get(name,{})
-		if not used.has(name) and i.get("slot") in ["weapon","shield","head","body","cape","tool","ring","neck","hands","feet","legs"]:
+		if not used.has(name) and (i.get("slot") in ["weapon","shield","head","body","cape","tool","ring","neck","hands","feet","legs"] or (i.get("slot")=="material" and str(name) in ["Animated coin chest trophy","Rare Animated coin chest trophy","Cursed merchant trophy","Rare Cursed merchant trophy","Clockwork spider trophy","Rare Clockwork spider trophy","Clay imp trophy","Rare Clay imp trophy","Mossling trophy","Rare Mossling trophy","Cutpurse trophy","Rare Cutpurse trophy"])):
 			used[name]=true
 			list.append({"id":"item:"+str(name),"name":name,"kind":"item"})
 	for clue in LORE.evidence(c,s):

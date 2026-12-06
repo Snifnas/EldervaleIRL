@@ -8,6 +8,14 @@ const ART = "res://assets/art/"
 const SOURCE_GEAR=preload("res://source_gear.gd")
 const FITTED=preload("res://fitted_gear.gd")
 const ACCESSORY=preload("res://accessory_fit.gd")
+const EC3=preload("res://ec3_accessories.gd")
+const EC4=preload("res://ec4_plate.gd")
+const EC5=preload("res://ec5_gear.gd")
+var ec4_parts: Array[Node3D]=[]
+var ec4_binding_specs: Array=[]
+var ec4_helm: bool=false
+var ec3_ring_rest: bool=false
+var ec3_waist: bool=false
 const VOSS=preload("res://lantern_archivist.gd")
 const VOSS_ART=preload("res://archivist_accessories.gd")
 const MEDIA_COLLECTIBLES=preload("res://media_collectibles.gd")
@@ -636,7 +644,8 @@ func _greave(name: String,upper: bool=false) -> Node3D:
 
 func _source_part(slot: String,name: String) -> Node3D:
 	if name.is_empty(): return null
-	var part: MeshInstance3D=SOURCE_GEAR.build(name,source_index,str(_alias_colors.get(name,"")))
+	var part: MeshInstance3D=EC5.build(name,str(_alias_colors.get(name,""))) if slot in ["weapon","shield","tool"] and model_status.begins_with("Modular") and source_index.has(name) else null
+	if part==null: part=SOURCE_GEAR.build(name,source_index,str(_alias_colors.get(name,"")))
 	if part==null: return null
 	add_child(part)
 	source_parts[slot]=part
@@ -665,6 +674,29 @@ func _build_equipment() -> void:
 			helmet.transform=global_transform.affine_inverse()*skull.global_transform*Transform3D(Basis.IDENTITY,Vector3(center.x,y,center.z))
 		else: helmet.position=_bone_position(["Head","head"],Vector3(0,1.58,0))+Vector3(0,0.15,0)
 		if skull==null: frontier_hat=false
+	if helmet==null and head==EC3.HEAD and model_status.begins_with("Modular"):
+		var skull: MeshInstance3D=_accessory_mesh("ev_face_superhero_male")
+		if skull!=null:
+			helmet=EC3.headphones(face_width,face_depth,_item_color(head))
+			add_child(helmet)
+			helmet.transform=global_transform.affine_inverse()*skull.global_transform
+			fitted_eyewear=true
+			source_parts["head"]=helmet
+	if helmet==null and model_status.begins_with("Modular") and not EC4.profile(head,"head").is_empty():
+		var face_part: MeshInstance3D=null
+		for candidate in model.find_children("*","MeshInstance3D",true,false):
+			if str(candidate.name).to_lower().begins_with("ev_face_superhero_male") and candidate.mesh!=null:
+				face_part=candidate
+				break
+		if face_part!=null and _ec4_has_bone(["Head","head"]):
+			var box: AABB=face_part.mesh.get_aabb()
+			if box.size.y>0.08 and box.size.y<0.40:
+				helmet=EC4.helmet(EC4.profile(head,"head"),str(_alias_colors.get(head,"")))
+				add_child(helmet)
+				var center: Vector3=box.get_center()
+				helmet.transform=global_transform.affine_inverse()*face_part.global_transform*Transform3D(Basis.IDENTITY,center)
+				ec4_helm=true
+				source_parts["head"]=helmet
 	if helmet==null and head_design!="hood": helmet=_source_part("head",head)
 	if helmet==null and _metal_item(head):
 		helmet=_helmet_mesh(head)
@@ -678,7 +710,7 @@ func _build_equipment() -> void:
 			archivist_watch=VOSS_ART.watch(vertices,_metal_item(str(gear.get("body",""))))
 			add_child(archivist_watch)
 			archivist_watch.transform=global_transform.affine_inverse()*vest.global_transform
-	if bool(gear.get("_frontier_buckle",false)) and model_status.begins_with("Modular"):
+	if bool(gear.get("_frontier_buckle",false)) and str(gear.get("ring",""))!=EC3.WAIST[0] and model_status.begins_with("Modular"):
 		var torso: MeshInstance3D=_accessory_mesh("ev_body_")
 		if torso!=null:
 			var vertices:=PackedVector3Array()
@@ -689,12 +721,15 @@ func _build_equipment() -> void:
 			add_child(frontier_buckle)
 			frontier_buckle.transform=global_transform.affine_inverse()*torso.global_transform
 	var body: String = str(gear.get("body",""))
-	if _metal_item(body) and not fitted_slots.has("body"):
+	var ec4_body: bool=_build_ec4_body(body)
+	if _metal_item(body) and not fitted_slots.has("body") and not ec4_body:
 		cuirass=_breastplate(body)
 		for i in range(2):
 			shoulder_plates.append(_pauldron(body))
 	var legs: String = str(gear.get("legs",""))
-	if _metal_item(legs) and not fitted_slots.has("legs"):
+	var ec4_legs: bool=_build_ec4_legs(legs)
+	_build_ec4_feet(str(gear.get("feet","")))
+	if _metal_item(legs) and not fitted_slots.has("legs") and not ec4_legs:
 		for i in range(4):
 			leg_plates.append(_greave(legs,i>=2))
 	var weapon_name: String = str(gear.get("weapon",""))
@@ -731,13 +766,42 @@ func _build_equipment() -> void:
 				var arrays: Array=torso.mesh.surface_get_arrays(surface)
 				if arrays[Mesh.ARRAY_VERTEX] is PackedVector3Array:
 					vertices.append_array(arrays[Mesh.ARRAY_VERTEX])
-			neck_item=ACCESSORY.necklace(vertices,_item_color(neck_name),cuirass!=null,neck_name==preload("res://sublime_catalog.gd").PENDANT)
+			neck_item=EC3.necklace(neck_name,vertices,_item_color(neck_name),_metal_item(body)) if neck_name in EC3.NECK else ACCESSORY.necklace(vertices,_item_color(neck_name),cuirass!=null,neck_name==preload("res://sublime_catalog.gd").PENDANT)
 			add_child(neck_item)
 			neck_item.transform=global_transform.affine_inverse()*torso.global_transform
 			fitted_neck=true
 			source_parts["neck"]=neck_item
 	if neck_item==null: neck_item=_source_part("neck",neck_name)
-	ring_item=_source_part("ring",str(gear.get("ring","")))
+	var ring_name: String=str(gear.get("ring",""))
+	if model_status.begins_with("Modular") and ring_name in EC3.WAIST:
+		var waist_mesh: MeshInstance3D=_accessory_mesh("ev_body_")
+		if waist_mesh!=null:
+			var waist_vertices:=PackedVector3Array()
+			for surface in range(waist_mesh.mesh.get_surface_count()):
+				var a: Array=waist_mesh.mesh.surface_get_arrays(surface)
+				if a[Mesh.ARRAY_VERTEX] is PackedVector3Array: waist_vertices.append_array(a[Mesh.ARRAY_VERTEX])
+			ring_item=EC3.waist(ring_name,waist_vertices,_metal_item(body))
+			add_child(ring_item)
+			ring_item.transform=global_transform.affine_inverse()*waist_mesh.global_transform
+			ec3_waist=true
+	elif model_status.begins_with("Modular") and ring_name in EC3.RINGS:
+		var first: int=target.find_bone("ring_01_r")
+		var next: int=target.find_bone("ring_02_r")
+		if first>=0 and next>=0:
+			var root_transform: Transform3D=global_transform.affine_inverse()*target.global_transform
+			var a: Vector3=(root_transform*target.get_bone_global_rest(first)).origin
+			var z: Vector3=(root_transform*target.get_bone_global_rest(next)).origin
+			var direction: Vector3=(z-a).normalized()
+			if a.distance_to(z)>0.008:
+				var outward: Vector3=Vector3(0,0,1)-direction*direction.z
+				if outward.length_squared()<0.05: outward=Vector3.UP-direction*direction.y
+				outward=outward.normalized()
+				var basis:=Basis(direction.cross(outward).normalized(),direction,outward)
+				ring_item=EC3.ring(ring_name,_item_color(ring_name),clampf(a.distance_to(z)*0.28,0.008,0.013))
+				add_child(ring_item)
+				ring_item.transform=Transform3D(basis,a.lerp(z,0.32))
+				ec3_ring_rest=true
+	if ring_item==null: ring_item=_source_part("ring",ring_name)
 	ammo_item=_source_part("ammo",str(gear.get("ammo","")))
 	if tool==null and not tool_name.is_empty():
 		var tool_design: String=str(_catalog_colors.get(tool_name,{}).get("design",""))
@@ -748,6 +812,82 @@ func _build_equipment() -> void:
 			tool=_prop("Axe",0.46,tool_name)
 		elif tool_design=="hammer" or "hammer" in tool_lower:
 			tool=_prop("Hammer_Small",0.38,tool_name)
+
+# EC4 overlays are positioned in the actual skeleton's rest frame and bound
+# once through the existing rigid-attachment loop; no extra per-frame work.
+func _ec4_has_bone(names: Array) -> bool:
+	if target==null: return false
+	for name in names:
+		if target.find_bone(str(name))>=0: return true
+	return false
+
+func _ec4_rest(names: Array) -> Vector3:
+	for name in names:
+		var i: int=target.find_bone(str(name))
+		if i>=0: return (global_transform.affine_inverse()*target.global_transform*target.get_bone_global_rest(i)).origin
+	return Vector3.INF
+
+func _ec4_add(node: Node3D,at: Transform3D,bones: Array) -> void:
+	add_child(node)
+	node.transform=at
+	ec4_parts.append(node)
+	ec4_binding_specs.append({"node":node,"bones":bones})
+
+func _ec4_segment(family: String,kind: String,bone: String,distal: String,dye: String) -> bool:
+	if not _ec4_has_bone([bone]) or not _ec4_has_bone([distal]): return false
+	var a: Vector3=_ec4_rest([bone])
+	var b: Vector3=_ec4_rest([distal])
+	var length: float=a.distance_to(b)
+	if length<0.07 or length>0.48: return false
+	var y: Vector3=(b-a).normalized()
+	var z: Vector3=Vector3(0,0,1)-y*y.z
+	if z.length_squared()<0.05: z=Vector3.UP-y*y.y
+	z=z.normalized()
+	var basis:=Basis(y.cross(z).normalized(),y,z)
+	_ec4_add(EC4.limb(family,kind,length,dye),Transform3D(basis,a),[bone])
+	return true
+
+func _build_ec4_body(name: String) -> bool:
+	var family: String=EC4.profile(name,"body")
+	if family.is_empty() or not model_status.begins_with("Modular") or not _ec4_has_bone(["spine_03","spine_02"]): return false
+	var torso: MeshInstance3D=_accessory_mesh("ev_body_")
+	if torso==null: return false
+	var bounds: AABB=torso.mesh.get_aabb()
+	if bounds.size.y<0.20 or bounds.size.y>1.0: return false
+	var dye: String=str(_alias_colors.get(name,""))
+	var neck: Vector3=_ec4_rest(["neck_01","spine_03"])
+	var hip: Vector3=_ec4_rest(["pelvis"])
+	if not neck.is_finite() or not hip.is_finite() or neck.distance_to(hip)<0.20: return false
+	var center: Vector3=hip.lerp(neck,0.58)
+	var shell: Node3D=EC4.torso(family,dye)
+	_ec4_add(shell,Transform3D(Basis.IDENTITY,center),["spine_03","spine_02"])
+	for side in ["l","r"]:
+		_ec4_segment(family,"Pauldron","upperarm_"+side,"lowerarm_"+side,dye)
+		_ec4_segment(family,"Vambrace","lowerarm_"+side,"hand_"+side,dye)
+	# Existing imported shoulder plates would overlap the authored lames.
+	for n in model.find_children("*","MeshInstance3D",true,false):
+		if str(n.name).to_lower().begins_with("ev_pauldron_"): n.visible=false
+	return true
+
+func _build_ec4_legs(name: String) -> bool:
+	var family: String=EC4.profile(name,"legs")
+	if family.is_empty() or not model_status.begins_with("Modular"): return false
+	var dye: String=str(_alias_colors.get(name,""))
+	var count: int=0
+	for side in ["l","r"]:
+		if _ec4_segment(family,"Cuisses","thigh_"+side,"calf_"+side,dye): count+=1
+		if _ec4_segment(family,"Greave","calf_"+side,"foot_"+side,dye):
+			count+=1
+			_ec4_segment(family,"Knee","calf_"+side,"foot_"+side,dye)
+	return count>0
+
+func _build_ec4_feet(name: String) -> void:
+	var family: String=EC4.profile(name,"feet")
+	if family.is_empty() or not model_status.begins_with("Modular"): return
+	for side in ["l","r"]:
+		var at: Vector3=_ec4_rest(["foot_"+side])
+		if at.is_finite():
+			_ec4_add(EC4.limb(family,"Boot",0.15,str(_alias_colors.get(name,""))),Transform3D(Basis.IDENTITY,at+Vector3(0,-0.035,0.025)),["foot_"+side])
 
 func _accessory_mesh(prefix: String) -> MeshInstance3D:
 	for child in model.find_children("*","MeshInstance3D",true,false):
@@ -805,7 +945,7 @@ func _update_attachments() -> void:
 	var hip: Vector3 = _bone_position(["pelvis","Hips","Body"],Vector3(0,0.9,0))
 	var left: Vector3 = _bone_position(["hand_l","Palm.L"],Vector3(-0.31,0.9,0))
 	var right: Vector3 = _bone_position(["hand_r","Palm.R"],Vector3(0.31,0.9,0))
-	if helmet!=null and not fitted_eyewear and not frontier_hat:
+	if helmet!=null and not fitted_eyewear and not frontier_hat and not ec4_helm:
 		helmet.position=head+Vector3(0,0.063,0.012)
 		if source_parts.has("head"):
 			var design: String=source_index.get(str(gear.get("head","")),{}).get("design","")
@@ -866,7 +1006,7 @@ func _update_attachments() -> void:
 			tool.position=hip+Vector3(0,0.23,-0.20)
 			tool.rotation=Vector3(0,0,-0.05)
 	if neck_item!=null and not fitted_neck: neck_item.position=neck.lerp(hip,0.18)+Vector3(0,0,0.17)
-	if ring_item!=null: ring_item.position=_bone_position(["ring_01_r","hand_r"],right)
+	if ring_item!=null and not ec3_ring_rest and not ec3_waist: ring_item.position=_bone_position(["ring_01_r","hand_r"],right)
 	if ammo_item!=null: ammo_item.position=neck+Vector3(-0.11,-0.18,-0.19)
 	for binding in rigid_binds:
 		var node: Node3D=binding["node"]
@@ -911,16 +1051,19 @@ func _bind_rigid_parts() -> void:
 		shield.scale*=0.91
 		_bind_part(shield,["spine_03"])
 	else: _bind_part(shield,["lowerarm_l","hand_l"])
-	if fitted_eyewear or frontier_hat: _bind_rest_part(helmet,["Head","head"])
+	if fitted_eyewear or frontier_hat or ec4_helm: _bind_rest_part(helmet,["Head","head"])
 	else: _bind_part(helmet,["Head","head"])
 	if is_instance_valid(archivist_watch): _bind_rest_part(archivist_watch,["spine_03","spine_02"])
 	if is_instance_valid(frontier_buckle): _bind_rest_part(frontier_buckle,["pelvis","spine_01"])
 	if fitted_neck: _bind_rest_part(neck_item,["spine_03","neck_01"])
 	else: _bind_part(neck_item,["spine_03","neck_01"])
-	_bind_part(ring_item,["ring_01_r","hand_r"])
+	if ec3_waist: _bind_rest_part(ring_item,["pelvis","spine_01"])
+	elif ec3_ring_rest: _bind_rest_part(ring_item,["ring_01_r"])
+	else: _bind_part(ring_item,["ring_01_r","hand_r"])
 	_bind_part(ammo_item,["spine_03"])
 	_bind_part(tool,["spine_03"] if source_index.get(str(gear.get("tool","")),{}).get("design") in ["axe","pick","hammer","rod"] else ["pelvis"])
 	_bind_part(cape,["spine_03","neck_01"])
+	for spec in ec4_binding_specs: _bind_rest_part(spec["node"],spec["bones"])
 
 func _fit_leg(node: Node3D,knee: Vector3,ankle: Vector3) -> void:
 	node.position=knee.lerp(ankle,0.48)
@@ -1021,6 +1164,8 @@ func trail_points() -> PackedVector3Array:
 	if not is_instance_valid(weapon) or not weapon is MeshInstance3D: return PackedVector3Array()
 	var mesh_node: MeshInstance3D=weapon as MeshInstance3D
 	if mesh_node.mesh==null: return PackedVector3Array()
+	if str(gear.get("weapon",""))=="Dragon scimitar" and str(mesh_node.name).begins_with("EC5_"):
+		return PackedVector3Array([mesh_node.to_global(Vector3(0.012,0.22,0)),mesh_node.to_global(Vector3(0.235,0.82,0))])
 	var bounds: AABB=mesh_node.mesh.get_aabb()
 	var length: float=bounds.end.y
 	if length<0.08 or length>3.0: return PackedVector3Array()

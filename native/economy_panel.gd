@@ -337,8 +337,28 @@ func _selected(idx: int) -> void:
 		"Workshop": _recipe(entry["data"])
 		"Wardrobe": _wardrobe(entry)
 
+var ec2_icons: Dictionary = {}
+var ec2_icons_loaded: bool = false
+
+func _ec2_icon(name: String) -> Texture2D:
+	if not ec2_icons_loaded:
+		ec2_icons_loaded = true
+		var path := "res://data/ec2-icons.json"
+		if FileAccess.file_exists(path):
+			var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+			if parsed is Dictionary: ec2_icons = parsed
+	var row: Variant = ec2_icons.get(name)
+	if not row is Dictionary or not row.get("svg") is String: return null
+	var image := Image.new()
+	if image.load_svg_from_string(row["svg"], 2.0) != OK: return null
+	return ImageTexture.create_from_image(image)
+
 func _icon(name: String) -> Texture2D:
 	if icon_cache.has(name): return icon_cache[name]
+	var ec2: Texture2D = _ec2_icon(name)
+	if ec2 != null:
+		icon_cache[name] = ec2
+		return ec2
 	var custom: String=preload("res://sublime_catalog.gd").icon_path(name)
 	if custom.is_empty(): custom=preload("res://veiled_archive_catalog.gd").icon_path(name)
 	if not custom.is_empty() and ResourceLoader.exists(custom):

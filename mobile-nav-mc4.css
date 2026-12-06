@@ -53,3 +53,53 @@ body.mobile-skills-only{--mc4-bg:#182b25;--mc4-panel:#233b32;--mc4-edge:#52695b;
 .mobile-skills-only .mc4-settings-label select{max-width:55%}
 @media (orientation:landscape) and (min-width:640px){.mobile-skills-only .mc4-entries{grid-template-columns:1fr 1fr}.mobile-skills-only .game-header .elder-brand img{height:31px}}
 @media (prefers-reduced-motion:reduce){.mobile-skills-only #tabs button,.mobile-skills-only .mc4-entries button{transition:none!important}}
+
+/* EC7: character preview, no world viewport or continuous animation. */
+.mobile-skills-only #ec7-root,.mobile-skills-only .ec7-character{display:grid;gap:8px;min-width:0}
+.mobile-skills-only .ec7-character h2,.mobile-skills-only .ec7-character h3,.mobile-skills-only .ec7-player{margin:0;color:#e8cf99}
+.mobile-skills-only .ec7-player{font:600 16px Georgia;overflow-wrap:anywhere}
+.mobile-skills-only .ec7-stage{min-width:0;background:#1e2b23;border:1px solid #6f806b;border-radius:6px;overflow:hidden;text-align:center}
+.mobile-skills-only .ec7-stage canvas{width:100%;height:min(48vh,390px);display:block;touch-action:none}
+.mobile-skills-only .ec7-stage canvas[hidden],.mobile-skills-only [data-ec7-controls][hidden]{display:none}
+.mobile-skills-only [data-ec7-status]{padding:7px;margin:0;color:#d4dfca;font:12px/1.4 system-ui}
+.mobile-skills-only [data-ec7-controls]{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.mobile-skills-only [data-ec7-controls] button,.mobile-skills-only [data-ec7-close]{min-height:44px;padding:4px;font-size:12px}
+.mobile-skills-only .ec7-slots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.mobile-skills-only .ec7-slot{display:grid;grid-template-columns:30px minmax(0,1fr);align-items:center;gap:6px;min-height:44px;padding:5px;border:1px solid #62765c;border-radius:4px;overflow-wrap:anywhere}
+.mobile-skills-only .ec7-slot .itempic{width:30px!important;height:30px!important}
+.mobile-skills-only .ec7-slot>span:last-child{display:grid;gap:3px}
+.mobile-skills-only .ec7-slot small{font:10px/1.3 system-ui;color:#bfcab6;text-transform:capitalize}
+.mobile-skills-only .ec7-slot b{font:600 11px/1.3 system-ui;color:#e8cf99}
+.mobile-skills-only .ec7-empty{font:22px Georgia;color:#87917e;text-align:center}
+.mobile-skills-only [data-ec7-notes]{overflow-wrap:anywhere}
+
+/* EC8: compact fitting-room controls, native companion palette, expanded stage. */
+.mobile-skills-only .ec8-room,.mobile-skills-only .ec8-controls{display:grid;gap:8px;min-width:0}
+.mobile-skills-only .ec8-room h2,.mobile-skills-only .ec8-room p{margin:0}
+.mobile-skills-only .ec8-controls{grid-template-columns:repeat(2,minmax(0,1fr));padding:9px;border:1px solid #6f806b;border-radius:6px;background:#293e34}
+.mobile-skills-only .ec8-controls label{display:grid;gap:4px;min-width:0;color:#e8cf99;font:600 12px/1.3 system-ui}
+.mobile-skills-only .ec8-controls select{width:100%;min-width:0;min-height:44px;font:16px/1.2 system-ui}
+.mobile-skills-only .ec8-actions{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.mobile-skills-only .ec8-actions button,.mobile-skills-only [data-ec8-review]{min-height:44px;white-space:normal;font:600 12px/1.3 system-ui;padding:5px}
+.mobile-skills-only [data-ec8-summary],.mobile-skills-only [data-ec8-review]{grid-column:1/-1}
+.mobile-skills-only [data-ec8-slot-button]{width:100%;min-width:0;background:#293e34;text-align:left;white-space:normal;cursor:pointer}
+.mobile-skills-only [data-ec8-slot-button][aria-pressed=true],.mobile-skills-only .ec8-actions [aria-pressed=true]{border-color:#e1c995;background:#486247}
+.mobile-skills-only [data-ec8-slot-button]:focus-visible,.mobile-skills-only .ec8-actions button:focus-visible{outline:2px solid #f4d791;outline-offset:-2px}
+.mobile-skills-only .ec8-showcase .ec7-stage canvas{height:min(68dvh,650px)}
+.mobile-skills-only .ec8-showcase .ec7-slots,.mobile-skills-only .ec8-showcase .ec7-character h3{display:none}
+
+/* EC10: restrained fantasy inventory studio; background is CSS, no extra textures. */
+.mobile-skills-only .ec7-stage{position:relative;isolation:isolate;border-color:#93805a;background:radial-gradient(ellipse at 50% 30%,#536053 0%,#29382e 49%,#151f1b 100%);box-shadow:inset 0 0 30px #121a17}
+.mobile-skills-only .ec7-stage[data-light=daylight]{background:radial-gradient(ellipse at 50% 30%,#657e82,#34464c 52%,#1d262e)}
+.mobile-skills-only .ec7-stage[data-light=forge]{background:radial-gradient(ellipse at 50% 32%,#76533b,#382d27 52%,#211b1a)}
+.mobile-skills-only .ec10-plinth{position:absolute;pointer-events:none;z-index:-1;left:15%;right:15%;bottom:18%;height:13%;border-radius:50%;background:radial-gradient(ellipse,#151b15b0 0%,#151b1550 47%,transparent 73%)}
+.mobile-skills-only .ec10-isolated .ec10-plinth{bottom:20%;left:25%;right:25%;opacity:.6}
+.mobile-skills-only .ec7-stage canvas{position:relative;z-index:0}
+.mobile-skills-only .ec7-stage:has(canvas[hidden]) .ec10-plinth{display:none}
+.mobile-skills-only [data-ec7-status]{position:relative;z-index:1;background:#151e19b8;border-top:1px solid #6f806b66}
+.mobile-skills-only .ec8-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+.mobile-skills-only .ec10-light{grid-column:1/-1;display:grid;grid-template-columns:1fr 2fr;align-items:center;gap:6px;color:#e8cf99;font:600 12px system-ui}
+.mobile-skills-only .ec10-light select{min-height:44px;width:100%;min-width:0;font:16px system-ui}
+.mobile-skills-only .ec10-item-caption{display:flex;align-items:center;gap:10px;border:1px solid #6f806b;padding:8px;color:#e8cf99;border-radius:4px;background:#293e34;font:12px system-ui}
+.mobile-skills-only .ec10-item-caption .itempic{width:44px!important;height:44px!important}
+.mobile-skills-only .ec10-bank-launch{width:100%;min-height:44px;margin:6px 0}

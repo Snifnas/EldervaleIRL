@@ -1,0 +1,62 @@
+name: EC1 appearance catalogue
+on:
+  pull_request:
+    paths:
+      - 'shared/appearance/**'
+      - 'scripts/ec1-appearance.mjs'
+      - 'scripts/test-ec2-icons.mjs'
+      - 'native/data/ec2-icons.json'
+      - 'native/economy_panel.gd'
+      - 'native/ec3_accessories.gd'
+      - 'native/ec4_plate.gd'
+      - 'native/ec5_gear.gd'
+      - 'native/tests/ec5_gear.gd'
+      - 'native/home_rules.gd'
+      - 'native/interior.gd'
+      - 'index.html'
+      - 'native/tests/ec4_plate.gd'
+      - 'native/modular_avatar.gd'
+      - 'native/tests/ec3_accessories.gd'
+      - 'classic.js'
+      - 'native/data/catalog.json'
+      - '.github/workflows/ec1-appearance.yml'
+  workflow_dispatch:
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/ec1-appearance.mjs --check
+      - run: node scripts/test-ec2-icons.mjs
+  native-accessories:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Godot
+        run: |
+          curl -fsSL --retry 3 https://github.com/godotengine/godot/releases/download/4.5.1-stable/Godot_v4.5.1-stable_linux.x86_64.zip -o /tmp/godot.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+      - name: Validate original accessory meshes
+        shell: bash
+        run: |
+          set -o pipefail
+          P=/tmp/eldervale-ec3
+          mkdir -p "$P/shaders" "$P/tests"
+          cp native/ec3_accessories.gd native/accessory_fit.gd native/ec4_plate.gd native/ec5_gear.gd "$P/"
+          cp native/shaders/sublime_stone.gdshader "$P/shaders/"
+          cp native/tests/ec3_accessories.gd native/tests/ec4_plate.gd native/tests/ec5_gear.gd "$P/tests/"
+          printf 'config_version=5\n[application]\nconfig/name="EC3 fixture"\n' > "$P/project.godot"
+          G=/tmp/godot/Godot_v4.5.1-stable_linux.x86_64
+          timeout 45 "$G" --headless --path "$P" --script res://tests/ec3_accessories.gd 2>&1 | tee /tmp/ec3.log
+          if grep -Ei 'SCRIPT ERROR|Parse Error|Failed to load script|Assertion failed' /tmp/ec3.log; then exit 1; fi
+          grep -Fxq EC3_ACCESSORIES_OK /tmp/ec3.log
+          timeout 45 "$G" --headless --path "$P" --script res://tests/ec4_plate.gd 2>&1 | tee /tmp/ec4.log
+          if grep -Ei 'SCRIPT ERROR|Parse Error|Failed to load script|Assertion failed' /tmp/ec4.log; then exit 1; fi
+          grep -Fxq EC4_PLATE_OK /tmp/ec4.log
+          timeout 45 "$G" --headless --path "$P" --script res://tests/ec5_gear.gd 2>&1 | tee /tmp/ec5.log
+          if grep -Ei 'SCRIPT ERROR|Parse Error|Failed to load script|Assertion failed' /tmp/ec5.log; then exit 1; fi
+          grep -Fxq EC5_GEAR_OK /tmp/ec5.log

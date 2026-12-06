@@ -17,6 +17,13 @@ on:
       - 'native/tests/veiled_archive_room.gd'
       - 'native/tests/veiled_archive_sync.gd'
       - 'scripts/test-veiled-archive-cross-client.mjs'
+      - 'native/ec3_accessories.gd'
+      - 'native/ec4_plate.gd'
+      - 'native/ec5_gear.gd'
+      - 'native/modular_avatar.gd'
+      - 'native/tools/export_ec9.gd'
+      - 'native/EC11.md'
+      - '.github/workflows/native-godot.yml'
   push:
     branches: [native-godot, main, native/writer-grimoire, wr-cross-device-correspondence]
     paths:
