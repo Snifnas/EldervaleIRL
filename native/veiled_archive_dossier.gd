@@ -58,3 +58,22 @@ static func submissions(s: Dictionary) -> Array:
 		if status=="complete" and receipts.size()!=3: continue
 		result.append({"title":title,"type":type,"status":status,"completed":receipts.size()})
 	return result
+
+
+# VA5: bounded account-private summary. Full interactive graph remains in companion.
+static func graph_summary(s: Dictionary) -> Dictionary:
+	if str(s.get("name","")).to_lower()!=ARCHIVE.OWNER: return {}
+	var root: Variant=s.get("veiledArchiveV1",{})
+	if not root is Dictionary: return {}
+	var graph: Variant=root.get("graph",{})
+	if not graph is Dictionary: return {}
+	var concepts: Variant=graph.get("concepts",[])
+	var links: Variant=graph.get("links",[])
+	if not concepts is Array or concepts.size()>40 or not links is Array or links.size()>80: return {}
+	var names: Array[String]=[]
+	for concept in concepts:
+		if not concept is Dictionary: continue
+		var title: Variant=concept.get("title","")
+		if title is String and not title.is_empty() and title.length()<=80:
+			names.append(title)
+	return {"concepts":names,"saved_links":links.size()}
