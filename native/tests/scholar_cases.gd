@@ -41,6 +41,11 @@ func _initialize() -> void:
 		quit(1)
 		return
 	print("VA4_SUBMISSIONS_OK")
+	if not _va5(c):
+		push_error("VA5 graph summary regression")
+		quit(1)
+		return
+	print("VA5_GRAPH_OK")
 	if not _sl2(c):
 		push_error("SL2 reward regression")
 		quit(1)
@@ -403,4 +408,20 @@ func _va4(c: Dictionary) -> bool:
 	if projected[0].has("receipts") or projected[0].has("body"): return false
 	restored["name"]="another_player"
 	if not reader.submissions(restored).is_empty(): return false
+	return save.same_json(s,before)
+
+func _va5(c: Dictionary) -> bool:
+	var archive=preload("res://veiled_archive_catalog.gd")
+	var reader=preload("res://veiled_archive_dossier.gd")
+	var save=preload("res://save_contract.gd")
+	var s: Dictionary=c["base"].duplicate(true)
+	s["name"]=archive.OWNER
+	s["veiledArchiveV1"]={"graph":{"revision":2,"concepts":[{"id":"u1","title":"Symbolic reading","note":"Private question"}],"links":[{"id":"l2","from":"concept:u1","to":"concept:alchemy","relation":"Related to"}]}}
+	var before: Dictionary=s.duplicate(true)
+	var restored: Variant=JSON.parse_string(save.browser_json(s))
+	if not restored is Dictionary or not save.same_json(s,restored): return false
+	var projected: Dictionary=reader.graph_summary(restored)
+	if projected.is_empty() or projected["concepts"]!=["Symbolic reading"] or projected["saved_links"]!=1: return false
+	restored["name"]="another_player"
+	if not reader.graph_summary(restored).is_empty(): return false
 	return save.same_json(s,before)
