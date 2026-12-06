@@ -31,4 +31,16 @@ await page.locator('[data-mr4-view="Goals"]').click();await page.locator('#mr4-b
 await page.locator('#mr4-body [data-mr4-detail="Prayer"]').click();await page.locator('#mr4-body').getByText('All mastery milestones reached',{exact:true}).waitFor();assert.equal(await page.evaluate(()=>JSON.stringify(S)),await page.evaluate(()=>window.mr4Before));
 await page.locator('[data-mr4-practice]').click();await page.locator('#mobile-back').waitFor();await page.locator('#panel [data-mr4-detail="Prayer"]').click();await page.locator('#mr4-progression').waitFor();await page.evaluate(()=>window.dispatchEvent(new Event('irl-profile-change')));await page.locator('#modal').waitFor({state:'hidden'});assert.equal(await page.locator('.mr4-bar').count(),0);
 console.log(engine.name(),'MR4 actual mobile mastery hub, canonical level boundary, XP periods, goals and unchanged save');
+
+await page.evaluate(()=>{window.irlProgressReady=()=>true;window.mr5Before=JSON.stringify(S)});
+await page.locator('#tabs [data-tab="More"]').click();await page.locator('[data-mc4-action="Atlas"]').click();await page.locator('#mr5-atlas').waitFor();
+assert.equal(await page.locator('.mr5-marker').count(),13);assert.equal(await page.locator('.mr5-region-list button').count(),13);
+assert.equal(await page.locator('.mr5-marker[data-mr5-region="alderwick"]').getAttribute('aria-pressed'),'true');
+const lockedGate=await page.evaluate(()=>atlasRegionsMR5().find(r=>!r.open)?.id);assert(lockedGate);
+await page.locator('.mr5-region-list [data-mr5-region="'+lockedGate+'"]').click();await page.locator('#mr5-detail').getByText('Unlock this region to reveal its keepers and story.',{exact:true}).waitFor();assert.equal(await page.locator('#mr5-detail [data-mr5-quest]').count(),0);assert.equal(await page.locator('#mr5-search').isDisabled(),true);
+await page.locator('.mr5-region-list [data-mr5-region="alderwick"]').click();await page.locator('[data-mr5-lore="alderwick"]').waitFor();await page.locator('#mr5-search').fill('Impossible-query-zzzz');await page.locator('#mr5-detail').getByText('No matching revealed assignments.',{exact:true}).waitFor();await page.locator('#mr5-search').fill('');
+assert(await page.locator('#mr5-detail [data-mr5-quest]').count()<=8);assert.equal(await page.evaluate(()=>JSON.stringify(S)),await page.evaluate(()=>window.mr5Before));
+await page.locator('[data-mr5-lore="alderwick"]').click();await page.locator('#lore-shell').waitFor();await page.locator('#lore-shell [data-lore-action="map"][data-id="alderwick"]').click();await page.locator('#mr5-atlas').waitFor();
+await page.locator('#mr5-close').click();await page.locator('#tabs [data-tab="Quests"]').click();await page.locator('#mr5-quest-atlas').click();await page.locator('#mr5-atlas').waitFor();await page.evaluate(()=>window.dispatchEvent(new Event('irl-profile-change')));await page.locator('#modal').waitFor({state:'hidden'});assert.equal(await page.locator('.mr5-marker').count(),0);
+console.log(engine.name(),'MR5 actual mobile regional atlas, locked regions, search, lore round trip and read-only state');
 console.log(engine.name(),'MC4 navigation, secondary routes, settings and account menu');await context.close()}finally{await browser.close()}}
