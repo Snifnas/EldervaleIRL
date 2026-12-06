@@ -5601,8 +5601,8 @@ func _enter_interior(entry: Dictionary) -> void:
 			room.call("configure_resident",npc["data"])
 			break
 	if not is_instance_valid(prepared): room.call("build",str(entry["name"]),entry.get("room",{}))
-	if not practice_mode and live_context.is_valid() and room.get("room_source").get("type")=="player-home" and not event_owner.is_empty():
-		room.call_deferred("configure_photo_exhibition",event_owner,live_context)
+	if not practice_mode and live_context.is_valid() and room.get("room_source").get("type")=="player-home" and not position_owner.is_empty() and not character_snapshot.get("state",{}).is_empty():
+		room.call_deferred("configure_photo_exhibition",position_owner,live_context)
 	player.position=room.to_global(room.get("spawn_point"))
 	_sync_room_audio()
 	if is_instance_valid(live_actors): live_actors.call("clear")
