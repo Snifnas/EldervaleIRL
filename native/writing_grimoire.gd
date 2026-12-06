@@ -33,15 +33,22 @@ var export_title: String = ""
 var import_dialog: FileDialog
 var import_button: Button
 var handwriting: SystemFont
+var recovery_review: bool = false
+var recovery_button: Button
+var previous_button: Button
+var next_button: Button
+var page_voice: AudioStreamPlayer
+var page_tween: Tween
+static var paper_sound: AudioStreamWAV
 
-func configure(provider: Callable, owner: String, allowed: Array[String], initial: String, can_write: bool) -> void:
+func configure(provider: Callable, account_id: String, allowed: Array[String], initial: String, can_write: bool) -> void:
 	titles = allowed.duplicate()
 	writable = can_write and VAULT.supported()
 	store = STORE.new()
 	add_child(store)
 	var session: Variant = provider.call() if provider.is_valid() else {}
 	if session is Dictionary:
-		store.configure(str(session.get("api", "")), str(session.get("public_key", "")), owner, provider)
+		store.configure(str(session.get("api", "")), str(session.get("public_key", "")), account_id, provider)
 	_build()
 	if titles.is_empty():
 		status.text = "Discover a writing quest to begin your collection."
@@ -72,20 +79,42 @@ func _build() -> void:
 	spread.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	spread.add_theme_constant_override("separation", 8)
 	stack.add_child(spread)
+	var left_leaf := PanelContainer.new()
+	left_leaf.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left_leaf.size_flags_stretch_ratio = 0.6
+	var leaf_style := StyleBoxFlat.new()
+	leaf_style.bg_color = Color("#d9c49b")
+	leaf_style.border_color = Color("#a68b60")
+	leaf_style.set_border_width_all(2)
+	for side in [SIDE_LEFT,SIDE_TOP,SIDE_RIGHT,SIDE_BOTTOM]: leaf_style.set_content_margin(side,16)
+	left_leaf.add_theme_stylebox_override("panel",leaf_style)
+	spread.add_child(left_leaf)
 	var left := VBoxContainer.new()
-	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	left.size_flags_stretch_ratio = 0.6
-	spread.add_child(left)
+	left_leaf.add_child(left)
 	var index_label := Label.new()
 	index_label.text = "Contents"
 	index_label.add_theme_font_size_override("font_size", 19)
+	index_label.add_theme_color_override("font_color",Color("#49321e"))
 	left.add_child(index_label)
 	picker = OptionButton.new()
 	picker.fit_to_longest_item = false
 	for title in titles: picker.add_item(title)
 	left.add_child(picker)
 	picker.item_selected.connect(_open)
+	var navigation := HBoxContainer.new()
+	left.add_child(navigation)
+	previous_button = Button.new()
+	previous_button.text = "‹ Previous"
+	previous_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	navigation.add_child(previous_button)
+	previous_button.pressed.connect(func(): _turn(-1))
+	next_button = Button.new()
+	next_button.text = "Next ›"
+	next_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	navigation.add_child(next_button)
+	next_button.pressed.connect(func(): _turn(1))
 	provenance = Label.new()
+	provenance.add_theme_color_override("font_color",Color("#49321e"))
 	provenance.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	left.add_child(provenance)
 	original_button = Button.new()
@@ -93,6 +122,10 @@ func _build() -> void:
 	original_button.disabled = true
 	left.add_child(original_button)
 	original_button.pressed.connect(_choose_pdf)
+	recovery_button = Button.new()
+	recovery_button.text = "Recover original writing"
+	left.add_child(recovery_button)
+	recovery_button.pressed.connect(_recover_original)
 	import_button = Button.new()
 	import_button.text = "Import exact text (.txt)"
 	left.add_child(import_button)
@@ -100,10 +133,13 @@ func _build() -> void:
 	var typeface := CheckButton.new()
 	typeface.text = "Handwritten type"
 	typeface.button_pressed = true
+	typeface.add_theme_color_override("font_color",Color("#49321e"))
+	typeface.add_theme_color_override("font_pressed_color",Color("#49321e"))
 	left.add_child(typeface)
 	typeface.toggled.connect(_typeface)
 	var instructions := Label.new()
-	instructions.text = "Write your own words. Edits are saved privately when confirmed. Original PDFs are never replaced. For older PDFs, export the original and paste its exact text here if automatic extraction is unavailable."
+	instructions.text = "Write your own words. Earlier PDFs are recovered as editable text for your review. Original files are never replaced."
+	instructions.add_theme_color_override("font_color",Color("#49321e"))
 	instructions.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	left.add_child(instructions)
 	page = TextEdit.new()
@@ -169,6 +205,8 @@ func _build() -> void:
 	import_dialog.add_filter("*.txt", "UTF-8 text")
 	add_child(import_dialog)
 	import_dialog.file_selected.connect(_import_text)
+	page_voice = AudioStreamPlayer.new()
+	add_child(page_voice)
 	_controls()
 
 func _typeface(enabled: bool) -> void:
@@ -182,18 +220,26 @@ func _dirty() -> bool:
 func _controls() -> void:
 	var busy: bool = loading or store.busy
 	picker.disabled = busy or _dirty() or titles.is_empty()
+	previous_button.disabled = picker.disabled or picker.selected <= 0
+	next_button.disabled = picker.disabled or picker.selected >= titles.size()-1
 	page.editable = ready_to_edit and writable and not blocked and not busy and pending_id.is_empty()
 	save_button.disabled = busy or not ready_to_edit or not writable or blocked or not _dirty() or not STORE.valid_body(page.text)
 	discard_button.disabled = busy or (not _dirty() and pending_id.is_empty())
 	close_button.disabled = busy
 	original_button.disabled = busy or not original_exists
+	recovery_button.disabled = busy or not original_exists or not ready_to_edit or not writable or blocked or not pending_id.is_empty() or revision != 0 or not page.text.is_empty()
+	save_button.text = "Confirm recovered writing" if recovery_review else "Save now"
 	import_button.disabled = not page.editable or not page.text.is_empty()
 	counter.text = "%d words%s · %d / %d bytes" % [STORE.word_count(page.text), " / 100 target" if current == STORE.TITLES[0] else "", page.text.to_utf8_buffer().size(), STORE.MAX_TEXT]
 
 func _open(index: int) -> void:
 	if index < 0 or index >= titles.size() or store.busy or loading or _dirty(): return
 	autosave.stop()
+	var turn: bool = not current.is_empty() and current != titles[index]
 	current = titles[index]
+	picker.select(index)
+	recovery_review = false
+	if turn: _page_turn_effect()
 	ready_to_edit = false
 	blocked = false
 	loading = true
@@ -234,6 +280,7 @@ func _open(index: int) -> void:
 	if writable: _recover_draft(entry.get("ok", false))
 	else: status.text += " · Read only"
 	_controls()
+	if not recovery_button.disabled: await _recover_original()
 
 func _recover_draft(server_known: bool) -> void:
 	var local: Dictionary = pending_journal.load_for(store.account_owner)
@@ -273,7 +320,7 @@ func _changed() -> void:
 	if not STORE.valid_body(page.text):
 		autosave.stop()
 		status.text = "Text exceeds the private entry limit."
-	elif _dirty() and writable and not blocked:
+	elif _dirty() and writable and not blocked and not recovery_review:
 		status.text = "Unsaved edits"
 		autosave.start()
 	_controls()
@@ -309,6 +356,7 @@ func _save() -> void:
 	loading = false
 	if result.get("exists", false) and result["row"].get("body") == candidate and int(result["row"].get("revision", 0)) == revision + 1:
 		confirmed = candidate
+		recovery_review = false
 		revision += 1
 		if _clear_pending(): status.text = "Saved revision %d" % revision
 		else:
@@ -326,6 +374,7 @@ func _discard() -> void:
 	if not _clear_pending():
 		status.text = "Could not clear the encrypted draft. No data removed."
 		return
+	recovery_review = false
 	page.text = confirmed
 	if blocked:
 		ready_to_edit = false
@@ -347,6 +396,67 @@ func _import_text(path: String) -> void:
 		return
 	page.text = imported
 	_changed()
+
+func _recover_original() -> void:
+	if recovery_button.disabled or not ready_to_edit or _dirty() or revision != 0: return
+	loading = true
+	status.text = "Recovering your original private PDF…"
+	_controls()
+	var result: Dictionary = await store.recover_original_text(current)
+	if not is_inside_tree(): return
+	loading = false
+	if result.get("ok",false):
+		recovery_review = true
+		page.text = result["text"]
+		autosave.stop()
+		status.text = "Original text recovered. Compare the wording and paragraph breaks with your PDF, then confirm to archive."
+	else:
+		status.text = "Automatic extraction unavailable. Your original PDF is intact; export it or import the exact text."
+	_controls()
+
+func _turn(offset: int) -> void:
+	if picker.disabled: return
+	_open(picker.selected + offset)
+
+static func _paper_stream() -> AudioStreamWAV:
+	if paper_sound != null: return paper_sound
+	var rate: int = 22050
+	var frames: int = 7056
+	var bytes := PackedByteArray()
+	bytes.resize(frames * 2)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1817
+	var low: float = 0.0
+	for i in range(frames):
+		var t: float = float(i) / float(frames)
+		var noise: float = rng.randf_range(-1.0,1.0)
+		low = lerpf(low,noise,0.22)
+		var envelope: float = sin(t*PI)*sin(t*PI)
+		var sample: float = (noise-low)*envelope*(0.6+0.4*sin(t*PI*7.0))*0.23
+		bytes.encode_s16(i*2,clampi(int(sample*32767.0),-32768,32767))
+	paper_sound = AudioStreamWAV.new()
+	paper_sound.format = AudioStreamWAV.FORMAT_16_BITS
+	paper_sound.mix_rate = rate
+	paper_sound.data = bytes
+	return paper_sound
+
+func _page_turn_effect() -> void:
+	if DisplayServer.get_name() == "headless": return
+	var graphics := ConfigFile.new()
+	graphics.load("user://graphics.cfg")
+	if not bool(graphics.get_value("graphics","reduce",false)):
+		if page_tween != null and page_tween.is_valid(): page_tween.kill()
+		page.modulate = Color(1,1,1,0.32)
+		page_tween = create_tween()
+		page_tween.tween_property(page,"modulate",Color.WHITE,0.26).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	var audio := ConfigFile.new()
+	audio.load("user://audio.cfg")
+	var master: float = clampf(float(audio.get_value("audio","master",0.8)),0,1)
+	var effects: float = clampf(float(audio.get_value("audio","steps",0.65)),0,1)
+	if master*effects <= 0.001: return
+	page_voice.stream = _paper_stream()
+	page_voice.volume_db = linear_to_db(maxf(0.00001,master*effects*0.55))
+	page_voice.play()
 
 func _choose_pdf() -> void:
 	if store.busy or loading or current.is_empty(): return
