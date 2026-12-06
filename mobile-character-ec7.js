@@ -131,3 +131,47 @@ export function view(name,gear,icon,live){
  const rows=slots.map(slot=>{const i=gear[slot];return '<div class="ec7-slot">'+(i?icon(i.name):'<span class="ec7-empty">◇</span>')+'<span><small>'+esc(slot)+'</small><b>'+esc(i?.name||'Empty')+'</b>'+(i?.dye?'<small>'+esc(i.dye)+' dye</small>':'')+'</span></div>'}).join('');
  return '<section class="ec7-character"><h2>Character</h2><p class="ec7-player">'+esc(name)+'</p><div class="ec7-stage"><canvas hidden aria-label="Interactive native-source character preview"></canvas><p data-ec7-status role="status">'+(live?'Loading native-source preview…':'Waiting for character sync…')+'</p></div><div data-ec7-controls hidden><button class="btn" data-ec7-control="front">Front</button><button class="btn" data-ec7-control="back">Rear</button><button class="btn" data-ec7-control="in">Zoom +</button><button class="btn" data-ec7-control="out">Zoom −</button></div><p data-ec7-notes class="tiny"></p><h3>Displayed equipment</h3><div class="ec7-slots">'+rows+'</div><button class="btn" data-ec7-close>Close</button></section>';
 }
+
+/* EC8: session-only fitting room. No save, ownership or entitlement mutations. */
+export function trialGear(baseline,slot,name,owned,lookup){
+ const draft={...baseline};
+ if(!slots.includes(slot))return draft;
+ if(name==='')delete draft[slot];
+ else if(owned.some(i=>i.name===name&&i.slot===slot)){
+  const projected=projection({[slot]:name},lookup);
+  if(projected[slot])draft[slot]=projected[slot];
+ }
+ return draft;
+}
+export function fittingRoom(root,baseline,{name,owned,equipped,lookup,icon,live,signal,close,review}){
+ const options=owned.filter(i=>slots.includes(i.slot)).slice().sort((a,b)=>a.name.localeCompare(b.name));
+ let slot='body',choice=null,compare=false,active=null;
+ root.innerHTML='<section class="ec8-room"><h2>Fitting room</h2><p class="tiny">Try owned equipment without saving. Compare with your current outfit. An existing cosmetic can still cover an equipped item after confirmation.</p><div class="ec8-controls"><label>Equipment slot<select data-ec8-slot>'+slots.map(s=>'<option value="'+s+'"'+(s===slot?' selected':'')+'>'+esc(s)+'</option>').join('')+'</select></label><label>Try on<select data-ec8-item></select></label><div class="ec8-actions"><button type="button" class="btn" data-ec8-compare aria-pressed="false">Compare current</button><button type="button" class="btn" data-ec8-reset>Reset outfit</button></div><p data-ec8-summary class="tiny" role="status"></p><button type="button" class="btn" data-ec8-review disabled>Review equipment change</button></div><div data-ec8-preview></div></section>';
+ const select=root.querySelector('[data-ec8-item]'),preview=root.querySelector('[data-ec8-preview]'),summary=root.querySelector('[data-ec8-summary]'),confirm=root.querySelector('[data-ec8-review]'),comparison=root.querySelector('[data-ec8-compare]');
+ function choices(){
+  select.innerHTML='<option value="current">Current appearance</option><option value="empty">Empty slot</option>'+options.filter(i=>i.slot===slot).map(i=>'<option value="item:'+esc(i.name)+'">'+esc(i.name)+(i.eligible?'':' (requirements unmet)')+'</option>').join('');
+  select.value='current';
+ }
+ function paint(){
+  if(!live()||signal.aborted)return;
+  active?.abort();const next=new AbortController();active=next;
+  const draft=choice===null?baseline:trialGear(baseline,slot,choice,options,lookup);
+  const target=choice===''?equipped[slot]:choice;
+  const candidate=options.find(i=>i.name===target&&i.slot===slot);
+  const changed=choice!==null&&(choice===''?!!equipped[slot]:choice!==equipped[slot]&&candidate?.eligible);
+  confirm.disabled=!changed||compare;confirm.textContent=choice===''?'Review unequip':'Review equipment change';
+  comparison.setAttribute('aria-pressed',String(compare));comparison.disabled=choice===null;
+  comparison.textContent=compare?'Return to trial':'Compare current';
+  summary.textContent=choice===null?'Current outfit · no changes':compare?'Showing current outfit for comparison':choice===''?'Trial: empty '+slot+' slot. Nothing has been saved.':'Trial: '+choice+(candidate?.eligible?'':' · requirements unmet')+'. Nothing has been saved.';
+  preview.innerHTML=view(name,compare?baseline:draft,icon,true);
+  preview.querySelector('[data-ec7-close]').onclick=close;
+  void mount(preview,compare?baseline:draft,{live:()=>live()&&active===next,signal:next.signal});
+ }
+ root.querySelector('[data-ec8-slot]').onchange=e=>{slot=e.target.value;choice=null;compare=false;choices();paint()};
+ select.onchange=()=>{choice=select.value==='current'?null:select.value==='empty'?'':select.value.slice(5);compare=false;paint()};
+ comparison.onclick=()=>{compare=!compare;paint()};
+ root.querySelector('[data-ec8-reset]').onclick=()=>{choice=null;compare=false;choices();paint()};
+ confirm.onclick=()=>{if(!live()||confirm.disabled)return;review(slot,choice,equipped[slot])};
+ signal.addEventListener('abort',()=>active?.abort(),{once:true});
+ choices();paint();
+}
