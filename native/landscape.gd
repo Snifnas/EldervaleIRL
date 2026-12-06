@@ -2681,6 +2681,16 @@ func _talk_to_npc() -> void:
 				dossier_card.add_child(entry_label)
 			if submitted.is_empty():
 				ui.label(dossier_card,"No submitted investigations yet.",14,ui.MUTED)
+			var knowledge: Dictionary=preload("res://veiled_archive_dossier.gd").graph_summary(state)
+			if not knowledge.is_empty():
+				ui.section(dossier_card,"Knowledge graph")
+				ui.label(dossier_card,"%d personal concepts · %d saved connections" % [knowledge["concepts"].size(),knowledge["saved_links"]],14,ui.MUTED)
+				for title in knowledge["concepts"]:
+					var concept_label:=Label.new()
+					concept_label.text=title
+					concept_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+					dossier_card.add_child(concept_label)
+				ui.label(dossier_card,"Explore and edit the interactive graph in the mobile companion.",14,ui.MUTED)
 			dossier_button.pressed.connect(func(): dossier_card.visible=not dossier_card.visible)
 	_add_incident_conversation(stack,hub)
 	_add_festival_action(stack,hub,false)
