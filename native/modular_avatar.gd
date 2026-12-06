@@ -10,6 +10,7 @@ const FITTED=preload("res://fitted_gear.gd")
 const ACCESSORY=preload("res://accessory_fit.gd")
 const EC3=preload("res://ec3_accessories.gd")
 const EC4=preload("res://ec4_plate.gd")
+const EC5=preload("res://ec5_gear.gd")
 var ec4_parts: Array[Node3D]=[]
 var ec4_binding_specs: Array=[]
 var ec4_helm: bool=false
@@ -643,7 +644,8 @@ func _greave(name: String,upper: bool=false) -> Node3D:
 
 func _source_part(slot: String,name: String) -> Node3D:
 	if name.is_empty(): return null
-	var part: MeshInstance3D=SOURCE_GEAR.build(name,source_index,str(_alias_colors.get(name,"")))
+	var part: MeshInstance3D=EC5.build(name,str(_alias_colors.get(name,""))) if slot in ["weapon","shield","tool"] and model_status.begins_with("Modular") and source_index.has(name) else null
+	if part==null: part=SOURCE_GEAR.build(name,source_index,str(_alias_colors.get(name,"")))
 	if part==null: return null
 	add_child(part)
 	source_parts[slot]=part
