@@ -28,6 +28,23 @@ for(const engine of [chromium,webkit]){
   await page.locator('#qfilter').selectOption('All');assert((await page.locator('[data-quest-name="Uncatalogued quest"]').innerText()).includes('2 recorded steps'));
   assert.equal(await page.evaluate(()=>S.quests['Uncatalogued quest']),2);
   await page.evaluate(()=>{S.xp.Magic=0;S.audioPrefs={rewardIntensity:'off',reduce:true};});await reading.locator('input[name=minutes]').fill('63');await reading.locator('[data-mc9-complete] button').click();await page.waitForFunction(()=>S.quests['Beyond the Veil']===2);assert.equal(await page.evaluate(()=>S.xp.Magic),165);assert.equal(await page.evaluate(()=>S.questMinutes['Beyond the Veil'][1]),75);assert.equal(await page.evaluate(()=>S.sublimeChronicleV1['Beyond the Veil'][1].id.length),73);assert.equal(await reading.locator('[data-mc9-complete]').getAttribute('data-mc9-step'),'2');assert((await reading.innerText()).includes('The Living World'));
+  // VA2: exercise the actual mobile forms, not just the pure reducers.
+  const archive=page.locator('.va2-archive-shortcut');await archive.waitFor();
+  await archive.locator('summary').click();await archive.locator('input[name=minute]').fill('31');await archive.locator('input[name=second]').fill('12');
+  await archive.locator('[data-va2-bookmark] button').click();await page.waitForFunction(()=>S.veiledArchiveV1?.position===1872);
+  assert((await archive.locator('a').getAttribute('href')).endsWith('&t=1872s'));
+  await archive.locator('[data-va2-open]').click();
+  const first=page.locator('[data-quest-name="The Sealed Manuscript"]');
+  await first.locator('[data-va2-accept]').click();await page.waitForFunction(()=>S.discoveredQuests['The Sealed Manuscript']===true);
+  assert.equal(await page.evaluate(()=>S.trackedQuest),'Beyond the Veil');
+  const session=first.locator('[data-va2-session]');
+  await session.locator('input[name=minutes]').fill('20');await session.locator('button[value=partial]').click();
+  await page.waitForFunction(()=>S.questMinutes['The Sealed Manuscript']?.[0]===20);assert.equal(await page.evaluate(()=>S.xp.Magic),165);
+  await session.locator('input[name=minutes]').fill('30');await session.locator('button[value=finish]').click();
+  await page.waitForFunction(()=>S.quests['The Sealed Manuscript']===1);assert.equal(await page.evaluate(()=>S.xp.Magic),255);
+  assert.equal(await page.evaluate(()=>S.questCompletions['The Sealed Manuscript'].item),'Unopened Black Notebook');
+  assert.equal(await page.evaluate(()=>S.trackedQuest),'Beyond the Veil');
+  await page.locator('[data-quest-name="Behind the Persona"] [data-va2-accept]').waitFor();
   console.log(engine.name(),'MC9 actual mobile quest and canonical icon integration');await context.close();
  }finally{await browser.close()}
 }
