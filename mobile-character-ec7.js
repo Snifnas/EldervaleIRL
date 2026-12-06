@@ -145,32 +145,32 @@ export function trialGear(baseline,slot,name,owned,lookup){
 }
 export function fittingRoom(root,baseline,{name,owned,equipped,lookup,icon,live,signal,close,review}){
  const options=owned.filter(i=>slots.includes(i.slot)).slice().sort((a,b)=>a.name.localeCompare(b.name));
- let slot='body',choice=null,compare=false,active=null;
+ let slot='body',choice=null,compare=false,active=null;const trials=new Map();
  root.innerHTML='<section class="ec8-room"><h2>Fitting room</h2><p class="tiny">Try owned equipment without saving. Compare with your current outfit. An existing cosmetic can still cover an equipped item after confirmation.</p><div class="ec8-controls"><label>Equipment slot<select data-ec8-slot>'+slots.map(s=>'<option value="'+s+'"'+(s===slot?' selected':'')+'>'+esc(s)+'</option>').join('')+'</select></label><label>Try on<select data-ec8-item></select></label><div class="ec8-actions"><button type="button" class="btn" data-ec8-compare aria-pressed="false">Compare current</button><button type="button" class="btn" data-ec8-reset>Reset outfit</button></div><p data-ec8-summary class="tiny" role="status"></p><button type="button" class="btn" data-ec8-review disabled>Review equipment change</button></div><div data-ec8-preview></div></section>';
  const select=root.querySelector('[data-ec8-item]'),preview=root.querySelector('[data-ec8-preview]'),summary=root.querySelector('[data-ec8-summary]'),confirm=root.querySelector('[data-ec8-review]'),comparison=root.querySelector('[data-ec8-compare]');
  function choices(){
   select.innerHTML='<option value="current">Current appearance</option><option value="empty">Empty slot</option>'+options.filter(i=>i.slot===slot).map(i=>'<option value="item:'+esc(i.name)+'">'+esc(i.name)+(i.eligible?'':' (requirements unmet)')+'</option>').join('');
-  select.value='current';
+  select.value=choice===null?'current':choice===''?'empty':'item:'+choice;
  }
  function paint(){
   if(!live()||signal.aborted)return;
   active?.abort();const next=new AbortController();active=next;
-  const draft=choice===null?baseline:trialGear(baseline,slot,choice,options,lookup);
+  let draft=baseline;for(const [s,n] of trials)draft=trialGear(draft,s,n,options,lookup);
   const target=choice===''?equipped[slot]:choice;
   const candidate=options.find(i=>i.name===target&&i.slot===slot);
   const changed=choice!==null&&(choice===''?!!equipped[slot]:choice!==equipped[slot]&&candidate?.eligible);
   confirm.disabled=!changed||compare;confirm.textContent=choice===''?'Review unequip':'Review equipment change';
-  comparison.setAttribute('aria-pressed',String(compare));comparison.disabled=choice===null;
+  comparison.setAttribute('aria-pressed',String(compare));comparison.disabled=trials.size===0;
   comparison.textContent=compare?'Return to trial':'Compare current';
-  summary.textContent=choice===null?'Current outfit · no changes':compare?'Showing current outfit for comparison':choice===''?'Trial: empty '+slot+' slot. Nothing has been saved.':'Trial: '+choice+(candidate?.eligible?'':' · requirements unmet')+'. Nothing has been saved.';
+  summary.textContent=compare?'Showing current outfit for comparison':trials.size===0?'Current outfit · no changes':trials.size+' trial slot(s) · '+(choice===null?'select an item for '+slot:choice===''?'empty '+slot+' slot':choice+(candidate?.eligible?'':' · requirements unmet'))+'. Nothing has been saved.';
   preview.innerHTML=view(name,compare?baseline:draft,icon,true);
   preview.querySelector('[data-ec7-close]').onclick=close;
   void mount(preview,compare?baseline:draft,{live:()=>live()&&active===next,signal:next.signal});
  }
- root.querySelector('[data-ec8-slot]').onchange=e=>{slot=e.target.value;choice=null;compare=false;choices();paint()};
- select.onchange=()=>{choice=select.value==='current'?null:select.value==='empty'?'':select.value.slice(5);compare=false;paint()};
+ root.querySelector('[data-ec8-slot]').onchange=e=>{slot=e.target.value;choice=trials.has(slot)?trials.get(slot):null;compare=false;choices();paint()};
+ select.onchange=()=>{choice=select.value==='current'?null:select.value==='empty'?'':select.value.slice(5);if(choice===null)trials.delete(slot);else trials.set(slot,choice);compare=false;paint()};
  comparison.onclick=()=>{compare=!compare;paint()};
- root.querySelector('[data-ec8-reset]').onclick=()=>{choice=null;compare=false;choices();paint()};
+ root.querySelector('[data-ec8-reset]').onclick=()=>{trials.clear();choice=null;compare=false;choices();paint()};
  confirm.onclick=()=>{if(!live()||confirm.disabled)return;review(slot,choice,equipped[slot])};
  signal.addEventListener('abort',()=>active?.abort(),{once:true});
  choices();paint();
