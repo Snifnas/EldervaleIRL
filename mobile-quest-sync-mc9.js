@@ -108,8 +108,8 @@ function applyArchive(s,command,o){
    s.trackedQuest=next&&obj(s.discoveredQuests)[next.name]===true?next.name:null;
    s.followupQuest=next&&!s.trackedQuest?next.name:null;
   }
-  o.objective('quest:'+q.name+':0',r.k,fresh.prior+r.credited);
  }
+
  o.message((fresh.finish?'Investigation complete: ':'Investigation session saved: ')+q.name+' · +'+r.xp+' Magic XP.');
  return {xp:r.xp,gp:0,credited:r.credited,drop:null,skill:r.k,finished:fresh.finish,titles};
 }
