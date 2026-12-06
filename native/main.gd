@@ -438,7 +438,7 @@ func _session_context() -> Dictionary:
 	return {"owner": user_id, "token": token}
 
 func _live_context() -> Dictionary:
-	return {"owner":user_id,"token":token,"expires_at":expires_at}
+	return {"owner":user_id,"token":token,"expires_at":expires_at,"api":API,"public_key":PUBLIC_KEY}
 
 func _refresh_live_session(world: Node) -> void:
 	# Session renewal is serialized with the existing auth/refresh path.
@@ -822,6 +822,8 @@ func _open_journal() -> void:
 	var event_book=preload("res://world_event_book.gd").new()
 	event_book.configure(user_id,false)
 	journal.set("event_book",event_book)
+	journal.set("grimoire_context",Callable(self,"_live_context"))
+	journal.set("grimoire_owner",user_id)
 	add_child(journal)
 	var data: Dictionary=character_snapshot.duplicate(true)
 	var writable: bool=not preview_only and cloud_play.button_pressed and VAULT.supported() and coordinator!=null and coordinator.phase()=="confirmed" and is_instance_valid(transport)
