@@ -162,6 +162,7 @@ jobs:
           grep -Fxq 'VA3_DOSSIER_OK' /tmp/godot-scholar.log
           grep -Fxq 'VA4_SUBMISSIONS_OK' /tmp/godot-scholar.log
           grep -Fxq 'VA5_GRAPH_OK' /tmp/godot-scholar.log
+          grep -Fxq 'VA6_REWARDS_OK' /tmp/godot-scholar.log
           timeout 45 "$G" --headless --path native --script res://tests/world_event_calendar.gd 2>&1 | tee /tmp/godot-we1.log
           if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed to load script' /tmp/godot-we1.log; then exit 1; fi
           grep -Fxq 'WE1_CALENDAR_OK' /tmp/godot-we1.log
