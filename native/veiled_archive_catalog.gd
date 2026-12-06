@@ -19,6 +19,45 @@ const ROWS=[
 	["The Keeper of Two Faces",25,75,60,2,"Mantle of the Unveiled","cape","cape",3,"#512b41","You have returned with questions as well as answers. That is the mark of a keeper.","Write a private 150–250 word assessment of Jung: what you learned, what changed your view, what remains unsubstantiated and what evidence would change your mind. Agreement with the documentary is not required."]
 ]
 
+
+# VA6: all seven artefacts are account-bound, cosmetic / display rewards.
+# Titles use the shared milestone record format; no extra XP or GP.
+const TITLE_ROWS=[
+	[1,"archive:jung:initiated","The First Seal","Initiate of the Archive"],
+	[4,"archive:jung:scholar","The Crimson Record","Scholar of the Veil"],
+	[7,"archive:jung:keeper","The Man of Two Worlds","Keeper of the Archive"]
+]
+const ICONS=["notebook","mask","sigil","folio","ring","lens","mantle"]
+const MANTLE="Mantle of the Unveiled"
+const RING="Archivist's Cipher Ring"
+
+static func costume() -> Dictionary:
+	return {MANTLE:{"slot":"cape","design":"cape","color":"#512b41"},RING:{"slot":"ring","design":"gemring","color":"#aa925e"}}
+
+static func icon_path(name: String) -> String:
+	for i in range(ROWS.size()):
+		if ROWS[i][5]==name: return "res://assets/hud/veiled-"+ICONS[i]+".svg"
+	return ""
+
+static func earned_count(s: Dictionary) -> int:
+	if str(s.get("name","")).to_lower()!=OWNER: return 0
+	var records: Variant=s.get("questCompletions",{})
+	var progress: Variant=s.get("quests",{})
+	if not records is Dictionary or not progress is Dictionary: return 0
+	var count: int=0
+	for row in ROWS:
+		var receipt: Variant=records.get(row[0])
+		if not receipt is Dictionary or receipt.get("item")!=row[5] or not receipt.get("t") is String or str(receipt["t"]).is_empty() or progress.get(row[0],0)!=1: break
+		count+=1
+	return count
+
+static func earned_titles(s: Dictionary) -> Array:
+	var result: Array=[]
+	var count: int=earned_count(s)
+	for row in TITLE_ROWS:
+		if count>=row[0]: result.append(row)
+	return result
+
 static func person(point: Vector2) -> Dictionary:
 	return {"id":ID,"hub":ID,"name":"The Archivist","role":"Keeper of the Veiled Archive","gate":"alderwick","x":point.x,"z":point.y,"color":"#51405f","intro":"Not everything hidden is true. Not everything true is visible. I collect discarded ideas, but evidence is the price of admission."}
 
@@ -44,7 +83,7 @@ static func augment(c: Dictionary) -> void:
 		var name: String=row[0]
 		var reward: String=row[5]
 		var slot: String=row[6]
-		var raw: Dictionary={"n":reward,"s":slot,"k":"","l":1,"r":row[8],"c":row[9],"v":0,"b":0,"design":row[7],"gate":"alderwick","rewardOnly":true,"quest":name}
+		var raw: Dictionary={"n":reward,"s":slot,"k":"","l":1,"r":row[8],"c":row[9],"v":0,"b":0,"design":row[7],"gate":"alderwick","rewardOnly":true,"quest":name,"source":"Veiled Archive · Account-bound artefact. Cosmetic or display only.","combatPower":0}
 		c["rawItems"].append(raw)
 		var item: Dictionary=raw.duplicate(true)
 		item.merge({"slot":slot,"skill":"","level":1,"rarity":row[8],"color":row[9]},true)
