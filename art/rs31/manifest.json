@@ -1,0 +1,2247 @@
+{
+  "status": "EXPERIMENTAL ONLY; NOT APPROVED FOR RUNTIME",
+  "sources": {
+    "rs21Candidate": "10051dba93622e27335f5e88142039b3887b9a5e",
+    "legacyMaster": "70246720824ea8738a66c461ed1febf5e1db464f",
+    "authoredSkin": {
+      "repo": "kblood/CharacterCreator",
+      "commit": "852e48f316b90a0937234886630e4fb4cdfd1f78",
+      "blob": "a5632913dddae4f7f50188e9f8eb273b78d7d1b0",
+      "license": "CC0 graphical data (RS2.1 provenance)"
+    }
+  },
+  "vertices": 23294,
+  "triangles": 40726,
+  "meshes": [
+    {
+      "name": "rs21_linen_tunic",
+      "vertices": 2185,
+      "triangles": 3932
+    },
+    {
+      "name": "rs21_trousers",
+      "vertices": 1328,
+      "triangles": 2346
+    },
+    {
+      "name": "rs21_hair",
+      "vertices": 1794,
+      "triangles": 3344
+    },
+    {
+      "name": "rs21_eyes",
+      "vertices": 592,
+      "triangles": 1060
+    },
+    {
+      "name": "rs21_brows",
+      "vertices": 124,
+      "triangles": 192
+    },
+    {
+      "name": "rs21_boots",
+      "vertices": 1952,
+      "triangles": 3204
+    },
+    {
+      "name": "rs21_tunic_skirt",
+      "vertices": 768,
+      "triangles": 1280
+    },
+    {
+      "name": "rs21_belt",
+      "vertices": 256,
+      "triangles": 512
+    },
+    {
+      "name": "rs21_buckle",
+      "vertices": 40,
+      "triangles": 60
+    },
+    {
+      "name": "rs21_tunic_stitching",
+      "vertices": 808,
+      "triangles": 404
+    },
+    {
+      "name": "rs21_tunic_placket",
+      "vertices": 52,
+      "triangles": 48
+    },
+    {
+      "name": "rs21_tunic_lacing",
+      "vertices": 156,
+      "triangles": 144
+    },
+    {
+      "name": "rs21_body",
+      "vertices": 13239,
+      "triangles": 24200
+    }
+  ],
+  "textures": 10,
+  "bytes": 6604964,
+  "rig": {
+    "jointNames": [
+      "root",
+      "pelvis",
+      "spine_01",
+      "spine_02",
+      "spine_03",
+      "neck_01",
+      "Head",
+      "clavicle_l",
+      "upperarm_l",
+      "lowerarm_l",
+      "hand_l",
+      "index_01_l",
+      "index_02_l",
+      "index_03_l",
+      "index_04_leaf_l",
+      "middle_01_l",
+      "middle_02_l",
+      "middle_03_l",
+      "middle_04_leaf_l",
+      "pinky_01_l",
+      "pinky_02_l",
+      "pinky_03_l",
+      "pinky_04_leaf_l",
+      "ring_01_l",
+      "ring_02_l",
+      "ring_03_l",
+      "ring_04_leaf_l",
+      "thumb_01_l",
+      "thumb_02_l",
+      "thumb_03_l",
+      "thumb_04_leaf_l",
+      "clavicle_r",
+      "upperarm_r",
+      "lowerarm_r",
+      "hand_r",
+      "index_01_r",
+      "index_02_r",
+      "index_03_r",
+      "index_04_leaf_r",
+      "middle_01_r",
+      "middle_02_r",
+      "middle_03_r",
+      "middle_04_leaf_r",
+      "pinky_01_r",
+      "pinky_02_r",
+      "pinky_03_r",
+      "pinky_04_leaf_r",
+      "ring_01_r",
+      "ring_02_r",
+      "ring_03_r",
+      "ring_04_leaf_r",
+      "thumb_01_r",
+      "thumb_02_r",
+      "thumb_03_r",
+      "thumb_04_leaf_r",
+      "thigh_l",
+      "calf_l",
+      "foot_l",
+      "ball_l",
+      "ball_leaf_l",
+      "thigh_r",
+      "calf_r",
+      "foot_r",
+      "ball_r",
+      "ball_leaf_r"
+    ],
+    "sourceJointCount": 53,
+    "mapped": 53,
+    "weightedJoints": 52,
+    "originalBindError": 0.00000226497654998159,
+    "exactRestHierarchy": true,
+    "exactBindMatrices": true,
+    "exactAnimationBufferViews": true,
+    "weightSumMaxError": 3.3306690738754696e-16,
+    "uvMatchedBodyVertices": 12995,
+    "bodyVertices": 13239,
+    "nearestBodyFallback": 244,
+    "bounds": [
+      [
+        -0.898001,
+        -0.040298,
+        -0.202182
+      ],
+      [
+        0.898001,
+        1.767954,
+        0.212518
+      ]
+    ],
+    "fitPivots": [
+      {
+        "bone": "Root",
+        "from": [
+          0,
+          -0.000408,
+          -0.033239
+        ],
+        "to": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "bone": "pelvis",
+        "from": [
+          -0.000058,
+          0.949787,
+          -0.009669
+        ],
+        "to": [
+          0,
+          0.9491,
+          -0.043
+        ]
+      },
+      {
+        "bone": "spine_01",
+        "from": [
+          0.000067,
+          1.047171,
+          -0.052826
+        ],
+        "to": [
+          0,
+          1.072,
+          -0.0069
+        ]
+      },
+      {
+        "bone": "spine_02",
+        "from": [
+          -0.000104,
+          1.115462,
+          -0.046329
+        ],
+        "to": [
+          0,
+          1.1778,
+          0.0039
+        ]
+      },
+      {
+        "bone": "spine_03",
+        "from": [
+          -0.000123,
+          1.183917,
+          -0.053742
+        ],
+        "to": [
+          0,
+          1.3109,
+          0.0069
+        ]
+      },
+      {
+        "bone": "clavicle_l",
+        "from": [
+          0.029849,
+          1.445752,
+          0.0056
+        ],
+        "to": [
+          0.0314,
+          1.4953,
+          0.0335
+        ]
+      },
+      {
+        "bone": "upperarm_l",
+        "from": [
+          0.187688,
+          1.428922,
+          0.002409
+        ],
+        "to": [
+          0.1919,
+          1.4555,
+          -0.0654
+        ]
+      },
+      {
+        "bone": "lowerarm_l",
+        "from": [
+          0.362198,
+          1.230922,
+          -0.002649
+        ],
+        "to": [
+          0.4429,
+          1.4555,
+          -0.073
+        ]
+      },
+      {
+        "bone": "hand_l",
+        "from": [
+          0.497857,
+          1.10202,
+          0.185529
+        ],
+        "to": [
+          0.6832,
+          1.4555,
+          -0.0654
+        ]
+      },
+      {
+        "bone": "index_01_l",
+        "from": [
+          0.528689,
+          1.059988,
+          0.293759
+        ],
+        "to": [
+          0.7982,
+          1.4461,
+          -0.0329
+        ]
+      },
+      {
+        "bone": "index_02_l",
+        "from": [
+          0.53243,
+          1.043946,
+          0.317337
+        ],
+        "to": [
+          0.8308,
+          1.4461,
+          -0.0338
+        ]
+      },
+      {
+        "bone": "index_03_l",
+        "from": [
+          0.532084,
+          1.026053,
+          0.336562
+        ],
+        "to": [
+          0.858699,
+          1.4461,
+          -0.0346
+        ]
+      },
+      {
+        "bone": "middle_01_l",
+        "from": [
+          0.547061,
+          1.046712,
+          0.273942
+        ],
+        "to": [
+          0.7958,
+          1.4485,
+          -0.0584
+        ]
+      },
+      {
+        "bone": "middle_02_l",
+        "from": [
+          0.55504,
+          1.018478,
+          0.297887
+        ],
+        "to": [
+          0.8333,
+          1.4485,
+          -0.0598
+        ]
+      },
+      {
+        "bone": "middle_03_l",
+        "from": [
+          0.558161,
+          0.995112,
+          0.318196
+        ],
+        "to": [
+          0.8634,
+          1.4485,
+          -0.0608
+        ]
+      },
+      {
+        "bone": "pinky_01_l",
+        "from": [
+          0.557396,
+          1.026762,
+          0.233507
+        ],
+        "to": [
+          0.7783,
+          1.4465,
+          -0.1079
+        ]
+      },
+      {
+        "bone": "pinky_02_l",
+        "from": [
+          0.563924,
+          1.00586,
+          0.242643
+        ],
+        "to": [
+          0.8099,
+          1.4465,
+          -0.1093
+        ]
+      },
+      {
+        "bone": "pinky_03_l",
+        "from": [
+          0.565734,
+          0.99007,
+          0.249861
+        ],
+        "to": [
+          0.837299,
+          1.4465,
+          -0.1106
+        ]
+      },
+      {
+        "bone": "ring_01_l",
+        "from": [
+          0.55559,
+          1.037395,
+          0.255109
+        ],
+        "to": [
+          0.7894,
+          1.4482,
+          -0.0858
+        ]
+      },
+      {
+        "bone": "ring_02_l",
+        "from": [
+          0.565909,
+          1.010718,
+          0.271802
+        ],
+        "to": [
+          0.8254,
+          1.4482,
+          -0.0861
+        ]
+      },
+      {
+        "bone": "ring_03_l",
+        "from": [
+          0.570682,
+          0.987555,
+          0.286929
+        ],
+        "to": [
+          0.8537,
+          1.4482,
+          -0.0862
+        ]
+      },
+      {
+        "bone": "thumb_01_l",
+        "from": [
+          0.498089,
+          1.095318,
+          0.234708
+        ],
+        "to": [
+          0.7109,
+          1.4341,
+          -0.038
+        ]
+      },
+      {
+        "bone": "thumb_02_l",
+        "from": [
+          0.474532,
+          1.085895,
+          0.259657
+        ],
+        "to": [
+          0.7398,
+          1.4127,
+          -0.0215
+        ]
+      },
+      {
+        "bone": "thumb_03_l",
+        "from": [
+          0.46095,
+          1.071736,
+          0.294814
+        ],
+        "to": [
+          0.7685,
+          1.3915,
+          -0.0052
+        ]
+      },
+      {
+        "bone": "clavicle_r",
+        "from": [
+          -0.029849,
+          1.445752,
+          0.0056
+        ],
+        "to": [
+          -0.0314,
+          1.4953,
+          0.0335
+        ]
+      },
+      {
+        "bone": "upperarm_r",
+        "from": [
+          -0.187688,
+          1.428922,
+          0.002409
+        ],
+        "to": [
+          -0.1919,
+          1.4555,
+          -0.0654
+        ]
+      },
+      {
+        "bone": "lowerarm_r",
+        "from": [
+          -0.362198,
+          1.230922,
+          -0.002649
+        ],
+        "to": [
+          -0.4429,
+          1.4555,
+          -0.073
+        ]
+      },
+      {
+        "bone": "hand_r",
+        "from": [
+          -0.497857,
+          1.10202,
+          0.185529
+        ],
+        "to": [
+          -0.6832,
+          1.4555,
+          -0.0654
+        ]
+      },
+      {
+        "bone": "index_01_r",
+        "from": [
+          -0.528689,
+          1.059988,
+          0.293759
+        ],
+        "to": [
+          -0.7982,
+          1.4461,
+          -0.0329
+        ]
+      },
+      {
+        "bone": "index_02_r",
+        "from": [
+          -0.53243,
+          1.043946,
+          0.317337
+        ],
+        "to": [
+          -0.8308,
+          1.4461,
+          -0.0338
+        ]
+      },
+      {
+        "bone": "index_03_r",
+        "from": [
+          -0.532084,
+          1.026053,
+          0.336562
+        ],
+        "to": [
+          -0.858699,
+          1.4461,
+          -0.0346
+        ]
+      },
+      {
+        "bone": "middle_01_r",
+        "from": [
+          -0.547061,
+          1.046712,
+          0.273942
+        ],
+        "to": [
+          -0.7958,
+          1.4485,
+          -0.0584
+        ]
+      },
+      {
+        "bone": "middle_02_r",
+        "from": [
+          -0.55504,
+          1.018478,
+          0.297887
+        ],
+        "to": [
+          -0.8333,
+          1.4485,
+          -0.0598
+        ]
+      },
+      {
+        "bone": "middle_03_r",
+        "from": [
+          -0.558161,
+          0.995112,
+          0.318196
+        ],
+        "to": [
+          -0.8634,
+          1.4485,
+          -0.0608
+        ]
+      },
+      {
+        "bone": "pinky_01_r",
+        "from": [
+          -0.557396,
+          1.026762,
+          0.233507
+        ],
+        "to": [
+          -0.7783,
+          1.4465,
+          -0.1079
+        ]
+      },
+      {
+        "bone": "pinky_02_r",
+        "from": [
+          -0.563924,
+          1.00586,
+          0.242643
+        ],
+        "to": [
+          -0.8099,
+          1.4465,
+          -0.1093
+        ]
+      },
+      {
+        "bone": "pinky_03_r",
+        "from": [
+          -0.565734,
+          0.99007,
+          0.249861
+        ],
+        "to": [
+          -0.837299,
+          1.4465,
+          -0.1106
+        ]
+      },
+      {
+        "bone": "ring_01_r",
+        "from": [
+          -0.55559,
+          1.037395,
+          0.255109
+        ],
+        "to": [
+          -0.7894,
+          1.4482,
+          -0.0858
+        ]
+      },
+      {
+        "bone": "ring_02_r",
+        "from": [
+          -0.565909,
+          1.010718,
+          0.271802
+        ],
+        "to": [
+          -0.8254,
+          1.4482,
+          -0.0861
+        ]
+      },
+      {
+        "bone": "ring_03_r",
+        "from": [
+          -0.570682,
+          0.987555,
+          0.286929
+        ],
+        "to": [
+          -0.8537,
+          1.4482,
+          -0.0862
+        ]
+      },
+      {
+        "bone": "thumb_01_r",
+        "from": [
+          -0.498089,
+          1.095318,
+          0.234708
+        ],
+        "to": [
+          -0.7109,
+          1.4341,
+          -0.038
+        ]
+      },
+      {
+        "bone": "thumb_02_r",
+        "from": [
+          -0.474532,
+          1.085895,
+          0.259657
+        ],
+        "to": [
+          -0.7398,
+          1.4127,
+          -0.0215
+        ]
+      },
+      {
+        "bone": "thumb_03_r",
+        "from": [
+          -0.46095,
+          1.071736,
+          0.294814
+        ],
+        "to": [
+          -0.7685,
+          1.3915,
+          -0.0052
+        ]
+      },
+      {
+        "bone": "neck_01",
+        "from": [
+          0,
+          1.52573,
+          -0.021096
+        ],
+        "to": [
+          0,
+          1.5205,
+          -0.0414
+        ]
+      },
+      {
+        "bone": "head",
+        "from": [
+          -0.000023,
+          1.627494,
+          0.02765
+        ],
+        "to": [
+          0,
+          1.5998,
+          -0.0174
+        ]
+      },
+      {
+        "bone": "thigh_l",
+        "from": [
+          0.102463,
+          0.94477,
+          -0.02645
+        ],
+        "to": [
+          0.0906,
+          0.9712,
+          -0.035999
+        ]
+      },
+      {
+        "bone": "calf_l",
+        "from": [
+          0.162339,
+          0.517973,
+          0.004662
+        ],
+        "to": [
+          0.0906,
+          0.5424,
+          -0.0361
+        ]
+      },
+      {
+        "bone": "foot_l",
+        "from": [
+          0.198577,
+          0.070984,
+          -0.005269
+        ],
+        "to": [
+          0.0906,
+          0.0865,
+          -0.0875
+        ]
+      },
+      {
+        "bone": "ball_l",
+        "from": [
+          0.201738,
+          0.009446,
+          0.121151
+        ],
+        "to": [
+          0.0906,
+          0.0152,
+          0.0547
+        ]
+      },
+      {
+        "bone": "thigh_r",
+        "from": [
+          -0.102463,
+          0.94477,
+          -0.02645
+        ],
+        "to": [
+          -0.0906,
+          0.9712,
+          -0.035999
+        ]
+      },
+      {
+        "bone": "calf_r",
+        "from": [
+          -0.162339,
+          0.517973,
+          0.004662
+        ],
+        "to": [
+          -0.0906,
+          0.5424,
+          -0.0361
+        ]
+      },
+      {
+        "bone": "foot_r",
+        "from": [
+          -0.198577,
+          0.070984,
+          -0.005269
+        ],
+        "to": [
+          -0.0906,
+          0.0865,
+          -0.0875
+        ]
+      },
+      {
+        "bone": "ball_r",
+        "from": [
+          -0.201738,
+          0.009446,
+          0.121151
+        ],
+        "to": [
+          -0.0906,
+          0.0152,
+          0.0547
+        ]
+      }
+    ],
+    "method": "RS3.1 region-filtered independent garment skinning, stronger seam smoothing and rest-edge regularisation; no new legacy bones"
+  },
+  "restWarp": {
+    "edgesChecked": 47929,
+    "maxStretch": 2.942607,
+    "edgesAbove2x": 12,
+    "edgesBelowHalf": 0
+  },
+  "audit": {
+    "count": 53,
+    "frames": 477,
+    "phases": [
+      0,
+      0.125,
+      0.25,
+      0.375,
+      0.5,
+      0.625,
+      0.75,
+      0.875,
+      1
+    ],
+    "allFinite": true,
+    "socketTransformsFinite": true,
+    "flaggedClips": 53,
+    "threshold": "edges >4mm, >2x or <0.5x flagged, not proof of self-intersection or engine fit",
+    "clips": [
+      {
+        "name": "Idle",
+        "duration": 2.5,
+        "channels": 65,
+        "frames": 9,
+        "finite": true,
+        "socketsFinite": true,
+        "badFrames": 9,
+        "maxStretch": 1.995137,
+        "minStretch": 0.069015,
+        "longEdges": 0,
+        "shortEdges": 103,
+        "surfaces": {
+          "rs21_linen_tunic": 17,
+          "rs21_body": 87
+        }
+      },
+      {
+        "name": "Walk",
+        "duration": 1.333333,
+        "channels": 65,
+        "frames": 9,
+        "finite": true,
+        "socketsFinite": true,
+        "badFrames": 9,
+        "maxStretch": 3.709892,
+        "minStretch": 0.069018,
+        "longEdges": 13,
+        "shortEdges": 145,
+        "surfaces": {
+          "rs21_linen_tunic": 18,
+          "rs21_body": 106,
+          "rs21_trousers": 14,
+          "rs21_boots": 1,
+          "rs21_tunic_skirt": 27
+        }
+      },
+      {
+        "name": "Run",
+        "duration": 0.933333,
+        "channels": 65,
+        "frames": 9,
+        "finite": true,
+        "socketsFinite": true,
+        "badFrames": 9,
+        "maxStretch": 6.21784,
+        "minStretch": 0.050703,
+        "longEdges": 86,
+        "shortEdges": 255,
+        "surfaces": {
+          "rs21_linen_tunic": 16,
+          "rs21_trousers": 49,
+          "rs21_tunic_skirt": 97,
+          "rs21_body": 166
+        }
+      },
+      {
+        "name": "Sword",
+        "duration": 1.533333,
+        "channels": 65,
+        "frames": 9,
+        "finite": true,
+        "socketsFinite": true,
+        "badFrames": 9,
+        "maxStretch": 6.184262,
+        "minStretch": 0.0529,
+        "longEdges": 152,
+        "shortEdges": 225,
+        "surfaces": {
+          "rs21_linen_tunic": 35,
+          "rs21_trousers": 63,
+          "rs21_tunic_skirt": 100,
+          "rs21_body": 183
+        }
+      },
+      {
+        "name": "Heavy",
+        "duration": 0.733333,
+        "channels": 65,
+        "frames": 9,
+        "finite": true,
+        "socketsFinite": true,
+        "badFrames": 9,
+        "maxStretch": 5.249326,
+        "minStretch": 0.040027,
+        "longEdges": 144,
+        "shortEdges": 323,
+        "surfaces": {
+          "rs21_linen_tunic": 48,
+          "rs21_body": 195,
+          "rs21_trousers": 82,
+          "rs21_tunic_skirt": 142,
+          "rs21_boots": 10
+        }
+      },
+      {
+        "name": "Sword_Special",
+        "duration": 1.566667,
+        "channels": 65,
+        "frames": 9,
+        "finite": true,
+        "socketsFinite": true,
+        "badFrames": 9,
+        "maxStretch": 7.27408,
+        "minStretch": 0.02354,
+        "longEdges": 193,
+        "shortEdges": 397,
+        "surfaces": {
+          "rs21_linen_tunic": 108,
+          "rs21_body": 199,
+          "rs21_trousers": 100,
+          "rs21_boots": 1,
+          "rs21_tunic_skirt": 182
+        }
+      },
+      {
+        "name": "Guard",
+        "duration": 1.233333,
+        "channels": 65,
+        "frames": 9,
+        "finite": true,
+        "socketsFinite": true,
+        "badFrames": 9,
+        "maxStretch": 3.404176,
+        "minStretch": 0.062015,
+        "longEdges": 47,
+        "shortEdges": 184,
+        "surfaces": {
+          "rs21_linen_tunic": 13,
+          "rs21_body": 96,
+          "rs21_trousers": 39,
+          "rs21_tunic_skirt": 91,
+          "rs21_boots": 2
+        }
+      },
+      {
+        "name": "Dodge",
+        "duration": 1.466667,
+        "channels": 65,
+        "frames": 9,
+        "finite": true,
+        "socketsFinite": true,
+        "badFrames": 9,
+        "maxStretch": 5.052959,
+        "minStretch": 0.043392,
+        "longEdges": 282,
+        "shortEdges": 341,
+        "surfaces": {
+          "rs21_linen_tunic": 61,
+          "rs21_trousers": 185,
+          "rs21_boots": 27,
+          "rs21_tunic_skirt": 234,
+          "rs21_body": 171
+        }
+      },
+      {
+        "name": "Hit",
+        "duration": 0.333333,
+        "channels": 65,
+        "frames": 9,
+        "finite": true,
+        "socketsFinite": true,
+        "badFrames": 9,
+        "maxStretch": 2.028474,
+        "minStretch": 0.058185,
+        "longEdges": 2,
+        "shortEdges": 101,
+        "surfaces": {
+          "rs21_linen_tunic": 18,
+          "rs21_tunic_skirt": 1,
+          "rs21_body": 89
+        }
+      },
+      {
+        "name": "Cast",
+        "duration": 0.5,
+        "channels": 65,
+        "frames": 9,
+        "finite": true,
+        "socketsFinite": true,
+        "badFrames": 9,
+        "maxStretch": 2.219501,
+        "minStretch": 0.091014,
+        "longEdges": 9,
+        "shortEdges": 19,
+        "surfaces": {
+          "rs21_linen_tunic": 4,
+          "rs21_body": 24
+        }
+      },
+      {
+        "name": "Ward",
+        "duration": 0.533333,
+        "channels": 65,
+        "frames": 9,
+        "finite": true,
+        "socketsFinite": true,
+        "badFrames": 9,
+        "maxStretch": 2.216057,
+        "minStretch": 0.069017,
+        "longEdges": 9,
+        "shortEdges": 98,
+        "surfaces": {
+          "rs21_linen_tunic": 15,
+          "rs21_body": 85
+        }
+      },
+      {
+        "name": "Bow",
+        "duration": 0.666667,
+        "channels": 65,
+        "frames": 9,
+        "finite": true,
+        "socketsFinite": true,
+        "badFrames": 9,
+        "maxStretch": 2.385916,
+        "minStretch": 0.049374,
+        "longEdges": 12,
+        "shortEdges": 113,
+        "surfaces": {
+          "rs21_linen_tunic": 23,
+          "rs21_body": 106
+        }
+      },
+      {
+        "name": "Bow_Heavy",
+        "duration": 0.666667,
+        "channels": 65,
+        "frames": 9,
+        "finite": true,
+        "socketsFinite": true,
+        "badFrames": 9,
+        "maxStretch": 2.385916,
+        "minStretch": 0.049374,
+        "longEdges": 12,
+        "shortEdges": 113,
+        "surfaces": {
+          "rs21_linen_tunic": 23,
+          "rs21_body": 106
+        }
+      },
+      {
+        "name": "Bow_Special",
+        "duration": 0.666667,
+        "channels": 65,
+        "frames": 9,
+        "finite": true,
+        "socketsFinite": true,
+        "badFrames": 9,
+        "maxStretch": 2.385916,
+        "minStretch": 0.049374,
+        "longEdges": 12,
+        "shortEdges": 113,
+        "surfaces": {
+          "rs21_linen_tunic": 23,
+          "rs21_body": 106
+        }
+      },
+      {
+        "name": "Cast_Heavy",
+        "duration": 0.266667,
+        "channels": 65,
+        "frames": 9,
+        "finite": true,
+        "socketsFinite": true,
+        "badFrames": 9,
+        "maxStretch": 2.325465,
+        "minStretch": 0.15428,
+        "longEdges": 2,
+        "shortEdges": 56,
+        "surfaces": {
+          "rs21_linen_tunic": 37,
+          "rs21_body": 22
+        }
+      },
+      {
+        "name": "Cast_Special",
+        "duration": 0.266667,
+        "channels": 65,
+        "frames": 9,
+        "finite": true,
+        "socketsFinite": true,
+        "badFrames": 9,
+        "maxStretch": 2.325465,
+        "minStretch": 0.15428,
+        "longEdges": 2,
+        "shortEdges": 56,
+        "surfaces": {
+          "rs21_linen_tunic": 37,
+          "rs21_body": 22
+        }
+      },
+      {
+        "name": "Dagger",
+        "duration": 0.366667,
+        "channels": 65,
+        "frames": 9,
+        "finite": true,
+        "socketsFinite": true,
+        "badFrames": 9,
+        "maxStretch": 3.752198,
+        "minStretch": 0.069016,
+        "longEdges": 48,
+        "shortEdges": 217,
+        "surfaces": {
+          "rs21_linen_tunic": 59,
+          "rs21_body": 110,
+          "rs21_tunic_skirt": 57,
+          "rs21_trousers": 35,
+          "rs21_boots": 6
+        }
+      },
+      {
+        "name": "Dagger_Heavy",
+        "duration": 0.433333,
+        "channels": 65,
+        "frames": 9,
+        "finite": true,
+        "socketsFinite": true,
+        "badFrames": 9,
+        "maxStretch": 4.135522,
+        "minStretch": 0.06902,
+        "longEdges": 67,
+        "shortEdges": 230,
+        "surfaces": {
+          "rs21_linen_tunic": 52,
+          "rs21_trousers": 40,
+          "rs21_boots": 6,
+          "rs21_tunic_skirt": 70,
+          "rs21_body": 154
+        }
+      },
+      {
+        "name": "Dagger_Special",
+        "duration": 0.866667,
+        "channels": 65,
+        "frames": 9,
+        "finite": true,
+        "socketsFinite": true,
+        "badFrames": 9,
+        "maxStretch": 6.176029,
+        "minStretch": 0.036055,
+        "longEdges": 164,
+        "shortEdges": 299,
+        "surfaces": {
+          "rs21_linen_tunic": 31,
+          "rs21_trousers": 112,
+          "rs21_tunic_skirt": 142,
+          "rs21_body": 179
+        }
+      },
+      {
+        "name": "Axe",
+        "duration": 0.5,
+        "channels": 65,
+        "frames": 9,
+        "finite": true,
+        "socketsFinite": true,
+        "badFrames": 9,
+        "maxStretch": 5.446023,
+        "minStretch": 0.03453,
+        "longEdges": 114,
+        "shortEdges": 313,
+        "surfaces": {
+          "rs21_linen_tunic": 59,
+          "rs21_trousers": 72,
+          "rs21_boots": 9,
+          "rs21_tunic_skirt": 131,
+          "rs21_body": 169
+        }
+      },
+      {
+        "name": "Axe_Heavy",
+        "duration": 0.7,
+        "channels": 65,
+        "frames": 9,
+        "finite": true,
+        "socketsFinite": true,
+        "badFrames": 9,
+        "maxStretch": 6.674133,
+        "minStretch": 0.030462,
+        "longEdges": 216,
+        "shortEdges": 298,
+        "surfaces": {
+          "rs21_linen_tunic": 18,
+          "rs21_trousers": 147,
+          "rs21_boots": 7,
+          "rs21_tunic_skirt": 183,
+          "rs21_body": 183
+        }
+      },
+      {
+        "name": "Axe_Special",
+        "duration": 1.166667,
+        "channels": 65,
+        "frames": 9,
+        "finite": true,
+        "socketsFinite": true,
+        "badFrames": 9,
+        "maxStretch": 5.31705,
+        "minStretch": 0.055892,
+        "longEdges": 170,
+        "shortEdges": 234,
+        "surfaces": {
+          "rs21_linen_tunic": 56,
+          "rs21_trousers": 81,
+          "rs21_tunic_skirt": 120,
+          "rs21_body": 147,
+          "rs21_boots": 19
+        }
+      },
+      {
+        "name": "Greatsword",
+        "duration": 0.733333,
+        "channels": 65,
+        "frames": 9,
+        "finite": true,
+        "socketsFinite": true,
+        "badFrames": 9,
+        "maxStretch": 5.249326,
+        "minStretch": 0.040027,
+        "longEdges": 144,
+        "shortEdges": 323,
+        "surfaces": {
+          "rs21_linen_tunic": 48,
+          "rs21_body": 195,
+          "rs21_trousers": 82,
+          "rs21_tunic_skirt": 142,
+          "rs21_boots": 10
+        }
+      },
+      {
+        "name": "Greatsword_Heavy",
+        "duration": 0.5,
+        "channels": 65,
+        "frames": 9,
+        "finite": true,
+        "socketsFinite": true,
+        "badFrames": 9,
+        "maxStretch": 5.446023,
+        "minStretch": 0.03453,
+        "longEdges": 114,
+        "shortEdges": 313,
+        "surfaces": {
+          "rs21_linen_tunic": 59,
+          "rs21_trousers": 72,
+          "rs21_boots": 9,
+          "rs21_tunic_skirt": 131,
+          "rs21_body": 169
+        }
+      },
+      {
+        "name": "Greatsword_Special",
+        "duration": 0.7,
+        "channels": 65,
+        "frames": 9,
+        "finite": true,
+        "socketsFinite": true,
+        "badFrames": 9,
+        "maxStretch": 6.674133,
+        "minStretch": 0.030462,
+        "longEdges": 216,
+        "shortEdges": 298,
+        "surfaces": {
+          "rs21_linen_tunic": 18,
+          "rs21_trousers": 147,
+          "rs21_boots": 7,
+          "rs21_tunic_skirt": 183,
+          "rs21_body": 183
+        }
+      },
+      {
+        "name": "Hammer",
+        "duration": 1.166667,
+        "channels": 65,
+        "frames": 9,
+        "finite": true,
+        "socketsFinite": true,
+        "badFrames": 9,
+        "maxStretch": 5.31705,
+        "minStretch": 0.055892,
+        "longEdges": 170,
+        "shortEdges": 234,
+        "surfaces": {
+          "rs21_linen_tunic": 56,
+          "rs21_trousers": 81,
+          "rs21_tunic_skirt": 120,
+          "rs21_body": 147,
+          "rs21_boots": 19
+        }
+      },
+      {
+        "name": "Hammer_Heavy",
+        "duration": 2.333333,
+        "channels": 65,
+        "frames": 9,
+        "finite": true,
+        "socketsFinite": true,
+        "badFrames": 9,
+        "maxStretch": 6.557423,
+        "minStretch": 0.030462,
+        "longEdges": 191,
+        "shortEdges": 274,
+        "surfaces": {
+          "rs21_linen_tunic": 18,
+          "rs21_trousers": 106,
+          "rs21_tunic_skirt": 184,
+          "rs21_body": 167
+        }
+      },
+      {
+        "name": "Hammer_Special",
+        "duration": 0.7,
+        "channels": 65,
+        "frames": 9,
+        "finite": true,
+        "socketsFinite": true,
+        "badFrames": 9,
+        "maxStretch": 6.674133,
+        "minStretch": 0.030462,
+        "longEdges": 216,
+        "shortEdges": 298,
+        "surfaces": {
+          "rs21_linen_tunic": 18,
+          "rs21_trousers": 147,
+          "rs21_boots": 7,
+          "rs21_tunic_skirt": 183,
+          "rs21_body": 183
+        }
+      },
+      {
+        "name": "Polearm",
+        "duration": 0.433333,
+        "channels": 65,
+        "frames": 9,
+        "finite": true,
+        "socketsFinite": true,
+        "badFrames": 9,
+        "maxStretch": 6.410256,
+        "minStretch": 0.042255,
+        "longEdges": 145,
+        "shortEdges": 233,
+        "surfaces": {
+          "rs21_linen_tunic": 49,
+          "rs21_body": 205,
+          "rs21_trousers": 63,
+          "rs21_tunic_skirt": 106,
+          "rs21_boots": 3
+        }
+      },
+      {
+        "name": "Polearm_Heavy",
+        "duration": 0.7,
+        "channels": 65,
+        "frames": 9,
+        "finite": true,
+        "socketsFinite": true,
+        "badFrames": 9,
+        "maxStretch": 4.61203,
+        "minStretch": 0.045883,
+        "longEdges": 155,
+        "shortEdges": 322,
+        "surfaces": {
+          "rs21_linen_tunic": 40,
+          "rs21_trousers": 90,
+          "rs21_tunic_skirt": 156,
+          "rs21_body": 185,
+          "rs21_boots": 14
+        }
+      },
+      {
+        "name": "Polearm_Special",
+        "duration": 2,
+        "channels": 65,
+        "frames": 9,
+        "finite": true,
+        "socketsFinite": true,
+        "badFrames": 9,
+        "maxStretch": 7.127396,
+        "minStretch": 0.029223,
+        "longEdges": 156,
+        "shortEdges": 198,
+        "surfaces": {
+          "rs21_linen_tunic": 34,
+          "rs21_trousers": 70,
+          "rs21_tunic_skirt": 126,
+          "rs21_body": 150,
+          "rs21_boots": 2
+        }
+      },
+      {
+        "name": "Crossbow",
+        "duration": 0.666667,
+        "channels": 65,
+        "frames": 9,
+        "finite": true,
+        "socketsFinite": true,
+        "badFrames": 9,
+        "maxStretch": 2.385916,
+        "minStretch": 0.049374,
+        "longEdges": 12,
+        "shortEdges": 113,
+        "surfaces": {
+          "rs21_linen_tunic": 23,
+          "rs21_body": 106
+        }
+      },
+      {
+        "name": "Crossbow_Heavy",
+        "duration": 0.666667,
+        "channels": 65,
+        "frames": 9,
+        "finite": true,
+        "socketsFinite": true,
+        "badFrames": 9,
+        "maxStretch": 2.385916,
+        "minStretch": 0.049374,
+        "longEdges": 12,
+        "shortEdges": 113,
+        "surfaces": {
+          "rs21_linen_tunic": 23,
+          "rs21_body": 106
+        }
+      },
+      {
+        "name": "Crossbow_Special",
+        "duration": 0.666667,
+        "channels": 65,
+        "frames": 9,
+        "finite": true,
+        "socketsFinite": true,
+        "badFrames": 9,
+        "maxStretch": 2.385916,
+        "minStretch": 0.049374,
+        "longEdges": 12,
+        "shortEdges": 113,
+        "surfaces": {
+          "rs21_linen_tunic": 23,
+          "rs21_body": 106
+        }
+      },
+      {
+        "name": "Unarmed",
+        "duration": 0.866667,
+        "channels": 65,
+        "frames": 9,
+        "finite": true,
+        "socketsFinite": true,
+        "badFrames": 9,
+        "maxStretch": 2.49038,
+        "minStretch": 0.069012,
+        "longEdges": 7,
+        "shortEdges": 165,
+        "surfaces": {
+          "rs21_linen_tunic": 26,
+          "rs21_tunic_skirt": 14,
+          "rs21_body": 134
+        }
+      },
+      {
+        "name": "Unarmed_Heavy",
+        "duration": 1,
+        "channels": 65,
+        "frames": 9,
+        "finite": true,
+        "socketsFinite": true,
+        "badFrames": 9,
+        "maxStretch": 2.4893,
+        "minStretch": 0.037372,
+        "longEdges": 8,
+        "shortEdges": 165,
+        "surfaces": {
+          "rs21_linen_tunic": 41,
+          "rs21_tunic_skirt": 13,
+          "rs21_body": 134
+        }
+      },
+      {
+        "name": "Unarmed_Special",
+        "duration": 0.466667,
+        "channels": 65,
+        "frames": 9,
+        "finite": true,
+        "socketsFinite": true,
+        "badFrames": 9,
+        "maxStretch": 5.45151,
+        "minStretch": 0.054311,
+        "longEdges": 163,
+        "shortEdges": 259,
+        "surfaces": {
+          "rs21_linen_tunic": 45,
+          "rs21_trousers": 90,
+          "rs21_tunic_skirt": 120,
+          "rs21_body": 175,
+          "rs21_boots": 1
+        }
+      },
+      {
+        "name": "Scythe",
+        "duration": 0.533333,
+        "channels": 65,
+        "frames": 9,
+        "finite": true,
+        "socketsFinite": true,
+        "badFrames": 9,
+        "maxStretch": 7.213825,
+        "minStretch": 0.024541,
+        "longEdges": 180,
+        "shortEdges": 411,
+        "surfaces": {
+          "rs21_linen_tunic": 144,
+          "rs21_trousers": 88,
+          "rs21_boots": 2,
+          "rs21_tunic_skirt": 137,
+          "rs21_body": 217,
+          "rs21_tunic_stitching": 4
+        }
+      },
+      {
+        "name": "Scythe_Heavy",
+        "duration": 0.7,
+        "channels": 65,
+        "frames": 9,
+        "finite": true,
+        "socketsFinite": true,
+        "badFrames": 9,
+        "maxStretch": 6.674133,
+        "minStretch": 0.030462,
+        "longEdges": 216,
+        "shortEdges": 298,
+        "surfaces": {
+          "rs21_linen_tunic": 18,
+          "rs21_trousers": 147,
+          "rs21_boots": 7,
+          "rs21_tunic_skirt": 183,
+          "rs21_body": 183
+        }
+      },
+      {
+        "name": "Scythe_Special",
+        "duration": 2,
+        "channels": 65,
+        "frames": 9,
+        "finite": true,
+        "socketsFinite": true,
+        "badFrames": 9,
+        "maxStretch": 7.127396,
+        "minStretch": 0.029223,
+        "longEdges": 156,
+        "shortEdges": 198,
+        "surfaces": {
+          "rs21_linen_tunic": 34,
+          "rs21_trousers": 70,
+          "rs21_tunic_skirt": 126,
+          "rs21_body": 150,
+          "rs21_boots": 2
+        }
+      },
+      {
+        "name": "Npc_Talk",
+        "duration": 2.933333,
+        "channels": 65,
+        "frames": 9,
+        "finite": true,
+        "socketsFinite": true,
+        "badFrames": 9,
+        "maxStretch": 1.89135,
+        "minStretch": 0.068625,
+        "longEdges": 0,
+        "shortEdges": 93,
+        "surfaces": {
+          "rs21_linen_tunic": 25,
+          "rs21_body": 69
+        }
+      },
+      {
+        "name": "Npc_Sit",
+        "duration": 1.666667,
+        "channels": 65,
+        "frames": 9,
+        "finite": true,
+        "socketsFinite": true,
+        "badFrames": 9,
+        "maxStretch": 3.90153,
+        "minStretch": 0.06593,
+        "longEdges": 122,
+        "shortEdges": 243,
+        "surfaces": {
+          "rs21_linen_tunic": 23,
+          "rs21_trousers": 72,
+          "rs21_tunic_skirt": 165,
+          "rs21_body": 105
+        }
+      },
+      {
+        "name": "Npc_SitTalk",
+        "duration": 2.933333,
+        "channels": 65,
+        "frames": 9,
+        "finite": true,
+        "socketsFinite": true,
+        "badFrames": 9,
+        "maxStretch": 3.90153,
+        "minStretch": 0.06593,
+        "longEdges": 127,
+        "shortEdges": 281,
+        "surfaces": {
+          "rs21_linen_tunic": 32,
+          "rs21_trousers": 73,
+          "rs21_tunic_skirt": 169,
+          "rs21_body": 135
+        }
+      },
+      {
+        "name": "Npc_Drink",
+        "duration": 3,
+        "channels": 65,
+        "frames": 9,
+        "finite": true,
+        "socketsFinite": true,
+        "badFrames": 9,
+        "maxStretch": 2.27958,
+        "minStretch": 0.03773,
+        "longEdges": 3,
+        "shortEdges": 100,
+        "surfaces": {
+          "rs21_linen_tunic": 17,
+          "rs21_body": 87
+        }
+      },
+      {
+        "name": "Npc_Eat",
+        "duration": 1.333333,
+        "channels": 65,
+        "frames": 9,
+        "finite": true,
+        "socketsFinite": true,
+        "badFrames": 9,
+        "maxStretch": 2.282498,
+        "minStretch": 0.069016,
+        "longEdges": 5,
+        "shortEdges": 113,
+        "surfaces": {
+          "rs21_linen_tunic": 13,
+          "rs21_body": 112
+        }
+      },
+      {
+        "name": "Npc_Read",
+        "duration": 3.133333,
+        "channels": 65,
+        "frames": 9,
+        "finite": true,
+        "socketsFinite": true,
+        "badFrames": 9,
+        "maxStretch": 2.477937,
+        "minStretch": 0.069016,
+        "longEdges": 18,
+        "shortEdges": 167,
+        "surfaces": {
+          "rs21_linen_tunic": 86,
+          "rs21_body": 99
+        }
+      },
+      {
+        "name": "Npc_Counter",
+        "duration": 2.666667,
+        "channels": 65,
+        "frames": 9,
+        "finite": true,
+        "socketsFinite": true,
+        "badFrames": 9,
+        "maxStretch": 2.171576,
+        "minStretch": 0.069015,
+        "longEdges": 1,
+        "shortEdges": 106,
+        "surfaces": {
+          "rs21_linen_tunic": 21,
+          "rs21_body": 86
+        }
+      },
+      {
+        "name": "Npc_Work",
+        "duration": 2,
+        "channels": 65,
+        "frames": 9,
+        "finite": true,
+        "socketsFinite": true,
+        "badFrames": 9,
+        "maxStretch": 2.313787,
+        "minStretch": 0.068908,
+        "longEdges": 2,
+        "shortEdges": 129,
+        "surfaces": {
+          "rs21_linen_tunic": 28,
+          "rs21_body": 105
+        }
+      },
+      {
+        "name": "Npc_Farm",
+        "duration": 2.5,
+        "channels": 65,
+        "frames": 9,
+        "finite": true,
+        "socketsFinite": true,
+        "badFrames": 9,
+        "maxStretch": 4.993988,
+        "minStretch": 0.051103,
+        "longEdges": 223,
+        "shortEdges": 350,
+        "surfaces": {
+          "rs21_linen_tunic": 51,
+          "rs21_body": 201,
+          "rs21_trousers": 132,
+          "rs21_tunic_skirt": 192
+        }
+      },
+      {
+        "name": "Npc_Repair",
+        "duration": 5.2,
+        "channels": 65,
+        "frames": 9,
+        "finite": true,
+        "socketsFinite": true,
+        "badFrames": 9,
+        "maxStretch": 4.936826,
+        "minStretch": 0.061921,
+        "longEdges": 105,
+        "shortEdges": 348,
+        "surfaces": {
+          "rs21_linen_tunic": 114,
+          "rs21_body": 158,
+          "rs21_trousers": 83,
+          "rs21_boots": 21,
+          "rs21_tunic_skirt": 83
+        }
+      },
+      {
+        "name": "Npc_Rest",
+        "duration": 2.3,
+        "channels": 65,
+        "frames": 9,
+        "finite": true,
+        "socketsFinite": true,
+        "badFrames": 9,
+        "maxStretch": 3.190606,
+        "minStretch": 0.079032,
+        "longEdges": 36,
+        "shortEdges": 240,
+        "surfaces": {
+          "rs21_linen_tunic": 119,
+          "rs21_trousers": 28,
+          "rs21_tunic_skirt": 59,
+          "rs21_body": 76
+        }
+      },
+      {
+        "name": "Npc_SitEnter",
+        "duration": 1.3,
+        "channels": 65,
+        "frames": 9,
+        "finite": true,
+        "socketsFinite": true,
+        "badFrames": 9,
+        "maxStretch": 4.071231,
+        "minStretch": 0.052468,
+        "longEdges": 152,
+        "shortEdges": 245,
+        "surfaces": {
+          "rs21_linen_tunic": 23,
+          "rs21_body": 117,
+          "rs21_tunic_skirt": 183,
+          "rs21_trousers": 81
+        }
+      },
+      {
+        "name": "Npc_SitExit",
+        "duration": 1.033333,
+        "channels": 65,
+        "frames": 9,
+        "finite": true,
+        "socketsFinite": true,
+        "badFrames": 9,
+        "maxStretch": 4.378902,
+        "minStretch": 0.032266,
+        "longEdges": 192,
+        "shortEdges": 287,
+        "surfaces": {
+          "rs21_linen_tunic": 46,
+          "rs21_trousers": 99,
+          "rs21_tunic_skirt": 200,
+          "rs21_body": 140
+        }
+      }
+    ]
+  },
+  "gates": {
+    "productionMasterUnchanged": true,
+    "legacyFallbackUnchanged": true,
+    "animationData": true,
+    "finiteSampledDeformation": true,
+    "physicalEquipmentFit": false,
+    "engineImport": false,
+    "visualApproval": false,
+    "companionParity": false
+  },
+  "review": {
+    "poseSheet": [
+      {
+        "panel": 1,
+        "clip": "REST",
+        "phase": 0
+      },
+      {
+        "panel": 2,
+        "clip": "Idle",
+        "phase": 0.5
+      },
+      {
+        "panel": 3,
+        "clip": "Walk",
+        "phase": 0.5
+      },
+      {
+        "panel": 4,
+        "clip": "Run",
+        "phase": 0.5
+      },
+      {
+        "panel": 5,
+        "clip": "Sword",
+        "phase": 0.45
+      },
+      {
+        "panel": 6,
+        "clip": "Heavy",
+        "phase": 0.45
+      },
+      {
+        "panel": 7,
+        "clip": "Guard",
+        "phase": 0.5
+      },
+      {
+        "panel": 8,
+        "clip": "Dodge",
+        "phase": 0.5
+      },
+      {
+        "panel": 9,
+        "clip": "Bow",
+        "phase": 0.45
+      },
+      {
+        "panel": 10,
+        "clip": "Greatsword",
+        "phase": 0.45
+      },
+      {
+        "panel": 11,
+        "clip": "Cast",
+        "phase": 0.45
+      },
+      {
+        "panel": 12,
+        "clip": "Npc_Sit",
+        "phase": 0.5
+      }
+    ],
+    "allClips": [
+      {
+        "panel": 1,
+        "clip": "Idle",
+        "phase": 0.5
+      },
+      {
+        "panel": 2,
+        "clip": "Walk",
+        "phase": 0.5
+      },
+      {
+        "panel": 3,
+        "clip": "Run",
+        "phase": 0.5
+      },
+      {
+        "panel": 4,
+        "clip": "Sword",
+        "phase": 0.5
+      },
+      {
+        "panel": 5,
+        "clip": "Heavy",
+        "phase": 0.5
+      },
+      {
+        "panel": 6,
+        "clip": "Sword_Special",
+        "phase": 0.5
+      },
+      {
+        "panel": 7,
+        "clip": "Guard",
+        "phase": 0.5
+      },
+      {
+        "panel": 8,
+        "clip": "Dodge",
+        "phase": 0.5
+      },
+      {
+        "panel": 9,
+        "clip": "Hit",
+        "phase": 0.5
+      },
+      {
+        "panel": 10,
+        "clip": "Cast",
+        "phase": 0.5
+      },
+      {
+        "panel": 11,
+        "clip": "Ward",
+        "phase": 0.5
+      },
+      {
+        "panel": 12,
+        "clip": "Bow",
+        "phase": 0.5
+      },
+      {
+        "panel": 13,
+        "clip": "Bow_Heavy",
+        "phase": 0.5
+      },
+      {
+        "panel": 14,
+        "clip": "Bow_Special",
+        "phase": 0.5
+      },
+      {
+        "panel": 15,
+        "clip": "Cast_Heavy",
+        "phase": 0.5
+      },
+      {
+        "panel": 16,
+        "clip": "Cast_Special",
+        "phase": 0.5
+      },
+      {
+        "panel": 17,
+        "clip": "Dagger",
+        "phase": 0.5
+      },
+      {
+        "panel": 18,
+        "clip": "Dagger_Heavy",
+        "phase": 0.5
+      },
+      {
+        "panel": 19,
+        "clip": "Dagger_Special",
+        "phase": 0.5
+      },
+      {
+        "panel": 20,
+        "clip": "Axe",
+        "phase": 0.5
+      },
+      {
+        "panel": 21,
+        "clip": "Axe_Heavy",
+        "phase": 0.5
+      },
+      {
+        "panel": 22,
+        "clip": "Axe_Special",
+        "phase": 0.5
+      },
+      {
+        "panel": 23,
+        "clip": "Greatsword",
+        "phase": 0.5
+      },
+      {
+        "panel": 24,
+        "clip": "Greatsword_Heavy",
+        "phase": 0.5
+      },
+      {
+        "panel": 25,
+        "clip": "Greatsword_Special",
+        "phase": 0.5
+      },
+      {
+        "panel": 26,
+        "clip": "Hammer",
+        "phase": 0.5
+      },
+      {
+        "panel": 27,
+        "clip": "Hammer_Heavy",
+        "phase": 0.5
+      },
+      {
+        "panel": 28,
+        "clip": "Hammer_Special",
+        "phase": 0.5
+      },
+      {
+        "panel": 29,
+        "clip": "Polearm",
+        "phase": 0.5
+      },
+      {
+        "panel": 30,
+        "clip": "Polearm_Heavy",
+        "phase": 0.5
+      },
+      {
+        "panel": 31,
+        "clip": "Polearm_Special",
+        "phase": 0.5
+      },
+      {
+        "panel": 32,
+        "clip": "Crossbow",
+        "phase": 0.5
+      },
+      {
+        "panel": 33,
+        "clip": "Crossbow_Heavy",
+        "phase": 0.5
+      },
+      {
+        "panel": 34,
+        "clip": "Crossbow_Special",
+        "phase": 0.5
+      },
+      {
+        "panel": 35,
+        "clip": "Unarmed",
+        "phase": 0.5
+      },
+      {
+        "panel": 36,
+        "clip": "Unarmed_Heavy",
+        "phase": 0.5
+      },
+      {
+        "panel": 37,
+        "clip": "Unarmed_Special",
+        "phase": 0.5
+      },
+      {
+        "panel": 38,
+        "clip": "Scythe",
+        "phase": 0.5
+      },
+      {
+        "panel": 39,
+        "clip": "Scythe_Heavy",
+        "phase": 0.5
+      },
+      {
+        "panel": 40,
+        "clip": "Scythe_Special",
+        "phase": 0.5
+      },
+      {
+        "panel": 41,
+        "clip": "Npc_Talk",
+        "phase": 0.5
+      },
+      {
+        "panel": 42,
+        "clip": "Npc_Sit",
+        "phase": 0.5
+      },
+      {
+        "panel": 43,
+        "clip": "Npc_SitTalk",
+        "phase": 0.5
+      },
+      {
+        "panel": 44,
+        "clip": "Npc_Drink",
+        "phase": 0.5
+      },
+      {
+        "panel": 45,
+        "clip": "Npc_Eat",
+        "phase": 0.5
+      },
+      {
+        "panel": 46,
+        "clip": "Npc_Read",
+        "phase": 0.5
+      },
+      {
+        "panel": 47,
+        "clip": "Npc_Counter",
+        "phase": 0.5
+      },
+      {
+        "panel": 48,
+        "clip": "Npc_Work",
+        "phase": 0.5
+      },
+      {
+        "panel": 49,
+        "clip": "Npc_Farm",
+        "phase": 0.5
+      },
+      {
+        "panel": 50,
+        "clip": "Npc_Repair",
+        "phase": 0.5
+      },
+      {
+        "panel": 51,
+        "clip": "Npc_Rest",
+        "phase": 0.5
+      },
+      {
+        "panel": 52,
+        "clip": "Npc_SitEnter",
+        "phase": 0.5
+      },
+      {
+        "panel": 53,
+        "clip": "Npc_SitExit",
+        "phase": 0.5
+      }
+    ],
+    "render": "CPU raster of skinned geometry, diagnostic flat colours, cyan/orange knuckle-centroid socket markers; not fitted equipment"
+  },
+  "comparison": {
+    "baseline": "RS3",
+    "longEdgePeakSum": [
+      6951,
+      5015
+    ],
+    "shortEdgePeakSum": [
+      14035,
+      11263
+    ],
+    "note": "Sum of per-clip maxima, not total distinct edges or coincident violations. Rest edge inclusion count differs slightly."
+  },
+  "packaging": {
+    "status": "Generated actual 6604964-byte GLB, binary package not yet attached; pinned-source CLI regenerates it.",
+    "renderEncoding": "Indexed palette diagnostic preview PNG, downsampled; full RGB PNG reproducible with Node CLI."
+  }
+}
