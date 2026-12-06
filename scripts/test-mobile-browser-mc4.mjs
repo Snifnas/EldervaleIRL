@@ -22,4 +22,13 @@ await page.locator('#mr3-kind').selectOption('Photos');await page.locator('.mr3-
 await page.locator('#mr3-kind').selectOption('Milestones');await page.locator('.mr3-entry').getByText('A memorable milestone',{exact:true}).waitFor();assert.equal(await page.evaluate(()=>window.mr3Revokes),1);
 await page.evaluate(()=>window.dispatchEvent(new Event('irl-profile-change')));await page.locator('#modal').waitFor({state:'hidden'});assert.equal(await page.locator('.mr3-entry').count(),0);
 console.log(engine.name(),'MR3 actual mobile timeline, archive metadata, book, reflection, private thumbnail and profile cleanup');
+
+await page.evaluate(()=>{S.xp.Magic=X[25];S.xp.Prayer=X[99];S.diaries={'level-25':'2026-12-01T10:00:00Z'};S.log=[{k:'Magic',name:'Recent fixture award',xp:37,m:10,t:new Date(Date.now()-1000).toISOString()}];window.mr4Before=JSON.stringify(S)});
+await page.locator('#tabs [data-tab="More"]').click();await page.locator('[data-mc4-action="Progression"]').click();await page.locator('#mr4-progression').waitFor();assert.equal(await page.locator('.mr4-skill').count(),24);
+await page.locator('#mr4-body [data-mr4-detail="Magic"]').click();await page.locator('#mr4-body').getByText('Magic · Level 25',{exact:true}).waitFor();assert.equal(await page.locator('.mr4-bar').count(),7);await page.locator('#mr4-body').getByText('Recent fixture award',{exact:true}).waitFor();
+await page.locator('#mr4-range').selectOption('30');assert.equal(await page.locator('.mr4-bar').count(),30);
+await page.locator('[data-mr4-view="Goals"]').click();await page.locator('#mr4-body').getByText('Achievement titles',{exact:true}).waitFor();assert(await page.locator('#mr4-body').getByText('Apprentice',{exact:true}).count()>0);await page.locator('[data-mr4-view="Overview"]').click();
+await page.locator('#mr4-body [data-mr4-detail="Prayer"]').click();await page.locator('#mr4-body').getByText('All mastery milestones reached',{exact:true}).waitFor();assert.equal(await page.evaluate(()=>JSON.stringify(S)),await page.evaluate(()=>window.mr4Before));
+await page.locator('[data-mr4-practice]').click();await page.locator('#mobile-back').waitFor();await page.locator('#panel [data-mr4-detail="Prayer"]').click();await page.locator('#mr4-progression').waitFor();await page.evaluate(()=>window.dispatchEvent(new Event('irl-profile-change')));await page.locator('#modal').waitFor({state:'hidden'});assert.equal(await page.locator('.mr4-bar').count(),0);
+console.log(engine.name(),'MR4 actual mobile mastery hub, canonical level boundary, XP periods, goals and unchanged save');
 console.log(engine.name(),'MC4 navigation, secondary routes, settings and account menu');await context.close()}finally{await browser.close()}}
