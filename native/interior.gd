@@ -104,6 +104,7 @@ var resident_social: Dictionary={}
 var seat_assignments: Dictionary={}
 var chat_pair: String=""
 const SOURCE_GEAR=preload("res://source_gear.gd")
+const EC5_GEAR=preload("res://ec5_gear.gd")
 var trophy_root: Node3D
 var trophy_key: String=""
 
@@ -1489,7 +1490,8 @@ func _refresh_trophies() -> void:
 		if trophy.is_empty(): continue
 		var p:=Vector3(float(cabinet["x"]),0.20+j*0.41,float(cabinet["z"]))+Vector3(0.13,0,0.10).rotated(Vector3.UP,turn)
 		var title: String=str(trophy["name"])
-		var replica: MeshInstance3D=SOURCE_GEAR.build(title,home_catalog.get("sourceGear",{})) if trophy["kind"]=="item" else null
+		var replica: MeshInstance3D=EC5_GEAR.build(title) if trophy["kind"]=="item" else null
+		if replica==null and trophy["kind"]=="item": replica=SOURCE_GEAR.build(title,home_catalog.get("sourceGear",{}))
 		if is_instance_valid(replica):
 			trophy_root.add_child(replica)
 			var box: AABB=replica.get_aabb()
