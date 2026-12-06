@@ -78,6 +78,7 @@ jobs:
           git show HEAD:native/game_catalog.gd > native/game_catalog.gd
           git show HEAD:native/rdr2_story.gd > native/rdr2_story.gd
           git show HEAD:native/adventure_board.gd > native/adventure_board.gd
+          git show HEAD:native/photo_album_catalog.gd > native/photo_album_catalog.gd
           node scripts/build-companion.mjs
       - run: npm install --no-save --ignore-scripts playwright
       - run: npx playwright install --with-deps chromium webkit

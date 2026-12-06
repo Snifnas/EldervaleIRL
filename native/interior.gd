@@ -14,6 +14,12 @@ const RECORD_PLAYER=preload("res://record_player.gd")
 const GRIMOIRE_ART=preload("res://writing_grimoire_art.gd")
 var grimoire_desk: Node3D
 var grimoire_approach: Vector2
+const PHOTO_ART=preload("res://photo_album_art.gd")
+const PHOTO_STORE=preload("res://photo_album_store.gd")
+var photo_desk: Node3D
+var photo_approach: Vector2
+var photo_store
+var photo_refresh_busy: bool=false
 var game_shelf: Node3D
 var game_shelf_key: String=""
 var library_root: Node3D
@@ -452,6 +458,7 @@ func _load_floor_geometry(index: int) -> bool:
 	library_anchors.clear()
 	record_player=null
 	grimoire_desk=null
+	photo_desk=null
 	game_shelf=null
 	game_shelf_key=""
 	room_details=null
@@ -529,6 +536,15 @@ func _load_floor_geometry(index: int) -> bool:
 			var ws: Vector2=writing_site["size"]
 			plan["blocks"].append({"x":wp.x,"z":wp.y,"w":ws.x,"d":ws.y})
 			_mark_reflection_geometry(grimoire_desk)
+		var photo_site: Dictionary=PHOTO_ART.placement(plan)
+		if not photo_site.is_empty():
+			photo_desk=PHOTO_ART.build(photo_site)
+			add_child(photo_desk)
+			photo_approach=photo_site["approach"]
+			var pp: Vector2=photo_site["position"]
+			var ps: Vector2=photo_site["size"]
+			plan["blocks"].append({"x":pp.x,"z":pp.y,"w":ps.x,"d":ps.y})
+			_mark_reflection_geometry(photo_desk)
 	_spawn_resident()
 	_refresh_guests(int(Time.get_unix_time_from_system()))
 	return true
@@ -950,6 +966,11 @@ func nearest_detail(world_point: Vector2) -> Dictionary:
 		if wd<distance:
 			distance=wd
 			best={"x":grimoire_approach.x,"z":grimoire_approach.y,"name":"Writer’s Grimoire","label":"Writer’s Grimoire","title":"Read or write your manuscript","action":"writing_grimoire"}
+	if floor_index==0 and is_instance_valid(photo_desk):
+		var pd: float=p.distance_to(photo_approach)
+		if pd<distance:
+			distance=pd
+			best={"x":photo_approach.x,"z":photo_approach.y,"name":"Photographer’s Chronicle","label":"Photography album","title":"Open your private photo collection","action":"photo_album"}
 	if not best.is_empty() and distance<0.82: return best
 	for spot in plan["spots"]:
 		var d: float=p.distance_to(Vector2(float(spot["x"]),float(spot["z"])))
@@ -1508,3 +1529,27 @@ func _place_media_trophy(cabinet: Dictionary,turn: float,offset: float) -> void:
 	model.position=Vector3(float(cabinet["x"]),_cabinet_top(cabinet)+0.006,float(cabinet["z"]))+Vector3(offset,0,0).rotated(Vector3.UP,turn)
 	model.rotation.y=turn
 	model.scale=Vector3.ONE*0.88
+
+func configure_photo_exhibition(owner: String,provider: Callable) -> void:
+	if room_source.get("type")!="player-home" or not HOME.state(home_catalog,home_state)["claimed"] or owner.is_empty() or not provider.is_valid(): return
+	if not is_instance_valid(photo_store):
+		photo_store=PHOTO_STORE.new()
+		add_child(photo_store)
+	photo_store.configure(owner,provider)
+	await refresh_photo_exhibition()
+
+func refresh_photo_exhibition() -> void:
+	if photo_refresh_busy or not is_instance_valid(photo_store) or not is_instance_valid(photo_desk) or floor_index!=0 or room_source.get("type")!="player-home": return
+	photo_refresh_busy=true
+	var desk: Node3D=photo_desk
+	for slot in range(1,5): PHOTO_ART.set_frame(desk,slot,null)
+	var entries: Dictionary=await photo_store.list_frames()
+	if not is_inside_tree() or not is_instance_valid(desk) or desk!=photo_desk:
+		photo_refresh_busy=false
+		return
+	if entries.get("ok",false):
+		for row in entries["rows"]:
+			var image: Image=await photo_store.fetch_image(row,"thumb")
+			if not is_inside_tree() or not is_instance_valid(desk) or desk!=photo_desk: break
+			PHOTO_ART.set_frame(desk,int(row["frame_slot"]),image)
+	photo_refresh_busy=false
