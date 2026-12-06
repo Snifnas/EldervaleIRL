@@ -8,6 +8,7 @@ Daily:'<circle cx="12" cy="12" r="5" fill="#d7bb79"/><path d="M12 1v4M12 19v4M1 
 More:'<path d="M12 2 22 12 12 22 2 12Z" fill="#776344" stroke="#d7bb79"/><circle cx="7" cy="12" r="1.5" fill="#f3e5b7"/><circle cx="12" cy="12" r="1.5" fill="#f3e5b7"/><circle cx="17" cy="12" r="1.5" fill="#f3e5b7"/>',
 Bank:'<path d="M3 9h18v12H3zM3 9l2-5h14l2 5" fill="#9b794b" stroke="#dec28a"/><path d="M3 13h18M10 10h4v6h-4z" stroke="#e4cf97" fill="#d7bb79"/>',
 Log:'<path d="M12 5Q6 1 2 4v15q5-2 10 2 5-4 10-2V4Q18 1 12 5z" fill="#b9a577" stroke="#e7d09a"/><path d="M12 5v16M5 8l4 1M5 12l4 1M15 9l4-1M15 13l4-1" stroke="#64573e"/>',
+Life:'<path d="M4 3h16v18H4z" fill="#806b46" stroke="#e1c995"/><path d="M7 6h10v7H7z" fill="#81978a" stroke="#d7bb79"/><path d="m7 13 3-4 3 3 2-2 2 3M7 16h10M7 18h7" fill="none" stroke="#ead49c"/>',
 Chronicles:'<path d="M4 3h15v18H4z" fill="#645c49" stroke="#d7bb79"/><path d="m12 5 1.8 5.2 5.2 1.8-5.2 1.8L12 19l-1.8-5.2L5 12l5.2-1.8z" fill="#ead49c"/>',
 Combat:'<path d="m3 2 6 3 13 14-3 3L5 9zM21 2l-6 3L2 19l3 3L19 9z" fill="#aabdb9" stroke="#394a43"/><path d="m2 15 7 7M15 2l7 7" stroke="#d5aa6d" stroke-width="2"/>',
 Settings:'<path d="M9 2h6l1 4 4 1 2 5-3 3v5l-5 2-3-3-5 1-3-4 2-4-1-5 5-2z" fill="#8b9b88" stroke="#c7cdb5"/><circle cx="12" cy="12" r="4" fill="#263e35" stroke="#d7bb79"/>',
