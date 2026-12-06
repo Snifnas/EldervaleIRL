@@ -53,3 +53,22 @@ body.mobile-skills-only{--mc4-bg:#182b25;--mc4-panel:#233b32;--mc4-edge:#52695b;
 .mobile-skills-only .mc4-settings-label select{max-width:55%}
 @media (orientation:landscape) and (min-width:640px){.mobile-skills-only .mc4-entries{grid-template-columns:1fr 1fr}.mobile-skills-only .game-header .elder-brand img{height:31px}}
 @media (prefers-reduced-motion:reduce){.mobile-skills-only #tabs button,.mobile-skills-only .mc4-entries button{transition:none!important}}
+
+/* EC7: character preview, no world viewport or continuous animation. */
+.mobile-skills-only #ec7-root,.mobile-skills-only .ec7-character{display:grid;gap:8px;min-width:0}
+.mobile-skills-only .ec7-character h2,.mobile-skills-only .ec7-character h3,.mobile-skills-only .ec7-player{margin:0;color:#e8cf99}
+.mobile-skills-only .ec7-player{font:600 16px Georgia;overflow-wrap:anywhere}
+.mobile-skills-only .ec7-stage{min-width:0;background:#1e2b23;border:1px solid #6f806b;border-radius:6px;overflow:hidden;text-align:center}
+.mobile-skills-only .ec7-stage canvas{width:100%;height:min(48vh,390px);display:block;touch-action:none}
+.mobile-skills-only .ec7-stage canvas[hidden],.mobile-skills-only [data-ec7-controls][hidden]{display:none}
+.mobile-skills-only [data-ec7-status]{padding:7px;margin:0;color:#d4dfca;font:12px/1.4 system-ui}
+.mobile-skills-only [data-ec7-controls]{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.mobile-skills-only [data-ec7-controls] button,.mobile-skills-only [data-ec7-close]{min-height:44px;padding:4px;font-size:12px}
+.mobile-skills-only .ec7-slots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.mobile-skills-only .ec7-slot{display:grid;grid-template-columns:30px minmax(0,1fr);align-items:center;gap:6px;min-height:44px;padding:5px;border:1px solid #62765c;border-radius:4px;overflow-wrap:anywhere}
+.mobile-skills-only .ec7-slot .itempic{width:30px!important;height:30px!important}
+.mobile-skills-only .ec7-slot>span:last-child{display:grid;gap:3px}
+.mobile-skills-only .ec7-slot small{font:10px/1.3 system-ui;color:#bfcab6;text-transform:capitalize}
+.mobile-skills-only .ec7-slot b{font:600 11px/1.3 system-ui;color:#e8cf99}
+.mobile-skills-only .ec7-empty{font:22px Georgia;color:#87917e;text-align:center}
+.mobile-skills-only [data-ec7-notes]{overflow-wrap:anywhere}
