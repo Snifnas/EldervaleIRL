@@ -14,6 +14,14 @@ const normal=mod.authoredMesh(buffer,sword),dyed=mod.authoredMesh(buffer,{...swo
 for(let i=0;i<normal.length;i+=11){assert.deepEqual(normal.slice(i,i+6),dyed.slice(i,i+6));if(normal[i+6]!==dyed[i+6]||normal[i+7]!==dyed[i+7]||normal[i+8]!==dyed[i+8])dyedCount++;else unchangedCount++;}
 assert(dyedCount>0&&unchangedCount>0,'Metal dye must preserve other surfaces');
 assert.throws(()=>mod.authoredMesh(buffer.slice(0,20),sword));
+const bounds=mod.meshBounds(normal,11),fit=mod.framing(bounds);assert(fit.radius>0&&fit.center.every(Number.isFinite));
+for(let i=0;i<normal.length;i+=11)assert(Math.hypot(...[0,1,2].map(k=>normal[i+k]-fit.center[k]))<=fit.radius+1e-6);
+assert.deepEqual(mod.framing([[-1,-2,-2],[1,2,2]]),{center:[0,0,0],radius:3});
+assert.throws(()=>mod.meshBounds([NaN,0,0],3));
+assert.equal(mod.inspectionPiece(manifest,projected,'weapon').file,sword.file);
+assert.equal(mod.inspectionPiece(manifest,projected,'neck'),null);
+assert.equal(mod.inspectionPiece(manifest,projected,'ring'),null);
+const itemView=mod.view('fixture',projected,()=>'<svg/>',true,false,'weapon');assert(itemView.includes('Rune sword')&&itemView.includes('data-ec10-light')&&!itemView.includes('ec7-slots'));
 const legacy=mod.selection({...manifest,authored:{}},projected);assert(legacy.approx.includes('Rune platebody'));
 const pendant=mod.projection({neck:"Brickwright's mosaic pendant",body:'Rune platebody'},()=>({}));
 assert.equal(mod.selection(manifest,pendant).pieces.find(p=>p.name===pendant.neck.name).file,manifest.authored[pendant.neck.name].plated.file);
@@ -35,8 +43,10 @@ for(const engine of [chromium,webkit]){
  await page.locator('#tabs [data-tab="More"]').click();await page.locator('[data-ec7-open]').click();await page.locator('.ec7-character').waitFor();assert((await page.locator('.ec7-slots').innerText()).includes('Rune sword'));
  await page.waitForFunction(()=>/Drag to rotate|3D preview unavailable/.test(document.querySelector('[data-ec7-status]')?.textContent||''));
  assert(requests.some(r=>r.endsWith('/ec7/manifest.json')));if(await page.locator('[data-ec7-controls]').isVisible())assert(requests.some(r=>r.includes('/ec7/authored-')));assert.equal(await page.evaluate(()=>JSON.stringify(S)),await page.evaluate(()=>window.ec7Before));
- if(await page.locator('[data-ec7-controls]').isVisible()){await page.locator('[data-ec7-control="back"]').click();await page.locator('[data-ec7-control="in"]').click();}
+ if(await page.locator('[data-ec7-controls]').isVisible()){await page.locator('[data-ec7-control="back"]').click();await page.locator('[data-ec7-control="in"]').click();await page.locator('[data-ec10-light]').selectOption('forge');assert.equal(await page.locator('.ec7-stage').getAttribute('data-light'),'forge');}
  await page.locator('[data-ec8-slot-button="weapon"]').click();await page.locator('[data-ec8-item]').selectOption('item:Dragon sword');assert((await page.locator('.ec7-slots').innerText()).includes('Dragon sword'));
+ await page.locator('[data-ec10-inspect]').click();await page.locator('.ec10-isolated').waitFor();assert((await page.locator('.ec10-isolated h2').innerText()).includes('Dragon sword'));
+ await page.locator('[data-ec10-inspect]').click();await page.locator('.ec7-slots').waitFor();
  await page.locator('[data-ec8-slot]').selectOption('head');await page.locator('[data-ec8-item]').selectOption('item:Iron full helm');assert((await page.locator('.ec7-slots').innerText()).includes('Dragon sword'));assert((await page.locator('.ec7-slots').innerText()).includes('Iron full helm'));
  await page.locator('[data-ec8-compare]').click();assert((await page.locator('.ec7-slots').innerText()).includes('Rune sword'));assert(!(await page.locator('.ec7-slots').innerText()).includes('Iron full helm'));
  await page.locator('[data-ec8-compare]').click();assert((await page.locator('.ec7-slots').innerText()).includes('Dragon sword'));
@@ -44,6 +54,12 @@ for(const engine of [chromium,webkit]){
  await page.locator('[data-ec8-reset]').click();assert((await page.locator('.ec7-slots').innerText()).includes('Rune sword'));
  assert.equal(await page.evaluate(()=>JSON.stringify(S)),await page.evaluate(()=>window.ec7Before));
  await page.evaluate(()=>window.dispatchEvent(new Event('irl-profile-change')));await page.locator('#modal').waitFor({state:'hidden'});assert.equal(await page.evaluate(()=>ec7Session===null),true);
- await ctx.close();console.log(engine.name(),'EC7 lazy preview, read-only state, controls/fallback, owner cleanup');
+ await page.evaluate(()=>itemDialog('Rune sword'));await page.locator('#ec10-bank-inspect').click();await page.locator('.ec10-isolated').waitFor();
+ assert((await page.locator('.ec10-isolated h2').innerText()).includes('Rune sword'));
+ const from=requests.length;await page.waitForFunction(()=>/Drag to rotate|3D preview unavailable/.test(document.querySelector('[data-ec7-status]')?.textContent||''));
+ assert(!requests.slice(from).some(r=>r.includes('/ec7/base-')));
+ await page.locator('[data-ec7-close]').click();await page.locator('#ec10-bank-inspect').waitFor();
+ assert.equal(await page.evaluate(()=>JSON.stringify(S)),await page.evaluate(()=>window.ec7Before));
+ await ctx.close();console.log(engine.name(),'EC10 isolated inspection, lighting, lazy preview, read-only state and owner cleanup');
  }finally{await browser.close()}
 }
