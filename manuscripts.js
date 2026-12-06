@@ -78,8 +78,8 @@ const writingQuests = new Set([
 
 function manuscriptButton(title, label) {
   return writingQuests.has(title)
-    ? (window.irlWritingWR?.button(title)||'') + '<button type="button" class="btn" data-manuscript="' + esc(title) + '">' + label + '</button>'
-    : '';
+    ? (window.irlPhotoAlbum?.button(title)||'') + (window.irlWritingWR?.button(title)||'') + '<button type="button" class="btn" data-manuscript="' + esc(title) + '">' + label + '</button>'
+    : (window.irlPhotoAlbum?.button(title)||'');
 }
 
 async function guestManuscript(key, file) {
