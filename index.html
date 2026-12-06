@@ -1044,7 +1044,7 @@ function openMobileLifeChronicleMR3(){
  const current=()=>active&&root.isConnected&&modal.open&&S===state&&account===window.irlAccountId?.()&&(!store||window.irlWritingStore?.()?.owner===store.owner);
  const revoke=()=>{for(const u of urls)URL.revokeObjectURL(u);urls.clear()};
  const dispose=()=>{if(!active)return;active=false;epoch++;revoke();rows.clear();observer.disconnect();modal.removeEventListener('close',onClose);window.removeEventListener('irl-profile-change',onProfile);if(root.isConnected)root.replaceChildren()};
- const onClose=()=>dispose(),onProfile=()=>{if(root.isConnected&&modal.open)closeDialog();dispose()};
+ const onClose=()=>{if(!modal.open)dispose()},onProfile=()=>{if(root.isConnected&&modal.open)closeDialog();dispose()};
  const observer=new MutationObserver(()=>{if(!root.isConnected)dispose()});observer.observe(modal,{childList:true});
  modal.addEventListener('close',onClose);window.addEventListener('irl-profile-change',onProfile);
  const localDay=t=>validTimestamp(t)?(/^\d{4}-\d{2}-\d{2}$/.test(t)?t:habitDay(new Date(t))):'';
@@ -1054,20 +1054,20 @@ function openMobileLifeChronicleMR3(){
   if(!current()||busy||!store)return;busy=true;more.disabled=true;status.textContent='Loading private archive records…';
   const jobs=Object.entries(sources).filter(([,v])=>v.more);
   const results=await Promise.allSettled(jobs.map(([type,v])=>M.chronicleArchive(store,type,v.offset,v.titles)));
-  if(!current())return;let failed=0;
+  if(!current()){if(root.isConnected&&modal.open)closeDialog();dispose();return}let failed=0;
   results.forEach((result,i)=>{const [,v]=jobs[i];if(result.status==='fulfilled'){const data=result.value;v.offset=data.offset;v.more=data.more;for(const r of data.rows)rows.set(r.id,r)}else failed++});
   busy=false;status.textContent=failed?'Some archive records are unavailable. Retry loading; existing memories are unchanged.':Object.values(sources).some(x=>x.more)?'Showing loaded records. Load older entries to extend the timeline.':'Private archive records loaded.';
   paint();
  }
  const reset=()=>{page=0;paint()};kind.onchange=month.onchange=search.oninput=reset;prev.onclick=()=>{page--;paint()};next.onclick=()=>{page++;paint()};more.onclick=()=>void load();el('mr3-close').onclick=()=>{dispose();closeDialog()};
  root.onclick=async e=>{
-  if(!current())return;
+  if(!current()){if(root.isConnected&&modal.open)closeDialog();dispose();return}
   const b=e.target.closest('[data-mr3-library],[data-mr3-open],[data-mr3-preview]');if(!b)return;
   if(b.dataset.mr3Library){const type=b.dataset.mr3Library;dispose();if(type==='Photos')void window.irlPhotoAlbum.open();else window.irlWritingWR.archive();return}
   if(b.dataset.mr3Open){const r=rows.get(b.dataset.mr3Open);if(!r||!eligible(r.quest))return;dispose();if(r.kind==='Photos')void window.irlPhotoAlbum.open(r.quest);else if(r.kind==='Writing')void window.irlWritingWR.open(r.quest);return}
   const r=rows.get('photo:'+b.dataset.mr3Preview);if(!r||!store||!eligible(r.quest)||b.disabled)return;
   const generation=epoch;b.disabled=true;b.textContent='Loading…';
-  try{const p=window.irlPhotoAlbum.path(store.owner,r.photo,'thumb'),res=await store.client.storage.from('quest-photos').download(p);if(!current()||generation!==epoch||!b.isConnected)return;if(res.error||!res.data)throw Error('Thumbnail unavailable');const url=URL.createObjectURL(res.data);urls.add(url);const img=document.createElement('img');img.className='mr3-thumbnail';img.alt='Private photograph';img.src=url;b.replaceWith(img)}catch{if(current()&&generation===epoch&&b.isConnected){b.disabled=false;b.textContent='Retry thumbnail'}}
+  try{const p=window.irlPhotoAlbum.path(store.owner,r.photo,'thumb'),res=await store.client.storage.from('quest-photos').download(p);if(!current()){if(root.isConnected&&modal.open)closeDialog();dispose();return}if(generation!==epoch||!b.isConnected)return;if(res.error||!res.data)throw Error('Thumbnail unavailable');const url=URL.createObjectURL(res.data);urls.add(url);const img=document.createElement('img');img.className='mr3-thumbnail';img.alt='Private photograph';img.src=url;b.replaceWith(img)}catch{if(current()&&generation===epoch&&b.isConnected){b.disabled=false;b.textContent='Retry thumbnail'}}
  };
  if(!store)status.textContent='Sign in to include private photographs and writing.';paint();if(store)void load();
 }
