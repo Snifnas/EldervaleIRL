@@ -1101,10 +1101,10 @@ function openMobileProgressionMR4(initial=''){
  function paint(){
   if(!current()){if(root.isConnected&&modal.open)closeDialog();dispose();return}
   root.querySelectorAll('[data-mr4-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mr4View===view)));
-  if(view==='Overview'){body.innerHTML=M.masteryOverview(models,{fmt});return}
+  if(view==='Overview'){body.innerHTML=M.masteryOverview(skills.map(masteryModelMR4),{fmt});return}
   if(view==='Goals'){const g=progressionGoalsMR4();body.innerHTML=M.progressionGoals(g.diaries,g.regions,g.titles,{fmt});return}
   const m=masteryModelMR4(chosen),now=new Date(),recorded=M.recordedXP(S.log,chosen,days,now,d=>habitDay(d));
-  body.innerHTML='<div class="mr4-selected"><h3>'+mobileSkillIconMC9(chosen)+' '+esc(chosen)+' · Level '+m.level+'</h3>'+M.masteryDetail(m,{fmt,cape:masteryCapeMR4(chosen)}).replace(/<button[^>]*data-mr4-detail[^>]*>[\s\S]*?<\/button>/,'')+'<label for="mr4-range">Recorded award period</label><select id="mr4-range"><option value="7"'+(days===7?' selected':'')+'>Last 7 days</option><option value="30"'+(days===30?' selected':'')+'>Last 30 days</option></select>'+M.masteryHistory(m,recorded,days,{fmt,time:historyTime})+'<button type="button" class="btn" data-mr4-practice>Find available objectives</button></div>';
+  body.innerHTML='<div class="mr4-selected"><h3>'+mobileSkillIconMC9(chosen)+' '+esc(chosen)+' · Level '+m.level+'</h3>'+M.masteryDetail(m,{fmt,cape:masteryCapeMR4(chosen),hideButton:true})+'<label for="mr4-range">Recorded award period</label><select id="mr4-range"><option value="7"'+(days===7?' selected':'')+'>Last 7 days</option><option value="30"'+(days===30?' selected':'')+'>Last 30 days</option></select>'+M.masteryHistory(m,recorded,days,{fmt,time:historyTime})+'<button type="button" class="btn" data-mr4-practice>Find available objectives</button></div>';
   el('mr4-range').onchange=e=>{days=Number(e.target.value)===30?30:7;paint()};
  }
  root.onclick=e=>{
