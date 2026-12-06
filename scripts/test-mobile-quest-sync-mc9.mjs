@@ -74,7 +74,7 @@ for(let i=0;i<6;i++)assert(edit({kind:'claim',id:cid,claim:{...claim,classificat
 assert.equal(M.dossier(ds).claims[0].history.length,5);assert.equal(M.dossier(ds).claims[0].revisions,7);
 assert(edit({kind:'delete',id:cid}));assert(!edit({kind:'delete',id:cid}));assert(edit({kind:'note',quest,body:''}));assert(!Object.hasOwn(M.dossier(ds).notes,quest));
 assert(!M.editDossier({name:'nuninhooo',veiledArchiveV1:{dossiers:{'jung-001':{revision:'corrupt'}}}},{kind:'conclusion',revision:0,stamp,body:'do not overwrite'}));
-for(let i=0;i<20;i++)assert(edit({kind:'claim',claim:{...claim,claim:'Claim '+i}}));assert(!edit({kind:'claim',claim}));
+for(let i=0;i<40;i++)assert(edit({kind:'claim',claim:{...claim,claim:'Claim '+i}}));assert(!edit({kind:'claim',claim}));
 assert(h.includes('openDossierVA3'));assert(h.includes('M.editDossier(S,'));
 console.log('VA3 private dossier: stale revisions, source safety, escaped notes, classification changes, limits, round-trip and reward neutrality passed.');
 
@@ -112,7 +112,7 @@ console.log('VA4 templates: canonical sources, no duplicate or premature XP, seq
 
 // VA5: graph projection, explicit relationships, isolated revisions and deletion.
 const graph=makeState();graph.veiledArchiveV1={position:3140};
-let gm=M.graphModel(graph);assert(gm.nodes.some(n=>n.id==='case:jung-001'));assert.equal(gm.nodes.filter(n=>n.type==='Source').length,3);assert.equal(gm.nodes.filter(n=>n.type==='Concept').length,6);
+let gm=M.graphModel(graph);assert(gm.nodes.some(n=>n.id==='case:jung-001'));assert.equal(gm.nodes.filter(n=>n.type==='Source').length,15);assert.equal(gm.nodes.filter(n=>n.type==='Concept').length,6);
 assert.equal(M.graphModel({...graph,name:'other'}),null);
 const ge=c=>M.graphEdit(graph,{revision:M.graphStore(graph).revision,stamp,...c});
 assert(ge({kind:'concept',title:'Symbolic interpretation',note:'A personal question, not a fact.'}));
@@ -154,3 +154,31 @@ assert.equal(M.earnedCount(forged),0);assert.equal(M.awardArchive(forged,hooks(f
 assert(M.archiveCollectionMarkup(v,x=>String(x)).includes('7/7 artefacts earned'));assert.equal(M.archiveCollectionMarkup({...v,name:'other'},x=>String(x)),'');
 const restoredVA6=JSON.parse(JSON.stringify(v));assert.equal(M.earnedCount(restoredVA6),7);assert.equal(restoredVA6.boundRewards[aDefs[6].archive.reward],1);
 console.log('VA6 artefacts, title receipts, owner and sequential entitlement, fixed budget, single seal and replay safety passed.');
+
+// VA7: independently available branches, branch-bound receipts and synthesis.
+const branchDefs=M.branchDefinitions;assert.equal(branchDefs.length,13);
+const freshVA7=makeState();assert(M.models(freshVA7,base).filter(q=>q.archive?.branch).every(q=>q.locked));
+const followVA7=makeState();followVA7.quests={};followVA7.questCompletions={};followVA7.discoveredQuests={};followVA7.questMinutes={};followVA7.trackedQuest=null;
+assert(!M.acceptArchive(followVA7,branchDefs[0].name,stamp));
+function finishVA7(s,q){assert(M.acceptArchive(s,q.name,stamp));const p=M.prepareArchive(s,q.name,10,false,stamp);assert.equal(p.record.xp,0);assert(M.applyArchive(s,p,hooks(s)));const f=M.prepareArchive(s,q.name,q.steps[0][2],true,stamp);assert(M.applyArchive(s,f,hooks(s)).finished);assert.equal(M.applyArchive(s,f,hooks(s)),null);assert.equal(s.boundRewards[q.archive.reward],1);assert.equal(s.inventory[q.archive.reward],1);}
+finishVA7(followVA7,aDefs[0]);
+assert.equal(followVA7.followupQuest,aDefs[1].name);
+assert.equal(M.models(followVA7,base).filter(q=>q.archive?.branch&&q.canAccept).length,6);
+assert(!M.acceptArchive(followVA7,branchDefs[1].name,stamp));
+assert(!M.acceptArchive(followVA7,branchDefs.at(-1).name,stamp));
+assert(M.branchPanel(M.models(followVA7,base),followVA7,x=>String(x)).includes('Other paths of inquiry'));
+for(const q of branchDefs.slice(0,-1))finishVA7(followVA7,q);
+assert(!M.acceptArchive(followVA7,branchDefs.at(-1).name,stamp));
+for(const q of aDefs.slice(1))finishVA7(followVA7,q);
+finishVA7(followVA7,branchDefs.at(-1));
+assert.equal(followVA7.xp.Magic,1590);assert.equal(followVA7.coins,640);assert.equal(followVA7.qp,2);assert.equal(followVA7.inventory['Masterwork Seal'],1);
+assert.equal(M.models(followVA7,base).filter(q=>q.archive&&q.done).length,20);
+assert.equal(M.earnedCount(followVA7),7);
+assert(M.editDossier(followVA7,{kind:'note',revision:0,stamp,quest:branchDefs[0].name,body:'A historical observation.'}));
+assert(M.editDossier(followVA7,{kind:'claim',revision:1,stamp,claim:{...claim,quest:branchDefs[0].name}}));
+assert(M.graphModel(followVA7).edges.some(l=>l.from==='quest:7'&&l.relation==='Recorded claim'));
+assert.equal(M.dossier(JSON.parse(JSON.stringify(followVA7))).notes[branchDefs[0].name],'A historical observation.');
+assert(!M.submissionEdit(followVA7,{kind:'submit',revision:0,stamp,...source,url:branchDefs[0].archive.source},hooks(followVA7)));
+assert(M.archiveCollectionMarkup(followVA7,x=>String(x)).includes('Codex of Open Questions'));
+assert(M.models({...followVA7,name:'other'},base).every(q=>!q.archive));
+console.log('VA7 branches: six independent starts, fixed budgets, prerequisite synthesis, bound records, dossier/graph integration and replay safety passed.');
