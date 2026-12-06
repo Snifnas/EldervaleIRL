@@ -286,7 +286,7 @@ async function enablePush(status,prepared){
   phase='registration';
   const json=sub.toJSON(),endpoint=json.endpoint,keys=json.keys;
   if(!endpoint||!keys?.p256dh||!keys?.auth)throw Error('Invalid subscription');
-  const normalise=value=>value.replace(/=+$/,'').replace(/\\+/g,'-').replace(/\\//g,'_');
+  const normalise=value=>value.replace(/=+$/,'').split('+').join('-').split('/').join('_');
   const values={p256dh:normalise(keys.p256dh),auth:normalise(keys.auth)};
   const existing=await store.client.from('wr_push_subscriptions').select('endpoint').eq('owner_id',store.owner).eq('endpoint',endpoint).maybeSingle();
   if(existing.error)throw existing.error;
