@@ -2671,6 +2671,16 @@ func _talk_to_npc() -> void:
 				dossier_card.add_child(conclusion_label)
 			if dossier["notes"].is_empty() and dossier["claims"].is_empty() and str(dossier["conclusion"]).is_empty():
 				ui.label(dossier_card,"No private entries yet.",14,ui.MUTED)
+			var submitted: Array=preload("res://veiled_archive_dossier.gd").submissions(state)
+			ui.section(dossier_card,"Submitted investigations")
+			ui.label(dossier_card,"Submit and complete these assignments in the mobile companion.",14,ui.MUTED)
+			for entry in submitted:
+				var entry_label:=Label.new()
+				entry_label.text="%s · %s · %s · %d/3 objectives" % [entry["title"],entry["type"],entry["status"],entry["completed"]]
+				entry_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+				dossier_card.add_child(entry_label)
+			if submitted.is_empty():
+				ui.label(dossier_card,"No submitted investigations yet.",14,ui.MUTED)
 			dossier_button.pressed.connect(func(): dossier_card.visible=not dossier_card.visible)
 	_add_incident_conversation(stack,hub)
 	_add_festival_action(stack,hub,false)
