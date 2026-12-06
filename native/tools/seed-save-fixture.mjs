@@ -13,6 +13,7 @@ const jwt=msg+'.'+createHmac('sha256',secret).update(msg).digest('base64url');
 const esc=v=>"'"+v.replaceAll("'","''")+"'";
 let sql=`create role anon nologin;
 create role authenticated nologin;
+create role service_role nologin bypassrls;
 create role authenticator login password 'fixture-only' noinherit;
 grant anon, authenticated to authenticator;
 create schema auth;

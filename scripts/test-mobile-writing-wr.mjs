@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import vm from 'node:vm';
-const source=await readFile('mobile-writing-wr.js','utf8');
+const source=await readFile('manuscripts.js','utf8');
 const sandbox={window:{},TextEncoder,writingQuests:new Set(['The Unsent Letter'])};
-vm.runInNewContext(source,sandbox);
+vm.runInNewContext(source.slice(source.indexOf('/* WR3 candidate:')),sandbox);
 const wr=sandbox.window.irlWritingWR;
 assert.equal(wr.keyFor('The Hundred-Word Tale'),'the-hundred-word-tale');
 assert.equal(wr.keyFor('The Moon’s Missing Face'),'the-moon-s-missing-face');
