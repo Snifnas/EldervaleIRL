@@ -20,6 +20,7 @@ func _run() -> void:
 	if not _check(STORE.word_count("Uma história\ncom três palavras")==5,"Unicode and whitespace count"): return
 	if not _check(STORE.word_count(" \n\t")==0,"empty words"): return
 	if not _check(STORE.valid_body("á".repeat(32768)) and not STORE.valid_body("á".repeat(32769)),"UTF-8 byte limit"): return
+	if not _check(STORE.utc_date("2028-02-29","09:00")=="2028-02-29T09:00:00Z" and STORE.utc_date("2027-02-29","09:00").is_empty() and STORE.utc_date("2028-02-29","25:00").is_empty(),"UTC date validation"): return
 	var plan: Dictionary={"w":10.0,"d":10.0,"blocks":[],"spots":[],"doors":[],"spawn":{"x":0.0,"z":4.0}}
 	var site: Dictionary=ART.placement(plan)
 	if not _check(not site.is_empty(),"clear desk placement"): return

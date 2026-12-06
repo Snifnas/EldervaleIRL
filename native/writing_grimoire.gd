@@ -42,6 +42,15 @@ var page_tween: Tween
 var page_fold: ColorRect
 var fold_material: ShaderMaterial
 static var paper_sound: AudioStreamWAV
+var letter_date: LineEdit
+var letter_time: LineEdit
+var letter_notify: CheckBox
+var letter_button: Button
+var letter_status: Label
+var letter_confirm: ConfirmationDialog
+var letter_due: String = ""
+var letter_opened: bool = false
+var letter_reminder: bool = false
 
 func configure(provider: Callable, account_id: String, allowed: Array[String], initial: String, can_write: bool) -> void:
 	titles = allowed.duplicate()
@@ -182,6 +191,33 @@ func _build() -> void:
 	status = Label.new()
 	status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	stack.add_child(status)
+	var letter_row := HBoxContainer.new()
+	stack.add_child(letter_row)
+	letter_date = LineEdit.new()
+	letter_date.placeholder_text = "YYYY-MM-DD"
+	letter_date.custom_minimum_size.x = 130
+	letter_row.add_child(letter_date)
+	letter_time = LineEdit.new()
+	letter_time.placeholder_text = "HH:MM UTC"
+	letter_time.text = "09:00"
+	letter_time.custom_minimum_size.x = 100
+	letter_row.add_child(letter_time)
+	letter_notify = CheckBox.new()
+	letter_notify.text = "Reminder"
+	letter_notify.button_pressed = true
+	letter_row.add_child(letter_notify)
+	letter_button = Button.new()
+	letter_button.text = "Seal letter"
+	letter_row.add_child(letter_button)
+	letter_button.pressed.connect(_letter_action)
+	letter_status = Label.new()
+	letter_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	stack.add_child(letter_status)
+	letter_confirm = ConfirmationDialog.new()
+	letter_confirm.title = "Break the seal early?"
+	letter_confirm.dialog_text = "Your letter is scheduled for a future date. Opening it now cannot be undone."
+	add_child(letter_confirm)
+	letter_confirm.confirmed.connect(_open_letter)
 	var actions := HBoxContainer.new()
 	stack.add_child(actions)
 	save_button = Button.new()
@@ -232,12 +268,25 @@ func _controls() -> void:
 	picker.disabled = busy or _dirty() or titles.is_empty()
 	previous_button.disabled = picker.disabled or picker.selected <= 0
 	next_button.disabled = picker.disabled or picker.selected >= titles.size()-1
-	page.editable = ready_to_edit and writable and not blocked and not busy and pending_id.is_empty()
-	save_button.disabled = busy or not ready_to_edit or not writable or blocked or not _dirty() or not STORE.valid_body(page.text)
+	var is_letter: bool = current == "The Unsent Letter"
+	var sealed: bool = is_letter and not letter_due.is_empty()
+	var hidden_letter: bool = sealed and not letter_opened
+	page.visible = not hidden_letter
+	counter.visible = not hidden_letter
+	letter_date.visible = is_letter and not sealed
+	letter_time.visible = is_letter and not sealed
+	letter_notify.visible = is_letter and not sealed
+	letter_status.visible = is_letter
+	letter_button.visible = is_letter and not letter_opened
+	letter_button.text = "Break seal" if sealed else "Seal letter"
+	letter_button.disabled = busy or not ready_to_edit or not writable or blocked or _dirty() or revision < 1 or confirmed.strip_edges().is_empty()
+	letter_status.text = ("Opened correspondence · read only" if letter_opened else "Sealed until " + letter_due.left(19).replace("T", " ") + " UTC" + (" · reminder requested" if letter_reminder else "")) if sealed else "Select a future UTC date and time after saving the letter. Companion push requires notification permission."
+	page.editable = ready_to_edit and writable and not blocked and not busy and pending_id.is_empty() and not sealed
+	save_button.disabled = busy or not ready_to_edit or not writable or blocked or sealed or not _dirty() or not STORE.valid_body(page.text)
 	discard_button.disabled = busy or (not _dirty() and pending_id.is_empty())
 	close_button.disabled = busy
-	original_button.disabled = busy or not original_exists
-	recovery_button.disabled = busy or not original_exists or not ready_to_edit or not writable or blocked or not pending_id.is_empty() or revision != 0 or not page.text.is_empty()
+	original_button.disabled = busy or not original_exists or hidden_letter
+	recovery_button.disabled = busy or sealed or not original_exists or not ready_to_edit or not writable or blocked or not pending_id.is_empty() or revision != 0 or not page.text.is_empty()
 	save_button.text = "Confirm recovered writing" if recovery_review else "Save now"
 	import_button.disabled = not page.editable or not page.text.is_empty()
 	counter.text = "%d words%s · %d / %d bytes" % [STORE.word_count(page.text), " / 100 target" if current == STORE.TITLES[0] else "", page.text.to_utf8_buffer().size(), STORE.MAX_TEXT]
@@ -247,6 +296,12 @@ func _open(index: int) -> void:
 	autosave.stop()
 	var turn: bool = not current.is_empty() and current != titles[index]
 	current = titles[index]
+	letter_due = ""
+	letter_opened = false
+	letter_reminder = false
+	letter_date.text = ""
+	letter_time.text = "09:00"
+	letter_notify.button_pressed = true
 	picker.select(index)
 	recovery_review = false
 	if turn: _page_turn_effect()
@@ -280,6 +335,7 @@ func _open(index: int) -> void:
 			var row: Dictionary = entry["row"]
 			confirmed = row["body"]
 			revision = int(row["revision"])
+			_apply_letter(row)
 			status.text = "Saved revision %d · %s" % [revision, str(row.get("updated_at", "")).left(10)]
 		else:
 			status.text = "No editable text yet. Existing original PDFs can be exported."
@@ -336,7 +392,7 @@ func _changed() -> void:
 	_controls()
 
 func _save() -> void:
-	if not ready_to_edit or not writable or blocked or store.busy or loading or not _dirty() or not STORE.valid_body(page.text): return
+	if not ready_to_edit or not writable or blocked or store.busy or loading or not letter_due.is_empty() or not _dirty() or not STORE.valid_body(page.text): return
 	autosave.stop()
 	var candidate: String = page.text
 	if pending_id.is_empty():
@@ -504,3 +560,49 @@ func request_close() -> void:
 		return
 	closed.emit()
 	queue_free()
+
+func _apply_letter(row: Dictionary) -> void:
+	letter_due = str(row["revisit_at"]) if row.get("revisit_at") is String else ""
+	letter_opened = row.get("opened_at") is String
+	letter_reminder = bool(row.get("notify_on_revisit", false))
+
+func _letter_action() -> void:
+	if letter_button.disabled: return
+	if not letter_due.is_empty():
+		var due: int = Time.get_unix_time_from_datetime_string(letter_due.left(19).replace(" ", "T"))
+		if due > Time.get_unix_time_from_system():
+			letter_confirm.popup_centered()
+		else: _open_letter()
+		return
+	var date: String = STORE.utc_date(letter_date.text.strip_edges(), letter_time.text.strip_edges())
+	if date.is_empty() or Time.get_unix_time_from_datetime_string(date.left(19)) <= Time.get_unix_time_from_system():
+		status.text = "Enter a valid future date and UTC time."
+		return
+	await _letter_update({"revisit_at":date,"notify_on_revisit":letter_notify.button_pressed})
+
+func _open_letter() -> void:
+	if letter_button.disabled or letter_due.is_empty() or letter_opened: return
+	await _letter_update({"opened_at":Time.get_datetime_string_from_system(true)+"Z"})
+
+func _letter_update(changes: Dictionary) -> void:
+	if loading or store.busy or _dirty() or blocked or not writable: return
+	loading = true
+	status.text = "Saving correspondence…"
+	_controls()
+	var result: Dictionary = await store.letter_metadata(current, revision, changes)
+	if not is_inside_tree(): return
+	if not result.get("exists", false): result = await store.load_entry(current)
+	if not is_inside_tree(): return
+	loading = false
+	if result.get("exists", false):
+		var row: Dictionary = result["row"]
+		var new_revision: int = int(row["revision"])
+		if new_revision >= revision and row["body"] == confirmed:
+			revision = new_revision
+			_apply_letter(row)
+			status.text = "Correspondence updated." if (letter_opened if changes.has("opened_at") else not letter_due.is_empty()) else "Change not confirmed. Try again."
+		else:
+			blocked = true
+			status.text = "Another device changed your letter. Reopen to review."
+	else: status.text = "Change not confirmed. Reopen or retry."
+	_controls()

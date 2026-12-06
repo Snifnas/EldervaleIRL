@@ -43,3 +43,6 @@ Status: native baseline merged with successful native CI, cross-device expansion
 
 ### Cross-device candidate 1
 Companion source: active NPC and journal writing desk, private authenticated CAS transport, session-only draft recovery, word/byte count, copy/discard, archive and existing PDF retained. Added mock transport test to companion build. No offline persisted drafts, reminder metadata, native date editor, Web Push or complete catalogue migration in this candidate; do not merge until remaining phases and CI pass. No production user writes.
+
+### Cross-device candidate 2 (WR4)
+Added additive WR4 migration and disposable SQL fixture for revision-safe future-date sealing, immutable letter text, explicit early opening and owner isolation. Native UTC date/time fields and companion local date/time selector share metadata; native and companion hide the sealed page in the UI, not cryptographic access control against its owner. No migration applied to production. Native branch CI registered. Actual push and quest completion gating still outstanding. UTC in native intentionally avoids incorrect future daylight-saving conversion; companion uses the selected local time. No production user writes.

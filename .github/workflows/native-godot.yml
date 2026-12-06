@@ -7,7 +7,7 @@ on:
         type: boolean
         default: false
   push:
-    branches: [native-godot, main, native/writer-grimoire]
+    branches: [native-godot, main, native/writer-grimoire, wr-cross-device-correspondence]
     paths:
       - 'native/**'
       - '.github/workflows/native-godot.yml'
@@ -474,6 +474,8 @@ jobs:
           PGPASSWORD=fixture-db psql -h 127.0.0.1 -U postgres -d eldervale_fixture -v ON_ERROR_STOP=1 -f /tmp/eldervale-fixture.sql
           PGPASSWORD=fixture-db psql -h 127.0.0.1 -U postgres -d eldervale_fixture -v ON_ERROR_STOP=1 -f native/db/writing-grimoire-wr1.sql
           PGPASSWORD=fixture-db psql -h 127.0.0.1 -U postgres -d eldervale_fixture -v ON_ERROR_STOP=1 -f native/tests/writing_grimoire_rls.sql
+          PGPASSWORD=fixture-db psql -h 127.0.0.1 -U postgres -d eldervale_fixture -v ON_ERROR_STOP=1 -f native/db/writing-correspondence-wr4.sql
+          PGPASSWORD=fixture-db psql -h 127.0.0.1 -U postgres -d eldervale_fixture -v ON_ERROR_STOP=1 -f native/tests/writing_correspondence_rls.sql
           docker run -d --name eldervale-rest --network host -e PGRST_DB_URI=postgres://authenticator:fixture-only@127.0.0.1:5432/eldervale_fixture -e PGRST_DB_SCHEMAS=public -e PGRST_DB_ANON_ROLE=anon -e PGRST_JWT_SECRET=local-eldervale-disposable-jwt-signing-key-not-for-production postgrest/postgrest:v12.2.3
           for i in {1..30}; do if curl -fsS http://127.0.0.1:3000/ >/dev/null; then break; fi; sleep 1; done
           curl -fsS http://127.0.0.1:3000/ >/dev/null

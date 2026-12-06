@@ -20,3 +20,5 @@ const stale=await wr.saveEntry(s,key,'stale',1);assert(!stale.ok&&stale.conflict
 assert.equal((await wr.load(s,key)).body,'second');assert.equal(await wr.load(store('owner-b'),key),null);
 assert(!wr.checkRow(row,'owner-b',key));
 console.log('WR companion transport: slug, Unicode bounds, ownership response checks, CAS and stale-write handling passed (mock only).');
+
+assert(wr.localDate('2028-02-29T09:00'));assert.equal(wr.localDate('2027-02-29T09:00'),null);assert.equal(wr.localDate('2028-02-29T25:00'),null);

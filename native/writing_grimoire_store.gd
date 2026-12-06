@@ -89,7 +89,7 @@ func _row(reply: Dictionary, key: String) -> Dictionary:
 func load_entry(title: String) -> Dictionary:
 	var key: String = key_for(title)
 	if key.is_empty(): return {"ok": false, "code": 0}
-	var reply: Dictionary = await _request(TABLE + "?owner_id=eq." + account_owner.uri_encode() + "&quest_key=eq." + key.uri_encode() + "&select=owner_id,quest_key,body,revision,updated_at", HTTPClient.METHOD_GET, "", 524288)
+	var reply: Dictionary = await _request(TABLE + "?owner_id=eq." + account_owner.uri_encode() + "&quest_key=eq." + key.uri_encode() + "&select=owner_id,quest_key,body,revision,updated_at,revisit_at,opened_at,notify_on_revisit", HTTPClient.METHOD_GET, "", 524288)
 	return _row(reply, key)
 
 func save_entry(title: String, body: String, revision: int) -> Dictionary:
@@ -141,3 +141,20 @@ func recover_original_text(title: String) -> Dictionary:
 	var body: String = row["text"]
 	if not valid_body(body) or body.strip_edges().is_empty(): return {"ok":false,"code":0}
 	return {"ok":true,"text":body}
+
+# WR4: the native date picker is deliberately UTC, not the current local DST offset.
+static func utc_date(day: String, clock: String) -> String:
+	if day.length() != 10 or clock.length() != 5: return ""
+	var raw: String = day + "T" + clock + ":00"
+	var seconds: int = Time.get_unix_time_from_datetime_string(raw)
+	if seconds <= 0 or Time.get_datetime_string_from_unix_time(seconds) != raw: return ""
+	return raw + "Z"
+
+func letter_metadata(title: String, revision: int, changes: Dictionary) -> Dictionary:
+	var key: String = key_for(title)
+	if key != "the-unsent-letter" or revision < 1: return {"ok": false}
+	var payload: Dictionary = changes.duplicate()
+	payload["revision"] = revision + 1
+	var path: String = TABLE + "?owner_id=eq." + account_owner.uri_encode() + "&quest_key=eq." + key + "&revision=eq." + str(revision)
+	var reply: Dictionary = await _request(path, HTTPClient.METHOD_PATCH, JSON.stringify(payload), 524288, "return=representation")
+	return _row(reply, key)
