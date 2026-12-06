@@ -4,6 +4,7 @@ import {readFile,mkdir,writeFile} from 'node:fs/promises';
 import {gunzipSync} from 'node:zlib';
 import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
+import {publishAuthored} from './export-authored-ec9.mjs';
 const I=()=>[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1];
 const mul=(a,b)=>Array.from({length:16},(_,i)=>{const c=i>>2,r=i%4;return a[r]*b[c*4]+a[r+4]*b[c*4+1]+a[r+8]*b[c*4+2]+a[r+12]*b[c*4+3]});
 const point=(m,v,w=1)=>[m[0]*v[0]+m[4]*v[1]+m[8]*v[2]+m[12]*w,m[1]*v[0]+m[5]*v[1]+m[9]*v[2]+m[13]*w,m[2]*v[0]+m[6]*v[1]+m[10]*v[2]+m[14]*w];
@@ -40,7 +41,8 @@ export async function publishCharacter(output='dist'){
  const pose=j.nodes.map(n=>({...n})),idle=j.animations.find(a=>a.name==='Idle');assert(idle);
  // Frame zero is deterministic and is the same imported Idle clip used in Godot.
  for(const ch of idle.channels){const s=idle.samplers[ch.sampler];assert(!s.interpolation||s.interpolation==='LINEAR'||s.interpolation==='STEP');if(['translation','rotation','scale'].includes(ch.target.path))pose[ch.target.node][ch.target.path]=read(s.output)[0]}
- const world=[],walk=(i,parent)=>{world[i]=mul(parent,trs(pose[i]));for(const child of j.nodes[i].children||[])walk(child,world[i])};for(const i of j.scenes[j.scene||0].nodes)walk(i,I());
+ const matrices=nodes=>{const out=[],walk=(i,parent)=>{out[i]=mul(parent,trs(nodes[i]));for(const child of j.nodes[i].children||[])walk(child,out[i])};for(const i of j.scenes[j.scene||0].nodes)walk(i,I());return out};
+ const world=matrices(pose),rest=matrices(j.nodes);
  const bones={};for(const [i,n] of j.nodes.entries())if(world[i]&&n.mesh===undefined&&n.name)bones[n.name]=point(world[i],[0,0,0]);
  const groups=[];let total=0,lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];
  for(const [i,node] of j.nodes.entries()){
@@ -73,7 +75,12 @@ export async function publishCharacter(output='dist'){
   gear[name]={file:key,design:e.design,slot:e.slot,count:e.count};
  }
  const items=Object.fromEntries(Object.entries(data.items).map(([name,i])=>[name,{slot:i.slot,design:i.design,color:i.color||'#999999'}]));
- const manifest={schema:1,source:'native/assets/generated/avatar.glb + native/data/gear slot packets',sha256:createHash('sha256').update(src).digest('hex'),pose:'Idle frame 0',groups,bones,gear,items,dyes:data.relics?.dyes||{},bounds:[lo,hi],vertices:total};
+ // Raw native mesh-local vertices and actual rest/idle transforms feed Godot's authored generators.
+ const bonesFor=m=>Object.fromEntries(j.nodes.flatMap((n,i)=>m[i]&&n.mesh===undefined&&n.name?[[n.name,m[i]]]:[]));
+ const fitMesh=predicate=>{const i=j.nodes.findIndex(n=>n.mesh!==undefined&&predicate(n.name?.toLowerCase()||''));assert(i>=0,'EC9 native fit mesh missing');const n=j.nodes[i];return {matrix:rest[i],vertices:j.meshes[n.mesh].primitives.flatMap(p=>read(p.attributes.POSITION))}};
+ const authored=await publishAuthored(root,{items,rest:bonesFor(rest),pose:bonesFor(world),meshes:{face:fitMesh(n=>n.startsWith('ev_face_superhero_male')),cloth:fitMesh(n=>n.startsWith('ev_body_')&&!n.includes('ranger')),ranger:fitMesh(n=>n.startsWith('ev_body_')&&n.includes('ranger'))}});
+ files.push(...authored.published);
+ const manifest={schema:1,authored:authored.manifest,source:'native/assets/generated/avatar.glb + native/data/gear slot packets',sha256:createHash('sha256').update(src).digest('hex'),pose:'Idle frame 0',groups,bones,gear,items,dyes:data.relics?.dyes||{},bounds:[lo,hi],vertices:total};
  await put('manifest.json',JSON.stringify(manifest));console.log('EC7 native preview:',groups.length,'body surfaces,',total,'vertices,',Object.keys(gear).length,'source item records,',files.length,'lazy assets');
  return files;
 }
