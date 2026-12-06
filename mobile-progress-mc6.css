@@ -112,3 +112,14 @@
 .mobile-skills-only .mr5-region-list button[aria-pressed=true]{border-color:#e1c995;background:#506e48}.mobile-skills-only .mr5-key{grid-row:span 2;font-weight:700;color:#e1c995}.mobile-skills-only .mr5-region-list small{grid-column:2;font:10px/1.3 system-ui;color:#c4d2bf}
 .mobile-skills-only .mr5-detail,.mobile-skills-only .mr5-lore{display:grid;gap:6px;padding:9px;border:1px solid #6f806b;border-radius:5px;background:#293e34;overflow-wrap:anywhere;min-width:0}
 .mobile-skills-only .mr5-detail h3,.mobile-skills-only .mr5-detail h4{margin:0;color:#e8cf99}.mobile-skills-only .mr5-detail p{margin:0;font:12px/1.45 system-ui}.mobile-skills-only .mr5-quests{display:grid;gap:5px}.mobile-skills-only .mr5-detail .btn,.mobile-skills-only #mr5-close,.mobile-skills-only #mr5-quest-atlas{min-height:44px;white-space:normal}
+
+/* MR6: portable cottage displays and earned collection. */
+.mobile-skills-only #mr6-cottage{display:grid;gap:7px;min-width:0}
+.mobile-skills-only .mr6-house{padding:16px 10px;border:1px solid #a48f60;border-radius:6px;background:linear-gradient(130deg,#445b46,#26382d);display:grid;gap:5px;color:#e8cf99;overflow-wrap:anywhere}
+.mobile-skills-only .mr6-house b{font:600 19px/1.3 Georgia}.mobile-skills-only .mr6-house small{font:12px/1.4 system-ui;color:#d4deca}
+.mobile-skills-only .mr6-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.mobile-skills-only .mr6-controls [aria-pressed=true]{border-color:#e1c995;background:#506e48}
+.mobile-skills-only .mr6-mount,.mobile-skills-only .mr6-exhibit{display:grid;gap:6px;border:1px solid #6f806b;border-radius:5px;background:#293e34;padding:9px;margin:6px 0;overflow-wrap:anywhere;min-width:0}
+.mobile-skills-only .mr6-exhibit{grid-template-columns:40px minmax(0,1fr);align-items:start}.mobile-skills-only .mr6-exhibit>button{grid-column:1/-1}.mobile-skills-only .mr6-exhibit>div:nth-child(2){min-width:0;display:grid;gap:4px}
+.mobile-skills-only .mr6-emblem{display:grid;place-items:center;background:#394f40;border:1px solid #a48f60;border-radius:5px;width:38px;height:42px;font:24px/1 Georgia;color:#e8cf99}
+.mobile-skills-only .mr6-mount h3,.mobile-skills-only .mr6-exhibit h4{margin:0;color:#e8cf99}.mobile-skills-only .mr6-mount p,.mobile-skills-only .mr6-exhibit p{font:12px/1.45 system-ui;margin:0;color:#dce4d4}.mobile-skills-only .mr6-mount small,.mobile-skills-only .mr6-exhibit small{font:11px/1.4 system-ui;color:#c4d2bf}
+.mobile-skills-only #mr6-cottage .btn{min-height:44px;white-space:normal}.mobile-skills-only #mr6-body{display:grid;gap:4px;min-width:0}
