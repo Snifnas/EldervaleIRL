@@ -2347,6 +2347,9 @@ func _open_journal(tab: String="Quests",quest: String="",skill: String="",media_
 		world_event_book=EVENT_BOOK.new()
 		world_event_book.configure(event_owner,practice_mode)
 	modal.set("event_book",world_event_book)
+	if not practice_mode and live_context.is_valid() and not event_owner.is_empty():
+		modal.set("grimoire_context",live_context)
+		modal.set("grimoire_owner",event_owner)
 	if not practice_mode and not position_owner.is_empty() and life_archive_owner==position_owner and not character_snapshot.get("state",{}).is_empty():
 		modal.set("life_archive",life_archive)
 		modal.set("life_archive_status",life_archive_status)
@@ -3669,6 +3672,7 @@ func _open_score_library() -> void:
 	close.pressed.connect(_close_modal)
 
 func _close_modal() -> void:
+	if is_instance_valid(modal) and modal.has_method("close_grimoire_if_open") and modal.call("close_grimoire_if_open"): return
 	if battle_live:
 		_stop_live("Retreated.")
 	if battle!=null:
@@ -5872,6 +5876,12 @@ func _show_interior_detail(detail: Dictionary) -> void:
 		record_stack.add_theme_constant_override("separation",10)
 		record_dialog.add_child(record_stack)
 		deck.call("populate",record_stack,_close_modal)
+		return
+	if action=="writing_grimoire" and source.get("type")=="player-home":
+		if practice_mode or not live_context.is_valid():
+			_notice("Your private writing collection is available when signed in.")
+			return
+		_open_journal("Cottage","writing:grimoire")
 		return
 	if action in ["trophies","scholar_book"] and source.get("type")=="player-home":
 		_open_journal("Cottage",str(detail.get("library_id","")))

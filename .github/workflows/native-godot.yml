@@ -7,7 +7,7 @@ on:
         type: boolean
         default: false
   push:
-    branches: [native-godot, main]
+    branches: [native-godot, main, native/writer-grimoire]
     paths:
       - 'native/**'
       - '.github/workflows/native-godot.yml'
@@ -15,7 +15,7 @@ permissions:
   contents: write
 concurrency:
   group: native-godot-${{ github.ref_name }}-${{ github.event_name == 'workflow_dispatch' && inputs.visual_review && 'visual' || 'standard' }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.ref_name == 'native/writer-grimoire' }}
 jobs:
   build:
     runs-on: ubuntu-24.04
@@ -132,6 +132,9 @@ jobs:
           G=/tmp/godot/Godot_v4.5.1-stable_linux.x86_64
           "$G" --headless --path native --editor --import 2>&1 | tee /tmp/godot-import.log
           if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed to load script|Error loading custom project theme|No loader found for resource: res://assets/(fonts|hud)/' /tmp/godot-import.log; then exit 1; fi
+          timeout 45 "$G" --headless --path native --script res://tests/writing_grimoire.gd 2>&1 | tee /tmp/godot-wr5.log
+          grep -Fxq "WR5_GRIMOIRE_OK" /tmp/godot-wr5.log
+          if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed to load script' /tmp/godot-wr5.log; then exit 1; fi
           node native/tools/verify-hf2-world.mjs
           timeout 300 "$G" --headless --path native --script res://tests/hf2_world_fixture.gd 2>&1 | tee /tmp/godot-hf2-world.log
           grep -q '^HF2_ARTIST_ONLY_ROOMS_OK' /tmp/godot-hf2-world.log
@@ -469,6 +472,8 @@ jobs:
           for f in discovery-reset-v16 reward-rebalance-v18 unique-identity-v23; do git show "FETCH_HEAD:supabase/$f.sql" > "/tmp/$f.sql"; done
           node native/tools/seed-save-fixture.mjs /tmp/eldervale-browser-schema.sql /tmp/discovery-reset-v16.sql /tmp/reward-rebalance-v18.sql /tmp/unique-identity-v23.sql
           PGPASSWORD=fixture-db psql -h 127.0.0.1 -U postgres -d eldervale_fixture -v ON_ERROR_STOP=1 -f /tmp/eldervale-fixture.sql
+          PGPASSWORD=fixture-db psql -h 127.0.0.1 -U postgres -d eldervale_fixture -v ON_ERROR_STOP=1 -f native/db/writing-grimoire-wr1.sql
+          PGPASSWORD=fixture-db psql -h 127.0.0.1 -U postgres -d eldervale_fixture -v ON_ERROR_STOP=1 -f native/tests/writing_grimoire_rls.sql
           docker run -d --name eldervale-rest --network host -e PGRST_DB_URI=postgres://authenticator:fixture-only@127.0.0.1:5432/eldervale_fixture -e PGRST_DB_SCHEMAS=public -e PGRST_DB_ANON_ROLE=anon -e PGRST_JWT_SECRET=local-eldervale-disposable-jwt-signing-key-not-for-production postgrest/postgrest:v12.2.3
           for i in {1..30}; do if curl -fsS http://127.0.0.1:3000/ >/dev/null; then break; fi; sleep 1; done
           curl -fsS http://127.0.0.1:3000/ >/dev/null
@@ -514,8 +519,22 @@ jobs:
           & $g.FullName --headless --path native --script res://tests/vault_windows.gd -- --fixture-restore
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
+  grimoire-recovery:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Test private legacy PDF recovery with synthetic data
+        run: |
+          curl -fsSL --retry 3 https://github.com/denoland/deno/releases/download/v2.5.6/deno-x86_64-unknown-linux-gnu.zip -o /tmp/wr-deno.zip
+          unzip -q /tmp/wr-deno.zip -d /tmp/wr-deno
+          mkdir -p /tmp/wr-fixture/tests /tmp/wr-fixture/db/grimoire-recover
+          cp native/tests/grimoire_recover_test.ts /tmp/wr-fixture/tests/
+          cp native/db/grimoire-recover/*.ts /tmp/wr-fixture/db/grimoire-recover/
+          cd /tmp/wr-fixture
+          /tmp/wr-deno/deno test --no-lock --node-modules-dir=none --allow-env=SUPABASE_URL,SUPABASE_ANON_KEY tests/grimoire_recover_test.ts
   windows-package:
-    needs: [build,save-transport,windows-vault]
+    needs: [build,save-transport,windows-vault,grimoire-recovery]
     runs-on: windows-latest
     timeout-minutes: 10
     steps:
