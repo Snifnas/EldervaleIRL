@@ -120,7 +120,7 @@ function archivePanel(quests,s,e){
  const done=all.filter(q=>q.done).length,current=all.find(q=>!q.done&&!q.locked),position=archivePosition(s),minutes=Math.floor(position/60),seconds=position%60;
  const video=all[0].archive.source,href=video+'&t='+position+'s';
  const mark='<form class="mc9-reading-log" data-va2-bookmark><label>Resume minute<input name="minute" type="number" inputmode="numeric" min="0" max="152" step="1" value="'+minutes+'" required></label><label>Seconds<input name="second" type="number" inputmode="numeric" min="0" max="59" step="1" value="'+seconds+'" required></label><button type="submit">Save viewing position</button></form>';
- return '<section class="mc6-quest va2-archive-shortcut" aria-label="The Veiled Archive"><div class="mc6-quest-head">'+(w.irlSkillsMC2?.icon('Magic')||'')+'<div><b>The Veiled Archive</b><small>The Man of Two Worlds · '+done+'/7 investigations</small></div></div><div class="mc6-meter" aria-hidden="true"><i style="width:'+done/7*100+'%"></i></div>'+(current?'<p><b>'+e(current.name)+'</b></p><button type="button" class="mc6-primary" data-va2-open="'+e(current.name)+'">Open current investigation</button>':'<p>Investigation complete.</p>')+'<div class="mc6-actions"><button type="button" data-va3-open>Open private dossier</button></div>'+'<details><summary>Documentary bookmark · '+minutes+':'+String(seconds).padStart(2,'0')+'</summary><p><a href="'+e(href)+'" target="_blank" rel="noopener noreferrer">Resume on YouTube</a></p><small>Enter the actual player timestamp manually. Saving a bookmark awards no XP.</small>'+mark+'</details></section>';
+ return '<section class="mc6-quest va2-archive-shortcut" aria-label="The Veiled Archive"><div class="mc6-quest-head">'+(w.irlSkillsMC2?.icon('Magic')||'')+'<div><b>The Veiled Archive</b><small>The Man of Two Worlds · '+done+'/7 investigations</small></div></div><div class="mc6-meter" aria-hidden="true"><i style="width:'+done/7*100+'%"></i></div>'+(current?'<p><b>'+e(current.name)+'</b></p><button type="button" class="mc6-primary" data-va2-open="'+e(current.name)+'">Open current investigation</button>':'<p>Investigation complete.</p>')+'<div class="mc6-actions"><button type="button" data-va3-open>Open private dossier</button><button type="button" data-va4-open>Submitted investigations</button></div>'+'<details><summary>Documentary bookmark · '+minutes+':'+String(seconds).padStart(2,'0')+'</summary><p><a href="'+e(href)+'" target="_blank" rel="noopener noreferrer">Resume on YouTube</a></p><small>Enter the actual player timestamp manually. Saving a bookmark awards no XP.</small>'+mark+'</details></section>';
 }
 function archiveControls(q,e){
  if(!q.archive||q.done||q.locked)return '';
@@ -209,5 +209,114 @@ function dossierMarkup(s,e,view={}){
  return '<section class="va3-dossier" data-revision="'+d.revision+'"><div class="row"><h2>Case 001 · Carl Gustav Jung</h2><button type="button" data-va3-close>Close</button></div><p>The Man of Two Worlds · '+all.filter(q=>finished(s,q.name)).length+'/7 objectives · '+d.claims.length+'/'+CLAIM_LIMIT+' claims</p><p class="mc6-hint">Private to your account, stored in the shared character save. Not end-to-end encrypted. Do not enter patient details, confidential information or secrets. No XP for notes or classifications.</p><p role="status" data-va3-status>'+e(view.status||'')+'</p><button type="button" data-va3-reload>Reload saved dossier</button><details open><summary>Observations and questions</summary><label>Investigation<select data-va3-note-select>'+options(all.map(q=>q.name),focus.name)+'</select></label><form class="mc9-reading-log va3-form" data-va3-form="note" data-quest="'+e(focus.name)+'"><label>Private notes<textarea name="body" maxlength="1200" rows="5">'+e(d.notes[focus.name]||'')+'</textarea></label><button type="submit">Save notes</button></form></details><details><summary>Research sources</summary>'+sourceList.map((u,i)=>'<p><a href="'+e(u)+'" target="_blank" rel="noopener noreferrer">'+e(['Double Agent: Carl Jung','Library of Congress · The Red Book','Deirdre Bair interview'][i])+'</a></p>').join('')+'</details><details open><summary>Evidence ledger · '+d.claims.length+'</summary><p class="mc6-hint">Classifications are your assessments, not verified facts. Documented requires a reference. Revise as evidence changes.</p><details><summary>Classification guide</summary>'+CLASSIFICATIONS.map((x,i)=>'<p><b>'+e(x)+'</b> · '+e(CLASS_HELP[i])+'</p>').join('')+'</details><label>Filter evidence<select data-va3-filter>'+options(['All',...CLASSIFICATIONS],filter)+'</select></label>'+d.claims.filter(c=>filter==='All'||c.classification===filter).map(record).join('')+(d.claims.length?'':'<p>No claims recorded yet.</p>')+(claim||d.claims.length<CLAIM_LIMIT?form:'<p>Claim limit reached. Delete an entry to make space.</p>')+'</details><details open><summary>Final assessment</summary><form class="mc9-reading-log va3-form" data-va3-form="conclusion"><label>What changed your view? What is uncertain? What evidence would change your mind?<textarea name="body" maxlength="1800" rows="6">'+e(d.conclusion)+'</textarea></label><button type="submit">Save assessment</button></form></details><small>Revision '+d.revision+(d.updated?' · '+e(d.updated.slice(0,10)):'')+' · Latest five classification changes per claim retained.</small></section>';
 }
 
-w.irlQuestSyncMC9={dossier,editDossier,dossierMarkup,CLASSIFICATIONS,archivePanel,archiveControls,archivePosition,setArchivePosition,acceptArchive,prepareArchive,applyArchive,prepareReading,applyReading,canonicalReadingRecord,models,preserve,known,finished,addOpportunities,readingShortcut,definitions:catalog};
+
+/* VA4: reusable, locally authored investigations. No scraping, AI or remote metadata calls.
+ * User-supplied sources are unverified. Only sequential, completed objectives earn XP. */
+const SUB_LIMIT=20,ACTIVE_LIMIT=4,SUB_BYTES=65536;
+const TEMPLATES={
+ Documentary:{minutes:60,xp:[60,45,45],first:'Watch the documentary (or the specific segment you have chosen). Record its central argument, two claims and their timestamps.'},
+ Book:{minutes:90,xp:[80,45,45],first:'Read the selected book or specified chapters. Record the central argument, two claims and page or chapter references.'},
+ Article:{minutes:25,xp:[35,45,45],first:'Read the article in full. Identify its main argument, two claims and the relevant passages.'},
+ Podcast:{minutes:45,xp:[50,45,45],first:'Listen to the selected episode or segment. Identify its central argument, two claims and timestamps.'},
+ Lecture:{minutes:45,xp:[50,45,45],first:'Watch or listen to the lecture. Identify its central argument, two claims and timestamps.'}
+};
+const TEMPLATE_TYPES=Object.keys(TEMPLATES);
+function canonicalSubmissionURL(value){
+ const normalized=sourceURL(value);if(!normalized)return null;
+ try{
+  const u=new URL(normalized),host=u.hostname.toLowerCase().replace(/^www\./,'');
+  if(['youtube.com','m.youtube.com','youtu.be'].includes(host)){
+   const id=host==='youtu.be'?u.pathname.split('/')[1]:u.pathname==='/watch'?u.searchParams.get('v'):u.pathname.match(/^\/(?:shorts|live|embed)\/([^/]+)/)?.[1];
+   if(!/^[A-Za-z0-9_-]{11}$/.test(id||''))return null;
+   return 'https://www.youtube.com/watch?v='+id;
+  }
+  u.hash='';for(const k of [...u.searchParams.keys()])if(/^utm_/i.test(k)||['fbclid','gclid','mc_cid','mc_eid'].includes(k.toLowerCase()))u.searchParams.delete(k);
+  u.searchParams.sort();return u.href.length<=300?u.href:null;
+ }catch{return null}
+}
+function submittedSteps(type){
+ const t=TEMPLATES[type];if(!Object.hasOwn(TEMPLATES,type))return [];
+ return [
+  {title:'The First Encounter',task:t.first,minutes:t.minutes,xp:t.xp[0]},
+  {title:'The Counterweight',task:'Choose one consequential claim. Consult an independent credible source, identify a competing explanation or limitation, and classify the claim. If corroboration is unavailable, state that explicitly.',minutes:25,xp:t.xp[1]},
+  {title:'The Recorded Judgment',task:'Write a short synthesis: what you learned, what remains uncertain, and what evidence would change your view. Agreement with the source is not required.',minutes:20,xp:t.xp[2]}
+ ];
+}
+const emptySubmissions=()=>({revision:0,entries:[]});
+function validSubmissionStore(v){
+ if(!isObject(v)||!Number.isSafeInteger(v.revision)||v.revision<0||!Array.isArray(v.entries)||v.entries.length>SUB_LIMIT)return false;
+ const ids=new Set(),urls=new Set();let active=0;
+ for(const x of v.entries){
+  if(!isObject(x)||!/^s[1-9][0-9]{0,15}$/.test(x.id)||ids.has(x.id)||!Object.hasOwn(TEMPLATES,x.type)||!bounded(x.title,100)||!x.title.trim()||!bounded(x.reason,400)||!bounded(x.scope,160)||!x.scope.trim()||canonicalSubmissionURL(x.url)!==x.url||urls.has(x.url)||!['queued','active','complete','retired'].includes(x.status)||!dateOK(x.created)||!dateOK(x.updated)||!Array.isArray(x.receipts)||x.receipts.length>3)return false;
+  if((x.status==='queued'&&x.receipts.length)||(x.status==='complete'&&x.receipts.length!==3)||(x.status==='active'&&x.receipts.length>=3)||(x.status==='retired'&&x.receipts.length>=3))return false;
+  if(x.status==='active')active++;
+  const steps=submittedSteps(x.type);
+  for(const [i,r] of x.receipts.entries()){
+   if(!isObject(r)||r.step!==i||r.xp!==steps[i].xp||!dateOK(r.t)||!Number.isInteger(r.minutes)||r.minutes<1||r.minutes>720||!bounded(r.body,1000)||r.body.trim().length<20||!bounded(r.reference,240)||!bounded(r.classification,20))return false;
+   if(i===1&&(!CLASSIFICATIONS.includes(r.classification)||r.classification==='Unclassified'||!r.reference.trim()))return false;
+  }
+  ids.add(x.id);urls.add(x.url);
+ }
+ return active<=ACTIVE_LIMIT&&new TextEncoder().encode(JSON.stringify(v)).length<=SUB_BYTES;
+}
+function submissions(s){
+ if(!dossierOwner(s))return null;
+ const root=s.veiledArchiveV1;if(root!==undefined&&!isObject(root))return null;
+ const raw=root?.submissions;
+ if(raw===undefined)return emptySubmissions();
+ return validSubmissionStore(raw)?JSON.parse(JSON.stringify(raw)):null;
+}
+function submissionEdit(s,cmd,hooks){
+ const v=submissions(s);if(!v||!isObject(cmd)||cmd.revision!==v.revision||v.revision>=Number.MAX_SAFE_INTEGER||!dateOK(cmd.stamp))return null;
+ let reward=null;
+ const x=v.entries.find(x=>x.id===cmd.id);
+ if(cmd.kind==='submit'){
+  const url=canonicalSubmissionURL(cmd.url);
+  if(!url||v.entries.length>=SUB_LIMIT||v.entries.some(x=>x.url===url)||archiveDefs().some(q=>canonicalSubmissionURL(q.archive.source)===url)||!Object.hasOwn(TEMPLATES,cmd.type)||!bounded(cmd.title,100)||!cmd.title.trim()||!bounded(cmd.reason,400)||!bounded(cmd.scope,160)||!cmd.scope.trim())return null;
+  v.entries.push({id:'s'+(v.revision+1),title:cmd.title.trim(),type:cmd.type,url,reason:cmd.reason.trim(),scope:cmd.scope.trim(),status:'queued',receipts:[],created:cmd.stamp,updated:cmd.stamp});
+ }else if(cmd.kind==='start'){
+  if(!x||x.status!=='queued'||v.entries.filter(x=>x.status==='active').length>=ACTIVE_LIMIT)return null;
+  x.status='active';x.updated=cmd.stamp;
+ }else if(cmd.kind==='retire'){
+  if(!x||!['queued','active'].includes(x.status))return null;
+  x.status='retired';x.updated=cmd.stamp;
+ }else if(cmd.kind==='finish'){
+  if(!x||x.status!=='active'||cmd.step!==x.receipts.length||!Number.isInteger(cmd.minutes)||cmd.minutes<1||cmd.minutes>720||!bounded(cmd.body,1000)||cmd.body.trim().length<20||!bounded(cmd.reference,240)||!bounded(cmd.classification,20)||typeof hooks?.gain!=='function'||!Array.isArray(s.log)||!Number.isFinite(s.xp?.Magic))return null;
+  if(cmd.step===1&&(!CLASSIFICATIONS.includes(cmd.classification)||cmd.classification==='Unclassified'||!cmd.reference.trim()))return null;
+  const step=submittedSteps(x.type)[cmd.step];if(!step)return null;
+  const receipt={step:cmd.step,t:cmd.stamp,minutes:cmd.minutes,body:cmd.body.trim(),reference:cmd.reference.trim(),classification:cmd.step===1?cmd.classification:''};
+  receipt.xp=step.xp;x.receipts.push(receipt);x.updated=cmd.stamp;
+  if(x.receipts.length===3)x.status='complete';
+  reward={xp:step.xp,gp:0,credited:Math.min(cmd.minutes,Math.ceil(step.minutes*1.5),180),skill:'Magic',drop:null,finished:x.status==='complete'};
+ }else return null;
+ v.revision++;
+ if(!validSubmissionStore(v))return null;
+ const next={...obj(s.veiledArchiveV1),submissions:v};
+ // Reserve space for the activity log and the native transport's 512 KiB limit.
+ if(new TextEncoder().encode(JSON.stringify({...s,veiledArchiveV1:next})).length>=495000)return null;
+ if(reward){
+  hooks.gain('Magic',reward.xp);
+  s.log.unshift({k:'Magic',name:'Veiled Archive · '+x.title+' · '+submittedSteps(x.type)[cmd.step].title,m:cmd.minutes,credited:reward.credited,xp:reward.xp,gp:0,drop:'',supply:null,t:cmd.stamp,rewardEpoch:18,effort:1,partial:false,archiveSubmission:x.id,archiveStep:cmd.step});
+  s.log=s.log.slice(0,500);s.actionCount=Math.max(s.log.length,(s.actionCount||0)+1);
+ }
+ s.veiledArchiveV1=next;return {reward};
+}
+function submissionMarkup(s,e,view={}){
+ const store=submissions(s);if(!store)return '<h2>Submitted investigations unavailable</h2><button type="button" data-va4-close>Close</button>';
+ const chosen=store.entries.find(x=>x.id===view.id),active=store.entries.filter(x=>x.status==='active').length;
+ const options=(xs)=>xs.map(x=>'<option>'+e(x)+'</option>').join('');
+ const rows=store.entries.slice().reverse().map(x=>'<article class="mc6-quest"><div class="row"><b>'+e(x.title)+'</b><small>'+e(x.status)+'</small></div><small>'+e(x.type)+' · '+x.receipts.length+'/3 objectives</small><button type="button" data-va4-case="'+e(x.id)+'">Open investigation</button></article>').join('');
+ const form='<form class="mc9-reading-log va3-form" data-va4-form="submit"><h3>Submit to the Archive</h3><label>Title<input name="title" maxlength="100" required></label><label>Type<select name="type">'+options(TEMPLATE_TYPES)+'</select></label><label>Source URL<input name="url" type="url" maxlength="300" required placeholder="https://…"></label><label>Scope<input name="scope" maxlength="160" required placeholder="Whole source, chapters, or timestamp range"></label><label>What interests you?<textarea name="reason" maxlength="400" rows="3"></textarea></label><small>Sources are not automatically fetched or fact-checked. Submission awards no XP.</small><button type="submit" class="mc6-primary">Add to backlog</button></form>';
+ let detail='';
+ if(chosen){
+  const steps=submittedSteps(chosen.type),step=steps[chosen.receipts.length];
+  const receiptHTML=chosen.receipts.map((r,i)=>'<details><summary>'+e(steps[i].title)+' · +'+r.xp+' XP</summary><p>'+e(r.body)+'</p><small>'+e(r.reference)+'</small><p>'+e(r.classification)+'</p></details>').join('');
+  const plan=steps.map((t,i)=>'<p><b>'+e(t.title)+'</b> · '+t.minutes+' min · +'+t.xp+' XP'+(i<chosen.receipts.length?' · Completed':'')+'<br>'+e(t.task)+'</p>').join('');
+  const work=chosen.status==='active'&&step?'<form class="mc9-reading-log va3-form" data-va4-form="finish"><h3>'+e(step.title)+'</h3><p>'+e(step.task)+'</p><label>Actual work minutes<input name="minutes" type="number" min="1" max="720" required step="1" inputmode="numeric"></label><label>Your work<textarea name="body" minlength="20" maxlength="1000" required rows="5"></textarea></label><label>Source reference or explanation of unavailable evidence<input name="reference" maxlength="240"'+(chosen.receipts.length===1?' required':'')+'></label>'+(chosen.receipts.length===1?'<label>Classification<select name="classification">'+options(CLASSIFICATIONS.slice(1))+'</select></label>':'')+'<small>Only confirm after actually finishing this objective. +'+step.xp+' Magic XP.</small><button type="submit" class="mc6-primary">Complete objective</button></form>':'';
+  detail='<button type="button" data-va4-back>Back to submissions</button><h3>'+e(chosen.title)+'</h3><p>'+e(chosen.type)+' · '+e(chosen.scope)+'</p><p><a href="'+e(chosen.url)+'" target="_blank" rel="noopener noreferrer">Open original source</a></p>'+(chosen.reason?'<p>'+e(chosen.reason)+'</p>':'')+'<details><summary>Investigation plan · '+steps.reduce((n,t)=>n+t.xp,0)+' Magic XP</summary>'+plan+'</details>'+receiptHTML+(chosen.status==='queued'?'<button type="button" data-va4-start'+(active>=ACTIVE_LIMIT?' disabled':'')+'>Begin investigation</button>':'')+work+(['queued','active'].includes(chosen.status)?'<button type="button" data-va4-retire>Retire investigation</button><small>Retired sources stay in the archive and cannot be submitted again.</small>':'');
+ }
+ return '<section class="va3-dossier va4-submissions" data-revision="'+store.revision+'" data-id="'+e(chosen?.id||'')+'" data-step="'+(chosen?.receipts.length||0)+'"><div class="row"><h2>Submitted investigations</h2><button type="button" data-va4-close>Close</button></div><p>'+active+'/'+ACTIVE_LIMIT+' active · '+store.entries.length+'/'+SUB_LIMIT+' retained</p><p class="mc6-hint">Account-private, not encrypted end to end. Do not enter confidential information. Template assignments are self-reported, not independently verified.</p><p role="status" data-va4-status>'+e(view.status||'')+'</p>'+(chosen?detail:rows+(store.entries.length<SUB_LIMIT?form:'<p>Submission limit reached.</p>'))+'</section>';
+}
+
+w.irlQuestSyncMC9={submissions,submissionEdit,submissionMarkup,submittedSteps,canonicalSubmissionURL,TEMPLATE_TYPES,dossier,editDossier,dossierMarkup,CLASSIFICATIONS,archivePanel,archiveControls,archivePosition,setArchivePosition,acceptArchive,prepareArchive,applyArchive,prepareReading,applyReading,canonicalReadingRecord,models,preserve,known,finished,addOpportunities,readingShortcut,definitions:catalog};
 })(window);
