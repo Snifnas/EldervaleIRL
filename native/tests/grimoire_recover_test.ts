@@ -1,5 +1,5 @@
 // WR6 — synthetic PDF only, no live manuscript, credentials or network.
-import { handler, recoverText } from "../db/grimoire-recover/index.ts";
+import { handler, recoverText } from "../db/grimoire-recover/handler.ts";
 const assert = (condition: unknown, message: string) => { if (!condition) throw new Error(message); };
 function fixturePdf(text: string): Uint8Array {
   const stream = text ? "BT /F1 14 Tf 50 700 Td (" + text + ") Tj ET" : "";
