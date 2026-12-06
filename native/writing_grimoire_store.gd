@@ -1,5 +1,5 @@
 extends Node
-# WR1 — bounded, owner-bound transport; no service credentials, logs or progression writes.
+# WR1 — bounded, account_owner-bound transport; no service credentials, logs or progression writes.
 const MAX_TEXT: int = 65536
 const MAX_PDF: int = 10485760
 const TABLE: String = "/rest/v1/writing_grimoire"
@@ -15,7 +15,7 @@ const TITLES: Array[String] = [
 ]
 var api: String = ""
 var public_key: String = ""
-var owner: String = ""
+var account_owner: String = ""
 var context: Callable
 var busy: bool = false
 static var _word_regex: RegEx
@@ -41,13 +41,13 @@ static func valid_body(body: String) -> bool:
 func configure(base: String, key: String, expected_owner: String, provider: Callable) -> void:
 	api = base.trim_suffix("/")
 	public_key = key
-	owner = expected_owner
+	account_owner = expected_owner
 	context = provider
 
 func _session() -> Dictionary:
-	if not context.is_valid() or owner.is_empty(): return {}
+	if not context.is_valid() or account_owner.is_empty(): return {}
 	var value: Variant = context.call()
-	if not value is Dictionary or str(value.get("owner", "")) != owner: return {}
+	if not value is Dictionary or str(value.get("owner", "")) != account_owner: return {}
 	if float(value.get("expires_at", 0)) <= Time.get_unix_time_from_system(): return {}
 	if str(value.get("token", "")).is_empty(): return {}
 	return value
@@ -82,14 +82,14 @@ func _row(reply: Dictionary, key: String) -> Dictionary:
 	if not rows is Array or rows.size() > 1: return {"ok": false, "code": 0}
 	if rows.is_empty(): return {"ok": true, "exists": false}
 	var row: Variant = rows[0]
-	if not row is Dictionary or row.get("owner_id") != owner or row.get("quest_key") != key: return {"ok": false, "code": 0}
+	if not row is Dictionary or row.get("owner_id") != account_owner or row.get("quest_key") != key: return {"ok": false, "code": 0}
 	if not row.get("body") is String or not valid_body(row["body"]) or int(row.get("revision", 0)) < 1: return {"ok": false, "code": 0}
 	return {"ok": true, "exists": true, "row": row}
 
 func load_entry(title: String) -> Dictionary:
 	var key: String = key_for(title)
 	if key.is_empty(): return {"ok": false, "code": 0}
-	var reply: Dictionary = await _request(TABLE + "?owner_id=eq." + owner.uri_encode() + "&quest_key=eq." + key.uri_encode() + "&select=owner_id,quest_key,body,revision,updated_at", HTTPClient.METHOD_GET, "", 524288)
+	var reply: Dictionary = await _request(TABLE + "?owner_id=eq." + account_owner.uri_encode() + "&quest_key=eq." + key.uri_encode() + "&select=owner_id,quest_key,body,revision,updated_at", HTTPClient.METHOD_GET, "", 524288)
 	return _row(reply, key)
 
 func save_entry(title: String, body: String, revision: int) -> Dictionary:
@@ -97,10 +97,10 @@ func save_entry(title: String, body: String, revision: int) -> Dictionary:
 	if key.is_empty() or not valid_body(body) or revision < 0: return {"ok": false, "code": 0}
 	var path: String = TABLE
 	var method: HTTPClient.Method = HTTPClient.METHOD_POST
-	var payload: Dictionary = {"owner_id": owner, "quest_key": key, "body": body}
+	var payload: Dictionary = {"owner_id": account_owner, "quest_key": key, "body": body}
 	if revision > 0:
 		method = HTTPClient.METHOD_PATCH
-		path += "?owner_id=eq." + owner.uri_encode() + "&quest_key=eq." + key.uri_encode() + "&revision=eq." + str(revision)
+		path += "?owner_id=eq." + account_owner.uri_encode() + "&quest_key=eq." + key.uri_encode() + "&revision=eq." + str(revision)
 		payload = {"body": body, "revision": revision + 1}
 	var reply: Dictionary = await _request(path, method, JSON.stringify(payload), 524288, "return=representation")
 	var result: Dictionary = _row(reply, key)
@@ -112,7 +112,7 @@ func save_entry(title: String, body: String, revision: int) -> Dictionary:
 func legacy_info(title: String) -> Dictionary:
 	var key: String = key_for(title)
 	if key.is_empty(): return {"ok": false, "code": 0}
-	var payload: Dictionary = {"prefix": owner + "/" + key, "limit": 10, "search": "manuscript.pdf"}
+	var payload: Dictionary = {"prefix": account_owner + "/" + key, "limit": 10, "search": "manuscript.pdf"}
 	var reply: Dictionary = await _request("/storage/v1/object/list/quest-manuscripts", HTTPClient.METHOD_POST, JSON.stringify(payload))
 	if not reply.get("ok", false): return {"ok": false, "code": reply.get("code", 0)}
 	var rows: Variant = JSON.parse_string(reply["bytes"].get_string_from_utf8())
@@ -125,7 +125,7 @@ func legacy_info(title: String) -> Dictionary:
 func original_pdf(title: String) -> Dictionary:
 	var key: String = key_for(title)
 	if key.is_empty(): return {"ok": false, "code": 0}
-	var reply: Dictionary = await _request("/storage/v1/object/authenticated/quest-manuscripts/" + owner.uri_encode() + "/" + key.uri_encode() + "/manuscript.pdf", HTTPClient.METHOD_GET, "", MAX_PDF)
+	var reply: Dictionary = await _request("/storage/v1/object/authenticated/quest-manuscripts/" + account_owner.uri_encode() + "/" + key.uri_encode() + "/manuscript.pdf", HTTPClient.METHOD_GET, "", MAX_PDF)
 	if not reply.get("ok", false): return {"ok": false, "code": reply.get("code", 0)}
 	var bytes: PackedByteArray = reply["bytes"]
 	if bytes.size() < 5 or bytes.slice(0, 5).get_string_from_utf8() != "%PDF-": return {"ok": false, "code": 0}
