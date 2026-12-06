@@ -31,6 +31,11 @@ func _initialize() -> void:
 		quit(1)
 		return
 	print("VA1_ARCHIVE_OK")
+	if not _va3(c):
+		push_error("VA3 dossier projection regression")
+		quit(1)
+		return
+	print("VA3_DOSSIER_OK")
 	if not _sl2(c):
 		push_error("SL2 reward regression")
 		quit(1)
@@ -359,3 +364,21 @@ func _va1(c: Dictionary) -> bool:
 		if commands.apply(c,s,finish,stamp,unix).get("ok"): return false
 	var restored: Variant=JSON.parse_string(save.browser_json(s))
 	return restored is Dictionary and save.same_json(s,restored) and float(s["xp"]["Magic"])-xp_before==660 and float(s["qp"])-qp_before==2 and not RULES.done(c,original,archive.ROWS[0][0])
+
+func _va3(c: Dictionary) -> bool:
+	var archive=preload("res://veiled_archive_catalog.gd")
+	var reader=preload("res://veiled_archive_dossier.gd")
+	var save=preload("res://save_contract.gd")
+	var s: Dictionary=c["base"].duplicate(true)
+	s["name"]=archive.OWNER
+	var quest: String=archive.ROWS[0][0]
+	s["veiledArchiveV1"]={"position":1872,"futureField":{"keep":true},"dossiers":{"jung-001":{"revision":3,"notes":{quest:"Private observation"},"claims":[{"quest":quest,"claim":"A disputed claim","classification":"Disputed","reference":"Source A, page 4","reasoning":"Source B contradicts it."}],"conclusion":"More evidence is needed."}}}
+	var before: Dictionary=s.duplicate(true)
+	var restored: Variant=JSON.parse_string(save.browser_json(s))
+	if not restored is Dictionary or not save.same_json(s,restored): return false
+	var projected: Dictionary=reader.view(restored)
+	if projected.is_empty() or projected["notes"].size()!=1 or projected["claims"].size()!=1: return false
+	if projected["notes"][0]["body"]!="Private observation" or projected["claims"][0]["classification"]!="Disputed" or projected["conclusion"]!="More evidence is needed.": return false
+	restored["name"]="another_player"
+	if not reader.view(restored).is_empty(): return false
+	return save.same_json(s,before)
