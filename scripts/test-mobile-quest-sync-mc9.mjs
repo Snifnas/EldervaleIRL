@@ -182,3 +182,13 @@ assert(!M.submissionEdit(followVA7,{kind:'submit',revision:0,stamp,...source,url
 assert(M.archiveCollectionMarkup(followVA7,x=>String(x)).includes('Codex of Open Questions'));
 assert(M.models({...followVA7,name:'other'},base).every(q=>!q.archive));
 console.log('VA7 branches: six independent starts, fixed budgets, prerequisite synthesis, bound records, dossier/graph integration and replay safety passed.');
+
+// VA9: no generic crafting materials, private submission text absent from shared activity records.
+const auditVA9=makeState();auditVA9.quests={};auditVA9.discoveredQuests={};auditVA9.questMinutes={};auditVA9.trackedQuest=null;auditVA9.followupQuest=null;
+const guardHooks={...hooks(auditVA9),objective:()=>{throw Error('Archive granted generic materials')}};
+assert(M.acceptArchive(auditVA9,aDefs[0].name,stamp));const audited=M.prepareArchive(auditVA9,aDefs[0].name,30,true,stamp);assert(M.applyArchive(auditVA9,audited,guardHooks).finished);assert.equal(auditVA9.xp.Magic,90);
+assert.equal(auditVA9.inventory['Masterwork Seal'],undefined);assert.equal(auditVA9.boundRewards[aDefs[0].archive.reward],1);
+assert(M.submissionEdit(auditVA9,{...source,kind:'submit',revision:0,stamp,title:'VA9 sensitive test title',url:'https://example.org/private-test'},guardHooks));const auditId=M.submissions(auditVA9).entries[0].id;
+assert(M.submissionEdit(auditVA9,{kind:'start',id:auditId,revision:1,stamp},guardHooks));assert(M.submissionEdit(auditVA9,{kind:'finish',id:auditId,step:0,minutes:20,body:'VA9 private fixture observation, not an activity title.',reference:'',classification:'',revision:2,stamp},guardHooks));
+assert(!JSON.stringify(auditVA9.log).includes('VA9 sensitive test title'));assert(!JSON.stringify(auditVA9.log).includes('VA9 private fixture observation'));assert.equal(M.submissions(auditVA9).entries[0].title,'VA9 sensitive test title');
+console.log('VA9 reward neutrality and private activity projection passed.');
