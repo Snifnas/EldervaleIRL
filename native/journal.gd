@@ -336,6 +336,20 @@ func _overview() -> void:
 		UI.section(title_card,"Scholarly title")
 		UI.label(title_card,sublime.TITLE,21,UI.GOLD)
 		UI.label(title_card,sublime.ACHIEVEMENT+" · Completed The Law of the Sublime",14,UI.MUTED)
+	var archive=preload("res://veiled_archive_catalog.gd")
+	var archive_count: int=archive.earned_count(state)
+	if archive_count>0:
+		var archive_card: VBoxContainer=UI.card(body,UI.GOLD,true)
+		UI.section(archive_card,"Veiled Archive collection")
+		UI.label(archive_card,"%d / 7 artefacts earned" % archive_count,15,UI.MUTED)
+		for row in archive.earned_titles(state):
+			UI.label(archive_card,row[3],21,UI.GOLD)
+		for i in range(archive_count):
+			var reward_row:=HBoxContainer.new()
+			archive_card.add_child(reward_row)
+			var reward_name: String=archive.ROWS[i][5]
+			UI.artwork(reward_row,load(archive.icon_path(reward_name)) as Texture2D,44)
+			UI.label(reward_row,reward_name,15,UI.GOLD)
 	var expedition: VBoxContainer=UI.card(body,UI.GOLD,true)
 	UI.section(expedition,"Current expedition")
 	_heading(expedition,str(state.get("trackedQuest")) if state.get("trackedQuest")!=null else "No quest tracked")
