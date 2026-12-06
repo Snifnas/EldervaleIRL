@@ -42,5 +42,52 @@ function keepers(rows,query='',status='all',page=0){
  const e=escape,html=matched.slice(page*size,(page+1)*size).map(q=>'<article class="mr2-keeper"><div><small>'+e(q.keeper)+' · '+e(q.role)+'</small><h3>'+e(q.name)+'</h3><small>'+e(q.place)+(q.line?' · '+e(q.line):'')+'</small><p>'+e(q.skill)+' · '+e(q.minutes)+' min remaining · '+(q.tracked?'Tracked':q.known?'Accepted':'New')+'</p></div><button type="button" class="btn" data-mr2-quest="'+e(q.name)+'">'+(q.known?'Speak to keeper':'Meet keeper')+'</button></article>').join('')||'<p class="mc6-hint">No matching available quests.</p>';
  return {count:matched.length,pages,page,html};
 }
-w.irlProgressMC6={questCard,pct,group,journal,daily,bank,history,today,keepers};
+// MR3: private read-only life timeline; no local persistence or reward writes.
+const chronicleKinds=['All','Quests','Books','Habits','Reflections','Photos','Writing','Milestones','Activities'];
+const chronicleDate=t=>typeof t==='string'&&Number.isFinite(Date.parse(t))?Date.parse(t):null;
+function chronicleRows(history,receipts,books){
+ const rows=new Map(),bookByQuest=new Map(books.map(b=>[b.quest,b]));
+ const seenHabit=new Map();
+ function add(r){if(!r.id||!r.name)return;const old=rows.get(r.id);if(!old||chronicleDate(r.t)!==null&&chronicleDate(old.t)===null)rows.set(r.id,r)}
+ for(const r of receipts){add({...r,kind:r.note?'Reflections':'Habits'});if(r.habit&&chronicleDate(r.t)!==null){const k=r.habit+'|'+chronicleDate(r.t);seenHabit.set(k,(seenHabit.get(k)||0)+1)}}
+ for(let i=0;i<history.length;i++){
+  const h=history[i];if(!h||typeof h.name!=='string'||!h.name)continue;
+  if(h.kind==='action'&&h.habit){const k=h.habit+'|'+chronicleDate(h.t),n=seenHabit.get(k)||0;if(n){seenHabit.set(k,n-1);continue}}
+  const b=h.kind==='quest'?bookByQuest.get(h.name):null,kind=b?'Books':h.kind==='quest'?'Quests':h.kind==='action'?(h.habit?'Habits':'Activities'):'Milestones';
+  const id=h.kind==='quest'?'quest:'+h.name:'history:'+i;
+  add({id,kind,name:b?b.name:h.name,t:b?.t||h.t,detail:b?'Completed reading · '+h.name:h.kind==='action'?[h.skill,Number(h.minutes)>0?Number(h.minutes)+' min':'',Number(h.xp)>0?'+'+Number(h.xp)+' XP':'',h.partial?'Partial session':''].filter(Boolean).join(' · '):h.detail||'',quest:h.kind==='quest'?h.name:''});
+ }
+ for(const b of books)add({id:'quest:'+b.quest,kind:'Books',name:b.name,t:b.t,detail:'Completed reading · '+b.quest,quest:b.quest});
+ return [...rows.values()];
+}
+async function chronicleArchive(store,type,offset,titles){
+ if(!store?.owner||!store.client||!['Photos','Writing'].includes(type))throw Error('Archive unavailable');
+ const photo=type==='Photos',table=photo?'photo_album':'writing_grimoire',columns=photo?'owner_id,id,quest_key,title,photographed_on,created_at':'owner_id,quest_key,updated_at',time=photo?'created_at':'updated_at';
+ const start=Math.max(0,Math.floor(Number(offset)||0));
+ const result=await store.client.from(table).select(columns).eq('owner_id',store.owner).order(time,{ascending:false}).order(photo?'id':'quest_key').range(start,start+19);
+ if(result.error||!Array.isArray(result.data)||result.data.some(r=>!r||r.owner_id!==store.owner))throw Error('Archive unavailable');
+ const rows=[];
+ for(const r of result.data){
+  const title=titles.get(r.quest_key);if(!title)continue;
+  if(photo&&!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(r.id))continue;
+  rows.push({id:(photo?'photo:':'writing:')+(photo?r.id:r.quest_key),kind:type,name:photo?(r.title||title):title,t:r[time],detail:photo?(r.photographed_on?'Taken '+r.photographed_on+' · ':'')+'Saved to '+title:'Last saved in the Grimoire',quest:title,photo:photo?r.id:''});
+ }
+ return {rows,offset:start+result.data.length,more:result.data.length===20};
+}
+function chroniclePage(rows,o={}){
+ const filter=chronicleKinds.includes(o.kind)?o.kind:'All',needle=String(o.query||'').trim().toLowerCase(),month=String(o.month||''),size=12;
+ const day=r=>typeof o.day==='function'?o.day(r.t):String(r.t||'').slice(0,10);
+ const all=[...new Map(rows.filter(r=>r?.id&&r.name).map(r=>[r.id,r])).values()];
+ const matches=all.filter(r=>(filter==='All'||r.kind===filter||filter==='Habits'&&r.kind==='Reflections')&&(!month||day(r).slice(0,7)===month)&&(!needle||[r.name,r.detail,r.kind,r.quest].some(v=>String(v||'').toLowerCase().includes(needle)))).sort((a,b)=>(chronicleDate(b.t)??-Infinity)-(chronicleDate(a.t)??-Infinity)||String(a.id).localeCompare(String(b.id)));
+ const pages=Math.max(1,Math.ceil(matches.length/size)),page=Math.max(0,Math.min(pages-1,Math.floor(Number(o.page)||0)));
+ let last=null,html='';
+ for(const r of matches.slice(page*size,(page+1)*size)){
+  const key=day(r)||'unknown';
+  if(key!==last){last=key;html+='<h3 class="mr3-date">'+escape(chronicleDate(r.t)===null?'Date not retained':o.date?o.date(r.t):key)+'</h3>'}
+  const actions=r.kind==='Photos'?'<button type="button" class="btn" data-mr3-preview="'+escape(r.photo)+'">Show thumbnail</button><button type="button" class="btn" data-mr3-open="'+escape(r.id)+'">Open album</button>':r.kind==='Writing'?'<button type="button" class="btn" data-mr3-open="'+escape(r.id)+'">Read writing</button>':r.quest&&o.evidence?o.evidence(r.quest):'';
+  html+='<article class="mr3-entry"><small>'+escape(r.kind)+'</small><h4>'+escape(r.name)+'</h4><p>'+escape(r.detail||'')+'</p>'+(r.note?'<details><summary>Read private reflection</summary><p>'+escape(r.note)+'</p></details>':'')+(actions?'<div class="mr3-actions">'+actions+'</div>':'')+'</article>';
+ }
+ return {html:html||'<p class="mc6-hint">No matching recorded memories.</p>',count:matches.length,page,pages};
+}
+w.irlProgressMC6={questCard,pct,group,journal,daily,bank,history,today,keepers,chronicleKinds,chronicleRows,chronicleArchive,chroniclePage};
 })(window);
