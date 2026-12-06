@@ -22,3 +22,10 @@ assert(!wr.checkRow(row,'owner-b',key));
 console.log('WR companion transport: slug, Unicode bounds, ownership response checks, CAS and stale-write handling passed (mock only).');
 
 assert(wr.localDate('2028-02-29T09:00'));assert.equal(wr.localDate('2027-02-29T09:00'),null);assert.equal(wr.localDate('2028-02-29T25:00'),null);
+
+// Subscription creation must execute synchronously within the click, not after an await.
+let invoked=false;const subscription={endpoint:'https://web.push.apple.com/test'};
+const prepared={key:new Uint8Array([1]),sub:null,reg:{pushManager:{subscribe(options){invoked=true;assert.equal(options.userVisibleOnly,true);assert.equal(options.applicationServerKey,prepared.key);return Promise.resolve(subscription)}}}};
+const pending=wr.subscribePrepared(prepared);assert(invoked);assert.equal(await pending,subscription);
+invoked=false;prepared.sub=subscription;assert.equal(await wr.subscribePrepared(prepared),subscription);assert(!invoked);
+console.log('WR push: direct subscription invocation and existing subscription reuse passed (mock only).');

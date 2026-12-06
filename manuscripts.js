@@ -263,26 +263,41 @@ async function pushConfig(store){
  return configPromise;
 }
 function decodeKey(key){const base=key.replace(/-/g,'+').replace(/_/g,'/');return Uint8Array.from(atob(base+'='.repeat((4-base.length%4)%4)),c=>c.charCodeAt(0))}
-async function enablePush(status){
- const store=w.irlWritingStore?.();if(!store||!pushSupport()){status.textContent='Install the companion on your Home Screen and sign in to enable notifications.';return}
+// Prepare the public key and worker before the click: WebKit requires a direct
+// user gesture for PushManager.subscribe, not a gesture followed by network awaits.
+async function preparePush(store){
+ const [key,reg]=await Promise.all([pushConfig(store),navigator.serviceWorker.ready]);
+ if(w.irlWritingStore?.()?.owner!==store.owner)throw Error('Account changed');
+ const sub=await reg.pushManager.getSubscription();
+ return {owner:store.owner,reg,key:decodeKey(key),sub};
+}
+function subscribePrepared(prepared){
+ return prepared.sub?Promise.resolve(prepared.sub):prepared.reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:prepared.key});
+}
+async function enablePush(status,prepared){
+ const store=w.irlWritingStore?.();
+ if(!store||!prepared||prepared.owner!==store.owner)return false;
+ if(Notification.permission==='denied'){status.textContent='Notifications are blocked. Allow Eldervale in iOS Settings > Notifications, then try again.';return false}
+ let phase='device';
  try{
-  // Permission is requested directly from the user gesture, before network waits.
-  const permission=Notification.permission==='granted'?'granted':await Notification.requestPermission();
-  if(permission!=='granted'){status.textContent='Push permission denied. Due letters remain in your archive.';return}
-  const key=await pushConfig(store),reg=await navigator.serviceWorker.ready;
-  if(w.irlWritingStore?.()?.owner!==store.owner)return;
-  let sub=await reg.pushManager.getSubscription();
-  if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:decodeKey(key)});
-  if(w.irlWritingStore?.()?.owner!==store.owner){await sub.unsubscribe();return}
+  // No await before subscribe: this runs inside the Enable button's click.
+  const sub=await subscribePrepared(prepared);
+  if(w.irlWritingStore?.()?.owner!==store.owner){await sub.unsubscribe();return false}
+  phase='registration';
   const json=sub.toJSON(),endpoint=json.endpoint,keys=json.keys;
   if(!endpoint||!keys?.p256dh||!keys?.auth)throw Error('Invalid subscription');
-  const db=store.client.from('wr_push_subscriptions');
-  const existing=await db.select('endpoint').eq('owner_id',store.owner).eq('endpoint',endpoint).maybeSingle();
+  const normalise=value=>value.replace(/=+$/,'').replace(/\\+/g,'-').replace(/\\//g,'_');
+  const values={p256dh:normalise(keys.p256dh),auth:normalise(keys.auth)};
+  const existing=await store.client.from('wr_push_subscriptions').select('endpoint').eq('owner_id',store.owner).eq('endpoint',endpoint).maybeSingle();
   if(existing.error)throw existing.error;
-  const r=existing.data?await store.client.from('wr_push_subscriptions').update({p256dh:keys.p256dh,auth:keys.auth}).eq('owner_id',store.owner).eq('endpoint',endpoint).select('endpoint').maybeSingle():await store.client.from('wr_push_subscriptions').insert({owner_id:store.owner,endpoint,p256dh:keys.p256dh,auth:keys.auth}).select('endpoint').maybeSingle();
+  const r=existing.data?await store.client.from('wr_push_subscriptions').update(values).eq('owner_id',store.owner).eq('endpoint',endpoint).select('endpoint').maybeSingle():await store.client.from('wr_push_subscriptions').insert({owner_id:store.owner,endpoint,...values}).select('endpoint').maybeSingle();
   if(r.error||!r.data)throw Error('Subscription not confirmed');
   status.textContent='Notifications enabled on this device.';
- }catch{status.textContent='Could not enable push. Retry from the installed companion; your archive still shows due letters.'}
+  return true;
+ }catch(e){
+  status.textContent=Notification.permission==='denied'?'Notifications blocked. Allow Eldervale in device notification settings.':phase==='registration'?'Device permission granted, but server registration failed. Tap Enable to retry.':'Could not create a device subscription. Open the installed Home Screen app and tap Enable again.';
+  return false;
+ }
 }
 async function disablePush(){
  const store=w.irlWritingStore?.();if(!store||!pushSupport())return true;
@@ -296,10 +311,29 @@ async function disablePush(){
 function pushControls(root,store){
  const section=document.createElement('section');section.className='wr-correspondence';
  section.innerHTML='<p class="tiny" role="status">Reminders are private and do not contain your writing.</p><div class="row"><button type="button" class="btn" data-enable>Enable notifications</button><button type="button" class="btn" data-disable>Disable on this device</button></div>';
- root.append(section);const status=section.querySelector('[role=status]');
- section.querySelector('[data-enable]').onclick=()=>void enablePush(status);
- section.querySelector('[data-disable]').onclick=async()=>{status.textContent=await disablePush()?'Notifications disabled on this device.':'Could not disable notifications. Retry or revoke permission in device settings.'};
- // Only request push configuration after an explicit enable action.
+ root.append(section);const status=section.querySelector('[role=status]'),enable=section.querySelector('[data-enable]'),disable=section.querySelector('[data-disable]');
+ let prepared=null,busy=false;
+ const current=()=>section.isConnected&&w.irlWritingStore?.()?.owner===store.owner;
+ async function prepare(){
+  if(!pushSupport()){status.textContent='Install and launch the companion from your Home Screen to enable notifications.';enable.disabled=true;return}
+  if(busy)return;busy=true;enable.disabled=true;disable.disabled=true;
+  status.textContent='Preparing notification service…';
+  let timer;
+  try{
+   prepared=await Promise.race([preparePush(store),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Timeout')),12000)})]);
+   if(current())status.textContent=Notification.permission==='denied'?'Notifications blocked. Allow Eldervale in device notification settings.': 'Tap Enable notifications to register this device.';
+  }catch{prepared=null;if(current())status.textContent='Notification service not ready. Tap Enable to retry.'}
+  finally{clearTimeout(timer);busy=false;if(current()){enable.disabled=false;disable.disabled=false}}
+ }
+ enable.onclick=()=>{
+  if(busy||!current())return;
+  if(!prepared){void prepare();return}
+  busy=true;enable.disabled=true;disable.disabled=true;
+  void enablePush(status,prepared).finally(()=>{busy=false;if(current()){enable.disabled=false;disable.disabled=false;prepared.sub=null}});
+ };
+ disable.onclick=async()=>{if(busy)return;busy=true;enable.disabled=true;disable.disabled=true;try{status.textContent=await disablePush()?'Notifications disabled on this device.':'Could not disable notifications. Retry or revoke permission in device settings.';if(prepared)prepared.sub=null}finally{busy=false;if(current()){enable.disabled=false;disable.disabled=false}}};
+ // Only fetch the public key and worker state; no prompt or subscription until a tap.
+ void prepare();
 }
 function archive(){
  const store=w.irlWritingStore?.();if(!store){showDialog('<h2>Writing archive</h2><p>Sign in to your adventurer to use the private shared archive.</p><button class="btn" onclick="closeDialog()">Close</button>');return}
@@ -409,5 +443,5 @@ if(typeof document!=='undefined'){
  w.addEventListener('pageshow',openDeepLink);
  w.addEventListener('beforeunload',event=>{if(drafts.size){event.preventDefault();event.returnValue=''}});
 }
-w.irlWritingWR={button,archive,open,keyFor,validBody,words,checkRow,load,saveEntry,localDate,letterMeta,disablePush};
+w.irlWritingWR={button,archive,open,keyFor,validBody,words,checkRow,load,saveEntry,localDate,letterMeta,disablePush,subscribePrepared};
 })(window);
