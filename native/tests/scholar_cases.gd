@@ -36,6 +36,11 @@ func _initialize() -> void:
 		quit(1)
 		return
 	print("VA3_DOSSIER_OK")
+	if not _va4(c):
+		push_error("VA4 submission projection regression")
+		quit(1)
+		return
+	print("VA4_SUBMISSIONS_OK")
 	if not _sl2(c):
 		push_error("SL2 reward regression")
 		quit(1)
@@ -381,4 +386,21 @@ func _va3(c: Dictionary) -> bool:
 	if projected["notes"][0]["body"]!="Private observation" or projected["claims"][0]["classification"]!="Disputed" or projected["conclusion"]!="More evidence is needed.": return false
 	restored["name"]="another_player"
 	if not reader.view(restored).is_empty(): return false
+	return save.same_json(s,before)
+
+func _va4(c: Dictionary) -> bool:
+	var archive=preload("res://veiled_archive_catalog.gd")
+	var reader=preload("res://veiled_archive_dossier.gd")
+	var save=preload("res://save_contract.gd")
+	var s: Dictionary=c["base"].duplicate(true)
+	s["name"]=archive.OWNER
+	s["veiledArchiveV1"]={"position":1872,"submissions":{"revision":3,"entries":[{"id":"s1","title":"Private documentary","type":"Documentary","status":"active","receipts":[{"step":0,"xp":60,"body":"An original observation"}]},{"id":"s2","title":"Pending article","type":"Article","status":"queued","receipts":[]}]}}
+	var before: Dictionary=s.duplicate(true)
+	var restored: Variant=JSON.parse_string(save.browser_json(s))
+	if not restored is Dictionary or not save.same_json(s,restored): return false
+	var projected: Array=reader.submissions(restored)
+	if projected.size()!=2 or projected[0]["completed"]!=1 or projected[1]["status"]!="queued": return false
+	if projected[0].has("receipts") or projected[0].has("body"): return false
+	restored["name"]="another_player"
+	if not reader.submissions(restored).is_empty(): return false
 	return save.same_json(s,before)
