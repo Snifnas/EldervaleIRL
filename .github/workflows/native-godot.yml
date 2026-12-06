@@ -12,6 +12,11 @@ on:
       - 'native/photo_album*.gd'
       - 'native/tests/photo_album.gd'
       - 'native/db/photo-album-pa1.sql'
+      - 'native/veiled_archive*.gd'
+      - 'native/tests/scholar_cases.gd'
+      - 'native/tests/veiled_archive_room.gd'
+      - 'native/tests/veiled_archive_sync.gd'
+      - 'scripts/test-veiled-archive-cross-client.mjs'
   push:
     branches: [native-godot, main, native/writer-grimoire, wr-cross-device-correspondence]
     paths:
@@ -156,6 +161,20 @@ jobs:
           timeout 60 "$G" --headless --path native --script res://tests/scholar_cases.gd 2>&1 | tee /tmp/godot-scholar.log
           grep -Fxq 'SL5_EPILOGUE_OK' /tmp/godot-scholar.log
           grep -Fxq 'SL6_INTEGRATION_OK' /tmp/godot-scholar.log
+          grep -Fxq 'VA1_ARCHIVE_OK' /tmp/godot-scholar.log
+          grep -Fxq 'VA3_DOSSIER_OK' /tmp/godot-scholar.log
+          grep -Fxq 'VA4_SUBMISSIONS_OK' /tmp/godot-scholar.log
+          grep -Fxq 'VA5_GRAPH_OK' /tmp/godot-scholar.log
+          grep -Fxq 'VA6_REWARDS_OK' /tmp/godot-scholar.log
+          grep -Fxq 'VA7_BRANCHES_OK' /tmp/godot-scholar.log
+          timeout 90 "$G" --headless --path native --script res://tests/veiled_archive_room.gd 2>&1 | tee /tmp/godot-va8.log
+          if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed to load script' /tmp/godot-va8.log; then exit 1; fi
+          grep -Fxq 'VA8_ROOM_OK' /tmp/godot-va8.log
+          node scripts/test-veiled-archive-cross-client.mjs prepare /tmp/eldervale-va9.json
+          ELDERVALE_VA9_FIXTURE=/tmp/eldervale-va9.json timeout 60 "$G" --headless --path native --script res://tests/veiled_archive_sync.gd 2>&1 | tee /tmp/godot-va9.log
+          if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed to load script' /tmp/godot-va9.log; then exit 1; fi
+          grep -Fxq 'VA9_NATIVE_HANDOFF_OK' /tmp/godot-va9.log
+          node scripts/test-veiled-archive-cross-client.mjs verify /tmp/eldervale-va9.json
           timeout 45 "$G" --headless --path native --script res://tests/world_event_calendar.gd 2>&1 | tee /tmp/godot-we1.log
           if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed to load script' /tmp/godot-we1.log; then exit 1; fi
           grep -Fxq 'WE1_CALENDAR_OK' /tmp/godot-we1.log

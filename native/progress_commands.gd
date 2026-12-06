@@ -268,6 +268,7 @@ static func apply(c: Dictionary,before: Dictionary,command: Dictionary,stamp: St
 			return reject("cap_reached")
 		meta={"quest":quest_name,"step":step_index,"partial":not finish}
 		if q.get("sublimePractice",false): meta["sublimePractice"]=true
+		if q.get("veiledArchive",false): effort=1
 	else:
 		if command.get("day")!=day:
 			return reject("day_changed")
@@ -321,7 +322,7 @@ static func apply(c: Dictionary,before: Dictionary,command: Dictionary,stamp: St
 		var id: String="quest:"+quest_name+":"+str(step_index) if kind=="quest" else "daily:"+day+":"+str(int(daily["id"]))
 		var credited: float=prior+result["credited"] if kind=="quest" else result["credited"]
 		var rarity: int=int(c["items"].get(result["drop"],{}).get("rarity",0))
-		if not q.get("sublimePractice",false): REWARD.objective(c,s,id,skill,credited,not str(result["drop"]).is_empty() and rarity>=2,stamp)
+		if not q.get("sublimePractice",false) and not q.get("veiledArchive",false): REWARD.objective(c,s,id,skill,credited,not str(result["drop"]).is_empty() and rarity>=2,stamp)
 	REWARD.unlocks(c,s,stamp)
 	REWARD.diaries(c,s,stamp)
 	return _result(c,before,s,result)

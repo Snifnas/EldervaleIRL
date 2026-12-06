@@ -365,6 +365,9 @@ func refresh_home(s: Dictionary) -> void:
 		_refresh_frontier_mechanism()
 		_refresh_frontier_passages()
 		return
+	if room_source.get("native_veiled",false):
+		_refresh_veiled_exhibits()
+		return
 	if room_source.get("native_archive",false):
 		_refresh_archive_evidence()
 		return
@@ -432,6 +435,7 @@ func _load_floor_geometry(index: int) -> bool:
 		spawn_point=Vector3(float(plan.spawn.x),0.02,float(plan.spawn.z))
 		_mark_reflection_geometry(self)
 		return true
+	if room_source.get("native_veiled",false): return _load_veiled_interior(index,next)
 	if room_source.get("native_archive",false): return _load_archive_interior(index,next)
 	if room_source.get("native_wayfarer",false): return _load_wayfarer_interior(index,next)
 	if room_source.get("frontier_hidden",false): return _load_frontier_interior(index,next)
@@ -705,6 +709,79 @@ func _refresh_wayfarer_collection() -> void:
 		var journal: Node3D=ART.place(self,"Book1_Closed",wayfarer_shelf_origin+Vector3((float(i)-3.5)*0.27,1.18,0),0.23,0.08*float(i%3-1),Color.WHITE)
 		_mark_reflection_geometry(journal)
 		wayfarer_journals.append(journal)
+	_clear_room_probe()
+
+const VEILED_ART=preload("res://veiled_archive_art.gd")
+var veiled_exhibits: Node3D
+var veiled_signature: String=""
+
+func _load_veiled_interior(index: int,next: Dictionary) -> bool:
+	if index!=0: return false
+	for child in get_children():
+		remove_child(child)
+		child.queue_free()
+	wall_groups.clear()
+	furniture.clear()
+	fixtures.clear()
+	hearths.clear()
+	cutaway_nodes.clear()
+	imported=null
+	resident=null
+	resident_tag=null
+	resident_rig=null
+	room_probe=null
+	shadow_fixture=null
+	secondary_shadow=null
+	veiled_exhibits=null
+	veiled_signature=""
+	floor_index=0
+	plan=next.duplicate(true)
+	half=Vector2(float(plan["w"])*0.5,float(plan["d"])*0.5)
+	spawn_point=Vector3(float(plan["spawn"]["x"]),0.02,float(plan["spawn"]["z"]))
+	wood=HD.surface_material("timber",Color("#48332b"),0.82)
+	plaster=HD.surface_material("plaster",Color("#a99b8b"),0.92)
+	stone=HD.surface_material("stone_wall",Color("#6b6568"),0.93)
+	floor_mat=HD.surface_material("floorboards",Color("#654837"),0.86)
+	if wood==null: wood=_material("#48332b")
+	if plaster==null: plaster=_material("#a99b8b")
+	if stone==null: stone=_material("#6b6568")
+	if floor_mat==null: floor_mat=wood
+	_box(self,Vector3(0,-0.09,0),Vector3(half.x*2.0,0.18,half.y*2.0),floor_mat)
+	_walls()
+	for item in plan["items"]:
+		var p:=Vector3(float(item["x"]),0,float(item["z"]))
+		var kind: String=item["kind"]
+		if kind=="collection" or kind=="branchcase":
+			VEILED_ART.furniture(self,p,Vector3(item["w"],0.93 if kind=="collection" else 0.78,item["d"]))
+		else:
+			var prop: Node3D=ART.place(self,kind,p,float(item["w"]),float(item.get("angle",0)),Color.WHITE)
+			if kind=="Table_RoundLarge" and is_instance_valid(prop):
+				var bounds: AABB=HF_ARTIST.bounds(prop,true)
+				if HF_ARTIST.valid_box(bounds):
+					ART.place(self,"Parchment",Vector3(bounds.get_center().x,bounds.end.y+0.006,bounds.get_center().z),0.28,0.2,Color.WHITE)
+	_prop("Carpet_1",Vector3(0,0.012,1.8),2.1,0,false)
+	VEILED_ART.label(self,"THE VEILED ARCHIVE",Vector3(0,2.4,-4.34),44,0.0034)
+	VEILED_ART.label(self,"MANUSCRIPTS · EVIDENCE · INQUIRY",Vector3(0,2.02,-4.32),30,0.0025)
+	_lamp(Vector3(-3.3,2.55,-2.7),Color("#ffe0b4"),0.85,5.0)
+	_lamp(Vector3(3.3,2.55,-2.7),Color("#ffe0b4"),0.85,5.0)
+	_lamp(Vector3(0,2.5,2.0),Color("#e7d2bd"),0.7,5.0)
+	_refresh_veiled_exhibits()
+	_spawn_resident()
+	_mark_reflection_geometry(self)
+	return true
+
+func _refresh_veiled_exhibits() -> void:
+	var key: String=VEILED_ART.signature(home_state)
+	if is_instance_valid(veiled_exhibits) and key==veiled_signature: return
+	if is_instance_valid(veiled_exhibits):
+		veiled_exhibits.hide()
+		veiled_exhibits.queue_free()
+	veiled_signature=key
+	veiled_exhibits=Node3D.new()
+	veiled_exhibits.name="ConfirmedArchiveArtefacts"
+	add_child(veiled_exhibits)
+	VEILED_ART.display(veiled_exhibits,home_state)
+	_mark_reflection_geometry(veiled_exhibits)
 	_clear_room_probe()
 
 func _load_wayfarer_interior(index: int,next: Dictionary) -> bool:
@@ -1077,7 +1154,7 @@ func _spawn_resident() -> void:
 	var hub: String=str(resident_data.get("id",""))
 	var q: String=QUEST.hub_target(home_catalog,home_state,hub,str(resident_data.get("quest","")))
 	if not RULES.region(home_catalog,home_state,str(resident_data.get("gate","alderwick"))): return
-	if not preload("res://lantern_archivist.gd").identity(resident_data) and not preload("res://wayfarer_chronicler.gd").identity(resident_data):
+	if not preload("res://lantern_archivist.gd").identity(resident_data) and not preload("res://wayfarer_chronicler.gd").identity(resident_data) and hub!=VEILED_ART.ID:
 		if q.is_empty(): return
 		var site: Dictionary=QUEST.site(home_catalog,q)
 		if not QUEST.visible(home_catalog,home_state,site): return
@@ -1488,6 +1565,7 @@ func _place_library(volumes: Array,cabinet: Dictionary,cabinet_turn: float,cabin
 		match row["builder"]:
 			"shea": model=SCHOLAR_BOOK.build(home_state)
 			"greene": model=SUBLIME_BOOK.build(home_state)
+			"veiled": model=VEILED_ART.cottage_book(home_state,row["id"])
 		if model==null: continue
 		library_root.add_child(model)
 		model.position=Vector3(float(shelf["x"]),top+0.004,float(shelf["z"]))+Vector3(float(row["offset"]),0,0.025).rotated(Vector3.UP,turn)

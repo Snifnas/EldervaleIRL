@@ -33,6 +33,17 @@ static func volumes(s: Dictionary) -> Array:
 		row["gp"]=receipt.get("gp",null)
 		row["qp"]=receipt.get("qp",null)
 		result.append(row)
+	var archive=preload("res://veiled_archive_catalog.gd")
+	var art=preload("res://veiled_archive_art.gd")
+	for definition in [
+		{"id":"veiled:folio","name":"Crimson Folio","quest":archive.ROWS[3][0],"width":0.20,"height":0.28,"depth":0.06},
+		{"id":"veiled:codex","name":"Codex of Open Questions","quest":archive.BRANCH_ROWS[-1][2],"width":0.18,"height":0.24,"depth":0.045}
+	]:
+		if not art.earned(s,definition["quest"],definition["name"]): continue
+		var copy: Dictionary=definition.duplicate(true)
+		var receipt: Dictionary=s["questCompletions"][copy["quest"]]
+		copy.merge({"author":"The Veiled Archive","edition":"Original in-world research volume","builder":"veiled","date":receipt["t"],"gp":receipt.get("gp",null),"qp":receipt.get("qp",null),"xp":{}},true)
+		result.append(copy)
 	return result
 
 static func sphere(s: Dictionary) -> bool:

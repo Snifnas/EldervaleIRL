@@ -336,6 +336,28 @@ func _overview() -> void:
 		UI.section(title_card,"Scholarly title")
 		UI.label(title_card,sublime.TITLE,21,UI.GOLD)
 		UI.label(title_card,sublime.ACHIEVEMENT+" · Completed The Law of the Sublime",14,UI.MUTED)
+	var archive=preload("res://veiled_archive_catalog.gd")
+	var archive_count: int=archive.earned_count(state)
+	if archive_count>0:
+		var archive_card: VBoxContainer=UI.card(body,UI.GOLD,true)
+		UI.section(archive_card,"Veiled Archive collection")
+		UI.label(archive_card,"%d / 7 artefacts earned" % archive_count,15,UI.MUTED)
+		for row in archive.earned_titles(state):
+			UI.label(archive_card,row[3],21,UI.GOLD)
+		for i in range(archive_count):
+			var reward_row:=HBoxContainer.new()
+			archive_card.add_child(reward_row)
+			var reward_name: String=archive.ROWS[i][5]
+			UI.artwork(reward_row,load(archive.icon_path(reward_name)) as Texture2D,44)
+			UI.label(reward_row,reward_name,15,UI.GOLD)
+		if archive_count>=1:
+			var branches_earned: int=0
+			for row in archive.BRANCH_ROWS:
+				var record: Variant=state.get("questCompletions",{}).get(row[2])
+				if record is Dictionary and record.get("item")==row[6] and state.get("quests",{}).get(row[2],0)==1:
+					branches_earned+=1
+					UI.label(archive_card,row[6],14,UI.MUTED)
+			UI.label(archive_card,"%d / %d branch research records earned" % [branches_earned,archive.BRANCH_ROWS.size()],15,UI.GOLD)
 	var expedition: VBoxContainer=UI.card(body,UI.GOLD,true)
 	UI.section(expedition,"Current expedition")
 	_heading(expedition,str(state.get("trackedQuest")) if state.get("trackedQuest")!=null else "No quest tracked")
@@ -1817,6 +1839,7 @@ func _scholarly_library(body: Control) -> void:
 				match row["builder"]:
 					"shea": SCHOLAR_BOOK.inspector(viewer,state)
 					"greene": preload("res://sublime_book.gd").inspector(viewer,state)
+					"veiled": preload("res://veiled_archive_art.gd").inspector(viewer,state,row["id"])
 					"sphere": preload("res://celestial_sphere.gd").inspector(viewer,state)
 					"wonder": preload("res://wonder_lantern.gd").inspector(viewer,int(row["count"]))
 				inspect.text="Close inspection"

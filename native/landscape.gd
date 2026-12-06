@@ -777,6 +777,30 @@ func _spawn_npcs() -> void:
 	if silas_point is Vector2:
 		var person: Dictionary=SILAS.person(silas_point)
 		npc_entries.append({"data":person,"point":silas_point,"authored_point":silas_point,"node":null,"label":null,"rig":null,"failed":false})
+	# VA1: choose a walkable temporary outpost without changing the exported map.
+	var veiled=preload("res://veiled_archive_catalog.gd")
+	for point in veiled.candidate_points():
+		if not _silas_site_clear(point): continue
+		var person: Dictionary=veiled.person(point)
+		var art=preload("res://veiled_archive_art.gd")
+		# The outpost is a safe entry marker, not a new unvalidated world collider.
+		entrances.append({"name":art.TITLE,"point":point,"room":art.room_record(point)})
+		var sign:=Label3D.new()
+		sign.text="THE VEILED ARCHIVE"
+		sign.font_size=29
+		sign.pixel_size=0.005
+		sign.modulate=Color("#e4c891")
+		sign.outline_size=5
+		sign.billboard=BaseMaterial3D.BILLBOARD_ENABLED
+		add_child(sign)
+		sign.position=Vector3(point.x,_walk_height(point)+2.7,point.y)
+		spots[art.TITLE]=point
+		npc_entries.append({"data":person,"point":point,"authored_point":point,"node":null,"label":null,"rig":null,"failed":false})
+		for site in catalog.get("questSites",[]):
+			if site.get("hub")!=veiled.ID: continue
+			site["x"]=point.x
+			site["z"]=point.y
+		break
 	_update_people(Vector2(player.position.x,player.position.z),true)
 
 # A single seasonal visitor joins the existing distance-streamed NPC pool.
@@ -1316,7 +1340,7 @@ func _update_npc_routines(delta: float,here: Vector2) -> void:
 		if not is_instance_valid(node) or not is_instance_valid(rig): continue
 		var point: Vector2=entry["point"]
 		var data: Dictionary=entry["data"]
-		if data.has("roadward") or SILAS.identity(data):
+		if data.has("roadward") or SILAS.identity(data) or data.get("id")=="veiled-archive":
 			if refresh: rig.call("move_animation","idle",0.0)
 			continue
 		var id: String=str(data.get("id",data.get("name","resident")))
@@ -1497,6 +1521,13 @@ func _tracked_destination() -> Variant:
 			if SILAS.identity(entry["data"]):
 				var point: Vector2=preload("res://wayfarer_site.gd").DOOR if source_map.get("wayfarer_installed") else entry["point"]
 				tracked_point=NAV.destination(source_map,point,_navigation_edge())
+				break
+		return tracked_point
+	var archive=preload("res://veiled_archive_catalog.gd")
+	if archive.ID==QUEST_RULES.site(catalog,last_tracked).get("hub"):
+		for entry in npc_entries:
+			if entry["data"].get("id")==archive.ID:
+				tracked_point=NAV.destination(source_map,entry["point"],_navigation_edge())
 				break
 		return tracked_point
 	for site in source_map.get("data").get("questSites",[]):
@@ -2444,6 +2475,14 @@ func _practice_command(command: Dictionary) -> void:
 		# Confirmed level-up batches own the level cue, even if queued behind another toast.
 		if cue=="level" and not LEVEL_UP.transitions(before,character_snapshot.get("state",{}),catalog.get("skills",[])).is_empty(): cue=""
 		if not cue.is_empty(): soundscape.call("play_reward",cue)
+	var archive=preload("res://veiled_archive_catalog.gd")
+	if command.get("kind")=="quest" and archive.earned_count(result["state"])>archive.earned_count(before):
+		var completed_count: int=archive.earned_count(result["state"])
+		var artefact: String=archive.ROWS[completed_count-1][5]
+		var notice: String="ARCHIVE COMPLETE: "+artefact+" recovered"
+		for row in archive.TITLE_ROWS:
+			if int(row[0])==completed_count: notice+=" · "+row[3]
+		_notice(notice)
 	if is_instance_valid(modal) and modal.has_method("show_command_result"):
 		var earned: Dictionary=result.get("reward",{})
 		modal.call("show_command_result",("Practice progress recorded (not synced)." if practice_mode else "Cloud progress saved.")+("  +%d XP · +%d gp" % [earned.get("xp",0),earned.get("gp",0)] if not earned.is_empty() else ""))
@@ -2623,6 +2662,57 @@ func _talk_to_npc() -> void:
 	spoken.add_child(speech)
 	var state: Dictionary=character_snapshot.get("state",{})
 	var hub: String=str(data.get("id",data.get("hub","")))
+	if hub=="veiled-archive" and not practice_mode and str(state.get("name","")).to_lower()==preload("res://veiled_archive_catalog.gd").OWNER:
+		var dossier: Dictionary=preload("res://veiled_archive_dossier.gd").view(state)
+		if not dossier.is_empty():
+			var dossier_button:=Button.new()
+			dossier_button.text="Read private investigation dossier"
+			stack.add_child(dossier_button)
+			var dossier_card: VBoxContainer=ui.card(stack,ui.GOLD,true)
+			dossier_card.hide()
+			ui.section(dossier_card,"Veiled Archive · private evidence ledger")
+			ui.label(dossier_card,"Read-only shared save. Edit in the mobile companion.",14,ui.MUTED)
+			for observation in dossier["notes"]:
+				ui.section(dossier_card,str(observation["quest"]))
+				var note_label:=Label.new()
+				note_label.text=str(observation["body"])
+				note_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+				dossier_card.add_child(note_label)
+			for claim in dossier["claims"]:
+				ui.section(dossier_card,str(claim["classification"])+" · "+str(claim["quest"]))
+				var claim_label:=Label.new()
+				claim_label.text=str(claim["claim"])+"\n"+str(claim["reference"])+"\n"+str(claim["reasoning"])
+				claim_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+				dossier_card.add_child(claim_label)
+			if not str(dossier["conclusion"]).is_empty():
+				ui.section(dossier_card,"Final assessment")
+				var conclusion_label:=Label.new()
+				conclusion_label.text=str(dossier["conclusion"])
+				conclusion_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+				dossier_card.add_child(conclusion_label)
+			if dossier["notes"].is_empty() and dossier["claims"].is_empty() and str(dossier["conclusion"]).is_empty():
+				ui.label(dossier_card,"No private entries yet.",14,ui.MUTED)
+			var submitted: Array=preload("res://veiled_archive_dossier.gd").submissions(state)
+			ui.section(dossier_card,"Submitted investigations")
+			ui.label(dossier_card,"Submit and complete these assignments in the mobile companion.",14,ui.MUTED)
+			for entry in submitted:
+				var entry_label:=Label.new()
+				entry_label.text="%s · %s · %s · %d/3 objectives" % [entry["title"],entry["type"],entry["status"],entry["completed"]]
+				entry_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+				dossier_card.add_child(entry_label)
+			if submitted.is_empty():
+				ui.label(dossier_card,"No submitted investigations yet.",14,ui.MUTED)
+			var knowledge: Dictionary=preload("res://veiled_archive_dossier.gd").graph_summary(state)
+			if not knowledge.is_empty():
+				ui.section(dossier_card,"Knowledge graph")
+				ui.label(dossier_card,"%d personal concepts · %d saved connections" % [knowledge["concepts"].size(),knowledge["saved_links"]],14,ui.MUTED)
+				for title in knowledge["concepts"]:
+					var concept_label:=Label.new()
+					concept_label.text=title
+					concept_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+					dossier_card.add_child(concept_label)
+				ui.label(dossier_card,"Explore and edit the interactive graph in the mobile companion.",14,ui.MUTED)
+			dossier_button.pressed.connect(func(): dossier_card.visible=not dossier_card.visible)
 	_add_incident_conversation(stack,hub)
 	_add_festival_action(stack,hub,false)
 	_add_phenomenon_action(stack,hub,false)
@@ -5528,7 +5618,7 @@ func _enter_interior(entry: Dictionary) -> void:
 			guest_data[str(data["id"])]=data
 		room.call("configure_guests",guest_data)
 	for npc in npc_entries:
-		if npc["data"].get("id")==room_id and not room_id.is_empty() and (npc["data"].has("quest") or preload("res://lantern_archivist.gd").identity(npc["data"]) or SILAS.identity(npc["data"])):
+		if npc["data"].get("id")==room_id and not room_id.is_empty() and (npc["data"].has("quest") or preload("res://lantern_archivist.gd").identity(npc["data"]) or SILAS.identity(npc["data"]) or npc["data"].get("id")=="veiled-archive"):
 			room.call("configure_resident",npc["data"])
 			break
 	if not is_instance_valid(prepared): room.call("build",str(entry["name"]),entry.get("room",{}))
@@ -5862,6 +5952,9 @@ func _show_interior_detail(detail: Dictionary) -> void:
 		var running: bool=room.call("toggle_archive_projector")
 		if is_instance_valid(soundscape): soundscape.call("archive_projector_sample",room.call("archive_projector_anchor"),player.global_position)
 		_notice("Projector running" if running else "Projector stopped")
+		return
+	if action=="veiled_collection" and source.get("native_veiled",false):
+		_open_journal("Overview")
 		return
 	if action=="record_player" and source.get("type")=="player-home":
 		var deck: Node3D=room.get("record_player")

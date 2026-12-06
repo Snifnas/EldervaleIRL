@@ -26,6 +26,31 @@ func _initialize() -> void:
 	assert(model.get_child_count()>1)
 	model.free()
 	assert(_sublime(c))
+	if not _va1(c):
+		push_error("VA1 quest regression")
+		quit(1)
+		return
+	print("VA1_ARCHIVE_OK")
+	if not _va3(c):
+		push_error("VA3 dossier projection regression")
+		quit(1)
+		return
+	print("VA3_DOSSIER_OK")
+	if not _va4(c):
+		push_error("VA4 submission projection regression")
+		quit(1)
+		return
+	print("VA4_SUBMISSIONS_OK")
+	if not _va5(c):
+		push_error("VA5 graph summary regression")
+		quit(1)
+		return
+	print("VA5_GRAPH_OK")
+	if not _va7(c):
+		push_error("VA7 branch progression regression")
+		quit(1)
+		return
+	print("VA7_BRANCHES_OK")
 	if not _sl2(c):
 		push_error("SL2 reward regression")
 		quit(1)
@@ -312,3 +337,167 @@ func _sl6(c: Dictionary) -> bool:
 	if not save.same_json(s,snapshot): return false
 	var restored: Variant=JSON.parse_string(save.browser_json(s))
 	return restored is Dictionary and save.same_json(restored,s)
+
+func _va1(c: Dictionary) -> bool:
+	var archive=preload("res://veiled_archive_catalog.gd")
+	var commands=preload("res://progress_commands.gd")
+	var save=preload("res://save_contract.gd")
+	var s: Dictionary=c["base"].duplicate(true)
+	s["name"]=archive.OWNER
+	var count: int=c["questSites"].size()
+	archive.augment(c)
+	if c["questSites"].size()!=count or archive.ROWS.size()!=7: return false
+	var offers: Array=QUEST.hub_offers(c,s,archive.ID)
+	if offers.size()!=1 or offers[0]["name"]!=archive.ROWS[0][0]: return false
+	var stamp: String="2026-12-06T15:00:00.000Z"
+	var unix: int=int(Time.get_unix_time_from_datetime_string(stamp))
+	var original: Dictionary=s.duplicate(true)
+	var xp_before: float=float(s["xp"]["Magic"])
+	var qp_before: float=float(s["qp"])
+	var seals_before: int=int(s["inventory"].get("Masterwork Seal",0))
+	if not QUEST.locked(c,s,archive.ROWS[1][0]): return false
+	if commands.apply(c,s,{"kind":"discover","quest":archive.ROWS[1][0]},stamp,unix).get("ok"): return false
+	var other: Dictionary=s.duplicate(true)
+	other["name"]="another_player"
+	if not QUEST.hub_offers(c,other,archive.ID).is_empty(): return false
+	for i in range(archive.ROWS.size()):
+		var row: Array=archive.ROWS[i]
+		var name: String=row[0]
+		var q: Dictionary=RULES.quest(c,name,archive.OWNER)
+		if q.is_empty() or not RULES.quest(c,name,"another_player").is_empty(): return false
+		if q["fixedReadingXp"]!=[row[2]] or q["reward"]!=row[5] or QUEST.locked(c,s,name): return false
+		var discover: Dictionary=commands.apply(c,s,{"kind":"discover","quest":name},stamp,unix)
+		if not discover.get("ok"): return false
+		s=discover["state"]
+		var partial: Dictionary=commands.apply(c,s,{"kind":"quest","quest":name,"step":0,"minutes":1,"effort":3,"finish":false},stamp,unix)
+		if not partial.get("ok") or partial["reward"]["xp"]!=0: return false
+		s=partial["state"]
+		var finish: Dictionary={"kind":"quest","quest":name,"step":0,"minutes":1,"effort":3,"finish":true}
+		var done: Dictionary=commands.apply(c,s,finish,stamp,unix)
+		if not done.get("ok") or done["reward"]["xp"]!=row[2]: return false
+		s=done["state"]
+		if not RULES.done(c,s,name) or int(s["inventory"].get(row[5],0))!=1 or not s["questCompletions"].has(name): return false
+		if commands.apply(c,s,finish,stamp,unix).get("ok"): return false
+		if int(s["boundRewards"].get(row[5],0))!=1 or archive.earned_count(s)!=i+1: return false
+		if not ResourceLoader.exists(archive.icon_path(row[5])): return false
+		if row[6] in ["cape","ring"] and not RULES.equip_eligibility(c,s,row[5]).get("ok"): return false
+	if int(s["inventory"].get("Masterwork Seal",0))-seals_before!=1 or archive.earned_titles(s).size()!=3: return false
+	for title in archive.TITLE_ROWS:
+		if not s["milestones"].has(title[1]) or s["milestones"][title[1]]["detail"]!="Title unlocked: "+title[3]: return false
+	var replay: Dictionary=s.duplicate(true)
+	preload("res://progress_rewards.gd").archive_rewards(c,replay,stamp)
+	if not save.same_json(s,replay): return false
+	print("VA6_REWARDS_OK")
+	var restored: Variant=JSON.parse_string(save.browser_json(s))
+	return restored is Dictionary and save.same_json(s,restored) and float(s["xp"]["Magic"])-xp_before==660 and float(s["qp"])-qp_before==2 and not RULES.done(c,original,archive.ROWS[0][0])
+
+func _va3(c: Dictionary) -> bool:
+	var archive=preload("res://veiled_archive_catalog.gd")
+	var reader=preload("res://veiled_archive_dossier.gd")
+	var save=preload("res://save_contract.gd")
+	var s: Dictionary=c["base"].duplicate(true)
+	s["name"]=archive.OWNER
+	var quest: String=archive.ROWS[0][0]
+	s["veiledArchiveV1"]={"position":1872,"futureField":{"keep":true},"dossiers":{"jung-001":{"revision":3,"notes":{quest:"Private observation"},"claims":[{"quest":quest,"claim":"A disputed claim","classification":"Disputed","reference":"Source A, page 4","reasoning":"Source B contradicts it."}],"conclusion":"More evidence is needed."}}}
+	var before: Dictionary=s.duplicate(true)
+	var restored: Variant=JSON.parse_string(save.browser_json(s))
+	if not restored is Dictionary or not save.same_json(s,restored): return false
+	var projected: Dictionary=reader.view(restored)
+	if projected.is_empty() or projected["notes"].size()!=1 or projected["claims"].size()!=1: return false
+	if projected["notes"][0]["body"]!="Private observation" or projected["claims"][0]["classification"]!="Disputed" or projected["conclusion"]!="More evidence is needed.": return false
+	restored["name"]="another_player"
+	if not reader.view(restored).is_empty(): return false
+	return save.same_json(s,before)
+
+func _va4(c: Dictionary) -> bool:
+	var archive=preload("res://veiled_archive_catalog.gd")
+	var reader=preload("res://veiled_archive_dossier.gd")
+	var save=preload("res://save_contract.gd")
+	var s: Dictionary=c["base"].duplicate(true)
+	s["name"]=archive.OWNER
+	s["veiledArchiveV1"]={"position":1872,"submissions":{"revision":3,"entries":[{"id":"s1","title":"Private documentary","type":"Documentary","status":"active","receipts":[{"step":0,"xp":60,"body":"An original observation"}]},{"id":"s2","title":"Pending article","type":"Article","status":"queued","receipts":[]}]}}
+	var before: Dictionary=s.duplicate(true)
+	var restored: Variant=JSON.parse_string(save.browser_json(s))
+	if not restored is Dictionary or not save.same_json(s,restored): return false
+	var projected: Array=reader.submissions(restored)
+	if projected.size()!=2 or projected[0]["completed"]!=1 or projected[1]["status"]!="queued": return false
+	if projected[0].has("receipts") or projected[0].has("body"): return false
+	restored["name"]="another_player"
+	if not reader.submissions(restored).is_empty(): return false
+	return save.same_json(s,before)
+
+func _va5(c: Dictionary) -> bool:
+	var archive=preload("res://veiled_archive_catalog.gd")
+	var reader=preload("res://veiled_archive_dossier.gd")
+	var save=preload("res://save_contract.gd")
+	var s: Dictionary=c["base"].duplicate(true)
+	s["name"]=archive.OWNER
+	s["veiledArchiveV1"]={"graph":{"revision":2,"concepts":[{"id":"u1","title":"Symbolic reading","note":"Private question"}],"links":[{"id":"l2","from":"concept:u1","to":"concept:alchemy","relation":"Related to"}]}}
+	var before: Dictionary=s.duplicate(true)
+	var restored: Variant=JSON.parse_string(save.browser_json(s))
+	if not restored is Dictionary or not save.same_json(s,restored): return false
+	var projected: Dictionary=reader.graph_summary(restored)
+	if projected.is_empty() or projected["concepts"]!=["Symbolic reading"] or projected["saved_links"]!=1: return false
+	restored["name"]="another_player"
+	if not reader.graph_summary(restored).is_empty(): return false
+	return save.same_json(s,before)
+
+func _va7(c: Dictionary) -> bool:
+	var archive=preload("res://veiled_archive_catalog.gd")
+	var commands=preload("res://progress_commands.gd")
+	var save=preload("res://save_contract.gd")
+	var s: Dictionary=c["base"].duplicate(true)
+	s["name"]=archive.OWNER
+	var stamp: String="2026-12-06T15:00:00.000Z"
+	var unix: int=int(Time.get_unix_time_from_datetime_string(stamp))
+	var xp_before: float=float(s["xp"]["Magic"])
+	var coins_before: float=float(s["coins"])
+	var qp_before: float=float(s["qp"])
+	var seals_before: int=int(s["inventory"].get("Masterwork Seal",0))
+	if archive.BRANCH_ROWS.size()!=13: return false
+	for row in archive.BRANCH_ROWS:
+		if not QUEST.locked(c,s,row[2]): return false
+		if not RULES.quest(c,row[2],"another_player").is_empty(): return false
+	var first: String=archive.ROWS[0][0]
+	var discover: Dictionary=commands.apply(c,s,{"kind":"discover","quest":first},stamp,unix)
+	if not discover.get("ok"): return false
+	var done: Dictionary=commands.apply(c,discover["state"],{"kind":"quest","quest":first,"step":0,"minutes":30,"effort":3,"finish":true},stamp,unix)
+	if not done.get("ok"): return false
+	s=done["state"]
+	var available: int=0
+	for row in archive.BRANCH_ROWS:
+		if not QUEST.locked(c,s,row[2]): available+=1
+	if available!=6: return false
+	var final_name: String=archive.BRANCH_ROWS[-1][2]
+	if not QUEST.locked(c,s,final_name): return false
+	for i in range(archive.BRANCH_ROWS.size()-1):
+		var row: Array=archive.BRANCH_ROWS[i]
+		var name: String=row[2]
+		var q: Dictionary=RULES.quest(c,name,archive.OWNER)
+		if q.is_empty() or q["fixedReadingXp"]!=[row[4]] or q["reward"]!=row[6] or QUEST.locked(c,s,name): return false
+		discover=commands.apply(c,s,{"kind":"discover","quest":name},stamp,unix)
+		if not discover.get("ok"): return false
+		var partial: Dictionary=commands.apply(c,discover["state"],{"kind":"quest","quest":name,"step":0,"minutes":10,"effort":3,"finish":false},stamp,unix)
+		if not partial.get("ok") or partial["reward"]["xp"]!=0: return false
+		var command: Dictionary={"kind":"quest","quest":name,"step":0,"minutes":30,"effort":3,"finish":true}
+		done=commands.apply(c,partial["state"],command,stamp,unix)
+		if not done.get("ok") or done["reward"]["xp"]!=row[4]: return false
+		s=done["state"]
+		if s["boundRewards"].get(row[6],0)!=1 or s["inventory"].get(row[6],0)!=1 or commands.apply(c,s,command,stamp,unix).get("ok"): return false
+	if not QUEST.locked(c,s,final_name): return false
+	for i in range(1,archive.ROWS.size()):
+		var name: String=archive.ROWS[i][0]
+		discover=commands.apply(c,s,{"kind":"discover","quest":name},stamp,unix)
+		if not discover.get("ok"): return false
+		done=commands.apply(c,discover["state"],{"kind":"quest","quest":name,"step":0,"minutes":30,"effort":3,"finish":true},stamp,unix)
+		if not done.get("ok"): return false
+		s=done["state"]
+	if QUEST.locked(c,s,final_name): return false
+	discover=commands.apply(c,s,{"kind":"discover","quest":final_name},stamp,unix)
+	if not discover.get("ok"): return false
+	done=commands.apply(c,discover["state"],{"kind":"quest","quest":final_name,"step":0,"minutes":30,"effort":3,"finish":true},stamp,unix)
+	if not done.get("ok") or done["reward"]["xp"]!=90: return false
+	s=done["state"]
+	if s["inventory"].get("Codex of Open Questions",0)!=1 or s["boundRewards"].get("Codex of Open Questions",0)!=1: return false
+	var restored: Variant=JSON.parse_string(save.browser_json(s))
+	return restored is Dictionary and save.same_json(s,restored) and float(s["xp"]["Magic"])-xp_before==1590 and float(s["coins"])-coins_before==640 and float(s["qp"])-qp_before==2 and int(s["inventory"].get("Masterwork Seal",0))-seals_before==1

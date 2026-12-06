@@ -9,6 +9,7 @@ uniform float motion_scale=1.0;
 uniform bool archive_mantle=false;
 uniform bool frontier_mantle=false;
 uniform bool sublime_mantle=false;
+uniform bool veiled_mantle=false;
 uniform bool trimmed=false;
 uniform bool has_photos=false;
 uniform float photo_layer=0.0;
@@ -70,6 +71,14 @@ void fragment(){
   float center=1.0-smoothstep(0.010,0.021,r);
   float diagonal=(1.0-smoothstep(0.002,0.006,abs(p.x*0.65+p.y)))*(1.0-smoothstep(0.13,0.17,r));
   brocade=max(piping,max(orbit,max(stars,max(center,diagonal*0.62))));
+ }
+ if(veiled_mantle){
+  vec2 p=(uv-vec2(0.5,0.40))*vec2(1.0,1.45);
+  float r=length(p);
+  float diamond=aaa_line(abs(p.x)+abs(p.y)-0.125,0.004);
+  float ring=aaa_line(r-0.058,0.004);
+  float cross=(1.0-smoothstep(0.003,0.007,min(abs(p.x),abs(p.y))))*(1.0-smoothstep(0.10,0.12,r));
+  brocade=max(piping,max(diamond,max(ring,cross)));
  }
  base=mix(base,thread.rgb*(0.88+0.12*sin(uv.y*420.0)*fine),brocade*0.92);
  ALBEDO=base;
