@@ -1403,13 +1403,17 @@ function cottageExhibitsMR6(){
  }
  return rows;
 }
+// CC1.1: owner-scoped presentation only; no account or native mount writes.
+function cottageCuratedCC1(name,account){return String(name||'').toLowerCase()==='nuninhooo'&&String(account||'').toLowerCase()==='nuninhooo'}
+function cottageVisibleCC1(rows,botanicalId,hidden=false){return rows.filter(t=>(t.id==='scholar:shea'||t.id===botanicalId)===!hidden)}
 function openMobileCottageMR6(){
  if(!mobileSkillsOnly)return;
  if(window.irlProgressReady&&!window.irlProgressReady()){toast('Cloud save loading.');return}
  const owner=S,account=window.irlAccountId?.(),M=window.irlProgressMC6,modal=el('modal');
+ const curated=cottageCuratedCC1(S.name,account),botanicalId='botanical:'+personalQuest[0];
  let active=true,view='Gallery',page=0,selectedMount='',selectedTrophy='',inspection=null;
  const editable=()=>!!account&&window.irlAccountId?.()===account&&(!window.irlProgressReady||window.irlProgressReady())&&window.irlHabitSyncMC3?.()!=='conflict';
- showDialog('<section id="mr6-cottage" class="mc4-dialog"><h2>My cottage</h2><p class="sub">Your earned memories, furnishings and shared native displays. Display changes do not consume items or grant XP.</p><div id="mr6-summary"></div><div class="mr6-controls"><button class="btn" type="button" data-mr6-view="Mounts">Displays</button><button class="btn" type="button" data-mr6-view="Gallery">Collection</button><button class="btn" type="button" data-mr6-view="Furnishings">Furnishings</button><button class="btn" type="button" data-mr6-view="Archives">Archives</button></div><p id="mr6-status" role="status" class="tiny"></p><div id="mr6-body"></div><button class="btn" type="button" id="mr6-close">Close</button></section>');
+ showDialog('<section id="mr6-cottage" class="mc4-dialog"><h2>My cottage</h2><p class="sub">Your earned memories and furnishings. Display changes do not consume items or grant XP.</p><div id="mr6-summary"></div><div class="mr6-controls"><button class="btn" type="button" data-mr6-view="Mounts">Displays</button><button class="btn" type="button" data-mr6-view="Gallery">Collection</button><button class="btn" type="button" data-mr6-view="Furnishings">Furnishings</button><button class="btn" type="button" data-mr6-view="Archives">Archives</button></div><p id="mr6-status" role="status" class="tiny"></p><div id="mr6-body"></div><button class="btn" type="button" id="mr6-close">Close</button></section>');
  const root=el('mr6-cottage'),body=el('mr6-body'),status=el('mr6-status');
  const current=()=>active&&root.isConnected&&modal.open&&S===owner&&window.irlAccountId?.()===account;
  const dispose=()=>{if(!active)return;active=false;inspection?.abort();observer.disconnect();modal.removeEventListener('close',onClose);window.removeEventListener('irl-profile-change',onProfile);if(root.isConnected)root.replaceChildren()};
@@ -1420,17 +1424,17 @@ function openMobileCottageMR6(){
  function paint(){
   if(!current()){if(root.isConnected&&modal.open)closeDialog();dispose();return}
   inspection?.abort();inspection=null;
-  const h=homeState(),count=homeQuestCount(),trophies=cottageTrophiesMR6(),fixed=cottageExhibitsMR6(),can=h.claimed&&editable();
-  el('mr6-summary').innerHTML='<div class="mr6-house"><b>'+esc(h.claimed?S.name+'’s cottage':'A place to call home')+'</b><small>'+esc(h.claimed?'Claimed · '+historyTime(h.claimedAt):count?'Deed available in the native game':'Complete a quest to unlock your cottage')+'</small><small>'+(trophies.length+fixed.length)+' earned exhibits · '+HOME_MOUNTS.filter(m=>h.claimed&&count>=m[2]).length+' / '+HOME_MOUNTS.length+' shared mounts</small></div>';
-  root.querySelectorAll('[data-mr6-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mr6View===view)));
-  if(view==='Mounts'){
+  const h=homeState(),count=homeQuestCount(),trophies=cottageTrophiesMR6(),fixed=cottageExhibitsMR6(),all=[...trophies,...fixed],featured=curated?cottageVisibleCC1(fixed,botanicalId):[],can=!curated&&h.claimed&&editable();
+  el('mr6-summary').innerHTML='<div class="mr6-house"><b>'+esc(h.claimed?S.name+'’s cottage':'A place to call home')+'</b><small>'+esc(h.claimed?'Claimed · '+historyTime(h.claimedAt):count?'Deed available in the native game':'Complete a quest to unlock your cottage')+'</small><small>'+(curated?featured.length+' featured exhibits':all.length+' earned exhibits · '+HOME_MOUNTS.filter(m=>h.claimed&&count>=m[2]).length+' / '+HOME_MOUNTS.length+' shared mounts')+'</small></div>';
+  root.querySelectorAll('[data-mr6-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mr6View===view||view==='Hidden'&&b.dataset.mr6View==='Archives')));
+  if(view==='Mounts'&&!curated){
    body.innerHTML=M.cottageMounts(h,HOME_MOUNTS,count,trophies,can)+'<p class="tiny">Shared mounts use the companion’s known quest count. Native-only displays not recognised here are preserved. Books and special artefacts can be inspected in Collection.</p>';return;
   }
   if(view==='Furnishings'){body.innerHTML=HOME_FURNITURE.map(([id,label,options])=>'<article class="mr6-mount"><b>'+esc(label)+'</b><p>'+esc(options[h.equipped[id]]?.[0]||options[0][0])+'</p><small>'+h.owned[id].length+' owned styles · '+(h.claimed?'Current furnishing':'Starter style')+'</small></article>').join('')+'<p class="tiny">Furniture purchases remain in the native game.</p>';return}
-  if(view==='Archives'){body.innerHTML='<article class="mr6-mount"><h3>Photography exhibition</h3><p>Open a photography quest’s album and choose Frame 1–4 in the photograph’s details. Save details to update the same native cottage frames.</p><button class="btn" type="button" data-mr6-archive="photo">Open photo album</button></article><article class="mr6-mount"><h3>Grimoire &amp; memories</h3><p>Read your existing written works and private life chronicle.</p><button class="btn" type="button" data-mr6-archive="writing">Writing archive</button><button class="btn" type="button" data-mr6-archive="life">Life chronicle</button></article>';return}
-  const rows=(selectedMount?trophies:[...trophies,...fixed]).map(t=>({...t,displayed:HOME_MOUNTS.filter(m=>h.displays[m[0]]===t.id).map(m=>m[1]).join(', ')}));
+  if(view==='Archives'){body.innerHTML=(curated?'<article class="mr6-mount"><h3>Hidden rewards</h3><p>Other earned rewards are kept off display.</p><button class="btn" type="button" data-mr6-view="Hidden">Browse hidden rewards</button></article>':'')+'<article class="mr6-mount"><h3>Photography exhibition</h3><p>Open a photography quest’s album and choose Frame 1–4 in the photograph’s details. Save details to update the same native cottage frames.</p><button class="btn" type="button" data-mr6-archive="photo">Open photo album</button></article><article class="mr6-mount"><h3>Grimoire &amp; memories</h3><p>Read your existing written works and private life chronicle.</p><button class="btn" type="button" data-mr6-archive="writing">Writing archive</button><button class="btn" type="button" data-mr6-archive="life">Life chronicle</button></article>';return}
+  const rows=curated?(view==='Hidden'?cottageVisibleCC1(all,botanicalId,true):featured):(selectedMount?trophies:all).map(t=>({...t,displayed:HOME_MOUNTS.filter(m=>h.displays[m[0]]===t.id).map(m=>m[1]).join(', ')}));
   const types=['All',...new Set(rows.map(t=>t.kind))];if(!types.includes(kind))kind='All';
-  body.innerHTML=(selectedMount?'<p class="gold">Choose an exhibit for '+esc(HOME_MOUNTS.find(m=>m[0]===selectedMount)?.[1])+'</p>':'')+'<label for="mr6-search">Find exhibit</label><input id="mr6-search" type="search" value="'+esc(query)+'"><label for="mr6-kind">Category</label><select id="mr6-kind">'+types.map(t=>'<option'+(t===kind?' selected':'')+'>'+esc(t)+'</option>').join('')+'</select><div id="mr6-gallery"></div><div class="row"><button class="btn" type="button" id="mr6-prev">Previous</button><span id="mr6-count" class="tiny"></span><button class="btn" type="button" id="mr6-next">Next</button></div>';
+  body.innerHTML=(curated&&view==='Hidden'?'<p class="tiny">Stored rewards · not on display</p>':curated?'<p class="tiny">Your two selected cottage exhibits. Other rewards remain in Archives.</p>':'')+(selectedMount?'<p class="gold">Choose an exhibit for '+esc(HOME_MOUNTS.find(m=>m[0]===selectedMount)?.[1])+'</p>':'')+'<label for="mr6-search">Find exhibit</label><input id="mr6-search" type="search" value="'+esc(query)+'"><label for="mr6-kind">Category</label><select id="mr6-kind">'+types.map(t=>'<option'+(t===kind?' selected':'')+'>'+esc(t)+'</option>').join('')+'</select><div id="mr6-gallery"></div><div class="row"><button class="btn" type="button" id="mr6-prev">Previous</button><span id="mr6-count" class="tiny"></span><button class="btn" type="button" id="mr6-next">Next</button></div>';
   function gallery(){const v=M.cottageGallery(rows,{query,kind,page,editable:can});page=v.page;el('mr6-gallery').innerHTML=v.html;el('mr6-count').textContent=v.count+' exhibits · '+(page+1)+' / '+v.pages;el('mr6-prev').disabled=page===0;el('mr6-next').disabled=page===v.pages-1}
   el('mr6-search').oninput=e=>{query=e.target.value;page=0;gallery()};el('mr6-kind').onchange=e=>{kind=e.target.value;page=0;gallery()};el('mr6-prev').onclick=()=>{page--;gallery()};el('mr6-next').onclick=()=>{page++;gallery()};gallery();
  }
@@ -1455,7 +1459,7 @@ function openMobileCottageMR6(){
   }catch{if(live())host.textContent='3D preview unavailable. Return to collection and retry.'}
  }
  function assign(id,value){
-  if(!current()||!editable())return;
+  if(curated||!current()||!editable())return;
   const h=M.cottageAssign(S.home,HOME_MOUNTS,homeQuestCount(),cottageTrophiesMR6(),id,value);
   if(!h){status.textContent='Display unavailable. Check your cottage and earned collection.';return}
   S.home=h;save();window.irlHomeRefresh?.();status.textContent='Display updated in your save. Cloud sync must finish before the native game can reflect it.';view='Mounts';selectedMount=selectedTrophy='';paint();
@@ -1465,10 +1469,10 @@ function openMobileCottageMR6(){
   const b=e.target.closest('[data-mr6-view],[data-mr6-mount],[data-mr6-clear],[data-mr6-choose],[data-mr6-target],[data-mr6-record],[data-mr6-archive],[data-mr6-inspect],[data-mr6-inspect-back]');if(!b)return;
   if(b.hasAttribute('data-mr6-inspect-back')){paint();return}
   if(b.dataset.mr6Inspect){void inspect(b.dataset.mr6Inspect);return}
-  if(b.dataset.mr6View){view=b.dataset.mr6View;page=0;query='';kind='All';selectedMount=selectedTrophy='';paint();return}
-  if(b.dataset.mr6Mount){selectedMount=b.dataset.mr6Mount;selectedTrophy='';view='Gallery';page=0;query='';kind='All';paint();return}
+  if(b.dataset.mr6View){if(b.dataset.mr6View==='Hidden'&&!curated)return;view=b.dataset.mr6View;page=0;query='';kind='All';selectedMount=selectedTrophy='';paint();return}
+  if(b.dataset.mr6Mount){if(curated)return;selectedMount=b.dataset.mr6Mount;selectedTrophy='';view='Gallery';page=0;query='';kind='All';paint();return}
   if(b.dataset.mr6Clear){assign(b.dataset.mr6Clear,'');return}
-  if(b.dataset.mr6Choose){const t=cottageTrophiesMR6().find(t=>t.id===b.dataset.mr6Choose);if(!t||!editable())return;if(selectedMount){assign(selectedMount,t.id);return}selectedTrophy=t.id;body.innerHTML='<h3>Choose a display for '+esc(t.name)+'</h3>'+HOME_MOUNTS.filter(m=>homeState().claimed&&homeQuestCount()>=m[2]).map(m=>'<button class="btn" type="button" data-mr6-target="'+esc(m[0])+'">'+esc(m[1])+'</button>').join('')+'<button class="btn" type="button" data-mr6-view="Gallery">Back to collection</button>';return}
+  if(b.dataset.mr6Choose){if(curated)return;const t=cottageTrophiesMR6().find(t=>t.id===b.dataset.mr6Choose);if(!t||!editable())return;if(selectedMount){assign(selectedMount,t.id);return}selectedTrophy=t.id;body.innerHTML='<h3>Choose a display for '+esc(t.name)+'</h3>'+HOME_MOUNTS.filter(m=>homeState().claimed&&homeQuestCount()>=m[2]).map(m=>'<button class="btn" type="button" data-mr6-target="'+esc(m[0])+'">'+esc(m[1])+'</button>').join('')+'<button class="btn" type="button" data-mr6-view="Gallery">Back to collection</button>';return}
   if(b.dataset.mr6Target){if(selectedTrophy)assign(b.dataset.mr6Target,selectedTrophy);return}
   if(b.dataset.mr6Record){const name=b.dataset.mr6Record,q=QUESTS.find(a=>a[0]===name);if(q&&complete(q)&&siteVisible(questSite(q))){dispose();showQuestDetails(questSite(q));return}if(cottageExhibitsMR6().some(t=>t.quest===name)){dispose();openMobileLifeChronicleMR3()}return}
   if(b.dataset.mr6Archive){const type=b.dataset.mr6Archive;dispose();if(type==='photo')void window.irlPhotoAlbum.open();else if(type==='writing')window.irlWritingWR.archive();else openMobileLifeChronicleMR3()}

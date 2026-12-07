@@ -26,6 +26,6 @@ Read this file at the start of every implementation conversation. All plans are 
 
 | Mobile Avatar Overhaul (MA1–MA8) | [MA_MASTER.md](MA_MASTER.md) | Standing end-to-end equipment contract; Iron full helm optimized, fitted, icon and both-client registration implemented; runtime/build/device validation pending; native animation retargeting pending |
 
-| Companion cottage collectibles (CC1) | [CC1_COTTAGE_COLLECTION.md](CC1_COTTAGE_COLLECTION.md) | CC1.1 personal curation planned; companion build/device validation pending |
+| Companion cottage collectibles (CC1) | [CC1_COTTAGE_COLLECTION.md](CC1_COTTAGE_COLLECTION.md) | CC1.1 personal curation implemented; isolated tests passed, production/device validation pending |
 
 Existing feature roadmaps should be linked here when resumed. Do not invent completion status for prior work. Every new or amended integration plan must be recorded here or linked from an existing canonical plan.
