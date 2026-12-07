@@ -98,6 +98,22 @@ func _test() -> void:
 	bad=_move(Vector2.ZERO)
 	bad["name"]="another_name"
 	if not _require(not p.call("accept",bad,100),"roster mismatch accepted"): return
+	# Skin payloads are explicit, local-catalogue validated and visual only.
+	var skins: Dictionary=preload("res://skin_rules.gd").load_catalog()
+	var sim_skin=PRESENCE.new()
+	sim_skin.configure(c,world,"local","local_fixture")
+	sim_skin.configure_skins(skins)
+	sim_skin.presence_state({"remote":{"metas":[{"id":"remote","name":"remote_fixture"}]}})
+	var skin_packet: Dictionary=_move(Vector2.ZERO)
+	skin_packet["skinId"]="base-male"
+	skin_packet["modelUrl"]="https://example.invalid/untrusted.glb"
+	if not _require(sim_skin.accept(skin_packet,1000),"skin move rejected"): return
+	var skin_peer: Dictionary=sim_skin.advance(0,1000)[0]
+	if not _require(skin_peer.get("skinId")=="base-male" and not skin_peer.has("modelUrl"),"skin ID or URL filtering"): return
+	skin_packet["skinId"]="forged"
+	if not _require(sim_skin.accept(skin_packet,1100) and not sim_skin.advance(0,1100)[0].has("skinId"),"unknown skin ID accepted"): return
+	if not _require(sim_skin.outgoing(Vector2.ZERO,0,false,false,{},null,"base-male").get("skinId")=="base-male","outgoing skin omitted"): return
+	if not _require(not sim_skin.outgoing(Vector2.ZERO,0,false,false,{},null,"forged").has("skinId"),"outgoing forged skin"): return
 	var public_room: String=""
 	for entry in world.get("rooms",[]):
 		if entry.get("type")!="player-home" and not entry.get("plans",[]).is_empty():

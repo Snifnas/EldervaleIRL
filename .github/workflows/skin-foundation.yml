@@ -8,6 +8,9 @@ on:
       - 'native/skin_avatar.gd'
       - 'native/skin_combat.gd'
       - 'native/skin_migration.gd'
+      - 'native/db/skin-v1-base-guard.sql'
+      - 'native/tests/skin-v1-database.sql'
+      - 'native/tests/realtime_fixture.gd'
       - 'native/tests/skin_migration_standalone.gd'
       - 'native/combat_rules.gd'
       - 'native/combat_timing.gd'
@@ -74,8 +77,34 @@ jobs:
       - name: Skin migration and revision conflict fixtures
         run: |
           set -o pipefail
-          cp native/{skin_migration,save_contract,media_save_guard,game_save_guard}.gd /tmp/sk-test/
+          cp native/{skin_migration,save_contract,media_save_guard,game_save_guard,media_catalog,media_progress,media_investigation,media_collectibles,game_progress,game_catalog,media_recaps,rdr2_story}.gd /tmp/sk-test/
           cp native/tests/skin_migration_standalone.gd /tmp/sk-test/tests/
           timeout 45 /tmp/godot/Godot_v4.5.1-stable_linux.x86_64 --headless --path /tmp/sk-test --script res://tests/skin_migration_standalone.gd 2>&1 | tee /tmp/sk-migration.log
           grep -Fxq 'SK5_MIGRATION_OK' /tmp/sk-migration.log
           if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed to load script' /tmp/sk-migration.log; then exit 1; fi
+
+  database-guard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: fixture-only
+          POSTGRES_DB: skin_fixture
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d skin_fixture"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Disposable PostgreSQL ownership and revision guards
+        env:
+          PGPASSWORD: fixture-only
+        run: |
+          set -o pipefail
+          psql -h 127.0.0.1 -U postgres -d skin_fixture -v ON_ERROR_STOP=1 -f native/tests/skin-v1-database.sql | tee /tmp/sk-db.log
+          grep -q SK5_DATABASE_GUARD_OK /tmp/sk-db.log
