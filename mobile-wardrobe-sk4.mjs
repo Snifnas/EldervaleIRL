@@ -1,8 +1,8 @@
-import {wardrobeRows,previewModel,canPreview,canDisplay,displayedSkin,appearanceKey} from "./shared/skins/wardrobe.mjs";
+import {wardrobeRows,previewModel,canPreview,canDisplay,displayedSkin,appearanceKey,purchaseSkin} from "./shared/skins/wardrobe.mjs";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let current=null;
 const buttonStyle="text-align:left;white-space:normal;min-height:44px";
-export async function openWardrobe(state,{owner=null,live=()=>true}={}){
+export async function openWardrobe(state,{owner=null,live=()=>true,buy=null,initialFilter='owned'}={}){
  current?.close();
  if(!live())return;
  const controller=new AbortController(),signal=controller.signal;
@@ -18,13 +18,13 @@ export async function openWardrobe(state,{owner=null,live=()=>true}={}){
  try{
   const response=await fetch("./shared/skins/catalog-v1.json",{signal,credentials:"same-origin"});if(!response.ok)throw Error("Catalogue unavailable");
   const catalogue=await response.json();let models=null;try{const r=await fetch("./ma/skin-previews.json",{signal,credentials:"same-origin"});if(r.ok)models=await r.json()}catch{}if(!alive()){close();return}
-  const local=state?.skinsV1===undefined?{}:{skinsV1:JSON.parse(JSON.stringify(state.skinsV1))};
+  let local=JSON.parse(JSON.stringify(state??{})),purchasing=false,purchaseBlocked=false,notice="";
   const key=appearanceKey(owner);let preferred=null;
   try{if(key)preferred=localStorage.getItem(key)}catch{}
-  let active=displayedSkin(catalogue,local,preferred,models),selected=active,filter="owned";
+  let active=displayedSkin(catalogue,local,preferred,models),selected=active,filter=initialFilter==="shop"?"shop":"owned";
   const root=dlg.querySelector("[data-content]");root.removeAttribute("role");
   let renderedId=null;
-  root.innerHTML='<section data-skin-current style="margin:8px 0"><h3 data-current-name style="margin:4px 0"></h3><div data-model></div></section><div style="display:flex;gap:6px;margin:12px 0 8px"><button class="btn" style="flex:1" data-filter="owned">Unlocked skins</button><button class="btn" style="flex:1" data-filter="locked">Locked skins</button></div><p data-skin-count class="tiny"></p><div data-list style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px"></div><section data-detail style="margin-top:10px"></section><p class="tiny">Appearance on this device only. Combat and cloud equipment are unchanged.</p>';
+  root.innerHTML='<section data-skin-current style="margin:8px 0"><h3 data-current-name style="margin:4px 0"></h3><div data-model></div></section><div style="display:flex;gap:6px;margin:12px 0 8px"><button class="btn" style="flex:1" data-filter="owned">Unlocked</button><button class="btn" style="flex:1" data-filter="locked">Locked</button><button class="btn" style="flex:1" data-filter="shop">Skin Shop</button></div><p class="tiny" data-shop-balance></p><p class="tiny" role="status" data-shop-notice></p><p data-skin-count class="tiny"></p><div data-list style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px"></div><section data-detail style="margin-top:10px"></section><p class="tiny">Appearance on this device only. Combat and cloud equipment are unchanged.</p>';
   const model=root.querySelector("[data-model]");
   function renderModel(row){
    if(renderedId===row?.id)return;renderedId=row?.id;model.dataset.previewSkin=row?.id??"";
@@ -41,29 +41,51 @@ export async function openWardrobe(state,{owner=null,live=()=>true}={}){
   function paint(){
    if(!alive()){close();return}
    const all=wardrobeRows(catalogue,local),owned=all.filter(r=>r.owned),locked=all.filter(r=>!r.owned);
-   const rows=filter==="owned"?owned:locked;
+   const rows=filter==="owned"?owned:filter==="shop"?all.filter(r=>r.priceGP!==null):locked;
    if(!rows.some(r=>r.id===selected))selected=filter==="owned"?active:rows[0]?.id;
    const row=rows.find(r=>r.id===selected),shown=all.find(r=>r.id===active);
    const viewing=row??shown;
    root.querySelector("[data-current-name]").textContent=viewing?viewing.name+(viewing.id===active?" · Active skin":" · Preview"):"No available skin";
-   root.querySelector("[data-skin-count]").textContent=(filter==="owned"?owned.length+" unlocked":locked.length+" locked or in development")+(viewing&&viewing.id!==active&&shown?" · Active: "+shown.name:"");
+   root.querySelector("[data-skin-count]").textContent=(filter==="owned"?owned.length+" unlocked":filter==="shop"?rows.length+" shop skins":locked.length+" locked")+(viewing&&viewing.id!==active&&shown?" · Active: "+shown.name:"");
+   root.querySelector("[data-shop-balance]").textContent=filter==="shop"?"Gold balance: "+(Number.isFinite(local.coins)?local.coins.toLocaleString("en-GB")+" gp":"Sync required"):"";
+   root.querySelector("[data-shop-notice]").textContent=notice;
    for(const b of root.querySelectorAll("[data-filter]"))b.setAttribute("aria-pressed",String(b.dataset.filter===filter));
    const list=root.querySelector("[data-list]");list.replaceChildren();
    for(const r of rows){
     const b=document.createElement("button");b.type="button";b.className="btn";b.style.cssText=buttonStyle;b.dataset.skinId=r.id;
     b.setAttribute("aria-pressed",String(r.id===selected));
-    b.textContent=r.name+" · "+(r.id===active?"Selected":r.owned?"Unlocked":r.status==="candidate"?"In development":"Locked");
-    b.onclick=()=>{selected=r.id;paint()};list.append(b)
+    b.textContent=r.name+" · "+(r.id===active?"Selected":r.owned?"Unlocked":filter==="shop"?r.priceGP.toLocaleString("en-GB")+" gp":"Locked");
+    b.onclick=()=>{if(purchasing)return;selected=r.id;paint()};list.append(b)
    }
    const detail=root.querySelector("[data-detail]");
    if(!row){detail.textContent="No skins in this category.";renderModel(shown);return}
    renderModel(row);
    const available=canDisplay(catalogue,local,row.id,models),same=row.id===active;
    const unlock=row.unlock.label||[row.unlock.type,row.unlock.id].filter(Boolean).join(" ");
-   detail.innerHTML='<h3 style="margin:5px 0">'+esc(row.name)+'</h3><p class="tiny">'+esc(row.rarity)+' · '+esc(row.owned?"Unlocked":row.status==="candidate"?"In development":"Locked")+'</p>'+(row.owned?'':'<p class="tiny">Unlock: '+esc(unlock||"Not announced")+'</p>')+(row.owned&&!available?'<p class="tiny">Appearance asset not published.</p>':'')+'<button class="btn" style="width:100%" data-select'+(!available||same?" disabled":"")+'>'+esc(same?"Selected skin":available?"Use skin":row.owned?"Unavailable":"Locked")+'</button>';
-   detail.querySelector("[data-select]").onclick=()=>{if(!alive()||!canDisplay(catalogue,local,row.id,models))return;active=row.id;try{if(key)localStorage.setItem(key,active)}catch{}paint()};
+   const sale=filter==="shop"&&row.priceGP!==null&&!row.owned;
+   const price=row.priceGP,modelReady=canPreview(catalogue,local,row.id,models);
+   const mayBuy=sale&&modelReady&&!!owner&&typeof buy==="function"&&!purchasing&&!purchaseBlocked&&Number.isFinite(local.coins)&&local.coins>=price;
+   const action=sale?(purchasing?"Purchasing…":purchaseBlocked?"Sync required":!modelReady?"Unavailable":!owner||!buy?"Sign in to purchase":local.coins<price?"Insufficient gold":"Buy for "+price.toLocaleString("en-GB")+" gp"):same?"Selected skin":available?"Use skin":row.owned?"Unavailable":"Locked";
+   detail.innerHTML='<h3 style="margin:5px 0">'+esc(row.name)+'</h3><p class="tiny">'+esc(row.rarity)+' · '+esc(row.owned?"Unlocked":sale?"Shop exclusive":"Locked")+'</p>'+(row.owned?'':'<p class="tiny">Unlock: '+esc(unlock||"Not announced")+'</p>')+(row.owned&&!available?'<p class="tiny">Appearance asset not published.</p>':'')+'<button class="btn" style="width:100%" data-select'+(sale?!mayBuy?" disabled":"":!available||same?" disabled":"")+'>'+esc(action)+'</button>';
+   detail.querySelector("[data-select]").onclick=async()=>{
+    if(!alive())return;
+    if(sale){
+     if(!mayBuy||purchasing||purchaseBlocked||!confirm("Purchase "+row.name+" for "+price.toLocaleString("en-GB")+" gp?"))return;
+     purchasing=true;notice="Confirming purchase…";paint();
+     try{
+      const result=await buy(fresh=>purchaseSkin(catalogue,fresh,row.id,models,price));
+      if(!alive())return;
+      if(result?.status==="confirmed"&&result.state){local=result.state;notice=row.name+" purchased.";filter="owned";selected=row.id;}
+      else {notice=result?.status==="pending"?"Purchase awaiting cloud confirmation. Reopen after sync.":result?.status==="conflict"?"Cloud save conflict. Resolve before purchasing.":"Purchase not confirmed. Reopen to refresh your balance.";purchaseBlocked=true;}
+     }catch{notice="Purchase not confirmed. Reopen to refresh.";purchaseBlocked=true;}
+     finally{purchasing=false;if(alive())paint()}
+     return;
+    }
+    if(!canDisplay(catalogue,local,row.id,models)||purchasing||purchaseBlocked)return;
+    active=row.id;try{if(key)localStorage.setItem(key,active)}catch{}paint()
+   };
   }
-  for(const b of root.querySelectorAll("[data-filter]"))b.onclick=()=>{filter=b.dataset.filter;selected=filter==="owned"?active:null;paint()};
+  for(const b of root.querySelectorAll("[data-filter]"))b.onclick=()=>{if(purchasing)return;filter=b.dataset.filter;selected=filter==="owned"?active:null;paint()};
   paint();
  }catch(e){if(alive())dlg.querySelector("[data-content]").textContent="Wardrobe unavailable. Close and reopen to retry.";else close()}
 }

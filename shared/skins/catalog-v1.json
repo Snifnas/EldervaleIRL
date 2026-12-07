@@ -60,12 +60,17 @@
         "sourcePath": "native/assets/skin-candidates/ice-warrior-source.glb",
         "combatProvisional": true,
         "reason": "Awaiting source transfer, mesh reduction, rigging, weapon geometry identification, animation and visual validation."
+      },
+      "companionSource": {
+        "sha256": "242257530a90932cafffa696c63dd1a360de8e053d623baca796117312ede11a",
+        "bytes": 15059780,
+        "yaw": 0
       }
     },
     "ice-wolf": {
       "id": "ice-wolf",
       "name": "Ice Wolf",
-      "rarity": "pending",
+      "rarity": "rare",
       "status": "candidate",
       "previewListed": true,
       "nativeModel": "res://assets/generated/skins/ice-wolf.glb",
@@ -78,8 +83,9 @@
       "boosts": {},
       "perk": null,
       "unlock": {
-        "type": "pending",
-        "label": "Pending asset and progression review"
+        "type": "shop",
+        "priceGP": 1200,
+        "label": "Purchase in the Skin Shop for 1,200 gp"
       },
       "assetReview": {
         "sourceName": "ice wolf character 3d model(1).glb",
@@ -105,7 +111,13 @@
           "gitBlobSha": "e0167cd7cd38f26cfdf0c737cb9b63af85c65b36",
           "source": "Verified user GLB, original geometry and base-color texture, CPU face raster with directional shading; front view, no animation."
         }
-      }
+      },
+      "companionSource": {
+        "sha256": "b31b53e7170139ce82a82760d287e54e39e397db468793b52813279a1deb02bf",
+        "bytes": 10548848,
+        "yaw": 0
+      },
+      "companionShop": true
     }
   }
 }

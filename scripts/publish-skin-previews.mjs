@@ -6,8 +6,7 @@ import {tmpdir} from "node:os";
 import {inspectGLB} from "../mobile-avatar-tripo-contract.mjs";
 import {validPreviewModel} from "../shared/skins/wardrobe.mjs";
 const sha=b=>createHash("sha256").update(b).digest("hex");
-// Pinned source identities: exact 2K derivatives of the two user-uploaded models.
-const inputs={"ice-wolf":{sha:"b31b53e7170139ce82a82760d287e54e39e397db468793b52813279a1deb02bf",bytes:10548848,yaw:0},"ice-warrior":{sha:"242257530a90932cafffa696c63dd1a360de8e053d623baca796117312ede11a",bytes:15059780,yaw:0}};
+// Source identity is explicitly pinned in each shared catalogue record.
 export function previewTriangles(bytes){
  const j=inspectGLB(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength));
  let count=0;
@@ -22,11 +21,13 @@ export function previewTriangles(bytes){
 }
 export async function publishSkinPreviews(output,catalogue){
  const target=join(output,"ma"),models={},files=["./ma/skin-previews.json"];await mkdir(target,{recursive:true});
- for(const [id,expected] of Object.entries(inputs)){
-  const row=catalogue?.skins?.[id];if(!row||row.id!==id||!(row.status==="approved"||row.status==="candidate"&&row.previewListed===true))continue;
+ for(const [id,row] of Object.entries(catalogue?.skins??{})){
+  if(id===catalogue.base||!row||row.id!==id||!(row.status==="approved"||row.status==="candidate"&&row.previewListed===true)||!row.companionSource)continue;
+  const expected=row.companionSource;
+  if(!/^[a-z0-9][a-z0-9-]*$/.test(id)||!Number.isSafeInteger(expected.bytes)||expected.bytes<=20||expected.bytes>40*1024*1024||!/^([0-9a-f]{64})$/.test(expected.sha256||"")||![0,90,180,270].includes(expected.yaw))throw Error("Invalid skin source metadata: "+id);
   const source=resolve("assets/skins/source",id+".glb");
   let bytes;try{bytes=await readFile(source)}catch(e){if(e.code!=="ENOENT")throw e;console.log("SK4E source not uploaded: "+id);continue}
-  if(bytes.length!==expected.bytes||sha(bytes)!==expected.sha)throw Error("SK4E source checksum mismatch: "+id);
+  if(bytes.length!==expected.bytes||sha(bytes)!==expected.sha256)throw Error("SK4E source checksum mismatch: "+id);
   let triangles=previewTriangles(bytes);
   if(triangles>250000){
    const dir=await mkdtemp(join(tmpdir(),"eldervale-skin-"));

@@ -25,7 +25,7 @@ html=html.replace('<title>Eldervale IRL</title>','<title>Eldervale IRL Companion
 // Companion-only Character skin wardrobe; archived and bank item inspection stay unchanged.
 const wardrobeAnchor="root.querySelector('[data-ec7-open]')?.addEventListener('click',openMobileCharacterEC7)";
 assert(html.includes(wardrobeAnchor),"Missing companion character menu anchor");
-html=html.replace(wardrobeAnchor,"root.querySelector('[data-ec7-open]')?.addEventListener('click',()=>{const snapshot=S,account=window.irlAccountId?.()||null,ready=!window.irlProgressReady||window.irlProgressReady(),live=()=>S===snapshot&&(window.irlAccountId?.()||null)===account;import('./mobile-wardrobe-sk4.mjs').then(m=>{if(live())return m.openWardrobe(ready?{skinsV1:S.skinsV1}:{},{owner:ready?account:null,live})}).catch(()=>toast('Wardrobe unavailable'))})");
+html=html.replace(wardrobeAnchor,"{const openSkinWardrobe=(initialFilter='owned')=>{const account=window.irlAccountId?.()||null,ready=!!account&&(!window.irlProgressReady||window.irlProgressReady())&&(!window.irlHabitSyncMC3||window.irlHabitSyncMC3()==='ready'),live=()=> (window.irlAccountId?.()||null)===account,read=()=>({coins:S.coins,skinsV1:S.skinsV1,companionSkinsV1:S.companionSkinsV1}),buy=ready&&window.irlCommitCompanionPurchase?async apply=>{if(!live()||!window.irlProgressReady?.()||window.irlHabitSyncMC3?.()!=='ready'||gearContext65().combat())return {status:'unavailable'};const status=await window.irlCommitCompanionPurchase(()=>{if(!live()||gearContext65().combat())return false;const next=apply(S);if(!next)return false;S.coins=next.coins;S.companionSkinsV1=next.companionSkinsV1;return true});if(status==='confirmed'&&live()){render();return {status,state:read()}}return {status}}:null;import('./mobile-wardrobe-sk4.mjs').then(m=>{if(live())return m.openWardrobe(ready?read():{},{owner:ready?account:null,live,buy,initialFilter})}).catch(()=>toast('Wardrobe unavailable'))};root.querySelector('[data-ec7-open]')?.addEventListener('click',()=>openSkinWardrobe());const shop=document.createElement('button');shop.type='button';shop.className='btn';shop.dataset.skinShopOpen='1';shop.textContent='Skin Shop';shop.onclick=()=>openSkinWardrobe('shop');root.append(shop)}");
 const output='dist';
 await rm(output,{recursive:true,force:true});
 await mkdir(output,{recursive:true});
@@ -49,7 +49,7 @@ characterAssets.push(...skinAssets,...await publishSkinPreviews(output,skinCatal
 const manifest=JSON.parse(await readFile('manifest.webmanifest','utf8'));
 manifest.name='Eldervale IRL Companion';manifest.description='Your Eldervale skills, quests, habits and daily progress. Play the 3D world in the native client.';
 await writeFile(output+'/manifest.webmanifest',JSON.stringify(manifest,null,2));
-const cacheName=marker+'-companion-only-mc10-tripo3-iron-helm-sk4e';
+const cacheName=marker+'-companion-only-mc10-tripo3-iron-helm-sk4f';
 // Preserve existing app identity, account storage and offline shell. Only
 // companion-owned same-origin files may enter the new cache; no Three.js CDN.
 const worker="const C="+JSON.stringify(cacheName)+";const A="+JSON.stringify(precache)+";\n"+

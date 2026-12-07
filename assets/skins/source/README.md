@@ -1,3 +1,3 @@
 # Full skin preview source intake
 
-Upload the exact 2K GLB derivatives from the user-supplied Ice Wolf and Ice Warrior models to this directory as `ice-wolf.glb` and `ice-warrior.glb`. The build verifies SHA-256 and size, uses pinned gltfpack for the high-poly Ice Warrior, and publishes only validated bounded GLBs. These are inspection assets, not native playable rigs or ownership grants.
+Upload the validated GLB to `assets/skins/source/<skin-id>.glb`. Register its stable ID, name, rarity, acquisition and `companionSource: {sha256, bytes, yaw}` in shared/skins/catalog-v1.json and mirror native/data/skins-v1.json. For companion shop exclusives use `companionShop: true` and `unlock: {type: "shop", priceGP: integer, label: ...}`. Quest/boss unlocks never qualify. The build verifies SHA-256, bounds triangle counts and publishes actual GLBs; no native rig or ownership grant is implied. Source files are not precached.

@@ -44,13 +44,13 @@ for(const engine of [chromium,webkit]){
  const page=await ctx.newPage(),requests=[];page.on('request',r=>requests.push(r.url()));
  await page.addInitScript(()=>{window.ec11Draws=0;window.ec11Contexts=0;const get=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(type,...args){const result=get.call(this,type,...args);if((type==='webgl'||type==='webgl2')&&result)window.ec11Contexts++;return result};for(const proto of [WebGLRenderingContext.prototype,globalThis.WebGL2RenderingContext?.prototype].filter(Boolean))for(const key of ['drawArrays','drawElements']){const fn=proto[key];proto[key]=function(...args){const result=fn.apply(this,args);if(this.canvas.closest?.('.ec7-stage'))window.ec11Draws++;return result}}});await page.goto('http://127.0.0.1:8765/',{waitUntil:'domcontentloaded'});await page.locator('.mc2-skill').last().waitFor();
  assert(!requests.some(r=>r.includes('/ec7/')||r.includes('mobile-character-ec7.js')));
- await page.evaluate(()=>{window.irlAccountId=()=> 'fixture';window.irlProgressReady=()=>true;S.name='fixture';S.equip={weapon:'Rune sword',body:'Rune platebody',head:'Iron full helm'};S.inventory={...S.inventory,'Rune sword':1,'Rune platebody':1,'Dragon sword':1,'Iron full helm':1,'Iron platebody':1};window.ec7Before=JSON.stringify(S)});
+ await page.evaluate(()=>{window.irlAccountId=()=> 'fixture';window.irlProgressReady=()=>true;window.irlHabitSyncMC3=()=> 'ready';S.name='fixture';S.equip={weapon:'Rune sword',body:'Rune platebody',head:'Iron full helm'};S.inventory={...S.inventory,'Rune sword':1,'Rune platebody':1,'Dragon sword':1,'Iron full helm':1,'Iron platebody':1};window.ec7Before=JSON.stringify(S)});
  await page.locator('#tabs [data-tab="More"]').click();await page.locator('[data-ec7-open]').click();
  const wardrobe=page.locator('[data-skin-wardrobe]');await wardrobe.locator('[data-skin-id="base-male"]').waitFor();assert.equal(await wardrobe.locator('[data-skin-id]').count(),1);assert.equal(await wardrobe.locator('[data-ec8-slot-button],.ec7-slots,.ec8-room').count(),0);assert.match(await wardrobe.locator('[data-current-name]').innerText(),/Base Male/);
  await page.waitForFunction(()=>/Drag to rotate|3D preview unavailable/.test(document.querySelector('[data-skin-wardrobe] [data-ec7-status]')?.textContent||''),null,{timeout:90000});
  if(tripo.base&&strict){await page.waitForFunction(()=>!!document.querySelector('[data-skin-wardrobe] .ec7-stage')?.dataset.tripoFrame);assert.equal(await wardrobe.locator('.ec7-stage').getAttribute('data-tripo-equipment'),'[]');}
  const preferenceBefore=await page.evaluate(()=>localStorage.getItem('irl:companion-skin:v1:fixture'));
- await wardrobe.locator('[data-filter="locked"]').click();
+ await wardrobe.locator('[data-filter="locked"]').click();assert(!(await wardrobe.innerText()).includes('In development'));
  const models=JSON.parse(await readFile('dist/ma/skin-previews.json','utf8')).models;
  for(const [id,name] of [['ice-wolf','Ice Wolf'],['ice-warrior','Ice Warrior']]){
   await wardrobe.locator('[data-skin-id="'+id+'"]').click();assert(await wardrobe.locator('[data-select]').isDisabled());assert.match(await wardrobe.locator('[data-current-name]').innerText(),new RegExp(name+' · Preview'));assert.equal(await wardrobe.locator('[data-model]').getAttribute('data-preview-skin'),id);assert.match(await wardrobe.locator('[data-skin-count]').innerText(),/Active: Base Male/);
@@ -64,6 +64,19 @@ for(const engine of [chromium,webkit]){
  assert.equal(await page.evaluate(()=>localStorage.getItem('irl:companion-skin:v1:fixture')),preferenceBefore);
  assert.equal(await page.evaluate(()=>JSON.stringify(S)),await page.evaluate(()=>window.ec7Before));
  await page.evaluate(()=>window.dispatchEvent(new Event('irl-profile-change')));await wardrobe.waitFor({state:'detached'});
+ // Shop exercise uses an isolated fixture transaction, never production cloud.
+ if(models['ice-wolf']){
+  await page.evaluate(()=>{S.coins=1300;window.irlCommitCompanionPurchase=async apply=>apply()?'confirmed':'duplicate';window.confirm=()=>true;});
+  await page.locator('[data-skin-shop-open]').click();await wardrobe.locator('[data-skin-id="ice-wolf"]').waitFor();assert.equal(await wardrobe.locator('[data-skin-id="ice-warrior"]').count(),0);
+  assert.match(await wardrobe.locator('[data-shop-balance]').innerText(),/1,300 gp/);assert.match(await wardrobe.locator('[data-select]').innerText(),/1,200 gp/);
+  await wardrobe.locator('[data-select]').click();await wardrobe.locator('[data-shop-notice]').getByText('Ice Wolf purchased.').waitFor();
+  assert.equal(await page.evaluate(()=>S.coins),100);assert.equal(await page.evaluate(()=>S.companionSkinsV1.purchases['ice-wolf'].paidGP),1200);
+  assert.equal(await wardrobe.locator('[data-skin-id]').count(),2);await wardrobe.locator('[data-select]').click();assert.match(await wardrobe.locator('[data-current-name]').innerText(),/Ice Wolf · Active skin/);
+  await wardrobe.locator('[data-filter="shop"]').click();assert(!(await wardrobe.locator('[data-select]').innerText()).includes('Buy'));assert.equal(await page.evaluate(()=>S.coins),100);
+  await wardrobe.locator('[data-close]').click();await wardrobe.waitFor({state:'detached'});
+  await page.evaluate(p=>{S=JSON.parse(window.ec7Before);if(p===null)localStorage.removeItem('irl:companion-skin:v1:fixture');else localStorage.setItem('irl:companion-skin:v1:fixture',p);},preferenceBefore);
+ }
+
  // Keep the archived fitting-room regression through direct fixture invocation, not the companion menu.
  await page.evaluate(()=>openMobileCharacterEC7());await page.locator('.ec7-character').waitFor();for(const slot of ['head','body','weapon'])assert.match(await page.locator('[data-ec8-slot-button="'+slot+'"]').innerText(),/Empty/);
  await page.waitForFunction(()=>/Drag to rotate|3D preview unavailable/.test(document.querySelector('[data-ec7-status]')?.textContent||''),null,{timeout:90000});
