@@ -23,7 +23,15 @@ func _initialize() -> void:
 	no_gear["equip"]={}
 	no_gear["inventory"]={}
 	var fx: Dictionary=stats.get("fx",{})
+	var ice: Dictionary=cat["skins"]["ice-warrior"]
+	var frost: Dictionary=S.effects(ice)
 	var checks: Array=[
+		not R.is_approved(cat,"ice-warrior"),
+		not R.view(cat,{"skinsV1":{"version":1,"owned":["ice-warrior"],"active":"ice-warrior"}})["owned"].has("ice-warrior"),
+		is_equal_approx(float(frost.get("ward",0)),0.25),
+		is_equal_approx(float(frost.get("guard",0)),0.10),
+		is_equal_approx(float(frost.get("hp",0)),0.06),
+		is_equal_approx(float(frost.get("damage",0)),0.05),
 		base.get("type")=="unarmed",
 		base.get("skinId")=="base-male",
 		base.get("fx")=={},

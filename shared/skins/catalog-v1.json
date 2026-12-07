@@ -19,6 +19,48 @@
       "unlock": {
         "type": "starter"
       }
+    },
+    "ice-warrior": {
+      "id": "ice-warrior",
+      "name": "Ice Warrior",
+      "rarity": "epic",
+      "status": "candidate",
+      "previewListed": true,
+      "nativeModel": "res://assets/generated/skins/ice-warrior.glb",
+      "companionModel": null,
+      "combat": {
+        "style": "sword",
+        "weapon": "Frostblade",
+        "shield": null
+      },
+      "boosts": {
+        "hp": 0.06,
+        "defence": 0.1,
+        "damage": 0.05
+      },
+      "perk": "frostbound",
+      "unlock": {
+        "type": "boss",
+        "id": "frostpine-boss",
+        "label": "Defeat Vargath, the Winter King in Frostpine"
+      },
+      "assetReview": {
+        "sourceName": "ICE WARRIOR.glb",
+        "sourceSha256": "758a33db404205dfe0419bf97254de2c110a20de988c6e42c3d4659fe019d579",
+        "bytes": 22658712,
+        "triangles": 1987046,
+        "vertices": 1041654,
+        "textureCount": 3,
+        "textureSize": 4096,
+        "rigged": false,
+        "animationCount": 0,
+        "textureCandidateSha256": "242257530a90932cafffa696c63dd1a360de8e053d623baca796117312ede11a",
+        "textureCandidateBytes": 15059780,
+        "textureCandidateSize": 2048,
+        "sourcePath": "native/assets/skin-candidates/ice-warrior-source.glb",
+        "combatProvisional": true,
+        "reason": "Awaiting source transfer, mesh reduction, rigging, weapon geometry identification, animation and visual validation."
+      }
     }
   }
 }

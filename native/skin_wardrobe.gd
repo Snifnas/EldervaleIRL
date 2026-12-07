@@ -117,7 +117,7 @@ func _filter(mode: int) -> void:
 	ids.clear()
 	var entries: Dictionary=catalogue.get("skins",{})
 	for id in entries:
-		if not SKINS.is_approved(catalogue,id): continue
+		if not SKINS.is_approved(catalogue,id) and not (entries[id].get("status")=="candidate" and entries[id].get("previewListed")==true): continue
 		var is_owned: bool=owned.has(id)
 		if (mode==1 and not is_owned) or (mode==2 and is_owned): continue
 		ids.append(id)
@@ -153,6 +153,11 @@ func _show_skin() -> void:
 		lines.append("Defence +%d%%" % roundi(clampf(float(defense),0,0.15)*100))
 	for key in effects:
 		lines.append(str(key).capitalize()+" +%d%%" % roundi(float(effects[key])*100))
+	if entry.get("status")!="approved":
+		lines.append("In preparation · model awaiting optimisation and rigging.")
+		detail.text="\n".join(lines)
+		activate.disabled=true
+		return
 	actor=AVATAR.new()
 	stage.add_child(actor)
 	if actor.call("build_skin",entry):

@@ -1444,8 +1444,8 @@
     },
     {
       "path": "shared/skins/catalog-v1.json",
-      "sha": "6a95445498133d782eac3f70becd0f989790ecab",
-      "bytes": 472,
+      "sha": "186a3220c9e081da74b8e997d532056cfb866908",
+      "bytes": 1906,
       "domain": "SK shared catalogue, pure rules or isolated regression fixture; not wired to browser runtime"
     },
     {
@@ -1462,8 +1462,8 @@
     },
     {
       "path": "shared/skins/wardrobe.mjs",
-      "sha": "311710cc7b483184424e56b244b9a27ed308f25f",
-      "bytes": 784,
+      "sha": "0664a13d14c696b8dd6f3b680f74984988faa926",
+      "bytes": 882,
       "domain": "SK4 read-only companion wardrobe and packaging regression"
     },
     {

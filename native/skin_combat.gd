@@ -4,7 +4,7 @@ extends RefCounted
 const SKINS=preload("res://skin_rules.gd")
 const LEVELS=preload("res://game_rules.gd")
 const GEAR=preload("res://reward_gear.gd")
-const PERKS={"fortitude":{"guard":0.12,"ward":0.10},"duelist":{"riposte":0.08},"relentless":{"combo":0.08},"swiftstep":{"dodge":0.10,"stamina":0.05},"shieldbreaker":{"break":0.20},"arcane_focus":{"precision":0.06,"resist":0.10},"steadfast":{"guardHeal":0.02}}
+const PERKS={"fortitude":{"guard":0.12,"ward":0.10},"duelist":{"riposte":0.08},"relentless":{"combo":0.08},"swiftstep":{"dodge":0.10,"stamina":0.05},"shieldbreaker":{"break":0.20},"arcane_focus":{"precision":0.06,"resist":0.10},"steadfast":{"guardHeal":0.02},"frostbound":{"ward":0.25,"guard":0.10}}
 # Deliberately excludes XP, economic multipliers and arbitrary user scripts.
 const BOOSTS=["hp","precision","damage","stamina","guard","dodge","ward","resist","heal","heavy","special","riposte","combo","break","guardHeal"]
 # type, range, cooldown, damage family. Distinct from the animation archetype.
