@@ -130,7 +130,7 @@ function makeRenderer(canvas,manifest){
  }
  return {draw,addBase,addGear,addAuthored,dispose};
 }
-async function mountLegacy(root,gear,{live,signal,assets=new Map(),inspectSlot=null}){
+export async function mountLegacy(root,gear,{live,signal,assets=new Map(),inspectSlot=null}){
  const status=root.querySelector('[data-ec7-status]'),canvas=root.querySelector('canvas'),notes=root.querySelector('[data-ec7-notes]'),controls=root.querySelector('[data-ec7-controls]');
  let renderer=null,frame=0,closed=false,yaw=inspectSlot ? .35 : 0,pitch=0,zoom=1,points=new Map(),pinch=0,observer,lighting='studio';
  const alive=()=>!closed&&!signal.aborted&&live()&&root.isConnected;

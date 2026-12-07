@@ -16,8 +16,8 @@
     },
     {
       "path": ".github/workflows/mobile-companion.yml",
-      "sha": "eebae57677859d1d6cd157fea228e1d2c15f5e82",
-      "bytes": 5504,
+      "sha": "294895789271a8d2b640bab50b1e715373853290",
+      "bytes": 5624,
       "domain": "Mobile companion packaging and regression"
     },
     {
@@ -688,8 +688,8 @@
     },
     {
       "path": "mobile-character-ec7.js",
-      "sha": "4800198281e968a11ae35d2eb9e4f9550d1cb0b0",
-      "bytes": 28670,
+      "sha": "d467fabe0d3084104fb6a0533d1a81ece1ddb8c9",
+      "bytes": 28677,
       "domain": "EC7 native-source mobile character viewer and validation"
     },
     {
@@ -763,6 +763,12 @@
       "sha": "6db205ed545d4ab5e286621693a2ac0d309137fb",
       "bytes": 8158,
       "domain": "Mobile companion packaging and regression"
+    },
+    {
+      "path": "mobile-wardrobe-sk4.mjs",
+      "sha": "63c2112a134683b31b136214d58f6e657475401f",
+      "bytes": 5002,
+      "domain": "SK4 read-only companion wardrobe and packaging regression"
     },
     {
       "path": "models/CREDITS.md",
@@ -970,8 +976,8 @@
     },
     {
       "path": "scripts/build-companion.mjs",
-      "sha": "f332cec24cbb35732e0da06220c95fcb2b0ab0f0",
-      "bytes": 1278,
+      "sha": "c419c390e1552da3bdaa842230e483877af0cc36",
+      "bytes": 1309,
       "domain": "Mobile companion packaging and regression"
     },
     {
@@ -1102,8 +1108,8 @@
     },
     {
       "path": "scripts/publish-companion.mjs",
-      "sha": "341ce035a14b92c8886434e5bcb2a2d5b7096a77",
-      "bytes": 6008,
+      "sha": "f9768339dc94d95b3f89138378fcffb23b0e82fb",
+      "bytes": 7441,
       "domain": "Mobile companion packaging and regression"
     },
     {
@@ -1347,6 +1353,12 @@
       "domain": "Mobile companion packaging and regression"
     },
     {
+      "path": "scripts/test-mobile-wardrobe-sk4.mjs",
+      "sha": "09ed9f499d696ee95d2c4f22aa0c0af40abcafb8",
+      "bytes": 1122,
+      "domain": "SK4 read-only companion wardrobe and packaging regression"
+    },
+    {
       "path": "scripts/test-mobile-writing-wr.mjs",
       "domain": "Mobile companion packaging and regression",
       "sha": "0dddcad8207d886b433fd80205ad31117d4eaee3",
@@ -1435,6 +1447,12 @@
       "sha": "d87ce3a78f4d737d2df162bcc8a0a1949390245c",
       "bytes": 1303,
       "domain": "SK shared catalogue, pure rules or isolated regression fixture; not wired to browser runtime"
+    },
+    {
+      "path": "shared/skins/wardrobe.mjs",
+      "sha": "311710cc7b483184424e56b244b9a27ed308f25f",
+      "bytes": 784,
+      "domain": "SK4 read-only companion wardrobe and packaging regression"
     },
     {
       "path": "supabase/discovery-reset-v16.sql",

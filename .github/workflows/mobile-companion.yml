@@ -5,6 +5,8 @@ on:
     paths:
       - 'index.html'
       - 'mobile-*.js'
+      - 'mobile-wardrobe-sk4.mjs'
+      - 'shared/skins/**'
       - 'mobile-avatar-tripo*.mjs'
       - 'assets/mobile-avatar/tripo/**'
       - 'scripts/publish-tripo.mjs'
@@ -49,6 +51,8 @@ on:
     paths:
       - 'index.html'
       - 'mobile-*.js'
+      - 'mobile-wardrobe-sk4.mjs'
+      - 'shared/skins/**'
       - 'mobile-avatar-tripo*.mjs'
       - 'assets/mobile-avatar/tripo/**'
       - 'scripts/publish-tripo.mjs'
