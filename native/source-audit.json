@@ -790,8 +790,8 @@
     },
     {
       "path": "mobile-wardrobe-sk4.mjs",
-      "sha": "bb9acea355609ca08cc13320cbcfe3d0e42a2299",
-      "bytes": 10676,
+      "sha": "b9076dfa0ca0d518b3525b4be2ffba05d42f61bd",
+      "bytes": 10856,
       "domain": "SK4 read-only companion wardrobe and packaging regression"
     },
     {
@@ -1132,7 +1132,7 @@
     },
     {
       "path": "scripts/publish-companion.mjs",
-      "sha": "baaed089829f7878e5c823fca9cf3c456e0dbb83",
+      "sha": "e5a968fc931211b87da35b6512488a27d5e45d69",
       "bytes": 8636,
       "domain": "Mobile companion packaging and regression"
     },
@@ -1216,7 +1216,7 @@
     },
     {
       "path": "scripts/test-companion-release.mjs",
-      "sha": "1c593f4a78829e988364f6fcc700b5a1722693f4",
+      "sha": "855cdbbdfae6af3ccd2b4ffcedd28a3ca619b902",
       "bytes": 2320,
       "domain": "Mobile companion packaging and regression"
     },
@@ -1318,8 +1318,8 @@
     },
     {
       "path": "scripts/test-mobile-character-ec7.mjs",
-      "sha": "38af0e4329a39d621c9c2771766e7b7aa1534145",
-      "bytes": 19707,
+      "sha": "1b286fa2cf2b42d3169f456dc5eb06469479fd38",
+      "bytes": 19858,
       "domain": "EC7 native-source mobile character viewer and validation"
     },
     {
@@ -1384,8 +1384,8 @@
     },
     {
       "path": "scripts/test-mobile-wardrobe-sk4.mjs",
-      "sha": "3c8631640fc1ff639acf8d30f74a32c320494c91",
-      "bytes": 6772,
+      "sha": "7c7bb29d02e78e4dd91cd784d0b806e171c0412d",
+      "bytes": 7493,
       "domain": "SK4 read-only companion wardrobe and packaging regression"
     },
     {
@@ -1474,8 +1474,8 @@
     },
     {
       "path": "shared/skins/catalog-v1.json",
-      "sha": "1b3a956372e437d85d20e26f3f44f1f700884b11",
-      "bytes": 4004,
+      "sha": "8572596c325e33f1e91cd2ea10a24c3ca28f3250",
+      "bytes": 4143,
       "domain": "SK shared catalogue, pure rules or isolated regression fixture; not wired to browser runtime"
     },
     {
@@ -1492,8 +1492,8 @@
     },
     {
       "path": "shared/skins/wardrobe.mjs",
-      "sha": "6e5eafb4218bab0f2c21f244ae251214bf6ea3f5",
-      "bytes": 5685,
+      "sha": "f95ea79c693d5eeb22447713e7f6326f2c4bab71",
+      "bytes": 6247,
       "domain": "SK4 read-only companion wardrobe and packaging regression"
     },
     {

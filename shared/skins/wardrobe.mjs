@@ -3,7 +3,7 @@ import {isApproved,skinView,selectSkin} from "./rules.mjs";
 export function wardrobeRows(catalog,state,filter="all"){
  const {owned,active}=skinView(catalog,state);
  return Object.keys(catalog?.skins??{}).filter(id=>isApproved(catalog,id)||catalog.skins[id]?.status==="candidate"&&catalog.skins[id]?.previewListed===true).map(id=>{
-  const r=catalog.skins[id];return {id,status:r.status,name:r.name??id,rarity:r.rarity??"common",owned:owned.includes(id)||hasShopSkin(catalog,state,id),active:id===active,priceGP:shopPrice(catalog,id),combat:r.combat??{},boosts:r.boosts??{},perk:r.perk??null,unlock:r.unlock??{},preview:r.companionModel??null};
+  const r=catalog.skins[id];return {id,status:r.status,name:r.name??id,rarity:r.rarity??"common",owned:owned.includes(id)||hasShopSkin(catalog,state,id),active:id===active,priceGP:shopPrice(catalog,id),combat:r.combat??{},boosts:r.boosts??{},xpBoosts:r.xpBoosts??{},perk:r.perk??null,unlock:r.unlock??{},preview:r.companionModel??null};
  }).filter(r=>filter==="all"||filter==="owned"&&r.owned||filter==="locked"&&!r.owned);
 }
 export function localSelection(catalog,state,id){return selectSkin(catalog,state,id,{inCombat:false,dead:false,pendingSave:false});}
@@ -53,6 +53,8 @@ export function purchaseSkin(catalog,state,id,models,expectedPrice){
 // with native/skin_combat.gd and native/reward_gear.gd; never apply these to saves.
 const boostInfo={hp:["Max HP",.10],defence:["Defence",.15],damage:["Damage",.15],precision:["Accuracy",.12],stamina:["Stamina",.15],guard:["Guard",.25],dodge:["Dodge",.20],ward:["Ward",.35],resist:["Resistance",.30],heal:["Healing",.15],heavy:["Heavy attacks",.15],special:["Special attacks",.15],riposte:["Riposte",.15],combo:["Combo",.15],break:["Guard break",.35],guardHeal:["Guard healing",.04]};
 const perks={fortitude:["Fortitude",{guard:.12,ward:.10}],duelist:["Duelist",{riposte:.08}],relentless:["Relentless",{combo:.08}],swiftstep:["Swiftstep",{dodge:.10,stamina:.05}],shieldbreaker:["Shieldbreaker",{break:.20}],arcane_focus:["Arcane Focus",{precision:.06,resist:.10}],steadfast:["Steadfast",{guardHeal:.02}],frostbound:["Frostbound",{ward:.25,guard:.10}]};
+// Exact existing skill IDs; no global or arbitrary reward multipliers.
+const xpSkills=["Attack","Strength","Defence","Hitpoints","Ranged","Prayer","Magic","Cooking","Woodcutting","Fletching","Fishing","Firemaking","Crafting","Smithing","Mining","Herblore","Agility","Thieving","Slayer","Farming","Runecraft","Hunter","Construction","Sailing"];
 export function skinBoostDetails(row){
  const direct=[],passive=[],raw=row?.boosts;
  const p=typeof row?.perk==="string"&&Object.hasOwn(perks,row.perk)?perks[row.perk]:null;
@@ -66,5 +68,7 @@ export function skinBoostDetails(row){
   const [label,cap]=boostInfo[key],base=value(raw&&Object.hasOwn(raw,key)?raw[key]:null,cap);
   const added=value(n,cap-base);if(added>0)passive.push(line(key,label,added));
  }
- return {boosts:direct,perk:p?{name:p[0],effects:passive}:null,weapon:typeof row?.combat?.weapon==="string"?row.combat.weapon:null};
+ const xp=[];
+ for(const skill of xpSkills){const n=value(row?.xpBoosts&&Object.hasOwn(row.xpBoosts,skill)?row.xpBoosts[skill]:null,.05);if(n>0)xp.push(line(skill,skill+" XP",n));}
+ return {boosts:direct,xpBoosts:xp,perk:p?{name:p[0],effects:passive}:null,weapon:typeof row?.combat?.weapon==="string"?row.combat.weapon:null};
 }

@@ -80,8 +80,11 @@
         "weapon": null,
         "shield": null
       },
-      "boosts": {},
-      "perk": null,
+      "boosts": {
+        "damage": 0.04,
+        "defence": 0.04
+      },
+      "perk": "swiftstep",
       "unlock": {
         "type": "shop",
         "priceGP": 1200,
@@ -117,7 +120,11 @@
         "bytes": 10548848,
         "yaw": 0
       },
-      "companionShop": true
+      "companionShop": true,
+      "xpBoosts": {
+        "Agility": 0.05,
+        "Hunter": 0.03
+      }
     }
   }
 }

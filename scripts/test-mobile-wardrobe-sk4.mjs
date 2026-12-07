@@ -85,9 +85,13 @@ assert.equal(localSelection(live,purchased,"ice-wolf"),null);
 console.log("SK4F companion shop: gold debit, protected native ledger, ownership, duplicate and invalid purchase checks passed");
 
 const details=id=>skinBoostDetails(wardrobeRows(live,{}).find(r=>r.id===id));
-assert.deepEqual(details("base-male"),{boosts:[],perk:null,weapon:null});
-assert.deepEqual(details("ice-wolf"),{boosts:[],perk:null,weapon:null});
-assert.deepEqual(details("ice-warrior"),{boosts:[{key:"hp",label:"Max HP",percent:6},{key:"defence",label:"Defence",percent:10},{key:"damage",label:"Damage",percent:5}],perk:{name:"Frostbound",effects:[{key:"ward",label:"Ward",percent:25},{key:"guard",label:"Guard",percent:10}]},weapon:"Frostblade"});
-assert.deepEqual(skinBoostDetails({boosts:{hp:9,damage:-1,defence:"0.1",xp:9,ward:.30,guard:.25,precision:NaN},perk:"frostbound"}),{boosts:[{key:"hp",label:"Max HP",percent:10},{key:"guard",label:"Guard",percent:25},{key:"ward",label:"Ward",percent:30}],perk:{name:"Frostbound",effects:[{key:"ward",label:"Ward",percent:5}]},weapon:null});
-assert.deepEqual(skinBoostDetails({perk:"__proto__"}),{boosts:[],perk:null,weapon:null});
+assert.deepEqual(details("base-male"),{boosts:[],xpBoosts:[],perk:null,weapon:null});
+assert.deepEqual(details("ice-wolf"),{boosts:[{key:"defence",label:"Defence",percent:4},{key:"damage",label:"Damage",percent:4}],xpBoosts:[{key:"Agility",label:"Agility XP",percent:5},{key:"Hunter",label:"Hunter XP",percent:3}],perk:{name:"Swiftstep",effects:[{key:"dodge",label:"Dodge",percent:10},{key:"stamina",label:"Stamina",percent:5}]},weapon:null});
+assert.deepEqual(details("ice-warrior"),{boosts:[{key:"hp",label:"Max HP",percent:6},{key:"defence",label:"Defence",percent:10},{key:"damage",label:"Damage",percent:5}],xpBoosts:[],perk:{name:"Frostbound",effects:[{key:"ward",label:"Ward",percent:25},{key:"guard",label:"Guard",percent:10}]},weapon:"Frostblade"});
+assert.deepEqual(skinBoostDetails({boosts:{hp:9,damage:-1,defence:"0.1",xp:9,ward:.30,guard:.25,precision:NaN},perk:"frostbound"}),{boosts:[{key:"hp",label:"Max HP",percent:10},{key:"guard",label:"Guard",percent:25},{key:"ward",label:"Ward",percent:30}],xpBoosts:[],perk:{name:"Frostbound",effects:[{key:"ward",label:"Ward",percent:5}]},weapon:null});
+assert.deepEqual(skinBoostDetails({perk:"__proto__"}),{boosts:[],xpBoosts:[],perk:null,weapon:null});
 console.log("SK4G skin boost and passive projection passed");
+
+assert.deepEqual(skinBoostDetails({xpBoosts:{Agility:.9,Hunter:.03,Magic:-1,Prayer:"0.02",Cooking:NaN,All:1,Unknown:.04}}).xpBoosts,[{key:"Agility",label:"Agility XP",percent:5},{key:"Hunter",label:"Hunter XP",percent:3}]);
+assert.deepEqual(skinBoostDetails({xpBoosts:Object.create({Agility:.05})}).xpBoosts,[]);
+console.log("SK4H Ice Wolf balance and bounded skill XP display passed");
