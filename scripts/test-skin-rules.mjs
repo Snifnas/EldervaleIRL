@@ -19,3 +19,10 @@ assert.equal(isApproved(catalog,"__proto__"),false);
 assert.equal(Object.hasOwn(legacy,"skinsV1"),false);
 assert.equal(catalog.skins["base-male"].combat.weapon,null);
 console.log("SK1 catalogue parity and ownership cases passed");
+
+// User-provided Ice Wolf must not become selectable until full rig and release review.
+assert.equal(catalog.skins["ice-wolf"].status,"candidate");
+assert.equal(isApproved(catalog,"ice-wolf"),false);
+const forgedWolf={skinsV1:{version:1,owned:["ice-wolf"],active:"ice-wolf"}};
+assert.deepEqual(skinView(catalog,forgedWolf),{owned:["base-male"],active:"base-male"});
+assert.equal(selectSkin(catalog,forgedWolf,"ice-wolf",good),null);

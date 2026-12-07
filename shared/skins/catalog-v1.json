@@ -61,6 +61,43 @@
         "combatProvisional": true,
         "reason": "Awaiting source transfer, mesh reduction, rigging, weapon geometry identification, animation and visual validation."
       }
+    },
+    "ice-wolf": {
+      "id": "ice-wolf",
+      "name": "Ice Wolf",
+      "rarity": "pending",
+      "status": "candidate",
+      "previewListed": true,
+      "nativeModel": "res://assets/generated/skins/ice-wolf.glb",
+      "companionModel": null,
+      "combat": {
+        "style": "unarmed",
+        "weapon": null,
+        "shield": null
+      },
+      "boosts": {},
+      "perk": null,
+      "unlock": {
+        "type": "pending",
+        "label": "Pending asset and progression review"
+      },
+      "assetReview": {
+        "sourceName": "ice wolf character 3d model(1).glb",
+        "sourceSha256": "9cf2360525b630ccaab11b46e5121507265c3d3f27373cd3692e218cd46797a6",
+        "bytes": 24826508,
+        "triangles": 97281,
+        "vertices": 80929,
+        "textureCount": 3,
+        "textureSize": 4096,
+        "rigged": false,
+        "animationCount": 0,
+        "textureCandidateSha256": "b31b53e7170139ce82a82760d287e54e39e397db468793b52813279a1deb02bf",
+        "textureCandidateBytes": 10548848,
+        "textureCandidateSize": 2048,
+        "sourcePath": "native/assets/skin-candidates/ice-wolf-source.glb",
+        "combatProvisional": true,
+        "reason": "Unrigged source; binary transfer, mesh reduction, rigging, combat kit review, entitlement and render validation pending."
+      }
     }
   }
 }
