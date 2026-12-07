@@ -17,9 +17,9 @@
         0
       ],
       "scale": [
-        0.3361058005307925,
-        0.30893128899851563,
-        0.31465223879478443
+        0.319300510504253,
+        0.299663350328560,
+        0.292626582079150
       ],
       "bone": "mixamorig:Head",
       "hide": [],
@@ -1584,7 +1584,7 @@
           18227
         ]
       },
-      "provenance": "User-supplied source helmet, optimized PBR derivative, fitted on exact Tripo rest mesh; native and device acceptance pending; wearer feedback: narrower shell fit, original scalp coverage retained; device visual validation pending"
+      "provenance": "User-supplied source helmet, optimized PBR derivative, fitted on exact Tripo rest mesh; native and device acceptance pending; wearer feedback: second close-fit pass, reduced shell width and depth, original scalp coverage retained; device visual validation pending"
     }
   }
 }

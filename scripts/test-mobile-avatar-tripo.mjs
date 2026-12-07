@@ -49,7 +49,7 @@ import {readFileSync} from 'node:fs';
 const liveHelm=JSON.parse(readFileSync(new URL('../assets/mobile-avatar/tripo/catalog.json',import.meta.url),'utf8')).items[iron];
 const fittedHelm=JSON.parse(readFileSync(new URL('../assets/mobile-avatar/tripo/equipment-candidates.json',import.meta.url),'utf8')).items[iron];
 assert.deepEqual(fittedHelm.companion.fit,{position:liveHelm.position,rotation:liveHelm.rotation,scale:liveHelm.scale,bone:liveHelm.bone});
-assert.deepEqual(liveHelm.scale,[0.3361058005307925,0.30893128899851563,0.31465223879478443]);
+assert.deepEqual(liveHelm.scale,[0.319300510504253,0.299663350328560,0.292626582079150]);
 assert.deepEqual(liveHelm.position,[-0.005322257300802008,1.6094353976705984,0.017877925013625527]);
 assert.equal(liveHelm.bone,'mixamorig:Head');
 assert.deepEqual(liveHelm.coverage,fittedHelm.coverage.companion);

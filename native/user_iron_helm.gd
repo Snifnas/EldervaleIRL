@@ -7,8 +7,8 @@ const SOURCE_SHA="5bc1791400ca66f17ae56fc017f89487cecc43029f7ecd5da92242902f425c
 const MANIFEST="res://data/user-iron-helm.json"
 const ASSET="res://assets/generated/equipment/iron-full-helm.glb"
 const MAX_TRIANGLES=30000
-# Wearer feedback: tighten the approved shell without scaling its parent or skeleton.
-const FIT_SCALE=Vector3(0.90,0.96,0.94)
+# Wearer feedback: second close-fit pass: tighten the approved shell without scaling its parent or skeleton.
+const FIT_SCALE=Vector3(0.86,0.93,0.90)
 const FIT_LIFT=Vector3(0,0.004,0)
 
 static func fitted_attachment(center: Vector3) -> Transform3D:

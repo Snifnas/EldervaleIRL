@@ -5,7 +5,7 @@ func _initialize() -> void:
 	var shell:=AABB(Vector3(-0.11,-0.13,-0.12),Vector3(0.22,0.27,0.24))
 	assert(HELM.fit_bounds(shell,face))
 	var attachment: Transform3D=HELM.fitted_attachment(Vector3(0,1.66,0))
-	assert(attachment.basis.get_scale().is_equal_approx(Vector3(0.90,0.96,0.94)))
+	assert(attachment.basis.get_scale().is_equal_approx(Vector3(0.86,0.93,0.90)))
 	assert(attachment.origin.is_equal_approx(Vector3(0,1.664,0)))
 	assert(not HELM.fit_bounds(AABB(Vector3(-0.39,-0.49,-0.36),Vector3(0.78,0.98,0.72)),face))
 	assert(not HELM.fit_bounds(AABB(Vector3(1,1,1),shell.size),face))
