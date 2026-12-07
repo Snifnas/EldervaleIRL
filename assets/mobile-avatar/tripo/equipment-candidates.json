@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "items": {
+    "ev:item:Bronze%20platebody": {
+      "slot": "body",
+      "status": "blocked",
+      "skin": "shared",
+      "baseSha256": "358d89a0bc90cd4c2a97976cd7022c64fd44c8a40bda6a7c4b9d1ab5cb830ae2",
+      "native": {
+        "file": "eldervale_cuirass_native.glb",
+        "bytes": 5432472,
+        "sha256": "31ef722e71213455caf80a9ae5f91cb30648601e4b9e8d3abe8b93794053c6d1",
+        "triangles": 39999
+      },
+      "companion": {
+        "file": "eldervale_cuirass_companion.glb",
+        "bytes": 2032420,
+        "sha256": "16c2e59fbbf467e7c5323cbae2627dae350a4ded0e75995b2cc045dbae684b3c",
+        "triangles": 15000
+      },
+      "coverage": null,
+      "icon": null,
+      "blockers": [
+        "Binary upload pending",
+        "Companion geometry outliers (54 affected triangles)",
+        "Production native retargeted rig and selective coverage not verified",
+        "Runtime and visual tests pending"
+      ]
+    }
+  }
+}
