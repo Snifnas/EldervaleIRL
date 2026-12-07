@@ -3,7 +3,7 @@ import {isApproved,skinView,selectSkin} from "./rules.mjs";
 export function wardrobeRows(catalog,state,filter="all"){
  const {owned,active}=skinView(catalog,state);
  return Object.keys(catalog?.skins??{}).filter(id=>isApproved(catalog,id)||catalog.skins[id]?.status==="candidate"&&catalog.skins[id]?.previewListed===true).map(id=>{
-  const r=catalog.skins[id];return {id,status:r.status,name:r.name??id,rarity:r.rarity??"common",owned:owned.includes(id)||hasShopSkin(catalog,state,id),active:id===active,priceGP:shopPrice(catalog,id),combat:r.combat??{},boosts:r.boosts??{},xpBoosts:r.xpBoosts??{},perk:r.perk??null,unlock:r.unlock??{},preview:r.companionModel??null};
+  const r=catalog.skins[id];return {id,status:r.status,name:r.name??id,rarity:r.rarity??"common",owned:owned.includes(id)||hasShopSkin(catalog,state,id)||hasBossSkin(catalog,state,id),active:id===active,priceGP:shopPrice(catalog,id),combat:r.combat??{},boosts:r.boosts??{},xpBoosts:r.xpBoosts??{},perk:r.perk??null,unlock:r.unlock??{},preview:r.companionModel??null};
  }).filter(r=>filter==="all"||filter==="owned"&&r.owned||filter==="locked"&&!r.owned);
 }
 export function localSelection(catalog,state,id){return selectSkin(catalog,state,id,{inCombat:false,dead:false,pendingSave:false});}
@@ -39,6 +39,9 @@ function ledger(state){
  if(!l||l.version!==1||!l.purchases||typeof l.purchases!=="object"||Array.isArray(l.purchases))return null;
  for(const [id,p] of Object.entries(l.purchases))if(!/^[a-z0-9][a-z0-9-]*$/.test(id)||!p||!Number.isSafeInteger(p.paidGP)||p.paidGP<=0)return null;
  return l;
+}
+export function hasBossSkin(catalog,state,id){
+ const r=catalog?.skins?.[id];return id==="ice-warrior"&&r?.id===id&&r.previewListed===true&&r.unlock?.type==="boss"&&r.unlock.id==="frostpine-boss"&&state?.bossVictories?.[r.unlock.id]===true;
 }
 export function hasShopSkin(catalog,state,id){
  const l=ledger(state);return shopPrice(catalog,id)!==null&&!!l&&Object.hasOwn(l.purchases,id);
