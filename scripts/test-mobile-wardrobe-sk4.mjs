@@ -95,3 +95,26 @@ console.log("SK4G skin boost and passive projection passed");
 assert.deepEqual(skinBoostDetails({xpBoosts:{Agility:.9,Hunter:.03,Magic:-1,Prayer:"0.02",Cooking:NaN,All:1,Unknown:.04}}).xpBoosts,[{key:"Agility",label:"Agility XP",percent:5},{key:"Hunter",label:"Hunter XP",percent:3}]);
 assert.deepEqual(skinBoostDetails({xpBoosts:Object.create({Agility:.05})}).xpBoosts,[]);
 console.log("SK4H Ice Wolf balance and bounded skill XP display passed");
+
+
+// SK4I: actual source reconstruction, shop price, entitlement and bonus projection.
+const {readSkinSource,previewTriangles}=await import("./publish-skin-previews.mjs");
+const {createHash}=await import("node:crypto");
+const samurai="cybernetic-samurai",sam=live.skins[samurai],samModels={schema:1,models:{[samurai]:entry(samurai)}};
+assert.equal(sam.status,"candidate");assert.equal(sam.companionSource.parts,17);
+const realBytes=await readSkinSource("assets/skins/source/"+samurai+".glb",sam.companionSource);
+assert.equal(realBytes.length,6314916);
+assert.equal(createHash("sha256").update(realBytes).digest("hex"),"213f1596539587eb5e45e0eb6f083c67913cc6273579de9aa5a7728d06a3a381");
+assert.equal(previewTriangles(realBytes),109999);
+assert.equal(shopPrice(live,samurai),1500);
+assert.equal(purchaseSkin(live,{...wallet,coins:1499},samurai,samModels,1500),null);
+assert.equal(purchaseSkin(live,wallet,samurai,null,1500),null);
+assert.equal(purchaseSkin(live,wallet,samurai,samModels,1499),null);
+const samOwned=purchaseSkin(live,{...wallet,coins:2000},samurai,samModels,1500);
+assert.equal(samOwned.coins,500);assert.deepEqual(samOwned.xp,wallet.xp);
+assert.equal(samOwned.companionSkinsV1.purchases[samurai].paidGP,1500);
+assert.equal(purchaseSkin(live,samOwned,samurai,samModels,1500),null);
+assert.equal(canDisplay(live,samOwned,samurai,samModels),true);
+assert.equal(localSelection(live,samOwned,samurai),null);
+assert.deepEqual(details(samurai),{boosts:[{key:"damage",label:"Damage",percent:5},{key:"precision",label:"Accuracy",percent:4}],xpBoosts:[{key:"Attack",label:"Attack XP",percent:4},{key:"Smithing",label:"Smithing XP",percent:3}],perk:{name:"Duelist",effects:[{key:"riposte",label:"Riposte",percent:8}]},weapon:"Cybernetic Katana"});
+console.log("SK4I Samurai exact GLB source, companion purchase and planned boost projection passed");

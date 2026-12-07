@@ -1,4 +1,4 @@
-import {readFile,writeFile,mkdir,mkdtemp,rm} from "node:fs/promises";
+import {readFile,writeFile,mkdir,mkdtemp,rm,readdir} from "node:fs/promises";
 import {createHash} from "node:crypto";
 import {execFileSync} from "node:child_process";
 import {join,resolve} from "node:path";
@@ -19,6 +19,25 @@ export function previewTriangles(bytes){
  if(!Number.isSafeInteger(count)||count<=0)throw Error("Empty preview");
  return count;
 }
+// Transport-limited uploads can use exact raw binary chunks. They are never
+// published individually, and the same full-file SHA-256 gate still applies.
+export async function readSkinSource(source,expected){
+ const count=expected.parts;
+ if(count!==undefined&&(!Number.isSafeInteger(count)||count<1||count>128))throw Error("Invalid skin part count");
+ try{return await readFile(source)}catch(e){if(e.code!=="ENOENT")throw e;if(count===undefined)return null}
+ const dir=source+".parts",names=Array.from({length:count},(_,i)=>String(i).padStart(3,"0")+".bin");
+ const found=(await readdir(dir)).sort();
+ if(found.length!==names.length||found.some((name,i)=>name!==names[i]))throw Error("Incomplete or unexpected skin parts: "+source);
+ const chunks=[];let total=0;
+ for(const name of names){
+  const chunk=await readFile(join(dir,name));
+  total+=chunk.length;
+  if(chunk.length===0||chunk.length>1024*1024||total>expected.bytes)throw Error("Invalid skin part size: "+name);
+  chunks.push(chunk);
+ }
+ if(total!==expected.bytes)throw Error("Incomplete skin source: "+source);
+ return Buffer.concat(chunks,total);
+}
 export async function publishSkinPreviews(output,catalogue){
  const target=join(output,"ma"),models={},files=["./ma/skin-previews.json"];await mkdir(target,{recursive:true});
  for(const [id,row] of Object.entries(catalogue?.skins??{})){
@@ -26,15 +45,16 @@ export async function publishSkinPreviews(output,catalogue){
   const expected=row.companionSource;
   if(!/^[a-z0-9][a-z0-9-]*$/.test(id)||!Number.isSafeInteger(expected.bytes)||expected.bytes<=20||expected.bytes>40*1024*1024||!/^([0-9a-f]{64})$/.test(expected.sha256||"")||![0,90,180,270].includes(expected.yaw))throw Error("Invalid skin source metadata: "+id);
   const source=resolve("assets/skins/source",id+".glb");
-  let bytes;try{bytes=await readFile(source)}catch(e){if(e.code!=="ENOENT")throw e;console.log("SK4E source not uploaded: "+id);continue}
+  let bytes=await readSkinSource(source,expected);if(!bytes){console.log("SK4E source not uploaded: "+id);continue}
   if(bytes.length!==expected.bytes||sha(bytes)!==expected.sha256)throw Error("SK4E source checksum mismatch: "+id);
   let triangles=previewTriangles(bytes);
   if(triangles>250000){
    const dir=await mkdtemp(join(tmpdir(),"eldervale-skin-"));
    try{
-    const dest=join(dir,"preview.glb"),cli=resolve("node_modules/gltfpack/cli.js");
+    const dest=join(dir,"preview.glb"),cli=resolve("node_modules/gltfpack/cli.js"),input=join(dir,"source.glb");
+    await writeFile(input,bytes);
     for(const ratio of [.10,.045]){
-     execFileSync(process.execPath,[cli,"-i",source,"-o",dest,"-noq","-kn","-ke","-km","-si",String(ratio),"-se","0.1"],{timeout:120000,stdio:"pipe"});
+     execFileSync(process.execPath,[cli,"-i",input,"-o",dest,"-noq","-kn","-ke","-km","-si",String(ratio),"-se","0.1"],{timeout:120000,stdio:"pipe"});
      bytes=await readFile(dest);triangles=previewTriangles(bytes);
      if(triangles<=250000)break;
     }

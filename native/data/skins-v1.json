@@ -125,6 +125,64 @@
         "Agility": 0.05,
         "Hunter": 0.03
       }
+    },
+    "cybernetic-samurai": {
+      "id": "cybernetic-samurai",
+      "name": "Cybernetic Samurai",
+      "rarity": "rare",
+      "status": "candidate",
+      "previewListed": true,
+      "nativeModel": "res://assets/generated/skins/cybernetic-samurai.glb",
+      "companionModel": null,
+      "combat": {
+        "style": "sword",
+        "weapon": "Cybernetic Katana",
+        "shield": null
+      },
+      "boosts": {
+        "damage": 0.05,
+        "precision": 0.04
+      },
+      "perk": "duelist",
+      "unlock": {
+        "type": "shop",
+        "priceGP": 1500,
+        "label": "Purchase in the Skin Shop for 1,500 gp"
+      },
+      "assetReview": {
+        "sourceName": "cybernetic samurai 3d model.zip",
+        "sourceSha256": "81178ba60344f2cbf3cf784e82da457563c7a34829e77383474b712448865fea",
+        "bytes": 143406292,
+        "triangles": 4750646,
+        "vertices": 2541316,
+        "textureCount": 2,
+        "textureSize": 4096,
+        "rigged": false,
+        "animationCount": 0,
+        "textureCandidateSha256": "213f1596539587eb5e45e0eb6f083c67913cc6273579de9aa5a7728d06a3a381",
+        "textureCandidateBytes": 6314916,
+        "textureCandidateSize": 2048,
+        "sourcePath": "assets/skins/source/cybernetic-samurai.glb.parts",
+        "combatProvisional": true,
+        "reason": "Verified static companion GLB; native LOD, rigging, weapon separation, attachment and animation review required before native approval.",
+        "nativeCandidate": {
+          "sha256": "6d6641c6edb378dc356333a46b4056bbb0a68c97df2682a51c1544b1e6adc10c",
+          "bytes": 16555624,
+          "triangles": 349999,
+          "uploaded": false
+        }
+      },
+      "companionSource": {
+        "sha256": "213f1596539587eb5e45e0eb6f083c67913cc6273579de9aa5a7728d06a3a381",
+        "bytes": 6314916,
+        "yaw": 0,
+        "parts": 17
+      },
+      "companionShop": true,
+      "xpBoosts": {
+        "Attack": 0.04,
+        "Smithing": 0.03
+      }
     }
   }
 }

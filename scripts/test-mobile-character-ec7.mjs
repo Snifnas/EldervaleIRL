@@ -52,9 +52,11 @@ for(const engine of [chromium,webkit]){
  const preferenceBefore=await page.evaluate(()=>localStorage.getItem('irl:companion-skin:v1:fixture'));
  await wardrobe.locator('[data-filter="locked"]').click();assert(!(await wardrobe.innerText()).includes('In development'));
  const models=JSON.parse(await readFile('dist/ma/skin-previews.json','utf8')).models;
- for(const [id,name] of [['ice-wolf','Ice Wolf'],['ice-warrior','Ice Warrior']]){
+ assert.equal(models['cybernetic-samurai']?.sha256,'213f1596539587eb5e45e0eb6f083c67913cc6273579de9aa5a7728d06a3a381');
+ assert.equal(models['cybernetic-samurai']?.triangles,109999);
+ for(const [id,name] of [['ice-wolf','Ice Wolf'],['ice-warrior','Ice Warrior'],['cybernetic-samurai','Cybernetic Samurai']]){
   await wardrobe.locator('[data-skin-id="'+id+'"]').click();assert(await wardrobe.locator('[data-select]').isDisabled());assert.match(await wardrobe.locator('[data-current-name]').innerText(),new RegExp(name+' · Preview'));assert.equal(await wardrobe.locator('[data-model]').getAttribute('data-preview-skin'),id);assert.match(await wardrobe.locator('[data-skin-count]').innerText(),/Active: Base Male/);
-  const statText=await wardrobe.locator('[data-skin-boosts]').innerText();if(id==='ice-warrior'){for(const value of ['+6%','+10%','+5%','+25%','Frostbound','Frostblade'])assert(statText.includes(value));}else for(const value of ['+4%','+10%','+5%','+3%','Swiftstep','Agility XP','Hunter XP'])assert(statText.includes(value));assert.equal(await wardrobe.locator('[data-model] img').count(),0);
+  const statText=await wardrobe.locator('[data-skin-boosts]').innerText();if(id==='ice-warrior'){for(const value of ['+6%','+10%','+5%','+25%','Frostbound','Frostblade'])assert(statText.includes(value));}else if(id==='ice-wolf'){for(const value of ['+4%','+10%','+5%','+3%','Swiftstep','Agility XP','Hunter XP'])assert(statText.includes(value));}else for(const value of ['+5%','+4%','+8%','+3%','Duelist','Accuracy','Attack XP','Smithing XP','Cybernetic Katana'])assert(statText.includes(value));assert.equal(await wardrobe.locator('[data-model] img').count(),0);
   if(models[id]){
    await page.waitForFunction(()=>/Drag to rotate|3D preview unavailable/.test(document.querySelector('[data-skin-wardrobe] [data-ec7-status]')?.textContent||document.querySelector('[data-skin-wardrobe] [data-model]')?.textContent||''),null,{timeout:90000});
    if(strict){await page.waitForFunction(()=>!!document.querySelector('[data-skin-wardrobe] .ec7-stage')?.dataset.tripoFrame);await wardrobe.locator('[data-ec7-control="back"]').click();await page.waitForFunction(()=>document.querySelector('[data-skin-wardrobe] .ec7-stage')?.dataset.tripoView==='-1');await wardrobe.locator('[data-ec7-control="front"]').click();await page.waitForFunction(()=>document.querySelector('[data-skin-wardrobe] .ec7-stage')?.dataset.tripoView==='1');await wardrobe.locator('[data-ec7-control="in"]').click();assert(requests.some(r=>r.endsWith('/ma/'+models[id].file)));}
@@ -76,6 +78,21 @@ for(const engine of [chromium,webkit]){
   await wardrobe.locator('[data-close]').click();await wardrobe.waitFor({state:'detached'});
   await page.evaluate(p=>{S=JSON.parse(window.ec7Before);if(p===null)localStorage.removeItem('irl:companion-skin:v1:fixture');else localStorage.setItem('irl:companion-skin:v1:fixture',p);},preferenceBefore);
  }
+
+ // Samurai shop fixture: insufficient funds, confirmed debit, use and duplicate prevention.
+ await page.evaluate(()=>{S.coins=1499;window.irlCommitCompanionPurchase=async apply=>apply()?'confirmed':'duplicate';window.confirm=()=>true;});
+ await page.locator('[data-skin-shop-open]').click();await wardrobe.locator('[data-skin-id="cybernetic-samurai"]').click();
+ assert.match(await wardrobe.locator('[data-select]').innerText(),/Insufficient gold/);assert(await wardrobe.locator('[data-select]').isDisabled());
+ await wardrobe.locator('[data-close]').click();await wardrobe.waitFor({state:'detached'});
+ await page.evaluate(()=>{S.coins=2000;});
+ await page.locator('[data-skin-shop-open]').click();await wardrobe.locator('[data-skin-id="cybernetic-samurai"]').click();
+ assert.match(await wardrobe.locator('[data-select]').innerText(),/1,500 gp/);
+ await wardrobe.locator('[data-select]').click();await wardrobe.locator('[data-shop-notice]').getByText('Cybernetic Samurai purchased.').waitFor();
+ assert.equal(await page.evaluate(()=>S.coins),500);assert.equal(await page.evaluate(()=>S.companionSkinsV1.purchases['cybernetic-samurai'].paidGP),1500);
+ await wardrobe.locator('[data-select]').click();assert.match(await wardrobe.locator('[data-current-name]').innerText(),/Cybernetic Samurai · Active skin/);
+ await wardrobe.locator('[data-filter="shop"]').click();await wardrobe.locator('[data-skin-id="cybernetic-samurai"]').click();assert(!(await wardrobe.locator('[data-select]').innerText()).includes('Buy'));assert.equal(await page.evaluate(()=>S.coins),500);
+ await wardrobe.locator('[data-close]').click();await wardrobe.waitFor({state:'detached'});
+ await page.evaluate(p=>{S=JSON.parse(window.ec7Before);if(p===null)localStorage.removeItem('irl:companion-skin:v1:fixture');else localStorage.setItem('irl:companion-skin:v1:fixture',p);},preferenceBefore);
 
  // Keep the archived fitting-room regression through direct fixture invocation, not the companion menu.
  await page.evaluate(()=>openMobileCharacterEC7());await page.locator('.ec7-character').waitFor();for(const slot of ['head','body','weapon'])assert.match(await page.locator('[data-ec8-slot-button="'+slot+'"]').innerText(),/Empty/);

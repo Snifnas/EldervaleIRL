@@ -1,3 +1,5 @@
 # Full skin preview source intake
 
 Upload the validated GLB to `assets/skins/source/<skin-id>.glb`. Register its stable ID, name, rarity, acquisition and `companionSource: {sha256, bytes, yaw}` in shared/skins/catalog-v1.json and mirror native/data/skins-v1.json. For companion shop exclusives use `companionShop: true` and `unlock: {type: "shop", priceGP: integer, label: ...}`. Quest/boss unlocks never qualify. The build verifies SHA-256, bounds triangle counts and publishes actual GLBs; no native rig or ownership grant is implied. Source files are not precached.
+
+When a transport API rejects a full binary request, the exact GLB may instead be stored as numbered raw chunks in `<skin-id>.glb.parts/000.bin` onward, with `companionSource.parts` set to the number of chunks (1–128). Each chunk is at most 1 MiB. The publisher requires an exact contiguous directory, reconstructs the original GLB, checks its full byte count and SHA-256 and publishes only the complete GLB. The Samurai uses this lossless route; no browser-side assembly, new decoder or shell precache.
