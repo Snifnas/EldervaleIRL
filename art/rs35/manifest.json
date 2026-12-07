@@ -81,7 +81,7 @@
     }
   ],
   "textures": 10,
-  "bytes": 6602116,
+  "bytes": 6602112,
   "rig": {
     "jointNames": [
       "root",
@@ -1009,16 +1009,16 @@
       "rs21_boots": [
         [
           [
-            -0.153858,
-            0.156233
+            -0.155009,
+            0.157376
           ],
           [
             0,
             0.245
           ],
           [
-            -0.184487,
-            0.123896
+            -0.187414,
+            0.126868
           ]
         ]
       ],
@@ -1242,94 +1242,94 @@
           "cuffSamples": 117,
           "coveredSamples": 1432,
           "outsideAnalyticEnvelope": 0,
-          "maxNormalizedRadius": 0.988142,
+          "maxNormalizedRadius": 0.968992,
           "minSkinY": 0.01561,
           "soleY": 0,
-          "enlargement": 1.019329,
+          "enlargement": 1.039474,
           "rings": [
             {
               "y": 0,
               "cx": -0.09515,
               "cz": 0.084255,
-              "rx": 0.047825,
-              "rz": 0.027051
+              "rx": 0.04877,
+              "rz": 0.027586
             },
             {
               "y": 0.011,
               "cx": -0.09515,
               "cz": 0.084255,
-              "rx": 0.045786,
-              "rz": 0.025013
+              "rx": 0.046691,
+              "rz": 0.025507
             },
             {
               "y": 0.025,
               "cx": -0.087839,
               "cz": 0.066068,
-              "rx": 0.051199,
-              "rz": 0.041513
+              "rx": 0.052211,
+              "rz": 0.042333
             },
             {
               "y": 0.044,
               "cx": -0.089308,
               "cz": -0.026453,
-              "rx": 0.058333,
-              "rz": 0.150349
+              "rx": 0.059486,
+              "rz": 0.15332
             },
             {
               "y": 0.063,
               "cx": -0.089466,
               "cz": -0.034942,
-              "rx": 0.059131,
-              "rz": 0.147886
+              "rx": 0.0603,
+              "rz": 0.150809
             },
             {
               "y": 0.083,
               "cx": -0.093733,
               "cz": -0.047055,
-              "rx": 0.048186,
-              "rz": 0.119044
+              "rx": 0.049139,
+              "rz": 0.121397
             },
             {
               "y": 0.106,
               "cx": -0.096249,
               "cz": -0.077933,
-              "rx": 0.044558,
-              "rz": 0.091486
+              "rx": 0.045439,
+              "rz": 0.093294
             },
             {
               "y": 0.133,
               "cx": -0.098818,
               "cz": -0.088747,
-              "rx": 0.038009,
-              "rz": 0.059279
+              "rx": 0.03876,
+              "rz": 0.060451
             },
             {
               "y": 0.163,
               "cx": -0.099344,
               "cz": -0.091075,
-              "rx": 0.042318,
-              "rz": 0.053392
+              "rx": 0.043155,
+              "rz": 0.054447
             },
             {
               "y": 0.194,
               "cx": -0.099344,
               "cz": -0.090958,
-              "rx": 0.042318,
-              "rz": 0.053273
+              "rx": 0.043155,
+              "rz": 0.054326
             },
             {
               "y": 0.224,
               "cx": -0.095645,
               "cz": -0.085402,
-              "rx": 0.058213,
-              "rz": 0.061986
+              "rx": 0.059364,
+              "rz": 0.063211
             },
             {
               "y": 0.245,
               "cx": -0.095645,
               "cz": -0.085402,
-              "rx": 0.058213,
-              "rz": 0.061986
+              "rx": 0.059364,
+              "rz": 0.063211
             }
           ]
         },
@@ -1339,94 +1339,94 @@
           "cuffSamples": 117,
           "coveredSamples": 1431,
           "outsideAnalyticEnvelope": 0,
-          "maxNormalizedRadius": 0.982894,
+          "maxNormalizedRadius": 0.963846,
           "minSkinY": 0.01388,
           "soleY": 0,
-          "enlargement": 1.012,
+          "enlargement": 1.032,
           "rings": [
             {
               "y": 0,
               "cx": 0.093861,
               "cz": 0.084531,
-              "rx": 0.047036,
-              "rz": 0.026575
+              "rx": 0.047965,
+              "rz": 0.0271
             },
             {
               "y": 0.011,
               "cx": 0.093861,
               "cz": 0.084531,
-              "rx": 0.045012,
-              "rz": 0.024551
+              "rx": 0.045901,
+              "rz": 0.025036
             },
             {
               "y": 0.025,
               "cx": 0.086548,
               "cz": 0.066181,
-              "rx": 0.050388,
-              "rz": 0.041097
+              "rx": 0.051384,
+              "rz": 0.041909
             },
             {
               "y": 0.044,
               "cx": 0.088879,
               "cz": -0.026454,
-              "rx": 0.05737,
-              "rz": 0.14666
+              "rx": 0.058504,
+              "rz": 0.149558
             },
             {
               "y": 0.063,
               "cx": 0.088879,
               "cz": -0.036405,
-              "rx": 0.060566,
-              "rz": 0.148082
+              "rx": 0.061763,
+              "rz": 0.151009
             },
             {
               "y": 0.083,
               "cx": 0.093681,
               "cz": -0.046896,
-              "rx": 0.047888,
-              "rz": 0.11835
+              "rx": 0.048834,
+              "rz": 0.120688
             },
             {
               "y": 0.106,
               "cx": 0.096248,
               "cz": -0.077918,
-              "rx": 0.044312,
-              "rz": 0.091002
+              "rx": 0.045188,
+              "rz": 0.092801
             },
             {
               "y": 0.133,
               "cx": 0.098731,
               "cz": -0.089076,
-              "rx": 0.037657,
-              "rz": 0.059159
+              "rx": 0.038401,
+              "rz": 0.060329
             },
             {
               "y": 0.163,
               "cx": 0.098994,
               "cz": -0.091852,
-              "rx": 0.041905,
-              "rz": 0.052929
+              "rx": 0.042733,
+              "rz": 0.053975
             },
             {
               "y": 0.194,
               "cx": 0.098994,
               "cz": -0.091852,
-              "rx": 0.041905,
-              "rz": 0.052929
+              "rx": 0.042733,
+              "rz": 0.053975
             },
             {
               "y": 0.224,
               "cx": 0.098404,
               "cz": -0.086464,
-              "rx": 0.057829,
-              "rz": 0.061632
+              "rx": 0.058972,
+              "rz": 0.06285
             },
             {
               "y": 0.245,
               "cx": 0.098404,
               "cz": -0.086464,
-              "rx": 0.057829,
-              "rz": 0.061632
+              "rx": 0.058972,
+              "rz": 0.06285
             }
           ]
         }
@@ -2626,597 +2626,597 @@
     "skinTriangles": 4640,
     "rest": {
       "pairs": {
-        "rs21_body": 6
+        "rs21_body": 0
       },
       "hits": {
-        "rs21_body": 2
+        "rs21_body": 0
       },
-      "affected": 2,
-      "ratio": 0.00125
+      "affected": 0,
+      "ratio": 0
     },
     "clips": [
       {
         "name": "Idle",
         "pairs": {
-          "rs21_body": 6
+          "rs21_body": 0
         },
         "hits": {
-          "rs21_body": 2
+          "rs21_body": 0
         },
-        "affected": 2,
-        "ratio": 0.00125
+        "affected": 0,
+        "ratio": 0
       },
       {
         "name": "Walk",
         "pairs": {
-          "rs21_body": 6
+          "rs21_body": 0
         },
         "hits": {
-          "rs21_body": 2
+          "rs21_body": 0
         },
-        "affected": 2,
-        "ratio": 0.00125
+        "affected": 0,
+        "ratio": 0
       },
       {
         "name": "Run",
         "pairs": {
-          "rs21_body": 6
+          "rs21_body": 0
         },
         "hits": {
-          "rs21_body": 2
+          "rs21_body": 0
         },
-        "affected": 2,
-        "ratio": 0.00125
+        "affected": 0,
+        "ratio": 0
       },
       {
         "name": "Sword",
         "pairs": {
-          "rs21_body": 6
+          "rs21_body": 0
         },
         "hits": {
-          "rs21_body": 2
+          "rs21_body": 0
         },
-        "affected": 2,
-        "ratio": 0.00125
+        "affected": 0,
+        "ratio": 0
       },
       {
         "name": "Heavy",
         "pairs": {
-          "rs21_body": 6
+          "rs21_body": 0
         },
         "hits": {
-          "rs21_body": 2
+          "rs21_body": 0
         },
-        "affected": 2,
-        "ratio": 0.00125
+        "affected": 0,
+        "ratio": 0
       },
       {
         "name": "Sword_Special",
         "pairs": {
-          "rs21_body": 8
+          "rs21_body": 0
         },
         "hits": {
-          "rs21_body": 2
+          "rs21_body": 0
         },
-        "affected": 2,
-        "ratio": 0.00125
+        "affected": 0,
+        "ratio": 0
       },
       {
         "name": "Guard",
         "pairs": {
-          "rs21_body": 8
+          "rs21_body": 0
         },
         "hits": {
-          "rs21_body": 2
+          "rs21_body": 0
         },
-        "affected": 2,
-        "ratio": 0.00125
+        "affected": 0,
+        "ratio": 0
       },
       {
         "name": "Dodge",
         "pairs": {
-          "rs21_body": 6
+          "rs21_body": 0
         },
         "hits": {
-          "rs21_body": 2
+          "rs21_body": 0
         },
-        "affected": 2,
-        "ratio": 0.00125
+        "affected": 0,
+        "ratio": 0
       },
       {
         "name": "Hit",
         "pairs": {
-          "rs21_body": 6
+          "rs21_body": 0
         },
         "hits": {
-          "rs21_body": 2
+          "rs21_body": 0
         },
-        "affected": 2,
-        "ratio": 0.00125
+        "affected": 0,
+        "ratio": 0
       },
       {
         "name": "Cast",
         "pairs": {
-          "rs21_body": 6
+          "rs21_body": 0
         },
         "hits": {
-          "rs21_body": 2
+          "rs21_body": 0
         },
-        "affected": 2,
-        "ratio": 0.00125
+        "affected": 0,
+        "ratio": 0
       },
       {
         "name": "Ward",
         "pairs": {
-          "rs21_body": 6
+          "rs21_body": 0
         },
         "hits": {
-          "rs21_body": 2
+          "rs21_body": 0
         },
-        "affected": 2,
-        "ratio": 0.00125
+        "affected": 0,
+        "ratio": 0
       },
       {
         "name": "Bow",
         "pairs": {
-          "rs21_body": 6
+          "rs21_body": 0
         },
         "hits": {
-          "rs21_body": 2
+          "rs21_body": 0
         },
-        "affected": 2,
-        "ratio": 0.00125
+        "affected": 0,
+        "ratio": 0
       },
       {
         "name": "Bow_Heavy",
         "pairs": {
-          "rs21_body": 6
+          "rs21_body": 0
         },
         "hits": {
-          "rs21_body": 2
+          "rs21_body": 0
         },
-        "affected": 2,
-        "ratio": 0.00125
+        "affected": 0,
+        "ratio": 0
       },
       {
         "name": "Bow_Special",
         "pairs": {
-          "rs21_body": 6
+          "rs21_body": 0
         },
         "hits": {
-          "rs21_body": 2
+          "rs21_body": 0
         },
-        "affected": 2,
-        "ratio": 0.00125
+        "affected": 0,
+        "ratio": 0
       },
       {
         "name": "Cast_Heavy",
         "pairs": {
-          "rs21_body": 6
+          "rs21_body": 0
         },
         "hits": {
-          "rs21_body": 2
+          "rs21_body": 0
         },
-        "affected": 2,
-        "ratio": 0.00125
+        "affected": 0,
+        "ratio": 0
       },
       {
         "name": "Cast_Special",
         "pairs": {
-          "rs21_body": 6
+          "rs21_body": 0
         },
         "hits": {
-          "rs21_body": 2
+          "rs21_body": 0
         },
-        "affected": 2,
-        "ratio": 0.00125
+        "affected": 0,
+        "ratio": 0
       },
       {
         "name": "Dagger",
         "pairs": {
-          "rs21_body": 8
+          "rs21_body": 0
         },
         "hits": {
-          "rs21_body": 2
+          "rs21_body": 0
         },
-        "affected": 2,
-        "ratio": 0.00125
+        "affected": 0,
+        "ratio": 0
       },
       {
         "name": "Dagger_Heavy",
         "pairs": {
-          "rs21_body": 8
+          "rs21_body": 0
         },
         "hits": {
-          "rs21_body": 2
+          "rs21_body": 0
         },
-        "affected": 2,
-        "ratio": 0.00125
+        "affected": 0,
+        "ratio": 0
       },
       {
         "name": "Dagger_Special",
         "pairs": {
-          "rs21_body": 6
+          "rs21_body": 0
         },
         "hits": {
-          "rs21_body": 2
+          "rs21_body": 0
         },
-        "affected": 2,
-        "ratio": 0.00125
+        "affected": 0,
+        "ratio": 0
       },
       {
         "name": "Axe",
         "pairs": {
-          "rs21_body": 8
+          "rs21_body": 0
         },
         "hits": {
-          "rs21_body": 2
+          "rs21_body": 0
         },
-        "affected": 2,
-        "ratio": 0.00125
+        "affected": 0,
+        "ratio": 0
       },
       {
         "name": "Axe_Heavy",
         "pairs": {
-          "rs21_body": 6
+          "rs21_body": 0
         },
         "hits": {
-          "rs21_body": 2
+          "rs21_body": 0
         },
-        "affected": 2,
-        "ratio": 0.00125
+        "affected": 0,
+        "ratio": 0
       },
       {
         "name": "Axe_Special",
         "pairs": {
-          "rs21_body": 12
+          "rs21_body": 0
         },
         "hits": {
-          "rs21_body": 2
+          "rs21_body": 0
         },
-        "affected": 2,
-        "ratio": 0.00125
+        "affected": 0,
+        "ratio": 0
       },
       {
         "name": "Greatsword",
         "pairs": {
-          "rs21_body": 6
+          "rs21_body": 0
         },
         "hits": {
-          "rs21_body": 2
+          "rs21_body": 0
         },
-        "affected": 2,
-        "ratio": 0.00125
+        "affected": 0,
+        "ratio": 0
       },
       {
         "name": "Greatsword_Heavy",
         "pairs": {
-          "rs21_body": 8
+          "rs21_body": 0
         },
         "hits": {
-          "rs21_body": 2
+          "rs21_body": 0
         },
-        "affected": 2,
-        "ratio": 0.00125
+        "affected": 0,
+        "ratio": 0
       },
       {
         "name": "Greatsword_Special",
         "pairs": {
-          "rs21_body": 6
+          "rs21_body": 0
         },
         "hits": {
-          "rs21_body": 2
+          "rs21_body": 0
         },
-        "affected": 2,
-        "ratio": 0.00125
+        "affected": 0,
+        "ratio": 0
       },
       {
         "name": "Hammer",
         "pairs": {
-          "rs21_body": 12
+          "rs21_body": 0
         },
         "hits": {
-          "rs21_body": 2
+          "rs21_body": 0
         },
-        "affected": 2,
-        "ratio": 0.00125
+        "affected": 0,
+        "ratio": 0
       },
       {
         "name": "Hammer_Heavy",
         "pairs": {
-          "rs21_body": 6
+          "rs21_body": 0
         },
         "hits": {
-          "rs21_body": 2
+          "rs21_body": 0
         },
-        "affected": 2,
-        "ratio": 0.00125
+        "affected": 0,
+        "ratio": 0
       },
       {
         "name": "Hammer_Special",
         "pairs": {
-          "rs21_body": 6
+          "rs21_body": 0
         },
         "hits": {
-          "rs21_body": 2
+          "rs21_body": 0
         },
-        "affected": 2,
-        "ratio": 0.00125
+        "affected": 0,
+        "ratio": 0
       },
       {
         "name": "Polearm",
         "pairs": {
-          "rs21_body": 8
+          "rs21_body": 0
         },
         "hits": {
-          "rs21_body": 2
+          "rs21_body": 0
         },
-        "affected": 2,
-        "ratio": 0.00125
+        "affected": 0,
+        "ratio": 0
       },
       {
         "name": "Polearm_Heavy",
         "pairs": {
-          "rs21_body": 6
+          "rs21_body": 0
         },
         "hits": {
-          "rs21_body": 2
+          "rs21_body": 0
         },
-        "affected": 2,
-        "ratio": 0.00125
+        "affected": 0,
+        "ratio": 0
       },
       {
         "name": "Polearm_Special",
         "pairs": {
-          "rs21_body": 6
+          "rs21_body": 0
         },
         "hits": {
-          "rs21_body": 2
+          "rs21_body": 0
         },
-        "affected": 2,
-        "ratio": 0.00125
+        "affected": 0,
+        "ratio": 0
       },
       {
         "name": "Crossbow",
         "pairs": {
-          "rs21_body": 6
+          "rs21_body": 0
         },
         "hits": {
-          "rs21_body": 2
+          "rs21_body": 0
         },
-        "affected": 2,
-        "ratio": 0.00125
+        "affected": 0,
+        "ratio": 0
       },
       {
         "name": "Crossbow_Heavy",
         "pairs": {
-          "rs21_body": 6
+          "rs21_body": 0
         },
         "hits": {
-          "rs21_body": 2
+          "rs21_body": 0
         },
-        "affected": 2,
-        "ratio": 0.00125
+        "affected": 0,
+        "ratio": 0
       },
       {
         "name": "Crossbow_Special",
         "pairs": {
-          "rs21_body": 6
+          "rs21_body": 0
         },
         "hits": {
-          "rs21_body": 2
+          "rs21_body": 0
         },
-        "affected": 2,
-        "ratio": 0.00125
+        "affected": 0,
+        "ratio": 0
       },
       {
         "name": "Unarmed",
         "pairs": {
-          "rs21_body": 6
+          "rs21_body": 0
         },
         "hits": {
-          "rs21_body": 2
+          "rs21_body": 0
         },
-        "affected": 2,
-        "ratio": 0.00125
+        "affected": 0,
+        "ratio": 0
       },
       {
         "name": "Unarmed_Heavy",
         "pairs": {
-          "rs21_body": 8
+          "rs21_body": 0
         },
         "hits": {
-          "rs21_body": 2
+          "rs21_body": 0
         },
-        "affected": 2,
-        "ratio": 0.00125
+        "affected": 0,
+        "ratio": 0
       },
       {
         "name": "Unarmed_Special",
         "pairs": {
-          "rs21_body": 8
+          "rs21_body": 0
         },
         "hits": {
-          "rs21_body": 2
+          "rs21_body": 0
         },
-        "affected": 2,
-        "ratio": 0.00125
+        "affected": 0,
+        "ratio": 0
       },
       {
         "name": "Scythe",
         "pairs": {
-          "rs21_body": 8
+          "rs21_body": 0
         },
         "hits": {
-          "rs21_body": 2
+          "rs21_body": 0
         },
-        "affected": 2,
-        "ratio": 0.00125
+        "affected": 0,
+        "ratio": 0
       },
       {
         "name": "Scythe_Heavy",
         "pairs": {
-          "rs21_body": 6
+          "rs21_body": 0
         },
         "hits": {
-          "rs21_body": 2
+          "rs21_body": 0
         },
-        "affected": 2,
-        "ratio": 0.00125
+        "affected": 0,
+        "ratio": 0
       },
       {
         "name": "Scythe_Special",
         "pairs": {
-          "rs21_body": 6
+          "rs21_body": 0
         },
         "hits": {
-          "rs21_body": 2
+          "rs21_body": 0
         },
-        "affected": 2,
-        "ratio": 0.00125
+        "affected": 0,
+        "ratio": 0
       },
       {
         "name": "Npc_Talk",
         "pairs": {
-          "rs21_body": 6
+          "rs21_body": 0
         },
         "hits": {
-          "rs21_body": 2
+          "rs21_body": 0
         },
-        "affected": 2,
-        "ratio": 0.00125
+        "affected": 0,
+        "ratio": 0
       },
       {
         "name": "Npc_Sit",
         "pairs": {
-          "rs21_body": 6
+          "rs21_body": 0
         },
         "hits": {
-          "rs21_body": 2
+          "rs21_body": 0
         },
-        "affected": 2,
-        "ratio": 0.00125
+        "affected": 0,
+        "ratio": 0
       },
       {
         "name": "Npc_SitTalk",
         "pairs": {
-          "rs21_body": 6
+          "rs21_body": 0
         },
         "hits": {
-          "rs21_body": 2
+          "rs21_body": 0
         },
-        "affected": 2,
-        "ratio": 0.00125
+        "affected": 0,
+        "ratio": 0
       },
       {
         "name": "Npc_Drink",
         "pairs": {
-          "rs21_body": 6
+          "rs21_body": 0
         },
         "hits": {
-          "rs21_body": 2
+          "rs21_body": 0
         },
-        "affected": 2,
-        "ratio": 0.00125
+        "affected": 0,
+        "ratio": 0
       },
       {
         "name": "Npc_Eat",
         "pairs": {
-          "rs21_body": 6
+          "rs21_body": 0
         },
         "hits": {
-          "rs21_body": 2
+          "rs21_body": 0
         },
-        "affected": 2,
-        "ratio": 0.00125
+        "affected": 0,
+        "ratio": 0
       },
       {
         "name": "Npc_Read",
         "pairs": {
-          "rs21_body": 6
+          "rs21_body": 0
         },
         "hits": {
-          "rs21_body": 2
+          "rs21_body": 0
         },
-        "affected": 2,
-        "ratio": 0.00125
+        "affected": 0,
+        "ratio": 0
       },
       {
         "name": "Npc_Counter",
         "pairs": {
-          "rs21_body": 6
+          "rs21_body": 0
         },
         "hits": {
-          "rs21_body": 2
+          "rs21_body": 0
         },
-        "affected": 2,
-        "ratio": 0.00125
+        "affected": 0,
+        "ratio": 0
       },
       {
         "name": "Npc_Work",
         "pairs": {
-          "rs21_body": 6
+          "rs21_body": 0
         },
         "hits": {
-          "rs21_body": 2
+          "rs21_body": 0
         },
-        "affected": 2,
-        "ratio": 0.00125
+        "affected": 0,
+        "ratio": 0
       },
       {
         "name": "Npc_Farm",
         "pairs": {
-          "rs21_body": 8
+          "rs21_body": 0
         },
         "hits": {
-          "rs21_body": 2
+          "rs21_body": 0
         },
-        "affected": 2,
-        "ratio": 0.00125
+        "affected": 0,
+        "ratio": 0
       },
       {
         "name": "Npc_Repair",
         "pairs": {
-          "rs21_body": 39
+          "rs21_body": 33
         },
         "hits": {
-          "rs21_body": 21
+          "rs21_body": 19
         },
-        "affected": 21,
-        "ratio": 0.013125
+        "affected": 19,
+        "ratio": 0.011875
       },
       {
         "name": "Npc_Rest",
         "pairs": {
-          "rs21_body": 8
+          "rs21_body": 0
         },
         "hits": {
-          "rs21_body": 2
+          "rs21_body": 0
         },
-        "affected": 2,
-        "ratio": 0.00125
+        "affected": 0,
+        "ratio": 0
       },
       {
         "name": "Npc_SitEnter",
         "pairs": {
-          "rs21_body": 6
+          "rs21_body": 0
         },
         "hits": {
-          "rs21_body": 2
+          "rs21_body": 0
         },
-        "affected": 2,
-        "ratio": 0.00125
+        "affected": 0,
+        "ratio": 0
       },
       {
         "name": "Npc_SitExit",
         "pairs": {
-          "rs21_body": 6
+          "rs21_body": 0
         },
         "hits": {
-          "rs21_body": 2
+          "rs21_body": 0
         },
-        "affected": 2,
-        "ratio": 0.00125
+        "affected": 0,
+        "ratio": 0
       }
     ]
   },
@@ -3335,13 +3335,13 @@
         "maxStretch": 6.21784,
         "minStretch": 0.045305,
         "longEdges": 97,
-        "shortEdges": 294,
+        "shortEdges": 295,
         "surfaces": {
           "rs21_linen_tunic": 14,
           "rs21_trousers": 49,
           "rs21_tunic_skirt": 137,
           "rs21_body": 167,
-          "rs21_boots": 7
+          "rs21_boots": 4
         },
         "collision": {
           "frames": 9,
@@ -3376,13 +3376,13 @@
         "maxStretch": 6.184262,
         "minStretch": 0.050314,
         "longEdges": 123,
-        "shortEdges": 251,
+        "shortEdges": 248,
         "surfaces": {
           "rs21_linen_tunic": 45,
           "rs21_trousers": 63,
           "rs21_tunic_skirt": 86,
           "rs21_body": 182,
-          "rs21_boots": 15
+          "rs21_boots": 13
         },
         "collision": {
           "frames": 9,
@@ -3458,12 +3458,12 @@
         "maxStretch": 7.27408,
         "minStretch": 0.02354,
         "longEdges": 183,
-        "shortEdges": 417,
+        "shortEdges": 416,
         "surfaces": {
           "rs21_linen_tunic": 118,
           "rs21_body": 201,
           "rs21_trousers": 100,
-          "rs21_boots": 12,
+          "rs21_boots": 10,
           "rs21_tunic_skirt": 175
         },
         "collision": {
@@ -3538,13 +3538,13 @@
         "socketsFinite": true,
         "badFrames": 9,
         "maxStretch": 5.052959,
-        "minStretch": 0.03779,
+        "minStretch": 0.040115,
         "longEdges": 288,
         "shortEdges": 346,
         "surfaces": {
           "rs21_linen_tunic": 60,
           "rs21_trousers": 185,
-          "rs21_boots": 64,
+          "rs21_boots": 66,
           "rs21_tunic_skirt": 251,
           "rs21_body": 171
         },
@@ -3929,11 +3929,11 @@
         "maxStretch": 4.135522,
         "minStretch": 0.06902,
         "longEdges": 88,
-        "shortEdges": 237,
+        "shortEdges": 236,
         "surfaces": {
           "rs21_linen_tunic": 55,
           "rs21_trousers": 40,
-          "rs21_boots": 10,
+          "rs21_boots": 9,
           "rs21_tunic_skirt": 98,
           "rs21_body": 152
         },
@@ -3970,7 +3970,7 @@
         "maxStretch": 6.176029,
         "minStretch": 0.036055,
         "longEdges": 138,
-        "shortEdges": 314,
+        "shortEdges": 313,
         "surfaces": {
           "rs21_linen_tunic": 26,
           "rs21_trousers": 112,
@@ -4091,9 +4091,9 @@
         "socketsFinite": true,
         "badFrames": 9,
         "maxStretch": 5.31705,
-        "minStretch": 0.053917,
+        "minStretch": 0.055892,
         "longEdges": 186,
-        "shortEdges": 280,
+        "shortEdges": 281,
         "surfaces": {
           "rs21_linen_tunic": 68,
           "rs21_trousers": 81,
@@ -4255,9 +4255,9 @@
         "socketsFinite": true,
         "badFrames": 9,
         "maxStretch": 5.31705,
-        "minStretch": 0.053917,
+        "minStretch": 0.055892,
         "longEdges": 186,
-        "shortEdges": 280,
+        "shortEdges": 281,
         "surfaces": {
           "rs21_linen_tunic": 68,
           "rs21_trousers": 81,
@@ -4425,7 +4425,7 @@
         "surfaces": {
           "rs21_linen_tunic": 48,
           "rs21_trousers": 90,
-          "rs21_boots": 30,
+          "rs21_boots": 32,
           "rs21_tunic_skirt": 162,
           "rs21_body": 187
         },
@@ -4466,7 +4466,7 @@
         "surfaces": {
           "rs21_linen_tunic": 34,
           "rs21_trousers": 70,
-          "rs21_boots": 17,
+          "rs21_boots": 19,
           "rs21_tunic_skirt": 163,
           "rs21_body": 150
         },
@@ -4696,7 +4696,7 @@
         "maxStretch": 5.45151,
         "minStretch": 0.054311,
         "longEdges": 164,
-        "shortEdges": 292,
+        "shortEdges": 293,
         "surfaces": {
           "rs21_linen_tunic": 39,
           "rs21_trousers": 90,
@@ -4741,7 +4741,7 @@
         "surfaces": {
           "rs21_linen_tunic": 167,
           "rs21_trousers": 88,
-          "rs21_boots": 11,
+          "rs21_boots": 9,
           "rs21_tunic_skirt": 149,
           "rs21_body": 222,
           "rs21_tunic_stitching": 4
@@ -4824,7 +4824,7 @@
         "surfaces": {
           "rs21_linen_tunic": 34,
           "rs21_trousers": 70,
-          "rs21_boots": 17,
+          "rs21_boots": 19,
           "rs21_tunic_skirt": 163,
           "rs21_body": 150
         },
@@ -5208,14 +5208,14 @@
         "socketsFinite": true,
         "badFrames": 9,
         "maxStretch": 4.936826,
-        "minStretch": 0.039439,
+        "minStretch": 0.057613,
         "longEdges": 97,
-        "shortEdges": 377,
+        "shortEdges": 379,
         "surfaces": {
           "rs21_linen_tunic": 119,
           "rs21_body": 153,
           "rs21_trousers": 83,
-          "rs21_boots": 42,
+          "rs21_boots": 43,
           "rs21_tunic_skirt": 81
         },
         "collision": {
@@ -5712,6 +5712,24 @@
         "clip": "Npc_SitExit",
         "phase": 0.5
       }
+    ],
+    "detailPanels": [
+      "front upper body",
+      "profile upper body",
+      "three-quarter upper body",
+      "front boots",
+      "profile boots",
+      "three-quarter boots"
+    ],
+    "actionPanels": [
+      "Idle",
+      "Walk",
+      "Run",
+      "Sword",
+      "Heavy",
+      "Guard",
+      "Dodge",
+      "Npc_Sit"
     ],
     "render": "CPU raster of skinned geometry, diagnostic flat colours, cyan/orange knuckle-centroid socket markers; not fitted equipment"
   }
