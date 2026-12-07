@@ -170,7 +170,7 @@
       [
         0.898001,
         1.767954,
-        0.184377
+        0.1789
       ]
     ],
     "fitPivots": [
@@ -908,15 +908,15 @@
     }
   ],
   "localFit": {
-    "shoulderVertices": 554,
+    "shoulderVertices": 538,
     "shoulderMaxShift": 0.014309256214719544,
     "bootSoles": [],
     "meshBounds": {
       "rs21_linen_tunic": [
         [
           [
-            -0.33379,
-            0.335121
+            -0.333801,
+            0.335153
           ],
           [
             0.990622,
@@ -924,7 +924,7 @@
           ],
           [
             -0.141516,
-            0.184377
+            0.1789
           ]
         ]
       ],
@@ -1087,16 +1087,16 @@
       "rs21_tunic_stitching": [
         [
           [
-            -0.335171,
-            0.336858
+            -0.335176,
+            0.336877
           ],
           [
-            1.390116,
+            1.391422,
             1.519318
           ],
           [
-            -0.136723,
-            0.138711
+            -0.136655,
+            0.143568
           ]
         ]
       ],
@@ -1112,7 +1112,7 @@
           ],
           [
             -0.039834,
-            0.176543
+            0.163046
           ]
         ]
       ],
@@ -1127,8 +1127,8 @@
             1.463497
           ],
           [
-            0.144367,
-            0.171964
+            0.151326,
+            0.162628
           ]
         ]
       ],
@@ -1144,7 +1144,7 @@
           ],
           [
             -0.157842,
-            0.155887
+            0.154046
           ]
         ]
       ]
@@ -1187,19 +1187,19 @@
     "anatomicalShoulder": {
       "byMesh": {
         "rs21_body": {
-          "vertices": 214,
-          "maxShiftM": 0.027806378369825947
+          "vertices": 194,
+          "maxShiftM": 0.042790700477228674
         },
         "rs21_linen_tunic": {
-          "vertices": 275,
-          "maxShiftM": 0.044117556402876124
+          "vertices": 232,
+          "maxShiftM": 0.06894905983951749
         },
         "rs21_tunic_stitching": {
-          "vertices": 112,
-          "maxShiftM": 0.008107608602276804
+          "vertices": 110,
+          "maxShiftM": 0.010750937000589626
         }
       },
-      "maxShiftM": 0.044117556402876124
+      "maxShiftM": 0.06894905983951749
     },
     "torsoRefinement": {
       "byMesh": {
@@ -1225,6 +1225,31 @@
         }
       },
       "maxShiftM": 0.018
+    },
+    "thoraxContour": {
+      "byMesh": {
+        "rs21_body": {
+          "vertices": 369,
+          "maxShiftM": 0.03102954848597156
+        },
+        "rs21_linen_tunic": {
+          "vertices": 566,
+          "maxShiftM": 0.029665099930291768
+        },
+        "rs21_tunic_stitching": {
+          "vertices": 120,
+          "maxShiftM": 0.017630492301525677
+        },
+        "rs21_tunic_placket": {
+          "vertices": 48,
+          "maxShiftM": 0.013787427391020202
+        },
+        "rs21_tunic_lacing": {
+          "vertices": 156,
+          "maxShiftM": 0.009417390234101092
+        }
+      },
+      "maxShiftM": 0.03102954848597156
     },
     "footAlignment": {
       "vertices": 2394,
@@ -3220,11 +3245,611 @@
       }
     ]
   },
+  "chestAudit": {
+    "method": "strict noncoplanar crossings in central anterior thorax; rest and clip midpoints; no full garment collision or penetration-depth guarantee",
+    "garmentTriangles": 691,
+    "skinTriangles": 835,
+    "rest": {
+      "pairs": {
+        "rs21_body": 0
+      },
+      "hits": {
+        "rs21_body": 0
+      },
+      "affected": 0,
+      "ratio": 0
+    },
+    "clips": [
+      {
+        "name": "Idle",
+        "pairs": {
+          "rs21_body": 0
+        },
+        "hits": {
+          "rs21_body": 0
+        },
+        "affected": 0,
+        "ratio": 0
+      },
+      {
+        "name": "Walk",
+        "pairs": {
+          "rs21_body": 0
+        },
+        "hits": {
+          "rs21_body": 0
+        },
+        "affected": 0,
+        "ratio": 0
+      },
+      {
+        "name": "Run",
+        "pairs": {
+          "rs21_body": 0
+        },
+        "hits": {
+          "rs21_body": 0
+        },
+        "affected": 0,
+        "ratio": 0
+      },
+      {
+        "name": "Sword",
+        "pairs": {
+          "rs21_body": 13
+        },
+        "hits": {
+          "rs21_body": 7
+        },
+        "affected": 7,
+        "ratio": 0.01013
+      },
+      {
+        "name": "Heavy",
+        "pairs": {
+          "rs21_body": 0
+        },
+        "hits": {
+          "rs21_body": 0
+        },
+        "affected": 0,
+        "ratio": 0
+      },
+      {
+        "name": "Sword_Special",
+        "pairs": {
+          "rs21_body": 0
+        },
+        "hits": {
+          "rs21_body": 0
+        },
+        "affected": 0,
+        "ratio": 0
+      },
+      {
+        "name": "Guard",
+        "pairs": {
+          "rs21_body": 0
+        },
+        "hits": {
+          "rs21_body": 0
+        },
+        "affected": 0,
+        "ratio": 0
+      },
+      {
+        "name": "Dodge",
+        "pairs": {
+          "rs21_body": 0
+        },
+        "hits": {
+          "rs21_body": 0
+        },
+        "affected": 0,
+        "ratio": 0
+      },
+      {
+        "name": "Hit",
+        "pairs": {
+          "rs21_body": 0
+        },
+        "hits": {
+          "rs21_body": 0
+        },
+        "affected": 0,
+        "ratio": 0
+      },
+      {
+        "name": "Cast",
+        "pairs": {
+          "rs21_body": 0
+        },
+        "hits": {
+          "rs21_body": 0
+        },
+        "affected": 0,
+        "ratio": 0
+      },
+      {
+        "name": "Ward",
+        "pairs": {
+          "rs21_body": 0
+        },
+        "hits": {
+          "rs21_body": 0
+        },
+        "affected": 0,
+        "ratio": 0
+      },
+      {
+        "name": "Bow",
+        "pairs": {
+          "rs21_body": 0
+        },
+        "hits": {
+          "rs21_body": 0
+        },
+        "affected": 0,
+        "ratio": 0
+      },
+      {
+        "name": "Bow_Heavy",
+        "pairs": {
+          "rs21_body": 0
+        },
+        "hits": {
+          "rs21_body": 0
+        },
+        "affected": 0,
+        "ratio": 0
+      },
+      {
+        "name": "Bow_Special",
+        "pairs": {
+          "rs21_body": 0
+        },
+        "hits": {
+          "rs21_body": 0
+        },
+        "affected": 0,
+        "ratio": 0
+      },
+      {
+        "name": "Cast_Heavy",
+        "pairs": {
+          "rs21_body": 5
+        },
+        "hits": {
+          "rs21_body": 2
+        },
+        "affected": 2,
+        "ratio": 0.002894
+      },
+      {
+        "name": "Cast_Special",
+        "pairs": {
+          "rs21_body": 5
+        },
+        "hits": {
+          "rs21_body": 2
+        },
+        "affected": 2,
+        "ratio": 0.002894
+      },
+      {
+        "name": "Dagger",
+        "pairs": {
+          "rs21_body": 0
+        },
+        "hits": {
+          "rs21_body": 0
+        },
+        "affected": 0,
+        "ratio": 0
+      },
+      {
+        "name": "Dagger_Heavy",
+        "pairs": {
+          "rs21_body": 0
+        },
+        "hits": {
+          "rs21_body": 0
+        },
+        "affected": 0,
+        "ratio": 0
+      },
+      {
+        "name": "Dagger_Special",
+        "pairs": {
+          "rs21_body": 0
+        },
+        "hits": {
+          "rs21_body": 0
+        },
+        "affected": 0,
+        "ratio": 0
+      },
+      {
+        "name": "Axe",
+        "pairs": {
+          "rs21_body": 3
+        },
+        "hits": {
+          "rs21_body": 1
+        },
+        "affected": 1,
+        "ratio": 0.001447
+      },
+      {
+        "name": "Axe_Heavy",
+        "pairs": {
+          "rs21_body": 0
+        },
+        "hits": {
+          "rs21_body": 0
+        },
+        "affected": 0,
+        "ratio": 0
+      },
+      {
+        "name": "Axe_Special",
+        "pairs": {
+          "rs21_body": 0
+        },
+        "hits": {
+          "rs21_body": 0
+        },
+        "affected": 0,
+        "ratio": 0
+      },
+      {
+        "name": "Greatsword",
+        "pairs": {
+          "rs21_body": 0
+        },
+        "hits": {
+          "rs21_body": 0
+        },
+        "affected": 0,
+        "ratio": 0
+      },
+      {
+        "name": "Greatsword_Heavy",
+        "pairs": {
+          "rs21_body": 3
+        },
+        "hits": {
+          "rs21_body": 1
+        },
+        "affected": 1,
+        "ratio": 0.001447
+      },
+      {
+        "name": "Greatsword_Special",
+        "pairs": {
+          "rs21_body": 0
+        },
+        "hits": {
+          "rs21_body": 0
+        },
+        "affected": 0,
+        "ratio": 0
+      },
+      {
+        "name": "Hammer",
+        "pairs": {
+          "rs21_body": 0
+        },
+        "hits": {
+          "rs21_body": 0
+        },
+        "affected": 0,
+        "ratio": 0
+      },
+      {
+        "name": "Hammer_Heavy",
+        "pairs": {
+          "rs21_body": 0
+        },
+        "hits": {
+          "rs21_body": 0
+        },
+        "affected": 0,
+        "ratio": 0
+      },
+      {
+        "name": "Hammer_Special",
+        "pairs": {
+          "rs21_body": 0
+        },
+        "hits": {
+          "rs21_body": 0
+        },
+        "affected": 0,
+        "ratio": 0
+      },
+      {
+        "name": "Polearm",
+        "pairs": {
+          "rs21_body": 0
+        },
+        "hits": {
+          "rs21_body": 0
+        },
+        "affected": 0,
+        "ratio": 0
+      },
+      {
+        "name": "Polearm_Heavy",
+        "pairs": {
+          "rs21_body": 0
+        },
+        "hits": {
+          "rs21_body": 0
+        },
+        "affected": 0,
+        "ratio": 0
+      },
+      {
+        "name": "Polearm_Special",
+        "pairs": {
+          "rs21_body": 0
+        },
+        "hits": {
+          "rs21_body": 0
+        },
+        "affected": 0,
+        "ratio": 0
+      },
+      {
+        "name": "Crossbow",
+        "pairs": {
+          "rs21_body": 0
+        },
+        "hits": {
+          "rs21_body": 0
+        },
+        "affected": 0,
+        "ratio": 0
+      },
+      {
+        "name": "Crossbow_Heavy",
+        "pairs": {
+          "rs21_body": 0
+        },
+        "hits": {
+          "rs21_body": 0
+        },
+        "affected": 0,
+        "ratio": 0
+      },
+      {
+        "name": "Crossbow_Special",
+        "pairs": {
+          "rs21_body": 0
+        },
+        "hits": {
+          "rs21_body": 0
+        },
+        "affected": 0,
+        "ratio": 0
+      },
+      {
+        "name": "Unarmed",
+        "pairs": {
+          "rs21_body": 0
+        },
+        "hits": {
+          "rs21_body": 0
+        },
+        "affected": 0,
+        "ratio": 0
+      },
+      {
+        "name": "Unarmed_Heavy",
+        "pairs": {
+          "rs21_body": 2
+        },
+        "hits": {
+          "rs21_body": 1
+        },
+        "affected": 1,
+        "ratio": 0.001447
+      },
+      {
+        "name": "Unarmed_Special",
+        "pairs": {
+          "rs21_body": 0
+        },
+        "hits": {
+          "rs21_body": 0
+        },
+        "affected": 0,
+        "ratio": 0
+      },
+      {
+        "name": "Scythe",
+        "pairs": {
+          "rs21_body": 0
+        },
+        "hits": {
+          "rs21_body": 0
+        },
+        "affected": 0,
+        "ratio": 0
+      },
+      {
+        "name": "Scythe_Heavy",
+        "pairs": {
+          "rs21_body": 0
+        },
+        "hits": {
+          "rs21_body": 0
+        },
+        "affected": 0,
+        "ratio": 0
+      },
+      {
+        "name": "Scythe_Special",
+        "pairs": {
+          "rs21_body": 0
+        },
+        "hits": {
+          "rs21_body": 0
+        },
+        "affected": 0,
+        "ratio": 0
+      },
+      {
+        "name": "Npc_Talk",
+        "pairs": {
+          "rs21_body": 0
+        },
+        "hits": {
+          "rs21_body": 0
+        },
+        "affected": 0,
+        "ratio": 0
+      },
+      {
+        "name": "Npc_Sit",
+        "pairs": {
+          "rs21_body": 0
+        },
+        "hits": {
+          "rs21_body": 0
+        },
+        "affected": 0,
+        "ratio": 0
+      },
+      {
+        "name": "Npc_SitTalk",
+        "pairs": {
+          "rs21_body": 0
+        },
+        "hits": {
+          "rs21_body": 0
+        },
+        "affected": 0,
+        "ratio": 0
+      },
+      {
+        "name": "Npc_Drink",
+        "pairs": {
+          "rs21_body": 0
+        },
+        "hits": {
+          "rs21_body": 0
+        },
+        "affected": 0,
+        "ratio": 0
+      },
+      {
+        "name": "Npc_Eat",
+        "pairs": {
+          "rs21_body": 0
+        },
+        "hits": {
+          "rs21_body": 0
+        },
+        "affected": 0,
+        "ratio": 0
+      },
+      {
+        "name": "Npc_Read",
+        "pairs": {
+          "rs21_body": 0
+        },
+        "hits": {
+          "rs21_body": 0
+        },
+        "affected": 0,
+        "ratio": 0
+      },
+      {
+        "name": "Npc_Counter",
+        "pairs": {
+          "rs21_body": 0
+        },
+        "hits": {
+          "rs21_body": 0
+        },
+        "affected": 0,
+        "ratio": 0
+      },
+      {
+        "name": "Npc_Work",
+        "pairs": {
+          "rs21_body": 0
+        },
+        "hits": {
+          "rs21_body": 0
+        },
+        "affected": 0,
+        "ratio": 0
+      },
+      {
+        "name": "Npc_Farm",
+        "pairs": {
+          "rs21_body": 2
+        },
+        "hits": {
+          "rs21_body": 1
+        },
+        "affected": 1,
+        "ratio": 0.001447
+      },
+      {
+        "name": "Npc_Repair",
+        "pairs": {
+          "rs21_body": 3
+        },
+        "hits": {
+          "rs21_body": 1
+        },
+        "affected": 1,
+        "ratio": 0.001447
+      },
+      {
+        "name": "Npc_Rest",
+        "pairs": {
+          "rs21_body": 0
+        },
+        "hits": {
+          "rs21_body": 0
+        },
+        "affected": 0,
+        "ratio": 0
+      },
+      {
+        "name": "Npc_SitEnter",
+        "pairs": {
+          "rs21_body": 0
+        },
+        "hits": {
+          "rs21_body": 0
+        },
+        "affected": 0,
+        "ratio": 0
+      },
+      {
+        "name": "Npc_SitExit",
+        "pairs": {
+          "rs21_body": 0
+        },
+        "hits": {
+          "rs21_body": 0
+        },
+        "affected": 0,
+        "ratio": 0
+      }
+    ]
+  },
   "restWarp": {
-    "edgesChecked": 44609,
-    "maxStretch": 2.260936,
-    "edgesAbove2x": 5,
-    "edgesBelowHalf": 46
+    "edgesChecked": 44576,
+    "maxStretch": 2.599651,
+    "edgesAbove2x": 23,
+    "edgesBelowHalf": 80
   },
   "audit": {
     "count": 53,
@@ -3253,13 +3878,13 @@
         "finite": true,
         "socketsFinite": true,
         "badFrames": 9,
-        "maxStretch": 1.995137,
+        "maxStretch": 3.134646,
         "minStretch": 0.069015,
-        "longEdges": 0,
-        "shortEdges": 104,
+        "longEdges": 1,
+        "shortEdges": 105,
         "surfaces": {
           "rs21_linen_tunic": 18,
-          "rs21_body": 87
+          "rs21_body": 88
         },
         "collision": {
           "frames": 9,
@@ -3293,10 +3918,10 @@
         "badFrames": 9,
         "maxStretch": 3.709892,
         "minStretch": 0.069018,
-        "longEdges": 27,
-        "shortEdges": 176,
+        "longEdges": 29,
+        "shortEdges": 174,
         "surfaces": {
-          "rs21_linen_tunic": 27,
+          "rs21_linen_tunic": 28,
           "rs21_tunic_skirt": 60,
           "rs21_body": 106,
           "rs21_trousers": 14,
@@ -3334,13 +3959,13 @@
         "badFrames": 9,
         "maxStretch": 6.21784,
         "minStretch": 0.045305,
-        "longEdges": 97,
-        "shortEdges": 295,
+        "longEdges": 98,
+        "shortEdges": 296,
         "surfaces": {
           "rs21_linen_tunic": 14,
           "rs21_trousers": 49,
           "rs21_tunic_skirt": 137,
-          "rs21_body": 167,
+          "rs21_body": 168,
           "rs21_boots": 4
         },
         "collision": {
@@ -3374,14 +3999,14 @@
         "socketsFinite": true,
         "badFrames": 9,
         "maxStretch": 6.184262,
-        "minStretch": 0.050314,
-        "longEdges": 123,
-        "shortEdges": 248,
+        "minStretch": 0.069021,
+        "longEdges": 127,
+        "shortEdges": 250,
         "surfaces": {
-          "rs21_linen_tunic": 45,
+          "rs21_linen_tunic": 36,
           "rs21_trousers": 63,
           "rs21_tunic_skirt": 86,
-          "rs21_body": 182,
+          "rs21_body": 187,
           "rs21_boots": 13
         },
         "collision": {
@@ -3416,11 +4041,11 @@
         "badFrames": 9,
         "maxStretch": 5.249326,
         "minStretch": 0.069019,
-        "longEdges": 135,
-        "shortEdges": 332,
+        "longEdges": 140,
+        "shortEdges": 314,
         "surfaces": {
-          "rs21_linen_tunic": 53,
-          "rs21_body": 196,
+          "rs21_linen_tunic": 39,
+          "rs21_body": 193,
           "rs21_trousers": 82,
           "rs21_tunic_skirt": 141,
           "rs21_boots": 24
@@ -3457,11 +4082,11 @@
         "badFrames": 9,
         "maxStretch": 7.27408,
         "minStretch": 0.02354,
-        "longEdges": 183,
-        "shortEdges": 416,
+        "longEdges": 190,
+        "shortEdges": 387,
         "surfaces": {
-          "rs21_linen_tunic": 118,
-          "rs21_body": 201,
+          "rs21_linen_tunic": 102,
+          "rs21_body": 195,
           "rs21_trousers": 100,
           "rs21_boots": 10,
           "rs21_tunic_skirt": 175
@@ -3496,13 +4121,13 @@
         "finite": true,
         "socketsFinite": true,
         "badFrames": 9,
-        "maxStretch": 3.172367,
+        "maxStretch": 3.244007,
         "minStretch": 0.052722,
-        "longEdges": 65,
-        "shortEdges": 216,
+        "longEdges": 67,
+        "shortEdges": 220,
         "surfaces": {
-          "rs21_linen_tunic": 15,
-          "rs21_body": 94,
+          "rs21_linen_tunic": 18,
+          "rs21_body": 99,
           "rs21_trousers": 39,
           "rs21_boots": 7,
           "rs21_tunic_skirt": 135
@@ -3539,14 +4164,14 @@
         "badFrames": 9,
         "maxStretch": 5.052959,
         "minStretch": 0.040115,
-        "longEdges": 288,
-        "shortEdges": 346,
+        "longEdges": 293,
+        "shortEdges": 330,
         "surfaces": {
-          "rs21_linen_tunic": 60,
+          "rs21_linen_tunic": 45,
           "rs21_trousers": 185,
           "rs21_boots": 66,
           "rs21_tunic_skirt": 251,
-          "rs21_body": 171
+          "rs21_body": 169
         },
         "collision": {
           "frames": 9,
@@ -3578,14 +4203,14 @@
         "finite": true,
         "socketsFinite": true,
         "badFrames": 9,
-        "maxStretch": 2.017152,
+        "maxStretch": 3.066644,
         "minStretch": 0.058185,
-        "longEdges": 1,
-        "shortEdges": 125,
+        "longEdges": 2,
+        "shortEdges": 129,
         "surfaces": {
-          "rs21_linen_tunic": 23,
+          "rs21_linen_tunic": 21,
           "rs21_tunic_skirt": 25,
-          "rs21_body": 87
+          "rs21_body": 89
         },
         "collision": {
           "frames": 9,
@@ -3617,12 +4242,12 @@
         "finite": true,
         "socketsFinite": true,
         "badFrames": 9,
-        "maxStretch": 2.219501,
+        "maxStretch": 3.011966,
         "minStretch": 0.091014,
-        "longEdges": 9,
+        "longEdges": 10,
         "shortEdges": 19,
         "surfaces": {
-          "rs21_linen_tunic": 4,
+          "rs21_linen_tunic": 5,
           "rs21_body": 24
         },
         "collision": {
@@ -3655,13 +4280,13 @@
         "finite": true,
         "socketsFinite": true,
         "badFrames": 9,
-        "maxStretch": 2.216057,
+        "maxStretch": 3.012275,
         "minStretch": 0.069017,
-        "longEdges": 9,
-        "shortEdges": 98,
+        "longEdges": 10,
+        "shortEdges": 101,
         "surfaces": {
-          "rs21_linen_tunic": 15,
-          "rs21_body": 83
+          "rs21_linen_tunic": 17,
+          "rs21_body": 85
         },
         "collision": {
           "frames": 9,
@@ -3693,13 +4318,13 @@
         "finite": true,
         "socketsFinite": true,
         "badFrames": 9,
-        "maxStretch": 2.214488,
+        "maxStretch": 3.450384,
         "minStretch": 0.049374,
-        "longEdges": 13,
-        "shortEdges": 109,
+        "longEdges": 16,
+        "shortEdges": 111,
         "surfaces": {
-          "rs21_linen_tunic": 20,
-          "rs21_body": 105
+          "rs21_linen_tunic": 25,
+          "rs21_body": 111
         },
         "collision": {
           "frames": 9,
@@ -3731,13 +4356,13 @@
         "finite": true,
         "socketsFinite": true,
         "badFrames": 9,
-        "maxStretch": 2.214488,
+        "maxStretch": 3.450384,
         "minStretch": 0.049374,
-        "longEdges": 13,
-        "shortEdges": 109,
+        "longEdges": 16,
+        "shortEdges": 111,
         "surfaces": {
-          "rs21_linen_tunic": 20,
-          "rs21_body": 105
+          "rs21_linen_tunic": 25,
+          "rs21_body": 111
         },
         "collision": {
           "frames": 9,
@@ -3769,13 +4394,13 @@
         "finite": true,
         "socketsFinite": true,
         "badFrames": 9,
-        "maxStretch": 2.214488,
+        "maxStretch": 3.450384,
         "minStretch": 0.049374,
-        "longEdges": 13,
-        "shortEdges": 109,
+        "longEdges": 16,
+        "shortEdges": 111,
         "surfaces": {
-          "rs21_linen_tunic": 20,
-          "rs21_body": 105
+          "rs21_linen_tunic": 25,
+          "rs21_body": 111
         },
         "collision": {
           "frames": 9,
@@ -3807,14 +4432,14 @@
         "finite": true,
         "socketsFinite": true,
         "badFrames": 9,
-        "maxStretch": 2.439002,
-        "minStretch": 0.220645,
-        "longEdges": 3,
-        "shortEdges": 65,
+        "maxStretch": 4.557389,
+        "minStretch": 0.052593,
+        "longEdges": 14,
+        "shortEdges": 59,
         "surfaces": {
-          "rs21_linen_tunic": 28,
+          "rs21_linen_tunic": 34,
           "rs21_tunic_skirt": 17,
-          "rs21_body": 24
+          "rs21_body": 23
         },
         "collision": {
           "frames": 9,
@@ -3846,14 +4471,14 @@
         "finite": true,
         "socketsFinite": true,
         "badFrames": 9,
-        "maxStretch": 2.439002,
-        "minStretch": 0.220645,
-        "longEdges": 3,
-        "shortEdges": 65,
+        "maxStretch": 4.557389,
+        "minStretch": 0.052593,
+        "longEdges": 14,
+        "shortEdges": 59,
         "surfaces": {
-          "rs21_linen_tunic": 28,
+          "rs21_linen_tunic": 34,
           "rs21_tunic_skirt": 17,
-          "rs21_body": 24
+          "rs21_body": 23
         },
         "collision": {
           "frames": 9,
@@ -3885,13 +4510,13 @@
         "finite": true,
         "socketsFinite": true,
         "badFrames": 9,
-        "maxStretch": 3.752198,
+        "maxStretch": 4.244082,
         "minStretch": 0.069016,
-        "longEdges": 79,
-        "shortEdges": 218,
+        "longEdges": 90,
+        "shortEdges": 213,
         "surfaces": {
-          "rs21_linen_tunic": 58,
-          "rs21_body": 109,
+          "rs21_linen_tunic": 65,
+          "rs21_body": 108,
           "rs21_tunic_skirt": 107,
           "rs21_trousers": 35,
           "rs21_boots": 5
@@ -3926,16 +4551,16 @@
         "finite": true,
         "socketsFinite": true,
         "badFrames": 9,
-        "maxStretch": 4.135522,
+        "maxStretch": 4.234235,
         "minStretch": 0.06902,
-        "longEdges": 88,
-        "shortEdges": 236,
+        "longEdges": 101,
+        "shortEdges": 231,
         "surfaces": {
-          "rs21_linen_tunic": 55,
+          "rs21_linen_tunic": 63,
           "rs21_trousers": 40,
           "rs21_boots": 9,
           "rs21_tunic_skirt": 98,
-          "rs21_body": 152
+          "rs21_body": 158
         },
         "collision": {
           "frames": 9,
@@ -3969,13 +4594,13 @@
         "badFrames": 9,
         "maxStretch": 6.176029,
         "minStretch": 0.036055,
-        "longEdges": 138,
-        "shortEdges": 313,
+        "longEdges": 144,
+        "shortEdges": 309,
         "surfaces": {
-          "rs21_linen_tunic": 26,
+          "rs21_linen_tunic": 34,
           "rs21_trousers": 112,
           "rs21_tunic_skirt": 139,
-          "rs21_body": 178,
+          "rs21_body": 177,
           "rs21_boots": 8
         },
         "collision": {
@@ -4009,15 +4634,15 @@
         "socketsFinite": true,
         "badFrames": 9,
         "maxStretch": 5.446023,
-        "minStretch": 0.042043,
-        "longEdges": 126,
-        "shortEdges": 332,
+        "minStretch": 0.060791,
+        "longEdges": 135,
+        "shortEdges": 312,
         "surfaces": {
-          "rs21_linen_tunic": 57,
+          "rs21_linen_tunic": 51,
           "rs21_trousers": 72,
           "rs21_boots": 9,
           "rs21_tunic_skirt": 164,
-          "rs21_body": 171
+          "rs21_body": 170
         },
         "collision": {
           "frames": 9,
@@ -4051,14 +4676,14 @@
         "badFrames": 9,
         "maxStretch": 6.674133,
         "minStretch": 0.04438,
-        "longEdges": 191,
-        "shortEdges": 293,
+        "longEdges": 194,
+        "shortEdges": 295,
         "surfaces": {
-          "rs21_linen_tunic": 22,
+          "rs21_linen_tunic": 27,
           "rs21_trousers": 147,
           "rs21_boots": 9,
           "rs21_tunic_skirt": 150,
-          "rs21_body": 181
+          "rs21_body": 183
         },
         "collision": {
           "frames": 9,
@@ -4092,13 +4717,13 @@
         "badFrames": 9,
         "maxStretch": 5.31705,
         "minStretch": 0.055892,
-        "longEdges": 186,
-        "shortEdges": 281,
+        "longEdges": 188,
+        "shortEdges": 275,
         "surfaces": {
-          "rs21_linen_tunic": 68,
+          "rs21_linen_tunic": 65,
           "rs21_trousers": 81,
           "rs21_tunic_skirt": 126,
-          "rs21_body": 164,
+          "rs21_body": 163,
           "rs21_boots": 37
         },
         "collision": {
@@ -4133,11 +4758,11 @@
         "badFrames": 9,
         "maxStretch": 5.249326,
         "minStretch": 0.069019,
-        "longEdges": 135,
-        "shortEdges": 332,
+        "longEdges": 140,
+        "shortEdges": 314,
         "surfaces": {
-          "rs21_linen_tunic": 53,
-          "rs21_body": 196,
+          "rs21_linen_tunic": 39,
+          "rs21_body": 193,
           "rs21_trousers": 82,
           "rs21_tunic_skirt": 141,
           "rs21_boots": 24
@@ -4173,15 +4798,15 @@
         "socketsFinite": true,
         "badFrames": 9,
         "maxStretch": 5.446023,
-        "minStretch": 0.042043,
-        "longEdges": 126,
-        "shortEdges": 332,
+        "minStretch": 0.060791,
+        "longEdges": 135,
+        "shortEdges": 312,
         "surfaces": {
-          "rs21_linen_tunic": 57,
+          "rs21_linen_tunic": 51,
           "rs21_trousers": 72,
           "rs21_boots": 9,
           "rs21_tunic_skirt": 164,
-          "rs21_body": 171
+          "rs21_body": 170
         },
         "collision": {
           "frames": 9,
@@ -4215,14 +4840,14 @@
         "badFrames": 9,
         "maxStretch": 6.674133,
         "minStretch": 0.04438,
-        "longEdges": 191,
-        "shortEdges": 293,
+        "longEdges": 194,
+        "shortEdges": 295,
         "surfaces": {
-          "rs21_linen_tunic": 22,
+          "rs21_linen_tunic": 27,
           "rs21_trousers": 147,
           "rs21_boots": 9,
           "rs21_tunic_skirt": 150,
-          "rs21_body": 181
+          "rs21_body": 183
         },
         "collision": {
           "frames": 9,
@@ -4256,13 +4881,13 @@
         "badFrames": 9,
         "maxStretch": 5.31705,
         "minStretch": 0.055892,
-        "longEdges": 186,
-        "shortEdges": 281,
+        "longEdges": 188,
+        "shortEdges": 275,
         "surfaces": {
-          "rs21_linen_tunic": 68,
+          "rs21_linen_tunic": 65,
           "rs21_trousers": 81,
           "rs21_tunic_skirt": 126,
-          "rs21_body": 164,
+          "rs21_body": 163,
           "rs21_boots": 37
         },
         "collision": {
@@ -4297,10 +4922,10 @@
         "badFrames": 9,
         "maxStretch": 6.557423,
         "minStretch": 0.063986,
-        "longEdges": 183,
-        "shortEdges": 245,
+        "longEdges": 193,
+        "shortEdges": 240,
         "surfaces": {
-          "rs21_linen_tunic": 22,
+          "rs21_linen_tunic": 27,
           "rs21_trousers": 106,
           "rs21_tunic_skirt": 175,
           "rs21_body": 167,
@@ -4338,14 +4963,14 @@
         "badFrames": 9,
         "maxStretch": 6.674133,
         "minStretch": 0.04438,
-        "longEdges": 191,
-        "shortEdges": 293,
+        "longEdges": 194,
+        "shortEdges": 295,
         "surfaces": {
-          "rs21_linen_tunic": 22,
+          "rs21_linen_tunic": 27,
           "rs21_trousers": 147,
           "rs21_boots": 9,
           "rs21_tunic_skirt": 150,
-          "rs21_body": 181
+          "rs21_body": 183
         },
         "collision": {
           "frames": 9,
@@ -4379,10 +5004,10 @@
         "badFrames": 9,
         "maxStretch": 6.410256,
         "minStretch": 0.042754,
-        "longEdges": 123,
-        "shortEdges": 274,
+        "longEdges": 132,
+        "shortEdges": 266,
         "surfaces": {
-          "rs21_linen_tunic": 47,
+          "rs21_linen_tunic": 53,
           "rs21_body": 204,
           "rs21_trousers": 63,
           "rs21_tunic_skirt": 102,
@@ -4420,14 +5045,14 @@
         "badFrames": 9,
         "maxStretch": 4.61203,
         "minStretch": 0.045883,
-        "longEdges": 156,
-        "shortEdges": 326,
+        "longEdges": 163,
+        "shortEdges": 308,
         "surfaces": {
-          "rs21_linen_tunic": 48,
+          "rs21_linen_tunic": 38,
           "rs21_trousers": 90,
           "rs21_boots": 32,
           "rs21_tunic_skirt": 162,
-          "rs21_body": 187
+          "rs21_body": 186
         },
         "collision": {
           "frames": 9,
@@ -4461,14 +5086,14 @@
         "badFrames": 9,
         "maxStretch": 7.127396,
         "minStretch": 0.029223,
-        "longEdges": 158,
+        "longEdges": 167,
         "shortEdges": 212,
         "surfaces": {
-          "rs21_linen_tunic": 34,
+          "rs21_linen_tunic": 37,
           "rs21_trousers": 70,
           "rs21_boots": 19,
           "rs21_tunic_skirt": 163,
-          "rs21_body": 150
+          "rs21_body": 153
         },
         "collision": {
           "frames": 9,
@@ -4500,13 +5125,13 @@
         "finite": true,
         "socketsFinite": true,
         "badFrames": 9,
-        "maxStretch": 2.214488,
+        "maxStretch": 3.450384,
         "minStretch": 0.049374,
-        "longEdges": 13,
-        "shortEdges": 109,
+        "longEdges": 16,
+        "shortEdges": 111,
         "surfaces": {
-          "rs21_linen_tunic": 20,
-          "rs21_body": 105
+          "rs21_linen_tunic": 25,
+          "rs21_body": 111
         },
         "collision": {
           "frames": 9,
@@ -4538,13 +5163,13 @@
         "finite": true,
         "socketsFinite": true,
         "badFrames": 9,
-        "maxStretch": 2.214488,
+        "maxStretch": 3.450384,
         "minStretch": 0.049374,
-        "longEdges": 13,
-        "shortEdges": 109,
+        "longEdges": 16,
+        "shortEdges": 111,
         "surfaces": {
-          "rs21_linen_tunic": 20,
-          "rs21_body": 105
+          "rs21_linen_tunic": 25,
+          "rs21_body": 111
         },
         "collision": {
           "frames": 9,
@@ -4576,13 +5201,13 @@
         "finite": true,
         "socketsFinite": true,
         "badFrames": 9,
-        "maxStretch": 2.214488,
+        "maxStretch": 3.450384,
         "minStretch": 0.049374,
-        "longEdges": 13,
-        "shortEdges": 109,
+        "longEdges": 16,
+        "shortEdges": 111,
         "surfaces": {
-          "rs21_linen_tunic": 20,
-          "rs21_body": 105
+          "rs21_linen_tunic": 25,
+          "rs21_body": 111
         },
         "collision": {
           "frames": 9,
@@ -4614,14 +5239,14 @@
         "finite": true,
         "socketsFinite": true,
         "badFrames": 9,
-        "maxStretch": 2.49038,
+        "maxStretch": 3.808879,
         "minStretch": 0.069012,
-        "longEdges": 4,
-        "shortEdges": 209,
+        "longEdges": 12,
+        "shortEdges": 195,
         "surfaces": {
-          "rs21_linen_tunic": 34,
+          "rs21_linen_tunic": 29,
           "rs21_tunic_skirt": 48,
-          "rs21_body": 133
+          "rs21_body": 131
         },
         "collision": {
           "frames": 9,
@@ -4653,14 +5278,14 @@
         "finite": true,
         "socketsFinite": true,
         "badFrames": 9,
-        "maxStretch": 2.4893,
+        "maxStretch": 3.808879,
         "minStretch": 0.037372,
-        "longEdges": 5,
-        "shortEdges": 212,
+        "longEdges": 16,
+        "shortEdges": 198,
         "surfaces": {
-          "rs21_linen_tunic": 34,
+          "rs21_linen_tunic": 43,
           "rs21_tunic_skirt": 51,
-          "rs21_body": 135,
+          "rs21_body": 134,
           "rs21_boots": 13
         },
         "collision": {
@@ -4695,14 +5320,14 @@
         "badFrames": 9,
         "maxStretch": 5.45151,
         "minStretch": 0.054311,
-        "longEdges": 164,
-        "shortEdges": 293,
+        "longEdges": 171,
+        "shortEdges": 298,
         "surfaces": {
-          "rs21_linen_tunic": 39,
+          "rs21_linen_tunic": 41,
           "rs21_trousers": 90,
           "rs21_boots": 21,
           "rs21_tunic_skirt": 128,
-          "rs21_body": 179
+          "rs21_body": 189
         },
         "collision": {
           "frames": 9,
@@ -4736,14 +5361,14 @@
         "badFrames": 9,
         "maxStretch": 7.213825,
         "minStretch": 0.020203,
-        "longEdges": 162,
-        "shortEdges": 469,
+        "longEdges": 173,
+        "shortEdges": 447,
         "surfaces": {
-          "rs21_linen_tunic": 167,
+          "rs21_linen_tunic": 160,
           "rs21_trousers": 88,
           "rs21_boots": 9,
           "rs21_tunic_skirt": 149,
-          "rs21_body": 222,
+          "rs21_body": 218,
           "rs21_tunic_stitching": 4
         },
         "collision": {
@@ -4778,14 +5403,14 @@
         "badFrames": 9,
         "maxStretch": 6.674133,
         "minStretch": 0.04438,
-        "longEdges": 191,
-        "shortEdges": 293,
+        "longEdges": 194,
+        "shortEdges": 295,
         "surfaces": {
-          "rs21_linen_tunic": 22,
+          "rs21_linen_tunic": 27,
           "rs21_trousers": 147,
           "rs21_boots": 9,
           "rs21_tunic_skirt": 150,
-          "rs21_body": 181
+          "rs21_body": 183
         },
         "collision": {
           "frames": 9,
@@ -4819,14 +5444,14 @@
         "badFrames": 9,
         "maxStretch": 7.127396,
         "minStretch": 0.029223,
-        "longEdges": 158,
+        "longEdges": 167,
         "shortEdges": 212,
         "surfaces": {
-          "rs21_linen_tunic": 34,
+          "rs21_linen_tunic": 37,
           "rs21_trousers": 70,
           "rs21_boots": 19,
           "rs21_tunic_skirt": 163,
-          "rs21_body": 150
+          "rs21_body": 153
         },
         "collision": {
           "frames": 9,
@@ -4858,13 +5483,13 @@
         "finite": true,
         "socketsFinite": true,
         "badFrames": 9,
-        "maxStretch": 2.368844,
+        "maxStretch": 3.87528,
         "minStretch": 0.068625,
-        "longEdges": 1,
-        "shortEdges": 96,
+        "longEdges": 6,
+        "shortEdges": 95,
         "surfaces": {
-          "rs21_linen_tunic": 30,
-          "rs21_body": 69
+          "rs21_linen_tunic": 32,
+          "rs21_body": 70
         },
         "collision": {
           "frames": 9,
@@ -4898,13 +5523,13 @@
         "badFrames": 9,
         "maxStretch": 3.90153,
         "minStretch": 0.070689,
-        "longEdges": 151,
-        "shortEdges": 231,
+        "longEdges": 152,
+        "shortEdges": 234,
         "surfaces": {
-          "rs21_linen_tunic": 24,
+          "rs21_linen_tunic": 27,
           "rs21_trousers": 72,
           "rs21_tunic_skirt": 181,
-          "rs21_body": 105
+          "rs21_body": 106
         },
         "collision": {
           "frames": 9,
@@ -4936,15 +5561,15 @@
         "finite": true,
         "socketsFinite": true,
         "badFrames": 9,
-        "maxStretch": 3.90153,
+        "maxStretch": 4.362597,
         "minStretch": 0.06863,
-        "longEdges": 151,
-        "shortEdges": 263,
+        "longEdges": 157,
+        "shortEdges": 257,
         "surfaces": {
-          "rs21_linen_tunic": 22,
+          "rs21_linen_tunic": 25,
           "rs21_trousers": 73,
           "rs21_tunic_skirt": 182,
-          "rs21_body": 139
+          "rs21_body": 137
         },
         "collision": {
           "frames": 9,
@@ -4976,13 +5601,13 @@
         "finite": true,
         "socketsFinite": true,
         "badFrames": 9,
-        "maxStretch": 2.27958,
+        "maxStretch": 3.448074,
         "minStretch": 0.045725,
-        "longEdges": 3,
-        "shortEdges": 101,
+        "longEdges": 5,
+        "shortEdges": 103,
         "surfaces": {
-          "rs21_linen_tunic": 16,
-          "rs21_body": 85
+          "rs21_linen_tunic": 19,
+          "rs21_body": 87
         },
         "collision": {
           "frames": 9,
@@ -5014,13 +5639,13 @@
         "finite": true,
         "socketsFinite": true,
         "badFrames": 9,
-        "maxStretch": 2.282498,
+        "maxStretch": 2.840001,
         "minStretch": 0.069016,
-        "longEdges": 5,
-        "shortEdges": 112,
+        "longEdges": 6,
+        "shortEdges": 113,
         "surfaces": {
-          "rs21_linen_tunic": 14,
-          "rs21_body": 111
+          "rs21_linen_tunic": 17,
+          "rs21_body": 112
         },
         "collision": {
           "frames": 9,
@@ -5052,13 +5677,13 @@
         "finite": true,
         "socketsFinite": true,
         "badFrames": 9,
-        "maxStretch": 3.290588,
-        "minStretch": 0.057369,
-        "longEdges": 13,
-        "shortEdges": 159,
+        "maxStretch": 5.599871,
+        "minStretch": 0.069016,
+        "longEdges": 31,
+        "shortEdges": 152,
         "surfaces": {
-          "rs21_linen_tunic": 80,
-          "rs21_body": 92
+          "rs21_linen_tunic": 87,
+          "rs21_body": 96
         },
         "collision": {
           "frames": 9,
@@ -5090,13 +5715,13 @@
         "finite": true,
         "socketsFinite": true,
         "badFrames": 9,
-        "maxStretch": 2.171576,
+        "maxStretch": 3.10196,
         "minStretch": 0.069015,
-        "longEdges": 1,
-        "shortEdges": 107,
+        "longEdges": 6,
+        "shortEdges": 105,
         "surfaces": {
           "rs21_linen_tunic": 22,
-          "rs21_body": 86
+          "rs21_body": 89
         },
         "collision": {
           "frames": 9,
@@ -5128,13 +5753,13 @@
         "finite": true,
         "socketsFinite": true,
         "badFrames": 9,
-        "maxStretch": 2.363983,
+        "maxStretch": 3.203687,
         "minStretch": 0.068908,
-        "longEdges": 2,
-        "shortEdges": 129,
+        "longEdges": 9,
+        "shortEdges": 128,
         "surfaces": {
-          "rs21_linen_tunic": 29,
-          "rs21_body": 102
+          "rs21_linen_tunic": 30,
+          "rs21_body": 105
         },
         "collision": {
           "frames": 9,
@@ -5166,12 +5791,12 @@
         "finite": true,
         "socketsFinite": true,
         "badFrames": 9,
-        "maxStretch": 4.993988,
+        "maxStretch": 5.555436,
         "minStretch": 0.051103,
-        "longEdges": 222,
-        "shortEdges": 331,
+        "longEdges": 229,
+        "shortEdges": 317,
         "surfaces": {
-          "rs21_linen_tunic": 43,
+          "rs21_linen_tunic": 44,
           "rs21_body": 201,
           "rs21_trousers": 132,
           "rs21_tunic_skirt": 174,
@@ -5207,13 +5832,13 @@
         "finite": true,
         "socketsFinite": true,
         "badFrames": 9,
-        "maxStretch": 4.936826,
-        "minStretch": 0.057613,
-        "longEdges": 97,
-        "shortEdges": 379,
+        "maxStretch": 5.240131,
+        "minStretch": 0.035204,
+        "longEdges": 112,
+        "shortEdges": 353,
         "surfaces": {
-          "rs21_linen_tunic": 119,
-          "rs21_body": 153,
+          "rs21_linen_tunic": 117,
+          "rs21_body": 144,
           "rs21_trousers": 83,
           "rs21_boots": 43,
           "rs21_tunic_skirt": 81
@@ -5248,16 +5873,16 @@
         "finite": true,
         "socketsFinite": true,
         "badFrames": 9,
-        "maxStretch": 2.960145,
-        "minStretch": 0.045088,
-        "longEdges": 49,
-        "shortEdges": 270,
+        "maxStretch": 4.862137,
+        "minStretch": 0.031816,
+        "longEdges": 57,
+        "shortEdges": 261,
         "surfaces": {
           "rs21_linen_tunic": 120,
           "rs21_trousers": 28,
           "rs21_boots": 1,
           "rs21_tunic_skirt": 92,
-          "rs21_body": 79
+          "rs21_body": 77
         },
         "collision": {
           "frames": 9,
@@ -5291,11 +5916,11 @@
         "badFrames": 9,
         "maxStretch": 4.071231,
         "minStretch": 0.042416,
-        "longEdges": 167,
+        "longEdges": 169,
         "shortEdges": 232,
         "surfaces": {
-          "rs21_linen_tunic": 25,
-          "rs21_body": 116,
+          "rs21_linen_tunic": 26,
+          "rs21_body": 118,
           "rs21_tunic_skirt": 182,
           "rs21_trousers": 81
         },
@@ -5331,13 +5956,13 @@
         "badFrames": 9,
         "maxStretch": 4.378902,
         "minStretch": 0.036044,
-        "longEdges": 205,
-        "shortEdges": 242,
+        "longEdges": 207,
+        "shortEdges": 232,
         "surfaces": {
-          "rs21_linen_tunic": 44,
+          "rs21_linen_tunic": 33,
           "rs21_trousers": 99,
           "rs21_tunic_skirt": 181,
-          "rs21_body": 139
+          "rs21_body": 138
         },
         "collision": {
           "frames": 9,
