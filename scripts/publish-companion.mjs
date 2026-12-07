@@ -24,7 +24,7 @@ html=html.replace('<title>Eldervale IRL</title>','<title>Eldervale IRL Companion
 const output='dist';
 await rm(output,{recursive:true,force:true});
 await mkdir(output,{recursive:true});
-const extras=['./eldervale-logo.jpg','./docs/sims-curriculum.json','./assets/combat/credits.html',...Array.from({length:5},(_,i)=>'./assets/portraits/keepers-'+i+'.webp')];
+const extras=['./assets/mobile-avatar/tripo/iron-full-helm-icon.png','./eldervale-logo.jpg','./docs/sims-curriculum.json','./assets/combat/credits.html',...Array.from({length:5},(_,i)=>'./assets/portraits/keepers-'+i+'.webp')];
 const files=[...new Set([...precache,...extras])].filter(p=>p!=='./'&&p!=='./index.html');
 for(const rel of files){
  assert(/^\.\//.test(rel)&&!rel.includes('..')&&!/\.glb$|^\.\/(?:models|vendor|native)\//.test(rel));
@@ -39,7 +39,7 @@ await cp('mobile-character-ec7.js',output+'/mobile-character-ec7.js');
 const manifest=JSON.parse(await readFile('manifest.webmanifest','utf8'));
 manifest.name='Eldervale IRL Companion';manifest.description='Your Eldervale skills, quests, habits and daily progress. Play the 3D world in the native client.';
 await writeFile(output+'/manifest.webmanifest',JSON.stringify(manifest,null,2));
-const cacheName=marker+'-companion-only-mc10-tripo2';
+const cacheName=marker+'-companion-only-mc10-tripo3-iron-helm';
 // Preserve existing app identity, account storage and offline shell. Only
 // companion-owned same-origin files may enter the new cache; no Three.js CDN.
 const worker="const C="+JSON.stringify(cacheName)+";const A="+JSON.stringify(precache)+";\n"+

@@ -39,3 +39,7 @@ assert.equal(body.geometry,geometry);
 maskBaseTriangles(root,[custom.coverage,{node:'body',indexCount:12,triangles:[2]}]);
 assert.deepEqual(body.geometry.kept,[3,4,5,9,10,11]);
 console.log('Shared-skin and exact-slot coverage contract checks passed');
+
+const rigid={...custom,slot:'head',file:'iron-full-helm.glb',skin:'rigid',bone:'mixamorig:Head'};
+const iron=assetId('Iron full helm');const rigidCatalog=validateCatalog({schema:1,base:rigBase,dyes:{red:'#ff0000'},items:{[iron]:rigid}});
+assert.equal(outfit(rigidCatalog,{head:{name:'Iron full helm',dye:'red'}}).pieces[0].dye,'#ff0000');assert.deepEqual(outfit(rigidCatalog,{}).pieces,[]);assert.throws(()=>validateCatalog({...rigidCatalog,items:{[iron]:{...rigid,bone:'mixamorig:Neck'}}}));assert.throws(()=>validateCatalog({...rigidCatalog,items:{[iron]:{...rigid,coverage:null}}}));console.log('Rigid head fitting and dye contract checks passed');

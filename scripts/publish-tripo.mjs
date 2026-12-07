@@ -7,6 +7,7 @@ export async function publishTripo(output){
  const c=JSON.parse(await readFile(source+'catalog.json','utf8'));
  const uploaded=await loadTripoMale(source+'source/');const master=uploaded?.entry.file==='male-rigged.glb'?uploaded:c.base?null:uploaded;if(master)c.base=master.entry;
  const shared=JSON.parse(await readFile('shared/appearance/catalog-v1.json','utf8'));
+ c.dyes=JSON.parse(await readFile('native/data/catalog.json','utf8')).relics?.dyes||{};
  const candidates=JSON.parse(await readFile(source+'equipment-candidates.json','utf8')).items;
  const previews=new Map();
  // Explicit fixed-pose preview is independent of native animation approval.
@@ -32,6 +33,12 @@ export async function publishTripo(output){
  validateCatalog(c);
  for(const [id,a] of Object.entries(c.items)){
   if(shared.items[id]?.slot!==a.slot)throw Error('Unknown or mismatched Tripo item '+id);
+  if(a.skin==='rigid'){
+   const r=candidates[id];
+   if(r?.status!=='fitted'||r.skin!=='rigid'||r.slot!==a.slot||r.baseSha256!==a.baseSha256||r.companion.sha256!==a.sha256||r.companion.bytes!==a.bytes||JSON.stringify(r.coverage?.companion)!==JSON.stringify(a.coverage)||JSON.stringify(r.companion.fit)!==JSON.stringify({position:a.position,rotation:a.rotation,scale:a.scale,bone:a.bone})||!r.icon)throw Error('Unapproved rigid fit '+id);
+   const j=inspectGLB(master.bytes.buffer.slice(master.bytes.byteOffset,master.bytes.byteOffset+master.bytes.byteLength),{allowSkin:true}),bm=j.nodes.find(n=>n.mesh!==undefined),p=j.meshes[bm.mesh].primitives[0];
+   if(bm.name!==a.coverage.node||j.accessors[p.indices].count!==a.coverage.indexCount||!j.skins[0].joints.some(i=>j.nodes[i].name===a.bone))throw Error('Rigid coverage topology mismatch '+id);
+  }
   if(a.skin==='shared'&&!previews.has(id)){
    const r=candidates[id];
    if(r?.status!=='approved'||r.slot!==a.slot||r.baseSha256!==a.baseSha256||r.companion.sha256!==a.sha256||r.companion.bytes!==a.bytes||!r.icon||JSON.stringify(r.coverage?.companion)!==JSON.stringify(a.coverage))throw Error('Unapproved shared equipment '+id);
@@ -56,6 +63,7 @@ export async function publishTripo(output){
   const j=inspectGLB(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),{allowSkin:a===c.base||a.skin==='shared'});
   if(a.skin==='shared'&&!j.skins?.length)throw Error('Shared equipment must contain skin weights');
   const triangles=(j.meshes||[]).flatMap(m=>m.primitives).reduce((n,p)=>n+(j.accessors[p.indices??p.attributes.POSITION]?.count||0)/3,0);
+  if(a.skin==='rigid'&&(triangles!==candidates[Object.keys(c.items).find(id=>c.items[id]===a)].companion.triangles||triangles>30000))throw Error('Rigid triangle budget mismatch');
   if((!original||a.file==='male-rigged.glb')&&triangles>250000)throw Error('Runtime triangle budget exceeded; preserve source separately: '+a.file);
   if(original||previewBytes)await writeFile(target+a.file,bytes);else await cp(source+'runtime/'+a.file,target+a.file);files.push('./ma/'+a.file);
  }
