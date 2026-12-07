@@ -718,7 +718,9 @@ func _build_equipment() -> void:
 		if face_part!=null and _ec4_has_bone(["Head","head"]):
 			var box: AABB=face_part.mesh.get_aabb()
 			if box.size.y>0.08 and box.size.y<0.40:
-				helmet=EC4.helmet(EC4.profile(head,"head"),str(_alias_colors.get(head,"")))
+				if not using_tripo_player and not bool(gear.get("_npc",false)):
+					helmet=preload("res://user_iron_helm.gd").build(head,box,str(_alias_colors.get(head,"")))
+				if helmet==null: helmet=EC4.helmet(EC4.profile(head,"head"),str(_alias_colors.get(head,"")))
 				add_child(helmet)
 				var center: Vector3=box.get_center()
 				helmet.transform=global_transform.affine_inverse()*face_part.global_transform*Transform3D(Basis.IDENTITY,center)
