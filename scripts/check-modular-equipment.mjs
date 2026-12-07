@@ -43,7 +43,10 @@ function verify(base,gear){
  }
  return {triangles,maxEdge};
 }
+const only=process.argv[2];
+if(only&&!Object.hasOwn(reg.items,only))throw Error('Unknown candidate '+only);
 for(const [id,a] of Object.entries(reg.items)){
+ if(only&&id!==only)continue;
  if(items[id]?.slot!==a.slot)throw Error('Unknown item/slot '+id);
  const baseBytes=await readFile(root+'source/male-rigged.glb');if(sha(baseBytes)!==a.baseSha256)throw Error('Unexpected base version');
  const base=parse(baseBytes),metrics={};
