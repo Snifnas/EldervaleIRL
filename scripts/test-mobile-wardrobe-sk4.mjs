@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {wardrobeRows,localSelection,canPreview,canDisplay,displayedSkin,appearanceKey,validPreviewModel,previewModel,shopPrice,purchaseSkin,hasShopSkin} from "../shared/skins/wardrobe.mjs";
+import {wardrobeRows,localSelection,canPreview,canDisplay,displayedSkin,appearanceKey,validPreviewModel,previewModel,shopPrice,purchaseSkin,hasShopSkin,skinBoostDetails} from "../shared/skins/wardrobe.mjs";
 const live=JSON.parse(readFileSync(new URL("../shared/skins/catalog-v1.json",import.meta.url)));
 const cat={schema:live.schema,base:live.base,skins:{[live.base]:live.skins[live.base]}};
 // Real catalogue may grow without invalidating the isolated synthetic cases.
@@ -83,3 +83,11 @@ assert(wardrobeRows(live,purchased,"owned").some(r=>r.id==="ice-wolf"));
 assert(!wardrobeRows(live,purchased,"locked").some(r=>r.id==="ice-wolf"));
 assert.equal(localSelection(live,purchased,"ice-wolf"),null);
 console.log("SK4F companion shop: gold debit, protected native ledger, ownership, duplicate and invalid purchase checks passed");
+
+const details=id=>skinBoostDetails(wardrobeRows(live,{}).find(r=>r.id===id));
+assert.deepEqual(details("base-male"),{boosts:[],perk:null,weapon:null});
+assert.deepEqual(details("ice-wolf"),{boosts:[],perk:null,weapon:null});
+assert.deepEqual(details("ice-warrior"),{boosts:[{key:"hp",label:"Max HP",percent:6},{key:"defence",label:"Defence",percent:10},{key:"damage",label:"Damage",percent:5}],perk:{name:"Frostbound",effects:[{key:"ward",label:"Ward",percent:25},{key:"guard",label:"Guard",percent:10}]},weapon:"Frostblade"});
+assert.deepEqual(skinBoostDetails({boosts:{hp:9,damage:-1,defence:"0.1",xp:9,ward:.30,guard:.25,precision:NaN},perk:"frostbound"}),{boosts:[{key:"hp",label:"Max HP",percent:10},{key:"guard",label:"Guard",percent:25},{key:"ward",label:"Ward",percent:30}],perk:{name:"Frostbound",effects:[{key:"ward",label:"Ward",percent:5}]},weapon:null});
+assert.deepEqual(skinBoostDetails({perk:"__proto__"}),{boosts:[],perk:null,weapon:null});
+console.log("SK4G skin boost and passive projection passed");

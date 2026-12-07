@@ -48,3 +48,23 @@ export function purchaseSkin(catalog,state,id,models,expectedPrice){
  if(price===null||price!==expectedPrice||!l||!canPreview(catalog,state,id,models)||hasShopSkin(catalog,state,id)||skinView(catalog,state).owned.includes(id)||!Number.isFinite(state?.coins)||state.coins<price||state.coins>Number.MAX_SAFE_INTEGER)return null;
  return {...state,coins:state.coins-price,companionSkinsV1:{...l,purchases:{...l.purchases,[id]:{paidGP:price}}}};
 }
+
+// Display-only projection of native SK3 boost allowlist and caps. Keep aligned
+// with native/skin_combat.gd and native/reward_gear.gd; never apply these to saves.
+const boostInfo={hp:["Max HP",.10],defence:["Defence",.15],damage:["Damage",.15],precision:["Accuracy",.12],stamina:["Stamina",.15],guard:["Guard",.25],dodge:["Dodge",.20],ward:["Ward",.35],resist:["Resistance",.30],heal:["Healing",.15],heavy:["Heavy attacks",.15],special:["Special attacks",.15],riposte:["Riposte",.15],combo:["Combo",.15],break:["Guard break",.35],guardHeal:["Guard healing",.04]};
+const perks={fortitude:["Fortitude",{guard:.12,ward:.10}],duelist:["Duelist",{riposte:.08}],relentless:["Relentless",{combo:.08}],swiftstep:["Swiftstep",{dodge:.10,stamina:.05}],shieldbreaker:["Shieldbreaker",{break:.20}],arcane_focus:["Arcane Focus",{precision:.06,resist:.10}],steadfast:["Steadfast",{guardHeal:.02}],frostbound:["Frostbound",{ward:.25,guard:.10}]};
+export function skinBoostDetails(row){
+ const direct=[],passive=[],raw=row?.boosts;
+ const p=typeof row?.perk==="string"&&Object.hasOwn(perks,row.perk)?perks[row.perk]:null;
+ const value=(n,cap)=>typeof n==="number"&&Number.isFinite(n)?Math.min(cap,Math.max(0,n)):0;
+ const line=(key,label,n)=>({key,label,percent:Math.round(n*10000)/100});
+ for(const [key,[label,cap]] of Object.entries(boostInfo)){
+  const base=value(raw&&Object.hasOwn(raw,key)?raw[key]:null,cap);
+  if(base>0)direct.push(line(key,label,base));
+ }
+ if(p)for(const [key,n] of Object.entries(p[1])){
+  const [label,cap]=boostInfo[key],base=value(raw&&Object.hasOwn(raw,key)?raw[key]:null,cap);
+  const added=value(n,cap-base);if(added>0)passive.push(line(key,label,added));
+ }
+ return {boosts:direct,perk:p?{name:p[0],effects:passive}:null,weapon:typeof row?.combat?.weapon==="string"?row.combat.weapon:null};
+}

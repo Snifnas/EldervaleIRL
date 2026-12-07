@@ -1,4 +1,4 @@
-import {wardrobeRows,previewModel,canPreview,canDisplay,displayedSkin,appearanceKey,purchaseSkin} from "./shared/skins/wardrobe.mjs";
+import {wardrobeRows,previewModel,canPreview,canDisplay,displayedSkin,appearanceKey,purchaseSkin,skinBoostDetails} from "./shared/skins/wardrobe.mjs";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let current=null;
 const buttonStyle="text-align:left;white-space:normal;min-height:44px";
@@ -24,7 +24,7 @@ export async function openWardrobe(state,{owner=null,live=()=>true,buy=null,init
   let active=displayedSkin(catalogue,local,preferred,models),selected=active,filter=initialFilter==="shop"?"shop":"owned";
   const root=dlg.querySelector("[data-content]");root.removeAttribute("role");
   let renderedId=null;
-  root.innerHTML='<section data-skin-current style="margin:8px 0"><h3 data-current-name style="margin:4px 0"></h3><div data-model></div></section><div style="display:flex;gap:6px;margin:12px 0 8px"><button class="btn" style="flex:1" data-filter="owned">Unlocked</button><button class="btn" style="flex:1" data-filter="locked">Locked</button><button class="btn" style="flex:1" data-filter="shop">Skin Shop</button></div><p class="tiny" data-shop-balance></p><p class="tiny" role="status" data-shop-notice></p><p data-skin-count class="tiny"></p><div data-list style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px"></div><section data-detail style="margin-top:10px"></section><p class="tiny">Appearance on this device only. Combat and cloud equipment are unchanged.</p>';
+  root.innerHTML='<section data-skin-current style="margin:8px 0"><h3 data-current-name style="margin:4px 0"></h3><div data-model></div><section data-skin-boosts aria-label="Skin boosts" style="margin-top:8px;padding:10px;border:1px solid #68735e;border-radius:6px"></section></section><div style="display:flex;gap:6px;margin:12px 0 8px"><button class="btn" style="flex:1" data-filter="owned">Unlocked</button><button class="btn" style="flex:1" data-filter="locked">Locked</button><button class="btn" style="flex:1" data-filter="shop">Skin Shop</button></div><p class="tiny" data-shop-balance></p><p class="tiny" role="status" data-shop-notice></p><p data-skin-count class="tiny"></p><div data-list style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px"></div><section data-detail style="margin-top:10px"></section><p class="tiny">Appearance on this device only. Combat and cloud equipment are unchanged.</p>';
   const model=root.querySelector("[data-model]");
   function renderModel(row){
    if(renderedId===row?.id)return;renderedId=row?.id;model.dataset.previewSkin=row?.id??"";
@@ -38,6 +38,11 @@ export async function openWardrobe(state,{owner=null,live=()=>true,buy=null,init
    (isBase?import("./mobile-character-ec7.js").then(m=>{if(options.live()&&!token.signal.aborted)return m.mount(model,{},options)}):import("./mobile-avatar-tripo.mjs").then(m=>{if(options.live()&&!token.signal.aborted)return m.mountSkinPreview(model,asset,options)})).catch(()=>{if(!token.signal.aborted&&options.live()){model.replaceChildren();model.textContent="3D preview unavailable for "+row.name+". Close and reopen to retry."}});
 
   }
+  function paintBoosts(row){
+   const section=root.querySelector("[data-skin-boosts]"),info=skinBoostDetails(row);
+   const chips=entries=>'<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:5px;margin:6px 0">'+entries.map(v=>'<div style="padding:6px;background:#17241e;border-radius:4px"><small>'+esc(v.label)+'</small><br><b style="color:#a7d5a0">+'+esc(v.percent)+'%</b></div>').join("")+'</div>';
+   section.innerHTML='<h3 style="margin:0 0 4px;font-size:1em">Combat boosts</h3>'+(info.boosts.length?chips(info.boosts):'<p class="tiny">No bonus stats</p>')+(info.perk?'<h4 style="margin:8px 0 3px;color:#e4c68d">Passive · '+esc(info.perk.name)+'</h4>'+ (info.perk.effects.length?chips(info.perk.effects):'<p class="tiny">Effects capped by other boosts.</p>'):'<p class="tiny">No passive perk</p>')+(info.weapon?'<p class="tiny">Weapon: '+esc(info.weapon)+'</p>':'')+(info.boosts.length||info.perk?'<p class="tiny">Combat bonuses are not applied by companion appearance selection.</p>':'');
+  }
   function paint(){
    if(!alive()){close();return}
    const all=wardrobeRows(catalogue,local),owned=all.filter(r=>r.owned),locked=all.filter(r=>!r.owned);
@@ -45,6 +50,7 @@ export async function openWardrobe(state,{owner=null,live=()=>true,buy=null,init
    if(!rows.some(r=>r.id===selected))selected=filter==="owned"?active:rows[0]?.id;
    const row=rows.find(r=>r.id===selected),shown=all.find(r=>r.id===active);
    const viewing=row??shown;
+   paintBoosts(viewing);
    root.querySelector("[data-current-name]").textContent=viewing?viewing.name+(viewing.id===active?" · Active skin":" · Preview"):"No available skin";
    root.querySelector("[data-skin-count]").textContent=(filter==="owned"?owned.length+" unlocked":filter==="shop"?rows.length+" shop skins":locked.length+" locked")+(viewing&&viewing.id!==active&&shown?" · Active: "+shown.name:"");
    root.querySelector("[data-shop-balance]").textContent=filter==="shop"?"Gold balance: "+(Number.isFinite(local.coins)?local.coins.toLocaleString("en-GB")+" gp":"Sync required"):"";

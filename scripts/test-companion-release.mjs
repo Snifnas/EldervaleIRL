@@ -11,7 +11,7 @@ assert(character.includes('const isReady=ready(),gear={};'));assert(character.in
 
 const publisher=await readFile('scripts/publish-companion.mjs','utf8');
 assert(publisher.includes("m.openWardrobe(ready?")&&!publisher.includes("data-sk4-open"));
-assert(publisher.includes("companion-only-mc10-tripo3-iron-helm-sk4f"));
+assert(publisher.includes("companion-only-mc10-tripo3-iron-helm-sk4g"));
 
 assert(publisher.includes("r.status==='candidate'&&r.previewListed===true"));
 
