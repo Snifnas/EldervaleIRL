@@ -1,0 +1,13 @@
+# Bronze platebody modular equipment pilot (not approved)
+
+Canonical item: `ev:item:Bronze%20platebody`, slot `body`. No gameplay catalog, inventory, ownership, database, or save changes.
+
+Review inputs: place the two original GLBs and candidate `bronze-platebody.png` under `assets/mobile-avatar/tripo/candidates/`. Candidate manifest pins their exact bytes and SHA-256. Run `node scripts/check-modular-equipment.mjs` for the offline gate. It intentionally fails until source compatibility, geometry, masks and approval pass.
+
+Both original GLBs have 65 Mixamo joints, normalized finite weights, matching inverse-bind data (FNV-1a 74b2806e, matching the companion male source), embedded base color/metallic-roughness/normal textures and no embedded animations. Native 39,999 triangles; companion 15,000. Native sampled maximum edge 0.04235 source units; companion 0.43813, 54 faces incident to vertices more than 0.02 source units from the nearest native vertex. These are geometry red flags, not a visual acceptance result. Do not silently substitute the native asset for mobile.
+
+Companion supports opt-in shared-skin entries pinned to the base hash, exact rig and mesh bind checks, a single live skeleton, and unioned explicit triangle masks. Active catalogue remains empty of custom gear. Publisher rejects a shared asset unless its matching candidate is approved. Native adapter accepts only an explicitly approved runtime manifest at res://data/modular-equipment.json with exact slot, asset file in res://assets/generated/equipment/, base mesh path, explicit bone-name map and validated coverage; the existing native player rig is the animation owner. Production generated Tripo rig was not found at its expected repository path during this pass. Native adapter is untested in Godot; do not merge or publish.
+
+The transparent icon was rendered from the actual native mesh and embedded base/metallic-roughness textures in a CPU studio view. It is not yet registered in either live icon atlas. Complete and verify native and companion icon lookup, native retarget pipeline and native/companion coverage authoring before approval. Missing candidate binary transfer was a limitation of this editing environment; source files are available separately.
+
+Validation performed: local source geometry/weights inspection; 16 assertions on actual staged JavaScript contracts with synthetic rig and mask fixtures. Actual Godot/WebGL idle/walk/run/combat deformation, exposed skin, combinations, equip/unequip, account reload, cross-client sync, device performance and inventory icon regression remain untested. Leave main and deployment unchanged.
