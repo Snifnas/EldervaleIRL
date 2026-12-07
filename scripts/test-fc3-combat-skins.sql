@@ -21,6 +21,8 @@ begin
   snap:=r->'profile';if snap->>'skinId'<>'ice-wolf' or (r->>'hp')::int<>(snap->>'maxHp')::int or (r->>'stamina')::numeric<>(snap->>'maxStamina')::numeric then raise exception 'snapshot start';end if;
   r:=public.fc2_combat('act',null,(r->>'session')::uuid,(r->>'revision')::int,gen_random_uuid(),'evade')->'encounter';
   if r->'profile' is distinct from snap or (r->>'stamina')::numeric<>(snap->>'maxStamina')::numeric-.75 then raise exception 'evade or snapshot';end if;
+  r:=public.fc2_combat('act',null,(r->>'session')::uuid,(r->>'revision')::int,gen_random_uuid(),'heavy')->'encounter';
+  if r->'profile' is distinct from snap or (r->>'turn')::int<>2 or (r->>'enemyHp')::int>=32 then raise exception 'scaled attack';end if;
   if (select state from public.adventurers where user_id=a) is distinct from before_state then raise exception 'account mutation';end if;
   -- simulate unrelated account progress while active; frozen battle stats must not change.
   update public.adventurers set state=jsonb_set(state,'{xp,Strength}','1000000') where user_id=a;
