@@ -28,6 +28,6 @@ Read this file at the start of every implementation conversation. All plans are 
 
 | Companion cottage collectibles (CC1) | [CC1_COTTAGE_COLLECTION.md](CC1_COTTAGE_COLLECTION.md) | CC1.1 personal curation implemented; isolated tests passed, production/device validation pending |
 
-| Companion combat (FC1–FC6) | [FC_MASTER.md](FC_MASTER.md) | FC2 regional combat source and DB migration implemented; rollback fixture and catalogue parity passed; WebKit/deployment pending; FC3 skin combat next |
+| Companion combat (FC1–FC6) | [FC_MASTER.md](FC_MASTER.md) | FC3 skin/skill combat source and DB migration implemented; FC2/FC3 rollback and parity tests passed; final deployment/WebKit pending; FC4 visuals next |
 
 Existing feature roadmaps should be linked here when resumed. Do not invent completion status for prior work. Every new or amended integration plan must be recorded here or linked from an existing canonical plan.
