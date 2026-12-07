@@ -11,6 +11,8 @@ const PALETTE = preload("res://equipment_palette.gd")
 const ART = "res://assets/art/"
 const SOURCE_GEAR=preload("res://source_gear.gd")
 const FITTED=preload("res://fitted_gear.gd")
+const MODULAR_EQUIPMENT=preload("res://modular_equipment.gd")
+var custom_slots: Dictionary={}
 const ACCESSORY=preload("res://accessory_fit.gd")
 const EC3=preload("res://ec3_accessories.gd")
 const EC4=preload("res://ec4_plate.gd")
@@ -193,6 +195,8 @@ func build(data: Dictionary) -> bool:
 		_configure_clips()
 		if target==null:
 			return false
+	if using_tripo_player:
+		custom_slots=MODULAR_EQUIPMENT.apply_equipped(model,target,gear)
 	_build_equipment()
 	built=true
 	process_priority=30
@@ -744,14 +748,14 @@ func _build_equipment() -> void:
 			add_child(frontier_buckle)
 			frontier_buckle.transform=global_transform.affine_inverse()*torso.global_transform
 	var body: String = str(gear.get("body",""))
-	var ec4_body: bool=_build_ec4_body(body)
+	var ec4_body: bool=custom_slots.has("body") or _build_ec4_body(body)
 	if _metal_item(body) and not fitted_slots.has("body") and not ec4_body:
 		cuirass=_breastplate(body)
 		for i in range(2):
 			shoulder_plates.append(_pauldron(body))
 	var legs: String = str(gear.get("legs",""))
-	var ec4_legs: bool=_build_ec4_legs(legs)
-	_build_ec4_feet(str(gear.get("feet","")))
+	var ec4_legs: bool=custom_slots.has("legs") or _build_ec4_legs(legs)
+	if not custom_slots.has("feet"): _build_ec4_feet(str(gear.get("feet","")))
 	if _metal_item(legs) and not fitted_slots.has("legs") and not ec4_legs:
 		for i in range(4):
 			leg_plates.append(_greave(legs,i>=2))
