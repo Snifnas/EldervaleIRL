@@ -16,6 +16,8 @@ export function chooseProfile(profiles,preferred){return profiles.find(p=>p.skin
 const fmt=v=>String(Math.round(Number(v)*100)/100);
 export function actionHelp(s,key){const p=s?.profile;if(!p)return help[key];if(["light","heavy","riposte"].includes(key))return fmt(p[key])+" base damage"+(key==="riposte"?" · opening required":key==="heavy"?" · 3 stamina":" · +"+fmt(p.regen)+" stamina");if(key==="evade")return "Avoid strikes · "+fmt(p.evadeCost)+" stamina";if(key==="rest")return "Restore up to "+fmt(3+p.regen)+" stamina · no defence";return help[key];}
 export function catalogueGroups(rows){return [...new Set(rows.map(r=>r.region))].map(region=>({region,rows:rows.filter(r=>r.region===region)}));}
+export function bestiaryProgress(rows){return {won:rows.filter(r=>r.won).length,total:rows.length,bosses:rows.filter(r=>r.boss&&r.won).length,bossTotal:rows.filter(r=>r.boss).length};}
+export function encounterHint(row,profile){if(!profile?.levels||!row.allowed)return "";const levels=Object.values(profile.levels);const average=levels.reduce((a,b)=>a+b,0)/levels.length;return row.level>average+15?"Challenging for your current combat skills":row.level<average-12?"Lower difficulty":"Level-appropriate encounter";}
 let current=null;
 export function openRegionalArena({live=()=>true,store=()=>window.irlWritingStore?.(),account=()=>window.irlAccountId?.(),call=args=>window.irlCombatRPCFC5?.(args)}={}){
  current?.();if(!live())return;
@@ -49,6 +51,7 @@ export function openRegionalArena({live=()=>true,store=()=>window.irlWritingStor
    if(s.profile)root.append(node("p",s.profile.name+(s.profile.weapon?" · "+s.profile.weapon:" · Unarmed")+(s.profile.perk?" · "+s.profile.perk:"")+" · Loadout locked for this encounter","tiny"));
    const p=node("p",s.status==="active"?labels[s.intent]:terminal[s.status]??"Encounter ended");p.style.cssText="padding:10px;border:1px solid #ac925e;border-radius:6px;color:#e4c68d";p.setAttribute("role","status");root.append(p);
    if(s.status==="active"){
+    root.append(node("p","Closing the arena saves your encounter for up to 24 hours. Retreat ends it without rewards.","tiny"));
     const grid=node("div");grid.style.cssText="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px";
     for(const [key,a] of Object.entries(actions)){const b=button(a.label,()=>send("act",null,key),busy||!actionReady(s,key));const small=node("small",actionHelp(s,key));small.style.cssText="display:block;font-weight:normal";b.append(small);grid.append(b)}root.append(grid,button("Retreat",()=>{if(confirm("End this encounter?"))send("act",null,"retreat")},busy));
    }else {
@@ -59,15 +62,15 @@ export function openRegionalArena({live=()=>true,store=()=>window.irlWritingStor
    const log=node("section");log.append(node("h4","Last turn"));for(const line of s.notes??[])log.append(node("p",line,"tiny"));root.append(log);return;
   }
   const groups=catalogueGroups(rows);if(!groups.some(g=>g.region===region))region=groups.find(g=>g.rows.some(r=>r.allowed))?.region??groups[0].region;
-  root.append(node("h3","Regional bestiary"));
+  const progress=bestiaryProgress(rows);root.append(node("h3","Regional bestiary"),node("p",progress.won+"/"+progress.total+" creatures defeated · "+progress.bosses+"/"+progress.bossTotal+" bosses","tiny"));
   if(selected){const title=node("label","Combat skin");const skinSelect=node("select");skinSelect.setAttribute("aria-label","Combat skin");skinSelect.style.cssText="width:100%;min-height:44px;margin:6px 0";skinSelect.disabled=busy;for(const p of profiles){const o=node("option",p.name);o.value=p.skinId;o.selected=p.skinId===selected.skinId;skinSelect.append(o)}skinSelect.onchange=()=>{selected=chooseProfile(profiles,skinSelect.value);if(selected)setPreferred(selected.skinId);paint()};title.append(skinSelect);root.append(title,node("p",fmt(selected.maxHp)+" HP · "+fmt(selected.maxStamina)+" stamina · "+fmt(selected.light)+" quick / "+fmt(selected.heavy)+" heavy / "+fmt(selected.riposte)+" riposte damage","tiny"),node("p",fmt(selected.accuracy*100)+"% full-hit chance · "+fmt(selected.mitigation*100)+"% mitigation"+(selected.perk?" · "+selected.perk:"")+" · locked when battle starts","tiny"));}
   const select=node("select");select.setAttribute("aria-label","Choose region");select.style.cssText="width:100%;min-height:44px;margin:6px 0";select.disabled=busy;
-  for(const g of groups){let o=node("option",g.region+" · "+g.rows.filter(r=>r.allowed).length+"/4 open");o.value=g.region;o.selected=g.region===region;select.append(o)}
+  for(const g of groups){let o=node("option",g.region+" · "+g.rows.filter(r=>r.won).length+"/"+g.rows.length+" defeated");o.value=g.region;o.selected=g.region===region;select.append(o)}
   select.onchange=()=>{region=select.value;paint()};root.append(select);
   for(const r of groups.find(g=>g.region===region).rows){
    const b=button(r.name+(r.boss?" · Boss":"")+" · Lv "+r.level,()=>send("start",r.id),busy||!r.allowed);b.style.cssText+=";width:100%;text-align:left;margin:4px 0";
    const status=r.allowed?opponentReward(r)+" · "+r.hp+" HP":r.boss?"Locked · "+r.loreDone+"/4 lore · "+(r.reviewed?"reviewed":"review needed"):"Region locked";
-   const small=node("small",status);small.style.display="block";b.append(small);root.append(b);
+   const small=node("small",status);small.style.display="block";b.append(small);const hint=encounterHint(r,selected);if(hint){const detail=node("small",hint);detail.style.cssText="display:block;opacity:.8";b.append(detail)}root.append(b);
   }root.append(button("Offline training",openPractice,busy));
  }
  async function rpc(args){
