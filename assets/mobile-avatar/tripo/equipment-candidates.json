@@ -27,7 +27,6 @@
         "provenance": "CPU raster of the native supplied cuirass; original geometry, base color and metallic/roughness texture, transparent background"
       },
       "blockers": [
-        "Binary upload pending",
         "Companion geometry outliers (54 affected triangles)",
         "Production native retargeted rig and selective coverage not verified",
         "Runtime and visual tests pending"
@@ -73,11 +72,17 @@
         }
       },
       "blockers": [
-        "Candidate binary transfer pending",
         "Visual review of simplified geometry, wrist cut and tassets required",
         "Native production rig retargeting and native coverage not verified",
         "Companion coverage draft, icon registration and runtime acceptance pending"
-      ]
+      ],
+      "companionPreview": {
+        "enabled": true,
+        "file": "iron-platebody-companion.glb",
+        "coverageFile": "iron-platebody-coverage-review.json",
+        "coverageSha256": "8787957a2c2a59e35adb3de82a88e39af89c525e62ced40a08f438a513ffa9d8",
+        "provenance": "User-supplied fitted Iron model; static companion preview, rest-pose review only. Native remains blocked."
+      }
     }
   }
 }

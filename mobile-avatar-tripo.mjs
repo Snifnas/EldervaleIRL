@@ -27,21 +27,22 @@ export async function mountTripo(root,gear,{signal,live,manifest,localFile=null}
   yaw=previewYaw('front',rigged);
   if(localFile){base.rotation.y=rigged?0:Math.PI/2;const b=visibleBounds(base),s=b.getSize(new T.Vector3());base.scale.setScalar(1.75/Math.max(.001,s.y));base.updateMatrixWorld(true);const bb=visibleBounds(base),mid=bb.getCenter(new T.Vector3());base.position.set(-mid.x,-bb.min.y,-mid.z)}
   const result=localFile?{pieces:[],missing:Object.values(gear).map(i=>i.name),dyed:[]}:outfit(manifest,gear);
-  const coverages=[];
+  const coverages=[],rendered=[];
   for(const a of result.pieces){
    const masks=a.hide.map(n=>base.getObjectByName(n));if(masks.some(n=>!n)){result.missing.push(a.name+' (coverage not fitted)');continue}
    const piece=await load(a,null);
    if(a.skin==='shared'){
     // A verified, version-pinned triangle mask is mandatory for merged body art.
-    try{if(!rigged||a.baseSha256!==manifest.base.sha256)throw Error('Shared rig required');attachSharedSkin(base,piece,group);coverages.push(a.coverage);}
+    try{if(!rigged||a.baseSha256!==manifest.base.sha256)throw Error('Shared rig required');attachSharedSkin(base,piece,group);coverages.push(a.coverage);rendered.push(a.name);}
     catch(e){disposeObject(piece);throw e;}
-   }else{group.add(piece);for(const n of masks)n.visible=false;}
+   }else{group.add(piece);for(const n of masks)n.visible=false;rendered.push(a.name);}
   }
   maskBaseTriangles(base,coverages);
+  canvas.closest('.ec7-stage').dataset.tripoEquipment=JSON.stringify(rendered);
   if(!alive())return cleanup;
   const box=visibleBounds(group);box.getCenter(center);corners=[];for(const x of [box.min.x,box.max.x])for(const y of [box.min.y,box.max.y])for(const z of [box.min.z,box.max.z])corners.push(new T.Vector3(x,y,z).sub(center));canvas.style.width='100%';canvas.style.display='block';
   renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(1.5,devicePixelRatio||1));renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
-  status.textContent='Drag to rotate · pinch to zoom';notes.textContent=(localFile?'Local Tripo source review · orientation provisional · no equipment fitted.':'Tripo companion avatar · fixed pose.')+(result.missing.length?' Missing 3D equipment: '+result.missing.join(', ')+'.':'')+(result.dyed.length?' Dyes not yet authored: '+result.dyed.join(', ')+'.':'');canvas.hidden=false;controls.hidden=false;
+  status.textContent='Drag to rotate · pinch to zoom';notes.textContent=(localFile?'Local Tripo source review · orientation provisional · no equipment fitted.':'Tripo companion avatar · fixed pose.')+(result.pieces.some(a=>a.preview)?' Preview armour fitted for fixed pose; native validation pending.':'')+(result.missing.length?' Missing 3D equipment: '+result.missing.join(', ')+'.':'')+(result.dyed.length?' Dyes not yet authored: '+result.dyed.join(', ')+'.':'');canvas.hidden=false;controls.hidden=false;
   observer=new ResizeObserver(schedule);observer.observe(canvas);document.addEventListener('visibilitychange',schedule);canvas.addEventListener('webglcontextlost',lost);
   const dist=()=>{const p=[...points.values()];return p.length===2?Math.hypot(p[0][0]-p[1][0],p[0][1]-p[1][1]):0};
   canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);points.set(e.pointerId,[e.clientX,e.clientY]);pinch=dist()};

@@ -44,7 +44,7 @@ for(const engine of [chromium,webkit]){
  const page=await ctx.newPage(),requests=[];page.on('request',r=>requests.push(r.url()));
  await page.addInitScript(()=>{window.ec11Draws=0;window.ec11Contexts=0;const get=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(type,...args){const result=get.call(this,type,...args);if((type==='webgl'||type==='webgl2')&&result)window.ec11Contexts++;return result};for(const proto of [WebGLRenderingContext.prototype,globalThis.WebGL2RenderingContext?.prototype].filter(Boolean))for(const key of ['drawArrays','drawElements']){const fn=proto[key];proto[key]=function(...args){const result=fn.apply(this,args);if(this.canvas.closest?.('.ec7-stage'))window.ec11Draws++;return result}}});await page.goto('http://127.0.0.1:8765/',{waitUntil:'domcontentloaded'});await page.locator('.mc2-skill').last().waitFor();
  assert(!requests.some(r=>r.includes('/ec7/')||r.includes('mobile-character-ec7.js')));
- await page.evaluate(()=>{window.irlAccountId=()=> 'fixture';window.irlProgressReady=()=>true;S.name='fixture';S.equip={weapon:'Rune sword',body:'Rune platebody'};S.inventory={...S.inventory,'Rune sword':1,'Rune platebody':1,'Dragon sword':1,'Iron full helm':1};window.ec7Before=JSON.stringify(S)});
+ await page.evaluate(()=>{window.irlAccountId=()=> 'fixture';window.irlProgressReady=()=>true;S.name='fixture';S.equip={weapon:'Rune sword',body:'Rune platebody'};S.inventory={...S.inventory,'Rune sword':1,'Rune platebody':1,'Dragon sword':1,'Iron full helm':1,'Iron platebody':1};window.ec7Before=JSON.stringify(S)});
  await page.locator('#tabs [data-tab="More"]').click();await page.locator('[data-ec7-open]').click();await page.locator('.ec7-character').waitFor();assert((await page.locator('.ec7-slots').innerText()).includes('Rune sword'));
  await page.waitForFunction(()=>/Drag to rotate|3D preview unavailable/.test(document.querySelector('[data-ec7-status]')?.textContent||''),null,{timeout:90000});
  if(strict){await page.waitForFunction(()=>window.ec11Draws>0);assert(await page.locator('[data-ec7-controls]').isVisible(),'Chromium software WebGL must render');const count=await page.evaluate(()=>window.ec11Draws);await page.waitForTimeout(300);const later=await page.evaluate(()=>window.ec11Draws);assert.equal(later,count,'No idle draw loop');}
@@ -52,6 +52,18 @@ for(const engine of [chromium,webkit]){
  if(tripo.base&&strict){const stage=page.locator('.ec7-stage');await page.waitForFunction(()=>document.querySelector('.ec7-stage')?.dataset.tripoFrame);const f=JSON.parse(await stage.getAttribute('data-tripo-frame'));assert.equal(await stage.getAttribute('data-tripo-view'),'1');assert(f.every(Number.isFinite));assert(Math.abs(f[0]+f[1])<.15&&Math.abs(f[2]+f[3])<.15,'Character centered');assert(f[3]-f[2]>1.2&&f[3]-f[2]<1.8,'Character fills stage vertically');await page.locator('[data-ec7-control="back"]').click();await page.waitForFunction(()=>document.querySelector('.ec7-stage')?.dataset.tripoView==='-1');await page.locator('[data-ec7-control="front"]').click();await page.waitForFunction(()=>document.querySelector('.ec7-stage')?.dataset.tripoView==='1');}
  if(tripo.base){assert(requests.some(r=>r.endsWith('/ma/'+tripo.base.file)));if(strict)assert((await page.locator('[data-ec7-notes]').innerText()).includes('Tripo companion avatar'),'The canonical Tripo body must render, not silently use the legacy fallback');}else{assert(requests.some(r=>r.endsWith('/ec7/manifest.json')));if(await page.locator('[data-ec7-controls]').isVisible())assert(requests.some(r=>r.includes('/ec7/authored-')));}assert.equal(await page.evaluate(()=>JSON.stringify(S)),await page.evaluate(()=>window.ec7Before));
  if(await page.locator('[data-ec7-controls]').isVisible()){await page.locator('[data-ec7-control="back"]').click();await page.locator('[data-ec7-control="in"]').click();await page.locator('[data-ec10-light]').selectOption('forge');assert.equal(await page.locator('.ec7-stage').getAttribute('data-light'),'forge');}
+ if(tripo.items['ev:item:Iron%20platebody']&&strict){
+  const beforeDraws=await page.evaluate(()=>window.ec11Draws);
+  await page.locator('[data-ec8-slot]').selectOption('body');
+  await page.locator('[data-ec8-item]').selectOption('item:Iron platebody');
+  await page.waitForFunction(()=>JSON.parse(document.querySelector('.ec7-stage')?.dataset.tripoEquipment||'[]').includes('Iron platebody'));
+  await page.waitForFunction(n=>window.ec11Draws>n,beforeDraws);
+  assert(requests.some(r=>r.endsWith('/ma/'+tripo.items['ev:item:Iron%20platebody'].file)));
+  assert(!(await page.locator('[data-ec7-notes]').innerText()).includes('Missing 3D equipment: Iron platebody'));
+  await page.locator('[data-ec8-reset]').click();
+  await page.waitForFunction(()=>document.querySelector('.ec7-stage')?.dataset.tripoEquipment==='[]');
+  assert.equal(await page.evaluate(()=>JSON.stringify(S)),await page.evaluate(()=>window.ec7Before));
+ }
  await page.locator('[data-ec8-slot-button="weapon"]').click();await page.locator('[data-ec8-item]').selectOption('item:Dragon sword');assert((await page.locator('.ec7-slots').innerText()).includes('Dragon sword'));
  await page.locator('[data-ec10-inspect]').click();await page.locator('.ec10-isolated').waitFor();assert((await page.locator('.ec10-isolated h2').innerText()).includes('Dragon sword'));
  await page.locator('[data-ec10-inspect]').click();await page.locator('.ec7-slots').waitFor();
