@@ -5,7 +5,7 @@ import {validateCatalog,inspectGLB} from '../mobile-avatar-tripo-contract.mjs';
 export async function publishTripo(output){
  const source='assets/mobile-avatar/tripo/',target=output+'/ma/';
  const c=validateCatalog(JSON.parse(await readFile(source+'catalog.json','utf8')));
- const master=c.base?null:await loadTripoMale(source+'source/');if(master)c.base=master.entry;
+ const uploaded=await loadTripoMale(source+'source/');const master=uploaded?.entry.file==='male-rigged.glb'?uploaded:c.base?null:uploaded;if(master)c.base=master.entry;validateCatalog(c);
  const shared=JSON.parse(await readFile('shared/appearance/catalog-v1.json','utf8'));
  for(const [id,a] of Object.entries(c.items))if(shared.items[id]?.slot!==a.slot)throw Error('Unknown or mismatched Tripo item '+id);
  await mkdir(target,{recursive:true});
@@ -22,9 +22,9 @@ export async function publishTripo(output){
   const original=master&&a===c.base;
   const bytes=original?master.bytes:await readFile(source+'runtime/'+a.file);
   if(bytes.length!==a.bytes||createHash('sha256').update(bytes).digest('hex')!==a.sha256)throw Error('Tripo asset hash mismatch '+a.file);
-  const j=inspectGLB(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength));
+  const j=inspectGLB(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),{allowSkin:a===c.base});
   const triangles=(j.meshes||[]).flatMap(m=>m.primitives).reduce((n,p)=>n+(j.accessors[p.indices??p.attributes.POSITION]?.count||0)/3,0);
-  if(!original&&triangles>250000)throw Error('Runtime triangle budget exceeded; preserve source separately: '+a.file);
+  if((!original||a.file==='male-rigged.glb')&&triangles>250000)throw Error('Runtime triangle budget exceeded; preserve source separately: '+a.file);
   if(original)await writeFile(target+a.file,bytes);else await cp(source+'runtime/'+a.file,target+a.file);files.push('./ma/'+a.file);
  }
  return files;

@@ -17,11 +17,11 @@ export async function mountTripo(root,gear,{signal,live,manifest,localFile=null}
  if(signal.aborted)return cleanup;signal.addEventListener('abort',cleanup,{once:true});
  try{
   const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-  async function load(a,raw){let b;if(raw)b=await raw.arrayBuffer();else{const res=await fetch('./ma/'+a.file,{signal,credentials:'same-origin'});if(!res.ok)throw Error('Tripo asset unavailable');b=await res.arrayBuffer();if(b.byteLength!==a.bytes)throw Error('Tripo length mismatch');const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),x=>x.toString(16).padStart(2,'0')).join('');if(hash!==a.sha256)throw Error('Tripo hash mismatch')}
-   inspectGLB(b);if(!alive())throw Error('Cancelled');const gltf=await loader.parseAsync(b,'');if(!alive()){disposeObject(gltf.scene);throw Error('Cancelled')}const o=gltf.scene;if(a){o.position.fromArray(a.position);o.rotation.set(...a.rotation);o.scale.fromArray(a.scale)}return o;
+  async function load(a,raw,isBase=false){let b;if(raw)b=await raw.arrayBuffer();else{const res=await fetch('./ma/'+a.file,{signal,credentials:'same-origin'});if(!res.ok)throw Error('Tripo asset unavailable');b=await res.arrayBuffer();if(b.byteLength!==a.bytes)throw Error('Tripo length mismatch');const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),x=>x.toString(16).padStart(2,'0')).join('');if(hash!==a.sha256)throw Error('Tripo hash mismatch')}
+   inspectGLB(b,{allowSkin:isBase});if(!alive())throw Error('Cancelled');const gltf=await loader.parseAsync(b,'');if(!alive()){disposeObject(gltf.scene);throw Error('Cancelled')}const o=gltf.scene;if(a){o.position.fromArray(a.position);o.rotation.set(...a.rotation);o.scale.fromArray(a.scale)}return o;
   }
-  const base=await load(localFile?null:manifest.base,localFile);group.add(base);
-  if(localFile){base.rotation.y=Math.PI/2;const b=new T.Box3().setFromObject(base),s=b.getSize(new T.Vector3());base.scale.setScalar(1.75/Math.max(.001,s.y));base.updateMatrixWorld(true);const bb=new T.Box3().setFromObject(base),mid=bb.getCenter(new T.Vector3());base.position.set(-mid.x,-bb.min.y,-mid.z)}
+  const base=await load(localFile?null:manifest.base,localFile,true);group.add(base);
+  if(localFile){let rigged=false;base.traverse(n=>{if(n.isSkinnedMesh)rigged=true});base.rotation.y=rigged?0:Math.PI/2;const b=new T.Box3().setFromObject(base),s=b.getSize(new T.Vector3());base.scale.setScalar(1.75/Math.max(.001,s.y));base.updateMatrixWorld(true);const bb=new T.Box3().setFromObject(base),mid=bb.getCenter(new T.Vector3());base.position.set(-mid.x,-bb.min.y,-mid.z)}
   const result=localFile?{pieces:[],missing:Object.values(gear).map(i=>i.name),dyed:[]}:outfit(manifest,gear);
   for(const a of result.pieces){const masks=a.hide.map(n=>base.getObjectByName(n));if(masks.some(n=>!n)){result.missing.push(a.name+' (coverage not fitted)');continue}const piece=await load(a,null);group.add(piece);for(const n of masks)n.visible=false}
   if(!alive())return cleanup;
