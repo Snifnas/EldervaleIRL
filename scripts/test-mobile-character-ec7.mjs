@@ -3,6 +3,15 @@ const mod=await import('data:text/javascript;base64,'+Buffer.from(await readFile
 const tripo=JSON.parse(await readFile('dist/ma/catalog.json','utf8'));const manifest=JSON.parse(await readFile('dist/ec7/manifest.json','utf8'));assert(manifest.groups.length>=16);assert.equal(manifest.pose,'Idle frame 0');assert(Object.keys(manifest.gear).length>400);assert(manifest.bones.hand_r&&manifest.bones.Head);
 const projected=mod.projection({head:'hide',weapon:'~65:indigo:Rune sword',body:'Rune platebody',neck:'Unknown',private:'secret'},n=>({c:'#555555'}));
 assert.equal(projected.weapon.dye,'indigo');assert.equal(projected.weapon.name,'Rune sword');assert(!projected.head&&!projected.private);
+for(const name of ['Bronze platebody','Iron platebody']){
+ const gear=mod.projection({body:name,weapon:'Rune sword'},()=>({c:'#555555'}));
+ const id='ev:item:'+encodeURIComponent(name),empty={base:{},items:{}};
+ assert(mod.needsPlatebodyFallback(empty,gear));
+ assert(mod.needsPlatebodyFallback({base:{},items:{[id]:{slot:'head'}}},gear));
+ assert(!mod.needsPlatebodyFallback({base:{},items:{[id]:{slot:'body'}}},gear));
+ assert(!mod.needsPlatebodyFallback(empty,{}));
+}
+assert(!mod.needsPlatebodyFallback({base:{},items:{}},projected));
 const chosen=mod.selection(manifest,projected);assert(chosen.chosen.length>0&&chosen.pieces.some(p=>p.name==='Rune sword'));assert(!chosen.approx.includes('Rune platebody')&&chosen.missing.includes('Unknown'));
 assert.equal(Object.keys(manifest.authored).length,32);assert(chosen.pieces.some(p=>p.name==='Rune platebody'&&p.format==='ec9-v1'));
 const authored=Object.values(manifest.authored).flatMap(Object.values);assert.equal(authored.length,36);
