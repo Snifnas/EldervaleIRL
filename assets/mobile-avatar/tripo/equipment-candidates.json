@@ -32,6 +32,52 @@
         "Production native retargeted rig and selective coverage not verified",
         "Runtime and visual tests pending"
       ]
+    },
+    "ev:item:Iron%20platebody": {
+      "slot": "body",
+      "status": "blocked",
+      "skin": "shared",
+      "baseSha256": "358d89a0bc90cd4c2a97976cd7022c64fd44c8a40bda6a7c4b9d1ab5cb830ae2",
+      "native": {
+        "file": "eldervale_iron_platebody_native.glb",
+        "bytes": 5495992,
+        "sha256": "840b07f66f0d9f4a5f9a8a1047473ac09a36c2e7a3729c3e4b2f87bba87c4c7a",
+        "triangles": 37863
+      },
+      "companion": {
+        "file": "eldervale_iron_platebody_companion.glb",
+        "bytes": 2011548,
+        "sha256": "89abafcd07a359f36dd63e5428ce93f5ccedee4095d7134c008694dd5b483a96",
+        "triangles": 14216
+      },
+      "coverage": null,
+      "icon": {
+        "file": "iron-platebody.png",
+        "bytes": 164833,
+        "sha256": "4edd86776acad15e2343b0761a97df3c6d9d5f47f97257c6387ed23f8c93651a",
+        "status": "candidate",
+        "provenance": "CPU studio raster from the fitted native source mesh and original PBR base color and metallic/roughness maps"
+      },
+      "review": {
+        "sourceSha256": "d1c36bbb733bb08e6d612997c030c6586b1a066d143753b81637e182fa67db84",
+        "sourceTriangles": 4876758,
+        "nativeMaxEdge": 0.015182537958025932,
+        "companionMaxEdge": 0.02382885105907917,
+        "maxMobileVertexDistance": 0.006749121449806729,
+        "mobileFacesIncidentToVertexOver0_02": 0,
+        "draftCoverage": {
+          "file": "iron-platebody-coverage-review.json",
+          "sha256": "8787957a2c2a59e35adb3de82a88e39af89c525e62ced40a08f438a513ffa9d8",
+          "triangles": 3570,
+          "status": "unapproved"
+        }
+      },
+      "blockers": [
+        "Candidate binary transfer pending",
+        "Visual review of simplified geometry, wrist cut and tassets required",
+        "Native production rig retargeting and native coverage not verified",
+        "Companion coverage draft, icon registration and runtime acceptance pending"
+      ]
     }
   }
 }
