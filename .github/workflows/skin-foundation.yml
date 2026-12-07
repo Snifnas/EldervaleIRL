@@ -6,6 +6,10 @@ on:
       - 'shared/skins/**'
       - 'native/skin_rules.gd'
       - 'native/skin_avatar.gd'
+      - 'native/skin_combat.gd'
+      - 'native/combat_rules.gd'
+      - 'native/combat_timing.gd'
+      - 'native/tests/skin_combat_standalone.gd'
       - 'native/modular_avatar.gd'
       - 'native/tests/skin_avatar_standalone.gd'
       - 'native/data/skins-v1.json'
@@ -56,3 +60,11 @@ jobs:
           timeout 90 /tmp/godot/Godot_v4.5.1-stable_linux.x86_64 --headless --path /tmp/sk-test --script res://tests/skin_avatar_standalone.gd 2>&1 | tee /tmp/sk-avatar.log
           grep -Fxq 'SK2_BASE_RIG_AND_KIT_OK' /tmp/sk-avatar.log
           if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed to load script' /tmp/sk-avatar.log; then exit 1; fi
+      - name: Skin combat and earned unlocks
+        run: |
+          set -o pipefail
+          cp native/{skin_combat,combat_rules,combat_timing,game_rules,reward_gear}.gd /tmp/sk-test/
+          cp native/tests/skin_combat_standalone.gd /tmp/sk-test/tests/
+          timeout 45 /tmp/godot/Godot_v4.5.1-stable_linux.x86_64 --headless --path /tmp/sk-test --script res://tests/skin_combat_standalone.gd 2>&1 | tee /tmp/sk-combat.log
+          grep -Fxq 'SK3_COMBAT_AND_UNLOCKS_OK' /tmp/sk-combat.log
+          if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed to load script' /tmp/sk-combat.log; then exit 1; fi

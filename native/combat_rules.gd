@@ -3,6 +3,7 @@ extends RefCounted
 # Pure simulation: no network, rewards, input or rendering dependencies.
 const RULES=preload("res://game_rules.gd")
 const GEAR=preload("res://reward_gear.gd")
+const SKIN_COMBAT=preload("res://skin_combat.gd")
 const PATTERNS={"alderwick":["core","armor","sweep"],"barleyfield":["sweep","lunge","core"],"market":["armor","parry","bolt"],"briarwood":["root","sweep","core"],"eastmere":["dive","tide","sweep"],"mossfen":["poison","root","summon"],"frostpine":["frost","core","frost"],"greywatch":["parry","sweep","armor"],"brickwright":["repair","pulse","core"],"amber":["illusion","root","illusion"],"tide":["tide","bolt","dive"],"verdant":["growth","root","pulse"],"crown":["stars","armor","frost","growth","core","tide"]}
 const SHAPES={"mage":["bolt","bolt","poison"],"wolf":["pack","lunge","bite"],"fox":["lunge","bite","lunge"],"spider":["venom","lunge","venom"],"knight":["parry","sweep","parry"],"ghost":["bolt","root","bolt"],"golem":["core","armor","sweep"],"archer":["bolt","lunge","bolt"]}
 
@@ -32,7 +33,9 @@ static func _level(s: Dictionary,k: String) -> int:
 static func _weight(i: Dictionary) -> float:
 	return maxf(0,float(i.get("combatPower",i.get("l",0))))
 
-static func stats(c: Dictionary,s: Dictionary) -> Dictionary:
+static func stats(c: Dictionary,s: Dictionary,skin_catalogue: Dictionary={}) -> Dictionary:
+	# Explicit opt-in only, never infer cutover from player-owned state.
+	if not skin_catalogue.is_empty(): return SKIN_COMBAT.stats(skin_catalogue,s)
 	var gear: Dictionary=GEAR.equipped(c,s,s.get("equip",{}))
 	var w: Dictionary=gear.get("weapon",{})
 	var profile: Dictionary=c.get("relics",{}).get("profiles",{}).get(w.get("weaponClass"),{})

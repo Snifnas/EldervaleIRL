@@ -1,7 +1,7 @@
 extends RefCounted
 # Exact v61 source timing contract: release, contact, recovery; once each.
 static func plan(type: String,action: String,cooldown: float) -> Dictionary:
-	var base: Array={"bow":[0.50,0.24,1.04],"staff":[0.55,0.28,1.18],"axe":[0.53,0.0,1.38],"dagger":[0.24,0.0,0.62],"sword":[0.34,0.0,0.92]}.get(type,[0.34,0.0,0.92])
+	var base: Array={"bow":[0.50,0.24,1.04],"staff":[0.55,0.28,1.18],"axe":[0.53,0.0,1.38],"dagger":[0.24,0.0,0.62],"sword":[0.34,0.0,0.92],"unarmed":[0.26,0.0,0.82]}.get(type,[0.34,0.0,0.92])
 	var factor: float=1.42 if action=="heavy" else 1.22 if action=="special" else 1.0
 	return {"type":type,"action":action,"release":float(base[0])*factor,"contact":float(base[0])*factor+float(base[1]),"total":maxf(cooldown*factor,float(base[2])*factor),"elapsed":0.0}
 
@@ -31,7 +31,7 @@ static func pose_phase(plan: Dictionary,elapsed: float) -> float:
 
 # Exact clip choice per weapon/action, with legacy fallback handled by avatar.
 static func attack_role(type: String,action: String) -> String:
-	var family: String={"bow":"bow","staff":"cast","axe":"axe","dagger":"dagger"}.get(type,"sword")
+	var family: String={"bow":"bow","staff":"cast","axe":"axe","dagger":"dagger","unarmed":"unarmed","greatsword":"greatsword","hammer":"hammer","polearm":"polearm","crossbow":"crossbow","scythe":"scythe"}.get(type,"sword")
 	if action=="attack": return family
 	if family=="sword" and action=="heavy": return "heavy"
 	return family+("_heavy" if action=="heavy" else "_special")
