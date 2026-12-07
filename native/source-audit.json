@@ -1371,6 +1371,18 @@
       "domain": "Daily and recurring"
     },
     {
+      "path": "scripts/test-skin-preflight.mjs",
+      "sha": "6b75ad7770b7f0e10fcf8dc379cb2aa4cc050098",
+      "bytes": 1443,
+      "domain": "SK shared catalogue, pure rules or isolated regression fixture; not wired to browser runtime"
+    },
+    {
+      "path": "scripts/test-skin-rules.mjs",
+      "sha": "06c47f3048042356bc93b03e37c81f0c46a89e56",
+      "bytes": 1906,
+      "domain": "SK shared catalogue, pure rules or isolated regression fixture; not wired to browser runtime"
+    },
+    {
       "path": "scripts/test-terrain-v53.mjs",
       "sha": "0f90f4714cfba80432982363cd4375dfb6f7b318",
       "bytes": 3231,
@@ -1411,6 +1423,18 @@
       "sha": "59f692da0f3859a900685f0f67380f3ec4199f47",
       "bytes": 2944,
       "domain": "Shared appearance catalogue and companion art validation"
+    },
+    {
+      "path": "shared/skins/catalog-v1.json",
+      "sha": "6a95445498133d782eac3f70becd0f989790ecab",
+      "bytes": 472,
+      "domain": "SK shared catalogue, pure rules or isolated regression fixture; not wired to browser runtime"
+    },
+    {
+      "path": "shared/skins/rules.mjs",
+      "sha": "d87ce3a78f4d737d2df162bcc8a0a1949390245c",
+      "bytes": 1303,
+      "domain": "SK shared catalogue, pure rules or isolated regression fixture; not wired to browser runtime"
     },
     {
       "path": "supabase/discovery-reset-v16.sql",

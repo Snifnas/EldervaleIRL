@@ -1,0 +1,12 @@
+import assert from "node:assert/strict";
+import {exactBoneMap,transferClips,packGlb,splitGlb} from "./skin-rig-transfer.mjs";
+const a={nodes:[{name:"root",children:[1]},{name:"hand",translation:[1,0,0]}],skins:[{joints:[0,1]}],bufferViews:[{buffer:0,byteOffset:0,byteLength:4}],accessors:[{bufferView:0,count:1,type:"SCALAR",componentType:5126}],animations:["Idle","Walk","Run"].map(name=>({name,channels:[{sampler:0,target:{node:1,path:"translation"}}],samplers:[{input:0,output:0}]}))};
+const b={nodes:[{name:"hand",translation:[1,0,0]},{name:"root",children:[0]}],skins:[{joints:[1,0]}],bufferViews:[],accessors:[]};
+assert.equal(exactBoneMap(a,b).get(1),0);
+const {doc,bin}=transferClips(a,Buffer.alloc(4),b,Buffer.alloc(4));
+assert.equal(doc.animations.length,3);assert.equal(doc.animations[0].channels[0].target.node,0);assert.equal(doc.bufferViews[0].byteOffset,4);assert.equal(bin.length,8);
+assert.deepEqual(splitGlb(packGlb(doc,bin)).doc,doc);
+const bad=structuredClone(b);bad.nodes[0].translation=[2,0,0];assert.throws(()=>exactBoneMap(a,bad),/Rest hierarchy mismatch/);
+assert.throws(()=>exactBoneMap(a,{nodes:[],skins:[]}),/Missing rig/);
+assert.equal(b.accessors.length,0);
+console.log("SK2 exact rig transfer fixtures passed");

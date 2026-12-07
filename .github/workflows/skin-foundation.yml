@@ -23,6 +23,7 @@ jobs:
       - run: |
           node scripts/test-skin-rules.mjs
           node scripts/test-skin-preflight.mjs
+          node native/tools/test-skin-rig-transfer.mjs
       - name: Pinned Godot
         run: |
           curl -fsSL --retry 3 https://github.com/godotengine/godot/releases/download/4.5.1-stable/Godot_v4.5.1-stable_linux.x86_64.zip -o /tmp/godot.zip
