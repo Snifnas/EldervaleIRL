@@ -13,3 +13,8 @@ Whenever an implementation or integration plan is created, expanded, reordered, 
 - User constraints: native Godot is the primary game; web is the companion; zero-cost legally reusable art assets only; preserve existing accounts, quest progress, and frame pacing on RTX 5070 laptop. No paid assets or unauthorized copies.
 
 For a new chat: read the index, open the active canonical plan and its detailed subplans, inspect the latest implementation and CI, then continue the next incomplete step. A chat summary or memory is helpful, but not a replacement for the committed plan.
+
+
+## Mandatory end-to-end equipment integration (user directive, 2026-12-07)
+
+Every user-supplied equipment asset is a request for fully functional equipment in BOTH native Godot and the mobile companion, unless the user explicitly narrows scope. Do not stop at an upload, loader, manifest, candidate preview or plan. Follow the canonical equipment acceptance contract in [MA_MASTER.md](native/plans/MA_MASTER.md). Preserve existing item identity, stats, ownership and acquisition when replacing art. For genuinely new items use balanced stats, requirements, rarity and legitimate acquisition consistent with existing progression; never silently grant items or write test data to production accounts. Process, optimize, fit, bind/skin, mask covered geometry, make an actual-model inventory icon, register both renderers, verify equip/unequip, persistence and animation/visual/performance checks, and complete final validation. Intermediate safe fallbacks are allowed, but clearly label missing functionality and blockers; no claims of playable/completed status until verified. Reuse this workflow for every later equipment addition, without requiring the user to request each step separately.
