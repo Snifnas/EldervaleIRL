@@ -229,8 +229,8 @@ export async function mount(root,gear,options){
  const stage=root.querySelector('.ec7-stage'),status=root.querySelector('[data-ec7-status]');
  const replaceCanvas=()=>{const c=root.querySelector('canvas');c.replaceWith(c.cloneNode(false));};
  if(selected?.base){try{const mod=await import('./mobile-avatar-tripo.mjs');return await mod.mountTripo(root,gear,{signal,live,manifest:selected})}catch{if(signal.aborted||!live())return ()=>{};replaceCanvas()}}
- const cleanup=await mountLegacy(root,gear,options);if(signal.aborted||!live()||!root.isConnected)return cleanup;
+ let cleanup=await mountLegacy(root,gear,options);if(signal.aborted||!live()||!root.isConnected)return cleanup;
  const label=document.createElement('label');label.className='tiny';label.textContent='Tripo source review (local GLB; high memory, no fitted equipment) ';const input=document.createElement('input');input.type='file';input.accept='.glb';label.append(input);stage.after(label);
- let review=null;input.onchange=async()=>{const file=input.files?.[0];if(!file||signal.aborted||!live())return;input.disabled=true;cleanup?.();replaceCanvas();status.textContent='Loading local Tripo source…';try{const mod=await import('./mobile-avatar-tripo.mjs');review=await mod.mountTripo(root,gear,{signal,live,localFile:file})}catch{if(!signal.aborted&&live()){replaceCanvas();await mountLegacy(root,gear,options);}}finally{input.value='';input.disabled=false}};
+ let review=null;input.onchange=async()=>{const file=input.files?.[0];if(!file||signal.aborted||!live())return;input.disabled=true;review?.();review=null;cleanup?.();cleanup=null;replaceCanvas();status.textContent='Loading local Tripo source…';try{const mod=await import('./mobile-avatar-tripo.mjs');review=await mod.mountTripo(root,gear,{signal,live,localFile:file})}catch{if(!signal.aborted&&live()){replaceCanvas();cleanup=await mountLegacy(root,gear,options);}}finally{input.value='';input.disabled=false}};
  const end=()=>{input.onchange=null;label.remove();review?.();cleanup?.()};signal.addEventListener('abort',end,{once:true});return end;
 }
