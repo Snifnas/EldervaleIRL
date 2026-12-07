@@ -273,6 +273,12 @@
       "domain": "Assets and provenance"
     },
     {
+      "path": "assets/skins/ice-wolf.webp",
+      "sha": "e0167cd7cd38f26cfdf0c737cb9b63af85c65b36",
+      "bytes": 4168,
+      "domain": "SK4D actual user Ice Wolf static preview; no entitlement or rig approval"
+    },
+    {
       "path": "atlas-v55.css",
       "sha": "acbf3ad1d4b5d6690f23e4b071eb636e3e209953",
       "bytes": 3707,
@@ -1288,8 +1294,8 @@
     },
     {
       "path": "scripts/test-mobile-character-ec7.mjs",
-      "sha": "7344c2a124d18a0c2050679278e016fa30b5de0f",
-      "bytes": 16975,
+      "sha": "4567f295879ea13b5df3e4ff17bd7a39920a65e7",
+      "bytes": 17054,
       "domain": "EC7 native-source mobile character viewer and validation"
     },
     {
@@ -1444,8 +1450,8 @@
     },
     {
       "path": "shared/skins/catalog-v1.json",
-      "sha": "bbc94145bff8412056fab281214943392a3558af",
-      "bytes": 3223,
+      "sha": "603f3858ce78cabf7b25b0f82d1991980ce2abc7",
+      "bytes": 3622,
       "domain": "SK shared catalogue, pure rules or isolated regression fixture; not wired to browser runtime"
     },
     {

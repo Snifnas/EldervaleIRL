@@ -69,7 +69,7 @@
       "status": "candidate",
       "previewListed": true,
       "nativeModel": "res://assets/generated/skins/ice-wolf.glb",
-      "companionModel": null,
+      "companionModel": "assets/skins/ice-wolf.webp",
       "combat": {
         "style": "unarmed",
         "weapon": null,
@@ -96,7 +96,15 @@
         "textureCandidateSize": 2048,
         "sourcePath": "native/assets/skin-candidates/ice-wolf-source.glb",
         "combatProvisional": true,
-        "reason": "Unrigged source; binary transfer, mesh reduction, rigging, combat kit review, entitlement and render validation pending."
+        "reason": "Unrigged source; binary transfer, mesh reduction, rigging, combat kit review, entitlement and render validation pending.",
+        "companionPreview": {
+          "type": "static-model-render",
+          "width": 180,
+          "height": 197,
+          "bytes": 4168,
+          "gitBlobSha": "e0167cd7cd38f26cfdf0c737cb9b63af85c65b36",
+          "source": "Verified user GLB, original geometry and base-color texture, CPU face raster with directional shading; front view, no animation."
+        }
       }
     }
   }
