@@ -1,6 +1,6 @@
 {
   "baseline": "9cce8dfd42cabc351851a3660d7d4a477eb34635",
-  "note": "SE1: pin current main browser/companion tree; companion MC1-MC9 presentation, shared account/habits and packaging changes; retain strict blob-hash checks and native/browser runtime regression gates. Native-only paths excluded as before. MC10 companion-only output and cache regression updates pinned; archived native export source unchanged. DR1: pin nine reviewed Diagnostic Ritual browser changes to the merged source revision; shared owner-scoped clinical receipt, two-step attestation, fixed Magic reward, mobile presentation, history, tests and cache identity. Native reducer/card and source catalogue updated in the same feature. No audit exclusions or guard changes. DR1.1: reviewed clinical form grid specificity and checkbox layout (local Chromium click check at 320/390/430 px), plus companion cache revision. The source guard remains unchanged. DR2: diagnostic one-tap self-attestation, preserved historical structured receipts and date-keyed XP, optional external links in details, fixed reward and milestone parity, mobile layout and updated regression fixtures; no guard exclusions. JavaScript receipt/markup/CAS suites executed; native and browser runtime tests pending. Correct legacy living chronicle and relic regression bootstrap selection to identify the actual SKILLS script and load its habit catalogue dependency; both full JavaScript regression scripts executed successfully in isolated execution. No gameplay changes from harness fixes. DR3: original independent habit emblems in native and companion, removal of reading shortcut from Skills board, native catalogue-derived Beyond the Veil fixed chapter rewards and guarded completion with actual minutes, durable chronology and final receipt; known accepted chapter only, stale step/time and duplicate checks; companion PR browser suite enabled. Catalogue generation and JS tests verified; full native/browser runtime CI not yet verified. DR4: optional write-once clinical note after confirmed same-day habit completion, existing revision-guarded companion save and native note-only command; retain legacy diagnoses, no additional reward or activity, escape displayed notes and omit private text from local archive; JS suites passed, native and browser runtime validation pending. VG9: reviewed nine companion source changes, nativeGamesV1 progression/reviews/cosmetics, owner and sequential receipt checks, fixed rewards and CAS, dedicated module capped at 32K, cache rotation and native parity tests; source audit guard unchanged. RH1: reviewed seven repeatable ritual browser changes; date-keyed first receipt retained, sequential additional receipt IDs, revision-guarded writes, per-receipt notes, fixed XP, gym parity, distinct calendar dates and cumulative milestones, mobile repeat-claim and rollover tests, cache version. Native reducer, journal and Life Chronicle updated alongside. Mobile companion CI passed for 25af39fe9e03608078e5cadfe9d1fb9b02d3f1f5; native runtime validation pending. Strict source audit guard retained unchanged. FA2/FA3: reviewed FA2 incidental predecessor and public hub reputation rules in index.html; updated legacy ritual source assertion to the existing repeatable receipt-key guard (RH1), with duplicate/day/owner checks retained. No audit guard exclusions. Native board is read-only and separately tested. FA4: reviewed fifty authored outdoor assignments in index.html, shared existing hub/reward/quest progression, explicit public board tags, no extra save schema or guard exemptions; native export carries adventure metadata. FA5: reviewed fifty independent indoor assignments, existing progression, reward-only souvenirs and explicit public board tags; source guard unchanged. FA5 follow-up: ring trial explicitly requires The Unreliable Narrator, its objective's actual source material; existing Witness Who Lied link preserved. FA3 native fixture exposed missing authored prerequisite. FA6: reviewed fifty independent PC commissions, privacy-safe fictional clinical cases, existing progression and reward-only souvenirs, explicit public board tags; source guard unchanged. FA7: reviewed twelve hidden curiosity-gated commissions and authored hints on existing physical landmarks; browser and native gate identical, public adventure metadata false, existing receipt and reward contracts retained. FA8: reviewed stable trophy metadata for all 162 commissions and 12 bounded reward-only equipment additions via existing quest extra contract; no source audit exemptions. FA9: reviewed shared keeper voices and stage dialogue for all FA commissions, explicitly independent follow-up behaviour and unchanged reward budget. FA10: reviewed companion-only on-demand public board, 8-card rendering, source metadata parity, one read-only projection per opening, indexed site access, filtered skill eligibility and linear questline grouping. No changes to cloud transport or save guards. FA10 follow-up: reviewed mobile workflow sparse-checkout restoration of native tag source, build script registration, pure and real-browser regressions, and 12-card skill pagination/focus; pin all modified/new browser paths. No audit bypass. FA10 spatial pass: mobile deep-link retains target on owner initialization; native footprint dedup is geometry-only with unchanged authored sites. WR1–WR6 cross-device candidate: reviewed private revision-guarded writing editor, catalogue, correspondence, opt-in reminders, worker, packaging and mock tests; no source-audit exemptions or progression writes. Final integrated CI and device tests pending. WR5 hotfix: prepare public push configuration before the user gesture, call subscribe directly, distinguish device permission from server registration, and test synchronous subscription invocation; source guard unchanged. PA1–PA7 candidate: reviewed private owner-scoped photo album, companion quest/archive entry points, cache rotation and parity regressions; no changes to quest reward or progression contracts and no audit exemptions. Live metadata migration and synthetic RLS tests passed; native full CI, browser image round-trip and physical playtest pending. PA7 companion CI caught the original 65-asset budget; bundle private photo client into existing archive asset, retain unchanged budget assertion. MR1 candidate: read-only daily overview on the companion skill landing page; reuse existing habits, rotating challenges, accepted quests and completion/milestone records. No rewards, sync schema, cache asset or source audit exemptions added. Six projection checks and inline JavaScript syntax checked; integrated browser CI pending. MR1 browser layout correction: actual Chromium CI reported a skill viewport overflow at 375×667; move overview to Daily while retaining five-tab navigation, existing skill geometry and cache count. MR2 candidate: bounded keeper directory, direct existing NPC dialogue and acceptance, shared quest/evidence commands only, hidden secret exclusion, owner/readiness checks, actual journal return and unchanged native-only contracts. Added logic and browser regression coverage. Eight isolated keeper checks and inline JS syntax passed; cumulative browser CI pending. No source-audit exemptions. MR3 candidate: private read-only life timeline from retained history, durable owner-assigned habit receipts and canonical native book completion receipts; bounded owner-filtered photo/writing metadata, no content/body/caption prefetch, no progress writes, thumbnails downloaded only on request and blob URLs revoked on navigation/profile change, existing archive editors reused. 12-row timeline pages, explicit archive loading/errors, no added cache assets. MR2 companion and isolated native CI passed. MR3 tests added, cumulative browser CI pending. MR4 candidate: on-demand mastery hub and skill-detail cards using canonical X thresholds, descriptive rank bands, existing cape status, achievement diary and earned habit/book titles, region rewards; 7/30-day retained activity XP only with explicit historical limitations. No XP/state writes, no new cache assets; real-browser navigation/read-only tests plus projection regression tests. MR3 mobile/native CI passed; cumulative MR4 validation pending. MR5 candidate: lightweight regional schematic sampled from canonical gateFor boundaries; 13 region markers, accessible region list, current unlock requirements, bounded searchable keeper lists and regional campaign round-trip. No hidden secrets exposed by atlas, no world/canvas loads, no rewards/state writes for map browsing; existing quest commands for acceptance. MR4 companion/native CI passed. MR5 logic and browser regression coverage added; full CI pending. MR6 candidate: portable cottage with native-compatible shared mount IDs, conservative shared quest-count gating, earned trophies and fixed native exhibits, furnishing inspection and existing private photography frame assignment and Grimoire routes. Mount-only edits preserve unknown native home fields and use existing revision-checked cloud save; no invented entitlement, reward writes, new cache assets or database changes. MR5 companion/native CI passed. MR6 logic and browser fixtures test locked mounts, read-only collection and preservation of native fields; full CI pending. MR7 final candidate: five primary navigation nodes retained, lazy atlas region quest projections, coalesced foreground service worker checks, finite reward particle cleanup with longer major notification lifetime, optional independent haptic feedback, 24-buffer mobile audio cache and deduplicated gain automation. Cloud sync pending/confirmed/conflict status updates in place; no database or revision protocol changes. Added browser and fixture regressions for performance, motion, audio, account status and nav identity. MR6 mobile and native CI passed. Final cumulative CI required before merge. VA1–VA5: reviewed Archive changes to the native-derived catalogue, guarded owner-only mobile quest actions, account-private dossier and source submission storage, fixed template rewards, explicit concept graph, companion assets, cache and regression tests. No guard exclusions, legacy world changes or native export changes intended. Mobile VA4 CI passed; VA5 isolated assertions passed with browser API substitutes; full native and VA5 browser CI not yet verified. VA6: reviewed native-matched cosmetic artefact icons, bound inventory and collection, title milestones and confirmed completion feedback, final-only Masterwork Seal, cache and regression changes. Existing source-audit guard unchanged. VA5 mobile CI and native level-up preflight passed; full native CI exposed two pre-existing photo-album compile errors corrected separately in this branch. VA6 runtime CI remains pending. VA7: reviewed six independent curated research paths and synthesis, separately generated canonical companion definitions, shared private ledger/graph and bound research records, cache and regression changes. Guard unchanged. VA6 mobile CI passed; native CI stopped at legacy browser bootstrap, now guarded for optional companion module. VA7 isolated progression assertions passed; full runtime CI pending. VA8–VA9: native gallery and cottage volumes, fixed-only Archive rewards, neutral submission activity titles, native preservation of companion-authored private fields, explicit bidirectional JSON fixture, and cache update. VA8 mobile and isolated native level-up checks passed; VA9 isolated JavaScript assertions passed. Full native and current browser CI are not yet approved. The source hash guard is unchanged. EC1–EC2: pin reviewed additive shared appearance catalogue, authoring/test workflows and companion icon/cache changes. Native source guard unchanged; no exclusions. Existing item keys and progression unaffected. EC3: pin expanded isolated appearance CI; native rest-space accessory meshes are native-only, no source-guard exclusions. EC4: pin isolated plate geometry validation workflow; all armour and rig changes remain native-only. EC5: pin existing browser collection-display whitelist, companion cache version and isolated geometry CI; source audit guard unchanged. EC6: pin reviewed mobile-only inventory layout, item inspector, cache and regression tests; shared save/equip handlers unchanged; source audit guard unchanged. EC6.1: compacted the inventory helper to 35,962 characters, preserving original MC7 36,000-character guard. EC7: pin read-only character viewer and build-time native mesh projection; lazy assets not included in core precache. No source-audit exclusions. EC8: reviewed session-only owned-item fitting room, multiple independent preview slots, compare/reset, expanded showcase, capped mesh reuse, canonical per-item equip/unequip confirmation with owner/readiness/combat checks, cache rotation and regression fixtures. Isolated trial projection and markup checks passed; integrated Chromium/WebKit, native-source geometry parity and physical-device validation pending. No source-audit exclusions. EC9: reviewed isolated Godot 4.5.1 build-only export from native EC3–EC5 generators, native GLB rest/idle transforms, 32 authored equipment items and 36 fit packets, guarded binary validation, WebGL per-vertex finish and selective metal dye, lazy asset publication and companion CI input restoration. Isolated synthetic binary/selection tests passed; generated packets, complete browser CI and visual fit not yet verified. No guard exclusions, live save changes, or engine runtime delivered to browser. EC10: reviewed companion-only three lighting environments, rotation-safe geometry-derived framing, transparent studio renderer, standalone equipment inspection in fitting room and Bank, explicit unsupported-item fallback, read-only owner-scoped lifecycle, cache rotation and expanded browser fixtures. EC9 mobile (including actual Godot export), appearance and isolated native validation passed. EC10 isolated JS framing/selection/markup checks passed; integrated browser and visual/hardware validation pending. No audit exclusions. EC11: reviewed final viewer resource lifecycle, 16 MiB binary mesh cache cap, LRU reuse, base index and finite-coordinate validation, explicit context release, draw failure recovery, cache revision and stricter Chromium software-WebGL acceptance (real draw calls, idle redraw guard, no body assets in isolated inspection). EC10 three workflows passed. EC11 isolated synthetic JS checks passed; final full native and companion CI/package validation required before release. Native workflow PR filters expanded, existing source audit exclusions unchanged.",
+  "note": "SE1: pin current main browser/companion tree; companion MC1-MC9 presentation, shared account/habits and packaging changes; retain strict blob-hash checks and native/browser runtime regression gates. Native-only paths excluded as before. MC10 companion-only output and cache regression updates pinned; archived native export source unchanged. DR1: pin nine reviewed Diagnostic Ritual browser changes to the merged source revision; shared owner-scoped clinical receipt, two-step attestation, fixed Magic reward, mobile presentation, history, tests and cache identity. Native reducer/card and source catalogue updated in the same feature. No audit exclusions or guard changes. DR1.1: reviewed clinical form grid specificity and checkbox layout (local Chromium click check at 320/390/430 px), plus companion cache revision. The source guard remains unchanged. DR2: diagnostic one-tap self-attestation, preserved historical structured receipts and date-keyed XP, optional external links in details, fixed reward and milestone parity, mobile layout and updated regression fixtures; no guard exclusions. JavaScript receipt/markup/CAS suites executed; native and browser runtime tests pending. Correct legacy living chronicle and relic regression bootstrap selection to identify the actual SKILLS script and load its habit catalogue dependency; both full JavaScript regression scripts executed successfully in isolated execution. No gameplay changes from harness fixes. DR3: original independent habit emblems in native and companion, removal of reading shortcut from Skills board, native catalogue-derived Beyond the Veil fixed chapter rewards and guarded completion with actual minutes, durable chronology and final receipt; known accepted chapter only, stale step/time and duplicate checks; companion PR browser suite enabled. Catalogue generation and JS tests verified; full native/browser runtime CI not yet verified. DR4: optional write-once clinical note after confirmed same-day habit completion, existing revision-guarded companion save and native note-only command; retain legacy diagnoses, no additional reward or activity, escape displayed notes and omit private text from local archive; JS suites passed, native and browser runtime validation pending. VG9: reviewed nine companion source changes, nativeGamesV1 progression/reviews/cosmetics, owner and sequential receipt checks, fixed rewards and CAS, dedicated module capped at 32K, cache rotation and native parity tests; source audit guard unchanged. RH1: reviewed seven repeatable ritual browser changes; date-keyed first receipt retained, sequential additional receipt IDs, revision-guarded writes, per-receipt notes, fixed XP, gym parity, distinct calendar dates and cumulative milestones, mobile repeat-claim and rollover tests, cache version. Native reducer, journal and Life Chronicle updated alongside. Mobile companion CI passed for 25af39fe9e03608078e5cadfe9d1fb9b02d3f1f5; native runtime validation pending. Strict source audit guard retained unchanged. FA2/FA3: reviewed FA2 incidental predecessor and public hub reputation rules in index.html; updated legacy ritual source assertion to the existing repeatable receipt-key guard (RH1), with duplicate/day/owner checks retained. No audit guard exclusions. Native board is read-only and separately tested. FA4: reviewed fifty authored outdoor assignments in index.html, shared existing hub/reward/quest progression, explicit public board tags, no extra save schema or guard exemptions; native export carries adventure metadata. FA5: reviewed fifty independent indoor assignments, existing progression, reward-only souvenirs and explicit public board tags; source guard unchanged. FA5 follow-up: ring trial explicitly requires The Unreliable Narrator, its objective's actual source material; existing Witness Who Lied link preserved. FA3 native fixture exposed missing authored prerequisite. FA6: reviewed fifty independent PC commissions, privacy-safe fictional clinical cases, existing progression and reward-only souvenirs, explicit public board tags; source guard unchanged. FA7: reviewed twelve hidden curiosity-gated commissions and authored hints on existing physical landmarks; browser and native gate identical, public adventure metadata false, existing receipt and reward contracts retained. FA8: reviewed stable trophy metadata for all 162 commissions and 12 bounded reward-only equipment additions via existing quest extra contract; no source audit exemptions. FA9: reviewed shared keeper voices and stage dialogue for all FA commissions, explicitly independent follow-up behaviour and unchanged reward budget. FA10: reviewed companion-only on-demand public board, 8-card rendering, source metadata parity, one read-only projection per opening, indexed site access, filtered skill eligibility and linear questline grouping. No changes to cloud transport or save guards. FA10 follow-up: reviewed mobile workflow sparse-checkout restoration of native tag source, build script registration, pure and real-browser regressions, and 12-card skill pagination/focus; pin all modified/new browser paths. No audit bypass. FA10 spatial pass: mobile deep-link retains target on owner initialization; native footprint dedup is geometry-only with unchanged authored sites. WR1–WR6 cross-device candidate: reviewed private revision-guarded writing editor, catalogue, correspondence, opt-in reminders, worker, packaging and mock tests; no source-audit exemptions or progression writes. Final integrated CI and device tests pending. WR5 hotfix: prepare public push configuration before the user gesture, call subscribe directly, distinguish device permission from server registration, and test synchronous subscription invocation; source guard unchanged. PA1–PA7 candidate: reviewed private owner-scoped photo album, companion quest/archive entry points, cache rotation and parity regressions; no changes to quest reward or progression contracts and no audit exemptions. Live metadata migration and synthetic RLS tests passed; native full CI, browser image round-trip and physical playtest pending. PA7 companion CI caught the original 65-asset budget; bundle private photo client into existing archive asset, retain unchanged budget assertion. MR1 candidate: read-only daily overview on the companion skill landing page; reuse existing habits, rotating challenges, accepted quests and completion/milestone records. No rewards, sync schema, cache asset or source audit exemptions added. Six projection checks and inline JavaScript syntax checked; integrated browser CI pending. MR1 browser layout correction: actual Chromium CI reported a skill viewport overflow at 375×667; move overview to Daily while retaining five-tab navigation, existing skill geometry and cache count. MR2 candidate: bounded keeper directory, direct existing NPC dialogue and acceptance, shared quest/evidence commands only, hidden secret exclusion, owner/readiness checks, actual journal return and unchanged native-only contracts. Added logic and browser regression coverage. Eight isolated keeper checks and inline JS syntax passed; cumulative browser CI pending. No source-audit exemptions. MR3 candidate: private read-only life timeline from retained history, durable owner-assigned habit receipts and canonical native book completion receipts; bounded owner-filtered photo/writing metadata, no content/body/caption prefetch, no progress writes, thumbnails downloaded only on request and blob URLs revoked on navigation/profile change, existing archive editors reused. 12-row timeline pages, explicit archive loading/errors, no added cache assets. MR2 companion and isolated native CI passed. MR3 tests added, cumulative browser CI pending. MR4 candidate: on-demand mastery hub and skill-detail cards using canonical X thresholds, descriptive rank bands, existing cape status, achievement diary and earned habit/book titles, region rewards; 7/30-day retained activity XP only with explicit historical limitations. No XP/state writes, no new cache assets; real-browser navigation/read-only tests plus projection regression tests. MR3 mobile/native CI passed; cumulative MR4 validation pending. MR5 candidate: lightweight regional schematic sampled from canonical gateFor boundaries; 13 region markers, accessible region list, current unlock requirements, bounded searchable keeper lists and regional campaign round-trip. No hidden secrets exposed by atlas, no world/canvas loads, no rewards/state writes for map browsing; existing quest commands for acceptance. MR4 companion/native CI passed. MR5 logic and browser regression coverage added; full CI pending. MR6 candidate: portable cottage with native-compatible shared mount IDs, conservative shared quest-count gating, earned trophies and fixed native exhibits, furnishing inspection and existing private photography frame assignment and Grimoire routes. Mount-only edits preserve unknown native home fields and use existing revision-checked cloud save; no invented entitlement, reward writes, new cache assets or database changes. MR5 companion/native CI passed. MR6 logic and browser fixtures test locked mounts, read-only collection and preservation of native fields; full CI pending. MR7 final candidate: five primary navigation nodes retained, lazy atlas region quest projections, coalesced foreground service worker checks, finite reward particle cleanup with longer major notification lifetime, optional independent haptic feedback, 24-buffer mobile audio cache and deduplicated gain automation. Cloud sync pending/confirmed/conflict status updates in place; no database or revision protocol changes. Added browser and fixture regressions for performance, motion, audio, account status and nav identity. MR6 mobile and native CI passed. Final cumulative CI required before merge. VA1–VA5: reviewed Archive changes to the native-derived catalogue, guarded owner-only mobile quest actions, account-private dossier and source submission storage, fixed template rewards, explicit concept graph, companion assets, cache and regression tests. No guard exclusions, legacy world changes or native export changes intended. Mobile VA4 CI passed; VA5 isolated assertions passed with browser API substitutes; full native and VA5 browser CI not yet verified. VA6: reviewed native-matched cosmetic artefact icons, bound inventory and collection, title milestones and confirmed completion feedback, final-only Masterwork Seal, cache and regression changes. Existing source-audit guard unchanged. VA5 mobile CI and native level-up preflight passed; full native CI exposed two pre-existing photo-album compile errors corrected separately in this branch. VA6 runtime CI remains pending. VA7: reviewed six independent curated research paths and synthesis, separately generated canonical companion definitions, shared private ledger/graph and bound research records, cache and regression changes. Guard unchanged. VA6 mobile CI passed; native CI stopped at legacy browser bootstrap, now guarded for optional companion module. VA7 isolated progression assertions passed; full runtime CI pending. VA8–VA9: native gallery and cottage volumes, fixed-only Archive rewards, neutral submission activity titles, native preservation of companion-authored private fields, explicit bidirectional JSON fixture, and cache update. VA8 mobile and isolated native level-up checks passed; VA9 isolated JavaScript assertions passed. Full native and current browser CI are not yet approved. The source hash guard is unchanged. EC1–EC2: pin reviewed additive shared appearance catalogue, authoring/test workflows and companion icon/cache changes. Native source guard unchanged; no exclusions. Existing item keys and progression unaffected. EC3: pin expanded isolated appearance CI; native rest-space accessory meshes are native-only, no source-guard exclusions. EC4: pin isolated plate geometry validation workflow; all armour and rig changes remain native-only. EC5: pin existing browser collection-display whitelist, companion cache version and isolated geometry CI; source audit guard unchanged. EC6: pin reviewed mobile-only inventory layout, item inspector, cache and regression tests; shared save/equip handlers unchanged; source audit guard unchanged. EC6.1: compacted the inventory helper to 35,962 characters, preserving original MC7 36,000-character guard. EC7: pin read-only character viewer and build-time native mesh projection; lazy assets not included in core precache. No source-audit exclusions. EC8: reviewed session-only owned-item fitting room, multiple independent preview slots, compare/reset, expanded showcase, capped mesh reuse, canonical per-item equip/unequip confirmation with owner/readiness/combat checks, cache rotation and regression fixtures. Isolated trial projection and markup checks passed; integrated Chromium/WebKit, native-source geometry parity and physical-device validation pending. No source-audit exclusions. EC9: reviewed isolated Godot 4.5.1 build-only export from native EC3–EC5 generators, native GLB rest/idle transforms, 32 authored equipment items and 36 fit packets, guarded binary validation, WebGL per-vertex finish and selective metal dye, lazy asset publication and companion CI input restoration. Isolated synthetic binary/selection tests passed; generated packets, complete browser CI and visual fit not yet verified. No guard exclusions, live save changes, or engine runtime delivered to browser. EC10: reviewed companion-only three lighting environments, rotation-safe geometry-derived framing, transparent studio renderer, standalone equipment inspection in fitting room and Bank, explicit unsupported-item fallback, read-only owner-scoped lifecycle, cache rotation and expanded browser fixtures. EC9 mobile (including actual Godot export), appearance and isolated native validation passed. EC10 isolated JS framing/selection/markup checks passed; integrated browser and visual/hardware validation pending. No audit exclusions. EC11: reviewed final viewer resource lifecycle, 16 MiB binary mesh cache cap, LRU reuse, base index and finite-coordinate validation, explicit context release, draw failure recovery, cache revision and stricter Chromium software-WebGL acceptance (real draw calls, idle redraw guard, no body assets in isolated inspection). EC10 three workflows passed. EC11 isolated synthetic JS checks passed; final full native and companion CI/package validation required before release. Native workflow PR filters expanded, existing source audit exclusions unchanged. MA/Iron helm: reconcile the accumulated documented MA2/Tripo avatar and equipment paths against exact blob hashes at 32240acdb3cdd01af0d44a583a2de09905730fbf. Scope is model provenance, fit candidates, guarded companion asset publication/rendering, mobile-only icon, and regression fixtures; no source-audit exclusions or guard changes. Companion build and Chromium/WebKit regression workflow 47791132770 passed. This pin is source reconciliation, not native runtime or release approval.",
   "files": [
     {
       "path": ".github/workflows/ec1-appearance.yml",
@@ -9,9 +9,15 @@
       "domain": "Shared appearance catalogue and companion art validation"
     },
     {
+      "path": ".github/workflows/iron-helm-asset.yml",
+      "sha": "c03893fef93d19bd6aa6fb2ebf2baa2b7dd3396d",
+      "bytes": 1519,
+      "domain": "MA avatar rendering, equipment fit, packaging or regression validation"
+    },
+    {
       "path": ".github/workflows/mobile-companion.yml",
-      "sha": "b269b82a20ccb60abf4e3ecf31771c0213fabbd1",
-      "bytes": 4956,
+      "sha": "eebae57677859d1d6cd157fea228e1d2c15f5e82",
+      "bytes": 5504,
       "domain": "Mobile companion packaging and regression"
     },
     {
@@ -85,6 +91,150 @@
       "sha": "13357f45a80ce0feb11148b464c78bd02385e2df",
       "bytes": 251,
       "domain": "Assets and provenance"
+    },
+    {
+      "path": "assets/mobile-avatar/ma2-review/README.md",
+      "sha": "0d2849aafa8302afc18e13492e9b039e73aff42a",
+      "bytes": 4447,
+      "domain": "MA avatar source, review or validated equipment asset"
+    },
+    {
+      "path": "assets/mobile-avatar/ma2-review/female-candidate.glb",
+      "sha": "9b1f5eb0ec96c97f30660e89f50549c4a5b6756e",
+      "bytes": 819360,
+      "domain": "MA avatar source, review or validated equipment asset"
+    },
+    {
+      "path": "assets/mobile-avatar/ma2-review/female-review.png",
+      "sha": "636a7e48d14f4984a428ce91e7cb0cb2bb1087a5",
+      "bytes": 864533,
+      "domain": "MA avatar source, review or validated equipment asset"
+    },
+    {
+      "path": "assets/mobile-avatar/ma2-review/male-candidate.glb",
+      "sha": "2c9937df0954beeefd3d2773b526f51ddd21f6fc",
+      "bytes": 819364,
+      "domain": "MA avatar source, review or validated equipment asset"
+    },
+    {
+      "path": "assets/mobile-avatar/ma2-review/male-review.png",
+      "sha": "c09f59b65e2d143fcc4606bf4d3c003777835c69",
+      "bytes": 864533,
+      "domain": "MA avatar source, review or validated equipment asset"
+    },
+    {
+      "path": "assets/mobile-avatar/tripo/MODULAR_EQUIPMENT_PILOT.md",
+      "sha": "528b9bdde0b051f45ce74360de84a85649b77bfc",
+      "bytes": 2643,
+      "domain": "MA avatar source, review or validated equipment asset"
+    },
+    {
+      "path": "assets/mobile-avatar/tripo/README.md",
+      "sha": "67044b770c7748918f49a32923ea84fc262c7320",
+      "bytes": 1666,
+      "domain": "MA avatar source, review or validated equipment asset"
+    },
+    {
+      "path": "assets/mobile-avatar/tripo/candidates/bronze-platebody.png",
+      "sha": "bfb169827612d4e2b7c10016c3fdd933e41809a2",
+      "bytes": 87139,
+      "domain": "MA avatar source, review or validated equipment asset"
+    },
+    {
+      "path": "assets/mobile-avatar/tripo/candidates/eldervale_cuirass_companion.glb",
+      "sha": "f3634a29302a3903068a661d09cb9f4f931904c6",
+      "bytes": 2032420,
+      "domain": "MA avatar source, review or validated equipment asset"
+    },
+    {
+      "path": "assets/mobile-avatar/tripo/candidates/eldervale_cuirass_native.glb",
+      "sha": "a559c0771708e352563705756dd16ef7655a5d0b",
+      "bytes": 5432472,
+      "domain": "MA avatar source, review or validated equipment asset"
+    },
+    {
+      "path": "assets/mobile-avatar/tripo/candidates/eldervale_iron_platebody_companion.glb",
+      "sha": "cecbe98721565ce15361da4a3afa6059431f778a",
+      "bytes": 2011548,
+      "domain": "MA avatar source, review or validated equipment asset"
+    },
+    {
+      "path": "assets/mobile-avatar/tripo/candidates/eldervale_iron_platebody_native.glb",
+      "sha": "f74390a61634b36266bdb2cb28439f1acb384017",
+      "bytes": 5495992,
+      "domain": "MA avatar source, review or validated equipment asset"
+    },
+    {
+      "path": "assets/mobile-avatar/tripo/candidates/iron-platebody-coverage-review.json",
+      "sha": "179f04fbd6fb85a7ca43ecca9aef3dfb1ae37600",
+      "bytes": 51458,
+      "domain": "MA avatar source, review or validated equipment asset"
+    },
+    {
+      "path": "assets/mobile-avatar/tripo/candidates/iron-platebody.png",
+      "sha": "2dc2d7f06ef61423ea3f5e4b508fc3c97acd9770",
+      "bytes": 164833,
+      "domain": "MA avatar source, review or validated equipment asset"
+    },
+    {
+      "path": "assets/mobile-avatar/tripo/catalog.json",
+      "sha": "3acb57574fafbbcb9b6b0224903d27a247552de6",
+      "bytes": 26615,
+      "domain": "MA avatar source, review or validated equipment asset"
+    },
+    {
+      "path": "assets/mobile-avatar/tripo/equipment-candidates.json",
+      "sha": "5af533a2aa0d798baa3e97f5e4a35f2ebb88aadf",
+      "bytes": 34296,
+      "domain": "MA avatar source, review or validated equipment asset"
+    },
+    {
+      "path": "assets/mobile-avatar/tripo/iron-full-helm-icon.png",
+      "sha": "a98a5c7eef6326e62a2543703852fefdc68ca7d9",
+      "bytes": 125141,
+      "domain": "MA avatar source, review or validated equipment asset"
+    },
+    {
+      "path": "assets/mobile-avatar/tripo/runtime/iron-full-helm.glb",
+      "sha": "f2f314bdc80d64470e8fe6f5954146aea27178b2",
+      "bytes": 2001024,
+      "domain": "MA avatar source, review or validated equipment asset"
+    },
+    {
+      "path": "assets/mobile-avatar/tripo/source/README.md",
+      "sha": "afa39d85fb85ed06424d32186ba4490c9804fcbc",
+      "bytes": 783,
+      "domain": "MA avatar source, review or validated equipment asset"
+    },
+    {
+      "path": "assets/mobile-avatar/tripo/source/iron-full-helm.glb.part1",
+      "sha": "ecfa71a68fd9b05dc5e5d8c9002775c90d29c161",
+      "bytes": 16777216,
+      "domain": "MA avatar source, review or validated equipment asset"
+    },
+    {
+      "path": "assets/mobile-avatar/tripo/source/iron-full-helm.glb.part2",
+      "sha": "09786f100ec939b543f4665758cad15e360aa030",
+      "bytes": 15857484,
+      "domain": "MA avatar source, review or validated equipment asset"
+    },
+    {
+      "path": "assets/mobile-avatar/tripo/source/male-rigged.glb",
+      "sha": "159a2ef43b6e67985dbf61108bebedbc532c834a",
+      "bytes": 8780932,
+      "domain": "MA avatar source, review or validated equipment asset"
+    },
+    {
+      "path": "assets/mobile-avatar/tripo/source/male.glb.part01",
+      "sha": "1d095a823fa146c070751d87c288f3cff04f111c",
+      "bytes": 16777216,
+      "domain": "MA avatar source, review or validated equipment asset"
+    },
+    {
+      "path": "assets/mobile-avatar/tripo/source/male.glb.part02",
+      "sha": "d891e60cab3d26cb5fc638ec78cdf2c948f4ee00",
+      "bytes": 14997276,
+      "domain": "MA avatar source, review or validated equipment asset"
     },
     {
       "path": "assets/music-v64/manifest.json",
@@ -166,8 +316,8 @@
     },
     {
       "path": "classic.js",
-      "sha": "32507dc51514181d5e1ed6b1b3ce12d6725ea8b8",
-      "bytes": 120545,
+      "sha": "c59bb654870f9be9e515fa35c5e08fc1d2e3f714",
+      "bytes": 120755,
       "domain": "World and exploration"
     },
     {
@@ -519,9 +669,27 @@
       "domain": "Mobile companion packaging and regression"
     },
     {
+      "path": "mobile-avatar-shared-skin.mjs",
+      "sha": "509fc9ecf97434c28d73b52a2b156f3038ddac2f",
+      "bytes": 2900,
+      "domain": "MA avatar rendering, equipment fit, packaging or regression validation"
+    },
+    {
+      "path": "mobile-avatar-tripo-contract.mjs",
+      "sha": "5a883e803d24e8c1e2d3f99dc8619cfe88b92593",
+      "bytes": 3626,
+      "domain": "MA avatar rendering, equipment fit, packaging or regression validation"
+    },
+    {
+      "path": "mobile-avatar-tripo.mjs",
+      "sha": "9d1507fea6a29301182ed6dbb442bc64ccd0b22c",
+      "bytes": 10754,
+      "domain": "MA avatar rendering, equipment fit, packaging or regression validation"
+    },
+    {
       "path": "mobile-character-ec7.js",
-      "sha": "38841e3dd29fb70dbf43276edb56c4e7a13cf2e8",
-      "bytes": 27448,
+      "sha": "4800198281e968a11ae35d2eb9e4f9550d1cb0b0",
+      "bytes": 28670,
       "domain": "EC7 native-source mobile character viewer and validation"
     },
     {
@@ -802,9 +970,21 @@
     },
     {
       "path": "scripts/build-companion.mjs",
-      "sha": "cd84c27ee1cc980e5da553afaae09f5c686387a4",
-      "bytes": 1218,
+      "sha": "f332cec24cbb35732e0da06220c95fcb2b0ab0f0",
+      "bytes": 1278,
       "domain": "Mobile companion packaging and regression"
+    },
+    {
+      "path": "scripts/build-iron-helm-candidate.mjs",
+      "sha": "82afe750d6f5f783dce5656bbca9dae09d547caf",
+      "bytes": 8704,
+      "domain": "MA avatar rendering, equipment fit, packaging or regression validation"
+    },
+    {
+      "path": "scripts/build-mobile-avatar-ma2-review.mjs",
+      "sha": "54efa6f783f282b6d9e33a6fb57e32a589424c7f",
+      "bytes": 10421,
+      "domain": "MA avatar rendering, equipment fit, packaging or regression validation"
     },
     {
       "path": "scripts/build-music-v64.mjs",
@@ -817,6 +997,18 @@
       "sha": "3fbc4459a8ec7ad9d024f44d858c41a838075eb8",
       "bytes": 754,
       "domain": "Browser packaging"
+    },
+    {
+      "path": "scripts/check-modular-equipment.mjs",
+      "sha": "c93c124a4d04743bbc753081eefe4a1a0aa88c54",
+      "bytes": 4684,
+      "domain": "MA avatar rendering, equipment fit, packaging or regression validation"
+    },
+    {
+      "path": "scripts/check-user-iron-helm.mjs",
+      "sha": "68357c955a24727a0e151b9123d3d3a745296f01",
+      "bytes": 3049,
+      "domain": "MA avatar rendering, equipment fit, packaging or regression validation"
     },
     {
       "path": "scripts/ec1-appearance.mjs",
@@ -910,8 +1102,8 @@
     },
     {
       "path": "scripts/publish-companion.mjs",
-      "sha": "1842a996f5c005064ce56c76e1e5f2ea8e900b03",
-      "bytes": 5856,
+      "sha": "341ce035a14b92c8886434e5bcb2a2d5b7096a77",
+      "bytes": 6008,
       "domain": "Mobile companion packaging and regression"
     },
     {
@@ -919,6 +1111,12 @@
       "sha": "5d718451b9b178c8a1cd7553cef364cfa50db459",
       "bytes": 526,
       "domain": "Browser packaging"
+    },
+    {
+      "path": "scripts/publish-tripo.mjs",
+      "sha": "d289f5a0ee0e3786a7c27d6965c01bf65d0899d2",
+      "bytes": 7177,
+      "domain": "MA avatar rendering, equipment fit, packaging or regression validation"
     },
     {
       "path": "scripts/rig-field-boar.mjs",
@@ -1023,6 +1221,12 @@
       "domain": "Narrative and chronicle"
     },
     {
+      "path": "scripts/test-mobile-avatar-tripo.mjs",
+      "sha": "435f154acf474285d910e50ee463a51e07e4f717",
+      "bytes": 4354,
+      "domain": "MA avatar rendering, equipment fit, packaging or regression validation"
+    },
+    {
       "path": "scripts/test-mobile-browser-fa10.mjs",
       "sha": "8ea85346338b618f21410e6078be93d7945c91c1",
       "bytes": 2660,
@@ -1078,8 +1282,8 @@
     },
     {
       "path": "scripts/test-mobile-character-ec7.mjs",
-      "sha": "23601409abb580d889d49b516c7e15872d40524e",
-      "bytes": 10692,
+      "sha": "52c1405bc7005f880811e990ff4d6d0b95181db1",
+      "bytes": 13981,
       "domain": "EC7 native-source mobile character viewer and validation"
     },
     {
@@ -1173,10 +1377,22 @@
       "domain": "World and exploration"
     },
     {
+      "path": "scripts/test-tripo-male-source.mjs",
+      "sha": "f5638c3a1a964234c60fb651aa382533ec3b2399",
+      "bytes": 988,
+      "domain": "MA avatar rendering, equipment fit, packaging or regression validation"
+    },
+    {
       "path": "scripts/test-veiled-archive-cross-client.mjs",
       "sha": "3a52ff7844a81b518c7e780f0f880aa474c2d87d",
       "bytes": 3261,
       "domain": "Veiled Archive cross-client integration regression"
+    },
+    {
+      "path": "scripts/tripo-male-source.mjs",
+      "sha": "c0f3762d11e724ab82834d805630948025b10955",
+      "bytes": 2389,
+      "domain": "MA avatar rendering, equipment fit, packaging or regression validation"
     },
     {
       "path": "shared-v14.css",
@@ -1273,6 +1489,12 @@
       "sha": "d0933a9401f74ce5ef680344a4ae6c27ce293ebc",
       "bytes": 24850,
       "domain": "Browser packaging"
+    },
+    {
+      "path": "vendor/three-module-r160.js",
+      "sha": "0bcc7a286da2c115853ceec9deea19923e10ddc1",
+      "bytes": 1272972,
+      "domain": "MA avatar rendering, equipment fit, packaging or regression validation"
     },
     {
       "path": "vercel.json",

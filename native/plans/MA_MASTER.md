@@ -115,3 +115,8 @@ Asset processing rerun 47788655883 succeeded and stored candidate at review comm
 Native integration: actual fitted source-derived GLB enabled for existing legacy modular rig, exact head rest binding, open-face visibility, separate hair hidden through normal outfit system, per-instance dye materials and rendered icon. Added actual asset/dye fixture and smoke check for Head binding, visible face. Native Godot and Windows runtime acceptance still pending; native Tripo animated rig remains unavailable. Existing stats/ownership unchanged.
 
 Companion integration: exact-ID rigid head attachment with version-pinned selective triangle coverage, isolated item view, per-instance dye handling, cache rotation and actual source icon; native fit in d5f03093ef8e7474e508d4c29a89b093d30f5498. Added contract and browser equip/inspect/compare coverage. CPU geometry fit verified; actual CI, device and native animated Tripo retargeting pending. Do not equate committed code with released build.
+
+
+### Iron helm integration validation
+- Companion CI [47791132770](https://github.com/Snifnas/EldervaleIRL/actions/runs/47791132770) completed successfully, including Chromium and WebKit regression suites and the equipped-helmet/isolated inspection fixture.
+- Native CI [47791132262](https://github.com/Snifnas/EldervaleIRL/actions/runs/47791132262) stopped at the pre-existing source-audit drift gate, before Godot import. Reconciled only the documented avatar/companion paths against exact blob hashes; the audit guard remains unchanged. Native build, animation and physical-device validation are not yet certified.
