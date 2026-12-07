@@ -130,7 +130,7 @@ function makeRenderer(canvas,manifest){
  }
  return {draw,addBase,addGear,addAuthored,dispose};
 }
-export async function mount(root,gear,{live,signal,assets=new Map(),inspectSlot=null}){
+async function mountLegacy(root,gear,{live,signal,assets=new Map(),inspectSlot=null}){
  const status=root.querySelector('[data-ec7-status]'),canvas=root.querySelector('canvas'),notes=root.querySelector('[data-ec7-notes]'),controls=root.querySelector('[data-ec7-controls]');
  let renderer=null,frame=0,closed=false,yaw=inspectSlot ? .35 : 0,pitch=0,zoom=1,points=new Map(),pinch=0,observer,lighting='studio';
  const alive=()=>!closed&&!signal.aborted&&live()&&root.isConnected;
@@ -219,4 +219,18 @@ export function fittingRoom(root,baseline,{name,owned,equipped,lookup,icon,live,
  root.querySelector('[data-ec8-showcase]').onclick=e=>{const b=e.currentTarget,enabled=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',String(enabled));b.textContent=enabled?'Exit showcase':'Showcase';root.querySelector('.ec8-room').classList.toggle('ec8-showcase',enabled);if(enabled)preview.querySelector('.ec7-stage')?.scrollIntoView({block:'nearest'})};
  signal.addEventListener('abort',()=>{active?.abort();assets.clear()},{once:true});
  choices();paint();
+}
+
+// Tripo review is explicit until approved runtime art is published. No account data writes.
+export async function mount(root,gear,options){
+ const {signal,live,inspectSlot}=options;if(inspectSlot)return mountLegacy(root,gear,options);
+ let selected=null;try{const r=await fetch('./ma/catalog.json',{signal,credentials:'same-origin'});if(r.ok)selected=await r.json()}catch{}
+ if(signal.aborted||!live()||!root.isConnected)return ()=>{};
+ const stage=root.querySelector('.ec7-stage'),status=root.querySelector('[data-ec7-status]');
+ const replaceCanvas=()=>{const c=root.querySelector('canvas');c.replaceWith(c.cloneNode(false));};
+ if(selected?.base){try{const mod=await import('./mobile-avatar-tripo.mjs');return await mod.mountTripo(root,gear,{signal,live,manifest:selected})}catch{if(signal.aborted||!live())return ()=>{};replaceCanvas()}}
+ const cleanup=await mountLegacy(root,gear,options);if(signal.aborted||!live()||!root.isConnected)return cleanup;
+ const label=document.createElement('label');label.className='tiny';label.textContent='Tripo source review (local GLB; high memory, no fitted equipment) ';const input=document.createElement('input');input.type='file';input.accept='.glb';label.append(input);stage.after(label);
+ let review=null;input.onchange=async()=>{const file=input.files?.[0];if(!file||signal.aborted||!live())return;input.disabled=true;cleanup?.();replaceCanvas();status.textContent='Loading local Tripo source…';try{const mod=await import('./mobile-avatar-tripo.mjs');review=await mod.mountTripo(root,gear,{signal,live,localFile:file})}catch{if(!signal.aborted&&live()){replaceCanvas();await mountLegacy(root,gear,options);}}finally{input.value='';input.disabled=false}};
+ const end=()=>{input.onchange=null;label.remove();review?.();cleanup?.()};signal.addEventListener('abort',end,{once:true});return end;
 }

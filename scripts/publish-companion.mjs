@@ -3,6 +3,7 @@
 import {readFile,writeFile,rm,mkdir,cp,readdir,stat} from 'node:fs/promises';
 import {dirname} from 'node:path';
 import assert from 'node:assert/strict';
+import {publishTripo} from './publish-tripo.mjs';
 import {publishCharacter} from './export-character-ec7.mjs';
 const source=await readFile('index.html','utf8'),sw=await readFile('sw.js','utf8');
 const precache=JSON.parse(sw.match(/const A=(\[[^;]+\]);/)[1]);
@@ -33,12 +34,12 @@ for(const rel of files){
 }
 await writeFile(output+'/index.html',html);
 // Viewer code and meshes are optional same-origin assets, never shell precache.
-const characterAssets=['./mobile-character-ec7.js',...await publishCharacter(output)];
+const characterAssets=['./mobile-character-ec7.js',...await publishCharacter(output),...await publishTripo(output)];
 await cp('mobile-character-ec7.js',output+'/mobile-character-ec7.js');
 const manifest=JSON.parse(await readFile('manifest.webmanifest','utf8'));
 manifest.name='Eldervale IRL Companion';manifest.description='Your Eldervale skills, quests, habits and daily progress. Play the 3D world in the native client.';
 await writeFile(output+'/manifest.webmanifest',JSON.stringify(manifest,null,2));
-const cacheName=marker+'-companion-only-mc10';
+const cacheName=marker+'-companion-only-mc10-tripo1';
 // Preserve existing app identity, account storage and offline shell. Only
 // companion-owned same-origin files may enter the new cache; no Three.js CDN.
 const worker="const C="+JSON.stringify(cacheName)+";const A="+JSON.stringify(precache)+";\n"+
