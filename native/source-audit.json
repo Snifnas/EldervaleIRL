@@ -178,14 +178,14 @@
     },
     {
       "path": "assets/mobile-avatar/tripo/catalog.json",
-      "sha": "3acb57574fafbbcb9b6b0224903d27a247552de6",
-      "bytes": 26615,
+      "sha": "fa2f4e8f8f76b438c3c6b44215315aba3b3741b4",
+      "bytes": 26750,
       "domain": "MA avatar source, review or validated equipment asset"
     },
     {
       "path": "assets/mobile-avatar/tripo/equipment-candidates.json",
-      "sha": "5af533a2aa0d798baa3e97f5e4a35f2ebb88aadf",
-      "bytes": 34296,
+      "sha": "dcef109dfb6ddecf43d04dc007b8e301650383ac",
+      "bytes": 34292,
       "domain": "MA avatar source, review or validated equipment asset"
     },
     {
@@ -1222,8 +1222,8 @@
     },
     {
       "path": "scripts/test-mobile-avatar-tripo.mjs",
-      "sha": "435f154acf474285d910e50ee463a51e07e4f717",
-      "bytes": 4354,
+      "sha": "24be0ab47a6dc3f79739824745558c7c4daa4437",
+      "bytes": 5287,
       "domain": "MA avatar rendering, equipment fit, packaging or regression validation"
     },
     {

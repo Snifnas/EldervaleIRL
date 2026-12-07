@@ -12,6 +12,8 @@ const ART = "res://assets/art/"
 const SOURCE_GEAR=preload("res://source_gear.gd")
 const FITTED=preload("res://fitted_gear.gd")
 const MODULAR_EQUIPMENT=preload("res://modular_equipment.gd")
+const FULL_SKIN=preload("res://skin_avatar.gd")
+var full_skin_active: bool=false
 var custom_slots: Dictionary={}
 const ACCESSORY=preload("res://accessory_fit.gd")
 const EC3=preload("res://ec3_accessories.gd")
@@ -117,6 +119,34 @@ var blink_materials: Array[ShaderMaterial]=[]
 func _first(root: Node, kind: String) -> Node:
 	var children := root.find_children("*",kind,true,false)
 	return children[0] if not children.is_empty() else null
+
+# Explicit full-skin entry point for the future wardrobe controller.
+# Use a fresh avatar node; never swap an existing combat actor in place.
+func build_skin(record: Dictionary) -> bool:
+	if built or model != null or record.get("status") != "approved":
+		return false
+	if record.get("id") == "base-male" and record.get("nativeModel") == MASTER:
+		prefer_tripo_player=false
+		return build({})
+	var staged: Dictionary = FULL_SKIN.stage(record)
+	if staged.is_empty():
+		return false
+	model=staged["root"]
+	target=staged["rig"]
+	controller=staged["player"]
+	weapon=staged["weapon"]
+	shield=staged["shield"]
+	full_skin_active=true
+	add_child(model)
+	model_status="Full skin: "+str(record.get("id",""))
+	gear={}
+	_configure_clips()
+	built=true
+	process_priority=30
+	move_animation("idle",0.0)
+	controller.advance(0)
+	target.force_update_all_bone_transforms()
+	return true
 
 func build(data: Dictionary) -> bool:
 	gear=data.duplicate(true)
@@ -971,6 +1001,8 @@ func _apply_modified_attachments() -> void:
 	if cloth_solver!=null: cape_colliders_cached=_cape_colliders()
 
 func _update_attachments() -> void:
+	# Full-skin kit is already bone-bound in its imported scene.
+	if full_skin_active: return
 	if not is_instance_valid(target): return
 	var head: Vector3 = _bone_position(["Head","head"],Vector3(0,1.58,0))
 	var neck: Vector3 = _bone_position(["neck_01","Neck"],Vector3(0,1.45,0))

@@ -5,6 +5,9 @@ on:
     paths:
       - 'shared/skins/**'
       - 'native/skin_rules.gd'
+      - 'native/skin_avatar.gd'
+      - 'native/modular_avatar.gd'
+      - 'native/tests/skin_avatar_standalone.gd'
       - 'native/data/skins-v1.json'
       - 'native/tests/skin_rules_standalone.gd'
       - 'native/tools/*skin*.mjs'
@@ -17,13 +20,17 @@ permissions:
 jobs:
   checks:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
       - run: |
           node scripts/test-skin-rules.mjs
           node scripts/test-skin-preflight.mjs
           node native/tools/test-skin-rig-transfer.mjs
+      - name: Real asset processor and transfer
+        run: |
+          npm ci --no-audit --no-fund
+          node native/tools/test-real-skin-asset.mjs
       - name: Pinned Godot
         run: |
           curl -fsSL --retry 3 https://github.com/godotengine/godot/releases/download/4.5.1-stable/Godot_v4.5.1-stable_linux.x86_64.zip -o /tmp/godot.zip
@@ -40,3 +47,12 @@ jobs:
           timeout 45 /tmp/godot/Godot_v4.5.1-stable_linux.x86_64 --headless --path /tmp/sk-test --script res://tests/skin_rules_standalone.gd 2>&1 | tee /tmp/sk.log
           grep -Fxq 'SK1 skin rules passed' /tmp/sk.log
           if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed to load script' /tmp/sk.log; then exit 1; fi
+      - name: Actual avatar GLB and integrated hand kit fixture
+        run: |
+          set -o pipefail
+          cp native/skin_avatar.gd /tmp/sk-test/
+          cp native/tests/skin_avatar_standalone.gd /tmp/sk-test/tests/
+          cp native/assets/generated/avatar.glb /tmp/sk-test/avatar.glb
+          timeout 90 /tmp/godot/Godot_v4.5.1-stable_linux.x86_64 --headless --path /tmp/sk-test --script res://tests/skin_avatar_standalone.gd 2>&1 | tee /tmp/sk-avatar.log
+          grep -Fxq 'SK2_BASE_RIG_AND_KIT_OK' /tmp/sk-avatar.log
+          if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed to load script' /tmp/sk-avatar.log; then exit 1; fi
