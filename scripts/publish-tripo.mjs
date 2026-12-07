@@ -4,10 +4,17 @@ import {loadTripoMale} from './tripo-male-source.mjs';
 import {validateCatalog,inspectGLB} from '../mobile-avatar-tripo-contract.mjs';
 export async function publishTripo(output){
  const source='assets/mobile-avatar/tripo/',target=output+'/ma/';
- const c=validateCatalog(JSON.parse(await readFile(source+'catalog.json','utf8')));
+ const c=JSON.parse(await readFile(source+'catalog.json','utf8'));
  const uploaded=await loadTripoMale(source+'source/');const master=uploaded?.entry.file==='male-rigged.glb'?uploaded:c.base?null:uploaded;if(master)c.base=master.entry;validateCatalog(c);
  const shared=JSON.parse(await readFile('shared/appearance/catalog-v1.json','utf8'));
- for(const [id,a] of Object.entries(c.items))if(shared.items[id]?.slot!==a.slot)throw Error('Unknown or mismatched Tripo item '+id);
+ const candidates=JSON.parse(await readFile(source+'equipment-candidates.json','utf8')).items;
+ for(const [id,a] of Object.entries(c.items)){
+  if(shared.items[id]?.slot!==a.slot)throw Error('Unknown or mismatched Tripo item '+id);
+  if(a.skin==='shared'){
+   const r=candidates[id];
+   if(r?.status!=='approved'||r.slot!==a.slot||r.baseSha256!==a.baseSha256||r.companion.sha256!==a.sha256||r.companion.bytes!==a.bytes||!r.icon||JSON.stringify(r.coverage?.companion)!==JSON.stringify(a.coverage))throw Error('Unapproved shared equipment '+id);
+  }
+ }
  await mkdir(target,{recursive:true});
  const files=['./ma/catalog.json','./ma/three.module.js','./ma/GLTFLoader-r160.js','./ma/BufferGeometryUtils-r160.js','./ma/meshopt-decoder-r160.js','./ma/THREE-LICENSE.txt','./ma/MESHOPT-LICENSE.txt','./mobile-avatar-tripo.mjs','./mobile-avatar-tripo-contract.mjs','./mobile-avatar-shared-skin.mjs'];
  await writeFile(target+'catalog.json',JSON.stringify(c));
