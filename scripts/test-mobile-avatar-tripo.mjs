@@ -16,3 +16,26 @@ assert.equal(previewYaw('front',false),0);
 assert.equal(previewYaw('back',false),Math.PI);
 assert(Math.cos(previewYaw('front',true))>0 && Math.cos(previewYaw('back',true))<0);
 for(const aspect of [.6,1,1.3,2]){const e=[.39,.875,.136],tan=Math.tan(33*Math.PI/360),d=fitDistance(e,tan,aspect);assert(e[0]/((d-e[2])*tan*aspect)<=.82000001);assert(e[1]/((d-e[2])*tan)<=.82000001);assert(d>e[2]);}
+
+import {verifySharedSkin,maskBaseTriangles} from '../mobile-avatar-shared-skin.mjs';
+const m={elements:[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]};
+const makeSkin=(name='Spine')=>({isSkinnedMesh:true,bindMatrix:m,matrixWorld:m,skeleton:{bones:[{name,matrixWorld:m}],boneInverses:[m]}});
+const base=makeSkin(),piece=makeSkin();
+assert.equal(verifySharedSkin(base,piece),base.skeleton);
+assert.throws(()=>verifySharedSkin(base,makeSkin('Head')));
+assert.throws(()=>verifySharedSkin(base,{...piece,bindMatrix:{elements:m.elements.map((x,i)=>i===12?1:x)}}));
+const rigBase={...a,file:'male-rigged.glb',hide:[]};
+const custom={...a,file:'eldervale-cuirass-companion.glb',slot:'body',hide:[],skin:'shared',baseSha256:rigBase.sha256,coverage:{node:'body',indexCount:12,triangles:[0,2]}};
+const bronze=assetId('Bronze platebody');
+const registered=validateCatalog({schema:1,base:rigBase,items:{[bronze]:custom}});
+assert.equal(outfit(registered,{body:{name:'Bronze platebody'},head:{name:'Iron full helm'}}).pieces[0].slot,'body');
+assert.deepEqual(outfit(registered,{head:{name:'Iron full helm'}}).missing,['Iron full helm']);
+assert.equal(outfit(registered,{}).pieces.length,0);
+for(const invalid of [{...custom,hide:['body']},{...custom,baseSha256:'b'.repeat(64)},{...custom,coverage:null},{...custom,coverage:{node:'body',indexCount:3,triangles:[0]}}])assert.throws(()=>validateCatalog({...registered,items:{[bronze]:invalid}}));
+let geometry={index:{count:12,getX:i=>i},groups:[],clone(){return {...this,clearGroups(){},setIndex(i){this.kept=i}}},dispose(){}};
+const body={isSkinnedMesh:true,geometry};const root={getObjectByName:()=>body};
+assert.throws(()=>maskBaseTriangles(root,[{node:'body',indexCount:12,triangles:[4]}]));
+assert.equal(body.geometry,geometry);
+maskBaseTriangles(root,[custom.coverage,{node:'body',indexCount:12,triangles:[2]}]);
+assert.deepEqual(body.geometry.kept,[3,4,5,9,10,11]);
+console.log('Shared-skin and exact-slot coverage contract checks passed');
