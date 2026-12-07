@@ -1,0 +1,9 @@
+# CC1 — Companion cottage collectible inspection
+
+2026-12-07 user direction: companion is now the primary play surface; native may be retained but is not required for inspecting earned collectibles. Scope is companion only; do not change quest rewards, ownership, cloud saves, or native models. Keep existing MR6 eligibility, mount IDs, display selection, and account-private art. Related: native I10_BOTANICAL_TROPHY, SCHOLAR_BOOK, COLLECTIBLE_ART_POLICY, EC10, MC10.
+
+1. Add lazy Three.js collectible viewer using existing same-origin MA runtime. Port the original botanical geometry to instanced meshes; construct edition-proportioned books with separate boards, paper block and spine, using account-private Shea cover if valid, otherwise labelled original typographic reconstruction. No redistribution of copyrighted scans. Add distinct models for the other dedicated exhibits; generic achievements get clearly labelled symbolic display replicas; equipment uses existing individual model path.
+2. Add Inspect 3D to earned Collection and displayed shared mounts, recheck current account and entitlement on click. Prefer Collection initially. Read only; preserve navigation/search/page and mount editing. Dispose renderer/texture on close, account change, replacement or WebGL loss. No continuous animation, DPR cap, touch rotate/pinch, wheel and keyboard buttons, front/rear/reset, lazy publication and offline allowlist.
+3. Regression: entitlement/unknown IDs, collection/mount inspect actions, book cover bounds, procedural model types, publisher asset inclusion; run companion build and verify deployment. Visual device check on iOS remains separate. No live account writes. Rollback by reverting the implementation commit; no schema migration.
+
+Status: plan committed before implementation. Next: CC1 source and tests, then release validation.
