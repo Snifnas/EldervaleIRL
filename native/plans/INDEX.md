@@ -22,6 +22,6 @@ Read this file at the start of every implementation conversation. All plans are 
 
 | Writing & correspondence (WR1–WR6) | [WR_MASTER.md](../WR_MASTER.md) | Native baseline merged; cross-device writing, sealed letter and push extension pending |
 
-| Mobile Avatar Overhaul (MA1–MA8) | [MA_MASTER.md](MA_MASTER.md) | Shared Tripo rigged player baseline; source upload, native animation retargeting and fit validation pending |
+| Mobile Avatar Overhaul (MA1–MA8) | [MA_MASTER.md](MA_MASTER.md) | Shared Tripo rigged source present; companion front-view correction; native animation retargeting and fit validation pending |
 
 Existing feature roadmaps should be linked here when resumed. Do not invent completion status for prior work. Every new or amended integration plan must be recorded here or linked from an existing canonical plan.
