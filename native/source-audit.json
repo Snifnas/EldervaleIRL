@@ -766,8 +766,8 @@
     },
     {
       "path": "mobile-wardrobe-sk4.mjs",
-      "sha": "15a3702f3259c74c36af2de96644b45a3079b2be",
-      "bytes": 4982,
+      "sha": "2879ec0359199b3ce6de599de2e6d835daa559d7",
+      "bytes": 7019,
       "domain": "SK4 read-only companion wardrobe and packaging regression"
     },
     {
@@ -1108,8 +1108,8 @@
     },
     {
       "path": "scripts/publish-companion.mjs",
-      "sha": "f9768339dc94d95b3f89138378fcffb23b0e82fb",
-      "bytes": 7441,
+      "sha": "baf9e29eea38ecefbcc0d465a64e5bee88dba790",
+      "bytes": 7548,
       "domain": "Mobile companion packaging and regression"
     },
     {
@@ -1186,8 +1186,8 @@
     },
     {
       "path": "scripts/test-companion-release.mjs",
-      "sha": "23f37233c95288a2a2f9960b8044d84739cdbeae",
-      "bytes": 1835,
+      "sha": "0c8eef4e9482f111e0a3194d405a7b339381a47e",
+      "bytes": 2072,
       "domain": "Mobile companion packaging and regression"
     },
     {
@@ -1288,8 +1288,8 @@
     },
     {
       "path": "scripts/test-mobile-character-ec7.mjs",
-      "sha": "46d99815f6e194169f38dff9abace28fa955c3c8",
-      "bytes": 14197,
+      "sha": "8551cbf47742a6bcd1835b207b213d77bc840098",
+      "bytes": 15738,
       "domain": "EC7 native-source mobile character viewer and validation"
     },
     {
@@ -1354,8 +1354,8 @@
     },
     {
       "path": "scripts/test-mobile-wardrobe-sk4.mjs",
-      "sha": "f58161845c3deeb00fe5b42938731d7f1c1f3d90",
-      "bytes": 1818,
+      "sha": "95b74b538f4fe82ca7198d278120cb355adfd8f2",
+      "bytes": 2576,
       "domain": "SK4 read-only companion wardrobe and packaging regression"
     },
     {
@@ -1462,8 +1462,8 @@
     },
     {
       "path": "shared/skins/wardrobe.mjs",
-      "sha": "0664a13d14c696b8dd6f3b680f74984988faa926",
-      "bytes": 882,
+      "sha": "03045f1d00cf81a109460c8c3c49fed061460858",
+      "bytes": 1629,
       "domain": "SK4 read-only companion wardrobe and packaging regression"
     },
     {

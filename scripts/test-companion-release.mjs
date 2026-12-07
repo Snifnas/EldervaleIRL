@@ -8,3 +8,7 @@ assert.equal(mode().irlMobileSkills,false);assert.equal(mode({search:'?companion
 // The main Character view must not derive its baseline from saved equipment or cosmetics.
 const character=html.slice(html.indexOf('async function openMobileCharacterEC7()'),html.indexOf('function renderMobileMoreMC4()'));
 assert(character.includes('const isReady=ready(),gear={};'));assert(character.includes('v.fittingRoom(root,gear,')&&character.includes('const equipped={...S.equip}'));assert(!character.includes('v.projection('));
+
+const publisher=await readFile('scripts/publish-companion.mjs','utf8');
+assert(publisher.includes("m.openWardrobe(ready?")&&!publisher.includes("data-sk4-open"));
+assert(publisher.includes("companion-only-mc10-tripo3-iron-helm-sk4c"));
