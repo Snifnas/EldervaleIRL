@@ -385,3 +385,12 @@ static func _diagnostic(c: Dictionary,before: Dictionary,s: Dictionary,command: 
 		QUEST.message(s,"Clinical study milestone: "+str(title)+".","system",stamp)
 	REWARD.unlocks(c,s,stamp)
 	return _result(c,before,s,{"xp":DIAGNOSTIC.XP,"gp":0,"credited":0,"drop":null})
+
+# Isolated SK3 quest/reward handoff. Never pass this projection to the live save coordinator.
+static func apply_skin_fixture(c: Dictionary,before: Dictionary,command: Dictionary,stamp: String,unix: int,revision: String,skins: Dictionary,roll: float=0.99,pick: float=0.5) -> Dictionary:
+	if not revision.begins_with("skin-fixture:") or skins.is_empty(): return reject("fixture_only")
+	var ordinary: Dictionary=apply(c,before,command,stamp,unix,roll,pick)
+	if not ordinary.get("ok",false): return ordinary
+	var grants: Dictionary=preload("res://skin_combat.gd").grant_earned(skins,c,ordinary["state"])
+	if grants.is_empty(): return reject("invalid_skin_state")
+	return {"ok":true,"fixtureOnly":true,"state":grants["state"],"reward":ordinary.get("reward",{}),"unlockedSkins":grants["unlocked"]}

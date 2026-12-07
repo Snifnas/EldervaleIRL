@@ -7,6 +7,8 @@ const REWARD=preload("res://progress_rewards.gd")
 const QUEST=preload("res://quest_rules.gd")
 const SAVE=preload("res://save_contract.gd")
 const TIMING=preload("res://combat_timing.gd")
+const SKIN=preload("res://skin_combat.gd")
+var skin_fixture_catalogue: Dictionary={}
 var live: bool=false
 var pending: Dictionary={}
 var guard_time: float=0
@@ -37,6 +39,15 @@ var rng:=RandomNumberGenerator.new()
 var original_xp: Dictionary={}
 
 var start_error: String="Encounter unavailable."
+
+# A separately identified disposable encounter. Its state is never returned by snapshot().
+func start_skin_fixture(catalog: Dictionary,previous: Dictionary,site_id: String,mode_id: String,now: int,revision: String,seed_value: int,skins: Dictionary) -> bool:
+	if not revision.begins_with("skin-fixture:") or skins.is_empty() or not s.is_empty() or not e.is_empty(): return false
+	if SKIN.stats(skins,previous).is_empty(): return false
+	skin_fixture_catalogue=skins.duplicate(true)
+	if start(catalog,previous,site_id,mode_id,now,revision,seed_value): return true
+	skin_fixture_catalogue={}
+	return false
 
 func start(catalog: Dictionary,previous: Dictionary,site_id: String,mode_id: String,now: int,revision: String,seed_value: int) -> bool:
 	start_error="Your character data is not ready. Refresh your account."
@@ -71,7 +82,8 @@ func start(catalog: Dictionary,previous: Dictionary,site_id: String,mode_id: Str
 	elif status not in ["active","memory"]:
 		start_error="This creature is "+status+"."
 		return false
-	stats=RULES.stats(c,s)
+	stats=RULES.stats(c,s,skin_fixture_catalogue)
+	if stats.is_empty(): return false
 	LEDGER.state(s,int(stats["max"]))
 	run=LEDGER.allocate(c,s,site,m,now)
 	if run.is_empty():
@@ -144,6 +156,13 @@ func _award(now: int) -> bool:
 		REWARD.milestone(c,s,"security:"+str(d["gate"]),"discovery",title+" secured","All regional threats and the champion resolved",stamp)
 	QUEST.message(s,"VICTORY: "+str(d["name"])+" · "+str(r["coins"])+" gp · "+", ".join(names),"rare",stamp)
 	REWARD.diaries(c,s,stamp)
+	if not skin_fixture_catalogue.is_empty() and not run.get("practice",false):
+		var grants: Dictionary=SKIN.grant_earned(skin_fixture_catalogue,c,s)
+		if not grants.is_empty():
+			s=grants["state"]
+			r["unlockedSkins"]=grants["unlocked"]
+			for id in grants["unlocked"]:
+				names.append("Skin unlocked: "+str(skin_fixture_catalogue["skins"][id].get("name",id)))
 	result=r
 	outcome="Victory"
 	note="Victory recorded · "+str(r["coins"])+" gp · "+", ".join(names)
@@ -207,7 +226,12 @@ func retreat() -> void:
 		outcome="Retreated"
 		note="Encounter abandoned. No victory rewards."
 
+func fixture_snapshot() -> Dictionary:
+	if skin_fixture_catalogue.is_empty() or not base_revision.begins_with("skin-fixture:") or s.is_empty() or not SAVE.same_json(s["xp"],original_xp): return {}
+	return s.duplicate(true)
+
 func snapshot() -> Dictionary:
+	if not skin_fixture_catalogue.is_empty(): return {}
 	if s.is_empty() or not SAVE.same_json(s["xp"],original_xp): return {}
 	return s.duplicate(true)
 
@@ -301,6 +325,7 @@ func live_action(action: String,p: Vector2,line: Callable) -> bool:
 	else: charge=mini(3,charge+1)
 	pending=TIMING.plan(stats["type"],action,float(stats["cooldown"]))
 	pending["runId"]=run["id"]
+	if not skin_fixture_catalogue.is_empty(): pending["animationRole"]=TIMING.attack_role(str(stats["weaponClass"]),action)
 	cooldown=pending["total"]
 	note="Preparing "+action+"…"
 	_event("prepare")

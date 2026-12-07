@@ -17,6 +17,8 @@ var game_section: String="Journey"
 var game_sections_route: String=""
 const GEAR=preload("res://reward_gear.gd")
 const ECONOMY_PANEL=preload("res://economy_panel.gd")
+const WARDROBE=preload("res://skin_wardrobe.gd")
+var wardrobe_preview: Control
 const HOME=preload("res://home_rules.gd")
 const SCHOLAR=preload("res://scholar_catalog.gd")
 const GLIMPSE=preload("res://sublime_habit.gd")
@@ -210,6 +212,8 @@ func _sync_navigation() -> void:
 	title_label.text=NAV_LABELS.get(selected,selected)+"  /  "+str(snapshot.get("username","Guest"))
 
 func open_snapshot(data: Dictionary,tab: String="Overview",quest: String="") -> void:
+	if is_instance_valid(wardrobe_preview): wardrobe_preview.queue_free()
+	wardrobe_preview=null
 	if is_instance_valid(economy_panel): economy_view=economy_panel.call("view_state")
 	snapshot=data.duplicate(true)
 	cloud_play=snapshot.get("cloud_play",false)==true
@@ -874,6 +878,11 @@ func _adventure_board() -> void:
 	render.call()
 
 func _inventory() -> void:
+	if not cloud_play:
+		var wardrobe_button:=Button.new()
+		wardrobe_button.text="Wardrobe preview (development)"
+		pages["Inventory"].add_child(wardrobe_button)
+		wardrobe_button.pressed.connect(_open_wardrobe_preview)
 	economy_panel=ECONOMY_PANEL.new()
 	economy_panel.name="EconomyPanel"
 	pages["Inventory"].add_child(economy_panel)
@@ -888,6 +897,15 @@ func _inventory() -> void:
 	if not requested_merchant.is_empty():
 		economy_panel.call("open_merchant",requested_merchant)
 		requested_merchant=""
+
+func _open_wardrobe_preview() -> void:
+	if cloud_play or is_instance_valid(wardrobe_preview): return
+	wardrobe_preview=WARDROBE.new()
+	add_child(wardrobe_preview)
+	wardrobe_preview.call("open_preview",state)
+	wardrobe_preview.connect("closed",func():
+		if is_instance_valid(wardrobe_preview): wardrobe_preview.queue_free()
+		wardrobe_preview=null)
 
 func _daily() -> void:
 	var body := _scroll_tab("Daily")

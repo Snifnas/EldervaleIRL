@@ -35,4 +35,17 @@ static func run(c: Dictionary) -> String:
 		if not ordinary.call("start",c,unlocked,site["id"],"normal",1796040000000,"fixture",123): return "Ordinary creature incorrectly locked: "+str(site["id"])+" · "+str(ordinary.get("start_error"))
 		checked+=1
 	if checked<13: return "Ordinary creature coverage incomplete"
+	var skins: Dictionary=preload("res://skin_rules.gd").load_catalog()
+	var test: RefCounted=SESSION.new()
+	if test.call("start_skin_fixture",c,before,"alderwick-0","story",1796040000000,"cloud:1",1234,skins): return "Skin fixture accepted cloud revision"
+	if not test.call("start_skin_fixture",c,before,"alderwick-0","story",1796040000000,"skin-fixture:0",1234,skins): return "Skin fixture encounter unavailable"
+	if test.get("stats").get("type")!="unarmed": return "Skin encounter not unarmed"
+	steps=0
+	while test.get("outcome")=="" and steps<20:
+		if not test.call("turn","attack",1796040001000+steps*1000): return "Skin tactical action rejected"
+		steps+=1
+	if test.get("outcome")!="Victory": return "Skin fixture failed to win"
+	if not test.call("snapshot").is_empty(): return "Skin fixture escaped into ordinary snapshot"
+	var isolated: Dictionary=test.call("fixture_snapshot")
+	if isolated.is_empty() or not SAVE.same_json(isolated["xp"],before["xp"]) or isolated["combatV56"]["ledger"].size()!=1 or before.has("combatV56"): return "Skin fixture isolation or victory failed"
 	return ""

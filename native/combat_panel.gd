@@ -187,6 +187,7 @@ func show_battle(session: RefCounted) -> void:
 	var outcome: String=session.get("outcome")
 	_label(str(e["def"]["name"])+"  /  "+str(e["mode"]["name"]),true)
 	if rehearsal: _label("Rehearsal only · cloud character and rewards unchanged")
+	if stats.has("skinId"): _label("Skin: "+str(stats["skinId"])+" · "+str(stats["weaponClass"]).capitalize())
 	_portrait(e["def"],e.get("rare",false),outcome)
 	_meter("Enemy health",e["hp"],e["max"])
 	_meter("Your health",session.call("hp"),stats["max"])

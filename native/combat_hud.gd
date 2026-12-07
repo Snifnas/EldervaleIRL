@@ -122,6 +122,7 @@ func update_encounter(session: RefCounted) -> void:
 	var progress: float=1.0-clampf(float(e["timer"])/maxf(0.01,float(intent.get("wind",1.0))),0.0,1.0) if winding else 0.0
 	_set_meter("Telegraph",progress,1.0,true)
 	var note: String=str(session.get("note"))
+	if stats.has("skinId"): note="Skin: "+str(stats["skinId"])+" · "+note
 	if note_label.text!=note: note_label.text=note
 	update_actions(session,true)
 

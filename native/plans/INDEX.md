@@ -22,7 +22,7 @@ Read this file at the start of every implementation conversation. All plans are 
 
 | Writing & correspondence (WR1–WR6) | [WR_MASTER.md](../WR_MASTER.md) | Native baseline merged; cross-device writing, sealed letter and push extension pending |
 
-| Full-character skins (SK1–SK6) | [SK_MASTER.md](SK_MASTER.md) | SK2 real asset isolated CI passed; SK3 capped combat and earned-unlock reducers added; session/reward wiring and validation pending |
+| Full-character skins (SK1–SK6) | [SK_MASTER.md](SK_MASTER.md) | SK3 isolated rules passed; disposable session/reward handoff and SK4 native wardrobe preview added; companion and full verification pending |
 
 | Mobile Avatar Overhaul (MA1–MA8) | [MA_MASTER.md](MA_MASTER.md) | Standing end-to-end equipment contract; Iron full helm optimized, fitted, icon and both-client registration implemented; runtime/build/device validation pending; native animation retargeting pending |
 
