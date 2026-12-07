@@ -148,7 +148,7 @@ function buildRS36(candidateBytes,legacyBytes,sourceBytes,{baseline=false}={}){
  // foot and trouser cuff. Separate foot envelopes, flat sole, shaped toe box,
  // instep, heel, ankle shaft and an open cuff. No source boot vertices reused.
  function authoredBoot(){
-   const pos=[],uv=[],ix=[],ringN=40,heights=[0,.006,.011,.015,.025,.044,.063,.083,.096,.106,.117,.133,.163,.194,.216,.224,.234,.241,.245],power=.76,exponent=2/power;
+   const pos=[],uv=[],ix=[],ringN=32,heights=[0,.011,.025,.044,.063,.083,.106,.133,.163,.194,.224,.245],power=.76,exponent=2/power;
    const reports=[];
    for(let side of [-1,1]){
      const foot=anatomicalBody.filter(v=>v[0]*side>0&&v[1]<.245),pants=fittedTrouserPositions.filter(v=>v[0]*side>0&&v[1]<.26),cloud=[...foot,...pants];
@@ -169,7 +169,7 @@ function buildRS36(candidateBytes,legacyBytes,sourceBytes,{baseline=false}={}){
      // Quantify enclosure of all underlying sampled skin and covered cuff vertices.
      // A small common enlargement accounts for the polygonal approximation.
      let covered=cloud.filter(v=>v[1]>=0&&v[1]<=.245),factor=Math.max(1,...covered.map(radius))*1.032;
-     for(let r of rings){let welt=.003*Math.exp(-Math.pow((r.y-.011)/.004,2)),cuff=.003*Math.exp(-Math.pow((r.y-.234)/.006,2)),vamp=.002*Math.exp(-Math.pow((r.y-.096)/.010,2));r.rx=r.rx*factor+welt+cuff+vamp;r.rz=r.rz*factor+welt+cuff+vamp}
+     for(let r of rings){let welt=.0025*Math.exp(-Math.pow((r.y-.011)/.004,2)),cuff=.002*Math.exp(-Math.pow((r.y-.224)/.006,2)),vamp=.0015*Math.exp(-Math.pow((r.y-.083)/.010,2));r.rx=r.rx*factor+welt+cuff+vamp;r.rz=r.rz*factor+welt+cuff+vamp}
      let base=pos.length;
      const signedPow=(x)=>Math.sign(x)*Math.pow(Math.abs(x),power);
      for(let i=0;i<rings.length;i++)for(let k=0;k<=ringN;k++){
@@ -185,7 +185,7 @@ function buildRS36(candidateBytes,legacyBytes,sourceBytes,{baseline=false}={}){
      for(let k=0;k<ringN;k++)ix.push(upper+k,lip+k,lip+k+1,upper+k,lip+k+1,upper+k+1);
      reports.push({side:side>0?"L":"R",skinSamples:foot.length,cuffSamples:pants.length,coveredSamples:covered.length,outsideAnalyticEnvelope:covered.filter(v=>radius(v)>1+1e-7).length,maxNormalizedRadius:round(Math.max(...covered.map(radius))),minSkinY:round(Math.min(...foot.map(v=>v[1]))),soleY:0,enlargement:round(factor),rings:rings.map(r=>Object.fromEntries(Object.entries(r).map(([k,v])=>[k,round(v)])))});
    }
-   localFit.bootConstruction={method:"denser fitted leather envelope with raised outsole welt, vamp ridge and rolled cuff; source leather material retained",vertices:pos.length,triangles:ix.length/3,ringVertices:ringN,reports,limitation:"analytic rest envelope, not exact mesh containment or animated collision proof"};
+   localFit.bootConstruction={method:"fitted leather envelope with raised outsole welt, vamp ridge and rolled cuff; source leather material retained",vertices:pos.length,triangles:ix.length/3,ringVertices:ringN,reports,limitation:"analytic rest envelope, not exact mesh containment or animated collision proof"};
    return {pos,uv,ix};
  }
  function correction(p){let t=0,a=[0,0,0];for(let n of nearest(bodyCorrection,p,5)){let w=1/(.00001+n.ds);t+=w;a=add(a,mul(n.r.delta,w))}return mul(a,1/t)}
@@ -237,6 +237,7 @@ pr.attributes.TEXCOORD_0=attribute(cl.uv,"VEC2",5126);pr.indices=indexAttribute(
    let delta=mag(sub(result,q));if(delta>1e-7){localFit.rs36.waist.vertices++;localFit.rs36.waist.maxShiftM=Math.max(localFit.rs36.waist.maxShiftM,delta)}
    return result;
  });
+ if(!baseline&&isPanel&&trouserFit)w=w.map((old,i)=>{let near=nearest(trouserFit,p[i],6),m=new Map(),sum=near.reduce((a,x)=>a+1/(.00003+x.ds),0),f=.90*smooth((.995-pos[i][1])/.045);addWeights(m,old,1-f);for(let z of near)addWeights(m,z.r.w,f/(sum*(.00003+z.ds)));return normWeights(m)});
  // Body is already shaped before garment fitting; custom boots are in final rest coordinates.
  // Apply one consistent deformation field to body, tunic and trim, then
  // recompute normals below. Skin weights, UVs and attachments are untouched.
@@ -265,7 +266,7 @@ pr.attributes.TEXCOORD_0=attribute(cl.uv,"VEC2",5126);pr.indices=indexAttribute(
    // Smooth the welded reconstructed surface, tapering to the original boundary.
    let q=g.groups.map(ids=>mul(ids.reduce((a,i)=>add(a,p[i]),[0,0,0]),1/ids.length));
    for(let pass=0;pass<2;pass++)q=q.map((v,i)=>{let f=region(g.vertices[i])*.28,a=[...g.adj[i]];if(!a.length||f<.04)return v;let m=mul(a.reduce((sum,k)=>add(sum,q[k]),[0,0,0]),1/a.length);let delta=sub(m,v),l=mag(delta);return add(v,mul(delta,Math.min(f,.003/Math.max(l,1e-8))))});
-   p=g.ids.map(i=>q[i]);w=smoothWeights(w,g,1);
+   p=p.map((v,i)=>region(pos[i])>.08?q[g.ids[i]]:v);let smoothed=smoothWeights(w,g,1);w=w.map((v,i)=>region(pos[i])>.25?smoothed[i]:v);
    assert(p.length<65536,"RS36 index budget");pr.attributes.TEXCOORD_0=attribute(uu,"VEC2",5126);pr.indices=indexAttribute(ix);
    localFit.rs36.shoulderTopology.push({mesh:name,primitive:pi,oldCount,oldTriangles,newCount:p.length,newTriangles:ix.length/3,splitEdges:marked.size});
  }
@@ -273,7 +274,7 @@ pr.attributes.TEXCOORD_0=attribute(cl.uv,"VEC2",5126);pr.indices=indexAttribute(
  let bounds=[0,1,2].map(k=>[round(Math.min(...p.map(v=>v[k]))),round(Math.max(...p.map(v=>v[k])))]);
  (localFit.meshBounds[name]??=[]).push(bounds);
  let n=normals(p,ix),jj=w.map(r=>r.map(x=>mapping[x[0]])),ww=w.map(r=>r.map(x=>x[1])),start=P.length;
- if(name==="rs21_trousers")trouserFit=kd(p.map((q,i)=>({p:q,n:n[i]})));
+ if(name==="rs21_trousers")trouserFit=kd(p.map((q,i)=>({p:q,n:n[i],w:w[i]})));
  for(let i=0;i<p.length;i++){maxWeightError=Math.max(maxWeightError,Math.abs(ww[i].reduce((a,b)=>a+b,0)-1));for(let k=0;k<4;k++)if(ww[i][k]>1e-7)used.add(jj[i][k]);for(let k=0;k<3;k++){mn[k]=Math.min(mn[k],p[i][k]);mx[k]=Math.max(mx[k],p[i][k])}}
  pr.attributes.POSITION=attribute(p,"VEC3",5126);pr.attributes.NORMAL=attribute(n,"VEC3",5126);pr.attributes.JOINTS_0=attribute(jj,"VEC4",5123);pr.attributes.WEIGHTS_0=attribute(ww,"VEC4",5126);P.push(...p);N.push(...n);J.push(...jj);W.push(...ww);for(let i=0;i<ix.length;i+=3)T.push([start+ix[i],start+ix[i+1],start+ix[i+2],mi,pr.material]);for(let [a,b,l] of g.edges){let u=g.groups[a][0],v=g.groups[b][0],len=Math.sqrt(dist(p[u],p[v]));if(l>.004&&len>.004)edges.push([start+u,start+v,len,l,mi])}vcount+=p.length;tcount+=ix.length/3}meshes.push({name,vertices:vcount,triangles:tcount})}
  if(baseline)assert(P.length===23294&&T.length===40726,"baseline geometry counts");else assert(topology.length===3&&topology.filter(x=>x.crossSlitTriangles!==null).every(x=>x.crossSlitTriangles===0),"split topology contract");
