@@ -4,3 +4,7 @@ assert.equal(vercel.buildCommand,'node scripts/build-companion.mjs');assert.equa
 const detect=html.match(/<script>([\s\S]*?)<\/script>/)[1];
 function mode({search='',standalone=false,coarse=false,ua='Desktop'}={}){let window={matchMedia:q=>({matches:q.includes('coarse')?coarse:false})};new Function('window','navigator','location','URLSearchParams',detect)(window,{standalone,userAgent:ua},{search},URLSearchParams);return window}
 assert.equal(mode().irlMobileSkills,false);assert.equal(mode({search:'?companion=1'}).irlMobileSkills,true);assert.equal(mode({ua:'iPhone',coarse:true}).irlMobileSkills,true);assert.equal(mode({standalone:true,coarse:true}).irlMobileSkills,true);assert.equal(mode().irlCompanionRelease,'MC9.1');assert(nav.includes('irlCompanionRelease'));assert.match(sw,/const C='eldervale-irl-v\d+-[^']+';/);assert(html.includes("updateViaCache:'none'"));console.log('Companion release mode, build contract, revision marker and update policy passed.');
+
+// The main Character view must not derive its baseline from saved equipment or cosmetics.
+const character=html.slice(html.indexOf('async function openMobileCharacterEC7()'),html.indexOf('function renderMobileMoreMC4()'));
+assert(character.includes('const isReady=ready(),gear={};'));assert(character.includes('v.fittingRoom(root,gear,')&&character.includes('const equipped={...S.equip}'));assert(!character.includes('v.projection('));

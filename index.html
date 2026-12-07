@@ -1480,7 +1480,7 @@ async function openMobileCharacterEC7(){
  abort.signal.addEventListener('abort',()=>{obs.disconnect();modal.removeEventListener('close',onClose);window.removeEventListener('irl-profile-change',onProfile);if(ec7Session===abort)ec7Session=null},{once:true});
  try{
   const v=await import('./mobile-character-ec7.js');if(!live())return;
-  const isReady=ready(),gear=isReady?v.projection(window.irlRelics65?.visual(S,gearContext65())||S.equip,item):{};
+  const isReady=ready(),gear={}; // Base appearance only; equipped items remain in the account.
   root.innerHTML=v.view(isReady?S.name||owner:'Character not synced',gear,n=>itempic(item(n)),isReady);
   root.querySelector('[data-ec7-close]').onclick=close;
   if(isReady){

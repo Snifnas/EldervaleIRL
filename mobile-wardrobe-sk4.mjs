@@ -34,8 +34,8 @@ export async function openWardrobe(state){
    const model=detail.querySelector("[data-model]");
    if(row.id===catalogue.base){
     const token=new AbortController();preview=token;
-    model.innerHTML='<div class="ec7-stage"><canvas hidden aria-label="Base male native-source preview"></canvas><p data-ec7-status role="status">Loading base model…</p></div><div data-ec7-controls hidden><button class="btn" data-ec7-control="front">Front</button><button class="btn" data-ec7-control="back">Rear</button><button class="btn" data-ec7-control="in">Zoom +</button><button class="btn" data-ec7-control="out">Zoom −</button></div><p class="tiny" data-ec7-notes></p>';
-    import("./mobile-character-ec7.js").then(m=>{if(!token.signal.aborted&&!signal.aborted)return m.mountLegacy(model,{}, {signal:token.signal,live:()=>!closed&&preview===token})}).catch(()=>{if(!token.signal.aborted)model.textContent="Base preview unavailable."});
+    model.innerHTML='<div class="ec7-stage"><canvas hidden aria-label="Base male preview"></canvas><p data-ec7-status role="status">Loading base model…</p></div><div data-ec7-controls hidden><button class="btn" data-ec7-control="front">Front</button><button class="btn" data-ec7-control="back">Rear</button><button class="btn" data-ec7-control="in">Zoom +</button><button class="btn" data-ec7-control="out">Zoom −</button></div><p class="tiny" data-ec7-notes></p>';
+    import("./mobile-character-ec7.js").then(m=>{if(!token.signal.aborted&&!signal.aborted)return m.mount(model,{}, {signal:token.signal,live:()=>!closed&&preview===token})}).catch(()=>{if(!token.signal.aborted)model.textContent="Base preview unavailable."});
    }else if(typeof row.preview==="string"&&/^assets\/skins\/[a-z0-9-]+\.webp$/.test(row.preview)){
     const img=document.createElement("img");img.alt=row.name;img.loading="lazy";img.src="./"+row.preview;img.style.maxWidth="100%";img.onerror=()=>{model.textContent="Preview unavailable."};model.append(img);
    }else model.textContent="Model preview not published.";

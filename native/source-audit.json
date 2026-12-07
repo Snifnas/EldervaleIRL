@@ -580,8 +580,8 @@
     },
     {
       "path": "index.html",
-      "sha": "72ab9c72ce42a01f2fa1189cf7047759878cf4df",
-      "bytes": 614425,
+      "sha": "e68c7ca22e12e07704e7315129a302c8def5ba21",
+      "bytes": 614406,
       "domain": "Core progression and UI"
     },
     {
@@ -688,8 +688,8 @@
     },
     {
       "path": "mobile-character-ec7.js",
-      "sha": "d467fabe0d3084104fb6a0533d1a81ece1ddb8c9",
-      "bytes": 28677,
+      "sha": "1cc5ac57d244a8a80afe90817c6a29ac732cdff1",
+      "bytes": 28630,
       "domain": "EC7 native-source mobile character viewer and validation"
     },
     {
@@ -766,8 +766,8 @@
     },
     {
       "path": "mobile-wardrobe-sk4.mjs",
-      "sha": "63c2112a134683b31b136214d58f6e657475401f",
-      "bytes": 5002,
+      "sha": "15a3702f3259c74c36af2de96644b45a3079b2be",
+      "bytes": 4982,
       "domain": "SK4 read-only companion wardrobe and packaging regression"
     },
     {
@@ -1186,8 +1186,8 @@
     },
     {
       "path": "scripts/test-companion-release.mjs",
-      "sha": "2c4fa6ec69575d5050f7c57343fadc1bfdc7aafd",
-      "bytes": 1398,
+      "sha": "23f37233c95288a2a2f9960b8044d84739cdbeae",
+      "bytes": 1835,
       "domain": "Mobile companion packaging and regression"
     },
     {
@@ -1288,8 +1288,8 @@
     },
     {
       "path": "scripts/test-mobile-character-ec7.mjs",
-      "sha": "52c1405bc7005f880811e990ff4d6d0b95181db1",
-      "bytes": 13981,
+      "sha": "46d99815f6e194169f38dff9abace28fa955c3c8",
+      "bytes": 14197,
       "domain": "EC7 native-source mobile character viewer and validation"
     },
     {
