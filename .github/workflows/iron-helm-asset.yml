@@ -1,0 +1,39 @@
+name: Iron full helm asset processing
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/build-iron-helm-candidate.mjs'
+      - '.github/workflows/iron-helm-asset.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  source-candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            /scripts/
+            /assets/mobile-avatar/tripo/source/
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install pinned offline authoring dependencies
+        run: npm install --no-save --ignore-scripts --package-lock=false meshoptimizer@0.25.0 sharp@0.34.3
+      - name: Decode and optimize actual uploaded source
+        run: node --max-old-space-size=4096 scripts/build-iron-helm-candidate.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: iron-helm-source-review
+          path: assets/mobile-avatar/tripo/candidates/iron-helm-review/
+          if-no-files-found: error
+      - name: Preserve generated review in isolated branch
+        run: |
+          git sparse-checkout add --no-cone /assets/mobile-avatar/tripo/candidates/iron-helm-review/
+          git add --sparse -f assets/mobile-avatar/tripo/candidates/iron-helm-review/
+          git -c user.name='Eldervale asset workflow' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Generate optimized Iron helm review candidate'
+          git push origin HEAD:refs/heads/asset/iron-helm-review-${GITHUB_RUN_ID}
