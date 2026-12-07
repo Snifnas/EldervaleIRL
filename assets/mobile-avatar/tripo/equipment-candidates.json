@@ -19,7 +19,13 @@
         "triangles": 15000
       },
       "coverage": null,
-      "icon": null,
+      "icon": {
+        "file": "bronze-platebody.png",
+        "bytes": 87139,
+        "sha256": "e74c7afcbd91bcbde58bff87ff64f12e9aee93a872c877d9843a26743f485980",
+        "status": "candidate",
+        "provenance": "CPU raster of the native supplied cuirass; original geometry, base color and metallic/roughness texture, transparent background"
+      },
       "blockers": [
         "Binary upload pending",
         "Companion geometry outliers (54 affected triangles)",
