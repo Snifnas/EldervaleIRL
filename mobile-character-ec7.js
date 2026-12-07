@@ -221,14 +221,22 @@ export function fittingRoom(root,baseline,{name,owned,equipped,lookup,icon,live,
  choices();paint();
 }
 
+// Preserve the equipment-aware renderer when the new platebody asset is absent.
+export function needsPlatebodyFallback(manifest,gear){
+ const name=gear?.body?.name;
+ if(name!=='Bronze platebody'&&name!=='Iron platebody')return false;
+ const a=manifest?.items?.['ev:item:'+encodeURIComponent(name)];
+ return !a||a.slot!=='body';
+}
 // The deployed Tripo base is the default avatar. No local file selection or account writes.
 export async function mount(root,gear,options){
  const {signal,live,inspectSlot}=options;if(inspectSlot)return mountLegacy(root,gear,options);
  let selected=null;try{const r=await fetch('./ma/catalog.json',{signal,credentials:'same-origin'});if(r.ok)selected=await r.json()}catch{}
  if(signal.aborted||!live()||!root.isConnected)return ()=>{};
  const replaceCanvas=()=>{const c=root.querySelector('canvas');c.replaceWith(c.cloneNode(false));};
- if(selected?.base){try{const mod=await import('./mobile-avatar-tripo.mjs');return await mod.mountTripo(root,gear,{signal,live,manifest:selected})}catch{if(signal.aborted||!live())return ()=>{};replaceCanvas()}}
+ const missingPlatebody=!!selected?.base&&needsPlatebodyFallback(selected,gear);
+ if(selected?.base&&!missingPlatebody){try{const mod=await import('./mobile-avatar-tripo.mjs');return await mod.mountTripo(root,gear,{signal,live,manifest:selected})}catch{if(signal.aborted||!live())return ()=>{};replaceCanvas()}}
  const cleanup=await mountLegacy(root,gear,options);
- if(!signal.aborted&&live()&&root.isConnected){const notes=root.querySelector('[data-ec7-notes]');if(notes)notes.textContent=(selected?.base?'New character model unavailable. ':'New character model not yet published. ')+(notes.textContent||'')}
+ if(!signal.aborted&&live()&&root.isConnected){const notes=root.querySelector('[data-ec7-notes]');if(notes)notes.textContent=(missingPlatebody?'Custom '+gear.body.name+' not published; showing existing equipment preview. ':selected?.base?'New character model unavailable. ':'New character model not yet published. ')+(notes.textContent||'')}
  return cleanup;
 }
