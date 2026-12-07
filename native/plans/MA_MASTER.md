@@ -71,3 +71,5 @@ Rigged source companion intake implemented: checksum priority over old raw, expl
 
 ## Companion front-view correction (2026-12-07)
 Rigged source now present in repository (8,780,932 bytes). User confirms rendered character opens facing away. Correct preview camera orientation for canonical rigged source by 180 degrees, including local rigged review and Front/Back controls, with front key and rear rim light following corrected baseline. Leave model transforms and equipment coordinate frame untouched; original static and legacy paths unchanged. Test pure orbit direction, front/back/reset semantics and CI; actual device visual confirmation pending. No native or account changes.
+
+Implementation: shared previewYaw helper used for initial/front/back camera angles; rigged detection from actual loaded mesh, studio light orientation corrected. Added direction assertions; source transforms and item fits unchanged. Hosted validation and device check pending.
