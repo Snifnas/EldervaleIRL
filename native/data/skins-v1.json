@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "base": "base-male",
+  "skins": {
+    "base-male": {
+      "id": "base-male",
+      "name": "Base Male",
+      "rarity": "common",
+      "status": "approved",
+      "nativeModel": "res://assets/generated/avatar.glb",
+      "companionModel": null,
+      "combat": {
+        "style": "unarmed",
+        "weapon": null,
+        "shield": null
+      },
+      "boosts": {},
+      "perk": null,
+      "unlock": {
+        "type": "starter"
+      }
+    }
+  }
+}

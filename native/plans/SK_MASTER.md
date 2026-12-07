@@ -31,3 +31,8 @@ Register native headless and companion fixture tests with existing CI. Test fres
 - Existing MA asset work may continue only as legacy compatibility or reusable skin components, not new independent player-facing slots after cutover.
 - No new skin GLB supplied in this request, so only existing base male can be approved initially. No live data mutations or deployment until verified.
 - Next: SK1 foundation, then SK2 real rig audit. Existing production state remains intact.
+
+### SK1 foundation source pass
+- Added `shared/skins/catalog-v1.json`, mirrored `native/data/skins-v1.json`, pure JS `shared/skins/rules.mjs` and native `native/skin_rules.gd`; fixture scripts `scripts/test-skin-rules.mjs` and `native/tests/skin_rules_standalone.gd`.
+- 12 in-memory JavaScript rule checks passed using the same function definitions written to the module. Actual Node fixture, Godot headless fixture and CI were not run in this chat; local environment has no Godot or repository checkout. Run `node scripts/test-skin-rules.mjs` and `godot --headless --path native --script res://tests/skin_rules_standalone.gd` in a checkout, then register with CI. Existing base native asset path was observed in main; model rig/appearance not verified.
+- No live wiring yet: the catalogue projection does not grant skins, modify combat, replace wardrobe or persist anything. Future ownership IDs survive selection; only approved owned IDs can be active. Unknown schema versions reject mutation. SK1 remains incomplete until save/companion compatibility and fixture verification; do not activate cutover.
