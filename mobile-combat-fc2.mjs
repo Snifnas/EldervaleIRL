@@ -5,6 +5,8 @@ import {appearanceKey} from "./shared/skins/wardrobe.mjs";
 const labels={strike:"Quick attack incoming. Guard or trade damage.",heavy:"Heavy blow incoming. Evade to open a riposte.",guard:"Enemy guard raised. Heavy strike breaks it.",feint:"Feint incoming. Guard instead of evading.",recover:"Enemy is exposed. Attack or recover stamina."};
 const help={light:"9 damage · +1 stamina",heavy:"19 damage · 3 stamina",guard:"Reduce damage and parry quick attacks",evade:"Avoid strikes · 2 stamina",riposte:"24 damage · opening required",rest:"Restore up to 4 stamina · no defence"};
 const terminal={victory:"Victory",defeat:"Defeated",draw:"Draw",retreated:"Retreated / expired"};
+export function rewardLines(receipt){if(!receipt)return ["No reward receipt for this earlier encounter."];if(receipt.first!==true)return ["Rematch complete · no additional gold, loot or XP."];return ["+"+receipt.coins+" GP",receipt.item, ...(receipt.skin==="ice-warrior"?["Skin unlocked: Ice Warrior"]:[]),"No combat XP"].filter(Boolean);}
+export function opponentReward(row){return row.won?"Previously defeated · reward-free rematch":row.allowed?"First victory: "+row.firstGP+" GP + "+row.reward:null;}
 export function commandArgs(op,state,id=null,action=null,request=null){
  return {p_op:op,p_creature:id,p_session:state?.session??null,p_revision:state?.revision??0,p_request:request,p_action:action};
 }
@@ -15,7 +17,7 @@ const fmt=v=>String(Math.round(Number(v)*100)/100);
 export function actionHelp(s,key){const p=s?.profile;if(!p)return help[key];if(["light","heavy","riposte"].includes(key))return fmt(p[key])+" base damage"+(key==="riposte"?" · opening required":key==="heavy"?" · 3 stamina":" · +"+fmt(p.regen)+" stamina");if(key==="evade")return "Avoid strikes · "+fmt(p.evadeCost)+" stamina";if(key==="rest")return "Restore up to "+fmt(3+p.regen)+" stamina · no defence";return help[key];}
 export function catalogueGroups(rows){return [...new Set(rows.map(r=>r.region))].map(region=>({region,rows:rows.filter(r=>r.region===region)}));}
 let current=null;
-export function openRegionalArena({live=()=>true,store=()=>window.irlWritingStore?.(),account=()=>window.irlAccountId?.()}={}){
+export function openRegionalArena({live=()=>true,store=()=>window.irlWritingStore?.(),account=()=>window.irlAccountId?.(),call=args=>window.irlCombatRPCFC5?.(args)}={}){
  current?.();if(!live())return;
  const initial=store(),owner=initial?.owner??null;
  const alive=()=>!closed&&live()&&(store()?.owner??null)===owner;
@@ -31,7 +33,7 @@ export function openRegionalArena({live=()=>true,store=()=>window.irlWritingStor
  current=close;
  const header=node("header");header.style.cssText="display:flex;justify-content:space-between;align-items:center;gap:8px";
  header.append(node("h2","Combat Arena"),button("Close",close));header.lastChild.onclick=close;
- const info=node("p","Regional mode · persistent online encounters. No XP, coins, trophies or skin unlocks in this phase.","tiny"),root=node("section");
+ const info=node("p","Regional mode · first victories award gold and trophies. Rematches and training grant nothing. No combat XP.","tiny"),root=node("section");
  dlg.append(header,info,root);document.body.append(dlg);dlg.addEventListener("cancel",e=>{e.preventDefault();close()});dlg.addEventListener("close",close);window.addEventListener("irl-profile-change",close);dlg.showModal();
  const openPractice=()=>{close();practice({live})};
  const meter=(label,value,max,color)=>{let box=node("div");box.style.margin="8px 0";const caption=node("div",label+" · "+fmt(value)+" / "+fmt(max));caption.style.cssText="font-size:.9em;margin-bottom:4px";let track=node("div");track.setAttribute("role","meter");track.setAttribute("aria-label",label);track.setAttribute("aria-valuemin","0");track.setAttribute("aria-valuemax",String(max));track.setAttribute("aria-valuenow",String(value));track.style.cssText="height:10px;background:#101813;border-radius:4px;overflow:hidden";let fill=node("div");fill.style.cssText="height:100%;width:"+Math.max(0,Math.min(100,100*value/max))+"%;background:"+color;track.append(fill);box.append(caption,track);return box};
@@ -49,7 +51,11 @@ export function openRegionalArena({live=()=>true,store=()=>window.irlWritingStor
    if(s.status==="active"){
     const grid=node("div");grid.style.cssText="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px";
     for(const [key,a] of Object.entries(actions)){const b=button(a.label,()=>send("act",null,key),busy||!actionReady(s,key));const small=node("small",actionHelp(s,key));small.style.cssText="display:block;font-weight:normal";b.append(small);grid.append(b)}root.append(grid,button("Retreat",()=>{if(confirm("End this encounter?"))send("act",null,"retreat")},busy));
-   }else root.append(button("Choose another opponent",()=>{showTerminal=false;paint()},busy));
+   }else {
+    if(s.status==="victory"){const rewards=node("section");rewards.style.cssText="padding:12px;border:1px solid #ac925e;background:#28382a;border-radius:6px;margin:10px 0";rewards.append(node("h3",s.reward?.first?"First victory rewards":"Battle result"));for(const line of rewardLines(s.reward))rewards.append(node("p",line,"tiny"));root.append(rewards)}
+    else root.append(node("p","No gold or loot lost. Your next encounter starts at full arena health and stamina.","tiny"));
+    root.append(button("Choose another opponent",()=>load(false),busy));
+   }
    const log=node("section");log.append(node("h4","Last turn"));for(const line of s.notes??[])log.append(node("p",line,"tiny"));root.append(log);return;
   }
   const groups=catalogueGroups(rows);if(!groups.some(g=>g.region===region))region=groups.find(g=>g.rows.some(r=>r.allowed))?.region??groups[0].region;
@@ -60,17 +66,17 @@ export function openRegionalArena({live=()=>true,store=()=>window.irlWritingStor
   select.onchange=()=>{region=select.value;paint()};root.append(select);
   for(const r of groups.find(g=>g.region===region).rows){
    const b=button(r.name+(r.boss?" · Boss":"")+" · Lv "+r.level,()=>send("start",r.id),busy||!r.allowed);b.style.cssText+=";width:100%;text-align:left;margin:4px 0";
-   const status=r.allowed?(r.won?"Previously defeated · rematch":"Available · "+r.hp+" HP"):r.boss?"Locked · "+r.loreDone+"/4 lore · "+(r.reviewed?"reviewed":"review needed"):"Region locked";
+   const status=r.allowed?opponentReward(r)+" · "+r.hp+" HP":r.boss?"Locked · "+r.loreDone+"/4 lore · "+(r.reviewed?"reviewed":"review needed"):"Region locked";
    const small=node("small",status);small.style.display="block";b.append(small);root.append(b);
   }root.append(button("Offline training",openPractice,busy));
  }
  async function rpc(args){
   const c=store();if(!alive()||!c?.client||c.owner!==owner)throw Error("Account unavailable");
-  const {data,error}=await c.client.rpc("fc2_combat",args);if(error||!data)throw Error("Combat server unavailable");return data;
+  const data=await call(args);if(!data)throw Error("Combat server unavailable");return data;
  }
- async function load(){
+ async function load(show=true){
   if(!owner||busy)return;busy=true;failed=false;notice="";paint();
-  try{const r=await rpc(commandArgs("list",null));if(!alive())return;if(!Array.isArray(r.opponents))throw Error("Invalid catalogue");rows=r.opponents;profiles=Array.isArray(r.profiles)?r.profiles:[];selected=chooseProfile(profiles,preferred());encounter=r.encounter??null;showTerminal=true;}
+  try{const r=await rpc(commandArgs("list",null));if(!alive())return;if(!Array.isArray(r.opponents))throw Error("Invalid catalogue");rows=r.opponents;profiles=Array.isArray(r.profiles)?r.profiles:[];selected=chooseProfile(profiles,preferred());encounter=r.encounter??null;showTerminal=show;}
   catch{failed=true;notice="Unable to load regional combat. Refresh or use offline training."}
   finally{busy=false;if(alive())paint()}
  }
@@ -81,6 +87,7 @@ export function openRegionalArena({live=()=>true,store=()=>window.irlWritingStor
    if(!alive())return;encounter=r.encounter??null;showTerminal=true;
    if(r.conflict){notice="Another device changed the encounter. Current server state restored.";if(!encounter)throw Error("Refresh required");}
    if(!encounter)throw Error("Invalid encounter");
+   if(encounter.status==="victory"&&encounter.reward)rows=rows.map(x=>x.id===encounter.id?{...x,won:true}:x);
   }catch{failed=true;notice="Action not confirmed. Refresh to recover the authoritative encounter before trying again."}
   finally{busy=false;if(alive())paint()}
  }
