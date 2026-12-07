@@ -33,7 +33,6 @@ jobs:
           if-no-files-found: error
       - name: Preserve generated review in isolated branch
         run: |
-          git sparse-checkout add --no-cone /assets/mobile-avatar/tripo/candidates/iron-helm-review/
           git add --sparse -f assets/mobile-avatar/tripo/candidates/iron-helm-review/
           git -c user.name='Eldervale asset workflow' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Generate optimized Iron helm review candidate'
           git push origin HEAD:refs/heads/asset/iron-helm-review-${GITHUB_RUN_ID}
