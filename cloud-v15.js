@@ -27,6 +27,24 @@ async function readFresh(){if(!user||!loaded||conflict||pending||saving)return f
 window.irlClaimHabitMC1=async apply=>{if(!user||!loaded||conflict||habitBusy||refreshBusy||saving)return 'unavailable';habitBusy=true;let id=user.id;try{if(pending)await flush();if(pending||saving||conflict||user?.id!==id)return conflict?'conflict':'pending';if(!await readFresh()||user?.id!==id)return 'unavailable';let previous=JSON.parse(JSON.stringify(S));try{if(!apply())return 'duplicate'}catch(e){S=previous;console.warn('Habit claim rejected',e);return 'unavailable'}save();clearTimeout(timer);await flush();if(user?.id!==id)return 'unavailable';return conflict?'conflict':pending||saving?'pending':'confirmed'}catch(e){return 'unavailable'}finally{habitBusy=false}};
 // The same owner/revision guarded cloud transaction is used by the companion gold shop.
 window.irlCommitCompanionPurchase=window.irlClaimHabitMC1;
+/* FC5: coordinate authoritative combat reward transactions with the existing
+   whole-save revision protocol. Never merge an unconfirmed local draft. */
+window.irlCombatRPCFC5=async args=>{
+ if(!user||!loaded||!sb||conflict||habitBusy||refreshBusy||saving)throw Error('Cloud save not ready');
+ const owner=user.id;habitBusy=true;
+ try{
+  if(pending)await flush();
+  if(pending||saving||conflict||user?.id!==owner||!await readFresh()||user?.id!==owner)throw Error('Sync account before combat');
+  const response=await sb.rpc('fc2_combat',args);
+  if(user?.id!==owner)throw Error('Account changed');
+  if(response.error||!response.data)throw Error('Combat request unavailable');
+  // A committed victory may have advanced updated_at. Adopt only the server
+  // snapshot; a failed refresh must not be reported as a failed victory.
+  if(!await readFresh()||user?.id!==owner)throw Error('Combat outcome unconfirmed locally; refresh');
+  if(window.irlMobileSkills)render();
+  return response.data;
+ }finally{habitBusy=false}
+};
 async function refreshMobile(){if(!window.irlMobileSkills||!user||!loaded||conflict||habitBusy||refreshBusy||pending||saving||document.hidden||document.querySelector('dialog[open],#panel input:focus,#panel select:focus,#panel textarea:focus,#daily-panel input:focus,#log-panel input:focus'))return;refreshBusy=true;let old=S;try{await readFresh()}catch{}finally{refreshBusy=false}if(S!==old)render()}
 function adopt(session){let id=session?.user?.id||null;if(adopting&&adoptingId===id)return adopting;adoptingId=id;let task=adoptImpl(session);adopting=task;task.finally(()=>{if(adopting===task){adopting=null;adoptingId=null}}).catch(()=>{});return task}
 async function adoptImpl(session){let n=++serial;authKnown=true;if(!session?.user){if(user){window.irlLive?.stop();user=null;username=null;loaded=false;pending=null;revision=null;conflict=false;clearTimeout(timer);S=guest();render();window.dispatchEvent(new Event('irl-profile-change'))}status('Guest · local save');return}if(user?.id===session.user.id&&loaded){start();return}stop();if(user?.id!==session.user.id){clearTimeout(timer);pending=null;revision=null;conflict=false;username=null;resetSaveRetryMC8();S=base();if(window.irlMobileSkills){closeDialog();renderMobileViewMC7()}}user=session.user;loaded=false;status('Loading cloud save…');let {data,error}=await sb.from('adventurers').select('username,state,updated_at').eq('user_id',user.id).maybeSingle();if(n!==serial)return;if(error){status('Cloud unavailable · reconnect');return}if(!data){let name=String(user.user_metadata?.username||'').trim().toLowerCase();if(!/^[a-z0-9_]{3,24}$/.test(name)){claim();return}let v=base();v.name=name;let r=await sb.from('adventurers').insert({user_id:user.id,username:name,season:15,state:v}).select('username,state,updated_at').single();if(n!==serial)return;if(r.error){claim();if(el('cloud-error'))el('cloud-error').textContent=r.error.code==='23505'?'That username is already taken. Choose another.':r.error.message;return}data=r.data}if(!valid(data.state)){status('Cloud save invalid · contact support');return}username=data.username;revision=data.updated_at;conflict=false;pending=null;let draft=readDraft(user.id);S=valid(data.state)?{...base(),...data.state,discoveryEpoch:data.state.discoveryEpoch||0,rewardEpoch:data.state.rewardEpoch||0,rewardRepairEpoch:data.state.rewardRepairEpoch||0}:base();if(draft&&valid(draft.state)){resetQuestDiscovery(draft.state);migrateRewards(draft.state);if(canonical(draft.state)===canonical(data.state))clearDraft(user.id);else if(draft.revision===revision){S={...base(),...draft.state};pending=draft}else{conflict=true;pending=draft}}S.name=username;loaded=true;render();status(conflict?'Save conflict · review':pending?'Sync pending':'Cloud saved');window.dispatchEvent(new Event('irl-profile-change'));start();if(pending&&!conflict)flush()}
