@@ -692,6 +692,7 @@ func _create_player() -> void:
 	add_child(player)
 	player.position = Vector3(0,_height(0,0),0)
 	modular = MODULAR.new()
+	modular.set("prefer_tripo_player",true)
 	player.add_child(modular)
 	var ready: bool = modular.call("build",character_snapshot.get("equipment",{}))
 	if ready:
@@ -2318,6 +2319,7 @@ func apply_snapshot(data: Dictionary,tab: String="Overview",quest: String="") ->
 # Build and validate the replacement before deleting the currently visible rig.
 func _replace_avatar(equipment: Dictionary) -> bool:
 	var candidate: Node3D=MODULAR.new()
+	candidate.set("prefer_tripo_player",true)
 	player.add_child(candidate)
 	candidate.hide()
 	if not bool(candidate.call("build",equipment)):

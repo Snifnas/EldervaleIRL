@@ -674,6 +674,7 @@ func _studio(equipment: Dictionary,parent: Control=null) -> void:
 		camera.fov=34
 		camera.current=true
 		preview=AVATAR.new()
+		preview.set("prefer_tripo_player",true)
 		viewport.add_child(preview)
 		if not bool(preview.call("build",equipment)):
 			studio.hide()

@@ -2,6 +2,10 @@ extends Node3D
 # A single precompiled, uncompressed rig avoids the browser-only meshopt imports.
 # All attachments also work with the old knight while the converted rig is unavailable.
 const MASTER = "res://assets/generated/avatar.glb"
+const TRIPO_PLAYER = "res://assets/generated/tripo-player-rig.glb"
+# Only explicit player callers opt in; NPC and remote actor art stays independent.
+var prefer_tripo_player: bool=false
+var using_tripo_player: bool=false
 const LEGACY = preload("res://assets/adventurer.glb")
 const PALETTE = preload("res://equipment_palette.gd")
 const ART = "res://assets/art/"
@@ -149,28 +153,36 @@ func build(data: Dictionary) -> bool:
 			if pieces.size()==3 and _dyes.has(pieces[1]):
 				gear[slot]=pieces[2]
 				_alias_colors[pieces[2]]=_dyes[pieces[1]]
-	var packed: PackedScene = null
-	if ResourceLoader.exists(MASTER):
-		packed=load(MASTER) as PackedScene
-	if packed!=null:
+	var candidates: Array[String]=[MASTER]
+	if prefer_tripo_player and ResourceLoader.exists(TRIPO_PLAYER):
+		candidates.push_front(TRIPO_PLAYER)
+	for path in candidates:
+		var packed: PackedScene=load(path) as PackedScene if ResourceLoader.exists(path) else null
+		if packed==null: continue
 		model=packed.instantiate() as Node3D
 		add_child(model)
 		target=_first(model,"Skeleton3D") as Skeleton3D
 		controller=_first(model,"AnimationPlayer") as AnimationPlayer
+		var tripo: bool=path==TRIPO_PLAYER
 		if target!=null and controller!=null:
-			model_status="Modular adventurer"
-			_select_outfit()
 			_configure_clips()
-		if target==null or controller==null or clips.size()<3:
-			remove_child(model)
-			model.queue_free()
-			model=null
-			target=null
-			controller=null
-			clips.clear()
-			fitted_slots.clear()
-			face_materials.clear()
-			blink_materials.clear()
+			if not tripo:
+				model_status="Modular adventurer"
+				_select_outfit()
+			elif _valid_tripo_player_rig():
+				using_tripo_player=true
+				model_status="Modular Tripo player"
+		if target!=null and controller!=null and clips.has("idle") and clips.has("walk") and clips.has("run") and (not tripo or using_tripo_player):
+			break
+		remove_child(model)
+		model.queue_free()
+		model=null
+		target=null
+		controller=null
+		clips.clear()
+		fitted_slots.clear()
+		face_materials.clear()
+		blink_materials.clear()
 	if model==null:
 		model=LEGACY.instantiate() as Node3D
 		add_child(model)
@@ -202,6 +214,17 @@ func build(data: Dictionary) -> bool:
 		# Read the modified pose while Godot exposes it; do not overwrite with the raw pose afterward.
 		pose_modifier.modification_processed.connect(_apply_modified_attachments)
 	return true
+
+# A raw static GLB is never accepted as an animated player.
+func _valid_tripo_player_rig() -> bool:
+	for bone in ["pelvis","spine_01","spine_02","spine_03","neck_01","Head","upperarm_l","upperarm_r","lowerarm_l","lowerarm_r","hand_l","hand_r","thigh_l","thigh_r","calf_l","calf_r","foot_l","foot_r"]:
+		if target.find_bone(bone)<0: return false
+	for clip in ["idle","walk","run","sword","dodge","guard","hit"]:
+		if not clips.has(clip): return false
+	for node in model.find_children("*","MeshInstance3D",true,false):
+		var mesh: MeshInstance3D=node as MeshInstance3D
+		if mesh.skin!=null and mesh.mesh!=null: return true
+	return false
 
 func _configure_clips() -> void:
 	clips.clear()

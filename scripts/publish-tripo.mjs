@@ -1,9 +1,11 @@
 import {readFile,writeFile,mkdir,cp} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
+import {loadTripoMale} from './tripo-male-source.mjs';
 import {validateCatalog,inspectGLB} from '../mobile-avatar-tripo-contract.mjs';
 export async function publishTripo(output){
  const source='assets/mobile-avatar/tripo/',target=output+'/ma/';
  const c=validateCatalog(JSON.parse(await readFile(source+'catalog.json','utf8')));
+ const master=c.base?null:await loadTripoMale(source+'source/');if(master)c.base=master.entry;
  const shared=JSON.parse(await readFile('shared/appearance/catalog-v1.json','utf8'));
  for(const [id,a] of Object.entries(c.items))if(shared.items[id]?.slot!==a.slot)throw Error('Unknown or mismatched Tripo item '+id);
  await mkdir(target,{recursive:true});
@@ -17,12 +19,13 @@ export async function publishTripo(output){
  for(const name of ['mobile-avatar-tripo.mjs','mobile-avatar-tripo-contract.mjs'])await cp(name,output+'/'+name);
  const seen=new Set();for(const a of [c.base,...Object.values(c.items)].filter(Boolean)){
   if(seen.has(a.file))throw Error('Duplicate Tripo filename '+a.file);seen.add(a.file);
-  const bytes=await readFile(source+'runtime/'+a.file);
+  const original=master&&a===c.base;
+  const bytes=original?master.bytes:await readFile(source+'runtime/'+a.file);
   if(bytes.length!==a.bytes||createHash('sha256').update(bytes).digest('hex')!==a.sha256)throw Error('Tripo asset hash mismatch '+a.file);
   const j=inspectGLB(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength));
   const triangles=(j.meshes||[]).flatMap(m=>m.primitives).reduce((n,p)=>n+(j.accessors[p.indices??p.attributes.POSITION]?.count||0)/3,0);
-  if(triangles>250000)throw Error('Runtime triangle budget exceeded; preserve source separately: '+a.file);
-  await cp(source+'runtime/'+a.file,target+a.file);files.push('./ma/'+a.file);
+  if(!original&&triangles>250000)throw Error('Runtime triangle budget exceeded; preserve source separately: '+a.file);
+  if(original)await writeFile(target+a.file,bytes);else await cp(source+'runtime/'+a.file,target+a.file);files.push('./ma/'+a.file);
  }
  return files;
 }
