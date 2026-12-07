@@ -52,7 +52,7 @@ revoke all on function fc2_private.project(fc2_private.encounters,jsonb) from pu
 
 create or replace function fc2_private.command(p_op text,p_creature text,p_session uuid,p_revision integer,p_request uuid,p_action text) returns jsonb
 language plpgsql security definer set search_path='' as $fc$
-declare u uuid:=auth.uid(); s jsonb; r fc2_private.encounters; e jsonb; rows jsonb; i text; cost integer; hit integer:=0; hurt integer:=0; notes jsonb:='[]'; now_at timestamptz:=clock_timestamp();
+declare u uuid:=auth.uid(); s jsonb; r fc2_private.encounters; e jsonb; rows jsonb; i text; cost integer; hit integer:=0; hurt integer:=0; turn_notes jsonb:='[]'; now_at timestamptz:=clock_timestamp();
 begin
  if u is null then raise exception 'authentication required' using errcode='42501'; end if;
  if p_op is null or p_op not in ('list','start','act') then raise exception 'invalid operation'; end if;
@@ -81,7 +81,7 @@ begin
  else
   if r.status is distinct from 'active' or e is null then raise exception 'no active encounter'; end if;
   if p_action is null or p_action not in ('light','heavy','guard','evade','riposte','rest','retreat') then raise exception 'invalid action'; end if;
-  if p_action='retreat' then r.status:='retreated'; notes:=jsonb_build_array('You leave the arena.');
+  if p_action='retreat' then r.status:='retreated'; turn_notes:=jsonb_build_array('You leave the arena.');
   else
    if not fc2_private.gate(s,e) then raise exception 'encounter no longer eligible'; end if;
    i:=fc2_private.project(r,e)->>'intent'; cost:=case p_action when 'heavy' then 3 when 'evade' then 2 when 'riposte' then 2 else 0 end;
@@ -89,22 +89,22 @@ begin
    r.opening:=false; r.stamina:=r.stamina-cost; r.turn:=r.turn+1;
    hit:=case p_action when 'light' then 9 when 'heavy' then 19 when 'riposte' then 24 else 0 end;
    if p_action='rest' then r.stamina:=r.stamina+3; end if;
-   if i='guard' and hit>0 then if p_action in ('heavy','riposte') then r.opening:=true;notes:=notes||jsonb_build_array('Enemy guard broken.');else hit:=3; end if; end if;
+   if i='guard' and hit>0 then if p_action in ('heavy','riposte') then r.opening:=true;turn_notes:=turn_notes||jsonb_build_array('Enemy guard broken.');else hit:=3; end if; end if;
    if i='recover' and hit>0 then hit:=hit+4; end if;
-   if hit>0 then notes:=notes||jsonb_build_array('You deal '||hit||' damage.'); end if;
+   if hit>0 then turn_notes:=turn_notes||jsonb_build_array('You deal '||hit||' damage.'); end if;
    r.enemy_hp:=greatest(0,r.enemy_hp-hit);
-   if r.enemy_hp=0 then r.status:='victory';notes:=notes||jsonb_build_array('Victory. No rewards in FC2.');
+   if r.enemy_hp=0 then r.status:='victory';turn_notes:=turn_notes||jsonb_build_array('Victory. No rewards in FC2.');
    else
     hurt:=case i when 'strike' then (e->>'power')::int when 'heavy' then (e->>'power')::int+7 when 'feint' then (e->>'power')::int-2 else 0 end;
-    if p_action='evade' and i<>'feint' and hurt>0 then hurt:=0;r.opening:=true;notes:=notes||jsonb_build_array('Clean evade. Riposte ready.');
+    if p_action='evade' and i<>'feint' and hurt>0 then hurt:=0;r.opening:=true;turn_notes:=turn_notes||jsonb_build_array('Clean evade. Riposte ready.');
     elsif p_action='guard' and hurt>0 then hurt:=ceil(hurt*case when i='heavy' then .45 else .25 end);if i<>'heavy' then r.opening:=true;end if;
-    elsif p_action='evade' and i='feint' then notes:=notes||jsonb_build_array('The feint catches your evade.');end if;
-    r.hp:=greatest(0,r.hp-hurt);if hurt>0 then notes:=notes||jsonb_build_array('You take '||hurt||' damage.');end if;
+    elsif p_action='evade' and i='feint' then turn_notes:=turn_notes||jsonb_build_array('The feint catches your evade.');end if;
+    r.hp:=greatest(0,r.hp-hurt);if hurt>0 then turn_notes:=turn_notes||jsonb_build_array('You take '||hurt||' damage.');end if;
     if r.hp=0 then r.status:='defeat';elsif r.turn>=30 then r.status:='draw';end if;
    end if;
    r.stamina:=least(6,r.stamina+1);
   end if;
-  update fc2_private.encounters set revision=r.revision+1,turn=r.turn,hp=r.hp,enemy_hp=r.enemy_hp,stamina=r.stamina,opening=r.opening,status=r.status,last_request=p_request,last_action=p_action,notes=notes where owner_id=u returning * into r;
+  update fc2_private.encounters set revision=r.revision+1,turn=r.turn,hp=r.hp,enemy_hp=r.enemy_hp,stamina=r.stamina,opening=r.opening,status=r.status,last_request=p_request,last_action=p_action,notes=turn_notes where owner_id=u returning * into r;
  end if;
  return jsonb_build_object('encounter',fc2_private.project(r,e));
 end $fc$;
