@@ -1,6 +1,8 @@
 extends Node3D
 # Remote avatars are visual only: no collider, combat, NPC or reward authority.
 const AVATAR=preload("res://modular_avatar.gd")
+const SKINS=preload("res://skin_rules.gd")
+var skin_catalogue: Dictionary={}
 const CAP=12
 const RANGE=22.0
 var actors: Dictionary={}
@@ -8,6 +10,10 @@ var failed: Dictionary={}
 var build_at: int=0
 var last_room: Variant="unset"
 var built_this_frame: bool=false
+
+func configure_skins(c: Dictionary) -> void:
+	clear()
+	skin_catalogue=c.duplicate(true)
 
 func clear() -> void:
 	for id in actors.keys(): _remove(id)
@@ -28,7 +34,10 @@ func _create(p: Dictionary,dest: Vector3,quality: String,reduce: bool,wind: Vect
 	node.position=dest
 	var rig: Node3D=AVATAR.new()
 	node.add_child(rig)
-	if not bool(rig.call("build",p["equip"])):
+	var skin_id: Variant=p.get("skinId")
+	var use_skin: bool=SKINS.is_approved(skin_catalogue,skin_id)
+	var ok: bool=bool(rig.call("build_skin",skin_catalogue["skins"][skin_id])) if use_skin else bool(rig.call("build",p["equip"]))
+	if not ok:
 		node.queue_free()
 		return {}
 	rig.call("cloth_quality",quality,reduce,wind)
@@ -43,7 +52,7 @@ func _create(p: Dictionary,dest: Vector3,quality: String,reduce: bool,wind: Vect
 	node.add_child(tag)
 	node.rotation.y=float(p["angle"])
 	node.show()
-	return {"node":node,"rig":rig,"equip":p["equip"].duplicate(true)}
+	return {"node":node,"rig":rig,"equip":p["equip"].duplicate(true),"skinId":p.get("skinId")}
 
 func sync(peers: Array,room_key: Variant,origin: Vector3,local: Vector2,allowed: Callable,height: Callable,quality: String,reduce: bool,wind: Vector2,dt: float,allow_build: bool,now: int) -> void:
 	built_this_frame=false
@@ -71,7 +80,7 @@ func sync(peers: Array,room_key: Variant,origin: Vector3,local: Vector2,allowed:
 		var point: Vector2=p["display"]+Vector2(origin.x,origin.z)
 		var dest:=Vector3(point.x,float(height.call(point)),point.y)
 		var entry: Dictionary=actors.get(id,{})
-		if (entry.is_empty() or entry["equip"]!=p["equip"]) and allow_build and not built_this_frame and now>=build_at and now>=int(failed.get(id,0)):
+		if (entry.is_empty() or entry["equip"]!=p["equip"] or entry.get("skinId")!=p.get("skinId")) and allow_build and not built_this_frame and now>=build_at and now>=int(failed.get(id,0)):
 			built_this_frame=true
 			build_at=now+350
 			var replacement: Dictionary=_create(p,dest,quality,reduce,wind)

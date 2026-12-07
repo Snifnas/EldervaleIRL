@@ -1383,6 +1383,12 @@
       "domain": "Daily and recurring"
     },
     {
+      "path": "scripts/test-skin-migration.mjs",
+      "sha": "dbaedeb6246d413deb082d4093b0885ed83340d0",
+      "bytes": 1264,
+      "domain": "SK5 pure migration and compatibility fixture; no live writes"
+    },
+    {
       "path": "scripts/test-skin-preflight.mjs",
       "sha": "6b75ad7770b7f0e10fcf8dc379cb2aa4cc050098",
       "bytes": 1443,
@@ -1441,6 +1447,12 @@
       "sha": "6a95445498133d782eac3f70becd0f989790ecab",
       "bytes": 472,
       "domain": "SK shared catalogue, pure rules or isolated regression fixture; not wired to browser runtime"
+    },
+    {
+      "path": "shared/skins/migration.mjs",
+      "sha": "b1ffa4edaade6ba51e87dc8972e34ce58067ad26",
+      "bytes": 1087,
+      "domain": "SK5 pure migration and compatibility fixture; no live writes"
     },
     {
       "path": "shared/skins/rules.mjs",

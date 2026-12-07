@@ -5,6 +5,8 @@ const EXPANDED_LAYOUT=30
 const LAYER_PREFIX="ae4:"
 var layer_validator: Callable
 const SECTORS=preload("res://world_sectors.gd")
+const SKINS=preload("res://skin_rules.gd")
+var skin_catalogue: Dictionary={}
 const MAX_PEERS=96
 const STALE_MS=15000
 var peers: Dictionary={}
@@ -86,11 +88,18 @@ func valid_room(room: Variant,p: Vector2) -> bool:
 	var plan: Dictionary=plans[floor_id]
 	return absf(p.x)<=float(plan.get("w",0.0))*0.5+0.6 and absf(p.y)<=float(plan.get("d",0.0))*0.5+0.6
 
-func outgoing(point: Vector2,heading: float,walking: bool,running: bool,equip: Dictionary,room: Variant) -> Dictionary:
+# Optional catalogue is set only by the explicit skin-mode controller.
+func configure_skins(c: Dictionary) -> void:
+	skin_catalogue=c.duplicate(true)
+	peers.clear()
+
+func outgoing(point: Vector2,heading: float,walking: bool,running: bool,equip: Dictionary,room: Variant,skin_id: Variant=null) -> Dictionary:
 	if not valid_name(local_name) or not valid_id(local_id) or not point.is_finite() or not is_finite(heading): return {}
 	var expanded: bool=is_expanded_room(room)
 	if not (valid_expanded_room(room,point) if expanded else valid_room(room,point)): return {}
-	return {"id":local_id,"name":local_name,"layout":EXPANDED_LAYOUT if expanded else LAYOUT,"x":point.x,"z":point.y,"h":wrapf(heading,-PI,PI),"walk":walking,"run":running and walking,"equip":appearance(equip),"room":room}
+	var result: Dictionary={"id":local_id,"name":local_name,"layout":EXPANDED_LAYOUT if expanded else LAYOUT,"x":point.x,"z":point.y,"h":wrapf(heading,-PI,PI),"walk":walking,"run":running and walking,"equip":appearance(equip),"room":room}
+	if SKINS.is_approved(skin_catalogue,skin_id): result["skinId"]=skin_id
+	return result
 
 func accept(payload: Variant,now: int) -> bool:
 	if not payload is Dictionary: return false
@@ -117,6 +126,7 @@ func accept(payload: Variant,now: int) -> bool:
 		reported_speed=lerpf(float(old.get("speed",reported_speed)),reported_speed,0.65)
 	var walk: bool=payload.get("walk",false) is bool and payload.get("walk",false)==true
 	peers[id]={"id":id,"name":name,"room":room,"point":p,"heading":angle,"walk":walk,"run":walk and payload.get("run",false) is bool and payload.get("run",false)==true,"equip":appearance(payload.get("equip")),"speed":reported_speed if walk else 0.0,"display":p if jump else old["display"],"angle":angle if jump else old["angle"],"seen":now}
+	if SKINS.is_approved(skin_catalogue,payload.get("skinId")): peers[id]["skinId"]=payload["skinId"]
 	return true
 
 func presence_state(raw: Variant) -> void:

@@ -180,10 +180,14 @@ func _receive(raw: Variant,now: int) -> void:
 			if payload.get("event")=="move": presence.accept(payload.get("payload"),now)
 			elif payload.get("event")=="leave": presence.leave(payload.get("payload"))
 
-func publish(point: Vector2,heading: float,walking: bool,running: bool,equip: Dictionary,room: Variant) -> void:
+func configure_skins(c: Dictionary) -> void:
+	presence.configure_skins(c)
+	latest.clear()
+
+func publish(point: Vector2,heading: float,walking: bool,running: bool,equip: Dictionary,room: Variant,skin_id: Variant=null) -> void:
 	# A private cottage or unsupported interior clears the outgoing position
 	# before serialization. No coordinates of private spaces reach the wire.
-	latest=presence.outgoing(point,heading,walking,running,equip,room) if enabled else {}
+	latest=presence.outgoing(point,heading,walking,running,equip,room,skin_id) if enabled else {}
 
 func _withdraw() -> void:
 	if advertised and not _send("broadcast",{"type":"broadcast","event":"leave","payload":{"id":presence.local_id}},_next()):

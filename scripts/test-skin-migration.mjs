@@ -1,0 +1,14 @@
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {migrateSkins,legacySidecarPreserved,publicSkinId} from "../shared/skins/migration.mjs";
+const cat=JSON.parse(readFileSync(new URL("../shared/skins/catalog-v1.json",import.meta.url)));
+const original={inventory:{"Iron sword":1},equip:{weapon:"Iron sword"},xp:{Attack:123},unknown:{x:1}};
+const migrated=migrateSkins(cat,original);assert.deepEqual(migrated.skinsV1,{version:1,owned:["base-male"],active:"base-male"});
+assert.deepEqual(migrateSkins(cat,migrated),migrated);
+assert.deepEqual(migrated.inventory,original.inventory);assert.deepEqual(migrated.equip,original.equip);assert.deepEqual(migrated.xp,original.xp);assert.deepEqual(migrated.unknown,original.unknown);
+assert.equal(legacySidecarPreserved(migrated,original),false);
+assert.equal(legacySidecarPreserved(migrated,{...migrated,xp:{Attack:124}}),true);
+assert.equal(migrateSkins(cat,{skinsV1:{version:2,owned:[],active:"base-male"}}),null);
+const future={...migrated,skinsV1:{version:1,owned:["base-male","retired"],active:"retired",future:true}};
+assert.deepEqual(migrateSkins(cat,future),future);assert.equal(publicSkinId(cat,future),"base-male");
+console.log("SK5 companion migration and preservation passed");
