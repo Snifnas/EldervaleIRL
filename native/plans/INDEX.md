@@ -28,6 +28,6 @@ Read this file at the start of every implementation conversation. All plans are 
 
 | Companion cottage collectibles (CC1) | [CC1_COTTAGE_COLLECTION.md](CC1_COTTAGE_COLLECTION.md) | CC1.1 personal curation implemented; isolated tests passed, production/device validation pending |
 
-| Companion combat (FC1–FC6) | [FC_MASTER.md](FC_MASTER.md) | FC5 first-win rewards and boss unlock source/DB implemented; FC2/3/5 rollback tests passed; FC4 deferred by user; FC6 final validation next |
+| Companion combat (FC1–FC6) | [FC_MASTER.md](FC_MASTER.md) | FC1/2/3/5/6 functional combat deployed; 52 actual DB victories and 10,400 balance simulations passed; FC4 deferred; browser/device acceptance pending |
 
 Existing feature roadmaps should be linked here when resumed. Do not invent completion status for prior work. Every new or amended integration plan must be recorded here or linked from an existing canonical plan.
