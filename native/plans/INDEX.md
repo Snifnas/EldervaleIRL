@@ -22,6 +22,6 @@ Read this file at the start of every implementation conversation. All plans are 
 
 | Writing & correspondence (WR1–WR6) | [WR_MASTER.md](../WR_MASTER.md) | Native baseline merged; cross-device writing, sealed letter and push extension pending |
 
-| Mobile Avatar Overhaul (MA1–MA8) | [MA_MASTER.md](MA_MASTER.md) | Tripo Pro male candidate selected; binary intake and modular viewer integration pending; visual/device gate outstanding; MA4–MA8 wording to reconcile |
+| Mobile Avatar Overhaul (MA1–MA8) | [MA_MASTER.md](MA_MASTER.md) | Shared Tripo player baseline (companion + native); source upload and native skinning pending; visual/device gates outstanding |
 
 Existing feature roadmaps should be linked here when resumed. Do not invent completion status for prior work. Every new or amended integration plan must be recorded here or linked from an existing canonical plan.
