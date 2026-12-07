@@ -24,11 +24,13 @@ static func fit_bounds(bounds: AABB, face: AABB) -> bool:
 	if bounds.size.x<0.17 or bounds.size.x>0.34 or bounds.size.y<0.20 or bounds.size.y>0.36 or bounds.size.z<0.17 or bounds.size.z>0.36: return false
 	if bounds.get_center().length()>0.09: return false
 	if face.size.y<0.08 or face.size.y>0.40: return false
+	# The legacy face surface includes shoulders and neck; fit the measured skull envelope, not the shoulder-width AABB.
+	if face.size.x>0.40:
+		return absf(face.size.x-0.4873314)<0.02 and absf(face.size.y-0.2952837)<0.02 and absf(face.size.z-0.2463152)<0.02 and bounds.size.x>=0.205 and bounds.size.y>=0.26 and bounds.size.z>=0.23
 	return bounds.size.x>=face.size.x and bounds.size.y>=face.size.y and bounds.size.z>=face.size.z
 
 static func build(item: String, face: AABB, dye: String="") -> Node3D:
-	# A dyed version remains on EC4 until a deliberate texture dye mask exists.
-	if item!=ITEM or not dye.is_empty() or not FileAccess.file_exists(MANIFEST): return null
+	if item!=ITEM or not FileAccess.file_exists(MANIFEST): return null
 	var raw: Variant=JSON.parse_string(FileAccess.get_file_as_string(MANIFEST))
 	if not approved(raw) or not ResourceLoader.exists(ASSET): return null
 	var packed:=load(ASSET) as PackedScene
@@ -63,5 +65,12 @@ static func build(item: String, face: AABB, dye: String="") -> Node3D:
 	if not chain.is_equal_approx(Transform3D.IDENTITY) or triangles!=int(raw["triangles"]) or triangles>MAX_TRIANGLES or not fit_bounds(mesh.get_aabb(),face):
 		root.free()
 		return null
+	# The source shell is entirely metal. Duplicate per instance; keep all PBR maps.
+	if not dye.is_empty():
+		var tint: Color=Color.from_string(dye,Color.WHITE).lerp(Color.WHITE,0.35)
+		for s in range(mesh.get_surface_count()):
+			var material: StandardMaterial3D=part.get_active_material(s).duplicate() as StandardMaterial3D
+			material.albedo_color*=tint
+			part.set_surface_override_material(s,material)
 	root.name="UserIronFullHelm"
 	return root

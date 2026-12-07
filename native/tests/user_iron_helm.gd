@@ -15,6 +15,19 @@ func _initialize() -> void:
 	entry["rig"]="tripo"
 	assert(not HELM.approved(entry))
 	assert(HELM.build("Rune full helm",face)==null)
-	assert(HELM.build(HELM.ITEM,face,"#ff0000")==null)
+	var legacy_face:=AABB(Vector3(-0.24366571,1.51504135,-0.13114609),Vector3(0.48733139,0.29528368,0.24631520))
+	assert(HELM.fit_bounds(AABB(Vector3(-0.11954,-0.11986,-0.11885),Vector3(0.23896,0.28424,0.25976)),legacy_face))
+	var raw: Variant=JSON.parse_string(FileAccess.get_file_as_string(HELM.MANIFEST))
+	if HELM.approved(raw):
+		var actual: Node3D=HELM.build(HELM.ITEM,legacy_face)
+		assert(actual!=null and actual.name=="UserIronFullHelm")
+		var colored: Node3D=HELM.build(HELM.ITEM,legacy_face,"#ff0000")
+		assert(colored!=null)
+		var plain_part: MeshInstance3D=actual.find_children("*","MeshInstance3D",true,false)[0] as MeshInstance3D
+		var dyed_part: MeshInstance3D=colored.find_children("*","MeshInstance3D",true,false)[0] as MeshInstance3D
+		assert(plain_part.get_active_material(0)!=dyed_part.get_active_material(0))
+		assert((plain_part.get_active_material(0) as StandardMaterial3D).albedo_texture==(dyed_part.get_active_material(0) as StandardMaterial3D).albedo_texture)
+		actual.free()
+		colored.free()
 	print("USER_IRON_HELM_GATE_OK")
 	quit()

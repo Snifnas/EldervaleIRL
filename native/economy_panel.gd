@@ -355,6 +355,9 @@ func _ec2_icon(name: String) -> Texture2D:
 
 func _icon(name: String) -> Texture2D:
 	if icon_cache.has(name): return icon_cache[name]
+	if name=="Iron full helm" and ResourceLoader.exists("res://assets/generated/equipment/iron-full-helm-icon.png"):
+		icon_cache[name]=load("res://assets/generated/equipment/iron-full-helm-icon.png") as Texture2D
+		return icon_cache[name]
 	var ec2: Texture2D = _ec2_icon(name)
 	if ec2 != null:
 		icon_cache[name] = ec2

@@ -158,6 +158,14 @@ func _test() -> void:
 	var equipment: Dictionary = {"head":"Iron full helm","body":"Iron platebody","legs":"Iron platelegs","feet":"Iron boots","weapon":"Iron sword","shield":"Iron kiteshield","cape":"Black cape","tool":"Moonpaper quill"}
 	var ok: bool = model.call("build",equipment)
 	await process_frame
+	var custom_helm: Node3D=model.get("helmet")
+	if not _require(custom_helm!=null and custom_helm.name=="UserIronFullHelm","Supplied iron helm did not replace fallback"): return
+	var helm_bound: bool=false
+	for binding in model.get("rigid_binds"):
+		if binding["node"]==custom_helm: helm_bound=true
+	if not _require(helm_bound,"Supplied helm missing Head binding"): return
+	var helm_face: MeshInstance3D=model.call("_accessory_mesh","ev_face_superhero_male")
+	if not _require(helm_face!=null and helm_face.visible,"Open helm face incorrectly hidden"): return
 	if not _require(ok and str(model.get("model_status")).begins_with("Modular"),"Converted modular avatar failed to initialise"): return
 	# EC5: real held mesh, grip origin and curved-blade trail endpoints.
 	var ec5_avatar: Node3D=load("res://modular_avatar.gd").new()

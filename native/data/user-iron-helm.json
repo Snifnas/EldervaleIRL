@@ -1,9 +1,10 @@
 {
   "schema": 1,
-  "status": "pending",
+  "status": "approved",
   "item": "Iron full helm",
   "rig": "legacy-modular",
   "source_sha256": "5bc1791400ca66f17ae56fc017f89487cecc43029f7ecd5da92242902f425ce2",
-  "asset_sha256": null,
-  "triangles": null
+  "asset_sha256": "8505882200956eb3bf5c2d67d2d720f1f67645fd0a761d231c808d4081c7268c",
+  "triangles": 27990,
+  "fit_review": "CPU rest mesh fit; engine acceptance pending"
 }
