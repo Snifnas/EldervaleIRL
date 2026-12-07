@@ -8,10 +8,14 @@ export function wardrobeRows(catalog,state,filter="all"){
 }
 export function localSelection(catalog,state,id){return selectSkin(catalog,state,id,{inCombat:false,dead:false,pendingSave:false});}
 
+// Public preview access is independent of ownership.
+export function canPreview(catalog,state,id){
+ const row=wardrobeRows(catalog,state,"all").find(r=>r.id===id);
+ return !!row&&(id===catalog.base||typeof row.preview==="string"&&/^assets\/skins\/[a-z0-9-]+\.webp$/.test(row.preview));
+}
 // Device-local display preference only; never a source of ownership or combat state.
 export function canDisplay(catalog,state,id){
- const row=wardrobeRows(catalog,state,"owned").find(r=>r.id===id);
- return !!row&&(id===catalog.base||typeof row.preview==="string"&&/^assets\/skins\/[a-z0-9-]+\.webp$/.test(row.preview));
+ return wardrobeRows(catalog,state,"owned").some(r=>r.id===id)&&canPreview(catalog,state,id);
 }
 export function displayedSkin(catalog,state,preference){
  const active=skinView(catalog,state).active;
