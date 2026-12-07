@@ -5,6 +5,7 @@ import {dirname} from 'node:path';
 import assert from 'node:assert/strict';
 import {publishTripo} from './publish-tripo.mjs';
 import {publishCharacter} from './export-character-ec7.mjs';
+import {publishSkinPreviews} from './publish-skin-previews.mjs';
 const source=await readFile('index.html','utf8'),sw=await readFile('sw.js','utf8');
 const precache=JSON.parse(sw.match(/const A=(\[[^;]+\]);/)[1]);
 const marker=sw.match(/const C='([^']+)';/)[1];
@@ -44,11 +45,11 @@ const skinAssets=['./mobile-wardrobe-sk4.mjs','./shared/skins/catalog-v1.json','
 for(const rel of skinAssets){await mkdir(dirname(output+'/'+rel.slice(2)),{recursive:true});await cp(rel.slice(2),output+'/'+rel.slice(2))}
 const skinCatalogue=JSON.parse(await readFile('shared/skins/catalog-v1.json','utf8'));
 for(const r of Object.values(skinCatalogue.skins)){if(!(r.status==='approved'||r.status==='candidate'&&r.previewListed===true)||r.companionModel==null)continue;assert(/^assets\/skins\/[a-z0-9-]+\.webp$/.test(r.companionModel),'SK4 invalid preview path');const rel='./'+r.companionModel;await mkdir(dirname(output+'/'+r.companionModel),{recursive:true});await cp(r.companionModel,output+'/'+r.companionModel);skinAssets.push(rel)}
-characterAssets.push(...skinAssets);
+characterAssets.push(...skinAssets,...await publishSkinPreviews(output,skinCatalogue));
 const manifest=JSON.parse(await readFile('manifest.webmanifest','utf8'));
 manifest.name='Eldervale IRL Companion';manifest.description='Your Eldervale skills, quests, habits and daily progress. Play the 3D world in the native client.';
 await writeFile(output+'/manifest.webmanifest',JSON.stringify(manifest,null,2));
-const cacheName=marker+'-companion-only-mc10-tripo3-iron-helm-sk4d';
+const cacheName=marker+'-companion-only-mc10-tripo3-iron-helm-sk4e';
 // Preserve existing app identity, account storage and offline shell. Only
 // companion-owned same-origin files may enter the new cache; no Three.js CDN.
 const worker="const C="+JSON.stringify(cacheName)+";const A="+JSON.stringify(precache)+";\n"+

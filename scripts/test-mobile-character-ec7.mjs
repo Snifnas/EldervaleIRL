@@ -50,10 +50,16 @@ for(const engine of [chromium,webkit]){
  await page.waitForFunction(()=>/Drag to rotate|3D preview unavailable/.test(document.querySelector('[data-skin-wardrobe] [data-ec7-status]')?.textContent||''),null,{timeout:90000});
  if(tripo.base&&strict){await page.waitForFunction(()=>!!document.querySelector('[data-skin-wardrobe] .ec7-stage')?.dataset.tripoFrame);assert.equal(await wardrobe.locator('.ec7-stage').getAttribute('data-tripo-equipment'),'[]');}
  const preferenceBefore=await page.evaluate(()=>localStorage.getItem('irl:companion-skin:v1:fixture'));
- await wardrobe.locator('[data-filter="locked"]').click();await wardrobe.locator('[data-skin-id="ice-wolf"]').click();assert(await wardrobe.locator('[data-select]').isDisabled());assert.match(await wardrobe.locator('[data-current-name]').innerText(),/Ice Wolf · Preview/);assert.equal(await wardrobe.locator('[data-model]').getAttribute('data-preview-skin'),'ice-wolf');assert.equal(await wardrobe.locator('canvas').count(),0);assert.match(await wardrobe.locator('[data-skin-count]').innerText(),/Active: Base Male/);
- const wolf=JSON.parse(await readFile('dist/shared/skins/catalog-v1.json','utf8')).skins['ice-wolf'];
- assert.equal(wolf.companionModel,'assets/skins/ice-wolf.webp');assert.equal(await wardrobe.locator('[data-model] img').getAttribute('src'),'./'+wolf.companionModel);await page.waitForFunction(()=>{const img=document.querySelector('[data-skin-wardrobe] [data-model] img');return img?.complete&&img.naturalWidth===180});
- await wardrobe.locator('[data-skin-id="ice-warrior"]').click();assert.match(await wardrobe.locator('[data-current-name]').innerText(),/Ice Warrior · Preview/);assert(await wardrobe.locator('[data-select]').isDisabled());
+ await wardrobe.locator('[data-filter="locked"]').click();
+ const models=JSON.parse(await readFile('dist/ma/skin-previews.json','utf8')).models;
+ for(const [id,name] of [['ice-wolf','Ice Wolf'],['ice-warrior','Ice Warrior']]){
+  await wardrobe.locator('[data-skin-id="'+id+'"]').click();assert(await wardrobe.locator('[data-select]').isDisabled());assert.match(await wardrobe.locator('[data-current-name]').innerText(),new RegExp(name+' · Preview'));assert.equal(await wardrobe.locator('[data-model]').getAttribute('data-preview-skin'),id);assert.match(await wardrobe.locator('[data-skin-count]').innerText(),/Active: Base Male/);
+  assert.equal(await wardrobe.locator('[data-model] img').count(),0);
+  if(models[id]){
+   await page.waitForFunction(()=>/Drag to rotate|3D preview unavailable/.test(document.querySelector('[data-skin-wardrobe] [data-ec7-status]')?.textContent||document.querySelector('[data-skin-wardrobe] [data-model]')?.textContent||''),null,{timeout:90000});
+   if(strict){await page.waitForFunction(()=>!!document.querySelector('[data-skin-wardrobe] .ec7-stage')?.dataset.tripoFrame);await wardrobe.locator('[data-ec7-control="back"]').click();await page.waitForFunction(()=>document.querySelector('[data-skin-wardrobe] .ec7-stage')?.dataset.tripoView==='-1');await wardrobe.locator('[data-ec7-control="front"]').click();await page.waitForFunction(()=>document.querySelector('[data-skin-wardrobe] .ec7-stage')?.dataset.tripoView==='1');await wardrobe.locator('[data-ec7-control="in"]').click();assert(requests.some(r=>r.endsWith('/ma/'+models[id].file)));}
+  }else assert.match(await wardrobe.locator('[data-model]').innerText(),/3D preview not published yet/);
+ }
  await wardrobe.locator('[data-filter="owned"]').click();assert.equal(await wardrobe.locator('[data-skin-id]').count(),1);assert.match(await wardrobe.locator('[data-current-name]').innerText(),/Base Male · Active skin/);assert.equal(await wardrobe.locator('[data-model]').getAttribute('data-preview-skin'),'base-male');
  assert.equal(await page.evaluate(()=>localStorage.getItem('irl:companion-skin:v1:fixture')),preferenceBefore);
  assert.equal(await page.evaluate(()=>JSON.stringify(S)),await page.evaluate(()=>window.ec7Before));

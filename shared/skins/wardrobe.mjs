@@ -8,18 +8,20 @@ export function wardrobeRows(catalog,state,filter="all"){
 }
 export function localSelection(catalog,state,id){return selectSkin(catalog,state,id,{inCombat:false,dead:false,pendingSave:false});}
 
-// Public preview access is independent of ownership.
-export function canPreview(catalog,state,id){
- const row=wardrobeRows(catalog,state,"all").find(r=>r.id===id);
- return !!row&&(id===catalog.base||typeof row.preview==="string"&&/^assets\/skins\/[a-z0-9-]+\.webp$/.test(row.preview));
+// The generated preview manifest is display-only, never an entitlement.
+export function validPreviewModel(id,entry){
+ return typeof id==="string"&&/^[a-z0-9][a-z0-9-]*$/.test(id)&&!!entry&&entry.file==="skin-"+id+".glb"&&Number.isSafeInteger(entry.bytes)&&entry.bytes>20&&entry.bytes<=20*1024*1024&&/^[0-9a-f]{64}$/.test(entry.sha256||"")&&Number.isSafeInteger(entry.triangles)&&entry.triangles>0&&entry.triangles<=250000&&[0,90,180,270].includes(entry.yaw);
 }
-// Device-local display preference only; never a source of ownership or combat state.
-export function canDisplay(catalog,state,id){
- return wardrobeRows(catalog,state,"owned").some(r=>r.id===id)&&canPreview(catalog,state,id);
+export function previewModel(models,id){const entry=models?.schema===1&&models.models&&Object.hasOwn(models.models,id)?models.models[id]:null;return validPreviewModel(id,entry)?entry:null;}
+export function canPreview(catalog,state,id,models){
+ return wardrobeRows(catalog,state,"all").some(r=>r.id===id)&&(id===catalog.base||!!previewModel(models,id));
 }
-export function displayedSkin(catalog,state,preference){
+export function canDisplay(catalog,state,id,models){
+ return wardrobeRows(catalog,state,"owned").some(r=>r.id===id)&&canPreview(catalog,state,id,models);
+}
+export function displayedSkin(catalog,state,preference,models){
  const active=skinView(catalog,state).active;
- return canDisplay(catalog,state,preference)?preference:canDisplay(catalog,state,active)?active:canDisplay(catalog,state,catalog.base)?catalog.base:null;
+ return canDisplay(catalog,state,preference,models)?preference:canDisplay(catalog,state,active,models)?active:canDisplay(catalog,state,catalog.base,models)?catalog.base:null;
 }
 export function appearanceKey(owner){
  return typeof owner==="string"&&owner.length>0&&owner.length<=256?"irl:companion-skin:v1:"+encodeURIComponent(owner):null;

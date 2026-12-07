@@ -31,5 +31,5 @@
       ]
     }
   ],
-  "installCommand": "echo Companion uses Node built-ins only"
+  "installCommand": "if [ -f assets/skins/source/ice-warrior.glb ]; then npm ci --ignore-scripts --no-audit --no-fund; else echo 'Companion uses Node built-ins only'; fi"
 }

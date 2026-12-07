@@ -3,9 +3,10 @@ import {GLTFLoader} from './ma/GLTFLoader-r160.js';
 import {MeshoptDecoder} from './ma/meshopt-decoder-r160.js';
 import {validateCatalog,outfit,inspectGLB,previewYaw,fitDistance,assetId} from './mobile-avatar-tripo-contract.mjs';
 import {attachSharedSkin,maskBaseTriangles} from './mobile-avatar-shared-skin.mjs';
+import {validPreviewModel} from './shared/skins/wardrobe.mjs';
 export async function catalog(signal){const r=await fetch('./ma/catalog.json',{signal,credentials:'same-origin'});if(!r.ok)throw Error('Tripo catalogue unavailable');return validateCatalog(await r.json())}
 function disposeObject(o){const textures=new Set(),mats=new Set(),geos=new Set();o.traverse(n=>{if(n.geometry)geos.add(n.geometry);for(const m of (Array.isArray(n.material)?n.material:[n.material]).filter(Boolean)){mats.add(m);for(const v of Object.values(m))if(v?.isTexture)textures.add(v)}});for(const t of textures){t.image?.close?.();t.dispose()}for(const m of mats)m.dispose();for(const g of geos)g.dispose()}
-export async function mountTripo(root,gear,{signal,live,manifest,localFile=null,inspectSlot=null}){
+export async function mountTripo(root,gear,{signal,live,manifest,localFile=null,inspectSlot=null,fullSkin=false}){
  const canvas=root.querySelector('canvas'),status=root.querySelector('[data-ec7-status]'),notes=root.querySelector('[data-ec7-notes]'),controls=root.querySelector('[data-ec7-controls]');
  const lightSelect=root.querySelector('[data-ec10-light]');
  const scene=new T.Scene(),group=new T.Group();scene.add(group);const camera=new T.PerspectiveCamera(33,1,.01,100);
@@ -29,7 +30,7 @@ export async function mountTripo(root,gear,{signal,live,manifest,localFile=null,
   const base=await load(localFile?null:manifest.base,localFile,true);group.add(base);
   base.traverse(n=>{if(n.isSkinnedMesh)rigged=true});
   yaw=previewYaw('front',rigged);
-  if(localFile){base.rotation.y=rigged?0:Math.PI/2;const b=visibleBounds(base),s=b.getSize(new T.Vector3());base.scale.setScalar(1.75/Math.max(.001,s.y));base.updateMatrixWorld(true);const bb=visibleBounds(base),mid=bb.getCenter(new T.Vector3());base.position.set(-mid.x,-bb.min.y,-mid.z)}
+  if(localFile||fullSkin){if(localFile)base.rotation.y=rigged?0:Math.PI/2;const b=visibleBounds(base),s=b.getSize(new T.Vector3());base.scale.setScalar(1.75/Math.max(.001,s.y));base.updateMatrixWorld(true);const bb=visibleBounds(base),mid=bb.getCenter(new T.Vector3());base.position.set(-mid.x,-bb.min.y,-mid.z)}
   result=localFile?{pieces:[],missing:Object.values(gear).map(i=>i.name),dyed:[]}:outfit(manifest,gear);
   const coverages=[];
   for(const a of result.pieces){
@@ -50,7 +51,7 @@ export async function mountTripo(root,gear,{signal,live,manifest,localFile=null,
   if(!alive())return cleanup;
   const box=visibleBounds(group);box.getCenter(center);corners=[];for(const x of [box.min.x,box.max.x])for(const y of [box.min.y,box.max.y])for(const z of [box.min.z,box.max.z])corners.push(new T.Vector3(x,y,z).sub(center));canvas.style.width='100%';canvas.style.display='block';
   renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(1.5,devicePixelRatio||1));renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
-  status.textContent='Drag to rotate · pinch to zoom';notes.textContent=(inspectSlot?'Actual supplied Iron full helm · isolated model.':localFile?'Local Tripo source review · orientation provisional · no equipment fitted.':'Tripo companion avatar · fixed pose.')+(result.pieces.some(a=>a.preview)?' Preview armour fitted for fixed pose; native validation pending.':'')+(result.missing.length?' Missing 3D equipment: '+result.missing.join(', ')+'.':'')+(result.dyed.length?' Dyes not yet authored: '+result.dyed.join(', ')+'.':'');canvas.hidden=false;controls.hidden=false;
+  status.textContent='Drag to rotate · pinch to zoom';notes.textContent=(inspectSlot?'Actual supplied Iron full helm · isolated model.':localFile?'Local Tripo source review · orientation provisional · no equipment fitted.':fullSkin?'Full skin GLB · fixed pose.':'Tripo companion avatar · fixed pose.')+(result.pieces.some(a=>a.preview)?' Preview armour fitted for fixed pose; native validation pending.':'')+(result.missing.length?' Missing 3D equipment: '+result.missing.join(', ')+'.':'')+(result.dyed.length?' Dyes not yet authored: '+result.dyed.join(', ')+'.':'');canvas.hidden=false;controls.hidden=false;
   observer=new ResizeObserver(schedule);observer.observe(canvas);document.addEventListener('visibilitychange',schedule);canvas.addEventListener('webglcontextlost',lost);
   const dist=()=>{const p=[...points.values()];return p.length===2?Math.hypot(p[0][0]-p[1][0],p[0][1]-p[1][1]):0};
   canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);points.set(e.pointerId,[e.clientX,e.clientY]);pinch=dist()};
@@ -59,4 +60,12 @@ export async function mountTripo(root,gear,{signal,live,manifest,localFile=null,
   controls.onclick=e=>{const a=e.target.closest('button')?.dataset.ec7Control;if(a==='front'){yaw=previewYaw('front',rigged);pitch=0;zoom=1}else if(a==='back'){yaw=previewYaw('back',rigged);pitch=0}else if(a==='in')zoom=Math.min(2.4,zoom*1.2);else if(a==='out')zoom=Math.max(.65,zoom/1.2);schedule()};
   if(lightSelect)lightSelect.onchange=()=>{const mode=lightSelect.value;key.color.set(mode==='forge'?0xffa05a:mode==='daylight'?0xe9f3ff:0xffe6c6);canvas.closest('.ec7-stage').dataset.light=mode;schedule()};schedule();return cleanup;
  }catch(e){if(alive()){status.textContent='Tripo preview unavailable: '+(e.message||'model error');canvas.hidden=true;controls.hidden=true}cleanup();throw e}
+}
+
+// Same camera, drag, pinch, zoom and disposal as Base Male. No equipment or fallback.
+export async function mountSkinPreview(root,asset,options){
+ const id=typeof asset?.file==='string'?asset.file.slice(5,-4):'';
+ if(!validPreviewModel(id,asset))throw Error('Invalid full skin preview');
+ const base={file:asset.file,bytes:asset.bytes,sha256:asset.sha256,position:[0,0,0],rotation:[0,asset.yaw*Math.PI/180,0],scale:[1,1,1],hide:[],provenance:'Verified user-supplied GLB preview'};
+ return mountTripo(root,{}, {...options,manifest:validateCatalog({schema:1,base,items:{}}),fullSkin:true});
 }

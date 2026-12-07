@@ -9,6 +9,8 @@ on:
       - 'shared/skins/**'
       - 'mobile-avatar-tripo*.mjs'
       - 'assets/mobile-avatar/tripo/**'
+      - 'assets/skins/**'
+      - 'scripts/publish-skin-previews.mjs'
       - 'scripts/publish-tripo.mjs'
       - 'scripts/tripo-male-source.mjs'
       - 'scripts/test-tripo-male-source.mjs'
@@ -55,6 +57,8 @@ on:
       - 'shared/skins/**'
       - 'mobile-avatar-tripo*.mjs'
       - 'assets/mobile-avatar/tripo/**'
+      - 'assets/skins/**'
+      - 'scripts/publish-skin-previews.mjs'
       - 'scripts/publish-tripo.mjs'
       - 'scripts/tripo-male-source.mjs'
       - 'scripts/test-tripo-male-source.mjs'
@@ -124,6 +128,7 @@ jobs:
           for slot in weapon shield head neck ring tool ammo; do git show HEAD:native/data/gear-$slot.bin > native/data/gear-$slot.bin; done
           mkdir -p native/tools native/shaders
           for f in ec3_accessories.gd ec4_plate.gd ec5_gear.gd accessory_fit.gd tools/export_ec9.gd shaders/sublime_stone.gdshader; do git show "HEAD:native/$f" > "native/$f"; done
+          if [ -f assets/skins/source/ice-warrior.glb ]; then npm ci --ignore-scripts --no-audit --no-fund; fi
           node scripts/build-companion.mjs
       - run: npm install --no-save --ignore-scripts playwright
       - run: npx playwright install --with-deps chromium webkit
