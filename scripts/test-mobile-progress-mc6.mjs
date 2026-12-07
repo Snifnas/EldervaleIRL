@@ -51,3 +51,5 @@ assert(M.bank(ec6Items,{...ec6Opts,view:'Detailed'}).includes('ec6-detailed'));a
 const ec6Inspect=M.itemInspector({name:'<script>',slot:'ring'},{icon:'<svg/>',rarity:'Rare',qty:2,worn:true,requirement:'Magic 10',source:'<quest>',override:'Hidden'});
 assert(ec6Inspect.includes('&lt;script&gt;')&&!ec6Inspect.includes('<script>')&&ec6Inspect.includes('&lt;quest&gt;')&&ec6Inspect.includes('Equipped')&&ec6Inspect.includes('Magic 10'));
 console.log('EC6 bank: layouts, categories, equipment/cosmetic status, quantity, paging, escaping, pure inspector.');
+
+assert(M.cottageGallery(mr6Rows,{kind:'book'}).html.includes('data-mr6-inspect="book:Fixed"'));assert(M.cottageMounts({...mr6Home,displays:{first:'quest:New'}},mr6Mounts,1,mr6Earned,false).includes('data-mr6-inspect="quest:New"'));assert(!M.cottageMounts(mr6Home,mr6Mounts,1,mr6Earned,true).includes('data-mr6-inspect'));assert(html.includes('cottageExhibitsMR6()].find(x=>x.id===id)'));console.log('CC1 earned collection and mount inspection links passed.');

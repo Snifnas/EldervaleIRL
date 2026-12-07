@@ -41,6 +41,8 @@ await writeFile(output+'/index.html',html);
 // Viewer code and meshes are optional same-origin assets, never shell precache.
 const characterAssets=['./mobile-character-ec7.js',...await publishCharacter(output),...await publishTripo(output)];
 await cp('mobile-character-ec7.js',output+'/mobile-character-ec7.js');
+await cp('mobile-cottage-cc1.mjs',output+'/mobile-cottage-cc1.mjs');
+characterAssets.push('./mobile-cottage-cc1.mjs');
 const skinAssets=['./mobile-wardrobe-sk4.mjs','./shared/skins/catalog-v1.json','./shared/skins/rules.mjs','./shared/skins/wardrobe.mjs'];
 for(const rel of skinAssets){await mkdir(dirname(output+'/'+rel.slice(2)),{recursive:true});await cp(rel.slice(2),output+'/'+rel.slice(2))}
 const skinCatalogue=JSON.parse(await readFile('shared/skins/catalog-v1.json','utf8'));
@@ -49,7 +51,7 @@ characterAssets.push(...skinAssets,...await publishSkinPreviews(output,skinCatal
 const manifest=JSON.parse(await readFile('manifest.webmanifest','utf8'));
 manifest.name='Eldervale IRL Companion';manifest.description='Your Eldervale skills, quests, habits and daily progress. Play the 3D world in the native client.';
 await writeFile(output+'/manifest.webmanifest',JSON.stringify(manifest,null,2));
-const cacheName=marker+'-companion-only-mc10-tripo3-iron-helm-sk4i';
+const cacheName=marker+'-companion-only-mc10-tripo3-iron-helm-sk4i-cc1';
 // Preserve existing app identity, account storage and offline shell. Only
 // companion-owned same-origin files may enter the new cache; no Three.js CDN.
 const worker="const C="+JSON.stringify(cacheName)+";const A="+JSON.stringify(precache)+";\n"+

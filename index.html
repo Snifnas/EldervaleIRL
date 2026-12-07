@@ -1407,23 +1407,24 @@ function openMobileCottageMR6(){
  if(!mobileSkillsOnly)return;
  if(window.irlProgressReady&&!window.irlProgressReady()){toast('Cloud save loading.');return}
  const owner=S,account=window.irlAccountId?.(),M=window.irlProgressMC6,modal=el('modal');
- let active=true,view='Mounts',page=0,selectedMount='',selectedTrophy='';
+ let active=true,view='Gallery',page=0,selectedMount='',selectedTrophy='',inspection=null;
  const editable=()=>!!account&&window.irlAccountId?.()===account&&(!window.irlProgressReady||window.irlProgressReady())&&window.irlHabitSyncMC3?.()!=='conflict';
  showDialog('<section id="mr6-cottage" class="mc4-dialog"><h2>My cottage</h2><p class="sub">Your earned memories, furnishings and shared native displays. Display changes do not consume items or grant XP.</p><div id="mr6-summary"></div><div class="mr6-controls"><button class="btn" type="button" data-mr6-view="Mounts">Displays</button><button class="btn" type="button" data-mr6-view="Gallery">Collection</button><button class="btn" type="button" data-mr6-view="Furnishings">Furnishings</button><button class="btn" type="button" data-mr6-view="Archives">Archives</button></div><p id="mr6-status" role="status" class="tiny"></p><div id="mr6-body"></div><button class="btn" type="button" id="mr6-close">Close</button></section>');
  const root=el('mr6-cottage'),body=el('mr6-body'),status=el('mr6-status');
  const current=()=>active&&root.isConnected&&modal.open&&S===owner&&window.irlAccountId?.()===account;
- const dispose=()=>{if(!active)return;active=false;observer.disconnect();modal.removeEventListener('close',onClose);window.removeEventListener('irl-profile-change',onProfile);if(root.isConnected)root.replaceChildren()};
+ const dispose=()=>{if(!active)return;active=false;inspection?.abort();observer.disconnect();modal.removeEventListener('close',onClose);window.removeEventListener('irl-profile-change',onProfile);if(root.isConnected)root.replaceChildren()};
  const onClose=()=>{if(!modal.open)dispose()},onProfile=()=>{if(root.isConnected&&modal.open)closeDialog();dispose()};
  const observer=new MutationObserver(()=>{if(!root.isConnected)dispose()});observer.observe(modal,{childList:true});
  modal.addEventListener('close',onClose);window.addEventListener('irl-profile-change',onProfile);
  let query='',kind='All';
  function paint(){
   if(!current()){if(root.isConnected&&modal.open)closeDialog();dispose();return}
+  inspection?.abort();inspection=null;
   const h=homeState(),count=homeQuestCount(),trophies=cottageTrophiesMR6(),fixed=cottageExhibitsMR6(),can=h.claimed&&editable();
-  el('mr6-summary').innerHTML='<div class="mr6-house"><b>'+esc(h.claimed?S.name+'’s cottage':'A place to call home')+'</b><small>'+esc(h.claimed?'Claimed · '+historyTime(h.claimedAt):count?'Deed available in the native game':'Complete a quest to unlock your cottage')+'</small><small>'+trophies.length+' earned exhibits · '+HOME_MOUNTS.filter(m=>h.claimed&&count>=m[2]).length+' / '+HOME_MOUNTS.length+' shared mounts</small></div>';
+  el('mr6-summary').innerHTML='<div class="mr6-house"><b>'+esc(h.claimed?S.name+'’s cottage':'A place to call home')+'</b><small>'+esc(h.claimed?'Claimed · '+historyTime(h.claimedAt):count?'Deed available in the native game':'Complete a quest to unlock your cottage')+'</small><small>'+(trophies.length+fixed.length)+' earned exhibits · '+HOME_MOUNTS.filter(m=>h.claimed&&count>=m[2]).length+' / '+HOME_MOUNTS.length+' shared mounts</small></div>';
   root.querySelectorAll('[data-mr6-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mr6View===view)));
   if(view==='Mounts'){
-   body.innerHTML=M.cottageMounts(h,HOME_MOUNTS,count,trophies,can)+'<p class="tiny">Shared mounts use the companion’s known quest count. Native-only displays not recognised here are preserved. Books and special artefacts have dedicated native locations.</p>';return;
+   body.innerHTML=M.cottageMounts(h,HOME_MOUNTS,count,trophies,can)+'<p class="tiny">Shared mounts use the companion’s known quest count. Native-only displays not recognised here are preserved. Books and special artefacts can be inspected in Collection.</p>';return;
   }
   if(view==='Furnishings'){body.innerHTML=HOME_FURNITURE.map(([id,label,options])=>'<article class="mr6-mount"><b>'+esc(label)+'</b><p>'+esc(options[h.equipped[id]]?.[0]||options[0][0])+'</p><small>'+h.owned[id].length+' owned styles · '+(h.claimed?'Current furnishing':'Starter style')+'</small></article>').join('')+'<p class="tiny">Furniture purchases remain in the native game.</p>';return}
   if(view==='Archives'){body.innerHTML='<article class="mr6-mount"><h3>Photography exhibition</h3><p>Open a photography quest’s album and choose Frame 1–4 in the photograph’s details. Save details to update the same native cottage frames.</p><button class="btn" type="button" data-mr6-archive="photo">Open photo album</button></article><article class="mr6-mount"><h3>Grimoire &amp; memories</h3><p>Read your existing written works and private life chronicle.</p><button class="btn" type="button" data-mr6-archive="writing">Writing archive</button><button class="btn" type="button" data-mr6-archive="life">Life chronicle</button></article>';return}
@@ -1433,6 +1434,26 @@ function openMobileCottageMR6(){
   function gallery(){const v=M.cottageGallery(rows,{query,kind,page,editable:can});page=v.page;el('mr6-gallery').innerHTML=v.html;el('mr6-count').textContent=v.count+' exhibits · '+(page+1)+' / '+v.pages;el('mr6-prev').disabled=page===0;el('mr6-next').disabled=page===v.pages-1}
   el('mr6-search').oninput=e=>{query=e.target.value;page=0;gallery()};el('mr6-kind').onchange=e=>{kind=e.target.value;page=0;gallery()};el('mr6-prev').onclick=()=>{page--;gallery()};el('mr6-next').onclick=()=>{page++;gallery()};gallery();
  }
+ async function inspect(id){
+  if(!current())return;
+  const t=[...cottageTrophiesMR6(),...cottageExhibitsMR6()].find(x=>x.id===id);if(!t)return;
+  inspection?.abort();const token=new AbortController();inspection=token;
+  const live=()=>current()&&inspection===token&&!token.signal.aborted;
+  body.innerHTML='<section><button type="button" class="btn" data-mr6-inspect-back>Back to cottage</button><h3>'+esc(t.name)+'</h3><p class="tiny">'+esc(t.detail||'Earned collectible')+'</p><div data-cc1-stage><p role="status">Loading 3D model…</p></div></section>';
+  const host=body.querySelector('[data-cc1-stage]');
+  try{
+   if(t.kind==='item'&&t.item&&t.item.s!=='material'){
+    const v=await import('./mobile-character-ec7.js');if(!live())return;
+    const gear=v.projection({[t.item.s]:t.name},item);
+    host.innerHTML=v.view(S.name,gear,k=>itempic(item(k)),true,false,t.item.s);
+    host.querySelector('[data-ec7-close]').onclick=()=>paint();
+    await v.mount(host,gear,{live,signal:token.signal,inspectSlot:t.item.s});
+   }else{
+    const v=await import('./mobile-cottage-cc1.mjs');if(!live())return;
+    await v.mountCollectible(host,t,{live,signal:token.signal,cover:t.id==='scholar:shea'?S.scholarlyV1?.sheaCoverWebp:null});
+   }
+  }catch{if(live())host.textContent='3D preview unavailable. Return to collection and retry.'}
+ }
  function assign(id,value){
   if(!current()||!editable())return;
   const h=M.cottageAssign(S.home,HOME_MOUNTS,homeQuestCount(),cottageTrophiesMR6(),id,value);
@@ -1441,7 +1462,9 @@ function openMobileCottageMR6(){
  }
  root.onclick=e=>{
   if(!current()){if(root.isConnected&&modal.open)closeDialog();dispose();return}
-  const b=e.target.closest('[data-mr6-view],[data-mr6-mount],[data-mr6-clear],[data-mr6-choose],[data-mr6-target],[data-mr6-record],[data-mr6-archive]');if(!b)return;
+  const b=e.target.closest('[data-mr6-view],[data-mr6-mount],[data-mr6-clear],[data-mr6-choose],[data-mr6-target],[data-mr6-record],[data-mr6-archive],[data-mr6-inspect],[data-mr6-inspect-back]');if(!b)return;
+  if(b.hasAttribute('data-mr6-inspect-back')){paint();return}
+  if(b.dataset.mr6Inspect){void inspect(b.dataset.mr6Inspect);return}
   if(b.dataset.mr6View){view=b.dataset.mr6View;page=0;query='';kind='All';selectedMount=selectedTrophy='';paint();return}
   if(b.dataset.mr6Mount){selectedMount=b.dataset.mr6Mount;selectedTrophy='';view='Gallery';page=0;query='';kind='All';paint();return}
   if(b.dataset.mr6Clear){assign(b.dataset.mr6Clear,'');return}
