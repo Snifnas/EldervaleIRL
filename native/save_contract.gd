@@ -93,6 +93,8 @@ static func prepare(owner: String,revision: String,previous: Dictionary,next: Di
 	for k in previous:
 		if not next.has(k): return {}
 	if previous.get("name")!=next.get("name") or previous.get("season")!=next.get("season") or previous.get("version")!=next.get("version"): return {}
+	# SK1: no ownership or active-skin writes until the authoritative reducer and cross-client cutover exist.
+	if previous.has("skinsV1") != next.has("skinsV1") or not same_json(previous.get("skinsV1"),next.get("skinsV1")): return {}
 	# Archive text and graph edits currently belong to the companion only.
 	if not same_json(previous.get("veiledArchiveV1"),next.get("veiledArchiveV1")): return {}
 	if not same_json(previous.get("nativeMediaV1"),next.get("nativeMediaV1")) and not MEDIA_GUARD.transition(previous,next): return {}
