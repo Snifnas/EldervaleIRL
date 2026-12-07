@@ -221,16 +221,14 @@ export function fittingRoom(root,baseline,{name,owned,equipped,lookup,icon,live,
  choices();paint();
 }
 
-// Tripo review is explicit until approved runtime art is published. No account data writes.
+// The deployed Tripo base is the default avatar. No local file selection or account writes.
 export async function mount(root,gear,options){
  const {signal,live,inspectSlot}=options;if(inspectSlot)return mountLegacy(root,gear,options);
  let selected=null;try{const r=await fetch('./ma/catalog.json',{signal,credentials:'same-origin'});if(r.ok)selected=await r.json()}catch{}
  if(signal.aborted||!live()||!root.isConnected)return ()=>{};
- const stage=root.querySelector('.ec7-stage'),status=root.querySelector('[data-ec7-status]');
  const replaceCanvas=()=>{const c=root.querySelector('canvas');c.replaceWith(c.cloneNode(false));};
  if(selected?.base){try{const mod=await import('./mobile-avatar-tripo.mjs');return await mod.mountTripo(root,gear,{signal,live,manifest:selected})}catch{if(signal.aborted||!live())return ()=>{};replaceCanvas()}}
- let cleanup=await mountLegacy(root,gear,options);if(signal.aborted||!live()||!root.isConnected)return cleanup;
- const label=document.createElement('label');label.className='tiny';label.textContent='Tripo source review (local GLB; high memory, no fitted equipment) ';const input=document.createElement('input');input.type='file';input.accept='.glb';label.append(input);stage.after(label);
- let review=null;input.onchange=async()=>{const file=input.files?.[0];if(!file||signal.aborted||!live())return;input.disabled=true;review?.();review=null;cleanup?.();cleanup=null;replaceCanvas();status.textContent='Loading local Tripo source…';try{const mod=await import('./mobile-avatar-tripo.mjs');review=await mod.mountTripo(root,gear,{signal,live,localFile:file})}catch{if(!signal.aborted&&live()){replaceCanvas();cleanup=await mountLegacy(root,gear,options);}}finally{input.value='';input.disabled=false}};
- const end=()=>{input.onchange=null;label.remove();review?.();cleanup?.()};signal.addEventListener('abort',end,{once:true});return end;
+ const cleanup=await mountLegacy(root,gear,options);
+ if(!signal.aborted&&live()&&root.isConnected){const notes=root.querySelector('[data-ec7-notes]');if(notes)notes.textContent=(selected?.base?'New character model unavailable. ':'New character model not yet published. ')+(notes.textContent||'')}
+ return cleanup;
 }
