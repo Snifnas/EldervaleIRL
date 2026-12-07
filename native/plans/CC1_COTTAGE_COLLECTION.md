@@ -7,3 +7,5 @@
 3. Regression: entitlement/unknown IDs, collection/mount inspect actions, book cover bounds, procedural model types, publisher asset inclusion; run companion build and verify deployment. Visual device check on iOS remains separate. No live account writes. Rollback by reverting the implementation commit; no schema migration.
 
 Status: companion source implemented; botanical, books and dedicated exhibit approximations, symbolic record replicas and existing equipment inspection. Private Shea front cover reused if valid, other artwork reconstructed and labelled. Source tests registered; Vercel build, rendered iOS acceptance and authentic additional cover art remain unverified. Next: verify production build and actual device.
+
+Build repair: Vercel and mobile CI on 7078009 passed CC1 model dispatch and gallery/mount tests, then failed the unchanged MR7 cumulative helper limit (<36,000 characters). Consolidated repeated cottage button markup and shortened comments; helper 36146 → 35767 characters, no budget increase. Isolated syntax, gallery/mount, escaping and budget checks passed in JS. Full build and deployment pending.

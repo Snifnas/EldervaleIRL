@@ -49,7 +49,7 @@ function itemInspector(i,o){
  return '<section class="ec6-inspector"><div class="ec6-inspect-hero" style="--mc6-rarity:'+e(o.color||'#b9aa87')+'"><div class="ec6-inspect-art">'+o.icon+'</div><div class="ec6-inspect-title"><small>'+e(o.rarity+' · '+bankSlot(i.slot))+'</small><h2>'+e(i.name)+'</h2><p>'+status+'</p></div></div><div class="ec6-inspect-facts">'+ec6Fact('Owned',o.qty)+ec6Fact('Requirement',o.requirement||'None')+ec6Fact('Status',o.worn?'Equipped':o.eligible?'Ready':o.cosmetic?'Cosmetic':'Not equipped')+'</div>'+row('Earned from',o.source)+row('Current appearance',o.override)+'</section>';
 }
 function history(entries,o){let e=o.esc||escape,out=[],prev=null;for(const x of entries.slice(0,o.limit)){let date=o.date(x.t);if(date!==prev){out.push('<div class="history-date">'+e(date)+'</div>');prev=date}let action=x.kind==='action',untimed=['sublime-glimpse','diagnostic-ritual'].includes(x.habit),label=action?(x.habit==='diagnostic-ritual'?'Clinical review':untimed?'Moment':x.habit?'Habit':x.partial?'Partial session':'Action'):x.kind==='quest'?'Quest complete':x.kind==='habitMilestone'?'Habit milestone':'Milestone',meta=action?[x.skill,untimed?'':Math.max(0,Number(x.minutes)||0)+' min',x.drop||'',x.supply?.name?'Gathered '+x.supply.count+' × '+x.supply.name:''].filter(Boolean).join(' · '):x.detail||'';out.push('<article class="mc6-history-entry">'+(action?icon(x.skill):w.irlNavMC4?.icon(x.kind==='quest'?'Quests':'Log')||'')+'<div><small>'+e(label)+' · '+e(o.time(x.t))+'</small><b>'+e(x.name)+'</b><span>'+e(meta)+'</span>'+(x.kind==='quest'&&x.record?.recovered?'<small>Recovered from final objective log</small>':'')+(x.kind==='quest'&&Number.isFinite(x.record?.qp)?'<small>+'+e(x.record.qp)+' QP · +'+e(x.record.gp)+' gp</small>':'')+(x.kind==='quest'?o.manuscript(x.name):'')+'</div>'+(action&&x.xp?'<strong>+'+e(o.fmt(x.xp))+' XP</strong>':'')+'</article>')}return out.join('')||'<p class="mc6-hint">No matching records yet.</p>'}
-// MR1: a read-only daily overview. No additional reward or persistence path.
+// MR1: read-only daily overview.
 function today(o){
   const e=escape;
   if(!o.ready)return '<section class="mr1-today" aria-label="Today’s adventure"><h2>Today’s adventure</h2><p class="mc6-hint" role="status">Waiting for your shared character…</p></section>';
@@ -65,7 +65,7 @@ function today(o){
     (o.recent?'<article class="mr1-card"><h3>Latest achievement</h3><p>'+e(o.recent.name)+'</p><small>'+e(o.recent.date||'')+'</small><button type="button" class="btn" data-mr1="Log">Open adventure log</button></article>':'')+
     '</section>';
 }
-// MR2: pure paginated keeper directory, no world traversal or reward calls.
+// MR2: paginated keeper directory.
 function keepers(rows,query='',status='all',page=0){
  const needle=String(query||'').trim().toLowerCase(),size=8;
  const matched=rows.filter(q=>(status==='all'||(status==='new'?!q.known:status==='known'&&q.known))&&(!needle||[q.name,q.keeper,q.role,q.place,q.line,q.skill].some(s=>String(s||'').toLowerCase().includes(needle)))).sort((a,b)=>Number(!!b.tracked)-Number(!!a.tracked)||Number(!!b.known)-Number(!!a.known)||String(a.name).localeCompare(String(b.name)));
@@ -73,7 +73,7 @@ function keepers(rows,query='',status='all',page=0){
  const e=escape,html=matched.slice(page*size,(page+1)*size).map(q=>'<article class="mr2-keeper"><div><small>'+e(q.keeper)+' · '+e(q.role)+'</small><h3>'+e(q.name)+'</h3><small>'+e(q.place)+(q.line?' · '+e(q.line):'')+'</small><p>'+e(q.skill)+' · '+e(q.minutes)+' min remaining · '+(q.tracked?'Tracked':q.known?'Accepted':'New')+'</p></div><button type="button" class="btn" data-mr2-quest="'+e(q.name)+'">'+(q.known?'Speak to keeper':'Meet keeper')+'</button></article>').join('')||'<p class="mc6-hint">No matching available quests.</p>';
  return {count:matched.length,pages,page,html};
 }
-// MR3: private read-only life timeline; no local persistence or reward writes.
+// MR3: private read-only timeline.
 const chronicleKinds=['All','Quests','Books','Habits','Reflections','Photos','Writing','Milestones','Activities'];
 const chronicleDate=t=>typeof t==='string'&&Number.isFinite(Date.parse(t))?Date.parse(t):null;
 function chronicleRows(history,receipts,books){
@@ -120,7 +120,7 @@ function chroniclePage(rows,o={}){
  }
  return {html:html||'<p class="mc6-hint">No matching recorded memories.</p>',count:matches.length,page,pages};
 }
-// MR4: projection of the canonical skill thresholds and retained award records.
+// MR4: skill thresholds and retained awards.
 const masteryLevels=[10,25,50,75,99],masteryRanks=['Novice','Initiate','Apprentice','Adept','Expert','Master'];
 const positive=n=>Number.isFinite(Number(n))?Math.max(0,Number(n)):0;
 function mastery(skill,level,xp,thresholds){
@@ -158,7 +158,7 @@ function progressionGoals(diaries,regions,titles,o={}){
  const e=escape,fmt=o.fmt||String;
  return '<h3>Achievement titles</h3>'+(titles.length?titles.map(t=>'<article class="mr4-award"><div><b>'+e(t.name)+'</b><small>'+e(t.detail||'Earned')+'</small></div><span class="green">Earned</span></article>').join(''):'<p class="mc6-hint">No recorded titles yet.</p>')+'<h3>Achievement diary · '+diaries.filter(d=>d.earned).length+' / '+diaries.length+'</h3>'+diaries.slice().sort((a,b)=>Number(a.earned)-Number(b.earned)).map(d=>'<article class="mr4-goal"><b>'+e(d.name)+'</b><p>'+e(d.detail)+'</p>'+meter(d.earned?d.target:d.value,d.target)+'<small>'+(d.earned?'Earned':e(fmt(Math.min(d.value,d.target)))+' / '+e(fmt(d.target)))+'</small></article>').join('')+'<h3>Region rewards</h3>'+regions.map(r=>'<article class="mr4-goal"><div class="row"><b>'+e(r.name)+'</b><small>'+ (r.open?'Unlocked':'Locked')+'</small></div><p>'+e(r.requirements)+'</p>'+(r.reward?'<small>'+e(r.open?'Unlock reward: ':'Reward on unlock: ')+e(r.reward)+'</small>':'')+'</article>').join('');
 }
-// MR5: illustrated regional atlas, sampled from the game's actual gate boundary function.
+// MR5: atlas from actual gate boundaries.
 const atlasPalette={alderwick:'#9eaa76',barleyfield:'#c1ac6c',market:'#bd936b',briarwood:'#527753',eastmere:'#91a99b',mossfen:'#668c76',frostpine:'#b6c9c8',greywatch:'#8d8a85',brickwright:'#a98b69',amber:'#b59a62',crown:'#adb9cf',tide:'#6f9fa4',verdant:'#7fa65f'};
 function atlasTerrain(gateAt,regions){
  const visible=new Map(regions.map(r=>[r.id,r.open])),paths=new Map(),step=2,edge=56;
@@ -191,7 +191,7 @@ function atlasRegion(r,o={}){
  const cards=matches.slice(page*size,(page+1)*size).map(q=>'<article class="mr2-keeper"><small>'+e(q.keeper)+' · '+e(q.place)+'</small><h4>'+e(q.name)+'</h4><small>'+e(q.line||'Independent quest')+' · '+(q.done?'Completed':q.locked?'Locked':q.known?'Accepted':'Available')+'</small>'+(!q.locked||q.done?'<button type="button" class="btn" data-mr5-quest="'+e(q.name)+'">'+(q.done?'Read record':q.known?'Speak to keeper':'Meet keeper')+'</button>':'')+'</article>').join('');
  return {html:'<section class="mr5-detail">'+head+lore+'<h4>Keepers &amp; quests</h4><div class="mr5-quests">'+(cards||'<p class="mc6-hint">No matching revealed assignments.</p>')+'</div></section>',count:matches.length,page,pages};
 }
-// MR6: native-compatible display edits preserve unknown and future home fields.
+// MR6: preserve unknown home fields.
 function cottageAssign(home,mounts,count,trophies,id,value){
  if(!home||typeof home!=='object'||Array.isArray(home)||home.claimed!==true||typeof value!=='string')return null;
  const slot=mounts.find(m=>m[0]===id);if(!slot||count<slot[2]||value&&!trophies.some(t=>t.id===value))return null;
@@ -199,19 +199,20 @@ function cottageAssign(home,mounts,count,trophies,id,value){
  if(value)displays[id]=value;else delete displays[id];
  return {...home,displays};
 }
+function cottageButton(action,id,label){return '<button type="button" class="btn" data-mr6-'+action+'="'+escape(id)+'">'+label+'</button>'}
 function cottageGallery(rows,o={}){
  const e=escape,query=String(o.query||'').trim().toLowerCase(),filter=o.kind||'All',size=10;
  const unique=[...new Map(rows.filter(r=>r?.id&&r.name).map(r=>[r.id,r])).values()];
  const filtered=unique.filter(r=>(filter==='All'||r.kind===filter)&&(!query||[r.name,r.kind,r.detail].some(s=>String(s||'').toLowerCase().includes(query)))).sort((a,b)=>a.name.localeCompare(b.name));
  const pages=Math.max(1,Math.ceil(filtered.length/size)),page=Math.min(pages-1,Math.max(0,Math.floor(Number(o.page)||0)));
- const html=filtered.slice(page*size,(page+1)*size).map(t=>'<article class="mr6-exhibit"><div class="mr6-emblem" aria-hidden="true">'+(t.kind==='book'?'▤':t.kind==='item'?'◇':t.kind==='discovery'?'◈':t.kind==='quest'?'✦':'✧')+'</div><div><small>'+e(t.kind)+'</small><h4>'+e(t.name)+'</h4><p>'+e(t.detail||'')+'</p>'+(t.fixed?'<small>Dedicated exhibit · fixed location</small>':'')+(t.displayed?'<small>On display · '+e(t.displayed)+'</small>':'')+'</div>'+(t.fixed?'':o.editable?'<button class="btn" type="button" data-mr6-choose="'+e(t.id)+'">Select display</button>':'')+'<button type="button" class="btn" data-mr6-inspect="'+e(t.id)+'">Inspect 3D</button>'+(t.quest?'<button type="button" class="btn" data-mr6-record="'+e(t.quest)+'">View record</button>':'')+'</article>').join('');
+ const html=filtered.slice(page*size,(page+1)*size).map(t=>'<article class="mr6-exhibit"><div class="mr6-emblem" aria-hidden="true">'+(t.kind==='book'?'▤':t.kind==='item'?'◇':t.kind==='discovery'?'◈':t.kind==='quest'?'✦':'✧')+'</div><div><small>'+e(t.kind)+'</small><h4>'+e(t.name)+'</h4><p>'+e(t.detail||'')+'</p>'+(t.fixed?'<small>Dedicated exhibit · fixed location</small>':'')+(t.displayed?'<small>On display · '+e(t.displayed)+'</small>':'')+'</div>'+(t.fixed?'':o.editable?cottageButton('choose',t.id,'Select display'):'')+cottageButton('inspect',t.id,'Inspect 3D')+(t.quest?cottageButton('record',t.quest,'View record'):'')+'</article>').join('');
  return {html:html||'<p class="mc6-hint">No matching earned exhibits.</p>',page,pages,count:filtered.length};
 }
 function cottageMounts(home,mounts,count,trophies,editable){
  const e=escape,byId=new Map(trophies.map(t=>[t.id,t]));
  return mounts.map(([id,label,required])=>{
   const unlocked=home.claimed===true&&count>=required,value=home.displays?.[id],t=byId.get(value);
-  return '<article class="mr6-mount"><div class="row"><b>'+e(label)+'</b><small>'+e(unlocked?'Unlocked':required+' completed quests')+'</small></div>'+(unlocked?'<p>'+e(t?.name||(value?'Saved native display · not recognised by companion':'Empty display'))+'</p>':meter(count,required))+(unlocked&&t?'<button type="button" class="btn" data-mr6-inspect="'+e(t.id)+'">Inspect 3D</button>':'')+(unlocked&&editable?'<button type="button" class="btn" data-mr6-mount="'+e(id)+'">Choose exhibit</button>'+(value?'<button type="button" class="btn" data-mr6-clear="'+e(id)+'">Clear display</button>':''):'')+'</article>';
+  return '<article class="mr6-mount"><div class="row"><b>'+e(label)+'</b><small>'+e(unlocked?'Unlocked':required+' completed quests')+'</small></div>'+(unlocked?'<p>'+e(t?.name||(value?'Saved native display · not recognised by companion':'Empty display'))+'</p>':meter(count,required))+(unlocked&&t?cottageButton('inspect',t.id,'Inspect 3D'):'')+(unlocked&&editable?cottageButton('mount',id,'Choose exhibit')+(value?cottageButton('clear',id,'Clear display'):''):'')+'</article>';
  }).join('');
 }
 w.irlProgressMC6={questCard,pct,group,journal,daily,bank,bankMatch,bankCategories,itemInspector,history,today,keepers,chronicleKinds,chronicleRows,chronicleArchive,chroniclePage,mastery,recordedXP,masteryDetail,masteryOverview,masteryHistory,progressionGoals,atlasTerrain,atlasMap,atlasRegion,cottageAssign,cottageGallery,cottageMounts};
