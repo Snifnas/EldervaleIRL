@@ -150,6 +150,11 @@ jobs:
           G=/tmp/godot/Godot_v4.5.1-stable_linux.x86_64
           "$G" --headless --path native --editor --import 2>&1 | tee /tmp/godot-import.log
           if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed to load script|Error loading custom project theme|No loader found for resource: res://assets/(fonts|hud)/' /tmp/godot-import.log; then exit 1; fi
+          timeout 45 "$G" --headless --path native --script res://tests/user_iron_helm.gd 2>&1 | tee /tmp/godot-user-iron-helm.log
+          grep -Fxq 'USER_IRON_HELM_GATE_OK' /tmp/godot-user-iron-helm.log
+          if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed to load script' /tmp/godot-user-iron-helm.log; then exit 1; fi
+          if test -f assets/mobile-avatar/tripo/source/iron-full-helm.glb || { test -f assets/mobile-avatar/tripo/source/iron-full-helm.glb.part1 && test -f assets/mobile-avatar/tripo/source/iron-full-helm.glb.part2; }; then node scripts/check-user-iron-helm.mjs source; fi
+          if test -f native/assets/generated/equipment/iron-full-helm.glb; then node scripts/check-user-iron-helm.mjs runtime; fi
           timeout 45 "$G" --headless --path native --script res://tests/writing_grimoire.gd 2>&1 | tee /tmp/godot-wr5.log
           grep -Fxq "WR5_GRIMOIRE_OK" /tmp/godot-wr5.log
           timeout 45 "$G" --headless --path native --script res://tests/photo_album.gd 2>&1 | tee /tmp/godot-pa.log
