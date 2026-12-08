@@ -76,6 +76,17 @@ for(const engine of [chromium,webkit]){
  assert.equal(new URL(page.url()).hash,'#skin-shop');
  assert.equal(await page.locator('dialog[data-skin-wardrobe]').count(),0);
  assert.equal(await wardrobe.locator('h2').innerText(),'Skin Shop');
+ await wardrobe.locator('[data-skin-id="ice-wolf"] [data-skin-rarity="rare"]').waitFor();
+ assert.match(await wardrobe.locator('[data-skin-id="ice-wolf"]').innerText(),/Rare/);
+ await wardrobe.locator('[data-rarity-filter]').selectOption('epic');
+ assert.equal(await wardrobe.locator('[data-skin-id="ice-wolf"]').count(),0);
+ await wardrobe.locator('[data-skin-id="skyborn-vanguard"] [data-skin-rarity="epic"]').waitFor();
+ await wardrobe.locator('[data-rarity-filter]').selectOption('all');
+ await wardrobe.locator('[data-rarity-order]').selectOption('highest');
+ assert.equal(await wardrobe.locator('[data-list] [data-skin-id]').first().locator('[data-skin-rarity]').getAttribute('data-skin-rarity'),'epic');
+ await wardrobe.locator('[data-rarity-order]').selectOption('catalogue');
+ await wardrobe.locator('[data-skin-id="ice-wolf"]').click();
+ assert.equal(await wardrobe.locator('[data-current-rarity] [data-skin-rarity]').getAttribute('data-skin-rarity'),'rare');
  await page.goBack();await page.locator('.mc4-entries [data-skin-shop-open]').waitFor();await wardrobe.waitFor({state:'detached'});
  await page.goForward();await wardrobe.waitFor();assert.equal(new URL(page.url()).hash,'#skin-shop');
  await wardrobe.locator('[data-close]').click();await page.locator('.mc4-entries [data-combat-arena-open]').waitFor();

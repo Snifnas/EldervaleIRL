@@ -32,6 +32,6 @@ Read this file at the start of every implementation conversation. All plans are 
 
 | Automatic asset ingestion (AI1–AI8) | [AI_MASTER.md](AI_MASTER.md) | AI6 implemented; focused Godot, source-wiring, companion build and Chromium/WebKit XP tests passed; full companion suite blocked by unrelated MR6 cottage mount assertion; AI7 review-bound publication implemented and focused synthetic tests passed; real promotion blocked by WIF, absent approvals, native world/MR6 full-suite failures and SK5 cutover; AI8 companion-only actual model publication directed; verified chunk transfer; companion CI previously passed; native rig/SK5/WIF outstanding |
 
-| Skin Shop & Arena Experience (SS1–SS10) | [SS_MASTER.md](SS_MASTER.md) | SS1 source and syntax/menu smoke implemented; browser/build verification pending; SS2 next |
+| Skin Shop & Arena Experience (SS1–SS10) | [SS_MASTER.md](SS_MASTER.md) | SS1/SS2 source implemented, SS2 pure tests passed; SS1 obsolete FC1 assertion repaired; build/browser verification pending; SS3 next |
 
 Existing feature roadmaps should be linked here when resumed. Do not invent completion status for prior work. Every new or amended integration plan must be recorded here or linked from an existing canonical plan.

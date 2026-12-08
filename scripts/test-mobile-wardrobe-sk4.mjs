@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {wardrobeRows,localSelection,canPreview,canDisplay,displayedSkin,appearanceKey,validPreviewModel,previewModel,shopPrice,purchaseSkin,hasShopSkin,skinBoostDetails} from "../shared/skins/wardrobe.mjs";
+import {wardrobeRows,localSelection,canPreview,canDisplay,displayedSkin,appearanceKey,validPreviewModel,previewModel,shopPrice,purchaseSkin,hasShopSkin,skinBoostDetails,SKIN_RARITIES,isSkinRarity,skinRarity,validateSkinRarities,filterSortSkinRarities} from "../shared/skins/wardrobe.mjs";
 const live=JSON.parse(readFileSync(new URL("../shared/skins/catalog-v1.json",import.meta.url)));
 const cat={schema:live.schema,base:live.base,skins:{[live.base]:live.skins[live.base]}};
 // Real catalogue may grow without invalidating the isolated synthetic cases.
@@ -158,3 +158,22 @@ assert.equal(skyPurchased.coins,600);
 assert.equal(purchaseSkin(live,skyPurchased,skyId,skyModels,2400),null);
 assert(canDisplay(live,skyPurchased,skyId,skyModels));
 console.log("SK7 Skyborn exact original GLB and shop entitlement passed");
+
+// SS2 canonical tiers, fail-closed validation and stable non-mutating sorting.
+assert.deepEqual(SKIN_RARITIES.map(r=>r.id),["common","uncommon","rare","epic","legendary","mythic"]);
+assert.deepEqual(SKIN_RARITIES.map(r=>r.rank),[1,2,3,4,5,6]);
+assert(Object.isFrozen(SKIN_RARITIES)&&SKIN_RARITIES.every(Object.isFrozen));
+assert.equal(new Set(SKIN_RARITIES.map(r=>r.symbol)).size,6);
+assert.equal(new Set(SKIN_RARITIES.map(r=>r.color)).size,6);
+for(const value of [undefined,null,"","constructor","__proto__","Rare",3,{}]){assert(!isSkinRarity(value));assert.equal(skinRarity(value).id,"unknown")}
+assert(validateSkinRarities(live));
+assert.throws(()=>validateSkinRarities({skins:{bad:{rarity:"myth"}}}),/Invalid skin rarity/);
+const rarityFixture=[{id:"r1",rarity:"rare"},{id:"x",rarity:"unknown"},{id:"e1",rarity:"epic"},{id:"r2",rarity:"rare"},{id:"m1",rarity:"mythic"}];
+const rarityIds=rows=>rows.map(r=>r.id);
+assert.deepEqual(rarityIds(filterSortSkinRarities(rarityFixture,{order:"highest"})),["m1","e1","r1","r2","x"]);
+assert.deepEqual(rarityIds(filterSortSkinRarities(rarityFixture,{order:"lowest"})),["r1","r2","e1","m1","x"]);
+assert.deepEqual(rarityIds(filterSortSkinRarities(rarityFixture,{rarity:"rare"})),["r1","r2"]);
+assert.deepEqual(rarityIds(rarityFixture),["r1","x","e1","r2","m1"]);
+const luminance=hex=>{const c=hex.slice(1).match(/../g).map(x=>parseInt(x,16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);return .2126*c[0]+.7152*c[1]+.0722*c[2]};
+for(const r of SKIN_RARITIES)assert((luminance(r.color)+.05)/(luminance(r.background)+.05)>=4.5,r.id+" contrast");
+console.log("SS2 rarity validation, sorting/filtering and contrast passed");

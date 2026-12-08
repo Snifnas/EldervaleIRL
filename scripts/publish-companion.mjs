@@ -7,6 +7,7 @@ import {createHash} from 'node:crypto';
 import {publishTripo} from './publish-tripo.mjs';
 import {publishCharacter} from './export-character-ec7.mjs';
 import {publishSkinPreviews} from './publish-skin-previews.mjs';
+import {validateSkinRarities} from '../shared/skins/wardrobe.mjs';
 import {equippedXpReward} from '../shared/skins/xp.mjs';
 const source=await readFile('index.html','utf8'),sw=await readFile('sw.js','utf8');
 const precache=JSON.parse(sw.match(/const A=(\[[^;]+\]);/)[1]);
@@ -117,13 +118,14 @@ characterAssets.push('./mobile-combat-fc2.mjs');
 const skinAssets=['./mobile-wardrobe-sk4.mjs','./shared/skins/catalog-v1.json','./shared/skins/rules.mjs','./shared/skins/wardrobe.mjs'];
 for(const rel of skinAssets){await mkdir(dirname(output+'/'+rel.slice(2)),{recursive:true});await cp(rel.slice(2),output+'/'+rel.slice(2))}
 const skinCatalogue=JSON.parse(await readFile('shared/skins/catalog-v1.json','utf8'));
+validateSkinRarities(skinCatalogue);
 for(const r of Object.values(skinCatalogue.skins)){if(!(r.status==='approved'||r.status==='candidate'&&r.previewListed===true)||r.companionModel==null)continue;assert(/^assets\/skins\/[a-z0-9-]+\.webp$/.test(r.companionModel),'SK4 invalid preview path');const rel='./'+r.companionModel;await mkdir(dirname(output+'/'+r.companionModel),{recursive:true});await cp(r.companionModel,output+'/'+r.companionModel);skinAssets.push(rel)}
 characterAssets.push(...skinAssets,...await publishSkinPreviews(output,skinCatalogue));
 const manifest=JSON.parse(await readFile('manifest.webmanifest','utf8'));
 manifest.name='Eldervale IRL Companion';manifest.description='Your Eldervale skills, quests, habits and daily progress. Play the 3D world in the native client.';
 await writeFile(output+'/manifest.webmanifest',JSON.stringify(manifest,null,2));
 const skinRevision=createHash('sha256').update(await readFile('shared/skins/catalog-v1.json')).update(await readFile(output+'/ma/skin-previews.json')).digest('hex').slice(0,20);
-const cacheName=marker+'-companion-only-mc10-tripo3-iron-helm-sk4i-cc1-fc1-fc2-fc3-fc5-fc6-sk4j-sk7-ai7-ss1-'+skinRevision;
+const cacheName=marker+'-companion-only-mc10-tripo3-iron-helm-sk4i-cc1-fc1-fc2-fc3-fc5-fc6-sk4j-sk7-ai7-ss1-ss2-'+skinRevision;
 // Preserve existing app identity, account storage and offline shell. Only
 // companion-owned same-origin files may enter the new cache; no Three.js CDN.
 const worker="const C="+JSON.stringify(cacheName)+";const A="+JSON.stringify(precache)+";\n"+

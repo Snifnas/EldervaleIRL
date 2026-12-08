@@ -1,9 +1,38 @@
 import {isApproved,skinView,selectSkin} from "./rules.mjs";
+// SS2 — canonical companion skin rarity presentation, independent of economy.
+const rarityDefinition=(id,label,rank,color,background,symbol)=>Object.freeze({id,label,rank,color,background,symbol});
+export const SKIN_RARITIES=Object.freeze([
+ rarityDefinition("common","Common",1,"#C5CDCE","#2C3535","○"),
+ rarityDefinition("uncommon","Uncommon",2,"#8EDBA0","#203A2A","◇"),
+ rarityDefinition("rare","Rare",3,"#87BEFF","#20354C","◆"),
+ rarityDefinition("epic","Epic",4,"#D0A1FF","#3C2A4D","✦"),
+ rarityDefinition("legendary","Legendary",5,"#F5C779","#493820","✶"),
+ rarityDefinition("mythic","Mythic",6,"#FF8EA3","#492832","✹")
+]);
+const rarityById=new Map(SKIN_RARITIES.map(r=>[r.id,r]));
+const unknownRarity=rarityDefinition("unknown","Unclassified",0,"#C5CDCE","#2C3535","?");
+export function isSkinRarity(id){return typeof id==="string"&&rarityById.has(id);}
+export function skinRarity(id){return rarityById.get(id)??unknownRarity;}
+export function validateSkinRarities(catalog){
+ if(!catalog?.skins||typeof catalog.skins!=="object"||Array.isArray(catalog.skins))throw Error("Missing skin catalogue");
+ for(const [id,row] of Object.entries(catalog.skins))if(!isSkinRarity(row?.rarity))throw Error("Invalid skin rarity: "+id);
+ return true;
+}
+export function filterSortSkinRarities(rows,{rarity="all",order="catalogue"}={}){
+ const result=rows.filter(r=>rarity==="all"||isSkinRarity(rarity)&&r.rarity===rarity);
+ if(order==="highest"||order==="lowest")result.sort((a,b)=>{
+  const ar=skinRarity(a.rarity).rank,br=skinRarity(b.rarity).rank;
+  if(!ar||!br)return Number(!ar)-Number(!br);
+  return order==="highest"?br-ar:ar-br;
+ });
+ return result;
+}
+
 // Pure read-only projection shared by companion preview and test fixtures.
 export function wardrobeRows(catalog,state,filter="all"){
  const {owned,active:nativeActive}=skinView(catalog,state),active=equippedCompanionSkin(catalog,state)??nativeActive;
  return Object.keys(catalog?.skins??{}).filter(id=>isApproved(catalog,id)||catalog.skins[id]?.status==="candidate"&&catalog.skins[id]?.previewListed===true).map(id=>{
-  const r=catalog.skins[id];return {id,status:r.status,name:r.name??id,rarity:r.rarity??"common",owned:owned.includes(id)||hasShopSkin(catalog,state,id)||hasBossSkin(catalog,state,id),active:id===active,priceGP:shopPrice(catalog,id),salePaused:r.salePaused===true,combat:r.combat??{},boosts:r.boosts??{},xpBoosts:r.xpBoosts??{},xpRewardEnabled:r.xpRewardEnabled===true,perk:r.perk??null,unlock:r.unlock??{},preview:r.companionModel??null};
+  const r=catalog.skins[id];return {id,status:r.status,name:r.name??id,rarity:skinRarity(r.rarity).id,owned:owned.includes(id)||hasShopSkin(catalog,state,id)||hasBossSkin(catalog,state,id),active:id===active,priceGP:shopPrice(catalog,id),salePaused:r.salePaused===true,combat:r.combat??{},boosts:r.boosts??{},xpBoosts:r.xpBoosts??{},xpRewardEnabled:r.xpRewardEnabled===true,perk:r.perk??null,unlock:r.unlock??{},preview:r.companionModel??null};
  }).filter(r=>filter==="all"||filter==="owned"&&r.owned||filter==="locked"&&!r.owned);
 }
 export function localSelection(catalog,state,id){return selectSkin(catalog,state,id,{inCombat:false,dead:false,pendingSave:false});}

@@ -11,5 +11,5 @@ assert.equal(step({...s,hp:1},'light').status,'defeat');assert.equal(step({...s,
 assert.equal(step(retreat(s),'light'),null);assert.equal(step({...s,turn:29},'guard').status,'draw');
 assert.equal(intent({...start('warden'),enemyHp:48}),'heavy');
 for(const id of Object.keys(opponents))for(let seed=0;seed<5;seed++){let a=start(id,seed),b=start(id,seed);for(let n=0;n<30&&a.status==='active';n++){const choice=Object.keys(actions).filter(x=>available(a,x))[n%Object.keys(actions).filter(x=>available(a,x)).length];a=step(a,choice);b=step(b,choice);assert.deepEqual(a,b);assert(a.hp>=0&&a.enemyHp>=0&&a.stamina>=0&&a.stamina<=6);}assert.notEqual(a.status,'active');}
-const publisher=await readFile('scripts/publish-companion.mjs','utf8');assert(publisher.includes('mobile-combat-fc1.mjs')&&publisher.includes('combatArenaOpen')&&publisher.includes('-fc1'));
+const publisher=await readFile('scripts/publish-companion.mjs','utf8'),nav=await readFile('mobile-nav-mc4.js','utf8');assert(publisher.includes('mobile-combat-fc1.mjs')&&publisher.includes('CombatArena:ss1RenderRoute')&&nav.includes('data-combat-arena-open')&&publisher.includes('-fc1'));
 console.log('FC1 arena deterministic reducer and publisher integration passed.');
