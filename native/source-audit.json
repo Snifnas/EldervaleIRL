@@ -1582,8 +1582,8 @@
     },
     {
       "path": "scripts/test-mobile-browser-mc4.mjs",
-      "sha": "d3d43c361161b7423149577587547a58ef522ef1",
-      "bytes": 13168,
+      "sha": "9254d68d00744c59bd2351fbaa59fa72c40f4323",
+      "bytes": 15191,
       "domain": "AI8 CC1 default Collection and original MR6 mount regression"
     },
     {
