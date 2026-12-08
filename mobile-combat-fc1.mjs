@@ -49,14 +49,14 @@ export function retreat(s){return s?.status==="active"?{...s,status:"retreated",
 const descriptions={strike:"Quick attack incoming. Guard or trade damage.",heavy:"Heavy blow incoming. Evade to open a riposte.",guard:"Enemy is guarding. Heavy strike breaks its defence.",feint:"Feint incoming. Guard instead of evading.",recover:"Enemy is exposed. Attack or recover stamina."};
 const help={light:"9 damage · restores 1 stamina",heavy:"19 damage · costs 3 stamina",guard:"Reduces damage · parry quick attacks",evade:"Avoids normal or heavy strikes · costs 2",riposte:"24 damage · needs opening · costs 2",rest:"Restore up to 4 stamina · no defence"};
 let active=null;
-export function openArena({live=()=>true}={}){
- active?.();if(!live())return;
+export function openArena({live=()=>true,initialOpponent=null,routeSignal=null}={}){
+ active?.();if(!live()||routeSignal?.aborted)return;
  const dlg=document.createElement("dialog");dlg.className="ec7-character";dlg.dataset.combatArena="1";dlg.setAttribute("aria-label","Combat arena");
  dlg.style.cssText="width:min(94vw,540px);max-height:88dvh;overflow:auto;background:#202927;color:#e3e5dc;border:1px solid #68735e;padding:14px;border-radius:8px;box-sizing:border-box";
  dlg.innerHTML='<header style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">Combat Arena</h2><button class="btn" data-close>Close</button></header><p class="tiny">Training mode · no XP, gold, loot or unlocks. World health is unchanged.</p><div data-arena></div>';
- document.body.append(dlg);let closed=false,state=null;
- const close=()=>{if(closed)return;closed=true;window.removeEventListener("irl-profile-change",close);dlg.close();dlg.remove();if(active===close)active=null};
- active=close;dlg.querySelector("[data-close]").onclick=close;dlg.addEventListener("cancel",e=>{e.preventDefault();close()});dlg.addEventListener("close",close);window.addEventListener("irl-profile-change",close);
+ document.body.append(dlg);let closed=false,state=initialOpponent&&Object.hasOwn(opponents,initialOpponent)?start(initialOpponent,Math.floor(Math.random()*5)):null;
+ const close=()=>{if(closed)return;closed=true;routeSignal?.removeEventListener("abort",close);window.removeEventListener("irl-profile-change",close);dlg.close();dlg.remove();if(active===close)active=null};
+ active=close;routeSignal?.addEventListener("abort",close,{once:true});dlg.querySelector("[data-close]").onclick=close;dlg.addEventListener("cancel",e=>{e.preventDefault();close()});dlg.addEventListener("close",close);window.addEventListener("irl-profile-change",close);
  const root=dlg.querySelector("[data-arena]");
  const button=(label,fn,disabled=false)=>{const b=document.createElement("button");b.type="button";b.className="btn";b.style.cssText="min-height:44px;white-space:normal";b.textContent=label;b.disabled=disabled;b.onclick=()=>{if(!live()){close();return}fn()};return b};
  const meter=(label,value,max,color)=>'<div style="margin:6px 0"><div style="display:flex;justify-content:space-between"><span>'+label+'</span><b>'+value+' / '+max+'</b></div><div role="meter" aria-label="'+label+'" aria-valuemin="0" aria-valuemax="'+max+'" aria-valuenow="'+value+'" style="height:9px;background:#101813;border-radius:4px;overflow:hidden"><div style="height:100%;width:'+100*value/max+'%;background:'+color+'"></div></div></div>';
@@ -73,5 +73,5 @@ export function openArena({live=()=>true}={}){
   }else root.append(button("Choose another opponent",()=>{state=null;paint()}));
   const history=document.createElement("details");history.open=true;const sum=document.createElement("summary");sum.textContent="Battle log";history.append(sum);for(const line of state.log.slice(-6).reverse()){const p=document.createElement("div");p.className="tiny";p.textContent=line;history.append(p)}root.append(history);
  }
- dlg.showModal();paint();
+ dlg.showModal();paint();return close;
 }

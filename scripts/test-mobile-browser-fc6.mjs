@@ -35,7 +35,11 @@ try{
    });
    const arena=page.locator('dialog[data-regional-combat]');
    await arena.getByText('0/2 creatures defeated').waitFor();
-   assert(await arena.getByRole('button',{name:/Alderstone Guardian/}).isDisabled());
+   assert.equal(await arena.locator('[data-ss8-opponent]').count(),1);
+   await arena.locator('[data-ss8-tab="bosses"]').click();assert(await arena.getByRole('button',{name:/Alderstone Guardian/}).isDisabled());assert.match(await arena.getByRole('button',{name:/Alderstone Guardian/}).innerText(),/2\/4/);
+   await arena.locator('[data-ss8-tab="training"]').click();assert.equal(await arena.locator('[data-ss8-training]').count(),3);await arena.locator('[data-ss8-training="sentinel"]').click();await page.locator('dialog[data-combat-arena]').getByText(/Alderwick training sentinel/).waitFor();await page.locator('dialog[data-combat-arena] [data-close]').click();
+   await arena.locator('[data-ss8-tab="regional"]').click();await arena.getByRole('searchbox',{name:'Search opponents'}).fill('missing');assert.equal(await arena.locator('[data-ss8-opponent]').count(),0);await arena.getByRole('searchbox',{name:'Search opponents'}).fill('');
+   await arena.getByRole('combobox',{name:'Filter encounters'}).selectOption('locked');assert.equal(await arena.locator('[data-ss8-opponent]').count(),0);await arena.getByRole('combobox',{name:'Filter encounters'}).selectOption('all');
    await arena.getByRole('combobox',{name:'Combat skin'}).selectOption('ice-wolf');
    await arena.getByRole('button',{name:/Wild boar/}).click();
    await arena.getByText(/Heavy blow incoming/).waitFor();
@@ -50,6 +54,8 @@ try{
    await arena.getByRole('button',{name:'Choose another opponent'}).click();
    await arena.getByText('1/2 creatures defeated').waitFor();
    assert((await arena.getByRole('button',{name:/Wild boar/}).textContent()).includes('reward-free rematch'));
+   await arena.locator('[data-ss8-tab="records"]').click();await arena.getByText('Latest encounter',{exact:true}).waitFor();assert.match(await arena.innerText(),/Wild boar/);
+   assert.equal(await page.evaluate(()=>localStorage.getItem('irl:companion-skin:v1:fixture')),null);assert.equal(await page.evaluate(()=>localStorage.getItem('irl:arena-loadout:v1:fixture')),'ice-wolf');
    const actions=await page.evaluate(()=>window.fc6.calls.filter(x=>x.p_op!=='list'));
    assert.deepEqual(actions.map(x=>[x.p_op,x.p_revision,x.p_action]),[['start',0,'ice-wolf'],['act',1,'evade'],['act',2,'riposte']]);
    await page.evaluate(()=>window.fc6.change());assert.equal(await arena.count(),0);

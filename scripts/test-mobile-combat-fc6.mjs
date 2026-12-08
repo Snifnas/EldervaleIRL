@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {bestiaryProgress,encounterHint} from '../mobile-combat-fc2.mjs';
+import {appearanceKey} from '../shared/skins/wardrobe.mjs';
+import {bestiaryProgress,encounterHint,arenaRows,arenaStatus,arenaDifficulty,arenaPreferenceKey} from '../mobile-combat-fc2.mjs';
 const sql=await readFile('scripts/fc2-combat-schema.sql','utf8');
 const rows=JSON.parse(sql.match(/\$json\$([\s\S]+?)\$json\$/)[1]);
 assert.equal(rows.length,52);assert.equal(new Set(rows.map(r=>r.id)).size,52);
@@ -38,3 +39,20 @@ const rate=(e,L)=>{let wins=0,turns=0;for(let seed=0;seed<5;seed++)for(let n=1;n
 let simulations=0;
 for(const e of rows){const beginner=rate(e,1),matched=rate(e,e.level);simulations+=200;assert(matched.wins>=90,e.id+' level-appropriate win rate');assert(matched.avgTurns<=15,e.id+' excessive turns');if(e.id==='alderstone')assert(beginner.wins>=80);if(e.id==='crown-boss')assert(beginner.wins<=25);if(e.boss)console.log(e.id,beginner,matched);}
 console.log('FC6 '+simulations+' deterministic model simulations, reward budget and completion UI passed.');
+
+// SS8 lobby projections never change eligibility or the canonical catalogue.
+const ss8Rows=rows.map((r,i)=>({...r,allowed:i<4,won:i===0}));
+assert.equal(arenaRows(ss8Rows,{category:"regional"}).length,39);
+assert.equal(arenaRows(ss8Rows,{category:"bosses"}).length,13);
+assert.equal(arenaRows(ss8Rows,{category:"records"}).length,1);
+assert.equal(arenaRows(ss8Rows,{category:"regional",region:ss8Rows[0].region}).length,3);
+assert.equal(arenaRows(ss8Rows,{category:"regional",status:"available"}).length,ss8Rows.filter(r=>r.allowed&&!r.boss).length);
+assert.equal(arenaRows(ss8Rows,{category:"regional",search:"no such enemy"}).length,0);
+assert.equal(arenaStatus({allowed:false,won:true}),"locked");
+assert.equal(arenaStatus({allowed:true,won:true}),"rematch");
+assert.equal(arenaDifficulty({allowed:true,level:75},{levels:{Attack:1,Strength:1}}),"Challenging");
+assert.equal(arenaDifficulty({allowed:false,level:75},{levels:{Attack:1}}),null);
+assert.equal(arenaPreferenceKey(null),null);
+assert.notEqual(arenaPreferenceKey("first"),arenaPreferenceKey("second"));
+assert.notEqual(arenaPreferenceKey("first"),appearanceKey("first"));
+console.log("SS8 canonical arena categories, eligibility, loadout preference isolation passed");
