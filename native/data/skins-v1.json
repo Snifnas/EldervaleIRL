@@ -69,7 +69,8 @@
       "xpBoosts": {
         "Defence": 0.2,
         "Strength": 0.1
-      }
+      },
+      "xpRewardEnabled": true
     },
     "ice-wolf": {
       "id": "ice-wolf",
@@ -128,7 +129,8 @@
       "xpBoosts": {
         "Agility": 0.12,
         "Hunter": 0.08
-      }
+      },
+      "xpRewardEnabled": true
     },
     "cybernetic-samurai": {
       "id": "cybernetic-samurai",
@@ -186,7 +188,8 @@
       "xpBoosts": {
         "Attack": 0.12,
         "Smithing": 0.08
-      }
+      },
+      "xpRewardEnabled": true
     },
     "sakura-revolver": {
       "id": "sakura-revolver",
@@ -238,7 +241,8 @@
       "xpBoosts": {
         "Ranged": 0.2,
         "Fletching": 0.1
-      }
+      },
+      "xpRewardEnabled": false
     },
     "skyborn-vanguard": {
       "id": "skyborn-vanguard",
@@ -287,7 +291,7 @@
         "Agility": 0.25,
         "Prayer": 0.15
       },
-      "xpRewardEnabled": false
+      "xpRewardEnabled": true
     }
   }
 }

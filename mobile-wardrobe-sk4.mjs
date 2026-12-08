@@ -1,4 +1,4 @@
-import {wardrobeRows,previewModel,canPreview,canDisplay,displayedSkin,appearanceKey,purchaseSkin,skinBoostDetails} from "./shared/skins/wardrobe.mjs";
+import {wardrobeRows,previewModel,canPreview,canDisplay,displayedSkin,appearanceKey,purchaseSkin,skinBoostDetails,equipCompanionSkin,equippedCompanionSkin} from "./shared/skins/wardrobe.mjs";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let current=null;
 const buttonStyle="text-align:left;white-space:normal;min-height:44px";
@@ -19,12 +19,11 @@ export async function openWardrobe(state,{owner=null,live=()=>true,buy=null,init
   const response=await fetch("./shared/skins/catalog-v1.json",{signal,credentials:"same-origin"});if(!response.ok)throw Error("Catalogue unavailable");
   const catalogue=await response.json();let models=null;try{const r=await fetch("./ma/skin-previews.json",{signal,credentials:"same-origin"});if(r.ok)models=await r.json()}catch{}if(!alive()){close();return}
   let local=JSON.parse(JSON.stringify(state??{})),purchasing=false,purchaseBlocked=false,notice="";
-  const key=appearanceKey(owner);let preferred=null;
-  try{if(key)preferred=localStorage.getItem(key)}catch{}
-  let active=displayedSkin(catalogue,local,preferred,models),selected=active,filter=initialFilter==="shop"?"shop":"owned";
+  const key=appearanceKey(owner);
+  let active=displayedSkin(catalogue,local,equippedCompanionSkin(catalogue,local)??catalogue.base,models),selected=active,filter=initialFilter==="shop"?"shop":"owned";
   const root=dlg.querySelector("[data-content]");root.removeAttribute("role");
   let renderedId=null;
-  root.innerHTML='<section data-skin-current style="margin:8px 0"><h3 data-current-name style="margin:4px 0"></h3><div data-model></div><section data-skin-boosts aria-label="Skin boosts" style="margin-top:8px;padding:10px;border:1px solid #68735e;border-radius:6px"></section></section><div style="display:flex;gap:6px;margin:12px 0 8px"><button class="btn" style="flex:1" data-filter="owned">Unlocked</button><button class="btn" style="flex:1" data-filter="locked">Locked</button><button class="btn" style="flex:1" data-filter="shop">Skin Shop</button></div><p class="tiny" data-shop-balance></p><p class="tiny" role="status" data-shop-notice></p><p data-skin-count class="tiny"></p><div data-list style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px"></div><section data-detail style="margin-top:10px"></section><p class="tiny">Skin preference applies to the next regional encounter on this device. Existing fights keep their original loadout.</p>';
+  root.innerHTML='<section data-skin-current style="margin:8px 0"><h3 data-current-name style="margin:4px 0"></h3><div data-model></div><section data-skin-boosts aria-label="Skin boosts" style="margin-top:8px;padding:10px;border:1px solid #68735e;border-radius:6px"></section></section><div style="display:flex;gap:6px;margin:12px 0 8px"><button class="btn" style="flex:1" data-filter="owned">Unlocked</button><button class="btn" style="flex:1" data-filter="locked">Locked</button><button class="btn" style="flex:1" data-filter="shop">Skin Shop</button></div><p class="tiny" data-shop-balance></p><p class="tiny" role="status" data-shop-notice></p><p data-skin-count class="tiny"></p><div data-list style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px"></div><section data-detail style="margin-top:10px"></section><p class="tiny">Equipped skin is saved to your account. Skill XP bonuses apply to eligible rewards. Existing fights keep their original loadout.</p>';
   const model=root.querySelector("[data-model]");
   function renderModel(row){
    if(renderedId===row?.id)return;renderedId=row?.id;model.dataset.previewSkin=row?.id??"";
@@ -41,7 +40,7 @@ export async function openWardrobe(state,{owner=null,live=()=>true,buy=null,init
   function paintBoosts(row){
    const section=root.querySelector("[data-skin-boosts]"),info=skinBoostDetails(row);
    const chips=entries=>'<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:5px;margin:6px 0">'+entries.map(v=>'<div style="padding:6px;background:#17241e;border-radius:4px"><small>'+esc(v.label)+'</small><br><b style="color:#a7d5a0">+'+esc(v.percent)+'%</b></div>').join("")+'</div>';
-   section.innerHTML='<h3 style="margin:0 0 4px;font-size:1em">Combat boosts</h3>'+(info.boosts.length?chips(info.boosts):'<p class="tiny">No bonus stats</p>')+(info.perk?'<h4 style="margin:8px 0 3px;color:#e4c68d">Passive · '+esc(info.perk.name)+'</h4>'+ (info.perk.effects.length?chips(info.perk.effects):'<p class="tiny">Effects capped by other boosts.</p>'):'<p class="tiny">No passive perk</p>')+'<h4 style="margin:8px 0 3px;color:#e4c68d">Skill XP boosts</h4>'+(info.xpBoosts.length?chips(info.xpBoosts):'<p class="tiny">No XP bonuses</p>')+(info.weapon?'<p class="tiny">Weapon: '+esc(info.weapon)+'</p>':'')+(info.boosts.length||info.perk||info.xpBoosts.length?'<p class="tiny">Regional combat applies supported bonuses on the server when a new fight starts. XP boosts remain planned; no combat XP.</p>':'');
+   section.innerHTML='<h3 style="margin:0 0 4px;font-size:1em">Combat boosts</h3>'+(info.boosts.length?chips(info.boosts):'<p class="tiny">No bonus stats</p>')+(info.perk?'<h4 style="margin:8px 0 3px;color:#e4c68d">Passive · '+esc(info.perk.name)+'</h4>'+ (info.perk.effects.length?chips(info.perk.effects):'<p class="tiny">Effects capped by other boosts.</p>'):'<p class="tiny">No passive perk</p>')+'<h4 style="margin:8px 0 3px;color:#e4c68d">Skill XP boosts</h4>'+(info.xpBoosts.length?chips(info.xpBoosts):'<p class="tiny">No XP bonuses</p>')+(info.weapon?'<p class="tiny">Weapon: '+esc(info.weapon)+'</p>':'')+(info.boosts.length||info.perk||info.xpBoosts.length?'<p class="tiny">Regional combat applies supported bonuses on the server when a new fight starts. XP bonuses are earned with the equipped skin only; unpublished rewards remain inactive. No combat XP.</p>':'');
   }
   function paint(){
    if(!alive()){close();return}
@@ -88,7 +87,15 @@ export async function openWardrobe(state,{owner=null,live=()=>true,buy=null,init
      return;
     }
     if(!canDisplay(catalogue,local,row.id,models)||purchasing||purchaseBlocked)return;
-    active=row.id;try{if(key)localStorage.setItem(key,active)}catch{}paint()
+    if(!buy||!owner)return;
+    purchasing=true;notice="Confirming equipped skin…";paint();
+    try{
+     const result=await buy(fresh=>equipCompanionSkin(catalogue,fresh,row.id,models));
+     if(!alive())return;
+     if(result?.status==="confirmed"&&result.state){local=result.state;active=displayedSkin(catalogue,local,equippedCompanionSkin(catalogue,local),models);try{if(key)localStorage.setItem(key,active)}catch{}notice=row.name+" equipped.";}
+     else {notice="Selection not confirmed. Reopen after sync.";purchaseBlocked=true;}
+    }catch{notice="Selection not confirmed. Reopen after sync.";purchaseBlocked=true;}
+    finally{purchasing=false;if(alive())paint()}
    };
   }
   for(const b of root.querySelectorAll("[data-filter]"))b.onclick=()=>{if(purchasing)return;filter=b.dataset.filter;selected=filter==="owned"?active:null;paint()};

@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import {publishTripo} from './publish-tripo.mjs';
 import {publishCharacter} from './export-character-ec7.mjs';
 import {publishSkinPreviews} from './publish-skin-previews.mjs';
+import {equippedXpReward} from '../shared/skins/xp.mjs';
 const source=await readFile('index.html','utf8'),sw=await readFile('sw.js','utf8');
 const precache=JSON.parse(sw.match(/const A=(\[[^;]+\]);/)[1]);
 const marker=sw.match(/const C='([^']+)';/)[1];
@@ -26,6 +27,31 @@ html=html.replace('<title>Eldervale IRL</title>','<title>Eldervale IRL Companion
 const wardrobeAnchor="root.querySelector('[data-ec7-open]')?.addEventListener('click',openMobileCharacterEC7)";
 assert(html.includes(wardrobeAnchor),"Missing companion character menu anchor");
 html=html.replace(wardrobeAnchor,"{const openSkinWardrobe=(initialFilter='owned')=>{const account=window.irlAccountId?.()||null,ready=!!account&&(!window.irlProgressReady||window.irlProgressReady())&&(!window.irlHabitSyncMC3||window.irlHabitSyncMC3()==='ready'),live=()=> (window.irlAccountId?.()||null)===account,read=()=>({coins:S.coins,skinsV1:S.skinsV1,companionSkinsV1:S.companionSkinsV1,bossVictories:S.bossVictories}),buy=ready&&window.irlCommitCompanionPurchase?async apply=>{if(!live()||!window.irlProgressReady?.()||window.irlHabitSyncMC3?.()!=='ready'||gearContext65().combat())return {status:'unavailable'};const status=await window.irlCommitCompanionPurchase(()=>{if(!live()||gearContext65().combat())return false;const next=apply(S);if(!next)return false;S.coins=next.coins;S.companionSkinsV1=next.companionSkinsV1;return true});if(status==='confirmed'&&live()){render();return {status,state:read()}}return {status}}:null;import('./mobile-wardrobe-sk4.mjs').then(m=>{if(live())return m.openWardrobe(ready?read():{},{owner:ready?account:null,live,buy,initialFilter})}).catch(()=>toast('Wardrobe unavailable'))};root.querySelector('[data-ec7-open]')?.addEventListener('click',()=>openSkinWardrobe());const shop=document.createElement('button');shop.type='button';shop.className='btn';shop.dataset.skinShopOpen='1';shop.textContent='Skin Shop';shop.onclick=()=>openSkinWardrobe('shop');root.append(shop);const arena=document.createElement('button');arena.type='button';arena.className='btn';arena.dataset.combatArenaOpen='1';arena.textContent='Combat Arena';arena.onclick=()=>{const owner=window.irlAccountId?.()||null,live=()=> (window.irlAccountId?.()||null)===owner;import('./mobile-combat-fc2.mjs').then(m=>{if(live())m.openRegionalArena({live})}).catch(()=>toast('Combat arena unavailable'))};root.append(arena)}");
+// SK7: ship the exact pure reward calculation in the companion bootstrap.
+const xpCatalogue=JSON.parse(await readFile('shared/skins/catalog-v1.json','utf8'));
+const xpBoot="window.irlSkinXp=(state,skill,amount)=>("+equippedXpReward.toString()+")("+JSON.stringify(xpCatalogue)+",state,skill,amount);";
+html=html.replace("window.irlCompanionRelease='MC10';","window.irlCompanionRelease='MC10';"+xpBoot);
+const gainAnchor="function gain(k,n){let old=level(k);S.xp[k]=Math.min(200000000,S.xp[k]+Math.round(n));";
+assert(html.includes(gainAnchor),"SK7 gain anchor missing");
+html=html.replace(gainAnchor,"function gain(k,n,eligible=true){let old=level(k),prior=S.xp[k];const base=Math.round(n),award=eligible?window.irlSkinXp(S,k,base):{total:base,bonus:0};S.xp[k]=Math.min(200000000,prior+award.total);const bonus=Math.max(0,S.xp[k]-prior-base);if(bonus>0)msg('Equipped skin: +'+bonus+' '+k+' XP.','system');");
+const gainReturn="msg('You have earned a Cape of Accomplishment!','rare')}}}";
+assert(html.includes(gainReturn),"SK7 gain return anchor missing");
+html=html.replace(gainReturn,"msg('You have earned a Cape of Accomplishment!','rare')}}return S.xp[k]-prior}");
+const xpReward="gain(k,xp);S.coins+=gp;";
+assert(html.includes(xpReward),"SK7 reward anchor missing");
+html=html.replace(xpReward,"const baseXp=xp;xp=gain(k,xp,!!(meta.quest||meta.daily));S.coins+=gp;");
+const xpLog="credited,xp,gp,drop,supply,t:new Date().toISOString(),rewardEpoch:18,effort:d,...meta";
+assert(html.includes(xpLog),"SK7 log anchor missing");
+html=html.replace(xpLog,"credited,xp,gp,drop,supply,t:new Date().toISOString(),rewardEpoch:18,effort:d,...meta,...(xp>baseXp?{baseXp,skinBonusXp:xp-baseXp}:{})");
+const excluded="gain('Thieving',32);";
+assert(html.includes(excluded),"SK7 non-eligible action anchor missing");
+html=html.replace(excluded,"gain('Thieving',32,false);");
+const habit="gain(h.skill,h.xp);S.coins+=h.gp;";
+assert(html.includes(habit),"SK7 habit anchor missing");
+html=html.replace(habit,"const creditedXp=gain(h.skill,h.xp);if(creditedXp>h.xp){receipt.skinBonusXp=creditedXp-h.xp;receipt.creditedXp=creditedXp}S.coins+=h.gp;");
+const habitLog="xp:h.xp,gp:h.gp,t:receipt.t,rewardEpoch:18,habit:id";
+assert(html.includes(habitLog),"SK7 habit log anchor missing");
+html=html.replace(habitLog,"xp:h.xp,gp:h.gp,t:receipt.t,rewardEpoch:18,...(creditedXp>h.xp?{skinBonusXp:creditedXp-h.xp,creditedXp}:{}),habit:id");
 const output='dist';
 await rm(output,{recursive:true,force:true});
 await mkdir(output,{recursive:true});
@@ -55,7 +81,7 @@ characterAssets.push(...skinAssets,...await publishSkinPreviews(output,skinCatal
 const manifest=JSON.parse(await readFile('manifest.webmanifest','utf8'));
 manifest.name='Eldervale IRL Companion';manifest.description='Your Eldervale skills, quests, habits and daily progress. Play the 3D world in the native client.';
 await writeFile(output+'/manifest.webmanifest',JSON.stringify(manifest,null,2));
-const cacheName=marker+'-companion-only-mc10-tripo3-iron-helm-sk4j-cc1-fc1-fc2-fc3-fc5-fc6';
+const cacheName=marker+'-companion-only-mc10-tripo3-iron-helm-sk4j-cc1-fc1-fc2-fc3-fc5-fc6-sk7';
 // Preserve existing app identity, account storage and offline shell. Only
 // companion-owned same-origin files may enter the new cache; no Three.js CDN.
 const worker="const C="+JSON.stringify(cacheName)+";const A="+JSON.stringify(precache)+";\n"+
