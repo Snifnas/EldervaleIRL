@@ -1582,9 +1582,9 @@
     },
     {
       "path": "scripts/test-mobile-browser-mc4.mjs",
-      "sha": "08d921470a1d0c38a178c65c49838bbb4c96d6b5",
-      "bytes": 12969,
-      "domain": "Mobile companion packaging and regression"
+      "sha": "d3d43c361161b7423149577587547a58ef522ef1",
+      "bytes": 13168,
+      "domain": "AI8 CC1 default Collection and original MR6 mount regression"
     },
     {
       "path": "scripts/test-mobile-browser-mc5.mjs",
@@ -1987,6 +1987,12 @@
       "sha": "9b6aff6efc8b6b673e850878865bcc1199ae3a79",
       "bytes": 1393,
       "domain": "AI7 explicitly reviewed source-bound intake and promotion orchestration"
+    },
+    {
+      "path": ".github/workflows/ai8-toolchain.yml",
+      "sha": "c8b6dced3c95a95bbe2e5e7bd3b69d26acf2936b",
+      "bytes": 1723,
+      "domain": "AI8 offline public toolchain only, no private assets or runtime changes"
     }
   ]
 }

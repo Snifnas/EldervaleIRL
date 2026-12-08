@@ -1,0 +1,39 @@
+name: AI8 offline optimizer toolchain
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/ai8-toolchain.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  toolchain:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Package only pinned public toolchain and review code
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/ai8-toolchain/native/tools /tmp/ai8-toolchain/native/data /tmp/ai8-toolchain/native/asset-intake/queue /tmp/ai8-toolchain/shared/skins
+          cp package.json package-lock.json /tmp/ai8-toolchain/
+          cp -a node_modules /tmp/ai8-toolchain/
+          cp native/tools/{asset_optimize,asset_register,asset_rig,skin-rig-transfer}.mjs /tmp/ai8-toolchain/native/tools/
+          cp native/data/skins-v1.json /tmp/ai8-toolchain/native/data/
+          cp shared/skins/*.mjs shared/skins/catalog-v1.json /tmp/ai8-toolchain/shared/skins/
+          cp native/asset-intake/queue/sakura-revolver.json /tmp/ai8-toolchain/native/asset-intake/queue/
+          cd /tmp/ai8-toolchain
+          printf '%s\n' "$GITHUB_SHA" > SOURCE_COMMIT.txt
+          find . -type f -print0 | sort -z | xargs -0 sha256sum > /tmp/ai8-sha256.txt
+          mv /tmp/ai8-sha256.txt SHA256SUMS.txt
+          tar -czf /tmp/ai8-toolchain.tar.gz .
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ai8-offline-toolchain
+          path: /tmp/ai8-toolchain.tar.gz
+          if-no-files-found: error
+          retention-days: 1
