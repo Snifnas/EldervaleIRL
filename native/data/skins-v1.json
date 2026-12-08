@@ -385,6 +385,67 @@
         "Defence": 0.08
       },
       "xpRewardEnabled": true
+    },
+    "crystalor": {
+      "id": "crystalor",
+      "name": "Crystalor",
+      "rarity": "epic",
+      "status": "candidate",
+      "previewListed": true,
+      "nativeModel": "res://assets/generated/skins/crystalor.glb",
+      "companionModel": null,
+      "combat": {
+        "style": "sword",
+        "weapon": "Crystal Greatsword",
+        "shield": null
+      },
+      "boosts": {
+        "defence": 0.06,
+        "hp": 0.04
+      },
+      "perk": null,
+      "unlock": {
+        "type": "shop",
+        "priceGP": 2400,
+        "label": "Purchase in the Skin Shop for 2,400 gp"
+      },
+      "assetReview": {
+        "sourceName": "Crystalor.glb",
+        "sourceSha256": "33e83c3de103cee8e8378d8897af94564dd32150874da00f436f012f671a9e1c",
+        "bytes": 152012756,
+        "triangles": 4958090,
+        "vertices": 2801942,
+        "textureCount": 3,
+        "textureSize": 2048,
+        "rigged": false,
+        "animationCount": 0,
+        "sourcePath": "assets/skins/source/crystalor.glb.parts",
+        "combatProvisional": true,
+        "reason": "Actual four-legged centaur with integrated greatsword; requires bespoke quadruped locomotion, weighted rig, separate weapon attachment, native SK5 and visual/performance acceptance. Companion sword profile is abstract turn-based combat only.",
+        "companionRelease": {
+          "schema": 1,
+          "sha256": "9cc2b4390a81a71ce2e01581f561c24346e92f113c4631d8e4375b792ea2feff",
+          "bytes": 6404936,
+          "triangles": 109999,
+          "textureSize": 2048,
+          "transport": "17 independently verified raw Git chunks",
+          "scope": "companion",
+          "visualReview": "Four-angle static base-colour render generated, front reviewed; no rig or PBR runtime acceptance",
+          "publication": "User-directed optimized companion publication; original private; independent distribution license not established"
+        }
+      },
+      "companionSource": {
+        "sha256": "9cc2b4390a81a71ce2e01581f561c24346e92f113c4631d8e4375b792ea2feff",
+        "bytes": 6404936,
+        "yaw": 0,
+        "parts": 17
+      },
+      "companionShop": true,
+      "xpBoosts": {
+        "Mining": 0.15,
+        "Smithing": 0.1
+      },
+      "xpRewardEnabled": true
     }
   }
 }
