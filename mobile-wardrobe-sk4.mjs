@@ -2,19 +2,21 @@ import {wardrobeRows,previewModel,canPreview,canDisplay,displayedSkin,appearance
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let current=null;
 const buttonStyle="text-align:left;white-space:normal;min-height:44px";
-export async function openWardrobe(state,{owner=null,live=()=>true,buy=null,initialFilter='owned'}={}){
+export async function openWardrobe(state,{owner=null,live=()=>true,buy=null,initialFilter='owned',host=null,onBack=null,routeSignal=null}={}){
  current?.close();
- if(!live())return;
+ if(!live()||routeSignal?.aborted)return;
  const controller=new AbortController(),signal=controller.signal;
- const dlg=document.createElement("dialog");dlg.className="ec7-character";dlg.dataset.skinWardrobe="1";
+ const embedded=!!host,shop=initialFilter==="shop";
+ const dlg=document.createElement(embedded?"section":"dialog");dlg.className="ec7-character";dlg.dataset.skinWardrobe="1";
  dlg.style.cssText="width:min(94vw,540px);max-height:88dvh;overflow:auto;background:#202927;color:#e3e5dc;border:1px solid #68735e;padding:14px;border-radius:8px;box-sizing:border-box";
- dlg.setAttribute("aria-label","Character skins");
- dlg.innerHTML='<div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><h2 style="margin:0">Character</h2><button class="btn" data-close>Close</button></div><div data-content role="status">Loading skins…</div>';
- document.body.append(dlg);dlg.showModal();
+ if(embedded)dlg.style.cssText="width:100%;max-width:1000px;margin:0 auto;padding:4px 0;box-sizing:border-box";
+ dlg.setAttribute("aria-label",shop?"Skin Shop":"Character skins");
+ dlg.innerHTML='<div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><h2 style="margin:0">'+(shop?'Skin Shop':'Character')+'</h2><button class="btn" data-close>'+(embedded?'Back to More':'Close')+'</button></div><div data-content role="status">Loading skins…</div>';
+ if(embedded)host.append(dlg);else {document.body.append(dlg);dlg.showModal()}
  let preview=null,closed=false;
- const close=()=>{if(closed)return;closed=true;controller.abort();preview?.abort();window.removeEventListener("irl-profile-change",close);dlg.close();dlg.remove();if(current?.close===close)current=null};
+ const close=()=>{if(closed)return;closed=true;controller.abort();preview?.abort();window.removeEventListener("irl-profile-change",close);routeSignal?.removeEventListener("abort",close);if(!embedded)dlg.close();dlg.remove();if(current?.close===close)current=null};
  const alive=()=>!closed&&!signal.aborted&&live()&&dlg.isConnected;
- current={close};dlg.querySelector("[data-close]").onclick=close;dlg.addEventListener("cancel",e=>{e.preventDefault();close()});dlg.addEventListener("close",close);window.addEventListener("irl-profile-change",close);
+ current={close};routeSignal?.addEventListener("abort",close,{once:true});dlg.querySelector("[data-close]").onclick=()=>{if(embedded&&onBack)onBack();else close()};dlg.addEventListener("cancel",e=>{e.preventDefault();close()});dlg.addEventListener("close",close);window.addEventListener("irl-profile-change",close);
  try{
   const response=await fetch("./shared/skins/catalog-v1.json",{signal,credentials:"same-origin"});if(!response.ok)throw Error("Catalogue unavailable");
   const catalogue=await response.json();let models=null;try{const r=await fetch("./ma/skin-previews.json",{signal,credentials:"same-origin"});if(r.ok)models=await r.json()}catch{}if(!alive()){close();return}

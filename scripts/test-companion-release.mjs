@@ -17,7 +17,7 @@ assert(publisher.includes("r.status==='candidate'&&r.previewListed===true"));
 
 assert(publisher.includes("publishSkinPreviews(output,skinCatalogue)"));
 
-assert(publisher.includes("irlCommitCompanionPurchase")&&publisher.includes("skinShopOpen"));
+assert(publisher.includes("irlCommitCompanionPurchase")&&publisher.includes("ss1RenderRoute")&&publisher.includes("ss1Dispose")&&publisher.includes("history.pushState"));
 
 // Reviewed asset branches are validation-only, never auto-deployed to live-backed hosting previews.
 assert.equal(vercel.git?.deploymentEnabled?.['asset-release/**'],false);

@@ -19,25 +19,27 @@ export function catalogueGroups(rows){return [...new Set(rows.map(r=>r.region))]
 export function bestiaryProgress(rows){return {won:rows.filter(r=>r.won).length,total:rows.length,bosses:rows.filter(r=>r.boss&&r.won).length,bossTotal:rows.filter(r=>r.boss).length};}
 export function encounterHint(row,profile){if(!profile?.levels||!row.allowed)return "";const levels=Object.values(profile.levels);const average=levels.reduce((a,b)=>a+b,0)/levels.length;return row.level>average+15?"Challenging for your current combat skills":row.level<average-12?"Lower difficulty":"Level-appropriate encounter";}
 let current=null;
-export function openRegionalArena({live=()=>true,store=()=>window.irlWritingStore?.(),account=()=>window.irlAccountId?.(),call=args=>window.irlCombatRPCFC5?.(args)}={}){
- current?.();if(!live())return;
+export function openRegionalArena({live=()=>true,store=()=>window.irlWritingStore?.(),account=()=>window.irlAccountId?.(),call=args=>window.irlCombatRPCFC5?.(args),host=null,onBack=null,routeSignal=null}={}){
+ current?.();if(!live()||routeSignal?.aborted)return;
  const initial=store(),owner=initial?.owner??null;
  const alive=()=>!closed&&live()&&(store()?.owner??null)===owner;
- const dlg=document.createElement("dialog");dlg.className="ec7-character";dlg.dataset.regionalCombat="1";dlg.setAttribute("aria-label","Regional combat");
+ const embedded=!!host,dlg=document.createElement(embedded?"section":"dialog");dlg.className="ec7-character";dlg.dataset.regionalCombat="1";dlg.setAttribute("aria-label","Regional combat");
  dlg.style.cssText="width:min(94vw,540px);max-height:88dvh;overflow:auto;background:#202927;color:#e3e5dc;border:1px solid #68735e;padding:14px;border-radius:8px;box-sizing:border-box";
+ if(embedded)dlg.style.cssText="width:100%;max-width:1000px;margin:0 auto;padding:4px 0;box-sizing:border-box";
  let closed=false,busy=false,failed=false,rows=[],profiles=[],selected=null,encounter=null,region="",showTerminal=true,notice="";
  const key=appearanceKey(account());
  function preferred(){try{return key?localStorage.getItem(key):null}catch{return null}}
  function setPreferred(id){try{if(key)localStorage.setItem(key,id)}catch{}}
  const node=(tag,content,cls)=>{let n=document.createElement(tag);if(content!=null)n.textContent=content;if(cls)n.className=cls;return n};
  const button=(label,fn,disabled=false)=>{let b=node("button",label,"btn");b.type="button";b.style.cssText="min-height:44px;white-space:normal";b.disabled=disabled;b.onclick=()=>{if(!alive()){close();return}if(!busy)fn()};return b};
- const close=()=>{if(closed)return;closed=true;window.removeEventListener("irl-profile-change",close);dlg.close();dlg.remove();if(current===close)current=null};
- current=close;
- const header=node("header");header.style.cssText="display:flex;justify-content:space-between;align-items:center;gap:8px";
- header.append(node("h2","Combat Arena"),button("Close",close));header.lastChild.onclick=close;
+ const close=()=>{if(closed)return;closed=true;window.removeEventListener("irl-profile-change",close);routeSignal?.removeEventListener("abort",close);if(!embedded)dlg.close();dlg.remove();if(current===close)current=null};
+ current=close;routeSignal?.addEventListener("abort",close,{once:true});
+ const header=node(embedded?"div":"header");header.style.cssText="display:flex;justify-content:space-between;align-items:center;gap:8px";
+ const back=()=>{if(embedded&&onBack)onBack();else close()};
+ header.append(node("h2","Combat Arena"),button(embedded?"Back to More":"Close",back));header.lastChild.onclick=back;
  const info=node("p","Regional mode · first victories award gold and trophies. Rematches and training grant nothing. No combat XP.","tiny"),root=node("section");
- dlg.append(header,info,root);document.body.append(dlg);dlg.addEventListener("cancel",e=>{e.preventDefault();close()});dlg.addEventListener("close",close);window.addEventListener("irl-profile-change",close);dlg.showModal();
- const openPractice=()=>{close();practice({live})};
+ dlg.append(header,info,root);if(embedded)host.append(dlg);else document.body.append(dlg);dlg.addEventListener("cancel",e=>{e.preventDefault();close()});dlg.addEventListener("close",close);window.addEventListener("irl-profile-change",close);if(!embedded)dlg.showModal();
+ const openPractice=()=>{if(!embedded)close();practice({live})};
  const meter=(label,value,max,color)=>{let box=node("div");box.style.margin="8px 0";const caption=node("div",label+" · "+fmt(value)+" / "+fmt(max));caption.style.cssText="font-size:.9em;margin-bottom:4px";let track=node("div");track.setAttribute("role","meter");track.setAttribute("aria-label",label);track.setAttribute("aria-valuemin","0");track.setAttribute("aria-valuemax",String(max));track.setAttribute("aria-valuenow",String(value));track.style.cssText="height:10px;background:#101813;border-radius:4px;overflow:hidden";let fill=node("div");fill.style.cssText="height:100%;width:"+Math.max(0,Math.min(100,100*value/max))+"%;background:"+color;track.append(fill);box.append(caption,track);return box};
  function paint(){
   if(!alive()){close();return}root.replaceChildren();

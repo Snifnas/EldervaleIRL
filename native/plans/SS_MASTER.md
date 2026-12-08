@@ -16,3 +16,5 @@ User direction 2026-12-08: dedicated icon and destination for Skin Shop and Comb
 ## SS1 implementation contract
 Existing `mobile-nav-mc4.js`, `scripts/publish-companion.mjs`, `mobile-wardrobe-sk4.mjs`, `mobile-combat-fc2.mjs` and companion tests. Use companion-only route adapters and existing purchase/RPC guards, no schema changes. Route changes must not restart encounters or commit purchases; account change invalidates prior view; delayed imports must not mount stale routes. No duplicate floating buttons. Rollback by reverting SS1 source commit and republishing with a fresh cache revision. Existing MR6 full suite failure remains separate, not waived. 
 Status: planned; next SS1 source and focused verification.
+
+SS1 source pass: integrated two More rows and inline routes, kept original modal callers and transaction/RPC logic, rotated cache. Pinned-source publisher transformations, classic script parse, module syntax smoke and navigation menu smoke passed in connector JS; full build/browser/device tests pending. Next SS2 after targeted route validation; final SS10 gate remains mandatory.
