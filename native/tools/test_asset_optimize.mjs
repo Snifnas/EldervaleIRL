@@ -10,7 +10,7 @@ import sharp from "sharp";
 import {register,authoredSkin} from "./asset_register.mjs";
 import {rigBundle} from "./asset_rig.mjs";
 import {purchaseSkin,localSelection,shopPrice} from "../../shared/skins/wardrobe.mjs";
-import {encode,parse,geometry,optimize,profiles} from "./asset_optimize.mjs";
+import {encode,parse,geometry,optimize,profiles,validateOptimizationMethods,validateOptimizationPolicy} from "./asset_optimize.mjs";
 const dir=mkdtempSync(join(tmpdir(),"ai3-test-"));
 const hash=b=>createHash("sha256").update(b).digest("hex");
 try{
@@ -40,6 +40,16 @@ try{
  for(const [i,o] of m.outputs.entries()){assert.equal(o.file,profiles[i][0]+".glb");assert(o.triangles<=profiles[i][2]);assert(o.bytes<=profiles[i][3]);assert(o.textures.every(t=>Math.max(t.width,t.height)<=2048));assert.equal(o.skinnedNodes,0);assert.equal(hash(readFileSync(join(dest,o.file))),o.sha256)}
  assert(m.outputs[3].triangles<12800);assert.equal(hash(readFileSync(input)),receipt.sha256);
  await assert.rejects(optimize(input,dest,receipt));
+ const policy={schema:1,mode:"staged-static",sourceSha256:receipt.sha256};
+ assert.throws(()=>validateOptimizationPolicy({...policy,sourceSha256:"0".repeat(64)},receipt));
+ const staged=await optimize(input,join(dir,"staged"),receipt,policy);
+ validateOptimizationMethods(staged,receipt,policy);
+ assert.equal(staged.outputs[2].method.input,"mobile.glb");assert.equal(staged.outputs[2].method.inputSha256,staged.outputs[0].sha256);
+ assert.equal(staged.outputs[3].method.inputSha256,staged.outputs[2].sha256);
+ assert(staged.outputs.every((o,i)=>o.triangles<=profiles[i][2]));
+ const wrongMethod=structuredClone(staged);wrongMethod.outputs[2].method.inputSha256="a".repeat(64);assert.throws(()=>validateOptimizationMethods(wrongMethod,receipt,policy));
+ const wrongRig=structuredClone(staged);wrongRig.before.skinnedNodes=1;assert.throws(()=>validateOptimizationMethods(wrongRig,receipt,policy));
+ console.log("AI8 source-bound staged static LOD and negative tests passed");
  // AI4 exercises actual generated candidates, not fake metadata.
  const originalCatalog=JSON.parse(readFileSync(new URL("../../shared/skins/catalog-v1.json",import.meta.url)));
  const nativeCatalog=JSON.parse(readFileSync(new URL("../data/skins-v1.json",import.meta.url)));

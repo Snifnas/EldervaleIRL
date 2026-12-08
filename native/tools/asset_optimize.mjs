@@ -119,11 +119,39 @@ async function resize(d,bin,meta){
  return encode(d,Buffer.concat(buffers,n));
 }
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
-export async function optimize(input,dest,receipt){
+// Optional, explicitly source-bound strategy for static high-density meshes.
+// Never use gltfpack -sa: its geometry-only fallback can destroy textured seams.
+export function validateOptimizationPolicy(policy,receipt){
+ if(policy===null)return null;
+ req(policy&&typeof policy==="object"&&!Array.isArray(policy)&&same(Object.keys(policy).sort(),["mode","schema","sourceSha256"])&&policy.schema===1&&policy.mode==="staged-static"&&policy.sourceSha256===receipt.sha256,"Invalid source-bound optimization policy");
+ return policy;
+}
+export function loadOptimizationPolicy(repo,receipt){
+ req(typeof receipt.assetId==="string"&&/^[a-z0-9][a-z0-9-]{0,79}$/.test(receipt.assetId),"Invalid policy asset ID");
+ const p=join(repo,"native/asset-intake/optimization",receipt.assetId+".json");
+ if(!existsSync(p))return null;
+ const st=statSync(p);req(st.isFile()&&st.size<=4096,"Invalid optimization policy file");
+ return validateOptimizationPolicy(JSON.parse(readFileSync(p,"utf8")),receipt);
+}
+export function validateOptimizationMethods(manifest,receipt,policy){
+ validateOptimizationPolicy(policy,receipt);
+ req(Array.isArray(manifest.outputs)&&manifest.outputs.length===4,"Missing optimization methods");
+ if(policy===null){
+  req(manifest.outputs.every(o=>o.method===undefined),"Unexpected optimization method");return;
+ }
+ req(manifest.before?.skinnedNodes===0&&Array.isArray(manifest.before?.clips)&&manifest.before.clips.length===0,"Staged optimization requires static geometry");
+ for(const [i,o] of manifest.outputs.entries()){
+  const m=o.method,prior=i===2?manifest.outputs[0]:i===3?manifest.outputs[2]:null;
+  req(m&&same(Object.keys(m).sort(),["error","input","inputSha256","mode","scale","vertexOptimization"])&&m.mode==="staged-static"&&m.input===(prior?.file??"source")&&m.inputSha256===(prior?.sha256??receipt.sha256)&&m.scale===(prior ? .94 : .98)&&m.vertexOptimization===!!prior&&(!prior?[.035,.07,.1].includes(m.error):m.error===.1),"Invalid staged optimization method");
+ }
+}
+export async function optimize(input,dest,receipt,policy=null){
+ validateOptimizationPolicy(policy,receipt);
  req(!existsSync(dest),"Candidate output already exists");
  req(statSync(input).size===receipt.bytes&&receipt.bytes<=MAX,"Receipt size mismatch");
  const original=readFileSync(input);req(sha(original)===receipt.sha256,"Receipt SHA mismatch");
  const {d,bin}=parse(original),before=geometry(d,bin),imageMeta=await inspectImages(d,bin);
+ if(policy)req(before.skinnedNodes===0&&before.clips.length===0,"Staged optimization requires static geometry");
  mkdirSync(dirname(dest),{recursive:true});const scratch=mkdtempSync(join(dirname(dest),".ai3-"));
  try{
   const prepared=join(scratch,"prepared.glb");writeFileSync(prepared,await resize(d,bin,imageMeta));
@@ -131,21 +159,24 @@ export async function optimize(input,dest,receipt){
   for(const [name,target,cap,byteCap] of profiles){
    const output=join(scratch,name+".glb");let result;
    // Conservative simplification first. Retry with increased error tolerance, not unlimited degradation.
-   for(const error of [0.035,0.07,0.1]){
-    const ratio=Math.min(1,target/before.triangles);
-    execFileSync(process.execPath,[cli,"-i",prepared,"-o",output,"-noq","-kn","-ke","-km","-si",String(ratio),"-se",String(error),"-sp"],{timeout:180000,stdio:"pipe",maxBuffer:2*1024*1024});
+   const prior=policy?(name==="lod1"?results[0]:name==="lod2"?results[2]:null):null;
+   const sourcePath=prior?join(scratch,prior.file):prepared,scale=policy?(prior?.file ? .94 : .98):1;
+   for(const error of (prior?[.1]:[.035,.07,.1])){
+    const ratio=Math.min(1,target*scale/(prior?.triangles??before.triangles));
+    execFileSync(process.execPath,[cli,"-i",sourcePath,"-o",output,"-noq","-kn","-ke","-km","-si",String(ratio),"-se",String(error),"-sp",...(prior?["-sv"]:[])],{timeout:180000,stdio:"pipe",maxBuffer:2*1024*1024});
     req(statSync(output).size<=MAX,"Packed output exceeds source ceiling");
     const bytes=readFileSync(output),p=parse(bytes),after=geometry(p.d,p.bin,{packed:true}),textures=await inspectImages(p.d,p.bin);
     req(after.skinnedNodes===before.skinnedNodes&&same(after.joints,before.joints)&&same(after.clips,before.clips),"Pack lost rig/animation data");
     req(after.materials===before.materials&&after.images===before.images,"Pack changed material/image count");
     req(textures.every(t=>Math.max(t.width,t.height)<=TEX),"Texture target exceeded");
-    if(after.triangles<=cap&&bytes.length<=byteCap){result={file:name+".glb",target,cap,bytes:bytes.length,sha256:sha(bytes),...after,textures};break}
+    if(after.triangles<=cap&&bytes.length<=byteCap){result={file:name+".glb",target,cap,bytes:bytes.length,sha256:sha(bytes),...after,textures};if(policy)result.method={mode:"staged-static",input:prior?.file??"source",inputSha256:prior?.sha256??receipt.sha256,scale,error,vertexOptimization:!!prior};break}
    }
    req(result,"Could not meet geometry/byte target for "+name);results.push(result);
   }
   req(results[1].triangles>=results[2].triangles&&results[2].triangles>=results[3].triangles,"LOD ordering failed");
   rmSync(prepared);
   const manifest={schema:1,status:"candidate",approved:false,source:receipt,before:{...before,textures:imageMeta},outputs:results,remaining:["provenance and license","visual fidelity and scale","rig/weights and combat kit review","runtime and GPU acceptance"]};
+  validateOptimizationMethods(manifest,receipt,policy);
   writeFileSync(join(scratch,"candidate.json"),JSON.stringify(manifest,null,2)+"\n");renameSync(scratch,dest);
   return manifest;
  }finally{if(existsSync(scratch))rmSync(scratch,{recursive:true,force:true})}
@@ -155,7 +186,7 @@ if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.u
   const [input,dest,receiptPath]=process.argv.slice(2);req(input&&dest&&receiptPath,"Usage: asset_optimize.mjs input.glb NEW-output-folder receipt.json");
   const receipt=JSON.parse(readFileSync(receiptPath,"utf8"));
   req(receipt.version===1&&typeof receipt.assetId==="string"&&/^[a-z0-9][a-z0-9-]{0,79}$/.test(receipt.assetId)&&/^[0-9a-f]{64}$/.test(receipt.sha256)&&u(receipt.bytes),"Invalid receipt");
-  const m=await optimize(input,dest,receipt);
+  const m=await optimize(input,dest,receipt,loadOptimizationPolicy(root,receipt));
   console.log("AI3 candidate",receipt.assetId,JSON.stringify(m.outputs.map(({file,triangles,bytes})=>({file,triangles,bytes}))));
  }catch(e){console.error("AI3 rejected:",e.message?.split("\n")[0]?.slice(0,200));process.exitCode=1}
 }

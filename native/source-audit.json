@@ -1990,8 +1990,8 @@
     },
     {
       "path": ".github/workflows/ai8-toolchain.yml",
-      "sha": "c8b6dced3c95a95bbe2e5e7bd3b69d26acf2936b",
-      "bytes": 1723,
+      "sha": "2fd2ec74278523232ec529c53a8f0705728e4e13",
+      "bytes": 1995,
       "domain": "AI8 offline public toolchain only, no private assets or runtime changes"
     }
   ]

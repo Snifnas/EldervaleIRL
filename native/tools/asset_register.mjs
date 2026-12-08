@@ -4,7 +4,7 @@ import {resolve,dirname,join} from "node:path";
 import {fileURLToPath,pathToFileURL} from "node:url";
 import {createHash} from "node:crypto";
 import {isDeepStrictEqual as same} from "node:util";
-import {parse,geometry,inspectImages,profiles} from "./asset_optimize.mjs";
+import {parse,geometry,inspectImages,profiles,loadOptimizationPolicy,validateOptimizationMethods} from "./asset_optimize.mjs";
 import {skinBoostDetails,validPreviewModel} from "../../shared/skins/wardrobe.mjs";
 const root=fileURLToPath(new URL("../../",import.meta.url));
 const req=(ok,msg)=>{if(!ok)throw Error(msg)};
@@ -46,6 +46,7 @@ export async function register(candidate,receipt,dest,{repo=root,authoring=null}
  req(same(readdirSync(candidate).sort(),expected),"Unexpected candidate files");
  const manifest=json(join(candidate,"candidate.json"));
  req(manifest.schema===1&&manifest.status==="candidate"&&manifest.approved===false&&same(manifest.source,receipt)&&Array.isArray(manifest.outputs)&&manifest.outputs.length===4,"Invalid candidate receipt/status");
+ validateOptimizationMethods(manifest,receipt,loadOptimizationPolicy(repo,receipt));
  const verified=[];
  for(const [i,[name,target,cap,byteCap]] of profiles.entries()){
   const m=manifest.outputs[i],file=name+".glb",p=join(candidate,file),s=lstatSync(p);
@@ -53,7 +54,7 @@ export async function register(candidate,receipt,dest,{repo=root,authoring=null}
   const bytes=readFileSync(p);req(sha(bytes)===m.sha256,"Candidate checksum mismatch");
   const parsed=parse(bytes),g=geometry(parsed.d,parsed.bin,{packed:true}),textures=await inspectImages(parsed.d,parsed.bin);
   req(g.triangles<=cap&&Object.entries(g).every(([k,v])=>same(v,m[k]))&&same(textures,m.textures)&&textures.every(t=>Math.max(t.width,t.height)<=2048),"Candidate geometry or texture mismatch");
-  verified.push({file,sha256:m.sha256,bytes:s.size,...g,textures});
+  verified.push({file,sha256:m.sha256,bytes:s.size,...g,textures,...(m.method?{method:m.method}:{})});
  }
  req(verified[1].triangles>=verified[2].triangles&&verified[2].triangles>=verified[3].triangles,"LOD order");
  const id=receipt.assetId,kind=receipt.kind;
@@ -84,7 +85,7 @@ export async function register(candidate,receipt,dest,{repo=root,authoring=null}
    const targetFile=join(scratch,sourcePath);mkdirSync(dirname(targetFile),{recursive:true});copyFileSync(join(candidate,v.file),targetFile);
    // Proposed copies only. Never change current status, entitlement or reward controls.
    row.companionSource={sha256:v.sha256,bytes:v.bytes,yaw};
-   row.assetReview={...row.assetReview,sourcePath,combatProvisional:true,automatedCandidate:{sourceSha256:receipt.sha256,outputs:verified.map(({file,sha256,bytes,triangles})=>({file,sha256,bytes,triangles})),approved:false,registration:"AI4"}};
+   row.assetReview={...row.assetReview,sourcePath,combatProvisional:true,automatedCandidate:{sourceSha256:receipt.sha256,outputs:verified.map(({file,sha256,bytes,triangles,method})=>({file,sha256,bytes,triangles,...(method?{method}:{})})),approved:false,registration:"AI4"}};
    shared.skins[id]=row;put(scratch,sharedPath,shared);put(scratch,nativePath,shared);
    identity.binding={kind:"skin",state:"draft",catalogues:[sharedPath,nativePath],sourcePath,preview,existing:!!old,priorRowSha256:old?sha(Buffer.from(JSON.stringify(old))):null,nativeApprovalRequired:true,companionPublicationRequired:true};
   }else{
