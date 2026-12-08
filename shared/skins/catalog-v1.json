@@ -304,6 +304,87 @@
         "Prayer": 0.15
       },
       "xpRewardEnabled": true
+    },
+    "lebanese-warrior": {
+      "id": "lebanese-warrior",
+      "name": "Lebanese Warrior",
+      "rarity": "rare",
+      "status": "candidate",
+      "previewListed": true,
+      "nativeModel": "res://assets/generated/skins/lebanese-warrior.glb",
+      "companionModel": null,
+      "combat": {
+        "style": "sword",
+        "weapon": "Cedar Scimitar",
+        "shield": null
+      },
+      "boosts": {
+        "damage": 0.04,
+        "defence": 0.06
+      },
+      "perk": null,
+      "unlock": {
+        "type": "shop",
+        "priceGP": 1500,
+        "label": "Purchase in the Skin Shop for 1,500 gp"
+      },
+      "assetReview": {
+        "sourceName": "lebanese warrior woman 3d model.glb",
+        "sourceSha256": "3c1c3f33b5c8910c7cdfdc3a2d8340d5263728c60eeaba20e17796b9838ad34b",
+        "bytes": 61579232,
+        "triangles": 1969436,
+        "vertices": 1082734,
+        "textureCount": 1,
+        "textureSize": 4096,
+        "rigged": false,
+        "animationCount": 0,
+        "sourcePath": "assets/skins/source/lebanese-warrior.glb.parts",
+        "combatProvisional": true,
+        "reason": "Actual static sword-fighter preview; separate sword geometry, canonical rig, native animation and arena server profile pending.",
+        "companionRelease": {
+          "schema": 1,
+          "sha256": "b3528d0d81bbd7fc83ca5bbee5ce0dc8ac4cca42ec5cf3c34063b24929f7f9d4",
+          "bytes": 4541900,
+          "triangles": 109998,
+          "textureSize": 2048,
+          "transport": "verified 12 raw binary chunks",
+          "scope": "companion",
+          "visualReview": "Three-angle actual optimized static base-color comparison with source; no native rig or animation approval",
+          "publication": "User-directed optimized companion publication; original private; independent license not established"
+        },
+        "nativeCandidates": [
+          {
+            "file": "lod0.glb",
+            "triangles": 49996,
+            "bytes": 2437996,
+            "sha256": "7332493eb505e1350f1840d51d563e20515b1cb4645abd1533a5c82f612548f1"
+          },
+          {
+            "file": "lod1.glb",
+            "triangles": 21998,
+            "bytes": 1742040,
+            "sha256": "5bf39c3c3270c954c67af44b322354a39bfd65cc03522ccca53251c5110691a2"
+          },
+          {
+            "file": "lod2.glb",
+            "triangles": 8994,
+            "bytes": 1404040,
+            "sha256": "ef23a2b1901e329fe67b4bcaa8c85c663b4b41d69262363cfa881dc0f52c2fb4"
+          }
+        ]
+      },
+      "companionSource": {
+        "sha256": "b3528d0d81bbd7fc83ca5bbee5ce0dc8ac4cca42ec5cf3c34063b24929f7f9d4",
+        "bytes": 4541900,
+        "yaw": 0,
+        "parts": 12
+      },
+      "companionShop": true,
+      "xpBoosts": {
+        "Strength": 0.12,
+        "Defence": 0.08
+      },
+      "xpRewardEnabled": true
     }
   }
 }

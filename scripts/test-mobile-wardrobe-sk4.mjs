@@ -265,3 +265,14 @@ assert.deepEqual(skinLinkTarget(live,"unknown","Agility"),{category:"all",skin:n
 assert.deepEqual(skinLinkTarget(live,"__proto__","fake"),{category:"shop",skin:null,skill:"all"});
 assert.equal(skinForBoss(live,"frostpine-boss"),"ice-warrior");assert.equal(skinForBoss(live,"fake"),null);
 console.log("SS9 validated read-only skin navigation targets passed");
+
+// Lebanese Warrior: real source reconstruction, shop gate and native fail-closed selection.
+const lwId="lebanese-warrior",lw=live.skins[lwId];
+assert.equal(lw.status,"candidate");assert.equal(lw.rarity,"rare");assert.equal(shopPrice(live,lwId),1500);assert.equal(lw.companionSource.parts,12);
+const lwBytes=await readSkinSource("assets/skins/source/"+lwId+".glb",lw.companionSource);
+assert.equal(lwBytes.length,4541900);assert.equal(createHash("sha256").update(lwBytes).digest("hex"),"b3528d0d81bbd7fc83ca5bbee5ce0dc8ac4cca42ec5cf3c34063b24929f7f9d4");assert.equal(previewTriangles(lwBytes),109998);
+const lwModels={schema:1,models:{[lwId]:{file:"skin-"+lwId+".glb",sha256:lw.companionSource.sha256,bytes:lwBytes.length,triangles:109998,yaw:0}}};
+const lwWallet={coins:3000,xp:{Strength:100},other:{preserve:true}};
+assert(canPreview(live,lwWallet,lwId,lwModels));assert.equal(purchaseSkin(live,lwWallet,lwId,null,1500),null);assert.equal(purchaseSkin(live,{...lwWallet,coins:1499},lwId,lwModels,1500),null);assert.equal(purchaseSkin(live,lwWallet,lwId,lwModels,1499),null);
+const lwOwned=purchaseSkin(live,lwWallet,lwId,lwModels,1500);assert(lwOwned);assert.equal(lwOwned.coins,1500);assert.deepEqual(lwOwned.xp,lwWallet.xp);assert.deepEqual(lwOwned.other,lwWallet.other);assert(canDisplay(live,lwOwned,lwId,lwModels));assert.equal(purchaseSkin(live,lwOwned,lwId,lwModels,1500),null);assert.equal(localSelection(live,{skinsV1:{version:1,owned:[lwId],active:lwId}},lwId),null);
+console.log("Lebanese Warrior exact preview source and purchase gates passed");

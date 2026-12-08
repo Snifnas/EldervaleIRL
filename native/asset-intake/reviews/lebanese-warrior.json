@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "assetId": "lebanese-warrior",
+  "source": "3c1c3f33b5c8910c7cdfdc3a2d8340d5263728c60eeaba20e17796b9838ad34b",
+  "sourceBytes": 61579232,
+  "optimizer": {
+    "sourceCommit": "9a561368be0f5fd4aec214a85bcef85dd9e64555",
+    "artifactSha256": "f460b259208a4e4f27bda5315a142605f0ee0bd601c522053e8c2e93fc2430f7",
+    "method": "repository-pinned AI3 generic optimizer; all four geometry/texture budgets passed"
+  },
+  "outputs": [
+    {
+      "file": "mobile.glb",
+      "triangles": 109998,
+      "bytes": 4541900,
+      "sha256": "b3528d0d81bbd7fc83ca5bbee5ce0dc8ac4cca42ec5cf3c34063b24929f7f9d4"
+    },
+    {
+      "file": "lod0.glb",
+      "triangles": 49996,
+      "bytes": 2437996,
+      "sha256": "7332493eb505e1350f1840d51d563e20515b1cb4645abd1533a5c82f612548f1"
+    },
+    {
+      "file": "lod1.glb",
+      "triangles": 21998,
+      "bytes": 1742040,
+      "sha256": "5bf39c3c3270c954c67af44b322354a39bfd65cc03522ccca53251c5110691a2"
+    },
+    {
+      "file": "lod2.glb",
+      "triangles": 8994,
+      "bytes": 1404040,
+      "sha256": "ef23a2b1901e329fe67b4bcaa8c85c663b4b41d69262363cfa881dc0f52c2fb4"
+    }
+  ],
+  "visual": "Three-angle static base-color/normal comparison of original vs exact mobile GLB; design and sword preserved. Native LOD visual and animated validation pending.",
+  "nativeApproved": false,
+  "companionScope": "User-directed direct-to-main companion publication; CI/release verification pending; no raw source publication; independent redistribution licence not established."
+}
