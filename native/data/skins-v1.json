@@ -183,6 +183,58 @@
         "Attack": 0.04,
         "Smithing": 0.03
       }
+    },
+    "sakura-revolver": {
+      "id": "sakura-revolver",
+      "name": "Sakura Revolver",
+      "rarity": "epic",
+      "status": "candidate",
+      "previewListed": true,
+      "nativeModel": "res://assets/generated/skins/sakura-revolver.glb",
+      "companionModel": null,
+      "combat": {
+        "style": "unarmed",
+        "weapon": null,
+        "shield": null
+      },
+      "boosts": {
+        "damage": 0.06,
+        "precision": 0.05,
+        "special": 0.04
+      },
+      "perk": null,
+      "unlock": {
+        "type": "shop",
+        "priceGP": 2400,
+        "label": "Purchase in the Skin Shop for 2,400 gp"
+      },
+      "assetReview": {
+        "sourceName": "sakura-revolver 3d model.glb",
+        "sourceSha256": "67800b422b143d63e3ee01992c41d600ae639a8671f8eb998b933f706e63f276",
+        "bytes": 40360548,
+        "triangles": 4961708,
+        "vertices": 2566457,
+        "textureCount": 3,
+        "textureSize": 4096,
+        "rigged": false,
+        "animationCount": 0,
+        "textureCandidateSha256": "d259222c602c959a6fcd9eb690039a4d2e1c649e7e12598bffdd2dc0af38615d",
+        "textureCandidateBytes": 31000148,
+        "textureCandidateSize": 2048,
+        "sourcePath": "assets/skins/source/sakura-revolver.glb",
+        "combatProvisional": true,
+        "reason": "Unrigged source; binary transfer, mesh reduction, visual inspection, actual weapon kit and combat profile review pending. Unarmed is a placeholder, not a revolver implementation."
+      },
+      "companionSource": {
+        "sha256": "d259222c602c959a6fcd9eb690039a4d2e1c649e7e12598bffdd2dc0af38615d",
+        "bytes": 31000148,
+        "yaw": 0
+      },
+      "companionShop": true,
+      "xpBoosts": {
+        "Ranged": 0.05,
+        "Fletching": 0.03
+      }
     }
   }
 }

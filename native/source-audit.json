@@ -1264,7 +1264,7 @@
     },
     {
       "path": "scripts/publish-companion.mjs",
-      "sha": "0b2293017048f9ce57566f28305e6c523c207c34",
+      "sha": "8047cbb233d42e46442b4018f3c219ecd5b8cf4a",
       "bytes": 9454,
       "domain": "FC6 full bestiary regression, companion usability and release validation"
     },
@@ -1576,8 +1576,8 @@
     },
     {
       "path": "scripts/test-mobile-wardrobe-sk4.mjs",
-      "sha": "355ebe7254314dcc9ba6815cc7abf390ce7946c1",
-      "bytes": 9349,
+      "sha": "315a1eb9dcf961ecb419b361a88b856187590c84",
+      "bytes": 10551,
       "domain": "SK4 read-only companion wardrobe and packaging regression"
     },
     {
@@ -1666,8 +1666,8 @@
     },
     {
       "path": "shared/skins/catalog-v1.json",
-      "sha": "39b034f611ca78240b97407d3ccc92c82ee27e20",
-      "bytes": 6120,
+      "sha": "1c4e5d7c8489052f04085cd99854beac7cee01f3",
+      "bytes": 7888,
       "domain": "SK shared catalogue, pure rules or isolated regression fixture; not wired to browser runtime"
     },
     {

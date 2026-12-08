@@ -118,3 +118,15 @@ assert.equal(canDisplay(live,samOwned,samurai,samModels),true);
 assert.equal(localSelection(live,samOwned,samurai),null);
 assert.deepEqual(details(samurai),{boosts:[{key:"damage",label:"Damage",percent:5},{key:"precision",label:"Accuracy",percent:4}],xpBoosts:[{key:"Attack",label:"Attack XP",percent:4},{key:"Smithing",label:"Smithing XP",percent:3}],perk:{name:"Duelist",effects:[{key:"riposte",label:"Riposte",percent:8}]},weapon:"Cybernetic Katana"});
 console.log("SK4I Samurai exact GLB source, companion purchase and planned boost projection passed");
+
+// SK4J: candidate registration must not sell absent artwork or grant native ownership.
+const sakura="sakura-revolver", sak=live.skins[sakura];
+assert.equal(sak.status,"candidate");assert.equal(shopPrice(live,sakura),2400);
+const sakWallet={...wallet,coins:3000};
+assert.equal(canPreview(live,sakWallet,sakura,{schema:1,models:{}}),false);
+assert.equal(purchaseSkin(live,sakWallet,sakura,null,2400),null);
+assert.equal(localSelection(live,{skinsV1:{version:1,owned:[sakura],active:sakura}},sakura),null);
+assert.deepEqual(details(sakura),{boosts:[{key:"damage",label:"Damage",percent:6},{key:"precision",label:"Accuracy",percent:5},{key:"special",label:"Special attacks",percent:4}],xpBoosts:[{key:"Ranged",label:"Ranged XP",percent:5},{key:"Fletching",label:"Fletching XP",percent:3}],perk:null,weapon:null});
+const sakBytes=await readSkinSource("assets/skins/source/"+sakura+".glb",sak.companionSource);
+if(sakBytes){assert.equal(sakBytes.length,sak.companionSource.bytes);assert.equal(createHash("sha256").update(sakBytes).digest("hex"),sak.companionSource.sha256);assert.equal(previewTriangles(sakBytes),4961708);}
+console.log("SK4J candidate metadata and missing-preview purchase guard passed");
