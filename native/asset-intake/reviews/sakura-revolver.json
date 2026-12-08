@@ -1,0 +1,54 @@
+{
+  "schema": 1,
+  "assetId": "sakura-revolver",
+  "sourceSha256": "67800b422b143d63e3ee01992c41d600ae639a8671f8eb998b933f706e63f276",
+  "sourceBytes": 40360548,
+  "sourceTriangles": 4961708,
+  "optimizerRevision": "9a561368be0f5fd4aec214a85bcef85dd9e64555",
+  "toolchainRun": 48037507623,
+  "toolchainArtifactSha256": "f460b259208a4e4f27bda5315a142605f0ee0bd601c522053e8c2e93fc2430f7",
+  "status": "private-static-review",
+  "approved": false,
+  "publishAllowed": false,
+  "outputs": [
+    {
+      "file": "mobile.glb",
+      "triangles": 107784,
+      "bytes": 9541792,
+      "sha256": "01936e582d043856fd427525504d3a4dc8f9ef0b63dc0c105e294f6bb8cbf7d6"
+    },
+    {
+      "file": "lod0.glb",
+      "triangles": 48984,
+      "bytes": 7451472,
+      "sha256": "354d46565764438ad413e2b7d62af2c86e9f297a9b5fb4cbb675320970ed3c1e"
+    },
+    {
+      "file": "lod1.glb",
+      "triangles": 20678,
+      "bytes": 6759044,
+      "sha256": "dacfaf476991a0ff9b873ca2158c73d68e145de06ab33d778956c050e3015e01"
+    },
+    {
+      "file": "lod2.glb",
+      "triangles": 8460,
+      "bytes": 6423840,
+      "sha256": "7db3d2c4e4e246bdda3d4e27028813ccf2e3429b9849156527744763767e6867"
+    }
+  ],
+  "textureSize": 2048,
+  "registrationSha256": "50841ab8b02d3186c845483260d0c2966e82d8d14069af7f5301b7e6d9fb3a66",
+  "candidateManifestSha256": "7253ae94e1baf69317f22520f9af26ae961198f773c41ebe3613ea567a530cf9",
+  "rigReportSha256": "1ee0a26f250a31d7e7c3b81048e28b338df23c5c6bf5e1753c4a482b32a2d75a",
+  "reviewImageSha256": "037a369d0579c5acd47893290f792df04be88870086418b2ac20fb65413a2b01",
+  "reviewBundleSha256": "5ec0ba03daa0413bca485eb8d0013fe22b03e2cb4e168d81af0ec2d123f74eca",
+  "reviewMethod": "CPU raster of base color and vertex normals at four yaw angles; compared exact output bytes, not source PBR/gameplay render",
+  "observations": [
+    "Staged LODs preserve textures much better than rejected aggressive direct simplification",
+    "One static posed mesh, two revolvers and a back-mounted katana, no skeleton or animation clips",
+    "Front orientation requires renderer-specific yaw check"
+  ],
+  "rigStatus": "blocked",
+  "licenseStatus": "unverified",
+  "privateFixture": "actual mobile bytes validated; simulated 2400 GP purchase and equip, invalid purchase and native candidate rejection, XP disabled by default; fixture-only enable yields Ranged 800 to 960 and Fletching 800 to 880; no production writes"
+}
