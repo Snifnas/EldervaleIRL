@@ -154,7 +154,12 @@ func _show_skin() -> void:
 		if (rate is int or rate is float) and is_finite(float(rate)) and float(rate)>0.0:
 			lines.append(str(skill)+" XP +%d%%" % roundi(clampf(float(rate),0.0,0.5)*100.0))
 	if not xp_boosts.is_empty():
-		lines.append("Skill XP bonuses require an approved, owned and equipped skin.")
+		if entry.get("xpRewardEnabled")!=true:
+			lines.append("Listed skill XP bonuses are not enabled for rewards yet.")
+		elif entry.get("status")!="approved":
+			lines.append("Native skill XP bonuses are pending playable-skin approval.")
+		else:
+			lines.append("Skill XP bonuses apply only while this approved skin is owned and equipped.")
 	var defense: Variant=boosts.get("defence")
 	if defense is int or defense is float:
 		lines.append("Defence +%d%%" % roundi(clampf(float(defense),0,0.15)*100))

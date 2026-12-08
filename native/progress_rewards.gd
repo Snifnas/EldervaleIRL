@@ -64,7 +64,10 @@ static func give(c: Dictionary,s: Dictionary,name: String,stamp: String,count: i
 static func gain(c: Dictionary,s: Dictionary,skill: String,amount: int,stamp: String,eligible: bool=false,skin_catalogue: Dictionary={}) -> Dictionary:
 	var old_xp: float=maxf(0.0,float(s["xp"][skill]))
 	var old: int=RULES.level(old_xp)
-	var award: Dictionary=SKIN_COMBAT.xp_award(_skin_catalogue() if skin_catalogue.is_empty() else skin_catalogue,s,skill,amount) if eligible else {"skinId":null,"base":maxi(0,amount),"bonus":0,"total":maxi(0,amount)}
+	var award: Dictionary={"skinId":null,"base":maxi(0,amount),"bonus":0,"total":maxi(0,amount)}
+	if eligible:
+		var catalogue: Dictionary=_skin_catalogue() if skin_catalogue.is_empty() else skin_catalogue
+		award=SKIN_COMBAT.xp_award(catalogue,s,skill,amount)
 	var room: int=maxi(0,floori(200000000.0-old_xp))
 	var base_credit: int=mini(int(award["base"]),room)
 	var bonus_credit: int=mini(int(award["bonus"]),maxi(0,room-base_credit))

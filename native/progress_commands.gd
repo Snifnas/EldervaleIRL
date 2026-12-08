@@ -22,7 +22,6 @@ const MEDIA=preload("res://media_quest.gd")
 const GAMES=preload("res://game_quest.gd")
 const GLIMPSE=preload("res://sublime_habit.gd")
 const DIAGNOSTIC=preload("res://diagnostic_habit.gd")
-const SKIN_RULES=preload("res://skin_rules.gd")
 
 static func reject(reason: String) -> Dictionary:
 	return {"ok":false,"reason":reason}
