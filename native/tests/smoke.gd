@@ -647,7 +647,38 @@ func _test() -> void:
 			if not _require(detail_mesh!=null and detail_mesh.get_surface_count()>=1 and detail_mesh.get_aabb().size.is_finite() and detail_mesh.get_aabb().size.y<0.8 and detail_mesh.surface_get_array_len(0)<=6000000,"Invalid HD7 motif: "+id): return
 	var counts: Dictionary=map_data["counts"]
 	if not _require(int(counts["regions"])==13 and int(counts["rooms"])>=20 and int(counts["curiosities"])>=20,"Incomplete world catalogue"): return
-	if not _require(source.get("archive_installed") and source.get("wayfarer_installed") and world.get("entrances").size()==int(counts["rooms"])+2 and world.get("curiosities").size()==int(counts["placedCuriosities"]),"Native world omitted original rooms or archive"): return
+	# Source data includes two validated native archive extensions; the Veiled
+	# Archive is a separate runtime entrance registered with its NPC.
+	if not _require(source.get("archive_installed") and source.get("wayfarer_installed"),"Native archive or wayfarer site not installed"): return
+	var expected_rooms: Array[String]=[]
+	for room in map_data["rooms"]:
+		expected_rooms.append(str(room.get("id","")))
+	var archive_room_id: String=preload("res://lantern_archive_site.gd").ID
+	var wayfarer_room_id: String=preload("res://wayfarer_site.gd").ID
+	if not _require(expected_rooms.size()==int(counts["rooms"])+2 and expected_rooms.count(archive_room_id)==1 and expected_rooms.count(wayfarer_room_id)==1,"Native source room inventory mismatch"): return
+	var veiled_id: String=preload("res://veiled_archive_catalog.gd").ID
+	var veiled_people: int=0
+	for person in world.get("npc_entries"):
+		if person.get("data",{}).get("id","")==veiled_id:
+			veiled_people+=1
+	if not _require(veiled_people<=1,"Duplicate Veiled Archive keeper"): return
+	if veiled_people==1:
+		expected_rooms.append(veiled_id)
+	var actual_rooms: Array[String]=[]
+	for entry in world.get("entrances"):
+		actual_rooms.append(str(entry.get("room",{}).get("id","")))
+	expected_rooms.sort()
+	actual_rooms.sort()
+	if not _require(actual_rooms==expected_rooms,"Native room inventory mismatch: expected "+str(expected_rooms)+" got "+str(actual_rooms)): return
+	var expected_curiosities: Array[String]=[]
+	for curiosity in map_data["curiosities"]:
+		if curiosity.get("placed",false): expected_curiosities.append(str(curiosity.get("id","")))
+	var actual_curiosities: Array[String]=[]
+	for curiosity in world.get("curiosities"):
+		actual_curiosities.append(str(curiosity.get("id","")))
+	expected_curiosities.sort()
+	actual_curiosities.sort()
+	if not _require(expected_curiosities.size()==int(counts["placedCuriosities"]) and actual_curiosities==expected_curiosities,"Native original curiosity inventory mismatch"): return
 	var archive_site=preload("res://lantern_archive_site.gd")
 	if not _require(source.call("blocked",archive_site.CENTRE) and source.call("walkable",archive_site.DOOR) and source.call("walkable",archive_site.KEEPER),"Archive collision or entrance invalid"): return
 	var archive_path: PackedVector2Array=source.call("route",Vector2(0,-13.6),archive_site.DOOR)
