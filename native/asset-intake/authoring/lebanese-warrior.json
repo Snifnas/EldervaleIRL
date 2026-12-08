@@ -1,0 +1,14 @@
+{
+  "name": "Lebanese Warrior",
+  "rarity": "rare",
+  "priceGP": 1500,
+  "boosts": {
+    "damage": 0.04,
+    "defence": 0.06
+  },
+  "xpBoosts": {
+    "Strength": 0.12,
+    "Defence": 0.08
+  },
+  "yaw": 0
+}
