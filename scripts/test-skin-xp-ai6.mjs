@@ -6,6 +6,8 @@ for(const token of [
  "gain(k,xp,!!(meta.quest||meta.daily))",
  "gain('Thieving',32,true)",
  "gain(h.skill,h.xp,true)",
+ "let before,earned=[],creditedXp=0,baseXp=0,skinBonusXp=0;",
+ "creditedXp=gain(h.skill,h.xp,true);baseXp=",
  "gain(k,rewards[k],true)",
  "creditedXp:actualRewards",
  "skinBonusXp:skinBonuses",

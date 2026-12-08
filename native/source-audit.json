@@ -1402,8 +1402,8 @@
     },
     {
       "path": "scripts/publish-companion.mjs",
-      "sha": "169312d8489a3d164b3d50b9525e5f53312c7f6a",
-      "bytes": 15025,
+      "sha": "b700f07584cffb58aaffd09ed580f45f31a85e49",
+      "bytes": 15317,
       "domain": "AI7 reviewed skin cache, publication verification, sale pause and regression"
     },
     {
@@ -1588,8 +1588,8 @@
     },
     {
       "path": "scripts/test-mobile-browser-mc5.mjs",
-      "sha": "8a6150d74e897e6c6723bfc71598b5cabcccc28d",
-      "bytes": 3538,
+      "sha": "a6240525815f8dc33b3ce463983a0be4e664f64c",
+      "bytes": 4668,
       "domain": "Mobile companion packaging and regression"
     },
     {
@@ -1972,8 +1972,8 @@
     },
     {
       "path": "scripts/test-skin-xp-ai6.mjs",
-      "sha": "39e700f570f13a6c6c176366d750329cacecb877",
-      "bytes": 657,
+      "sha": "a28e3afa520d55d69e1649e670fd7f3cdac900bb",
+      "bytes": 766,
       "domain": "AI6 built companion eligible XP reward path and receipt regression"
     },
     {

@@ -47,9 +47,12 @@ html=html.replace(xpLog,"credited,xp,gp,drop,supply,t:new Date().toISOString(),r
 const excluded="gain('Thieving',32);";
 assert(html.includes(excluded),"SK7 media quest anchor missing");
 html=html.replace(excluded,"gain('Thieving',32,true);");
+const habitScope="let before,earned=[];\nlet result=await window.irlClaimHabitMC1";
+assert(html.includes(habitScope),"AI8 habit reward scope anchor missing");
+html=html.replace(habitScope,"let before,earned=[],creditedXp=0,baseXp=0,skinBonusXp=0;\nlet result=await window.irlClaimHabitMC1");
 const habit="gain(h.skill,h.xp);S.coins+=h.gp;";
 assert(html.includes(habit),"SK7 habit anchor missing");
-html=html.replace(habit,"const priorXp=S.xp[h.skill],creditedXp=gain(h.skill,h.xp,true),baseXp=Math.min(h.xp,Math.max(0,200000000-priorXp)),skinBonusXp=Math.max(0,creditedXp-baseXp);S.coins+=h.gp;");
+html=html.replace(habit,"const priorXp=S.xp[h.skill];creditedXp=gain(h.skill,h.xp,true);baseXp=Math.min(h.xp,Math.max(0,200000000-priorXp));skinBonusXp=Math.max(0,creditedXp-baseXp);S.coins+=h.gp;");
 const habitLog="xp:h.xp,gp:h.gp,t:receipt.t,rewardEpoch:18,habit:id";
 assert(html.includes(habitLog),"SK7 habit log anchor missing");
 html=html.replace(habitLog,"xp:creditedXp,gp:h.gp,t:receipt.t,rewardEpoch:18,...(skinBonusXp>0?{baseXp,skinBonusXp}:{}),habit:id");
