@@ -1486,9 +1486,9 @@
     },
     {
       "path": "scripts/test-companion-release.mjs",
-      "sha": "e62dd27f95ffe39f2d3c4d2c61e374d1425b135e",
-      "bytes": 2320,
-      "domain": "Mobile companion packaging and regression"
+      "sha": "bb059fdc3530e4433ccf3e3b1d67d602d70c318e",
+      "bytes": 2495,
+      "domain": "AI7 validation-only branch hosting safeguard"
     },
     {
       "path": "scripts/test-ec2-icons.mjs",
@@ -1930,9 +1930,9 @@
     },
     {
       "path": "vercel.json",
-      "sha": "e442649f20d10bbd89b954dc24700437e740d1bf",
-      "bytes": 809,
-      "domain": "Browser packaging"
+      "sha": "f87f0b2f317a07af3d0431449346720b80f78612",
+      "bytes": 890,
+      "domain": "AI7 validation-only branch hosting safeguard"
     },
     {
       "path": "viewport-v21.css",
