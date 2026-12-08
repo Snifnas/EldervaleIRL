@@ -24,6 +24,7 @@ on:
       - 'native/data/habits-mc1.json'
       - 'native/data/skins-v1.json'
       - 'scripts/test-skin-xp-sk7.mjs'
+      - 'scripts/test-skin-xp-ai6-browser.mjs'
       - 'native/sublime_habit.gd'
       - 'native/scholar_catalog.gd'
       - 'native/sublime_catalog.gd'
@@ -139,6 +140,7 @@ jobs:
       - run: npx playwright install --with-deps chromium webkit
       - run: |
           python3 -m http.server 8765 --bind 127.0.0.1 --directory dist > /tmp/eldervale-mobile-http.log 2>&1 &
+          node scripts/test-skin-xp-ai6-browser.mjs
           node scripts/test-mobile-browser-mc2.mjs
           node scripts/test-mobile-browser-mc3.mjs
           node scripts/test-mobile-browser-mc4.mjs

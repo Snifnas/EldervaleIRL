@@ -1975,6 +1975,12 @@
       "sha": "39e700f570f13a6c6c176366d750329cacecb877",
       "bytes": 657,
       "domain": "AI6 built companion eligible XP reward path and receipt regression"
+    },
+    {
+      "path": "scripts/test-skin-xp-ai6-browser.mjs",
+      "sha": "43f15e16f1aa913286042b0dedc067361e214972",
+      "bytes": 1911,
+      "domain": "AI6 real-browser companion equipped-skin XP and entitlement gate regression"
     }
   ]
 }
