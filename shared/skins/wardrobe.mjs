@@ -163,3 +163,26 @@ export function skinThumbnail(manifest,id,models,baseId){
  if(id!==baseId&&previewModel(models,id)?.sha256!==r.sourceSha256)return null;
  return r;
 }
+
+// SS5: read-only hypothetical modifiers, not server combat profiles or entitlement.
+// XP uses the same whole-percent rounding and 50% ceiling as SK7 rewards.
+export function skinInspection(row){
+ if(!row)return null;
+ const info=skinBoostDetails(row),round=n=>Math.round(n*100)/100;
+ const combat=new Map();
+ for(const x of info.boosts)combat.set(x.key,{...x,direct:x.percent,passive:0});
+ for(const x of info.perk?.effects??[]){
+  const p=combat.get(x.key)??{key:x.key,label:x.label,direct:0,passive:0};
+  p.passive=x.percent;p.percent=round(p.direct+p.passive);combat.set(x.key,p);
+ }
+ const xp=info.xpBoosts.map(x=>({...x,listed:x.percent,percent:row.xpRewardEnabled===true?Math.min(50,Math.round(x.percent)):0})).map(x=>({...x,exampleXP:100+x.percent}));
+ return {id:row.id,name:row.name,rarity:skinRarity(row.rarity),style:row.combat?.style??null,weapon:info.weapon,shield:row.combat?.shield??null,perk:info.perk?.name??null,combat:[...combat.values()],xp};
+}
+export function compareSkins(candidate,equipped){
+ const a=skinInspection(candidate),b=skinInspection(equipped);if(!a||!b)return null;
+ const compare=(left,right)=>[...new Set([...left.map(x=>x.key),...right.map(x=>x.key)])].map(key=>{
+  const x=left.find(x=>x.key===key),y=right.find(x=>x.key===key),selected=x?.percent??0,current=y?.percent??0;
+  return {key,label:x?.label??y.label,selected,current,delta:Math.round((selected-current)*100)/100};
+ });
+ return {selected:a,equipped:b,same:a.id===b.id,combat:compare(a.combat,b.combat),xp:compare(a.xp,b.xp)};
+}

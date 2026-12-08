@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {wardrobeRows,localSelection,canPreview,canDisplay,displayedSkin,appearanceKey,validPreviewModel,previewModel,shopPrice,purchaseSkin,hasShopSkin,skinBoostDetails,SKIN_RARITIES,isSkinRarity,skinRarity,validateSkinRarities,filterSortSkinRarities,skinCatalogueRows,filterSkinCatalogue} from "../shared/skins/wardrobe.mjs";
+import {wardrobeRows,localSelection,canPreview,canDisplay,displayedSkin,appearanceKey,validPreviewModel,previewModel,shopPrice,purchaseSkin,hasShopSkin,skinBoostDetails,SKIN_RARITIES,isSkinRarity,skinRarity,validateSkinRarities,filterSortSkinRarities,skinCatalogueRows,filterSkinCatalogue,skinInspection,compareSkins} from "../shared/skins/wardrobe.mjs";
 const live=JSON.parse(readFileSync(new URL("../shared/skins/catalog-v1.json",import.meta.url)));
 const cat={schema:live.schema,base:live.base,skins:{[live.base]:live.skins[live.base]}};
 // Real catalogue may grow without invalidating the isolated synthetic cases.
@@ -199,3 +199,22 @@ assert.equal(skinCatalogueRows(live,ss3State,ss3Models,{owner:"fixture"}).find(r
 assert.equal(skinCatalogueRows(paused,ss3State,ss3Models,{owner:"fixture",canBuy:true}).find(r=>r.id==="ice-wolf").availability,"paused");
 assert.equal(JSON.stringify(ss3State),ss3Before);
 console.log("SS3 catalogue grouping, availability and filters passed");
+
+// SS5: comparison must account for losses, passive caps, and disabled/rounded XP.
+const ss5=wardrobeRows(live,{}),wolf5=ss5.find(r=>r.id==="ice-wolf"),sky5=ss5.find(r=>r.id==="skyborn-vanguard");
+const comp5=compareSkins(sky5,wolf5);
+assert.deepEqual(comp5.xp.find(r=>r.key==="Agility"),{key:"Agility",label:"Agility XP",selected:25,current:12,delta:13});
+assert.deepEqual(comp5.xp.find(r=>r.key==="Hunter"),{key:"Hunter",label:"Hunter XP",selected:0,current:8,delta:-8});
+assert.equal(comp5.combat.find(r=>r.key==="dodge").delta,0);
+assert.equal(comp5.combat.find(r=>r.key==="defence").delta,-4);
+assert.equal(comp5.combat.find(r=>r.key==="hp").delta,4);
+const capped5=skinInspection({id:"fixture",name:"Fixture",rarity:"rare",boosts:{ward:.30,guard:.24},perk:"frostbound",xpBoosts:{Agility:.126,Hunter:.99},xpRewardEnabled:true});
+assert.equal(capped5.combat.find(r=>r.key==="ward").percent,35);
+assert.equal(capped5.combat.find(r=>r.key==="guard").percent,25);
+assert.equal(capped5.xp.find(r=>r.key==="Agility").exampleXP,113);
+assert.equal(capped5.xp.find(r=>r.key==="Hunter").exampleXP,150);
+assert.equal(skinInspection({...wolf5,xpRewardEnabled:false}).xp[0].percent,0);
+assert.equal(compareSkins(wolf5,wolf5).same,true);
+assert(compareSkins(wolf5,wolf5).xp.every(r=>r.delta===0));
+assert.equal(compareSkins(wolf5,null),null);
+console.log("SS5 capped comparison, lost bonuses, XP rounding and inactive bonuses passed");
