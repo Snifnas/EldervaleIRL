@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {wardrobeRows,localSelection,canPreview,canDisplay,displayedSkin,appearanceKey,validPreviewModel,previewModel,shopPrice,purchaseSkin,hasShopSkin,skinBoostDetails,SKIN_RARITIES,isSkinRarity,skinRarity,validateSkinRarities,filterSortSkinRarities,skinCatalogueRows,filterSkinCatalogue,skinInspection,compareSkins,skinPurchaseQuote,applySkinPurchaseQuote,confirmedSkinPurchase} from "../shared/skins/wardrobe.mjs";
+import {wardrobeRows,localSelection,canPreview,canDisplay,displayedSkin,appearanceKey,validPreviewModel,previewModel,shopPrice,purchaseSkin,hasShopSkin,skinBoostDetails,SKIN_RARITIES,isSkinRarity,skinRarity,validateSkinRarities,filterSortSkinRarities,skinCatalogueRows,filterSkinCatalogue,skinInspection,compareSkins,skinPurchaseQuote,applySkinPurchaseQuote,confirmedSkinPurchase,collectionPreferenceKey,normalizeCollectionPreferences,updateCollectionPreferences,skinCollectionSummary,filterSkinCollection} from "../shared/skins/wardrobe.mjs";
 const live=JSON.parse(readFileSync(new URL("../shared/skins/catalog-v1.json",import.meta.url)));
 const cat={schema:live.schema,base:live.base,skins:{[live.base]:live.skins[live.base]}};
 // Real catalogue may grow without invalidating the isolated synthetic cases.
@@ -237,3 +237,25 @@ for(const status of ["pending","conflict","duplicate","unavailable"])assert.equa
 assert.equal(confirmedSkinPurchase(live,{status:"confirmed",state:wallet},q6),false);
 assert.equal(confirmedSkinPurchase(live,{status:"confirmed",state:{...purchase6,coins:301}},q6),false);
 console.log("SS6 exact quote, replay and confirmed receipt checks passed");
+
+// SS7 preferences are a read-only projection of genuine ownership, never grants.
+const state7={coins:300,companionSkinsV1:{version:1,active:"ice-wolf",purchases:{"ice-wolf":{paidGP:1200}}},bossVictories:{"frostpine-boss":true}};
+const before7=JSON.stringify(state7),rows7=wardrobeRows(live,state7);
+const summary7=skinCollectionSummary(rows7,"ice-wolf");
+assert.equal(summary7.owned,3);assert.equal(summary7.equipped.id,"ice-wolf");
+assert.equal(summary7.total,rows7.length);
+assert.equal(summary7.tiers.find(t=>t.id==="rare").owned,1);
+assert.equal(summary7.tiers.find(t=>t.id==="mythic").percent,null);
+assert.equal(collectionPreferenceKey(null),null);assert.notEqual(collectionPreferenceKey("first"),collectionPreferenceKey("second"));
+const dirty7={version:1,favourites:["ice-wolf","ice-wolf","skyborn-vanguard","__proto__"],recent:["ice-warrior","fake","ice-wolf"]};
+const clean7=normalizeCollectionPreferences(rows7,dirty7);
+assert.deepEqual(clean7,{version:1,favourites:["ice-wolf"],recent:["ice-warrior","ice-wolf"]});
+assert.deepEqual(updateCollectionPreferences(rows7,clean7,"ice-wolf","favourite").favourites,[]);
+assert.deepEqual(updateCollectionPreferences(rows7,clean7,"skyborn-vanguard","favourite"),clean7);
+const fresh7=updateCollectionPreferences(rows7,clean7,"ice-wolf","acquired");
+assert.deepEqual(fresh7.recent,["ice-wolf","ice-warrior"]);
+assert.deepEqual(filterSkinCollection(rows7,fresh7,"recent").map(r=>r.id),["ice-wolf","ice-warrior"]);
+assert.deepEqual(filterSkinCollection(rows7,fresh7,"favourites").map(r=>r.id),["ice-wolf"]);
+assert.equal(JSON.stringify(state7),before7);
+assert.equal(skinCollectionSummary([],null).percent,0);
+console.log("SS7 collection totals, account preferences, stale IDs and read-only ownership passed");

@@ -201,3 +201,35 @@ export function applySkinPurchaseQuote(catalog,fresh,models,quote){
 export function confirmedSkinPurchase(catalog,result,quote){
  return !!quote&&result?.status==="confirmed"&&result.state?.coins===quote.remaining&&shopPrice(catalog,quote.id)===quote.price&&hasShopSkin(catalog,result.state,quote.id);
 }
+
+// SS7: local presentation preferences only. Never consulted by entitlement,
+// equip, purchase, XP or combat rules. Recent acquisition is device-observed,
+// not fabricated from old purchase records that contain no timestamps.
+export function collectionPreferenceKey(owner){
+ return appearanceKey(owner)?.replace("companion-skin:v1:","skin-collection:v1:")??null;
+}
+export function normalizeCollectionPreferences(rows,raw){
+ const owned=new Set(rows.filter(r=>r.owned).map(r=>r.id));
+ const clean=v=>Array.isArray(v)?[...new Set(v.filter(x=>typeof x==="string"&&owned.has(x)))].slice(0,100):[];
+ return {version:1,favourites:clean(raw?.version===1?raw.favourites:null),recent:clean(raw?.version===1?raw.recent:null)};
+}
+export function updateCollectionPreferences(rows,raw,id,action){
+ const p=normalizeCollectionPreferences(rows,raw);
+ if(!rows.some(r=>r.id===id&&r.owned))return p;
+ if(action==="favourite")p.favourites=p.favourites.includes(id)?p.favourites.filter(x=>x!==id):[id,...p.favourites].slice(0,100);
+ if(action==="acquired")p.recent=[id,...p.recent.filter(x=>x!==id)].slice(0,100);
+ return p;
+}
+export function skinCollectionSummary(rows,equippedId){
+ const owned=rows.filter(r=>r.owned),tiers=SKIN_RARITIES.map(t=>{
+  const matching=rows.filter(r=>r.rarity===t.id),count=matching.filter(r=>r.owned).length;
+  return {id:t.id,label:t.label,owned:count,total:matching.length,percent:matching.length?Math.round(count/matching.length*100):null};
+ });
+ return {owned:owned.length,total:rows.length,percent:rows.length?Math.round(owned.length/rows.length*100):0,equipped:owned.find(r=>r.id===equippedId)??null,tiers};
+}
+export function filterSkinCollection(rows,preferences,mode="all"){
+ const p=normalizeCollectionPreferences(rows,preferences);
+ if(mode==="favourites")return rows.filter(r=>r.owned&&p.favourites.includes(r.id));
+ if(mode==="recent")return p.recent.map(id=>rows.find(r=>r.owned&&r.id===id)).filter(Boolean);
+ return rows.slice();
+}
