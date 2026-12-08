@@ -159,6 +159,23 @@ assert.equal(purchaseSkin(live,skyPurchased,skyId,skyModels,2400),null);
 assert(canDisplay(live,skyPurchased,skyId,skyModels));
 console.log("SK7 Skyborn exact original GLB and shop entitlement passed");
 
+
+// Crystalor: exact reconstructed real model, purchase and native candidate isolation.
+const crystalId="crystalor",crystal=live.skins[crystalId];
+assert.equal(crystal.companionSource.parts,17);
+const crystalBytes=await readSkinSource("assets/skins/source/"+crystalId+".glb",crystal.companionSource);
+assert.equal(crystalBytes.length,6404936);
+assert.equal(createHash("sha256").update(crystalBytes).digest("hex"),crystal.companionSource.sha256);
+assert.equal(previewTriangles(crystalBytes),109999);
+const crystalModels={schema:1,models:{[crystalId]:entry(crystalId)}};
+assert.equal(purchaseSkin(live,{...wallet,coins:3000},crystalId,null,2400),null);
+const crystalBought=purchaseSkin(live,{...wallet,coins:3000},crystalId,crystalModels,2400);
+assert.equal(crystalBought.coins,600);
+assert.equal(purchaseSkin(live,crystalBought,crystalId,crystalModels,2400),null);
+assert(canDisplay(live,crystalBought,crystalId,crystalModels));
+assert.equal(localSelection(live,crystalBought,crystalId),null);
+console.log("Crystalor exact model reconstruction, companion purchase and native isolation passed");
+
 // SS2 canonical tiers, fail-closed validation and stable non-mutating sorting.
 assert.deepEqual(SKIN_RARITIES.map(r=>r.id),["common","uncommon","rare","epic","legendary","mythic"]);
 assert.deepEqual(SKIN_RARITIES.map(r=>r.rank),[1,2,3,4,5,6]);
@@ -192,7 +209,7 @@ assert.equal(ss3Find("skyborn-vanguard").availability,"unavailable");
 assert.deepEqual(filterSkinCatalogue(ss3Rows,{category:"earnable"}).map(r=>r.id),["ice-warrior"]);
 assert.deepEqual(filterSkinCatalogue(ss3Rows,{category:"shop",affordability:"affordable"}).map(r=>r.id),["ice-wolf"]);
 assert.deepEqual(filterSkinCatalogue(ss3Rows,{category:"shop",query:"wolf agility",skill:"Agility",rarity:"rare",style:"unarmed",ownership:"unowned"}).map(r=>r.id),["ice-wolf"]);
-assert.deepEqual(filterSkinCatalogue(ss3Rows,{category:"shop",order:"price-low"}).map(r=>r.priceGP),[1200,1500,1500,2400,2400]);
+assert.deepEqual(filterSkinCatalogue(ss3Rows,{category:"shop",order:"price-low"}).map(r=>r.priceGP),[1200,1500,1500,2400,2400,2400]);
 assert.deepEqual(filterSkinCatalogue(ss3Rows,{query:"does not exist"}),[]);
 assert.equal(skinCatalogueRows(live,ss3State,ss3Models).find(r=>r.id==="ice-wolf").availability,"sign-in");
 assert.equal(skinCatalogueRows(live,ss3State,ss3Models,{owner:"fixture"}).find(r=>r.id==="ice-wolf").availability,"sync-required");
