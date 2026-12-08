@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {wardrobeRows,localSelection,canPreview,canDisplay,displayedSkin,appearanceKey,validPreviewModel,previewModel,shopPrice,purchaseSkin,hasShopSkin,skinBoostDetails,SKIN_RARITIES,isSkinRarity,skinRarity,validateSkinRarities,filterSortSkinRarities,skinCatalogueRows,filterSkinCatalogue,skinInspection,compareSkins,skinPurchaseQuote,applySkinPurchaseQuote,confirmedSkinPurchase,collectionPreferenceKey,normalizeCollectionPreferences,updateCollectionPreferences,skinCollectionSummary,filterSkinCollection} from "../shared/skins/wardrobe.mjs";
+import {wardrobeRows,localSelection,canPreview,canDisplay,displayedSkin,appearanceKey,validPreviewModel,previewModel,shopPrice,purchaseSkin,hasShopSkin,skinBoostDetails,SKIN_RARITIES,isSkinRarity,skinRarity,validateSkinRarities,filterSortSkinRarities,skinCatalogueRows,filterSkinCatalogue,skinInspection,compareSkins,skinPurchaseQuote,applySkinPurchaseQuote,confirmedSkinPurchase,collectionPreferenceKey,normalizeCollectionPreferences,updateCollectionPreferences,skinCollectionSummary,filterSkinCollection,skinLinkTarget,skinForBoss} from "../shared/skins/wardrobe.mjs";
 const live=JSON.parse(readFileSync(new URL("../shared/skins/catalog-v1.json",import.meta.url)));
 const cat={schema:live.schema,base:live.base,skins:{[live.base]:live.skins[live.base]}};
 // Real catalogue may grow without invalidating the isolated synthetic cases.
@@ -259,3 +259,9 @@ assert.deepEqual(filterSkinCollection(rows7,fresh7,"favourites").map(r=>r.id),["
 assert.equal(JSON.stringify(state7),before7);
 assert.equal(skinCollectionSummary([],null).percent,0);
 console.log("SS7 collection totals, account preferences, stale IDs and read-only ownership passed");
+
+assert.deepEqual(skinLinkTarget(live,"ice-warrior",null),{category:"all",skin:"ice-warrior",skill:"all"});
+assert.deepEqual(skinLinkTarget(live,"unknown","Agility"),{category:"all",skin:null,skill:"Agility"});
+assert.deepEqual(skinLinkTarget(live,"__proto__","fake"),{category:"shop",skin:null,skill:"all"});
+assert.equal(skinForBoss(live,"frostpine-boss"),"ice-warrior");assert.equal(skinForBoss(live,"fake"),null);
+console.log("SS9 validated read-only skin navigation targets passed");

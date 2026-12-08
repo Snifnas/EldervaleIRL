@@ -18,11 +18,11 @@ try{
    const page=await context.newPage();await page.goto('http://127.0.0.1:'+server.address().port);
    await page.evaluate(async()=>{
     const m=await import('/mobile-combat-fc2.mjs');
-    let owner='fixture',state=null,won=false,calls=[];
+    let owner='fixture',state=null,won=false,calls=[],links=[];
     const p={skinId:'base-male',name:'Base Male',maxHp:80,maxStamina:6,light:9,heavy:19,riposte:24,accuracy:.9,mitigation:0,regen:1,evadeCost:2,levels:{Attack:1,Strength:1}};
     const w={...p,skinId:'ice-wolf',name:'Ice Wolf',maxStamina:6.3,evadeCost:1.8,regen:1.05};
     const list=()=>[{id:'alderwick-0',name:'Wild boar',region:'Alderwick',level:3,hp:32,allowed:true,won,firstGP:14,reward:'Wild boar trophy'},{id:'alderstone',name:'Alderstone Guardian',region:'Alderwick',level:8,hp:75,boss:true,allowed:false,won:false,loreDone:2,reviewed:false,firstGP:180,reward:'Alderstone aegis'}];
-    const open=()=>m.openRegionalArena({live:()=>true,account:()=>owner,store:()=>owner?{owner,client:{}}:null,call:async args=>{
+    const open=()=>m.openRegionalArena({navigate:(target,data)=>links.push({target,data}),live:()=>true,account:()=>owner,store:()=>owner?{owner,client:{}}:null,call:async args=>{
      calls.push(args);
      if(args.p_op==='list')return {opponents:list(),profiles:[p,w],encounter:state};
      if(args.p_op==='start'){state={session:'fixture',revision:1,id:args.p_creature,status:'active',hp:80,enemyHp:32,maxHp:32,stamina:w.maxStamina,turn:0,opening:false,intent:'heavy',phase:1,notes:[],profile:args.p_action==='ice-wolf'?w:p};return {encounter:state}}
@@ -30,7 +30,7 @@ try{
      if(args.p_action==='riposte'){won=true;state={...state,revision:3,status:'victory',enemyHp:0,turn:2,reward:{first:true,coins:14,item:'Wild boar trophy',xp:0},notes:['Victory.']};return {encounter:state}}
      throw Error('unexpected action');
     }});
-    window.fc6={open,calls,change:()=>{owner='other';window.dispatchEvent(new Event('irl-profile-change'))},guest:()=>{owner=null;open()}};
+    window.fc6={open,calls,links,change:()=>{owner='other';window.dispatchEvent(new Event('irl-profile-change'))},guest:()=>{owner=null;open()}};
     open();
    });
    const arena=page.locator('dialog[data-regional-combat]');
@@ -40,7 +40,7 @@ try{
    await arena.locator('[data-ss8-tab="training"]').click();assert.equal(await arena.locator('[data-ss8-training]').count(),3);await arena.locator('[data-ss8-training="sentinel"]').click();await page.locator('dialog[data-combat-arena]').getByText(/Alderwick training sentinel/).waitFor();await page.locator('dialog[data-combat-arena] [data-close]').click();
    await arena.locator('[data-ss8-tab="regional"]').click();await arena.getByRole('searchbox',{name:'Search opponents'}).fill('missing');assert.equal(await arena.locator('[data-ss8-opponent]').count(),0);await arena.getByRole('searchbox',{name:'Search opponents'}).fill('');
    await arena.getByRole('combobox',{name:'Filter encounters'}).selectOption('locked');assert.equal(await arena.locator('[data-ss8-opponent]').count(),0);await arena.getByRole('combobox',{name:'Filter encounters'}).selectOption('all');
-   await arena.getByRole('combobox',{name:'Combat skin'}).selectOption('ice-wolf');
+   await arena.getByRole('combobox',{name:'Combat skin'}).selectOption('ice-wolf');await arena.locator('[data-ss9-inspect="ice-wolf"]').click();assert.deepEqual(await page.evaluate(()=>window.fc6.links),[{target:'SkinShop',data:{skin:'ice-wolf'}}]);assert.equal(await page.evaluate(()=>window.fc6.calls.filter(x=>x.p_op!=='list').length),0);
    await arena.getByRole('button',{name:/Wild boar/}).click();
    await arena.getByText(/Heavy blow incoming/).waitFor();
    assert(await arena.getByRole('button',{name:/Riposte/}).isDisabled());

@@ -233,3 +233,14 @@ export function filterSkinCollection(rows,preferences,mode="all"){
  if(mode==="recent")return p.recent.map(id=>rows.find(r=>r.owned&&r.id===id)).filter(Boolean);
  return rows.slice();
 }
+
+// SS9: presentation-only targets, validated against listed skins and skills.
+export function skinLinkTarget(catalog,skinId,skill){
+ const rows=wardrobeRows(catalog,{});
+ if(typeof skinId==="string"&&rows.some(r=>r.id===skinId))return {category:"all",skin:skinId,skill:"all"};
+ if(typeof skill==="string"&&xpSkills.includes(skill))return {category:"all",skin:null,skill};
+ return {category:"shop",skin:null,skill:"all"};
+}
+export function skinForBoss(catalog,bossId){
+ return wardrobeRows(catalog,{}).find(r=>r.unlock.type==="boss"&&r.unlock.id===bossId)?.id??null;
+}

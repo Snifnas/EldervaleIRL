@@ -117,6 +117,12 @@ for(const engine of [chromium,webkit]){
  await page.locator('[data-combat-arena-open]').click();const ss1Arena=page.locator('#panel [data-ss1-route="CombatArena"] [data-regional-combat]');await ss1Arena.waitFor();
  assert.equal(new URL(page.url()).hash,'#combat-arena');assert.equal(await page.locator('dialog[data-regional-combat]').count(),0);
  await page.locator('#tabs [data-tab="Skills"]').click();await ss1Arena.waitFor({state:'detached'});
+ // SS9 actual published skill/shop route and return, without committing state.
+ await page.locator('[data-skill="Agility"]').click();await page.locator('[data-ss9-skill-shop="Agility"]').click();
+ await wardrobe.locator('[data-skin-id="ice-wolf"]').waitFor();assert.equal(await wardrobe.locator('[data-skin-skill]').inputValue(),'Agility');assert.equal(await wardrobe.locator('[data-skin-id]').count(),2);
+ await wardrobe.locator('[data-skin-id="ice-wolf"]').click();await wardrobe.locator('[data-ss9-skill="Agility"]').click();await wardrobe.waitFor({state:'detached'});await page.locator('[data-ss9-skill-shop="Agility"]').waitFor();
+ await page.locator('#tabs [data-tab="More"]').click();await page.locator('[data-ec7-open]').click();await wardrobe.locator('[data-ss9-shop="base-male"]').click();await wardrobe.locator('[data-ss5-inspection]').waitFor();assert.match(await wardrobe.locator('[data-current-name]').innerText(),/Base Male/);await wardrobe.locator('[data-close]').click();await page.locator('[data-skin-shop-open]').waitFor();
+ await page.locator('#tabs [data-tab="Skills"]').click();
  await page.locator('#tabs [data-tab="More"]').click();
  assert.equal(await page.evaluate(()=>JSON.stringify(S)),await page.evaluate(()=>window.ec7Before));
  // Shop exercise uses an isolated fixture transaction, never production cloud.

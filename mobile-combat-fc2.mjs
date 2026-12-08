@@ -1,7 +1,7 @@
 // FC2 regional arena: server owns HP, turn, revision, eligibility and outcome.
 // FC1 practice is deliberately independent and never writes an account.
 import {actions,opponents as practiceOpponents,openArena as practice} from "./mobile-combat-fc1.mjs";
-import {appearanceKey,skinRarity,skinThumbnail} from "./shared/skins/wardrobe.mjs";
+import {appearanceKey,skinRarity,skinThumbnail,skinForBoss} from "./shared/skins/wardrobe.mjs";
 const labels={strike:"Quick attack incoming. Guard or trade damage.",heavy:"Heavy blow incoming. Evade to open a riposte.",guard:"Enemy guard raised. Heavy strike breaks it.",feint:"Feint incoming. Guard instead of evading.",recover:"Enemy is exposed. Attack or recover stamina."};
 const help={light:"9 damage · +1 stamina",heavy:"19 damage · 3 stamina",guard:"Reduce damage and parry quick attacks",evade:"Avoid strikes · 2 stamina",riposte:"24 damage · opening required",rest:"Restore up to 4 stamina · no defence"};
 const terminal={victory:"Victory",defeat:"Defeated",draw:"Draw",retreated:"Retreated / expired"};
@@ -39,14 +39,14 @@ export function arenaDifficulty(row,profile){
 export function arenaPreferenceKey(owner){return appearanceKey(owner)?.replace("companion-skin:v1:","arena-loadout:v1:")??null}
 
 let current=null;
-export function openRegionalArena({live=()=>true,store=()=>window.irlWritingStore?.(),account=()=>window.irlAccountId?.(),call=args=>window.irlCombatRPCFC5?.(args),host=null,onBack=null,routeSignal=null,equipped=()=>null}={}){
+export function openRegionalArena({live=()=>true,store=()=>window.irlWritingStore?.(),account=()=>window.irlAccountId?.(),call=args=>window.irlCombatRPCFC5?.(args),host=null,onBack=null,routeSignal=null,equipped=()=>null,intent=null,navigate=null}={}){
  current?.();if(!live()||routeSignal?.aborted)return;
  const initial=store(),owner=initial?.owner??null;
  const alive=()=>!closed&&live()&&(store()?.owner??null)===owner;
  const embedded=!!host,dlg=document.createElement(embedded?"section":"dialog");dlg.className="ec7-character";dlg.dataset.regionalCombat="1";dlg.setAttribute("aria-label","Regional combat");
  dlg.style.cssText="width:min(94vw,540px);max-height:88dvh;overflow:auto;background:#202927;color:#e3e5dc;border:1px solid #68735e;padding:14px;border-radius:8px;box-sizing:border-box";
  if(embedded)dlg.style.cssText="width:100%;max-width:1000px;margin:0 auto;padding:4px 0;box-sizing:border-box";
- let closed=false,busy=false,failed=false,rows=[],profiles=[],selected=null,encounter=null,region="",showTerminal=true,notice="",category="regional",query="",statusFilter="all",artCatalogue=null,artModels=null,artThumbs=null,practiceClose=null,ready=false;
+ let closed=false,busy=false,failed=false,rows=[],profiles=[],selected=null,encounter=null,region="",showTerminal=true,notice="",category=intent?.category==="records"?"records":intent?.boss?"bosses":"regional",query="",statusFilter="all",artCatalogue=null,artModels=null,artThumbs=null,practiceClose=null,ready=false,initialIntent=intent;
  const artController=new AbortController();
  const key=arenaPreferenceKey(account());
  function preferred(){try{return (key?localStorage.getItem(key):null)??equipped()}catch{return null}}
@@ -96,7 +96,7 @@ export function openRegionalArena({live=()=>true,store=()=>window.irlWritingStor
   const title=node("label","Combat skin"),skinSelect=node("select");skinSelect.setAttribute("aria-label","Combat skin");skinSelect.style.cssText="display:block;width:100%;min-height:44px;margin:6px 0";skinSelect.disabled=busy;
   for(const profile of profiles){const o=node("option",profile.name);o.value=profile.skinId;o.selected=profile.skinId===selected.skinId;skinSelect.append(o)}
   skinSelect.onchange=()=>{selected=chooseProfile(profiles,skinSelect.value);if(selected)setPreferred(selected.skinId);paint()};title.append(skinSelect);p.append(title);
-  const stats=node("div",null,"ss8-stats");for(const [label,value] of [["Max HP",fmt(selected.maxHp)],["Stamina",fmt(selected.maxStamina)],["Quick damage",fmt(selected.light)],["Heavy damage",fmt(selected.heavy)],["Riposte damage",fmt(selected.riposte)],["Full-hit chance",fmt(selected.accuracy*100)+"%"],["Mitigation",fmt(selected.mitigation*100)+"%"],["Evade cost",fmt(selected.evadeCost)]])stats.append(stat(label,value));p.append(stats,node("p","Server-confirmed eligible loadouts only. Arena selection does not equip your skin for skill XP. Locked when a battle starts.","tiny"));root.append(p);
+  const stats=node("div",null,"ss8-stats");for(const [label,value] of [["Max HP",fmt(selected.maxHp)],["Stamina",fmt(selected.maxStamina)],["Quick damage",fmt(selected.light)],["Heavy damage",fmt(selected.heavy)],["Riposte damage",fmt(selected.riposte)],["Full-hit chance",fmt(selected.accuracy*100)+"%"],["Mitigation",fmt(selected.mitigation*100)+"%"],["Evade cost",fmt(selected.evadeCost)]])stats.append(stat(label,value));p.append(stats,node("p","Server-confirmed eligible loadouts only. Arena selection does not equip your skin for skill XP. Locked when a battle starts.","tiny"));if(typeof navigate==="function"){const b=button("Inspect selected skin",()=>navigate("SkinShop",{skin:selected.skinId}),busy);b.dataset.ss9Inspect=selected.skinId;p.append(b);p.append(button("Browse skins",()=>navigate("SkinShop",{}),busy))}root.append(p);
  }
  function opponentCard(r){
   const b=button("",()=>send("start",r.id),busy||!r.allowed);b.classList.add("ss8-card");b.dataset.ss8Opponent=r.id;b.dataset.boss=String(!!r.boss);b.dataset.ss8Status=arenaStatus(r);
@@ -132,7 +132,7 @@ export function openRegionalArena({live=()=>true,store=()=>window.irlWritingStor
   select.onchange=()=>{region=select.value;paint()};regionLabel.append(select);filters.append(regionLabel);
   const statusLabel=node("label","Availability"),status=node("select");status.setAttribute("aria-label","Filter encounters");for(const [id,label] of [["all","All encounters"],["available","Unlocked"],["locked","Locked"],["undefeated","Undefeated"]]){const o=node("option",label);o.value=id;o.selected=statusFilter===id;status.append(o)}status.disabled=busy;status.onchange=()=>{statusFilter=status.value;paint()};statusLabel.append(status);filters.append(statusLabel);
   const searchLabel=node("label","Search opponents"),search=node("input");search.type="search";search.value=query;search.placeholder="Name or trophy";search.setAttribute("aria-label","Search opponents");search.disabled=busy;searchLabel.style.gridColumn="1/-1";searchLabel.append(search);filters.append(searchLabel);root.append(filters);
-  const grid=node("div",null,"ss8-grid");grid.dataset.ss8Opponents="1";const renderRows=()=>{grid.replaceChildren();const visible=arenaRows(rows,{category,region,search:query,status:statusFilter});if(!visible.length)grid.append(node("p","No matching encounters.","tiny"));for(const r of visible)grid.append(opponentCard(r))};
+  const grid=node("div",null,"ss8-grid");grid.dataset.ss8Opponents="1";const renderRows=()=>{grid.replaceChildren();const visible=arenaRows(rows,{category,region,search:query,status:statusFilter});if(!visible.length)grid.append(node("p","No matching encounters.","tiny"));for(const r of visible){const card=node("div");card.style.minWidth="0";const opponent=opponentCard(r);opponent.style.width="100%";card.append(opponent);if(r.boss&&typeof navigate==="function"){const lore=button("View regional investigation",()=>navigate("Lore",{gate:r.gate}),busy);lore.dataset.ss9Lore=r.gate??"";lore.style.width="100%";card.append(lore);const skin=artCatalogue?skinForBoss(artCatalogue,r.id):null;if(skin){const b=button("Inspect skin reward",()=>navigate("SkinShop",{skin}),busy);b.dataset.ss9Reward=skin;b.style.width="100%";card.append(b)}}grid.append(card)}};
   search.oninput=()=>{query=search.value;renderRows()};renderRows();root.append(grid);
  }
 
@@ -167,7 +167,7 @@ export function openRegionalArena({live=()=>true,store=()=>window.irlWritingStor
  }
  async function load(show=true){
   if(!owner||busy)return;busy=true;failed=false;notice="";paint();
-  try{const r=await rpc(commandArgs("list",null));if(!alive())return;if(!Array.isArray(r.opponents))throw Error("Invalid catalogue");rows=r.opponents;profiles=Array.isArray(r.profiles)?r.profiles:[];selected=chooseProfile(profiles,preferred());encounter=r.encounter??null;showTerminal=show;ready=true;}
+  try{const r=await rpc(commandArgs("list",null));if(!alive())return;if(!Array.isArray(r.opponents))throw Error("Invalid catalogue");rows=r.opponents;profiles=Array.isArray(r.profiles)?r.profiles:[];selected=chooseProfile(profiles,initialIntent?.skin??preferred());if(initialIntent?.boss){const boss=rows.find(x=>x.boss&&x.id===initialIntent.boss);if(boss){region=boss.region;query=boss.name}}initialIntent=null;encounter=r.encounter??null;showTerminal=show;ready=true;}
   catch{failed=true;notice="Unable to load regional combat. Refresh or use offline training."}
   finally{busy=false;if(alive())paint()}
  }
