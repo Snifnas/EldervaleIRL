@@ -47,6 +47,15 @@ static func xp_award(catalogue: Dictionary,s: Dictionary,skill: String,amount: i
 	var bonus: int=floori(float(base)*float(percent)/100.0)
 	return {"skinId":record["id"] if bonus>0 else null,"base":base,"bonus":bonus,"total":base+bonus}
 
+static func cap_xp_award(award: Dictionary,current_xp: float) -> Dictionary:
+	var base: int=maxi(0,int(award.get("base",0)))
+	var bonus: int=maxi(0,int(award.get("bonus",0)))
+	if not is_finite(current_xp): return {"skinId":null,"base":0,"bonus":0,"total":0}
+	var room: int=maxi(0,floori(200000000.0-maxf(0.0,current_xp)))
+	var base_credit: int=mini(base,room)
+	var bonus_credit: int=mini(bonus,maxi(0,room-base_credit))
+	return {"skinId":award.get("skinId") if bonus_credit>0 else null,"base":base_credit,"bonus":bonus_credit,"total":base_credit+bonus_credit}
+
 static func effects(record: Dictionary) -> Dictionary:
 	var out: Dictionary={}
 	var boosts: Variant=record.get("boosts",{})

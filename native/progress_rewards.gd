@@ -68,10 +68,8 @@ static func gain(c: Dictionary,s: Dictionary,skill: String,amount: int,stamp: St
 	if eligible:
 		var catalogue: Dictionary=_skin_catalogue() if skin_catalogue.is_empty() else skin_catalogue
 		award=SKIN_COMBAT.xp_award(catalogue,s,skill,amount)
-	var room: int=maxi(0,floori(200000000.0-old_xp))
-	var base_credit: int=mini(int(award["base"]),room)
-	var bonus_credit: int=mini(int(award["bonus"]),maxi(0,room-base_credit))
-	var total: int=base_credit+bonus_credit
+	var credited: Dictionary=SKIN_COMBAT.cap_xp_award(award,old_xp)
+	var total: int=int(credited["total"])
 	s["xp"][skill]=minf(200000000.0,old_xp+float(total))
 	var lv: int=RULES.level(float(s["xp"][skill]))
 	if lv>old:
@@ -79,7 +77,7 @@ static func gain(c: Dictionary,s: Dictionary,skill: String,amount: int,stamp: St
 		if lv==99:
 			give(c,s,skill+" cape",stamp)
 			QUEST.message(s,"You have earned a Cape of Accomplishment!","rare",stamp)
-	return {"skinId":award.get("skinId") if bonus_credit>0 else null,"base":base_credit,"bonus":bonus_credit,"total":total}
+	return credited
 
 static func available(c: Dictionary,s: Dictionary,i: Dictionary) -> bool:
 	return not i.is_empty() and not i.get("cosmeticOnly",false) and not i.get("rewardOnly",false) and RULES.region(c,s,i.get("gate","alderwick")) and (not i.get("skill") or RULES.level(float(s["xp"].get(i["skill"],0)))>=int(i.get("level",1)))
