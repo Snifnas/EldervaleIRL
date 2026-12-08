@@ -1,0 +1,67 @@
+name: AI2 private asset intake
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'native/asset-intake/**'
+      - 'native/tools/asset_intake.py'
+      - 'native/tools/test_asset_intake.py'
+      - '.github/workflows/asset-intake.yml'
+  pull_request:
+    paths:
+      - 'native/asset-intake/**'
+      - 'native/tools/asset_intake.py'
+      - 'native/tools/test_asset_intake.py'
+      - '.github/workflows/asset-intake.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest discover -s native/tools -p test_asset_intake.py
+  ingest:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: ai-private-intake
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Require private Drive configuration
+        env:
+          PROVIDER: ${{ vars.AI_DRIVE_WIF_PROVIDER }}
+          SERVICE_ACCOUNT: ${{ vars.AI_DRIVE_SERVICE_ACCOUNT }}
+          AI_DRIVE_FOLDER: ${{ vars.AI_DRIVE_FOLDER }}
+        run: |
+          if [ -z "$PROVIDER" ] || [ -z "$SERVICE_ACCOUNT" ] || [ -z "$AI_DRIVE_FOLDER" ]; then
+            echo "::error::AI2 private Drive authentication not configured; follow native/asset-intake/README.md"
+            exit 1
+          fi
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - id: auth
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093
+        with:
+          workload_identity_provider: ${{ vars.AI_DRIVE_WIF_PROVIDER }}
+          service_account: ${{ vars.AI_DRIVE_SERVICE_ACCOUNT }}
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/drive.readonly
+          access_token_lifetime: 600s
+          create_credentials_file: false
+          export_environment_variables: false
+      - name: Download and independently verify queued GLBs
+        env:
+          AI_DRIVE_TOKEN: ${{ steps.auth.outputs.access_token }}
+          AI_DRIVE_FOLDER: ${{ vars.AI_DRIVE_FOLDER }}
+        run: python3 native/tools/asset_intake.py

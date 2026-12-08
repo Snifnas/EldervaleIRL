@@ -1807,6 +1807,12 @@
       "sha": "4e53f2e7dc074cdbc505c780ebcdb8ee0db971ad",
       "bytes": 2435,
       "domain": "World and exploration"
+    },
+    {
+      "path": ".github/workflows/asset-intake.yml",
+      "sha": "86b7a267f2679a9fbdcd5e54f6019435892056ea",
+      "bytes": 2412,
+      "domain": "AI2 private asset ingestion workflow; read-only verification, no browser runtime"
     }
   ]
 }

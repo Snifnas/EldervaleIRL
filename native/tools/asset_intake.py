@@ -1,0 +1,121 @@
+"""AI2 private, read-only intake. No asset publication or account mutation."""
+import hashlib
+import json
+import os
+import re
+import struct
+import tempfile
+import urllib.parse
+import urllib.request
+from pathlib import Path
+
+MAX_BYTES = 200 * 1024 * 1024
+MAX_BATCH = 512 * 1024 * 1024
+MAX_RECORDS = 16
+API = "https://www.googleapis.com/drive/v3/"
+ID = re.compile(r"[A-Za-z0-9_-]{10,200}\Z")
+SHA = re.compile(r"[0-9a-f]{64}\Z")
+SLUG = re.compile(r"[a-z0-9][a-z0-9-]{0,79}\Z")
+KINDS = {"skin", "equipment", "enemy", "environment", "prop"}
+MIMES = {"model/gltf-binary", "application/octet-stream"}
+
+def require(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+def record(raw):
+    require(isinstance(raw, dict) and set(raw) == {"version","assetId","kind","sha256","bytes"}, "Invalid manifest fields")
+    require(type(raw["version"]) is int and raw["version"] == 1, "Invalid manifest version")
+    require(isinstance(raw["assetId"], str) and SLUG.fullmatch(raw["assetId"]), "Invalid asset ID")
+    require(isinstance(raw["kind"], str) and raw["kind"] in KINDS, "Invalid asset kind")
+    require(isinstance(raw["sha256"], str) and SHA.fullmatch(raw["sha256"]), "Invalid SHA-256")
+    require(type(raw["bytes"]) is int and 20 <= raw["bytes"] <= MAX_BYTES, "Invalid byte budget")
+    return raw
+
+def queue(path):
+    paths = sorted(path.glob("*.json"))
+    require(0 < len(paths) <= MAX_RECORDS, "Empty or oversized queue")
+    rows = []
+    for p in paths:
+        require(p.is_file() and not p.is_symlink() and p.stat().st_size <= 4096, "Invalid queue entry")
+        r = record(json.loads(p.read_text(encoding="utf-8")))
+        require(p.name == r["assetId"] + ".json", "Queue name mismatch")
+        rows.append(r)
+    require(len({r["sha256"] for r in rows}) == len(rows), "Duplicate queued source")
+    require(sum(r["bytes"] for r in rows) <= MAX_BATCH, "Batch budget exceeded")
+    return rows
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        raise ValueError("Unexpected Drive redirect")
+
+class Drive:
+    def __init__(self, token, folder, opener=None):
+        require(isinstance(folder, str) and ID.fullmatch(folder), "Invalid configured folder")
+        require(isinstance(token, str) and bool(token) and not any(c.isspace() for c in token), "Missing or invalid Drive token")
+        self.token, self.folder = token, folder
+        self.opener = opener or urllib.request.build_opener(NoRedirect())
+    def request(self, route, params):
+        req = urllib.request.Request(API + route + "?" + urllib.parse.urlencode(params), headers={
+            "Authorization": "Bearer " + self.token, "Accept-Encoding": "identity"})
+        return self.opener.open(req, timeout=60)
+    def lookup(self, r):
+        name = r["sha256"] + ".glb"
+        q = "'" + self.folder + "' in parents and name = '" + name + "' and trashed = false"
+        with self.request("files", {"q":q,"fields":"nextPageToken,files(id,name,mimeType,size,sha256Checksum,parents,trashed,capabilities(canDownload))","pageSize":2}) as resp:
+            body = resp.read(65537)
+        require(len(body) <= 65536, "Oversized Drive metadata")
+        data = json.loads(body)
+        matches = data.get("files", [])
+        require(isinstance(matches,list) and len(matches)==1 and not data.get("nextPageToken"), "Missing or ambiguous source")
+        f = matches[0]
+        require(isinstance(f.get("id"),str) and ID.fullmatch(f["id"]), "Invalid Drive item ID")
+        require(f.get("name")==name and f.get("parents")==[self.folder] and f.get("trashed") is False, "Source outside trusted folder")
+        require(f.get("mimeType") in MIMES and f.get("capabilities",{}).get("canDownload") is True, "Source is not a downloadable binary")
+        require(f.get("size")==str(r["bytes"]) and f.get("sha256Checksum")==r["sha256"], "Drive metadata checksum/size mismatch")
+        return f["id"]
+    def ingest(self, r, output):
+        r = record(r)
+        item_id = self.lookup(r)
+        output.mkdir(mode=0o700,parents=True,exist_ok=True)
+        target = output / (r["sha256"] + ".glb")
+        fd, tmp = tempfile.mkstemp(prefix=".intake-",dir=output)
+        try:
+            with os.fdopen(fd,"wb") as out, self.request("files/"+item_id,{"alt":"media"}) as resp:
+                digest, count, head = hashlib.sha256(), 0, bytearray()
+                while True:
+                    data = resp.read(1024*1024)
+                    if not data:
+                        break
+                    count += len(data)
+                    require(count<=r["bytes"], "Download exceeds expected size")
+                    if len(head)<12:
+                        head.extend(data[:12-len(head)])
+                    digest.update(data)
+                    out.write(data)
+                require(count==r["bytes"] and digest.hexdigest()==r["sha256"], "Downloaded bytes/checksum mismatch")
+                require(len(head)==12 and struct.unpack("<4sII",head)==(b"glTF",2,count), "Invalid GLB v2 header")
+            os.replace(tmp,target)
+        finally:
+            if os.path.exists(tmp):
+                os.unlink(tmp)
+        return target
+
+def main():
+    rows = queue(Path(__file__).resolve().parents[1]/"asset-intake"/"queue")
+    client = Drive(os.environ.get("AI_DRIVE_TOKEN",""),os.environ.get("AI_DRIVE_FOLDER",""))
+    # Use a fresh private directory inside the runner's temp area, not the repo.
+    with tempfile.TemporaryDirectory(prefix="eldervale-intake-",dir=os.environ.get("RUNNER_TEMP")) as temp:
+        for r in rows:
+            client.ingest(r,Path(temp))
+            print("Verified",r["assetId"],r["bytes"],r["sha256"])
+        # AI3 must process these exact verified files inside this same job.
+        print("AI2 transport verified; no assets published.")
+
+if __name__=="__main__":
+    try:
+        main()
+    except Exception as exc:
+        # Don't leak tokens, URLs, Drive identifiers, or response bodies into public logs.
+        print("AI2 intake rejected:", type(exc).__name__)
+        raise SystemExit(1) from None
