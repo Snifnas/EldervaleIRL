@@ -49,7 +49,7 @@ jobs:
         shell: bash
         run: |
           # Main builds audit exactly the triggering revision; native branch builds still review current main.
-          if [ "$GITHUB_REF_NAME" = main ] || [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+          if [ "$GITHUB_REF_NAME" = main ] || [ "$GITHUB_EVENT_NAME" = pull_request ] || [[ "$GITHUB_REF_NAME" =~ ^asset-release/[a-z0-9][a-z0-9-]{0,79}/[0-9a-f]{40}$ && "$GITHUB_EVENT_NAME" = workflow_dispatch ]]; then
             git worktree add --detach /tmp/eldervale-web "$GITHUB_SHA"
           else
             git fetch origin main --depth=1

@@ -4,9 +4,9 @@
   "files": [
     {
       "path": ".github/workflows/asset-intake.yml",
-      "sha": "90476596b770b54426ac89bdf15f02d3aeed45c7",
-      "bytes": 3620,
-      "domain": "AI2–AI5 private ingestion, optimization, registration and rig candidate audit; no browser runtime"
+      "sha": "d35fd5bed134008a4ed74f4d01a64715d226c577",
+      "bytes": 6447,
+      "domain": "AI7 explicitly reviewed source-bound intake and promotion orchestration"
     },
     {
       "path": ".github/workflows/companion-combat-fc6.yml",
@@ -1981,6 +1981,12 @@
       "sha": "43f15e16f1aa913286042b0dedc067361e214972",
       "bytes": 1911,
       "domain": "AI6 real-browser companion equipped-skin XP and entitlement gate regression"
+    },
+    {
+      "path": ".github/workflows/asset-release.yml",
+      "sha": "9b6aff6efc8b6b673e850878865bcc1199ae3a79",
+      "bytes": 1393,
+      "domain": "AI7 explicitly reviewed source-bound intake and promotion orchestration"
     }
   ]
 }

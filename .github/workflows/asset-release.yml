@@ -1,0 +1,35 @@
+name: AI7 exact-revision asset promotion
+on:
+  workflow_run:
+    workflows: ["Skin foundation validation", "Mobile companion validation", "Native Godot validation"]
+    branches: ['asset-release/**']
+    types: [completed]
+permissions:
+  contents: read
+jobs:
+  promote:
+    if: github.event.workflow_run.head_repository.id == github.event.repository.id && github.event.workflow_run.event == 'workflow_dispatch' && github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: ai7-promote-${{ github.event.workflow_run.head_branch }}
+      cancel-in-progress: false
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      # Trusted default-branch source only, never checkout/execute candidate code.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: main
+          persist-credentials: false
+          fetch-depth: 2
+      - run: npm ci --ignore-scripts
+      - name: Verify exact branch, approval, diff and all required CI jobs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AI_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          AI_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          gh auth setup-git --hostname github.com
+          node native/tools/asset_release_git.mjs promote "$AI_BRANCH" "$AI_SHA"

@@ -105,6 +105,14 @@ class Drive:
 
 def main():
     rows = queue(Path(__file__).resolve().parents[1]/"asset-intake"/"queue")
+    release_id = os.environ.get("AI_RELEASE_ID") if "--prepare-release" in sys.argv[1:] else None
+    if "--prepare-release" in sys.argv[1:]:
+        require(isinstance(release_id, str) and SLUG.fullmatch(release_id), "Invalid release ID")
+        rows = [r for r in rows if r["assetId"] == release_id and r["kind"] == "skin"]
+        require(len(rows) == 1, "Release source not queued")
+        approval = Path(__file__).resolve().parents[1] / "asset-intake" / "approvals" / (release_id + ".json")
+        require(approval.is_file() and not approval.is_symlink() and approval.stat().st_size <= 4096, "Committed approval required")
+        require("--optimize" in sys.argv[1:] and "--register" in sys.argv[1:] and "--rig" in sys.argv[1:], "Release processing stages required")
     client = Drive(os.environ.get("AI_DRIVE_TOKEN",""),os.environ.get("AI_DRIVE_FOLDER",""))
     # Use a fresh private directory inside the runner's temp area, not the repo.
     with tempfile.TemporaryDirectory(prefix="eldervale-intake-",dir=os.environ.get("RUNNER_TEMP")) as temp:
@@ -124,6 +132,18 @@ def main():
                     subprocess.run(["node",str(native/"tools"/"asset_register.mjs"),str(Path(temp)/("candidate-"+r["assetId"])),str(receipt),str(Path(temp)/("registration-"+r["assetId"]))],check=True,timeout=300,env=env)
                     if "--rig" in sys.argv[1:]:
                         subprocess.run(["node",str(native/"tools"/"asset_rig.mjs"),str(Path(temp)/("registration-"+r["assetId"])),str(Path(temp)/("rig-"+r["assetId"]))],check=True,timeout=600,env=env)
+                    if release_id:
+                        base = os.environ.get("GITHUB_SHA","")
+                        require(re.fullmatch(r"[0-9a-f]{40}",base), "Invalid release base")
+                        output = Path(os.environ["RUNNER_TEMP"]) / "ai7-release"
+                        subprocess.run(["node",str(native/"tools"/"asset_promote.mjs"),str(Path(temp)/("registration-"+r["assetId"])),str(Path(temp)/("rig-"+r["assetId"])),str(output),r["assetId"],base],check=True,timeout=600,env=env)
+                    else:
+                        # Bounded hashes for review; never public model bytes or Drive IDs.
+                        registration = json.loads((Path(temp)/("registration-"+r["assetId"])/"registration.json").read_text())
+                        print("AI7 review output hashes",r["assetId"],json.dumps([{"file":o["file"],"sha256":o["sha256"]} for o in registration["outputs"]]),flush=True)
+                        if "--rig" in sys.argv[1:]:
+                            rig = json.loads((Path(temp)/("rig-"+r["assetId"])/"rig.json").read_text())
+                            print("AI7 rig review",r["assetId"],rig["status"],rig.get("baseSha256"),json.dumps([{"file":o["file"],"sha256":o["sha256"]} for o in rig["outputs"]]),flush=True)
         print("Private transport/processing verified; no assets published.")
 
 if __name__=="__main__":
