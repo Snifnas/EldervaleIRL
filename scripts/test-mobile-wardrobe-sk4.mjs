@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {wardrobeRows,localSelection,canPreview,canDisplay,displayedSkin,appearanceKey,validPreviewModel,previewModel,shopPrice,purchaseSkin,hasShopSkin,skinBoostDetails,SKIN_RARITIES,isSkinRarity,skinRarity,validateSkinRarities,filterSortSkinRarities} from "../shared/skins/wardrobe.mjs";
+import {wardrobeRows,localSelection,canPreview,canDisplay,displayedSkin,appearanceKey,validPreviewModel,previewModel,shopPrice,purchaseSkin,hasShopSkin,skinBoostDetails,SKIN_RARITIES,isSkinRarity,skinRarity,validateSkinRarities,filterSortSkinRarities,skinCatalogueRows,filterSkinCatalogue} from "../shared/skins/wardrobe.mjs";
 const live=JSON.parse(readFileSync(new URL("../shared/skins/catalog-v1.json",import.meta.url)));
 const cat={schema:live.schema,base:live.base,skins:{[live.base]:live.skins[live.base]}};
 // Real catalogue may grow without invalidating the isolated synthetic cases.
@@ -177,3 +177,25 @@ assert.deepEqual(rarityIds(rarityFixture),["r1","x","e1","r2","m1"]);
 const luminance=hex=>{const c=hex.slice(1).match(/../g).map(x=>parseInt(x,16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);return .2126*c[0]+.7152*c[1]+.0722*c[2]};
 for(const r of SKIN_RARITIES)assert((luminance(r.color)+.05)/(luminance(r.background)+.05)>=4.5,r.id+" contrast");
 console.log("SS2 rarity validation, sorting/filtering and contrast passed");
+
+// SS3 fixture: catalogue grouping, active/locked/price separation, search and read-only state.
+const ss3Models={schema:1,models:{"ice-wolf":entry("ice-wolf"),"cybernetic-samurai":entry("cybernetic-samurai"),"ice-warrior":entry("ice-warrior")}};
+const ss3State={coins:1300},ss3Before=JSON.stringify(ss3State);
+const ss3Rows=skinCatalogueRows(live,ss3State,ss3Models,{owner:"fixture",canBuy:true,active:"base-male"});
+const ss3Find=id=>ss3Rows.find(r=>r.id===id);
+assert.equal(ss3Find("ice-wolf").availability,"purchasable");
+assert.equal(ss3Find("cybernetic-samurai").availability,"unaffordable");
+assert.equal(ss3Find("cybernetic-samurai").missingGP,200);
+assert.equal(ss3Find("ice-warrior").availability,"earnable");
+assert.equal(ss3Find("base-male").availability,"equipped");
+assert.equal(ss3Find("skyborn-vanguard").availability,"unavailable");
+assert.deepEqual(filterSkinCatalogue(ss3Rows,{category:"earnable"}).map(r=>r.id),["ice-warrior"]);
+assert.deepEqual(filterSkinCatalogue(ss3Rows,{category:"shop",affordability:"affordable"}).map(r=>r.id),["ice-wolf"]);
+assert.deepEqual(filterSkinCatalogue(ss3Rows,{category:"shop",query:"wolf agility",skill:"Agility",rarity:"rare",style:"unarmed",ownership:"unowned"}).map(r=>r.id),["ice-wolf"]);
+assert.deepEqual(filterSkinCatalogue(ss3Rows,{category:"shop",order:"price-low"}).map(r=>r.priceGP),[1200,1500,2400,2400]);
+assert.deepEqual(filterSkinCatalogue(ss3Rows,{query:"does not exist"}),[]);
+assert.equal(skinCatalogueRows(live,ss3State,ss3Models).find(r=>r.id==="ice-wolf").availability,"sign-in");
+assert.equal(skinCatalogueRows(live,ss3State,ss3Models,{owner:"fixture"}).find(r=>r.id==="ice-wolf").availability,"sync-required");
+assert.equal(skinCatalogueRows(paused,ss3State,ss3Models,{owner:"fixture",canBuy:true}).find(r=>r.id==="ice-wolf").availability,"paused");
+assert.equal(JSON.stringify(ss3State),ss3Before);
+console.log("SS3 catalogue grouping, availability and filters passed");

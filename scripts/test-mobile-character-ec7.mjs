@@ -87,6 +87,11 @@ for(const engine of [chromium,webkit]){
  await wardrobe.locator('[data-rarity-order]').selectOption('catalogue');
  await wardrobe.locator('[data-skin-id="ice-wolf"]').click();
  assert.equal(await wardrobe.locator('[data-current-rarity] [data-skin-rarity]').getAttribute('data-skin-rarity'),'rare');
+ await wardrobe.locator('[data-skin-search]').fill('samurai');assert.equal(await wardrobe.locator('[data-list] [data-skin-id]').count(),1);await wardrobe.locator('[data-skin-id="cybernetic-samurai"]').waitFor();
+ await wardrobe.locator('[data-skin-reset]').click();await wardrobe.locator('[data-skin-skill]').selectOption('Agility');assert.equal(await wardrobe.locator('[data-list] [data-skin-id]').count(),2);
+ await wardrobe.locator('[data-filter="earnable"]').click();assert.equal(await wardrobe.locator('[data-list] [data-skin-id]').count(),1);assert.equal(await wardrobe.locator('[data-skin-id="ice-warrior"]').getAttribute('data-acquisition'),'boss');assert(await wardrobe.locator('[data-select]').isDisabled());
+ await wardrobe.locator('[data-filter="all"]').click();await wardrobe.locator('[data-skin-id="base-male"]').waitFor();await wardrobe.locator('[data-filter="shop"]').click();
+ await wardrobe.locator('[data-skin-style]').selectOption('sword');assert.equal(await wardrobe.locator('[data-list] [data-skin-id]').count(),1);await wardrobe.locator('[data-skin-id="cybernetic-samurai"]').waitFor();await wardrobe.locator('[data-skin-reset]').click();
  await page.goBack();await page.locator('.mc4-entries [data-skin-shop-open]').waitFor();await wardrobe.waitFor({state:'detached'});
  await page.goForward();await wardrobe.waitFor();assert.equal(new URL(page.url()).hash,'#skin-shop');
  await wardrobe.locator('[data-close]').click();await page.locator('.mc4-entries [data-combat-arena-open]').waitFor();

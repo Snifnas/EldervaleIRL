@@ -1,4 +1,4 @@
-import {wardrobeRows,previewModel,canPreview,canDisplay,displayedSkin,appearanceKey,purchaseSkin,skinBoostDetails,equipCompanionSkin,equippedCompanionSkin,SKIN_RARITIES,skinRarity,filterSortSkinRarities} from "./shared/skins/wardrobe.mjs";
+import {wardrobeRows,previewModel,canPreview,canDisplay,displayedSkin,appearanceKey,purchaseSkin,skinBoostDetails,equipCompanionSkin,equippedCompanionSkin,SKIN_RARITIES,skinRarity,filterSortSkinRarities,skinCatalogueRows,filterSkinCatalogue} from "./shared/skins/wardrobe.mjs";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let current=null;
 const buttonStyle="text-align:left;white-space:normal;min-height:60px";
@@ -28,12 +28,24 @@ export async function openWardrobe(state,{owner=null,live=()=>true,buy=null,init
   const key=appearanceKey(owner);
   let active=displayedSkin(catalogue,local,equippedCompanionSkin(catalogue,local)??catalogue.base,models),selected=active,filter=initialFilter==="shop"?"shop":"owned";
   const root=dlg.querySelector("[data-content]");root.removeAttribute("role");
-  let renderedId=null,rarityFilter="all",rarityOrder="catalogue";
-  root.innerHTML='<section data-skin-current style="margin:8px 0"><h3 data-current-name style="margin:4px 0"></h3><div data-current-rarity style="margin:0 0 8px"></div><div data-model></div><section data-skin-boosts aria-label="Skin boosts" style="margin-top:8px;padding:10px;border:1px solid #68735e;border-radius:6px"></section></section><div style="display:flex;gap:6px;margin:12px 0 8px"><button class="btn" style="flex:1" data-filter="owned">Unlocked</button><button class="btn" style="flex:1" data-filter="locked">Locked</button><button class="btn" style="flex:1" data-filter="shop">Skin Shop</button></div><div style="display:flex;flex-wrap:wrap;gap:8px;margin:8px 0"><label style="flex:1;min-width:120px;font-size:12px">Rarity<select data-rarity-filter aria-label="Filter by rarity" style="display:block;width:100%;min-height:44px;margin-top:3px"><option value="all">All rarities</option></select></label><label style="flex:1;min-width:120px;font-size:12px">Order<select data-rarity-order aria-label="Sort by rarity" style="display:block;width:100%;min-height:44px;margin-top:3px"><option value="catalogue">Catalogue order</option><option value="highest">Highest rarity</option><option value="lowest">Lowest rarity</option></select></label></div><p class="tiny" data-shop-balance></p><p class="tiny" role="status" data-shop-notice></p><p data-skin-count class="tiny"></p><div data-list style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px"></div><section data-detail style="margin-top:10px"></section><p class="tiny">Equipped skin is saved to your account. Skill XP bonuses apply to eligible rewards. Existing fights keep their original loadout.</p>';
-  const model=root.querySelector("[data-model]"),raritySelect=root.querySelector("[data-rarity-filter]"),orderSelect=root.querySelector("[data-rarity-order]");
-  for(const r of SKIN_RARITIES){const option=document.createElement("option");option.value=r.id;option.textContent=r.label;raritySelect.append(option)}
-  raritySelect.onchange=()=>{if(purchasing){raritySelect.value=rarityFilter;return}rarityFilter=raritySelect.value;paint()};
-  orderSelect.onchange=()=>{if(purchasing){orderSelect.value=rarityOrder;return}rarityOrder=orderSelect.value;paint()};
+  let renderedId=null,rarityFilter="all",rarityOrder="catalogue",query="",skill="all",style="all",ownership="all",affordability="all";
+  const filters=shop?[["shop","Shop"],["earnable","Earnable"],["all","All skins"],["owned","Owned"]]:[["owned","Unlocked"],["locked","Locked"],["shop","Skin Shop"]];
+  root.innerHTML='<style>[data-ss3-layout]{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}[data-ss3-controls]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}[data-ss3-controls] label{min-width:0;font:12px system-ui,sans-serif}[data-ss3-controls] input,[data-ss3-controls] select{display:block;width:100%;min-width:0;min-height:44px;margin:4px 0 0}[data-ss3-tabs]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}[data-ss3-tabs] button{min-height:44px;padding:8px 4px;white-space:normal}[data-ss3-tabs] button[aria-pressed=true]{border-color:#e4c676;background:#3b4b37}[data-ss3-layout] [data-list]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}[data-ss3-layout] [data-skin-id]{min-width:0;overflow-wrap:anywhere;display:flex;flex-direction:column;gap:5px;text-shadow:none}[data-ss3-layout] [data-skin-id]:focus-visible{outline:2px solid #f4e3a9;outline-offset:2px}[data-ss3-layout] [data-skin-rarity]{flex-wrap:wrap}[data-ss3-layout] [data-ss3-preview]{min-width:0;border:1px solid #586b59;padding:10px;border-radius:8px}@media(min-width:850px){[data-ss3-layout]{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}[data-ss3-tabs]{grid-template-columns:repeat(4,minmax(0,1fr))}}@media(max-width:350px){[data-ss3-layout] [data-list]{grid-template-columns:minmax(0,1fr)}}</style><div data-ss3-tabs role="group" aria-label="Skin categories">'+filters.map(([id,label])=>'<button class="btn" type="button" data-filter="'+id+'">'+label+'</button>').join("")+'</div><p class="tiny" data-shop-balance></p><p class="tiny" role="status" data-shop-notice></p><div data-ss3-layout><section aria-label="Skin catalogue"><div data-ss3-controls><label style="grid-column:1/-1">Search skins<input type="search" data-skin-search placeholder="Name, skill, perk…" aria-label="Search skins"></label><label>Rarity<select data-rarity-filter aria-label="Filter by rarity"><option value="all">All rarities</option></select></label><label>Sort<select data-rarity-order aria-label="Sort by rarity"><option value="catalogue">Catalogue order</option><option value="highest">Highest rarity</option><option value="lowest">Lowest rarity</option><option value="price-low">Price: low to high</option><option value="price-high">Price: high to low</option><option value="name">Name A–Z</option></select></label><label>Skill XP<select data-skin-skill aria-label="Filter by boosted skill"><option value="all">All skills</option></select></label><label>Combat style<select data-skin-style aria-label="Filter by combat style"><option value="all">All styles</option></select></label><label>Ownership<select data-skin-ownership aria-label="Filter by ownership"><option value="all">All ownership</option><option value="owned">Owned</option><option value="unowned">Not owned</option></select></label><label>Affordability<select data-skin-affordability aria-label="Filter by affordability"><option value="all">Any price</option><option value="affordable">Can afford now</option><option value="unaffordable">Need more gold</option></select></label></div><button class="btn" type="button" data-skin-reset>Clear filters</button><p data-skin-count class="tiny" role="status" aria-live="polite"></p><div data-list></div><p data-empty class="tiny" hidden>No matching skins. Clear or change filters.</p></section><section data-ss3-preview aria-label="Selected skin"><section data-skin-current style="margin:8px 0"><h3 data-current-name style="margin:4px 0"></h3><div data-current-rarity style="margin:0 0 8px"></div><div data-model></div><section data-skin-boosts aria-label="Skin boosts" style="margin-top:8px;padding:10px;border:1px solid #68735e;border-radius:6px"></section></section><section data-detail style="margin-top:10px"></section></section></div><p class="tiny">Equipped skin is saved to your account. Skill XP bonuses apply to eligible rewards. Existing fights keep their original loadout.</p>';
+  const model=root.querySelector("[data-model]"),raritySelect=root.querySelector("[data-rarity-filter]"),orderSelect=root.querySelector("[data-rarity-order]"),searchInput=root.querySelector("[data-skin-search]"),skillSelect=root.querySelector("[data-skin-skill]"),styleSelect=root.querySelector("[data-skin-style]"),ownershipSelect=root.querySelector("[data-skin-ownership]"),affordSelect=root.querySelector("[data-skin-affordability]");
+  const options=(select,values)=>{for(const [id,label] of values){const option=document.createElement("option");option.value=id;option.textContent=label;select.append(option)}};
+  options(raritySelect,SKIN_RARITIES.map(r=>[r.id,r.label]));
+  const initialRows=wardrobeRows(catalogue,local);
+  options(skillSelect,[...new Set(initialRows.filter(r=>r.xpRewardEnabled).flatMap(r=>skinBoostDetails(r).xpBoosts.map(x=>x.key)))].sort().map(x=>[x,x]));
+  options(styleSelect,[...new Set(initialRows.map(r=>r.combat.style).filter(x=>typeof x==="string"&&x))].sort().map(x=>[x,x.charAt(0).toUpperCase()+x.slice(1)]));
+  const controls=[raritySelect,orderSelect,searchInput,skillSelect,styleSelect,ownershipSelect,affordSelect];
+  const resetFilters=()=>{rarityFilter="all";rarityOrder="catalogue";query="";skill=style=ownership=affordability="all"};
+  const change=(input,set)=>input.onchange=()=>{if(!purchasing){set(input.value);paint()}};
+  change(raritySelect,v=>rarityFilter=v);change(orderSelect,v=>rarityOrder=v);change(skillSelect,v=>skill=v);change(styleSelect,v=>style=v);change(ownershipSelect,v=>ownership=v);change(affordSelect,v=>affordability=v);
+  searchInput.oninput=()=>{if(!purchasing){query=searchInput.value;paint()}};
+  root.querySelector("[data-skin-reset]").onclick=()=>{if(!purchasing){resetFilters();paint()}};
+  const availabilityText={equipped:"Equipped",owned:"Owned · ready to equip","owned-unavailable":"Owned · preview unavailable",paused:"Sales paused",unavailable:"Preview unavailable","sign-in":"Sign in to purchase","sync-required":"Sync required",purchasable:"Available to buy",unaffordable:"Insufficient gold",earnable:"Locked · earnable",locked:"Locked"};
+  const priceText=r=>r.priceGP!==null?r.priceGP.toLocaleString("en-GB")+" gp":r.acquisition==="boss"?"Boss reward":r.acquisition==="quest"?"Quest reward":r.acquisition==="starter"?"Starter skin":"Unlock reward";
+
   function renderModel(row){
    if(renderedId===row?.id)return;renderedId=row?.id;model.dataset.previewSkin=row?.id??"";
    preview?.abort();preview=null;model.replaceChildren();
@@ -54,35 +66,35 @@ export async function openWardrobe(state,{owner=null,live=()=>true,buy=null,init
   }
   function paint(){
    if(!alive()){close();return}
-   const all=wardrobeRows(catalogue,local),owned=all.filter(r=>r.owned),locked=all.filter(r=>!r.owned);
-   const category=filter==="owned"?owned:filter==="shop"?all.filter(r=>r.priceGP!==null):locked;
-   const rows=filterSortSkinRarities(category,{rarity:rarityFilter,order:rarityOrder});
+   const all=skinCatalogueRows(catalogue,local,models,{owner,canBuy:typeof buy==="function"&&!purchaseBlocked,active});
+   const rows=filterSkinCatalogue(all,{category:filter,rarity:rarityFilter,query,skill,style,ownership,affordability,order:rarityOrder});
    if(!rows.some(r=>r.id===selected))selected=filter==="owned"&&rows.some(r=>r.id===active)?active:rows[0]?.id;
    const row=rows.find(r=>r.id===selected),shown=all.find(r=>r.id===active);
-   const viewing=row??shown;
+   const viewing=row??(shop?null:shown);
    paintBoosts(viewing);
    root.querySelector("[data-current-name]").textContent=viewing?viewing.name+(viewing.id===active?" · Active skin":" · Preview"):"No available skin";
    root.querySelector("[data-current-rarity]").innerHTML=viewing?rarityMarkup(viewing.rarity):"";
-   raritySelect.value=rarityFilter;orderSelect.value=rarityOrder;raritySelect.disabled=orderSelect.disabled=purchasing;
-   root.querySelector("[data-skin-count]").textContent=(filter==="owned"?rows.length+" unlocked":filter==="shop"?rows.length+" shop skins":rows.length+" locked")+(rarityFilter!=="all"?" · "+skinRarity(rarityFilter).label:"")+(viewing&&viewing.id!==active&&shown?" · Active: "+shown.name:"");
-   root.querySelector("[data-shop-balance]").textContent=filter==="shop"?"Gold balance: "+(Number.isFinite(local.coins)?local.coins.toLocaleString("en-GB")+" gp":"Sync required"):"";
+   raritySelect.value=rarityFilter;orderSelect.value=rarityOrder;if(searchInput.value!==query)searchInput.value=query;skillSelect.value=skill;styleSelect.value=style;ownershipSelect.value=ownership;affordSelect.value=affordability;for(const c of controls)c.disabled=purchasing;root.querySelector("[data-skin-reset]").disabled=purchasing;root.querySelector("[data-empty]").hidden=rows.length!==0;
+   root.querySelector("[data-skin-count]").textContent=(filter==="owned"?rows.length+" unlocked":filter==="shop"?rows.length+" shop skins":filter==="earnable"?rows.length+" earnable skins":filter==="all"?rows.length+" skins":rows.length+" locked")+(rarityFilter!=="all"?" · "+skinRarity(rarityFilter).label:"")+(viewing&&viewing.id!==active&&shown?" · Active: "+shown.name:"");
+   root.querySelector("[data-shop-balance]").textContent=(shop||filter==="shop")?"Gold balance: "+(Number.isFinite(local.coins)?local.coins.toLocaleString("en-GB")+" gp":"Sync required"):"";
    root.querySelector("[data-shop-notice]").textContent=notice;
-   for(const b of root.querySelectorAll("[data-filter]"))b.setAttribute("aria-pressed",String(b.dataset.filter===filter));
+   for(const b of root.querySelectorAll("[data-filter]")){b.setAttribute("aria-pressed",String(b.dataset.filter===filter));b.disabled=purchasing;}
    const list=root.querySelector("[data-list]");list.replaceChildren();
    for(const r of rows){
     const b=document.createElement("button");b.type="button";b.className="btn";b.style.cssText=buttonStyle;b.dataset.skinId=r.id;
     b.setAttribute("aria-pressed",String(r.id===selected));
-    const tier=skinRarity(r.rarity),status=r.id===active?"Selected":r.owned?"Unlocked":filter==="shop"?r.priceGP.toLocaleString("en-GB")+" gp":"Locked";
+    const tier=skinRarity(r.rarity),status=availabilityText[r.availability]??"Locked";b.disabled=purchasing;b.dataset.availability=r.availability;b.dataset.acquisition=r.acquisition;
     b.style.borderColor=tier.color;b.style.background="linear-gradient(135deg,"+tier.background+",#202927)";b.style.boxShadow=r.id===selected?"inset 0 0 0 1px "+tier.color:"none";
-    b.innerHTML=rarityMarkup(r.rarity)+'<span style="display:block;margin:4px 0 1px;font-weight:600;overflow-wrap:anywhere">'+esc(r.name)+'</span><small style="display:block;font-weight:normal;color:#D2D9CB">'+esc(status)+'</small>';
+    const bonuses=r.details.xpBoosts.map(x=>'<small style="color:#A8D9A5">'+esc(x.key)+' +'+esc(x.percent)+'% XP'+(r.xpRewardEnabled?'':' (inactive)')+'</small>').join("");
+    b.innerHTML=rarityMarkup(r.rarity)+'<span style="display:block;margin:4px 0 1px;font-weight:600;overflow-wrap:anywhere">'+esc(r.name)+'</span><small style="color:#d8d9cb">'+esc(r.combat.style||"Unknown style")+'</small>'+bonuses+'<span style="margin-top:auto;color:#e5c78d;font-weight:600">'+esc(priceText(r))+'</span><small style="color:#D2D9CB">'+esc(status)+(r.availability==="unaffordable"&&r.missingGP!==null?' · '+esc(r.missingGP.toLocaleString("en-GB"))+' gp short':'')+'</small>';
     b.onclick=()=>{if(purchasing)return;selected=r.id;paint()};list.append(b)
    }
    const detail=root.querySelector("[data-detail]");
-   if(!row){detail.textContent=rarityFilter==="all"?"No skins in this category.":"No "+skinRarity(rarityFilter).label.toLowerCase()+" skins in this category.";renderModel(shown);return}
+   if(!row){detail.textContent="No matching skin selected.";renderModel(viewing);return}
    renderModel(row);
    const available=canDisplay(catalogue,local,row.id,models),same=row.id===active;
    const unlock=row.unlock.label||[row.unlock.type,row.unlock.id].filter(Boolean).join(" ");
-   const sale=filter==="shop"&&row.priceGP!==null&&!row.owned;
+   const sale=(filter==="shop"||shop&&filter==="all")&&row.priceGP!==null&&!row.owned;
    const price=row.priceGP,modelReady=canPreview(catalogue,local,row.id,models);
    const mayBuy=sale&&!row.salePaused&&modelReady&&!!owner&&typeof buy==="function"&&!purchasing&&!purchaseBlocked&&Number.isFinite(local.coins)&&local.coins>=price;
    const action=sale?(row.salePaused?"Sales paused":purchasing?"Purchasing…":purchaseBlocked?"Sync required":!modelReady?"Unavailable":!owner||!buy?"Sign in to purchase":local.coins<price?"Insufficient gold":"Buy for "+price.toLocaleString("en-GB")+" gp"):same?"Selected skin":available?"Use skin":row.owned?"Unavailable":"Locked";
@@ -95,7 +107,7 @@ export async function openWardrobe(state,{owner=null,live=()=>true,buy=null,init
      try{
       const result=await buy(fresh=>purchaseSkin(catalogue,fresh,row.id,models,price));
       if(!alive())return;
-      if(result?.status==="confirmed"&&result.state){local=result.state;notice=row.name+" purchased.";filter="owned";rarityFilter="all";selected=row.id;}
+      if(result?.status==="confirmed"&&result.state){local=result.state;notice=row.name+" purchased.";filter="owned";resetFilters();selected=row.id;}
       else {notice=result?.status==="pending"?"Purchase awaiting cloud confirmation. Reopen after sync.":result?.status==="conflict"?"Cloud save conflict. Resolve before purchasing.":"Purchase not confirmed. Reopen to refresh your balance.";purchaseBlocked=true;}
      }catch{notice="Purchase not confirmed. Reopen to refresh.";purchaseBlocked=true;}
      finally{purchasing=false;if(alive())paint()}
@@ -113,7 +125,7 @@ export async function openWardrobe(state,{owner=null,live=()=>true,buy=null,init
     finally{purchasing=false;if(alive())paint()}
    };
   }
-  for(const b of root.querySelectorAll("[data-filter]"))b.onclick=()=>{if(purchasing)return;filter=b.dataset.filter;rarityFilter="all";selected=filter==="owned"?active:null;paint()};
+  for(const b of root.querySelectorAll("[data-filter]"))b.onclick=()=>{if(purchasing)return;filter=b.dataset.filter;resetFilters();selected=filter==="owned"?active:null;paint()};
   paint();
  }catch(e){if(alive())dlg.querySelector("[data-content]").textContent="Wardrobe unavailable. Close and reopen to retry.";else close()}
 }

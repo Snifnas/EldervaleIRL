@@ -118,3 +118,39 @@ export function equipCompanionSkin(catalog,state,id,models){
  if(l.active===id)return null;
  return {...state,companionSkinsV1:{...l,active:id}};
 }
+
+// SS3 read-only catalogue projection. Entitlements and transactions remain SK4 authority.
+export function skinCatalogueRows(catalog,state,models,{owner=null,canBuy=false,active=null}={}){
+ const coins=Number.isSafeInteger(state?.coins)&&state.coins>=0?state.coins:null;
+ return wardrobeRows(catalog,state).map(row=>{
+  const previewReady=row.id===catalog.base||!!previewModel(models,row.id);
+  const acquisition=row.priceGP!==null?"shop":row.unlock.type==="starter"?"starter":row.unlock.type==="boss"?"boss":row.unlock.type==="quest"?"quest":"other";
+  const equipped=row.owned&&row.id===active;
+  const missingGP=row.priceGP!==null&&coins!==null?Math.max(0,row.priceGP-coins):null;
+  const affordable=row.priceGP!==null&&!row.owned&&missingGP===0;
+  let availability;
+  if(equipped)availability="equipped";
+  else if(row.owned)availability=previewReady?"owned":"owned-unavailable";
+  else if(acquisition==="shop")availability=row.salePaused?"paused":!previewReady?"unavailable":!owner?"sign-in":!canBuy||coins===null?"sync-required":affordable?"purchasable":"unaffordable";
+  else availability=acquisition==="boss"||acquisition==="quest"?"earnable":"locked";
+  return {...row,previewReady,acquisition,equipped,missingGP,affordable,availability,details:skinBoostDetails(row)};
+ });
+}
+export function filterSkinCatalogue(rows,{category="all",rarity="all",query="",skill="all",style="all",ownership="all",affordability="all",order="catalogue"}={}){
+ const normalized=String(query??"").trim().toLowerCase().split(/\s+/).filter(Boolean);
+ const result=filterSortSkinRarities(rows.filter(r=>{
+  if(category==="shop"&&r.acquisition!=="shop"||category==="earnable"&&!["boss","quest"].includes(r.acquisition)||category==="owned"&&!r.owned||category==="locked"&&r.owned)return false;
+  if(skill!=="all"&&(!r.xpRewardEnabled||!r.details.xpBoosts.some(x=>x.key===skill)))return false;
+  if(style!=="all"&&r.combat.style!==style)return false;
+  if(ownership==="owned"&&!r.owned||ownership==="unowned"&&r.owned)return false;
+  if(affordability==="affordable"&&r.availability!=="purchasable"||affordability==="unaffordable"&&r.availability!=="unaffordable")return false;
+  const hay=[r.name,r.rarity,r.combat.style,r.details.weapon,r.details.perk?.name,r.unlock.label,...r.details.xpBoosts.map(x=>x.label)].filter(Boolean).join(" ").toLowerCase();
+  return normalized.every(word=>hay.includes(word));
+ }),{rarity,order});
+ if(order==="name")result.sort((a,b)=>a.name.localeCompare(b.name,"en"));
+ if(order==="price-low"||order==="price-high")result.sort((a,b)=>{
+  if(a.priceGP===null||b.priceGP===null)return Number(a.priceGP===null)-Number(b.priceGP===null);
+  return order==="price-low"?a.priceGP-b.priceGP:b.priceGP-a.priceGP;
+ });
+ return result;
+}
