@@ -30,6 +30,6 @@ Read this file at the start of every implementation conversation. All plans are 
 
 | Companion combat (FC1–FC6) | [FC_MASTER.md](FC_MASTER.md) | FC1/2/3/5/6 functional combat deployed; 52 actual DB victories and 10,400 balance simulations passed; FC4 deferred; browser/device acceptance pending |
 
-| Automatic asset ingestion (AI1–AI8) | [AI_MASTER.md](AI_MASTER.md) | AI5 exact-rig transfer and candidate gates implemented; CI pending, WIF and arbitrary rigging blocked; AI6 next |
+| Automatic asset ingestion (AI1–AI8) | [AI_MASTER.md](AI_MASTER.md) | AI5 focused CI tests passed; private WIF blocked; native build has separate existing world smoke regression; AI6 equipped-skin reward/combat integration next |
 
 Existing feature roadmaps should be linked here when resumed. Do not invent completion status for prior work. Every new or amended integration plan must be recorded here or linked from an existing canonical plan.
