@@ -1,0 +1,16 @@
+# Lebanese Warrior skin — full integration
+Baseline main 1334fdfb3956138da501ea7c031da79a999657d6. User supplied `lebanese warrior woman 3d model.zip` (33,295,242 bytes; SHA-256 72823f82318fb2ef59a3fc4ec7d2b8ff8e7d2bc4642d8dfe40a3b7515eb4da9c), containing one GLB and macOS metadata. GLB: 61,579,232 bytes; SHA-256 3c1c3f33b5c8910c7cdfdc3a2d8340d5263728c60eeaba20e17796b9838ad34b; Tripo, 1,969,436 triangles, 1,082,734 vertices, one 4096x4096 JPEG base-color texture, one material, zero joints/weights/animations. No distribution license supplied separately. Native primary, companion shop and arena parity; follow [SK_MASTER.md](SK_MASTER.md), [AI_MASTER.md](AI_MASTER.md), [SS_MASTER.md](SS_MASTER.md).
+
+## Proposed product definition (not enabled)
+- ID `lebanese-warrior`; display Lebanese Warrior; rare; 1,800 gp in Skin Shop, subject to balance review. +4% defence, +3% damage, +10% Strength XP, +8% Defence XP; no passive initially, no stacked boosts. Fixed combat kit must follow actual geometry after inspection; no invented weapon or shield. No grants or production writes. Store must display exact acquisition, owned/locked and actual effects only.
+- Proposed values are authoring decisions; compare current rare shop prices and bonus caps before registration.
+
+## Passes and gates
+1. Inspect source and provenance; keep original private. Derive a texture-preserving optimized mesh; target companion ~20–50k faces (up to 100k if visually justified), native LODs 50k/22k/9k, 2K atlas, one material. Validate GLB sizes, UVs, actual face counts, four-angle render and source/derivative checksums. No fake thumbnail.
+2. Transfer processed model via existing AI pipeline, verified exact bytes; never add a broken catalogue reference. Private WIF intake still blocked from earlier work. Record exact transfer and approval evidence; no public original. Companion preview and thumbnail only after actual visual/provenance checks; candidate remains native-unapproved.
+3. Rig to native core skeleton, skin weights and bind poses, separate any held weapons/shields, retarget required idle/walk/run/guard/dodge/hit/attack/special/heavy clips and inspect deformation, floor contact and grip. Do not mark a rigid sculpt as playable. Use native skin_avatar.gd validation, asset_rig.mjs and SK2 tooling.
+4. Register identical shared/skins/catalog-v1.json and native/data/skins-v1.json rows using existing rules, publish-skin-previews.mjs and publish-skin-thumbnails.mjs. Use legitimate shop acquisition, persistent owned/active skin and existing reward authority; respect SK5 native cutover and server entitlement rules. Test shop, arena, wardrobe and cross-device save. Update source audit if required.
+5. Final: skin rules/preflight, companion build and browser test, database transaction fixtures if needed, native headless and Windows build, visual and RTX 5070 frame-pacing acceptance. Verify final CI and release before claiming integration. Rollback by pausing sale, preserving purchases and source, no account reset.
+
+## Status
+Source audit completed locally; no rig, no optimized model approval, no asset release, no shop changes or account changes. Next: process local derivative and verify transport. Native SK5 and WIF remain known blockers, plus any current CI failures. Record actual outputs/commits as work advances.

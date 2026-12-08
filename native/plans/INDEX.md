@@ -34,4 +34,6 @@ Read this file at the start of every implementation conversation. All plans are 
 
 | Skin Shop & Arena Experience (SS1–SS10) | [SS_MASTER.md](SS_MASTER.md) | SS10 release candidate: SS9 import corrected; actual module syntax gate, narrow layout and offline browser checks added; final CI/production approval pending |
 
+| Lebanese Warrior skin | [LEBANESE_WARRIOR_SKIN.md](LEBANESE_WARRIOR_SKIN.md) | Source audit complete; optimization, transfer, rig and validation pending |
+
 Existing feature roadmaps should be linked here when resumed. Do not invent completion status for prior work. Every new or amended integration plan must be recorded here or linked from an existing canonical plan.
