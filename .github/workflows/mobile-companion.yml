@@ -22,6 +22,8 @@ on:
       - 'classic.js'
       - 'audio-engine-v60.js'
       - 'native/data/habits-mc1.json'
+      - 'native/data/skins-v1.json'
+      - 'scripts/test-skin-xp-sk7.mjs'
       - 'native/sublime_habit.gd'
       - 'native/scholar_catalog.gd'
       - 'native/sublime_catalog.gd'
@@ -70,6 +72,8 @@ on:
       - 'classic.js'
       - 'audio-engine-v60.js'
       - 'native/data/habits-mc1.json'
+      - 'native/data/skins-v1.json'
+      - 'scripts/test-skin-xp-sk7.mjs'
       - 'native/sublime_habit.gd'
       - 'native/scholar_catalog.gd'
       - 'native/sublime_catalog.gd'
@@ -114,6 +118,7 @@ jobs:
       - run: |
           mkdir -p native/data
           git show HEAD:native/data/habits-mc1.json > native/data/habits-mc1.json
+          git show HEAD:native/data/skins-v1.json > native/data/skins-v1.json
           git show HEAD:native/sublime_habit.gd > native/sublime_habit.gd
           git show HEAD:native/scholar_catalog.gd > native/scholar_catalog.gd
           git show HEAD:native/sublime_catalog.gd > native/sublime_catalog.gd
