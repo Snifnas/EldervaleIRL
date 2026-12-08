@@ -24,6 +24,7 @@ on:
       - 'mobile-wardrobe-sk4.mjs'
       - 'scripts/test-native-skin-xp-ai6.mjs'
       - 'scripts/test-skin-xp-ai6.mjs'
+      - 'scripts/test-skin-xp-ai6-browser.mjs'
       - 'scripts/publish-companion.mjs'
       - 'scripts/build-companion.mjs'
       - 'native/modular_avatar.gd'
@@ -53,6 +54,15 @@ jobs:
         run: |
           npm ci --no-audit --no-fund
           node native/tools/test-real-skin-asset.mjs
+      - name: Build companion and verify equipped-skin XP in browsers
+        run: |
+          set -euo pipefail
+          node scripts/build-companion.mjs
+          npm install --no-save --ignore-scripts playwright
+          npx playwright install --with-deps chromium webkit
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory dist > /tmp/eldervale-skin-xp-http.log 2>&1 &
+          for i in {1..30}; do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
+          node scripts/test-skin-xp-ai6-browser.mjs
       - name: Pinned Godot
         run: |
           curl -fsSL --retry 3 https://github.com/godotengine/godot/releases/download/4.5.1-stable/Godot_v4.5.1-stable_linux.x86_64.zip -o /tmp/godot.zip
