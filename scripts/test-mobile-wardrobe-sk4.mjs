@@ -134,3 +134,16 @@ console.log("SK4J candidate metadata and missing-preview purchase guard passed")
 assert.equal(shopPrice(live,"skyborn-vanguard"),2400);
 assert.equal(purchaseSkin(live,{...wallet,coins:3000},"skyborn-vanguard",null,2400),null);
 assert.deepEqual(details("skyborn-vanguard").xpBoosts,[{key:"Prayer",label:"Prayer XP",percent:15},{key:"Agility",label:"Agility XP",percent:25}]);
+
+const skyId="skyborn-vanguard",sky=live.skins[skyId];
+assert.equal(sky.companionSource.parts,20);
+const skyBytes=await readSkinSource("assets/skins/source/"+skyId+".glb",sky.companionSource);
+assert.equal(skyBytes.length,7734500);
+assert.equal(createHash("sha256").update(skyBytes).digest("hex"),sky.companionSource.sha256);
+assert.equal(previewTriangles(skyBytes),20979);
+const skyModels={schema:1,models:{[skyId]:entry(skyId)}};
+const skyPurchased=purchaseSkin(live,{...wallet,coins:3000},skyId,skyModels,2400);
+assert.equal(skyPurchased.coins,600);
+assert.equal(purchaseSkin(live,skyPurchased,skyId,skyModels,2400),null);
+assert(canDisplay(live,skyPurchased,skyId,skyModels));
+console.log("SK7 Skyborn exact original GLB and shop entitlement passed");

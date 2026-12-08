@@ -272,14 +272,15 @@
         "textureCount": 3,
         "rigged": false,
         "animationCount": 0,
-        "sourcePath": "assets/skins/source/skyborn-vanguard.glb",
+        "sourcePath": "assets/skins/source/skyborn-vanguard.glb.parts",
         "combatProvisional": true,
-        "reason": "Exact source privately staged and SHA-256 verified; runner ingestion, visual approval, rigging and combat profile review pending."
+        "reason": "Original GLB transferred in 20 independently verified raw Git chunks. Publisher must reconstruct and verify full SHA-256; native rigging, combat profile and runtime visual approval remain pending."
       },
       "companionSource": {
         "sha256": "d22aaf83520a02e64216b4ea9391d6302d1413b6bd43b4dab10b7b7fe5c0ca0a",
         "bytes": 7734500,
-        "yaw": 0
+        "yaw": 0,
+        "parts": 20
       },
       "companionShop": true,
       "xpBoosts": {
