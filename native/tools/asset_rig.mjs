@@ -133,7 +133,7 @@ export function loadBase(repo=root){
  const b=parse(bytes);req(Object.values(styles).every((_,i)=>requiredClips(Object.keys(styles)[i]).every(n=>b.d.animations?.some(c=>c.name===n))),"Base animation roles missing");
  return {...b,sha256:manifest.outputSha256,required:manifest.bones};
 }
-export async function rigBundle(bundle,dest,{repo=root,aliases={}}={}){
+export async function rigBundle(bundle,dest,{repo=root,aliases={},kit=null}={}){
  req(!existsSync(dest),"Rig output already exists");
  const reg=json(join(bundle,"registration.json")),source=reg.source;
  req(reg.schema===1&&reg.status==="candidate"&&reg.approved===false&&reg.publishAllowed===false&&/^[a-z0-9][a-z0-9-]{0,79}$/.test(source?.assetId??"")&&["skin","equipment","enemy","environment","prop"].includes(source.kind),"Invalid registration");
@@ -152,13 +152,19 @@ export async function rigBundle(bundle,dest,{repo=root,aliases={}}={}){
     const bytes=readFileSync(path);req(sha(bytes)===m.sha256,"Registered LOD checksum mismatch");
     const p=parse(bytes),g=geometry(p.d,p.bin,{packed:true});req(g.triangles<=cap&&g.triangles===m.triangles,"Registered LOD geometry mismatch");lods.push({name,cap,byteCap,p,g});
    }
+   let combat=row.combat;
+   if(kit!==null){
+    req(object(kit)&&Object.keys(kit).length===2&&kit.sourceSha256===source.sha256&&object(kit.combat),"Invalid source-bound kit descriptor");
+    req(Object.keys(kit.combat).length===3&&Object.hasOwn(kit.combat,"weapon")&&Object.hasOwn(kit.combat,"shield")&&Object.hasOwn(styles,kit.combat.style),"Unsupported descriptor combat kit");
+    combat=kit.combat;
+   }
    if(lods.some(x=>x.g.skinnedNodes===0))report.reason="Unrigged source: skinning, weight transfer and separate kit authoring required";
-   else if(row.assetReview?.combatProvisional!==false)report.reason="Combat kit is provisional; explicit supported archetype and separate weapon review required";
+   else if(row.assetReview?.combatProvisional!==false&&kit===null)report.reason="Combat kit is provisional; explicit supported archetype and separate weapon review required";
    else{
-    const base=loadBase(repo);report.baseSha256=base.sha256;
+    const base=loadBase(repo);report.baseSha256=base.sha256;report.combat=combat;
     try{
      for(const l of lods){
-      const t=transferExact(base,l.p,{required:base.required,aliases,combat:row.combat});
+      const t=transferExact(base,l.p,{required:base.required,aliases,combat});
       const p=parse(t.bytes),g=geometry(p.d,p.bin,{packed:true}),textures=await inspectImages(p.d,p.bin);
       req(g.triangles===l.g.triangles&&g.triangles<=l.cap&&t.bytes.length<=l.byteCap&&textures.every(t=>Math.max(t.width,t.height)<=2048),"Retargeted LOD budget");
       const file=l.name+".glb";writeFileSync(join(scratch,file),t.bytes);report.outputs.push({file,sha256:sha(t.bytes),bytes:t.bytes.length,triangles:g.triangles,vertices:t.vertices,clips:t.clips});
@@ -178,7 +184,8 @@ if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.u
   const r=json(join(bundle,"registration.json")),id=r.source?.assetId;
   req(typeof id==="string"&&/^[a-z0-9][a-z0-9-]{0,79}$/.test(id),"Invalid asset ID");
   const p=join(root,"native/asset-intake/rig-aliases",id+".json");
-  const report=await rigBundle(bundle,dest,{aliases:existsSync(p)?json(p,4096):{}});
+  const k=join(root,"native/asset-intake/rig-kits",id+".json");
+  const report=await rigBundle(bundle,dest,{aliases:existsSync(p)?json(p,4096):{},kit:existsSync(k)?json(k,4096):null});
   console.log("AI5",id,report.status,"publishAllowed=false");
  }catch(e){console.error("AI5 rejected:",String(e.message).slice(0,200));process.exitCode=1}
 }
