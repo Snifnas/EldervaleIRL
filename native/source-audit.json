@@ -28,8 +28,8 @@
     },
     {
       "path": ".github/workflows/mobile-companion.yml",
-      "sha": "ddcc3e30e63492769459b1dad12f6df5d8160281",
-      "bytes": 6103,
+      "sha": "074eb0c7f061e1e9339ad8155bf178b750367e70",
+      "bytes": 6202,
       "domain": "Mobile companion packaging and regression"
     },
     {
