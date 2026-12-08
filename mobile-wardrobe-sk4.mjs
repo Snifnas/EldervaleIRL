@@ -1,4 +1,4 @@
-import {wardrobeRows,previewModel,canPreview,canDisplay,displayedSkin,appearanceKey,purchaseSkin,skinBoostDetails,equipCompanionSkin,equippedCompanionSkin,SKIN_RARITIES,skinRarity,filterSortSkinRarities,skinCatalogueRows,filterSkinCatalogue} from "./shared/skins/wardrobe.mjs";
+import {wardrobeRows,previewModel,canPreview,canDisplay,displayedSkin,appearanceKey,purchaseSkin,skinBoostDetails,equipCompanionSkin,equippedCompanionSkin,SKIN_RARITIES,skinRarity,filterSortSkinRarities,skinCatalogueRows,filterSkinCatalogue,skinThumbnail} from "./shared/skins/wardrobe.mjs";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let current=null;
 const buttonStyle="text-align:left;white-space:normal;min-height:60px";
@@ -24,6 +24,7 @@ export async function openWardrobe(state,{owner=null,live=()=>true,buy=null,init
  try{
   const response=await fetch("./shared/skins/catalog-v1.json",{signal,credentials:"same-origin"});if(!response.ok)throw Error("Catalogue unavailable");
   const catalogue=await response.json();let models=null;try{const r=await fetch("./ma/skin-previews.json",{signal,credentials:"same-origin"});if(r.ok)models=await r.json()}catch{}if(!alive()){close();return}
+  let thumbnails=null;try{const r=await fetch("./ma/skin-thumbnails.json",{signal,credentials:"same-origin"});if(r.ok)thumbnails=await r.json()}catch{}if(!alive()){close();return}
   let local=JSON.parse(JSON.stringify(state??{})),purchasing=false,purchaseBlocked=false,notice="";
   const key=appearanceKey(owner);
   let active=displayedSkin(catalogue,local,equippedCompanionSkin(catalogue,local)??catalogue.base,models),selected=active,filter=initialFilter==="shop"?"shop":"owned";
@@ -87,7 +88,11 @@ export async function openWardrobe(state,{owner=null,live=()=>true,buy=null,init
     b.style.borderColor=tier.color;b.style.background="linear-gradient(135deg,"+tier.background+",#202927)";b.style.boxShadow=r.id===selected?"inset 0 0 0 1px "+tier.color:"none";
     const bonuses=r.details.xpBoosts.map(x=>'<small style="color:#A8D9A5">'+esc(x.key)+' +'+esc(x.percent)+'% XP'+(r.xpRewardEnabled?'':' (inactive)')+'</small>').join("");
     b.innerHTML=rarityMarkup(r.rarity)+'<span style="display:block;margin:4px 0 1px;font-weight:600;overflow-wrap:anywhere">'+esc(r.name)+'</span><small style="color:#d8d9cb">'+esc(r.combat.style||"Unknown style")+'</small>'+bonuses+'<span style="margin-top:auto;color:#e5c78d;font-weight:600">'+esc(priceText(r))+'</span><small style="color:#D2D9CB">'+esc(status)+(r.availability==="unaffordable"&&r.missingGP!==null?' · '+esc(r.missingGP.toLocaleString("en-GB"))+' gp short':'')+'</small>';
-    b.onclick=()=>{if(purchasing)return;selected=r.id;paint()};list.append(b)
+    const stage=document.createElement("span");stage.dataset.skinPortrait="1";stage.style.cssText="display:grid;place-items:center;aspect-ratio:1;width:100%;overflow:hidden;border-radius:6px;background:radial-gradient(ellipse at 50% 43%,"+tier.background+" 5%,#15221d 88%);border:1px solid "+tier.color+"55";
+    const fallback=()=>{stage.replaceChildren();const text=document.createElement("small");text.textContent="Portrait unavailable";text.style.cssText="color:#c3cabe;text-align:center;padding:8px";stage.append(text)};
+    const portrait=skinThumbnail(thumbnails,r.id,models,catalogue.base);
+    if(portrait){const image=document.createElement("img");image.src="./ma/"+portrait.file;image.alt="";image.width=384;image.height=384;image.loading="lazy";image.decoding="async";image.dataset.skinThumbnail=r.id;image.style.cssText="width:100%;height:100%;display:block;object-fit:contain";image.addEventListener("error",fallback,{once:true});stage.append(image)}else fallback();
+    b.prepend(stage);b.onclick=()=>{if(purchasing)return;selected=r.id;paint()};list.append(b)
    }
    const detail=root.querySelector("[data-detail]");
    if(!row){detail.textContent="No matching skin selected.";renderModel(viewing);return}

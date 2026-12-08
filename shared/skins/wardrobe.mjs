@@ -154,3 +154,12 @@ export function filterSkinCatalogue(rows,{category="all",rarity="all",query="",s
  });
  return result;
 }
+
+// SS4: content-addressed, same-origin portrait manifest; never grants ownership.
+export function skinThumbnail(manifest,id,models,baseId){
+ if(typeof id!=="string"||! /^[a-z0-9][a-z0-9-]*$/.test(id)||manifest?.schema!==1||!Object.hasOwn(manifest.thumbnails??{},id))return null;
+ const r=manifest.thumbnails[id];
+ if(!r||! /^[a-f0-9]{64}$/.test(r.sha256??"")||! /^[a-f0-9]{64}$/.test(r.sourceSha256??"")||r.file!=="skin-"+id+"-"+r.sha256.slice(0,12)+".webp"||r.width!==384||r.height!==384||!Number.isSafeInteger(r.bytes)||r.bytes<100||r.bytes>180000)return null;
+ if(id!==baseId&&previewModel(models,id)?.sha256!==r.sourceSha256)return null;
+ return r;
+}

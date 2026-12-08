@@ -78,6 +78,13 @@ for(const engine of [chromium,webkit]){
  assert.equal(await wardrobe.locator('h2').innerText(),'Skin Shop');
  await wardrobe.locator('[data-skin-id="ice-wolf"] [data-skin-rarity="rare"]').waitFor();
  assert.match(await wardrobe.locator('[data-skin-id="ice-wolf"]').innerText(),/Rare/);
+ const ss4Thumbs=JSON.parse(await readFile('dist/ma/skin-thumbnails.json','utf8')).thumbnails;
+ for(const id of ['ice-wolf','cybernetic-samurai','sakura-revolver','skyborn-vanguard']){
+  const img=wardrobe.locator('[data-skin-id="'+id+'"] img[data-skin-thumbnail]');await img.waitFor();assert.equal(await img.getAttribute('loading'),'lazy');assert.equal(await img.getAttribute('src'),'./ma/'+ss4Thumbs[id].file);
+  await img.scrollIntoViewIfNeeded();await img.evaluate(el=>el.decode());assert.equal(await img.evaluate(el=>el.naturalWidth),384);
+ }
+ assert.equal(await wardrobe.locator('[data-list] canvas').count(),0);
+ assert.equal(await wardrobe.locator('[data-model] canvas').count(),1);
  await wardrobe.locator('[data-rarity-filter]').selectOption('epic');
  assert.equal(await wardrobe.locator('[data-skin-id="ice-wolf"]').count(),0);
  await wardrobe.locator('[data-skin-id="skyborn-vanguard"] [data-skin-rarity="epic"]').waitFor();
