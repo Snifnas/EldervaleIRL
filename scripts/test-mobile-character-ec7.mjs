@@ -117,9 +117,14 @@ for(const engine of [chromium,webkit]){
   await page.evaluate(()=>{S.coins=1300;window.irlCommitCompanionPurchase=async apply=>apply()?'confirmed':'duplicate';window.confirm=()=>true;});
   await page.locator('[data-skin-shop-open]').click();await wardrobe.locator('[data-skin-id="ice-wolf"]').waitFor();assert.equal(await wardrobe.locator('[data-skin-id="ice-warrior"]').count(),0);await wardrobe.locator('[data-skin-id="ice-wolf"]').click();
   assert.match(await wardrobe.locator('[data-skin-boosts]').innerText(),/Agility XP/);assert.match(await wardrobe.locator('[data-skin-boosts]').innerText(),/Hunter XP/);assert.match(await wardrobe.locator('[data-shop-balance]').innerText(),/1,300 gp/);assert.match(await wardrobe.locator('[data-select]').innerText(),/1,200 gp/);
-  await wardrobe.locator('[data-select]').click();await wardrobe.locator('[data-shop-notice]').getByText('Ice Wolf purchased.').waitFor();
+  await page.evaluate(()=>{window.ss6Cues=[];window.irlReward60=e=>window.ss6Cues.push(e);});
+  await wardrobe.locator('[data-select]').click();await wardrobe.locator('[data-ss6-mode="confirm"]').waitFor();assert.match(await wardrobe.locator('[data-ss6-dialog]').innerText(),/100 gp/);
+  await wardrobe.locator('[data-ss6-cancel]').click();assert.equal(await page.evaluate(()=>S.coins),1300);assert.equal(await page.evaluate(()=>window.ss6Cues.length),0);
+  await wardrobe.locator('[data-select]').click();await wardrobe.locator('[data-ss6-confirm]').evaluate(b=>{b.click();b.click()});
+  await wardrobe.locator('[data-ss6-mode="acquired"]').waitFor();assert.equal(await page.evaluate(()=>window.ss6Cues.length),1);assert.equal(await page.evaluate(()=>S.companionSkinsV1.active??null),null);
+  await wardrobe.locator('[data-shop-notice]').getByText('Ice Wolf purchased.').waitFor();
   assert.equal(await page.evaluate(()=>S.coins),100);assert.equal(await page.evaluate(()=>S.companionSkinsV1.purchases['ice-wolf'].paidGP),1200);
-  assert.equal(await wardrobe.locator('[data-skin-id]').count(),2);await wardrobe.locator('[data-select]').click();await wardrobe.locator('[data-shop-notice]').getByText('Ice Wolf equipped.').waitFor();assert.match(await wardrobe.locator('[data-current-name]').innerText(),/Ice Wolf · Active skin/);assert.equal(await page.evaluate(()=>S.companionSkinsV1.active),'ice-wolf');assert.equal(await page.evaluate(()=>window.irlSkinXp(S,'Agility',800).total),896);
+  assert.equal(await wardrobe.locator('[data-skin-id]').count(),2);await wardrobe.locator('[data-ss6-equip]').click();await wardrobe.locator('[data-shop-notice]').getByText('Ice Wolf equipped.').waitFor();assert.match(await wardrobe.locator('[data-current-name]').innerText(),/Ice Wolf · Active skin/);assert.equal(await page.evaluate(()=>S.companionSkinsV1.active),'ice-wolf');assert.equal(await page.evaluate(()=>window.irlSkinXp(S,'Agility',800).total),896);
   await wardrobe.locator('[data-ss5-back]').click();await wardrobe.locator('[data-filter="shop"]').click();await wardrobe.locator('[data-skin-id="skyborn-vanguard"]').click();await wardrobe.locator('[data-ss5-toggle]').click();assert.match(await wardrobe.locator('[data-ss5-stat="Hunter"]').innerText(),/-8 pp/);await wardrobe.locator('[data-ss5-back]').click();await wardrobe.locator('[data-skin-id="ice-wolf"]').click();assert(!(await wardrobe.locator('[data-select]').innerText()).includes('Buy'));assert.equal(await page.evaluate(()=>S.coins),100);
   await wardrobe.locator('[data-close]').click();await wardrobe.waitFor({state:'detached'});
   await page.evaluate(p=>{S=JSON.parse(window.ec7Before);if(p===null)localStorage.removeItem('irl:companion-skin:v1:fixture');else localStorage.setItem('irl:companion-skin:v1:fixture',p);},preferenceBefore);
@@ -133,13 +138,22 @@ for(const engine of [chromium,webkit]){
  await page.evaluate(()=>{S.coins=2000;});
  await page.locator('[data-skin-shop-open]').click();await wardrobe.locator('[data-skin-id="cybernetic-samurai"]').click();
  assert.match(await wardrobe.locator('[data-select]').innerText(),/1,500 gp/);
- await wardrobe.locator('[data-select]').click();await wardrobe.locator('[data-shop-notice]').getByText('Cybernetic Samurai purchased.').waitFor();
+ await wardrobe.locator('[data-select]').click();await wardrobe.locator('[data-ss6-confirm]').click();await wardrobe.locator('[data-ss6-mode="acquired"]').waitFor();await wardrobe.locator('[data-shop-notice]').getByText('Cybernetic Samurai purchased.').waitFor();
  assert.equal(await page.evaluate(()=>S.coins),500);assert.equal(await page.evaluate(()=>S.companionSkinsV1.purchases['cybernetic-samurai'].paidGP),1500);
- await wardrobe.locator('[data-select]').click();await wardrobe.locator('[data-shop-notice]').getByText('Cybernetic Samurai equipped.').waitFor();assert.match(await wardrobe.locator('[data-current-name]').innerText(),/Cybernetic Samurai · Active skin/);assert.equal(await page.evaluate(()=>S.companionSkinsV1.active),'cybernetic-samurai');
+ await wardrobe.locator('[data-ss6-continue]').click();assert(await wardrobe.locator('[data-ss5-catalogue]').isVisible());assert.equal(await page.evaluate(()=>S.companionSkinsV1.active??null),null);await wardrobe.locator('[data-skin-id="cybernetic-samurai"]').click();await wardrobe.locator('[data-select]').click();await wardrobe.locator('[data-shop-notice]').getByText('Cybernetic Samurai equipped.').waitFor();assert.match(await wardrobe.locator('[data-current-name]').innerText(),/Cybernetic Samurai · Active skin/);assert.equal(await page.evaluate(()=>S.companionSkinsV1.active),'cybernetic-samurai');
  await wardrobe.locator('[data-ss5-back]').click();await wardrobe.locator('[data-filter="shop"]').click();await wardrobe.locator('[data-skin-id="cybernetic-samurai"]').click();assert(!(await wardrobe.locator('[data-select]').innerText()).includes('Buy'));assert.equal(await page.evaluate(()=>S.coins),500);
  await wardrobe.locator('[data-close]').click();await wardrobe.waitFor({state:'detached'});
  await page.evaluate(p=>{S=JSON.parse(window.ec7Before);if(p===null)localStorage.removeItem('irl:companion-skin:v1:fixture');else localStorage.setItem('irl:companion-skin:v1:fixture',p);},preferenceBefore);
 
+ // SS6: conflict and pending confirmation cannot celebrate or report a purchase.
+ for(const status of ['pending','conflict','duplicate','unavailable']){
+  await page.evaluate(status=>{S.coins=3000;window.ss6Cues=[];window.irlReward60=e=>window.ss6Cues.push(e);window.irlCommitCompanionPurchase=async()=>status},status);
+  await wardrobe.waitFor({state:'detached'});await page.locator('[data-skin-shop-open]').click();await wardrobe.locator('[data-skin-id="ice-wolf"]').click();
+  await wardrobe.locator('[data-select]').click();await wardrobe.locator('[data-ss6-confirm]').click();await wardrobe.locator('[data-ss6-dialog]').waitFor({state:'detached'});
+  assert.equal(await wardrobe.locator('[data-ss6-mode="acquired"]').count(),0);assert.equal(await page.evaluate(()=>window.ss6Cues.length),0);assert.equal(await page.evaluate(()=>S.coins),3000);assert(await wardrobe.locator('[data-select]').isDisabled());
+  await wardrobe.locator('[data-close]').click();
+ }
+ await page.evaluate(()=>{S=JSON.parse(window.ec7Before);window.irlCommitCompanionPurchase=async apply=>apply()?'confirmed':'duplicate'});
  // Keep the archived fitting-room regression through direct fixture invocation, not the companion menu.
  await page.evaluate(()=>openMobileCharacterEC7());await page.locator('.ec7-character').waitFor();for(const slot of ['head','body','weapon'])assert.match(await page.locator('[data-ec8-slot-button="'+slot+'"]').innerText(),/Empty/);
  await page.waitForFunction(()=>/Drag to rotate|3D preview unavailable/.test(document.querySelector('[data-ec7-status]')?.textContent||''),null,{timeout:90000});

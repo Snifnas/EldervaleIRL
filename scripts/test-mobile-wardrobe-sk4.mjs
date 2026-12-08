@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {wardrobeRows,localSelection,canPreview,canDisplay,displayedSkin,appearanceKey,validPreviewModel,previewModel,shopPrice,purchaseSkin,hasShopSkin,skinBoostDetails,SKIN_RARITIES,isSkinRarity,skinRarity,validateSkinRarities,filterSortSkinRarities,skinCatalogueRows,filterSkinCatalogue,skinInspection,compareSkins} from "../shared/skins/wardrobe.mjs";
+import {wardrobeRows,localSelection,canPreview,canDisplay,displayedSkin,appearanceKey,validPreviewModel,previewModel,shopPrice,purchaseSkin,hasShopSkin,skinBoostDetails,SKIN_RARITIES,isSkinRarity,skinRarity,validateSkinRarities,filterSortSkinRarities,skinCatalogueRows,filterSkinCatalogue,skinInspection,compareSkins,skinPurchaseQuote,applySkinPurchaseQuote,confirmedSkinPurchase} from "../shared/skins/wardrobe.mjs";
 const live=JSON.parse(readFileSync(new URL("../shared/skins/catalog-v1.json",import.meta.url)));
 const cat={schema:live.schema,base:live.base,skins:{[live.base]:live.skins[live.base]}};
 // Real catalogue may grow without invalidating the isolated synthetic cases.
@@ -219,3 +219,21 @@ assert.equal(compareSkins(wolf5,wolf5).same,true);
 assert(compareSkins(wolf5,wolf5).xp.every(r=>r.delta===0));
 assert.equal(compareSkins(wolf5,null),null);
 console.log("SS5 capped comparison, lost bonuses, XP rounding and inactive bonuses passed");
+
+// SS6 quote, exact balance revalidation, replay and positive receipt checks.
+const q6=skinPurchaseQuote(live,wallet,"ice-wolf",models);
+assert.deepEqual(q6,{id:"ice-wolf",price:1200,balance:1500,remaining:300});
+assert(Object.isFrozen(q6));
+assert.equal(skinPurchaseQuote(live,{...wallet,coins:1500.5},"ice-wolf",models),null);
+assert.equal(skinPurchaseQuote(paused,wallet,"ice-wolf",models),null);
+assert.equal(applySkinPurchaseQuote(live,{...wallet,coins:1499},models,q6),null);
+assert.equal(applySkinPurchaseQuote(live,{...wallet,coins:1501},models,q6),null);
+const purchase6=applySkinPurchaseQuote(live,wallet,models,q6);
+assert.equal(purchase6.coins,300);
+assert.equal(purchase6.companionSkinsV1.active,undefined);
+assert.equal(applySkinPurchaseQuote(live,purchase6,models,q6),null);
+assert.equal(confirmedSkinPurchase(live,{status:"confirmed",state:purchase6},q6),true);
+for(const status of ["pending","conflict","duplicate","unavailable"])assert.equal(confirmedSkinPurchase(live,{status,state:purchase6},q6),false);
+assert.equal(confirmedSkinPurchase(live,{status:"confirmed",state:wallet},q6),false);
+assert.equal(confirmedSkinPurchase(live,{status:"confirmed",state:{...purchase6,coins:301}},q6),false);
+console.log("SS6 exact quote, replay and confirmed receipt checks passed");

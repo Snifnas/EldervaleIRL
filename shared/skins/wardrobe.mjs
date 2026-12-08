@@ -186,3 +186,18 @@ export function compareSkins(candidate,equipped){
  });
  return {selected:a,equipped:b,same:a.id===b.id,combat:compare(a.combat,b.combat),xp:compare(a.xp,b.xp)};
 }
+
+// SS6: quote exact displayed balance; a fresh snapshot must still match it.
+// Existing revision-guarded cloud transaction is the sole persistence authority.
+export function skinPurchaseQuote(catalog,state,id,models){
+ const price=shopPrice(catalog,id),balance=state?.coins;
+ if(!Number.isSafeInteger(balance)||balance<0||price===null||!purchaseSkin(catalog,state,id,models,price))return null;
+ return Object.freeze({id,price,balance,remaining:balance-price});
+}
+export function applySkinPurchaseQuote(catalog,fresh,models,quote){
+ if(!quote||!Number.isSafeInteger(quote.balance)||fresh?.coins!==quote.balance||quote.remaining!==quote.balance-quote.price)return null;
+ return purchaseSkin(catalog,fresh,quote.id,models,quote.price);
+}
+export function confirmedSkinPurchase(catalog,result,quote){
+ return !!quote&&result?.status==="confirmed"&&result.state?.coins===quote.remaining&&shopPrice(catalog,quote.id)===quote.price&&hasShopSkin(catalog,result.state,quote.id);
+}
