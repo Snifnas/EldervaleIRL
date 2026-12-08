@@ -122,6 +122,8 @@ def main():
                 subprocess.run(["node",str(native/"tools"/"asset_optimize.mjs"),str(source),str(Path(temp)/("candidate-"+r["assetId"])),str(receipt)],check=True,timeout=2400,env=env)
                 if "--register" in sys.argv[1:]:
                     subprocess.run(["node",str(native/"tools"/"asset_register.mjs"),str(Path(temp)/("candidate-"+r["assetId"])),str(receipt),str(Path(temp)/("registration-"+r["assetId"]))],check=True,timeout=300,env=env)
+                    if "--rig" in sys.argv[1:]:
+                        subprocess.run(["node",str(native/"tools"/"asset_rig.mjs"),str(Path(temp)/("registration-"+r["assetId"])),str(Path(temp)/("rig-"+r["assetId"]))],check=True,timeout=600,env=env)
         print("Private transport/processing verified; no assets published.")
 
 if __name__=="__main__":

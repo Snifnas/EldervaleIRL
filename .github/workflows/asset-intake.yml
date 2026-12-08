@@ -1,4 +1,4 @@
-name: AI2 AI3 AI4 private asset intake
+name: AI2 AI3 AI4 AI5 private asset intake
 on:
   push:
     branches: [main]
@@ -8,6 +8,11 @@ on:
       - 'native/tools/test_asset_intake.py'
       - 'native/tools/asset_optimize.mjs'
       - 'native/tools/asset_register.mjs'
+      - 'native/tools/asset_rig.mjs'
+      - 'native/tools/test_asset_rig.mjs'
+      - 'native/tools/skin-rig-transfer.mjs'
+      - 'native/assets/generated/avatar_manifest.json'
+      - 'native/assets/generated/avatar.glb'
       - 'shared/skins/catalog-v1.json'
       - 'native/data/skins-v1.json'
       - 'shared/skins/wardrobe.mjs'
@@ -21,6 +26,11 @@ on:
       - 'native/tools/test_asset_intake.py'
       - 'native/tools/asset_optimize.mjs'
       - 'native/tools/asset_register.mjs'
+      - 'native/tools/asset_rig.mjs'
+      - 'native/tools/test_asset_rig.mjs'
+      - 'native/tools/skin-rig-transfer.mjs'
+      - 'native/assets/generated/avatar_manifest.json'
+      - 'native/assets/generated/avatar.glb'
       - 'shared/skins/catalog-v1.json'
       - 'native/data/skins-v1.json'
       - 'shared/skins/wardrobe.mjs'
@@ -41,6 +51,7 @@ jobs:
       - run: python3 -m unittest discover -s native/tools -p test_asset_intake.py
       - run: npm ci --ignore-scripts
       - run: node native/tools/test_asset_optimize.mjs
+      - run: node native/tools/test_asset_rig.mjs
   ingest:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     needs: tests
@@ -81,4 +92,4 @@ jobs:
         env:
           AI_DRIVE_TOKEN: ${{ steps.auth.outputs.access_token }}
           AI_DRIVE_FOLDER: ${{ vars.AI_DRIVE_FOLDER }}
-        run: python3 native/tools/asset_intake.py --optimize --register
+        run: python3 native/tools/asset_intake.py --optimize --register --rig

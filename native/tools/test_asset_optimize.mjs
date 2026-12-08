@@ -5,6 +5,7 @@ import {join} from "node:path";
 import {createHash} from "node:crypto";
 import sharp from "sharp";
 import {register,authoredSkin} from "./asset_register.mjs";
+import {rigBundle} from "./asset_rig.mjs";
 import {purchaseSkin,localSelection,shopPrice} from "../../shared/skins/wardrobe.mjs";
 import {encode,parse,geometry,optimize,profiles} from "./asset_optimize.mjs";
 const dir=mkdtempSync(join(tmpdir(),"ai3-test-"));
@@ -49,6 +50,7 @@ try{
  await assert.rejects(register(dest,{...receipt,assetId:"../escape"},bundle));
  const r=await register(dest,receipt,bundle,{authoring});
  assert.equal(r.publishAllowed,false);assert.equal(r.approved,false);
+ const rig=await rigBundle(bundle,join(dir,"rig"));assert.equal(rig.status,"blocked");assert.equal(rig.approved,false);assert.equal(rig.publishAllowed,false);assert.match(rig.reason,/Unrigged/);
  const shared=JSON.parse(readFileSync(join(bundle,"shared/skins/catalog-v1.json")));
  assert.deepEqual(shared,JSON.parse(readFileSync(join(bundle,"native/data/skins-v1.json"))));
  const row=shared.skins[receipt.assetId];assert.equal(row.status,"candidate");assert.equal(row.xpRewardEnabled,false);assert.equal(shopPrice(shared,row.id),1500);

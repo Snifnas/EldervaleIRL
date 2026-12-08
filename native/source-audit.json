@@ -4,9 +4,9 @@
   "files": [
     {
       "path": ".github/workflows/asset-intake.yml",
-      "sha": "b285f1cca72e096c82e2a0106f6ce641a1513f5a",
-      "bytes": 3112,
-      "domain": "AI2–AI4 private ingestion, optimization and candidate registration; no browser runtime"
+      "sha": "90476596b770b54426ac89bdf15f02d3aeed45c7",
+      "bytes": 3620,
+      "domain": "AI2–AI5 private ingestion, optimization, registration and rig candidate audit; no browser runtime"
     },
     {
       "path": ".github/workflows/companion-combat-fc6.yml",
