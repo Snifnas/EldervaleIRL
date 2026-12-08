@@ -65,6 +65,10 @@
         "sha256": "242257530a90932cafffa696c63dd1a360de8e053d623baca796117312ede11a",
         "bytes": 15059780,
         "yaw": 0
+      },
+      "xpBoosts": {
+        "Defence": 0.2,
+        "Strength": 0.1
       }
     },
     "ice-wolf": {
@@ -122,8 +126,8 @@
       },
       "companionShop": true,
       "xpBoosts": {
-        "Agility": 0.05,
-        "Hunter": 0.03
+        "Agility": 0.12,
+        "Hunter": 0.08
       }
     },
     "cybernetic-samurai": {
@@ -180,8 +184,8 @@
       },
       "companionShop": true,
       "xpBoosts": {
-        "Attack": 0.04,
-        "Smithing": 0.03
+        "Attack": 0.12,
+        "Smithing": 0.08
       }
     },
     "sakura-revolver": {
@@ -232,9 +236,57 @@
       },
       "companionShop": true,
       "xpBoosts": {
-        "Ranged": 0.05,
-        "Fletching": 0.03
+        "Ranged": 0.2,
+        "Fletching": 0.1
       }
+    },
+    "skyborn-vanguard": {
+      "id": "skyborn-vanguard",
+      "name": "Skyborn Vanguard",
+      "rarity": "epic",
+      "status": "candidate",
+      "previewListed": true,
+      "nativeModel": "res://assets/generated/skins/skyborn-vanguard.glb",
+      "companionModel": null,
+      "combat": {
+        "style": "unarmed",
+        "weapon": null,
+        "shield": null
+      },
+      "boosts": {
+        "hp": 0.04,
+        "damage": 0.06
+      },
+      "perk": "swiftstep",
+      "unlock": {
+        "type": "shop",
+        "priceGP": 2400,
+        "label": "Purchase in the Skin Shop for 2,400 gp"
+      },
+      "assetReview": {
+        "sourceName": "winged superhero 3d model.glb",
+        "sourceSha256": "d22aaf83520a02e64216b4ea9391d6302d1413b6bd43b4dab10b7b7fe5c0ca0a",
+        "bytes": 7734500,
+        "triangles": 20979,
+        "vertices": 17979,
+        "textureCount": 3,
+        "rigged": false,
+        "animationCount": 0,
+        "sourcePath": "assets/skins/source/skyborn-vanguard.glb",
+        "combatProvisional": true,
+        "reason": "Exact source privately staged and SHA-256 verified; runner ingestion, visual approval, rigging and combat profile review pending."
+      },
+      "companionSource": {
+        "sha256": "d22aaf83520a02e64216b4ea9391d6302d1413b6bd43b4dab10b7b7fe5c0ca0a",
+        "bytes": 7734500,
+        "yaw": 0
+      },
+      "companionShop": true,
+      "xpBoosts": {
+        "Agility": 0.25,
+        "Prayer": 0.15
+      },
+      "xpRewardEnabled": false
     }
   }
 }

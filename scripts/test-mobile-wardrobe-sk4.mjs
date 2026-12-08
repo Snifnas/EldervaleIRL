@@ -86,13 +86,13 @@ console.log("SK4F companion shop: gold debit, protected native ledger, ownership
 
 const details=id=>skinBoostDetails(wardrobeRows(live,{}).find(r=>r.id===id));
 assert.deepEqual(details("base-male"),{boosts:[],xpBoosts:[],perk:null,weapon:null});
-assert.deepEqual(details("ice-wolf"),{boosts:[{key:"defence",label:"Defence",percent:4},{key:"damage",label:"Damage",percent:4}],xpBoosts:[{key:"Agility",label:"Agility XP",percent:5},{key:"Hunter",label:"Hunter XP",percent:3}],perk:{name:"Swiftstep",effects:[{key:"dodge",label:"Dodge",percent:10},{key:"stamina",label:"Stamina",percent:5}]},weapon:null});
-assert.deepEqual(details("ice-warrior"),{boosts:[{key:"hp",label:"Max HP",percent:6},{key:"defence",label:"Defence",percent:10},{key:"damage",label:"Damage",percent:5}],xpBoosts:[],perk:{name:"Frostbound",effects:[{key:"ward",label:"Ward",percent:25},{key:"guard",label:"Guard",percent:10}]},weapon:"Frostblade"});
+assert.deepEqual(details("ice-wolf"),{boosts:[{key:"defence",label:"Defence",percent:4},{key:"damage",label:"Damage",percent:4}],xpBoosts:[{key:"Agility",label:"Agility XP",percent:12},{key:"Hunter",label:"Hunter XP",percent:8}],perk:{name:"Swiftstep",effects:[{key:"dodge",label:"Dodge",percent:10},{key:"stamina",label:"Stamina",percent:5}]},weapon:null});
+assert.deepEqual(details("ice-warrior"),{boosts:[{key:"hp",label:"Max HP",percent:6},{key:"defence",label:"Defence",percent:10},{key:"damage",label:"Damage",percent:5}],xpBoosts:[{key:"Strength",label:"Strength XP",percent:10},{key:"Defence",label:"Defence XP",percent:20}],perk:{name:"Frostbound",effects:[{key:"ward",label:"Ward",percent:25},{key:"guard",label:"Guard",percent:10}]},weapon:"Frostblade"});
 assert.deepEqual(skinBoostDetails({boosts:{hp:9,damage:-1,defence:"0.1",xp:9,ward:.30,guard:.25,precision:NaN},perk:"frostbound"}),{boosts:[{key:"hp",label:"Max HP",percent:10},{key:"guard",label:"Guard",percent:25},{key:"ward",label:"Ward",percent:30}],xpBoosts:[],perk:{name:"Frostbound",effects:[{key:"ward",label:"Ward",percent:5}]},weapon:null});
 assert.deepEqual(skinBoostDetails({perk:"__proto__"}),{boosts:[],xpBoosts:[],perk:null,weapon:null});
 console.log("SK4G skin boost and passive projection passed");
 
-assert.deepEqual(skinBoostDetails({xpBoosts:{Agility:.9,Hunter:.03,Magic:-1,Prayer:"0.02",Cooking:NaN,All:1,Unknown:.04}}).xpBoosts,[{key:"Agility",label:"Agility XP",percent:5},{key:"Hunter",label:"Hunter XP",percent:3}]);
+assert.deepEqual(skinBoostDetails({xpBoosts:{Agility:.9,Hunter:.03,Magic:-1,Prayer:"0.02",Cooking:NaN,All:1,Unknown:.04}}).xpBoosts,[{key:"Agility",label:"Agility XP",percent:50},{key:"Hunter",label:"Hunter XP",percent:3}]);
 assert.deepEqual(skinBoostDetails({xpBoosts:Object.create({Agility:.05})}).xpBoosts,[]);
 console.log("SK4H Ice Wolf balance and bounded skill XP display passed");
 
@@ -116,7 +116,7 @@ assert.equal(samOwned.companionSkinsV1.purchases[samurai].paidGP,1500);
 assert.equal(purchaseSkin(live,samOwned,samurai,samModels,1500),null);
 assert.equal(canDisplay(live,samOwned,samurai,samModels),true);
 assert.equal(localSelection(live,samOwned,samurai),null);
-assert.deepEqual(details(samurai),{boosts:[{key:"damage",label:"Damage",percent:5},{key:"precision",label:"Accuracy",percent:4}],xpBoosts:[{key:"Attack",label:"Attack XP",percent:4},{key:"Smithing",label:"Smithing XP",percent:3}],perk:{name:"Duelist",effects:[{key:"riposte",label:"Riposte",percent:8}]},weapon:"Cybernetic Katana"});
+assert.deepEqual(details(samurai),{boosts:[{key:"damage",label:"Damage",percent:5},{key:"precision",label:"Accuracy",percent:4}],xpBoosts:[{key:"Attack",label:"Attack XP",percent:12},{key:"Smithing",label:"Smithing XP",percent:8}],perk:{name:"Duelist",effects:[{key:"riposte",label:"Riposte",percent:8}]},weapon:"Cybernetic Katana"});
 console.log("SK4I Samurai exact GLB source, companion purchase and planned boost projection passed");
 
 // SK4J: candidate registration must not sell absent artwork or grant native ownership.
@@ -126,7 +126,11 @@ const sakWallet={...wallet,coins:3000};
 assert.equal(canPreview(live,sakWallet,sakura,{schema:1,models:{}}),false);
 assert.equal(purchaseSkin(live,sakWallet,sakura,null,2400),null);
 assert.equal(localSelection(live,{skinsV1:{version:1,owned:[sakura],active:sakura}},sakura),null);
-assert.deepEqual(details(sakura),{boosts:[{key:"damage",label:"Damage",percent:6},{key:"precision",label:"Accuracy",percent:5},{key:"special",label:"Special attacks",percent:4}],xpBoosts:[{key:"Ranged",label:"Ranged XP",percent:5},{key:"Fletching",label:"Fletching XP",percent:3}],perk:null,weapon:null});
+assert.deepEqual(details(sakura),{boosts:[{key:"damage",label:"Damage",percent:6},{key:"precision",label:"Accuracy",percent:5},{key:"special",label:"Special attacks",percent:4}],xpBoosts:[{key:"Ranged",label:"Ranged XP",percent:20},{key:"Fletching",label:"Fletching XP",percent:10}],perk:null,weapon:null});
 const sakBytes=await readSkinSource("assets/skins/source/"+sakura+".glb",sak.companionSource);
 if(sakBytes){assert.equal(sakBytes.length,sak.companionSource.bytes);assert.equal(createHash("sha256").update(sakBytes).digest("hex"),sak.companionSource.sha256);assert.equal(previewTriangles(sakBytes),4961708);}
 console.log("SK4J candidate metadata and missing-preview purchase guard passed");
+
+assert.equal(shopPrice(live,"skyborn-vanguard"),2400);
+assert.equal(purchaseSkin(live,{...wallet,coins:3000},"skyborn-vanguard",null,2400),null);
+assert.deepEqual(details("skyborn-vanguard").xpBoosts,[{key:"Prayer",label:"Prayer XP",percent:15},{key:"Agility",label:"Agility XP",percent:25}]);

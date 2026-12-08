@@ -72,6 +72,6 @@ export function skinBoostDetails(row){
   const added=value(n,cap-base);if(added>0)passive.push(line(key,label,added));
  }
  const xp=[];
- for(const skill of xpSkills){const n=value(row?.xpBoosts&&Object.hasOwn(row.xpBoosts,skill)?row.xpBoosts[skill]:null,.05);if(n>0)xp.push(line(skill,skill+" XP",n));}
+ for(const skill of xpSkills){const n=value(row?.xpBoosts&&Object.hasOwn(row.xpBoosts,skill)?row.xpBoosts[skill]:null,.50);if(n>0)xp.push(line(skill,skill+" XP",n));}
  return {boosts:direct,xpBoosts:xp,perk:p?{name:p[0],effects:passive}:null,weapon:typeof row?.combat?.weapon==="string"?row.combat.weapon:null};
 }
