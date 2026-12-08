@@ -2,18 +2,18 @@
 
 Source supplied 2026-12-08: Crystalor.zip, containing Crystalor.glb and macOS metadata. GLB v2, 152,012,756 bytes, SHA-256 33e83c3de103cee8e8378d8897af94564dd32150874da00f436f012f671a9e1c; Tripo node/material names; 2,801,942 vertices, 4,958,090 triangles, one mesh/material, three embedded 2048x2048 JPEGs (normal/basecolor/metallic-roughness), no skeleton, weights or animations. Local bounds height 0.981384m before scaling. User supplied source, no separate distribution license evidenced. Keep original private. Baseline inspected 9ea25bcb1feed73ea79c8ccccf8a9e8d0fe91ebb; native validation pending and level-up CI running. Follow [SK_MASTER.md](SK_MASTER.md), [AI_MASTER.md](AI_MASTER.md), [SS_MASTER.md](SS_MASTER.md).
 
-## Proposed product definition (not enabled)
+## Original product proposal (historical)
 - Stable ID crystalor; display Crystalor; epic; 2400 gp in Skin Shop, comparable to Sakura Revolver and Skyborn Vanguard. Proposed +6% defence, +4% HP, +15% Mining XP, +10% Smithing XP; no passive initially, no stacked effects. Fixed combat kit remains provisional until geometry and grip reviewed; no invented weapon/shield. No ownership grant or account writes.
-- Native primary, companion shop/wardrobe/arena parity, real model preview, explicit price and effective bonuses, persistent legitimate selection. Never sell a missing/broken asset or approve a static model as animated.
+- Historical scope: Native plus Companion. Superseded by the Companion-only completion scope below. Never sell a missing/broken asset.
 
-## Passes
+## Original passes (historical)
 1. Source audit and optimization: retain materials, UV seams, texture quality, silhouettes; use canonical asset_optimize or process-skin tooling where available. Companion <=250k triangles (target 110k); native 50k/22k/9k LOD, 2K textures. Verify byte hashes, geometry and four-angle render; record any alternative optimizer and caveats.
 2. Transfer optimized derivative via established verified pipeline; private WIF runner still blocked, do not publish raw source. Confirm distribution rights and verify complete asset/thumbnail before any live catalogue reference. Use exact source SHA and independent transfer checks; no fake art.
 3. Rig/weight and bind native skeleton, normalize player scale, identify and separate actual weapons/shields, transfer required movement/combat animations, review hand contacts, clipping and floor contact. Validate SK2/AI5 and remote/first-person paths; no procedural fake rig approval.
 4. Register mirrored shared and native catalogues; actual preview and thumbnail, shop purchase/entitlement, arena, wardrobe and XP/combat reducers using legitimate authority. Balance against current catalog and preserve SK5 gating; no production test writes or double bonuses.
 5. Verify rules, reward and DB fixtures, companion build/browser tests, native headless and Windows build, rendered animation and RTX 5070 frame pacing; final CI and release gate. Rollback by disabling sale/activation while preserving ownership and original source.
 
-## Status
+## Initial status (historical)
 Source audit completed locally; no optimized artifact, rig, binary upload, shop registration or release verified yet. Direct git checkout unavailable (DNS), connector can write text, private WIF and native SK5 still unresolved. Next: local optimized candidate or authorized intake, then rig and verify. Record actual output hashes and commits as work proceeds.
 
 ## Companion implementation continuation
@@ -23,3 +23,9 @@ Arena migration `crystalor_arena_profile` applied and verified against live data
 
 ## Native bespoke rig candidate and browser follow-up
 Pinned gltfpack 1.3 toolchain recovered from verified Actions artifact. Replaced failed distorted LOD attempts with source-derived 48,984 / 20,594 / 8,234-triangle meshes, three original 2K textures and retained bounds. Custom centaur armature: 29 named joints, independent hind legs, source-specific weight assignment, separated rigid right-hand crystal greatsword, nine authored movement/combat animation clips. CPU checks: all finite, normalized vertex weights, joint bounds, invertible bind matrices; sampled LOD0 skinned renders from three views reviewed, four-leg locomotion and sword movement visible. This is a candidate, not native runtime approval; weight/contact quality and Godot-specific import require further review. Rigged LOD hashes: 8ddd5479cb15f81557cf53c440e32deefe4e62b6f2f570f5811ee9d5fd4e4339, 91f8c94c6e97d0614bd8a28dcf3c22b00f09377612e2393e9c9010bdb9f3e512, 731084ca55a61683bea5d480d08fb9c4754daa47e604e678cfd6f7a7b3d46e35. LOD0 validation archive is committed as 11 verified chunks; isolated actual Godot import/attachment/animation fixture added. Candidate not loaded in game. Native entitlement/activation, full runtime integration, device rendering and approval still outstanding. Companion build, thumbnail and asset purchase fixtures passed, Vercel success reported; browser suite failed at stale sword-style count (three actual, expected one), now tests exact sword IDs and Crystalor inspection. Added Crystalor equipped-only Mining and Smithing XP tests. No production account writes.
+
+## Current scope and acceptance — 2026-12-08
+
+The user's current skin scope is Companion-only. Preserve the staged Native candidate, but Native rig activation, Godot runtime, Windows exports and RTX testing are deferred and do not gate Crystalor. No real player save is needed. Crystalor remains Epic at 2,400 GP; confirm the real model in the shop, legitimate purchase, equip/unequip and reload persistence, equipped-only Mining and Smithing XP, and the server-side profile in a new turn-based encounter.
+
+Final gameplay build `b09d055863357e598c391eea46db4284b3237c5b` passed [Mobile companion validation](https://github.com/Snifnas/EldervaleIRL/actions/runs/48153845008), including Chromium and WebKit, the corrected wardrobe regression, exact model reconstruction, purchase fixtures, and equipped-only XP fixtures. Synthetic database checks for the arena profile and receipt are recorded above. A single end-to-end purchase/equip/reload/fresh-encounter run and a signed-in physical iPhone test are not evidenced by this CI run. The scope change is documentation only; it does not alter runtime or deployment contents.

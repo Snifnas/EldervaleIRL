@@ -34,8 +34,8 @@ Read this file at the start of every implementation conversation. All plans are 
 
 | Skin Shop & Arena Experience (SS1–SS10) | [SS_MASTER.md](SS_MASTER.md) | SS10 release candidate: SS9 import corrected; actual module syntax gate, narrow layout and offline browser checks added; final CI/production approval pending |
 
-| Lebanese Warrior skin | [LEBANESE_WARRIOR_SKIN.md](LEBANESE_WARRIOR_SKIN.md) | Companion static model, shop and XP registered; arena migration verified; final CI and native rig/SK5 pending |
+| Lebanese Warrior skin | [LEBANESE_WARRIOR_SKIN.md](LEBANESE_WARRIOR_SKIN.md) | Companion model, shop and XP fixtures passed cumulative Chromium/WebKit CI; arena migration verified with synthetic data; Native deferred |
 
-| Crystalor skin | [CRYSTALOR_SKIN.md](CRYSTALOR_SKIN.md) | Companion real model and reward source registered; arena migration, CI and bespoke native rig pending |
+| Crystalor skin | [CRYSTALOR_SKIN.md](CRYSTALOR_SKIN.md) | Companion model, shop and XP fixtures passed cumulative Chromium/WebKit CI; arena profile verified with synthetic data; Native deferred |
 
 Existing feature roadmaps should be linked here when resumed. Do not invent completion status for prior work. Every new or amended integration plan must be recorded here or linked from an existing canonical plan.
