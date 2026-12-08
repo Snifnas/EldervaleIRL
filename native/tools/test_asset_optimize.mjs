@@ -3,6 +3,9 @@ import {mkdtempSync,writeFileSync,readFileSync,existsSync,rmSync,mkdirSync} from
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {createHash} from "node:crypto";
+import {execFileSync} from "node:child_process";
+import {prepareRelease,readContext,readJSON,verifyOverlay,gitBlob,releaseManifestPath} from "./asset_promote.mjs";
+import {createLocalCommit} from "./asset_release_git.mjs";
 import sharp from "sharp";
 import {register,authoredSkin} from "./asset_register.mjs";
 import {rigBundle} from "./asset_rig.mjs";
@@ -79,6 +82,50 @@ try{
  await assert.rejects(register(dest,receipt,bundle,{authoring}));
  const candidateFile=join(dest,"mobile.glb"),saved=readFileSync(candidateFile);const damaged=Buffer.from(saved);damaged[damaged.length-1]^=1;writeFileSync(candidateFile,damaged);
  await assert.rejects(register(dest,receipt,join(dir,"tampered"),{authoring}));writeFileSync(candidateFile,saved);
+ // AI7: real optimized and registered GLB, committed approval, exact Git overlay.
+ const publishRepo=join(dir,"publish-repo"),baseId=receipt.assetId,approvalPath="native/asset-intake/approvals/"+baseId+".json";
+ const authorPath="native/asset-intake/authoring/"+baseId+".json",queuePath="native/asset-intake/queue/"+baseId+".json";
+ for(const path of ["native/data","shared/skins","native/asset-intake/approvals","native/asset-intake/authoring","native/asset-intake/queue"])mkdirSync(join(publishRepo,path),{recursive:true});
+ const baseCatalog=JSON.stringify(originalCatalog,null,2)+"\n";
+ for(const path of ["shared/skins/catalog-v1.json","native/data/skins-v1.json"])writeFileSync(join(publishRepo,path),baseCatalog);
+ writeFileSync(join(publishRepo,"native/source-audit.json"),JSON.stringify({files:[{path:"shared/skins/catalog-v1.json",sha:gitBlob(Buffer.from(baseCatalog)),bytes:Buffer.byteLength(baseCatalog),domain:"fixture"}]})+"\n");
+ writeFileSync(join(publishRepo,authorPath),JSON.stringify(authoring));
+ writeFileSync(join(publishRepo,queuePath),JSON.stringify(receipt));
+ const approval={schema:1,assetId:baseId,sourceSha256:receipt.sha256,mobileSha256:r.binding.preview.sha256,nativeSha256:null,baseAvatarSha256:null,scope:"companion",publicProcessed:true,visualReviewed:true,nativeReviewed:false,license:"Synthetic generated test fixture, CC0",enableXp:true};
+ const out=join(dir,"publish-overlay"),fakeBase="1".repeat(40);
+ await assert.rejects(prepareRelease(bundle,join(dir,"rig"),out,{repo:publishRepo,base:fakeBase,id:baseId}),/ENOENT/);
+ for(const wrong of [{...approval,publicProcessed:false},{...approval,visualReviewed:false},{...approval,mobileSha256:"0".repeat(64)},{...approval,sourceSha256:"0".repeat(64)},{...approval,scope:"companion-native-candidate",nativeReviewed:true,nativeSha256:{lod0:"a".repeat(64),lod1:"a".repeat(64),lod2:"a".repeat(64)},baseAvatarSha256:"a".repeat(64)}]){
+  writeFileSync(join(publishRepo,approvalPath),JSON.stringify(wrong));
+  await assert.rejects(prepareRelease(bundle,join(dir,"rig"),out,{repo:publishRepo,base:fakeBase,id:baseId}));
+  assert(!existsSync(out));
+ }
+ writeFileSync(join(publishRepo,approvalPath),JSON.stringify(approval));
+ const git=(...args)=>execFileSync("git",args,{cwd:publishRepo,encoding:"utf8",stdio:["ignore","pipe","pipe"]}).trim();
+ git("init","-q");git("add",".");git("-c","user.name=AI7 Fixture","-c","user.email=fixture@example.invalid","commit","-qm","fixture base");
+ const base=git("rev-parse","HEAD");
+ const release=await prepareRelease(bundle,join(dir,"rig"),out,{repo:publishRepo,base,id:baseId});
+ assert.equal(release.nativeStatus,"candidate");assert.equal(release.outputs.length,1);assert.equal(release.outputs[0].sha256,approval.mobileSha256);
+ const ctx=readContext(publishRepo,baseId),actual=new Map(release.files.map(f=>[f.file,readFileSync(join(out,f.file))]));
+ verifyOverlay(ctx,base,release,actual);
+ assert.throws(()=>verifyOverlay(ctx,fakeBase,release,actual),/identity/);
+ const extra=new Map(actual);extra.set("unexpected.txt",Buffer.from("x"));assert.throws(()=>verifyOverlay(ctx,base,release,extra));
+ const corrupt=new Map(actual);const altered=Buffer.from(corrupt.get(ctx.p.mobile));altered[altered.length-1]^=1;corrupt.set(ctx.p.mobile,altered);assert.throws(()=>verifyOverlay(ctx,base,release,corrupt));
+ const nextCat=readJSON(join(out,ctx.p.shared)),mirror=readJSON(join(out,ctx.p.mirror));
+ assert.deepEqual(nextCat,mirror);assert.equal(nextCat.skins[baseId].xpRewardEnabled,true);assert.equal(nextCat.skins[baseId].status,"candidate");assert.equal(nextCat.skins[baseId].unlock.priceGP,authoring.priceGP);
+ assert.equal(localSelection(nextCat,{skinsV1:{version:1,owned:[baseId],active:baseId}},baseId),null);
+ const releaseRow=nextCat.skins[baseId];delete nextCat.skins[baseId];assert.deepEqual(nextCat,originalCatalog);
+ assert.equal(releaseRow.companionSource.sha256,approval.mobileSha256);
+ assert.equal(readJSON(join(out,ctx.p.audit)).files.find(x=>x.path===ctx.p.mobile).sha,gitBlob(actual.get(ctx.p.mobile)));
+ // A stale/extra registration or release cannot overwrite existing files.
+ await assert.rejects(prepareRelease(bundle,join(dir,"rig"),out,{repo:publishRepo,base,id:baseId}));
+ mkdirSync(join(publishRepo,"assets/skins/source"),{recursive:true});writeFileSync(join(publishRepo,ctx.p.mobile),Buffer.from("existing"));
+ await assert.rejects(prepareRelease(bundle,join(dir,"rig"),join(dir,"blocked-overwrite"),{repo:publishRepo,base,id:baseId}),/already exists/);
+ rmSync(join(publishRepo,ctx.p.mobile));
+ const commit=createLocalCommit(publishRepo,baseId,base,out);
+ assert.equal(git("rev-parse","HEAD"),base);assert.equal(git("rev-list","--parents","-n","1",commit),commit+" "+base);
+ assert.equal(git("show",commit+":"+releaseManifestPath(baseId)).includes(approval.mobileSha256),true);
+ assert.equal(git("status","--porcelain"),"");
+ console.log("AI7 actual optimized GLB, committed approval, tamper rejection, immutable local Git candidate and ownership gates passed");
  console.log("AI4 actual optimized candidate registration, ownership gates and replay passed");
  console.log("AI3 actual gltfpack/sharp textured grid, checksum, budgets, LOD and negative tests passed");
 }finally{rmSync(dir,{recursive:true,force:true})}

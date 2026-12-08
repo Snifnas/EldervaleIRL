@@ -1,0 +1,17 @@
+import assert from "node:assert/strict";
+import {branchName,parseBranch,verifiedRun,verifiedJobs,workflows} from "./asset_release_git.mjs";
+import {validateApproval} from "./asset_promote.mjs";
+const id="fixture-skin",base="1".repeat(40),sha="2".repeat(40),branch=branchName(id,base);
+assert.deepEqual(parseBranch(branch),{id,base});
+for(const bad of ["main","asset-release/../"+base,"asset-release/base-male/"+base,"asset-release/fixture/short","asset-release/fixture/"+base+"/extra"])assert.equal(parseBranch(bad),null);
+assert.throws(()=>branchName("../escape",base));
+const run={id:123,run_attempt:1,event:"workflow_dispatch",head_branch:branch,head_sha:sha,status:"completed",conclusion:"success",repository:{id:1475099325},head_repository:{id:1475099325}};
+assert(verifiedRun(run,branch,sha));
+for(const bad of [{conclusion:"failure"},{conclusion:"cancelled"},{conclusion:"skipped"},{status:"in_progress"},{head_sha:base},{head_branch:"main"},{event:"push"},{head_repository:{id:1}},{repository:{id:1}},{run_attempt:null}])assert(!verifiedRun({...run,...bad},branch,sha));
+const names=workflows["native-godot.yml"],jobs=names.map(name=>({name,status:"completed",conclusion:"success"}));
+assert(verifiedJobs(jobs,names));assert(!verifiedJobs(jobs.slice(0,-1),names));assert(!verifiedJobs([...jobs,jobs[0]],names));assert(!verifiedJobs(jobs.map(j=>j.name==="windows-package"?{...j,conclusion:"skipped"}:j),names));
+const source={version:1,assetId:id,kind:"skin",sha256:"a".repeat(64),bytes:100};
+const approval={schema:1,assetId:id,sourceSha256:source.sha256,mobileSha256:"b".repeat(64),nativeSha256:null,baseAvatarSha256:null,scope:"companion",publicProcessed:true,visualReviewed:true,nativeReviewed:false,license:"Synthetic fixture CC0",enableXp:false};
+assert.deepEqual(validateApproval(approval,source),approval);
+for(const bad of [{assetId:"another"},{enableXp:1},{license:"x"},{publicProcessed:false},{visualReviewed:false},{nativeReviewed:true},{scope:"all"},{sourceSha256:"c".repeat(64)},{rawDriveUrl:"https://invalid"}])assert.throws(()=>validateApproval({...approval,...bad},source));
+console.log("AI7 committed approval, exact branch/revision/CI outcome and Windows job gates passed");
