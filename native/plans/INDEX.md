@@ -36,4 +36,6 @@ Read this file at the start of every implementation conversation. All plans are 
 
 | Lebanese Warrior skin | [LEBANESE_WARRIOR_SKIN.md](LEBANESE_WARRIOR_SKIN.md) | Source audit complete; optimization, transfer, rig and validation pending |
 
+| Crystalor skin | [CRYSTALOR_SKIN.md](CRYSTALOR_SKIN.md) | Source audit complete; optimization, transfer, rig and validation pending |
+
 Existing feature roadmaps should be linked here when resumed. Do not invent completion status for prior work. Every new or amended integration plan must be recorded here or linked from an existing canonical plan.
