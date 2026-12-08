@@ -92,6 +92,14 @@ for(const engine of [chromium,webkit]){
  }
  assert.equal(await wardrobe.locator('[data-list] canvas').count(),0);
  assert.equal(await wardrobe.locator('[data-model] canvas').count(),0);assert(await wardrobe.locator('[data-ss5-catalogue]').isVisible());
+ // SS10: 320px layout and keyboard access with no additional WebGL context.
+ await page.setViewportSize({width:320,height:640});
+ const fits=async locator=>assert(await locator.evaluate(el=>el.scrollWidth<=el.clientWidth+2),'SS10 horizontal overflow');
+ await fits(wardrobe);await fits(wardrobe.locator('[data-ss5-catalogue]'));
+ await wardrobe.locator('[data-skin-search]').focus();await page.keyboard.type('wolf');assert.equal(await wardrobe.locator('[data-list] [data-skin-id]').count(),1);
+ await wardrobe.locator('[data-skin-reset]').click();await wardrobe.locator('[data-skin-id="ice-wolf"]').focus();await page.keyboard.press('Enter');assert(await wardrobe.locator('[data-ss5-inspection]').isVisible());await fits(wardrobe);
+ await wardrobe.locator('[data-ss5-toggle]').click();await fits(wardrobe.locator('[data-ss5-compare]'));await wardrobe.locator('[data-ss5-back]').click();assert.equal(await wardrobe.locator('[data-model] canvas').count(),0);
+ await page.setViewportSize({width:390,height:844});
  await wardrobe.locator('[data-rarity-filter]').selectOption('epic');
  assert.equal(await wardrobe.locator('[data-skin-id="ice-wolf"]').count(),0);
  await wardrobe.locator('[data-skin-id="skyborn-vanguard"] [data-skin-rarity="epic"]').waitFor();

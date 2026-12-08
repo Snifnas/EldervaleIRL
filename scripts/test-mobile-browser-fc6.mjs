@@ -14,7 +14,7 @@ await new Promise(r=>server.listen(0,'127.0.0.1',r));
 try{
  for(const engine of [chromium,webkit]){
   const browser=await engine.launch({headless:true});try{
-   const context=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
+   const context=await browser.newContext({viewport:{width:320,height:640},hasTouch:true,isMobile:true});
    const page=await context.newPage();await page.goto('http://127.0.0.1:'+server.address().port);
    await page.evaluate(async()=>{
     const m=await import('/mobile-combat-fc2.mjs');
@@ -34,7 +34,7 @@ try{
     open();
    });
    const arena=page.locator('dialog[data-regional-combat]');
-   await arena.getByText('0/2 creatures defeated').waitFor();
+   await arena.getByText('0/2 creatures defeated').waitFor();assert(await arena.evaluate(el=>el.scrollWidth<=el.clientWidth+2),'SS10 arena horizontal overflow');
    assert.equal(await arena.locator('[data-ss8-opponent]').count(),1);
    await arena.locator('[data-ss8-tab="bosses"]').click();assert(await arena.getByRole('button',{name:/Alderstone Guardian/}).isDisabled());assert.match(await arena.getByRole('button',{name:/Alderstone Guardian/}).innerText(),/2\/4/);
    await arena.locator('[data-ss8-tab="training"]').click();assert.equal(await arena.locator('[data-ss8-training]').count(),3);await arena.locator('[data-ss8-training="sentinel"]').click();await page.locator('dialog[data-combat-arena]').getByText(/Alderwick training sentinel/).waitFor();await page.locator('dialog[data-combat-arena] [data-close]').click();
