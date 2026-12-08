@@ -1966,8 +1966,8 @@
     },
     {
       "path": "scripts/test-mobile-wardrobe-sk4.mjs",
-      "sha": "7e6f804915b82192b73969e90ea93f150afdb7d2",
-      "bytes": 23612,
+      "sha": "99500f814923c42f5d068051f920206696af3d82",
+      "bytes": 23617,
       "domain": "SS9 read-only cross-system navigation and shared ready-state refresh"
     },
     {

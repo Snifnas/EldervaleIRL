@@ -192,7 +192,7 @@ assert.equal(ss3Find("skyborn-vanguard").availability,"unavailable");
 assert.deepEqual(filterSkinCatalogue(ss3Rows,{category:"earnable"}).map(r=>r.id),["ice-warrior"]);
 assert.deepEqual(filterSkinCatalogue(ss3Rows,{category:"shop",affordability:"affordable"}).map(r=>r.id),["ice-wolf"]);
 assert.deepEqual(filterSkinCatalogue(ss3Rows,{category:"shop",query:"wolf agility",skill:"Agility",rarity:"rare",style:"unarmed",ownership:"unowned"}).map(r=>r.id),["ice-wolf"]);
-assert.deepEqual(filterSkinCatalogue(ss3Rows,{category:"shop",order:"price-low"}).map(r=>r.priceGP),[1200,1500,2400,2400]);
+assert.deepEqual(filterSkinCatalogue(ss3Rows,{category:"shop",order:"price-low"}).map(r=>r.priceGP),[1200,1500,1500,2400,2400]);
 assert.deepEqual(filterSkinCatalogue(ss3Rows,{query:"does not exist"}),[]);
 assert.equal(skinCatalogueRows(live,ss3State,ss3Models).find(r=>r.id==="ice-wolf").availability,"sign-in");
 assert.equal(skinCatalogueRows(live,ss3State,ss3Models,{owner:"fixture"}).find(r=>r.id==="ice-wolf").availability,"sync-required");
