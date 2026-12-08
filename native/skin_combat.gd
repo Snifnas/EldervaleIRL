@@ -1,6 +1,6 @@
 extends RefCounted
 # SK3: pure skin stats, named passive effects and earned-unlock projection.
-# No production cutover or save mutation; only an explicit trusted catalogue selects this path.
+# Native effects require a valid approved/owned skinsV1 selection; save migration remains separately gated.
 const SKINS=preload("res://skin_rules.gd")
 const LEVELS=preload("res://game_rules.gd")
 const GEAR=preload("res://reward_gear.gd")

@@ -40,7 +40,7 @@ static func _weight(i: Dictionary) -> float:
 	return maxf(0,float(i.get("combatPower",i.get("l",0))))
 
 static func stats(c: Dictionary,s: Dictionary,skin_catalogue: Dictionary={}) -> Dictionary:
-	# Explicit opt-in only, never infer cutover from player-owned state.
+	# Legacy equipment remains the default until a valid approved/owned native skin is selected.
 	if not skin_catalogue.is_empty(): return SKIN_COMBAT.stats(skin_catalogue,s)
 	var native_skins: Dictionary=_skin_catalogue()
 	if SKIN_COMBAT.has_valid_equipped(native_skins,s): return SKIN_COMBAT.stats(native_skins,s)

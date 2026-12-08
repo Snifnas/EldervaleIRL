@@ -22,7 +22,7 @@ Read this file at the start of every implementation conversation. All plans are 
 
 | Writing & correspondence (WR1–WR6) | [WR_MASTER.md](../WR_MASTER.md) | Native baseline merged; cross-device writing, sealed letter and push extension pending |
 
-| Full-character skins (SK1–SK7) | [SK_MASTER.md](SK_MASTER.md) | Skyborn original GLB and functional companion XP source committed; isolated checks passed; build validation, native rigging/reward and combat integration pending |
+| Full-character skins (SK1–SK7) | [SK_MASTER.md](SK_MASTER.md) | Companion equipped-skin XP and browser checks passed; native XP/combat reducers wired but dormant pending SK5 save/equip migration; full companion browser suite has separate MR6 cottage mount failure; native release validation pending |
 
 | Mobile Avatar Overhaul (MA1–MA8) | [MA_MASTER.md](MA_MASTER.md) | Standing end-to-end equipment contract; Iron full helm optimized, fitted, icon and both-client registration implemented; runtime/build/device validation pending; native animation retargeting pending |
 
@@ -30,6 +30,6 @@ Read this file at the start of every implementation conversation. All plans are 
 
 | Companion combat (FC1–FC6) | [FC_MASTER.md](FC_MASTER.md) | FC1/2/3/5/6 functional combat deployed; 52 actual DB victories and 10,400 balance simulations passed; FC4 deferred; browser/device acceptance pending |
 
-| Automatic asset ingestion (AI1–AI8) | [AI_MASTER.md](AI_MASTER.md) | AI5 focused CI tests passed; private WIF blocked; native build has separate existing world smoke regression; AI6 equipped-skin reward/combat integration next |
+| Automatic asset ingestion (AI1–AI8) | [AI_MASTER.md](AI_MASTER.md) | AI6 implemented; focused Godot, source-wiring, companion build and Chromium/WebKit XP tests passed; full companion suite blocked by unrelated MR6 cottage mount assertion; private WIF and native live skin cutover remain blocked; AI7 next |
 
 Existing feature roadmaps should be linked here when resumed. Do not invent completion status for prior work. Every new or amended integration plan must be recorded here or linked from an existing canonical plan.
