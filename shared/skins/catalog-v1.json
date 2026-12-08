@@ -230,19 +230,31 @@
         "textureCandidateSize": 2048,
         "sourcePath": "assets/skins/source/sakura-revolver.glb",
         "combatProvisional": true,
-        "reason": "Unrigged source; binary transfer, mesh reduction, visual inspection, actual weapon kit and combat profile review pending. Unarmed is a placeholder, not a revolver implementation."
+        "reason": "Companion model optimized and reviewed; native rigging, separate weapon kit, animations and SK5 ownership/equip authority pending. Unarmed is provisional, not a native revolver implementation.",
+        "companionRelease": {
+          "schema": 1,
+          "sha256": "01936e582d043856fd427525504d3a4dc8f9ef0b63dc0c105e294f6bb8cbf7d6",
+          "bytes": 9541792,
+          "triangles": 107784,
+          "textureSize": 2048,
+          "transport": "verified 25 raw binary chunks",
+          "scope": "companion",
+          "visualReview": "four-angle optimized static preview; native rig and weapon animations not approved",
+          "publication": "user-directed companion publication; original source remains private"
+        }
       },
       "companionSource": {
-        "sha256": "d259222c602c959a6fcd9eb690039a4d2e1c649e7e12598bffdd2dc0af38615d",
-        "bytes": 31000148,
-        "yaw": 0
+        "sha256": "01936e582d043856fd427525504d3a4dc8f9ef0b63dc0c105e294f6bb8cbf7d6",
+        "bytes": 9541792,
+        "yaw": 0,
+        "parts": 25
       },
       "companionShop": true,
       "xpBoosts": {
         "Ranged": 0.2,
         "Fletching": 0.1
       },
-      "xpRewardEnabled": false
+      "xpRewardEnabled": true
     },
     "skyborn-vanguard": {
       "id": "skyborn-vanguard",

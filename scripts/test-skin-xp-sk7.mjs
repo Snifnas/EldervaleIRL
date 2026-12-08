@@ -23,3 +23,6 @@ assert.equal(award(disabled,{companionSkinsV1:{version:1,active:"sakura-revolver
 const paused=structuredClone(c);paused.skins["skyborn-vanguard"].salePaused=true;assert.equal(award(paused,equipped,"Agility",800).total,1000);
 const over=structuredClone(c);over.skins["skyborn-vanguard"].xpBoosts.Agility=2;assert.equal(award(over,equipped,"Agility",800).total,1200);
 console.log("SK7 bounded ownership, equip and XP calculations passed");
+
+const sid="sakura-revolver",smodels={schema:1,models:{[sid]:{file:"skin-sakura-revolver.glb",bytes:9541792,sha256:"01936e582d043856fd427525504d3a4dc8f9ef0b63dc0c105e294f6bb8cbf7d6",triangles:107784,yaw:0}}};
+assert.equal(c.skins[sid].xpRewardEnabled,true);assert.equal(equipCompanionSkin(c,before,sid,smodels),null);const sp=purchaseSkin(c,before,sid,smodels,2400);assert(sp);assert.equal(award(c,sp,"Ranged",800).total,800);const se=equipCompanionSkin(c,sp,sid,smodels);assert(se);assert.deepEqual(award(c,se,"Ranged",800),{skinId:sid,base:800,bonus:160,total:960});assert.deepEqual(award(c,se,"Fletching",800),{skinId:sid,base:800,bonus:80,total:880});assert.equal(award(c,se,"Magic",800).total,800);assert.equal(award(c,equipCompanionSkin(c,se,"base-male",smodels),"Ranged",800).total,800);console.log("Sakura equipped-only XP passed");

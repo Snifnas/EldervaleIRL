@@ -1409,8 +1409,8 @@
     {
       "path": "scripts/publish-skin-previews.mjs",
       "domain": "AI7 reviewed skin cache, publication verification, sale pause and regression",
-      "sha": "cf7528f7a808dd523e8337c0371193989fa5338a",
-      "bytes": 4710
+      "sha": "1967f123b27baccf111652094d04f1e5f027a3df",
+      "bytes": 5066
     },
     {
       "path": "scripts/publish-static.mjs",
@@ -1720,8 +1720,8 @@
     },
     {
       "path": "scripts/test-mobile-wardrobe-sk4.mjs",
-      "sha": "4dc4c4453183d66e2406e1f8faf493b65a1f01c7",
-      "bytes": 12298,
+      "sha": "97d077a028cb628a1b703599b06139f567595162",
+      "bytes": 13011,
       "domain": "AI7 reviewed skin cache, publication verification, sale pause and regression"
     },
     {
@@ -1769,8 +1769,8 @@
     {
       "path": "scripts/test-skin-xp-sk7.mjs",
       "domain": "AI7 reviewed skin cache, publication verification, sale pause and regression",
-      "sha": "538e22e8181397956a351a4f2eaf2dc20c0dda02",
-      "bytes": 2487
+      "sha": "905696da024c54eaf0d01d09874820f0771acaec",
+      "bytes": 3328
     },
     {
       "path": "scripts/test-terrain-v53.mjs",
@@ -1816,8 +1816,8 @@
     },
     {
       "path": "shared/skins/catalog-v1.json",
-      "sha": "5dff20c8397b41c318be3ed40b06950b0c3c117b",
-      "bytes": 9693,
+      "sha": "680722bd37b2ed4b31bef489ac9ddccad7981272",
+      "bytes": 10264,
       "domain": "SK shared catalogue, pure rules or isolated regression fixture; not wired to browser runtime"
     },
     {
@@ -1993,6 +1993,156 @@
       "sha": "2fd2ec74278523232ec529c53a8f0705728e4e13",
       "bytes": 1995,
       "domain": "AI8 offline public toolchain only, no private assets or runtime changes"
+    },
+    {
+      "path": "assets/skins/source/sakura-revolver.glb.parts/000.bin",
+      "sha": "363b60b4b7115e65ace9b7b303fbdf03e80c7c82",
+      "bytes": 393216,
+      "domain": "Sakura reviewed companion GLB transport; exact optimized bytes"
+    },
+    {
+      "path": "assets/skins/source/sakura-revolver.glb.parts/001.bin",
+      "sha": "47d8b210f8d1d9dcb12fee4b5b5a4be28f87069b",
+      "bytes": 393216,
+      "domain": "Sakura reviewed companion GLB transport; exact optimized bytes"
+    },
+    {
+      "path": "assets/skins/source/sakura-revolver.glb.parts/002.bin",
+      "sha": "3a793a650e43635b3c3f544a9667e8972a42b035",
+      "bytes": 393216,
+      "domain": "Sakura reviewed companion GLB transport; exact optimized bytes"
+    },
+    {
+      "path": "assets/skins/source/sakura-revolver.glb.parts/003.bin",
+      "sha": "89e16fd4a285a75990ec14540c19c89ffe6f7f30",
+      "bytes": 393216,
+      "domain": "Sakura reviewed companion GLB transport; exact optimized bytes"
+    },
+    {
+      "path": "assets/skins/source/sakura-revolver.glb.parts/004.bin",
+      "sha": "051b6ea54d00a41664949f212d5fcb2c21db88f3",
+      "bytes": 393216,
+      "domain": "Sakura reviewed companion GLB transport; exact optimized bytes"
+    },
+    {
+      "path": "assets/skins/source/sakura-revolver.glb.parts/005.bin",
+      "sha": "c474bc8be27a4fe4a7ab0694b7232992f2d94bc5",
+      "bytes": 393216,
+      "domain": "Sakura reviewed companion GLB transport; exact optimized bytes"
+    },
+    {
+      "path": "assets/skins/source/sakura-revolver.glb.parts/006.bin",
+      "sha": "68d131e1d1c791b9b554cab5f4596fdb76740b1e",
+      "bytes": 393216,
+      "domain": "Sakura reviewed companion GLB transport; exact optimized bytes"
+    },
+    {
+      "path": "assets/skins/source/sakura-revolver.glb.parts/007.bin",
+      "sha": "a5e995e0aec1c1ddebc4a8edfe0146cd4d186279",
+      "bytes": 393216,
+      "domain": "Sakura reviewed companion GLB transport; exact optimized bytes"
+    },
+    {
+      "path": "assets/skins/source/sakura-revolver.glb.parts/008.bin",
+      "sha": "17bcd160f2dbaae4ba61f796e9ca5223703a173a",
+      "bytes": 393216,
+      "domain": "Sakura reviewed companion GLB transport; exact optimized bytes"
+    },
+    {
+      "path": "assets/skins/source/sakura-revolver.glb.parts/009.bin",
+      "sha": "a116fd8ce6e3181f0820ca3a5c05333b3b4cfb40",
+      "bytes": 393216,
+      "domain": "Sakura reviewed companion GLB transport; exact optimized bytes"
+    },
+    {
+      "path": "assets/skins/source/sakura-revolver.glb.parts/010.bin",
+      "sha": "27b438cb92cfafcc292e40eb921c2c30a861987b",
+      "bytes": 393216,
+      "domain": "Sakura reviewed companion GLB transport; exact optimized bytes"
+    },
+    {
+      "path": "assets/skins/source/sakura-revolver.glb.parts/011.bin",
+      "sha": "980533f6eb9153a104df58fd5aeb875a3d1176be",
+      "bytes": 393216,
+      "domain": "Sakura reviewed companion GLB transport; exact optimized bytes"
+    },
+    {
+      "path": "assets/skins/source/sakura-revolver.glb.parts/012.bin",
+      "sha": "a8cc6b2683a8e977b6aab386e17504c161a84e72",
+      "bytes": 393216,
+      "domain": "Sakura reviewed companion GLB transport; exact optimized bytes"
+    },
+    {
+      "path": "assets/skins/source/sakura-revolver.glb.parts/013.bin",
+      "sha": "47b6d7f57fbd66c81b59667d98998576e7d56f59",
+      "bytes": 393216,
+      "domain": "Sakura reviewed companion GLB transport; exact optimized bytes"
+    },
+    {
+      "path": "assets/skins/source/sakura-revolver.glb.parts/014.bin",
+      "sha": "cdb26517726ab6f8ec400418201d5022543e59f9",
+      "bytes": 393216,
+      "domain": "Sakura reviewed companion GLB transport; exact optimized bytes"
+    },
+    {
+      "path": "assets/skins/source/sakura-revolver.glb.parts/015.bin",
+      "sha": "0e22a77a006b27e23e99dd429c41fe71d8aec5f7",
+      "bytes": 393216,
+      "domain": "Sakura reviewed companion GLB transport; exact optimized bytes"
+    },
+    {
+      "path": "assets/skins/source/sakura-revolver.glb.parts/016.bin",
+      "sha": "6f73ebbb84388401e09c4fa47a2a3f21fee574ee",
+      "bytes": 393216,
+      "domain": "Sakura reviewed companion GLB transport; exact optimized bytes"
+    },
+    {
+      "path": "assets/skins/source/sakura-revolver.glb.parts/017.bin",
+      "sha": "be77d3ed1611621af9b841b1e0541757f121adc2",
+      "bytes": 393216,
+      "domain": "Sakura reviewed companion GLB transport; exact optimized bytes"
+    },
+    {
+      "path": "assets/skins/source/sakura-revolver.glb.parts/018.bin",
+      "sha": "d589ac21c5bc85b2dcb18fc5ca594a0e01c6390a",
+      "bytes": 393216,
+      "domain": "Sakura reviewed companion GLB transport; exact optimized bytes"
+    },
+    {
+      "path": "assets/skins/source/sakura-revolver.glb.parts/019.bin",
+      "sha": "db2328052d61988b1072f5f8e2abde8cf797f1bb",
+      "bytes": 393216,
+      "domain": "Sakura reviewed companion GLB transport; exact optimized bytes"
+    },
+    {
+      "path": "assets/skins/source/sakura-revolver.glb.parts/020.bin",
+      "sha": "5d9c4f811d6e4bbbe9ed9da9abd06f9224f1836b",
+      "bytes": 393216,
+      "domain": "Sakura reviewed companion GLB transport; exact optimized bytes"
+    },
+    {
+      "path": "assets/skins/source/sakura-revolver.glb.parts/021.bin",
+      "sha": "2300cc2e0ee62dc0982edf602567ffe44aecea9f",
+      "bytes": 393216,
+      "domain": "Sakura reviewed companion GLB transport; exact optimized bytes"
+    },
+    {
+      "path": "assets/skins/source/sakura-revolver.glb.parts/022.bin",
+      "sha": "98eec57a982547d98b7f1426df22d07dc909d51c",
+      "bytes": 393216,
+      "domain": "Sakura reviewed companion GLB transport; exact optimized bytes"
+    },
+    {
+      "path": "assets/skins/source/sakura-revolver.glb.parts/023.bin",
+      "sha": "49ebc5a8bd00986065e6b373c7735b88ad4955b4",
+      "bytes": 393216,
+      "domain": "Sakura reviewed companion GLB transport; exact optimized bytes"
+    },
+    {
+      "path": "assets/skins/source/sakura-revolver.glb.parts/024.bin",
+      "sha": "b39034f44e419a4adcb4d0d79626bf3fb35cb258",
+      "bytes": 104608,
+      "domain": "Sakura reviewed companion GLB transport; exact optimized bytes"
     }
   ]
 }

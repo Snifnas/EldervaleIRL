@@ -135,7 +135,11 @@ assert.equal(purchaseSkin(live,sakWallet,sakura,null,2400),null);
 assert.equal(localSelection(live,{skinsV1:{version:1,owned:[sakura],active:sakura}},sakura),null);
 assert.deepEqual(details(sakura),{boosts:[{key:"damage",label:"Damage",percent:6},{key:"precision",label:"Accuracy",percent:5},{key:"special",label:"Special attacks",percent:4}],xpBoosts:[{key:"Ranged",label:"Ranged XP",percent:20},{key:"Fletching",label:"Fletching XP",percent:10}],perk:null,weapon:null});
 const sakBytes=await readSkinSource("assets/skins/source/"+sakura+".glb",sak.companionSource);
-if(sakBytes){assert.equal(sakBytes.length,sak.companionSource.bytes);assert.equal(createHash("sha256").update(sakBytes).digest("hex"),sak.companionSource.sha256);assert.equal(previewTriangles(sakBytes),sak.assetReview?.ai7Release?.outputs?.[0]?.triangles??4961708);if(sak.assetReview?.ai7Release)assert(previewTriangles(sakBytes)<=250000);}
+assert(sakBytes,"Sakura reviewed preview must exist");assert.equal(sak.companionSource.parts,25);assert.equal(sakBytes.length,9541792);assert.equal(createHash("sha256").update(sakBytes).digest("hex"),"01936e582d043856fd427525504d3a4dc8f9ef0b63dc0c105e294f6bb8cbf7d6");assert.equal(previewTriangles(sakBytes),107784);assert.equal(sak.xpRewardEnabled,true);
+const sakModels={schema:1,models:{[sakura]:{file:"skin-"+sakura+".glb",sha256:sak.companionSource.sha256,bytes:sakBytes.length,triangles:previewTriangles(sakBytes),yaw:sak.companionSource.yaw}}};
+assert(canPreview(live,sakWallet,sakura,sakModels));assert.equal(purchaseSkin(live,{...sakWallet,coins:2399},sakura,sakModels,2400),null);
+const sakOwned=purchaseSkin(live,sakWallet,sakura,sakModels,2400);assert.equal(sakOwned.coins,600);assert.deepEqual(sakOwned.xp,sakWallet.xp);assert.equal(purchaseSkin(live,sakOwned,sakura,sakModels,2400),null);assert(canDisplay(live,sakOwned,sakura,sakModels));
+console.log("Sakura actual reconstructed preview, purchase and native candidate isolation passed");
 console.log("SK4J candidate metadata and missing-preview purchase guard passed");
 
 assert.equal(shopPrice(live,"skyborn-vanguard"),2400);

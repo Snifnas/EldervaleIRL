@@ -45,9 +45,13 @@ export async function publishSkinPreviews(output,catalogue){
   const expected=row.companionSource;
   if(!/^[a-z0-9][a-z0-9-]*$/.test(id)||!Number.isSafeInteger(expected.bytes)||expected.bytes<=20||expected.bytes>40*1024*1024||!/^([0-9a-f]{64})$/.test(expected.sha256||"")||![0,90,180,270].includes(expected.yaw))throw Error("Invalid skin source metadata: "+id);
   const source=resolve("assets/skins/source",id+".glb");
-  let bytes=await readSkinSource(source,expected);if(!bytes){if(row.assetReview?.ai7Release)throw Error('AI7 released preview missing: '+id);console.log("SK4E source not uploaded: "+id);continue}
+  let bytes=await readSkinSource(source,expected);if(!bytes){if(row.assetReview?.ai7Release||row.assetReview?.companionRelease)throw Error('AI7 released preview missing: '+id);console.log("SK4E source not uploaded: "+id);continue}
   if(bytes.length!==expected.bytes||sha(bytes)!==expected.sha256)throw Error("SK4E source checksum mismatch: "+id);
   let triangles=previewTriangles(bytes);
+  if(row.assetReview?.companionRelease){
+   const reviewed=row.assetReview.companionRelease;
+   if(reviewed.sha256!==expected.sha256||reviewed.bytes!==bytes.length||reviewed.triangles!==triangles||triangles>250000||bytes.length>20*1024*1024)throw Error("Reviewed companion preview differs from approved bytes: "+id);
+  }
   if(row.assetReview?.ai7Release){
    const reviewed=row.assetReview.ai7Release.outputs?.[0];
    if(reviewed?.file!=="assets/skins/source/"+id+".glb"||reviewed.sha256!==expected.sha256||reviewed.bytes!==bytes.length||reviewed.triangles!==triangles||triangles>250000||bytes.length>20*1024*1024)throw Error("AI7 released preview differs from reviewed bytes: "+id);
