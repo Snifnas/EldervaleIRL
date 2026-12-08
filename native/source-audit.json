@@ -1876,8 +1876,8 @@
     },
     {
       "path": "scripts/test-mobile-combat-fc3.mjs",
-      "sha": "a30674c70a08ea7442519d92b4401eb4c0c6aff3",
-      "bytes": 1925,
+      "sha": "6914a8fbefe2bc6c47e722f92ba370f898542952",
+      "bytes": 2123,
       "domain": "FC3 regional skin entitlement, frozen combat skill profile and companion UI"
     },
     {

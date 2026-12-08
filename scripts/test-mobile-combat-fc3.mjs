@@ -11,3 +11,5 @@ assert(actionReady(s,'evade'));assert(!actionReady({...s,stamina:1.79},'evade'))
 assert(!hasBossSkin(catalog,{},'ice-warrior'));assert(!hasBossSkin(catalog,{bossVictories:{'frostpine-boss':'true'}},'ice-warrior'));assert(hasBossSkin(catalog,{bossVictories:{'frostpine-boss':true}},'ice-warrior'));assert(wardrobeRows(catalog,{bossVictories:{'frostpine-boss':true}},'owned').some(x=>x.id==='ice-warrior'));
 assert(!/update public\.adventurers/i.test(sql));assert(sql.includes('profile=excluded.profile')&&sql.includes('fc2_private.owns_skin')&&sql.includes('security definer'));
 console.log('FC3 skin catalogue parity, ownership projection and fractional action UI passed.');
+
+assert.deepEqual(records['lebanese-warrior'].boosts,{damage:.04,defence:.06});assert.equal(records['lebanese-warrior'].unlock.priceGP,1500);assert.equal(records['lebanese-warrior'].style,'sword');
