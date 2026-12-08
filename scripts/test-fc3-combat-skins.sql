@@ -1,5 +1,5 @@
 do $test$
-declare a uuid:=gen_random_uuid(); s jsonb; base jsonb; wolf jsonb; sam jsonb; ice jsonb; r jsonb; snap jsonb; before_state jsonb; rejected boolean:=false;
+declare a uuid:=gen_random_uuid(); s jsonb; base jsonb; wolf jsonb; sam jsonb; ice jsonb; lw jsonb; r jsonb; snap jsonb; before_state jsonb; rejected boolean:=false;
 begin
  base:=fc2_private.combat_profile('{}','base-male');
  s:='{"companionSkinsV1":{"version":1,"purchases":{"ice-wolf":{"paidGP":1200},"cybernetic-samurai":{"paidGP":1500}}},"bossVictories":{"frostpine-boss":true}}';
@@ -8,6 +8,9 @@ begin
  if (sam->>'accuracy')::numeric<>.936 or (sam->>'riposte')::numeric<>27.22 then raise exception 'samurai';end if;
  if (ice->>'maxHp')::int<>85 or (ice->>'guardBonus')::numeric<>.10 or (ice->>'ward')::numeric<>.25 then raise exception 'warrior';end if;
  if fc2_private.owns_skin('{}','ice-wolf') or fc2_private.owns_skin('{"companionSkinsV1":{"version":1,"purchases":{"ice-wolf":{"paidGP":1}}}}','ice-wolf') or fc2_private.owns_skin('{"companionSkinsV1":{"version":1,"purchases":{"ice-wolf":{"paidGP":"1200"}}}}','ice-wolf') or fc2_private.owns_skin('{"skinsV1":{"version":1,"owned":["ice-warrior"]}}','ice-warrior') then raise exception 'forged ownership';end if;
+ if fc2_private.owns_skin('{}','lebanese-warrior') or fc2_private.owns_skin('{"companionSkinsV1":{"version":1,"purchases":{"lebanese-warrior":{"paidGP":1}}}}','lebanese-warrior') then raise exception 'Lebanese ownership';end if;
+ lw:=fc2_private.combat_profile('{"companionSkinsV1":{"version":1,"purchases":{"lebanese-warrior":{"paidGP":1500}}}}','lebanese-warrior');
+ if lw->>'weapon'<>'Cedar Scimitar' or lw->>'style'<>'sword' or (lw->>'light')::numeric<>9.36 or (lw->>'mitigation')::numeric<>.06 then raise exception 'Lebanese profile';end if;
  if fc2_private.skill_level('{"xp":{"Attack":106}}','Attack')<>1 or fc2_private.skill_level('{"xp":{"Attack":107}}','Attack')<>2 or fc2_private.skill_level('{"xp":{"Attack":1000000000}}','Attack')<>99 then raise exception 'level curve';end if;
  begin
   insert into auth.users(id,aud,role,email) values(a,'authenticated','authenticated','fc3-test-'||a||'@example.invalid');

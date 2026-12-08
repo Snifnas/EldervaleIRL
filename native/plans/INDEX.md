@@ -34,7 +34,7 @@ Read this file at the start of every implementation conversation. All plans are 
 
 | Skin Shop & Arena Experience (SS1–SS10) | [SS_MASTER.md](SS_MASTER.md) | SS10 release candidate: SS9 import corrected; actual module syntax gate, narrow layout and offline browser checks added; final CI/production approval pending |
 
-| Lebanese Warrior skin | [LEBANESE_WARRIOR_SKIN.md](LEBANESE_WARRIOR_SKIN.md) | Source audit complete; optimization, transfer, rig and validation pending |
+| Lebanese Warrior skin | [LEBANESE_WARRIOR_SKIN.md](LEBANESE_WARRIOR_SKIN.md) | Companion static model, shop and XP registered; arena profile source added; migration/CI and native rig/SK5 pending |
 
 | Crystalor skin | [CRYSTALOR_SKIN.md](CRYSTALOR_SKIN.md) | Source audit complete; optimization, transfer, rig and validation pending |
 

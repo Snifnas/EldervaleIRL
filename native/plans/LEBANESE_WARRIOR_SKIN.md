@@ -14,3 +14,6 @@ Baseline main 1334fdfb3956138da501ea7c031da79a999657d6. User supplied `lebanese 
 
 ## Status
 Source audit completed locally; no rig, no optimized model approval, no asset release, no shop changes or account changes. Next: process local derivative and verify transport. Native SK5 and WIF remain known blockers, plus any current CI failures. Record actual outputs/commits as work advances.
+
+## Reconciled implementation
+Companion registration in 3a98db05588b9c0a408eabdd834f93e0800740bd supersedes proposed price and bonuses: 1,500 gp, rare, Cedar Scimitar, +4% damage, +6% defence, +12% Strength XP and +8% Defence XP only while equipped. Real reviewed static model 4,541,900 bytes, 109,998 triangles, 2K atlas, SHA-256 b3528d0d81bbd7fc83ca5bbee5ce0dc8ac4cca42ec5cf3c34063b24929f7f9d4. Original and alternate derivative privately staged and checksums verified. Native LOD candidates remain unrigged; no native approval. Price regression corrected at d99d88e02d1020125fa1814cb0c4b7f69d2d02f9. Arena profile source and synthetic ownership/mitigation/damage fixture added; production migration and verification pending. No account grants or writes. Independent redistribution licence not established; final release and native SK5/WIF gates remain open.

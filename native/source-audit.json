@@ -1552,8 +1552,8 @@
     },
     {
       "path": "scripts/fc3-combat-skins.sql",
-      "sha": "ca72eb051f4d1c4fdbb3c067d5b59100c6935fcf",
-      "bytes": 13241,
+      "sha": "428aadad84799082d738a009d8030875b7979e0e",
+      "bytes": 13495,
       "domain": "FC3 regional skin entitlement, frozen combat skill profile and companion UI"
     },
     {
@@ -1744,8 +1744,8 @@
     },
     {
       "path": "scripts/test-fc3-combat-skins.sql",
-      "sha": "cf312f059ee89bbb50d148ffa4287cc54195449b",
-      "bytes": 4350,
+      "sha": "56867fa4335aa0a39aed9254a3ab74d94ad731e8",
+      "bytes": 4907,
       "domain": "FC3 regional skin entitlement, frozen combat skill profile and companion UI"
     },
     {
