@@ -15,6 +15,17 @@ on:
       - 'native/combat_rules.gd'
       - 'native/combat_timing.gd'
       - 'native/tests/skin_combat_standalone.gd'
+      - 'native/tests/skin_xp_standalone.gd'
+      - 'native/progress_rewards.gd'
+      - 'native/progress_commands.gd'
+      - 'native/game_quest.gd'
+      - 'native/media_quest.gd'
+      - 'native/skin_wardrobe.gd'
+      - 'mobile-wardrobe-sk4.mjs'
+      - 'scripts/test-native-skin-xp-ai6.mjs'
+      - 'scripts/test-skin-xp-ai6.mjs'
+      - 'scripts/publish-companion.mjs'
+      - 'scripts/build-companion.mjs'
       - 'native/modular_avatar.gd'
       - 'native/tests/skin_avatar_standalone.gd'
       - 'native/data/skins-v1.json'
@@ -37,6 +48,7 @@ jobs:
           node scripts/test-skin-migration.mjs
           node scripts/test-skin-preflight.mjs
           node native/tools/test-skin-rig-transfer.mjs
+          node scripts/test-native-skin-xp-ai6.mjs
       - name: Real asset processor and transfer
         run: |
           npm ci --no-audit --no-fund
@@ -74,6 +86,10 @@ jobs:
           timeout 45 /tmp/godot/Godot_v4.5.1-stable_linux.x86_64 --headless --path /tmp/sk-test --script res://tests/skin_combat_standalone.gd 2>&1 | tee /tmp/sk-combat.log
           grep -Fxq 'SK3_COMBAT_AND_UNLOCKS_OK' /tmp/sk-combat.log
           if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed to load script' /tmp/sk-combat.log; then exit 1; fi
+          cp native/tests/skin_xp_standalone.gd /tmp/sk-test/tests/
+          timeout 45 /tmp/godot/Godot_v4.5.1-stable_linux.x86_64 --headless --path /tmp/sk-test --script res://tests/skin_xp_standalone.gd 2>&1 | tee /tmp/sk-xp.log
+          grep -Fxq 'AI6_NATIVE_SKIN_XP_COMBAT_OK' /tmp/sk-xp.log
+          if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed to load script' /tmp/sk-xp.log; then exit 1; fi
       - name: Skin migration and revision conflict fixtures
         run: |
           set -o pipefail

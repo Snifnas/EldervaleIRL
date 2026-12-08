@@ -1042,8 +1042,8 @@
     },
     {
       "path": "mobile-wardrobe-sk4.mjs",
-      "sha": "12c6da38dd79d7e69eee6672d1f7648730fdca31",
-      "bytes": 11624,
+      "sha": "baf92c5c760babecf27457a8aaa6b82a5816cc19",
+      "bytes": 11797,
       "domain": "FC3 regional skin entitlement, frozen combat skill profile and companion UI"
     },
     {
@@ -1252,8 +1252,8 @@
     },
     {
       "path": "scripts/build-companion.mjs",
-      "sha": "639e7a67f6aceb2d576398a934699ee166c3eb13",
-      "bytes": 1507,
+      "sha": "ab57efcb8b10ff8ec696444a2b7150343e019c3e",
+      "bytes": 1547,
       "domain": "FC6 full bestiary regression, companion usability and release validation"
     },
     {
@@ -1402,8 +1402,8 @@
     },
     {
       "path": "scripts/publish-companion.mjs",
-      "sha": "97f63550532a7995847c895ebfe1016d85f7addb",
-      "bytes": 11935,
+      "sha": "301e4ff1c3afa19ea2ea5d6e6e0d0ca5fc2d6234",
+      "bytes": 14779,
       "domain": "FC6 full bestiary regression, companion usability and release validation"
     },
     {
@@ -1963,6 +1963,18 @@
       "sha": "4e53f2e7dc074cdbc505c780ebcdb8ee0db971ad",
       "bytes": 2435,
       "domain": "World and exploration"
+    },
+    {
+      "path": "scripts/test-native-skin-xp-ai6.mjs",
+      "sha": "aba3603ffff01ba75df3d2c71bcb621032ab9a18",
+      "bytes": 3029,
+      "domain": "AI6 native equipped-skin reward and combat wiring regression"
+    },
+    {
+      "path": "scripts/test-skin-xp-ai6.mjs",
+      "sha": "39e700f570f13a6c6c176366d750329cacecb877",
+      "bytes": 657,
+      "domain": "AI6 built companion eligible XP reward path and receipt regression"
     }
   ]
 }
