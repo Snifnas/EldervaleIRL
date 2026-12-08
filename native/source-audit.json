@@ -1858,7 +1858,7 @@
     },
     {
       "path": "scripts/test-mobile-character-ec7.mjs",
-      "sha": "e19bb08a672af2ba106969130b2b0d19102ee121",
+      "sha": "958269643d91811f7f6cd8347b0431121ef493a8",
       "bytes": 35124,
       "domain": "SS10 integrated release syntax, narrow layout and offline regression"
     },
