@@ -3,7 +3,7 @@ import {isApproved,skinView,selectSkin} from "./rules.mjs";
 export function wardrobeRows(catalog,state,filter="all"){
  const {owned,active:nativeActive}=skinView(catalog,state),active=equippedCompanionSkin(catalog,state)??nativeActive;
  return Object.keys(catalog?.skins??{}).filter(id=>isApproved(catalog,id)||catalog.skins[id]?.status==="candidate"&&catalog.skins[id]?.previewListed===true).map(id=>{
-  const r=catalog.skins[id];return {id,status:r.status,name:r.name??id,rarity:r.rarity??"common",owned:owned.includes(id)||hasShopSkin(catalog,state,id)||hasBossSkin(catalog,state,id),active:id===active,priceGP:shopPrice(catalog,id),combat:r.combat??{},boosts:r.boosts??{},xpBoosts:r.xpBoosts??{},xpRewardEnabled:r.xpRewardEnabled===true,perk:r.perk??null,unlock:r.unlock??{},preview:r.companionModel??null};
+  const r=catalog.skins[id];return {id,status:r.status,name:r.name??id,rarity:r.rarity??"common",owned:owned.includes(id)||hasShopSkin(catalog,state,id)||hasBossSkin(catalog,state,id),active:id===active,priceGP:shopPrice(catalog,id),salePaused:r.salePaused===true,combat:r.combat??{},boosts:r.boosts??{},xpBoosts:r.xpBoosts??{},xpRewardEnabled:r.xpRewardEnabled===true,perk:r.perk??null,unlock:r.unlock??{},preview:r.companionModel??null};
  }).filter(r=>filter==="all"||filter==="owned"&&r.owned||filter==="locked"&&!r.owned);
 }
 export function localSelection(catalog,state,id){return selectSkin(catalog,state,id,{inCombat:false,dead:false,pendingSave:false});}
@@ -48,7 +48,7 @@ export function hasShopSkin(catalog,state,id){
 }
 export function purchaseSkin(catalog,state,id,models,expectedPrice){
  const price=shopPrice(catalog,id),l=ledger(state);
- if(price===null||price!==expectedPrice||!l||!canPreview(catalog,state,id,models)||Object.hasOwn(l.purchases,id)||skinView(catalog,state).owned.includes(id)||!Number.isFinite(state?.coins)||state.coins<price||state.coins>Number.MAX_SAFE_INTEGER)return null;
+ if(price===null||catalog.skins[id]?.salePaused===true||price!==expectedPrice||!l||!canPreview(catalog,state,id,models)||Object.hasOwn(l.purchases,id)||skinView(catalog,state).owned.includes(id)||!Number.isFinite(state?.coins)||state.coins<price||state.coins>Number.MAX_SAFE_INTEGER)return null;
  return {...state,coins:state.coins-price,companionSkinsV1:{...l,purchases:{...l.purchases,[id]:{paidGP:price}}}};
 }
 

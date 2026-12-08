@@ -82,6 +82,13 @@ assert.equal(displayedSkin(live,purchased,"ice-wolf",models),"ice-wolf");
 assert(wardrobeRows(live,purchased,"owned").some(r=>r.id==="ice-wolf"));
 assert(!wardrobeRows(live,purchased,"locked").some(r=>r.id==="ice-wolf"));
 assert.equal(localSelection(live,purchased,"ice-wolf"),null);
+const paused=structuredClone(live);paused.skins["ice-wolf"].salePaused=true;
+assert.equal(shopPrice(paused,"ice-wolf"),1200);
+assert.equal(purchaseSkin(paused,wallet,"ice-wolf",models,1200),null);
+assert(hasShopSkin(paused,purchased,"ice-wolf"));
+assert(canDisplay(paused,purchased,"ice-wolf",models));
+assert(wardrobeRows(paused,purchased,"owned").some(r=>r.id==="ice-wolf"&&r.salePaused));
+console.log("AI7 purchase pause preserves existing entitlement and preview");
 console.log("SK4F companion shop: gold debit, protected native ledger, ownership, duplicate and invalid purchase checks passed");
 
 const details=id=>skinBoostDetails(wardrobeRows(live,{}).find(r=>r.id===id));
@@ -128,7 +135,7 @@ assert.equal(purchaseSkin(live,sakWallet,sakura,null,2400),null);
 assert.equal(localSelection(live,{skinsV1:{version:1,owned:[sakura],active:sakura}},sakura),null);
 assert.deepEqual(details(sakura),{boosts:[{key:"damage",label:"Damage",percent:6},{key:"precision",label:"Accuracy",percent:5},{key:"special",label:"Special attacks",percent:4}],xpBoosts:[{key:"Ranged",label:"Ranged XP",percent:20},{key:"Fletching",label:"Fletching XP",percent:10}],perk:null,weapon:null});
 const sakBytes=await readSkinSource("assets/skins/source/"+sakura+".glb",sak.companionSource);
-if(sakBytes){assert.equal(sakBytes.length,sak.companionSource.bytes);assert.equal(createHash("sha256").update(sakBytes).digest("hex"),sak.companionSource.sha256);assert.equal(previewTriangles(sakBytes),4961708);}
+if(sakBytes){assert.equal(sakBytes.length,sak.companionSource.bytes);assert.equal(createHash("sha256").update(sakBytes).digest("hex"),sak.companionSource.sha256);assert.equal(previewTriangles(sakBytes),sak.assetReview?.ai7Release?.outputs?.[0]?.triangles??4961708);if(sak.assetReview?.ai7Release)assert(previewTriangles(sakBytes)<=250000);}
 console.log("SK4J candidate metadata and missing-preview purchase guard passed");
 
 assert.equal(shopPrice(live,"skyborn-vanguard"),2400);

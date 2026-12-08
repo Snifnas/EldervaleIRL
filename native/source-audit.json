@@ -1042,9 +1042,9 @@
     },
     {
       "path": "mobile-wardrobe-sk4.mjs",
-      "sha": "baf92c5c760babecf27457a8aaa6b82a5816cc19",
-      "bytes": 11797,
-      "domain": "FC3 regional skin entitlement, frozen combat skill profile and companion UI"
+      "sha": "e49d87428d87ff9a03e2ab3397fdbff9deb112f0",
+      "bytes": 11844,
+      "domain": "AI7 reviewed skin cache, publication verification, sale pause and regression"
     },
     {
       "path": "models/CREDITS.md",
@@ -1402,15 +1402,15 @@
     },
     {
       "path": "scripts/publish-companion.mjs",
-      "sha": "1217e8fb972c8a10a32a7ae155ece8d37f0f3ac8",
-      "bytes": 14789,
-      "domain": "FC6 full bestiary regression, companion usability and release validation"
+      "sha": "169312d8489a3d164b3d50b9525e5f53312c7f6a",
+      "bytes": 15025,
+      "domain": "AI7 reviewed skin cache, publication verification, sale pause and regression"
     },
     {
       "path": "scripts/publish-skin-previews.mjs",
-      "domain": "SK4E interactive full-skin preview intake and packaging",
-      "sha": "2befec8aab9828dab8e906eb93555781320b3a0a",
-      "bytes": 4263
+      "domain": "AI7 reviewed skin cache, publication verification, sale pause and regression",
+      "sha": "cf7528f7a808dd523e8337c0371193989fa5338a",
+      "bytes": 4710
     },
     {
       "path": "scripts/publish-static.mjs",
@@ -1720,9 +1720,9 @@
     },
     {
       "path": "scripts/test-mobile-wardrobe-sk4.mjs",
-      "sha": "b89328756c706dac2e70326392fa7511781d87d0",
-      "bytes": 11700,
-      "domain": "SK4 read-only companion wardrobe and packaging regression"
+      "sha": "4dc4c4453183d66e2406e1f8faf493b65a1f01c7",
+      "bytes": 12298,
+      "domain": "AI7 reviewed skin cache, publication verification, sale pause and regression"
     },
     {
       "path": "scripts/test-mobile-writing-wr.mjs",
@@ -1768,9 +1768,9 @@
     },
     {
       "path": "scripts/test-skin-xp-sk7.mjs",
-      "domain": "SK7 equipped skin XP contract and regression",
-      "sha": "3a117e41dd211270307e2f6a5b50d4fcef6d3db9",
-      "bytes": 2245
+      "domain": "AI7 reviewed skin cache, publication verification, sale pause and regression",
+      "sha": "538e22e8181397956a351a4f2eaf2dc20c0dda02",
+      "bytes": 2487
     },
     {
       "path": "scripts/test-terrain-v53.mjs",
@@ -1834,9 +1834,9 @@
     },
     {
       "path": "shared/skins/wardrobe.mjs",
-      "sha": "5ea056d020db13f3726e34e9d57df4cff915548b",
-      "bytes": 7363,
-      "domain": "FC3 regional skin entitlement, frozen combat skill profile and companion UI"
+      "sha": "7d5f4314bf2756c7b0a2e0429ee3273ce7180c25",
+      "bytes": 7432,
+      "domain": "AI7 reviewed skin cache, publication verification, sale pause and regression"
     },
     {
       "path": "shared/skins/xp.mjs",
@@ -1978,9 +1978,9 @@
     },
     {
       "path": "scripts/test-skin-xp-ai6-browser.mjs",
-      "sha": "43f15e16f1aa913286042b0dedc067361e214972",
-      "bytes": 1911,
-      "domain": "AI6 real-browser companion equipped-skin XP and entitlement gate regression"
+      "sha": "59d67f4c810b197565268247c414cc5b8298cc1f",
+      "bytes": 2034,
+      "domain": "AI7 reviewed skin cache, publication verification, sale pause and regression"
     },
     {
       "path": ".github/workflows/asset-release.yml",

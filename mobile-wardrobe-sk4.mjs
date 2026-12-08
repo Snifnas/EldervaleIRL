@@ -70,8 +70,8 @@ export async function openWardrobe(state,{owner=null,live=()=>true,buy=null,init
    const unlock=row.unlock.label||[row.unlock.type,row.unlock.id].filter(Boolean).join(" ");
    const sale=filter==="shop"&&row.priceGP!==null&&!row.owned;
    const price=row.priceGP,modelReady=canPreview(catalogue,local,row.id,models);
-   const mayBuy=sale&&modelReady&&!!owner&&typeof buy==="function"&&!purchasing&&!purchaseBlocked&&Number.isFinite(local.coins)&&local.coins>=price;
-   const action=sale?(purchasing?"Purchasing…":purchaseBlocked?"Sync required":!modelReady?"Unavailable":!owner||!buy?"Sign in to purchase":local.coins<price?"Insufficient gold":"Buy for "+price.toLocaleString("en-GB")+" gp"):same?"Selected skin":available?"Use skin":row.owned?"Unavailable":"Locked";
+   const mayBuy=sale&&!row.salePaused&&modelReady&&!!owner&&typeof buy==="function"&&!purchasing&&!purchaseBlocked&&Number.isFinite(local.coins)&&local.coins>=price;
+   const action=sale?(row.salePaused?"Sales paused":purchasing?"Purchasing…":purchaseBlocked?"Sync required":!modelReady?"Unavailable":!owner||!buy?"Sign in to purchase":local.coins<price?"Insufficient gold":"Buy for "+price.toLocaleString("en-GB")+" gp"):same?"Selected skin":available?"Use skin":row.owned?"Unavailable":"Locked";
    detail.innerHTML='<h3 style="margin:5px 0">'+esc(row.name)+'</h3><p class="tiny">'+esc(row.rarity)+' · '+esc(row.owned?"Unlocked":sale?"Shop exclusive":"Locked")+'</p>'+(row.owned?'':'<p class="tiny">Unlock: '+esc(unlock||"Not announced")+'</p>')+(row.owned&&!available?'<p class="tiny">Appearance asset not published.</p>':'')+'<button class="btn" style="width:100%" data-select'+(sale?!mayBuy?" disabled":"":!available||same?" disabled":"")+'>'+esc(action)+'</button>';
    detail.querySelector("[data-select]").onclick=async()=>{
     if(!alive())return;

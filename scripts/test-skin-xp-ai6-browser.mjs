@@ -21,7 +21,7 @@ for(const engine of [chromium,webkit]){
     small:window.irlSkinXp(equipped,"Prayer",5),
     forged:window.irlSkinXp(forged,"Agility",800),
     base:window.irlSkinXp(base,"Agility",800),
-    disabled:window.irlSkinXp(sakuraState,"Ranged",100)
+    disabled:window.irlSkinXp(sakuraState,"Ranged",100),sakuraExpected:sakura.xpRewardEnabled?100+Math.floor(100*Math.round(sakura.xpBoosts.Ranged*100)/100):100
    };
   });
   assert.equal(result.agility.total,1000);
@@ -31,7 +31,7 @@ for(const engine of [chromium,webkit]){
   assert.equal(result.small.total,5);
   assert.equal(result.forged.total,800);
   assert.equal(result.base.total,800);
-  assert.equal(result.disabled.total,100);
+  assert.equal(result.disabled.total,result.sakuraExpected);
   console.log(engine.name(),"AI6 browser equipped-skin XP and entitlement gates passed");
  }finally{await browser.close()}
 }

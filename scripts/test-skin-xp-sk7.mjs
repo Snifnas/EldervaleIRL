@@ -18,6 +18,8 @@ assert.equal(award(c,equipped,"Prayer",100).total,115);assert.equal(award(c,equi
 assert.equal(award(c,equipCompanionSkin(c,equipped,"base-male",models),"Agility",800).total,800);
 const forged={companionSkinsV1:{version:1,active:"skyborn-vanguard",purchases:{"skyborn-vanguard":{paidGP:1}}}};
 assert.equal(award(c,forged,"Agility",800).total,800);assert.equal(equipCompanionSkin(c,forged,"skyborn-vanguard",models),null);assert.equal(purchaseSkin(c,{...forged,coins:3000},"skyborn-vanguard",models,2400),null);
-assert.equal(award(c,{companionSkinsV1:{version:1,active:"sakura-revolver",purchases:{"sakura-revolver":{paidGP:2400}}}},"Ranged",100).total,100);
+const disabled=structuredClone(c);disabled.skins["sakura-revolver"].xpRewardEnabled=false;
+assert.equal(award(disabled,{companionSkinsV1:{version:1,active:"sakura-revolver",purchases:{"sakura-revolver":{paidGP:2400}}}},"Ranged",100).total,100);
+const paused=structuredClone(c);paused.skins["skyborn-vanguard"].salePaused=true;assert.equal(award(paused,equipped,"Agility",800).total,1000);
 const over=structuredClone(c);over.skins["skyborn-vanguard"].xpBoosts.Agility=2;assert.equal(award(over,equipped,"Agility",800).total,1200);
 console.log("SK7 bounded ownership, equip and XP calculations passed");
