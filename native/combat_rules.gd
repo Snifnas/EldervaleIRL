@@ -4,6 +4,12 @@ extends RefCounted
 const RULES=preload("res://game_rules.gd")
 const GEAR=preload("res://reward_gear.gd")
 const SKIN_COMBAT=preload("res://skin_combat.gd")
+const SKIN_RULES=preload("res://skin_rules.gd")
+static var _skin_catalogue_cache: Dictionary={}
+
+static func _skin_catalogue() -> Dictionary:
+	if _skin_catalogue_cache.is_empty(): _skin_catalogue_cache=SKIN_RULES.load_catalog()
+	return _skin_catalogue_cache
 const PATTERNS={"alderwick":["core","armor","sweep"],"barleyfield":["sweep","lunge","core"],"market":["armor","parry","bolt"],"briarwood":["root","sweep","core"],"eastmere":["dive","tide","sweep"],"mossfen":["poison","root","summon"],"frostpine":["frost","core","frost"],"greywatch":["parry","sweep","armor"],"brickwright":["repair","pulse","core"],"amber":["illusion","root","illusion"],"tide":["tide","bolt","dive"],"verdant":["growth","root","pulse"],"crown":["stars","armor","frost","growth","core","tide"]}
 const SHAPES={"mage":["bolt","bolt","poison"],"wolf":["pack","lunge","bite"],"fox":["lunge","bite","lunge"],"spider":["venom","lunge","venom"],"knight":["parry","sweep","parry"],"ghost":["bolt","root","bolt"],"golem":["core","armor","sweep"],"archer":["bolt","lunge","bolt"]}
 
@@ -36,6 +42,8 @@ static func _weight(i: Dictionary) -> float:
 static func stats(c: Dictionary,s: Dictionary,skin_catalogue: Dictionary={}) -> Dictionary:
 	# Explicit opt-in only, never infer cutover from player-owned state.
 	if not skin_catalogue.is_empty(): return SKIN_COMBAT.stats(skin_catalogue,s)
+	var native_skins: Dictionary=_skin_catalogue()
+	if SKIN_COMBAT.has_valid_equipped(native_skins,s): return SKIN_COMBAT.stats(native_skins,s)
 	var gear: Dictionary=GEAR.equipped(c,s,s.get("equip",{}))
 	var w: Dictionary=gear.get("weapon",{})
 	var profile: Dictionary=c.get("relics",{}).get("profiles",{}).get(w.get("weaponClass"),{})

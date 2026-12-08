@@ -22,6 +22,7 @@ const MEDIA=preload("res://media_quest.gd")
 const GAMES=preload("res://game_quest.gd")
 const GLIMPSE=preload("res://sublime_habit.gd")
 const DIAGNOSTIC=preload("res://diagnostic_habit.gd")
+const SKIN_RULES=preload("res://skin_rules.gd")
 
 static func reject(reason: String) -> Dictionary:
 	return {"ok":false,"reason":reason}
@@ -53,13 +54,14 @@ static func pin(c: Dictionary,s: Dictionary,date: String) -> Array:
 				days.erase(d)
 	return board
 
-static func apply(c: Dictionary,before: Dictionary,command: Dictionary,stamp: String,unix: int,roll: float=0.99,pick: float=0.5) -> Dictionary:
+static func apply(c: Dictionary,before: Dictionary,command: Dictionary,stamp: String,unix: int,roll: float=0.99,pick: float=0.5,skin_catalogue: Dictionary={}) -> Dictionary:
 	if not SAVE.valid_state(before,c.get("skills",[])) or not _valid_stamp(stamp,unix) or not is_finite(roll) or not is_finite(pick) or roll<0 or roll>=1 or pick<0 or pick>=1:
 		return reject("invalid_context")
 	if before.get("discoveryEpoch")!=16 or before.get("rewardEpoch")!=18 or before.get("rewardRepairEpoch")!=18 or not before.has("qp"):
 		return reject("legacy_repair_required")
 	var kind: String=str(command.get("kind",""))
 	var s: Dictionary=before.duplicate(true)
+	var skins: Dictionary=skin_catalogue
 	var day: String=RULES.lisbon_day(unix)
 	if kind=="habit_note":
 		if command.get("id")!=DIAGNOSTIC.ID or s.get("name")!=DIAGNOSTIC.OWNER: return reject("habit_unavailable")
@@ -82,11 +84,11 @@ static func apply(c: Dictionary,before: Dictionary,command: Dictionary,stamp: St
 		if SAVE.prepare("domain-fixture","revision",before,s,c.get("skills",[])).is_empty(): return reject("invalid_candidate")
 		return {"ok":true,"state":s,"reward":{}}
 	if kind in GAMES.KINDS:
-		var game_result: Dictionary=GAMES.mutate(c,s,command,stamp)
+		var game_result: Dictionary=GAMES.mutate(c,s,command,stamp,skins)
 		if not game_result.get("ok"): return reject(str(game_result.get("reason","game_unavailable")))
 		return _result(c,before,s,game_result.get("reward",{}))
 	if kind in MEDIA.KINDS:
-		var media_result: Dictionary=MEDIA.mutate(c,s,command,stamp)
+		var media_result: Dictionary=MEDIA.mutate(c,s,command,stamp,skins)
 		if not media_result.get("ok"): return reject(str(media_result.get("reason","media_unavailable")))
 		return _result(c,before,s,media_result.get("reward",{}))
 	if kind in ["bounty_accept","bounty_claim","security_claim"]:
@@ -203,9 +205,9 @@ static func apply(c: Dictionary,before: Dictionary,command: Dictionary,stamp: St
 		return reject("unsupported_command")
 	# Momentary rituals are self-reported, not fabricated minute-based sessions.
 	if kind=="habit" and command.get("id")==DIAGNOSTIC.ID:
-		return _diagnostic(c,before,s,command,day,stamp)
+		return _diagnostic(c,before,s,command,day,stamp,skins)
 	if kind=="habit" and command.get("id")==GLIMPSE.ID:
-		return _glimpse(c,before,s,command,day,stamp)
+		return _glimpse(c,before,s,command,day,stamp,skins)
 	if not _integer(command.get("minutes"),1,720):
 		return reject("invalid_minutes")
 	var minutes: int=int(command["minutes"])
@@ -222,18 +224,23 @@ static func apply(c: Dictionary,before: Dictionary,command: Dictionary,stamp: St
 		var history: Dictionary=REWARD.obj(REWARD.obj(s,"habitCompletions"),h["id"])
 		if history.has(day):
 			return reject("already_completed")
+		var xp_award: Dictionary=REWARD.gain(c,s,h["skill"],int(h["xp"]),stamp,true,skins)
 		history[day]={"t":stamp,"minutes":minutes,"xp":h["xp"],"gp":h["gp"]}
-		REWARD.gain(c,s,h["skill"],int(h["xp"]),stamp)
+		if xp_award["bonus"]>0: history[day].merge({"creditedXp":xp_award["total"],"skinBonusXp":xp_award["bonus"],"skinId":xp_award["skinId"]},true)
 		s["coins"]+=h["gp"]
 		REWARD.objective(c,s,"habit:"+str(h["id"])+":"+day,h["skill"],minutes,false,stamp)
-		s["log"].push_front({"k":h["skill"],"name":str(h["name"])+" · Gym session","m":minutes,"credited":minutes,"xp":h["xp"],"gp":h["gp"],"t":stamp,"rewardEpoch":18,"habit":h["id"],"habitDay":day})
+		var habit_record: Dictionary={"k":h["skill"],"name":str(h["name"])+" · Gym session","m":minutes,"credited":minutes,"xp":xp_award["total"],"gp":h["gp"],"t":stamp,"rewardEpoch":18,"habit":h["id"],"habitDay":day}
+		if xp_award["bonus"]>0: habit_record.merge({"baseXp":xp_award["base"],"skinBonusXp":xp_award["bonus"],"skinId":xp_award["skinId"]},true)
+		s["log"].push_front(habit_record)
 		s["log"]=s["log"].slice(0,500)
 		s["actionCount"]=maxi(s["log"].size(),REWARD.num(s.get("actionCount",0))+1)
-		QUEST.message(s,"Habit complete: "+str(h["name"])+". +"+str(int(h["xp"]))+" "+str(h["skill"])+" XP, +"+str(int(h["gp"]))+" coins.","level",stamp)
+		QUEST.message(s,"Habit complete: "+str(h["name"])+". +"+str(int(xp_award["total"]))+" "+str(h["skill"])+" XP, +"+str(int(h["gp"]))+" coins.","level",stamp)
 		REWARD.habit_crests(c,s,h)
 		REWARD.unlocks(c,s,stamp)
 		REWARD.diaries(c,s,stamp)
-		return _result(c,before,s,{"xp":h["xp"],"gp":h["gp"],"credited":minutes,"drop":null})
+		var habit_reward: Dictionary={"xp":xp_award["total"],"gp":h["gp"],"credited":minutes,"drop":null}
+		if xp_award["bonus"]>0: habit_reward.merge({"baseXp":xp_award["base"],"skinBonusXp":xp_award["bonus"],"skinId":xp_award["skinId"]},true)
+		return _result(c,before,s,habit_reward)
 	if not _integer(command.get("effort"),1,3):
 		return reject("invalid_effort")
 	var effort: int=int(command["effort"])
@@ -291,9 +298,9 @@ static func apply(c: Dictionary,before: Dictionary,command: Dictionary,stamp: St
 	var result: Dictionary={}
 	if kind=="quest" and q.has("fixedReadingXp"):
 		# Catalogue-owned budget; client minutes, effort and gear cannot inflate chapter XP.
-		result=REWARD.reading_reward(c,s,skill,title,minutes,effort,cap,meta,stamp,int(q["fixedReadingXp"][step_index]) if finish else 0)
+		result=REWARD.reading_reward(c,s,skill,title,minutes,effort,cap,meta,stamp,int(q["fixedReadingXp"][step_index]) if finish else 0,skins)
 	else:
-		result=REWARD.reward(c,s,skill,title,minutes,effort,extra,cap,meta,stamp,roll,pick)
+		result=REWARD.reward(c,s,skill,title,minutes,effort,extra,cap,meta,stamp,roll,pick,skins)
 	if result["credited"]>0:
 		s["actionCount"]=maxi(s["log"].size(),REWARD.num(s.get("actionCount",0))+1)
 	if kind=="daily":
@@ -327,7 +334,7 @@ static func apply(c: Dictionary,before: Dictionary,command: Dictionary,stamp: St
 	REWARD.diaries(c,s,stamp)
 	return _result(c,before,s,result)
 
-static func _glimpse(c: Dictionary,before: Dictionary,s: Dictionary,command: Dictionary,day: String,stamp: String) -> Dictionary:
+static func _glimpse(c: Dictionary,before: Dictionary,s: Dictionary,command: Dictionary,day: String,stamp: String,skin_catalogue: Dictionary={}) -> Dictionary:
 	if command.get("day")!=day: return reject("day_changed")
 	if s.get("name")!=GLIMPSE.OWNER: return reject("habit_unavailable")
 	var assigned: bool=false
@@ -347,18 +354,22 @@ static func _glimpse(c: Dictionary,before: Dictionary,s: Dictionary,command: Dic
 	var receipt: Dictionary={"t":stamp,"minutes":0,"xp":GLIMPSE.XP,"gp":0,"untimed":true}
 	if not memory.is_empty(): receipt["memory"]=memory
 	history[receipt_key]=receipt
-	REWARD.gain(c,s,GLIMPSE.SKILL,GLIMPSE.XP,stamp)
+	var xp_award: Dictionary=REWARD.gain(c,s,GLIMPSE.SKILL,GLIMPSE.XP,stamp,true,skin_catalogue)
 	# No credited time, objective materials, random loot or gym crests.
-	s["log"].push_front({"k":GLIMPSE.SKILL,"name":GLIMPSE.NAME,"m":0,"credited":0,"xp":GLIMPSE.XP,"gp":0,"t":stamp,"rewardEpoch":18,"habit":GLIMPSE.ID,"habitDay":day,"habitReceipt":receipt_key})
+	var log_record: Dictionary={"k":GLIMPSE.SKILL,"name":GLIMPSE.NAME,"m":0,"credited":0,"xp":xp_award["total"],"gp":0,"t":stamp,"rewardEpoch":18,"habit":GLIMPSE.ID,"habitDay":day,"habitReceipt":receipt_key}
+	if xp_award["bonus"]>0: log_record.merge({"baseXp":xp_award["base"],"skinBonusXp":xp_award["bonus"],"skinId":xp_award["skinId"]},true)
+	s["log"].push_front(log_record)
 	s["log"]=s["log"].slice(0,500)
 	s["actionCount"]=maxi(s["log"].size(),REWARD.num(s.get("actionCount",0))+1)
-	QUEST.message(s,"A moment of wonder recorded. +5 Prayer XP.","level",stamp)
+	QUEST.message(s,"A moment of wonder recorded. +"+str(xp_award["total"])+" Prayer XP.","level",stamp)
 	for title in GLIMPSE.record_milestones(s,day):
 		QUEST.message(s,"Moment of wonder milestone: "+str(title)+".","system",stamp)
 	REWARD.unlocks(c,s,stamp)
-	return _result(c,before,s,{"xp":GLIMPSE.XP,"gp":0,"credited":0,"drop":null})
+	var reward: Dictionary={"xp":xp_award["total"],"gp":0,"credited":0,"drop":null}
+	if xp_award["bonus"]>0: reward.merge({"baseXp":xp_award["base"],"skinBonusXp":xp_award["bonus"],"skinId":xp_award["skinId"]},true)
+	return _result(c,before,s,reward)
 
-static func _diagnostic(c: Dictionary,before: Dictionary,s: Dictionary,command: Dictionary,day: String,stamp: String) -> Dictionary:
+static func _diagnostic(c: Dictionary,before: Dictionary,s: Dictionary,command: Dictionary,day: String,stamp: String,skin_catalogue: Dictionary={}) -> Dictionary:
 	if command.get("day")!=day: return reject("day_changed")
 	if s.get("name")!=DIAGNOSTIC.OWNER: return reject("habit_unavailable")
 	var assigned: bool=false
@@ -376,15 +387,19 @@ static func _diagnostic(c: Dictionary,before: Dictionary,s: Dictionary,command: 
 	# New clients self-attest with one action; old structured clients remain compatible.
 	if command.has("clinical") and not DIAGNOSTIC.valid(payload): return reject("incomplete_clinical_review")
 	history[receipt_key]=DIAGNOSTIC.receipt(stamp,payload)
-	REWARD.gain(c,s,DIAGNOSTIC.SKILL,DIAGNOSTIC.XP,stamp)
-	s["log"].push_front({"k":DIAGNOSTIC.SKILL,"name":DIAGNOSTIC.NAME,"m":0,"credited":0,"xp":DIAGNOSTIC.XP,"gp":0,"t":stamp,"rewardEpoch":18,"habit":DIAGNOSTIC.ID,"habitDay":day,"habitReceipt":receipt_key})
+	var xp_award: Dictionary=REWARD.gain(c,s,DIAGNOSTIC.SKILL,DIAGNOSTIC.XP,stamp,true,skin_catalogue)
+	var log_record: Dictionary={"k":DIAGNOSTIC.SKILL,"name":DIAGNOSTIC.NAME,"m":0,"credited":0,"xp":xp_award["total"],"gp":0,"t":stamp,"rewardEpoch":18,"habit":DIAGNOSTIC.ID,"habitDay":day,"habitReceipt":receipt_key}
+	if xp_award["bonus"]>0: log_record.merge({"baseXp":xp_award["base"],"skinBonusXp":xp_award["bonus"],"skinId":xp_award["skinId"]},true)
+	s["log"].push_front(log_record)
 	s["log"]=s["log"].slice(0,500)
 	s["actionCount"]=maxi(s["log"].size(),REWARD.num(s.get("actionCount",0))+1)
-	QUEST.message(s,"Diagnostic ritual complete. +30 Magic XP.","level",stamp)
+	QUEST.message(s,"Diagnostic ritual complete. +"+str(xp_award["total"])+" Magic XP.","level",stamp)
 	for title in DIAGNOSTIC.record_milestones(s,history,day):
 		QUEST.message(s,"Clinical study milestone: "+str(title)+".","system",stamp)
 	REWARD.unlocks(c,s,stamp)
-	return _result(c,before,s,{"xp":DIAGNOSTIC.XP,"gp":0,"credited":0,"drop":null})
+	var reward: Dictionary={"xp":xp_award["total"],"gp":0,"credited":0,"drop":null}
+	if xp_award["bonus"]>0: reward.merge({"baseXp":xp_award["base"],"skinBonusXp":xp_award["bonus"],"skinId":xp_award["skinId"]},true)
+	return _result(c,before,s,reward)
 
 # Isolated SK3 quest/reward handoff. Never pass this projection to the live save coordinator.
 static func apply_skin_fixture(c: Dictionary,before: Dictionary,command: Dictionary,stamp: String,unix: int,revision: String,skins: Dictionary,roll: float=0.99,pick: float=0.5) -> Dictionary:

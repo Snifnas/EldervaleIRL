@@ -18,6 +18,35 @@ static func _number(v: Variant, maximum: float) -> float:
 static func _level(s: Dictionary,key: String) -> int:
 	return LEVELS.level(float(s.get("xp",{}).get(key,0)))
 
+const XP_SKILLS=["Attack","Strength","Defence","Hitpoints","Ranged","Prayer","Magic","Cooking","Woodcutting","Fletching","Fishing","Firemaking","Crafting","Smithing","Mining","Herblore","Agility","Thieving","Slayer","Farming","Runecraft","Hunter","Construction","Sailing"]
+
+# Native selection is usable only after the future SK5 migration has persisted
+# an approved, owned active ID. Missing/invalid state keeps legacy gear intact.
+static func has_valid_equipped(catalogue: Dictionary,s: Dictionary) -> bool:
+	var raw: Variant=s.get("skinsV1")
+	if catalogue.get("schema")!=1 or not catalogue.get("skins") is Dictionary: return false
+	if not raw is Dictionary or raw.get("version")!=1 or not raw.get("owned") is Array or not raw.get("active") is String: return false
+	if not raw["owned"].has(catalogue.get("base")) or not raw["owned"].has(raw["active"]): return false
+	for id in raw["owned"]:
+		if not id is String: return false
+	return SKINS.is_approved(catalogue,raw["active"])
+
+# One non-stacking bonus per confirmed eligible reward. Candidates and the
+# base skin are neutral until their native approval/equip gates are satisfied.
+static func xp_award(catalogue: Dictionary,s: Dictionary,skill: String,amount: int) -> Dictionary:
+	var base: int=maxi(0,amount)
+	var neutral: Dictionary={"skinId":null,"base":base,"bonus":0,"total":base}
+	if base<=0 or skill not in XP_SKILLS or not has_valid_equipped(catalogue,s): return neutral
+	var record: Dictionary=SKINS.active_skin(catalogue,s)
+	if record.is_empty() or record.get("xpRewardEnabled")!=true: return neutral
+	var boosts: Variant=record.get("xpBoosts",{})
+	if not boosts is Dictionary: return neutral
+	var rate: Variant=boosts.get(skill)
+	if not (rate is int or rate is float) or not is_finite(float(rate)) or float(rate)<=0.0: return neutral
+	var percent: int=clampi(roundi(float(rate)*100.0),0,50)
+	var bonus: int=floori(float(base)*float(percent)/100.0)
+	return {"skinId":record["id"] if bonus>0 else null,"base":base,"bonus":bonus,"total":base+bonus}
+
 static func effects(record: Dictionary) -> Dictionary:
 	var out: Dictionary={}
 	var boosts: Variant=record.get("boosts",{})

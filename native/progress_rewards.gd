@@ -3,6 +3,13 @@ extends RefCounted
 const RULES = preload("res://game_rules.gd")
 const QUEST = preload("res://quest_rules.gd")
 const GEAR = preload("res://reward_gear.gd")
+const SKIN_COMBAT=preload("res://skin_combat.gd")
+const SKIN_RULES=preload("res://skin_rules.gd")
+static var _skin_catalogue_cache: Dictionary={}
+
+static func _skin_catalogue() -> Dictionary:
+	if _skin_catalogue_cache.is_empty(): _skin_catalogue_cache=SKIN_RULES.load_catalog()
+	return _skin_catalogue_cache
 const RARITY = ["Common","Uncommon","Rare","Very rare","Ultra rare"]
 const CRESTS = [[1,"Initiate of Iron"],[5,"The First Forging"],[10,"Iron Apprentice"],[25,"Disciple of Strength"],[50,"Steel Resolve"],[100,"Iron Vanguard"],[250,"Master of the Forge"],[500,"Living Legend"]]
 
@@ -54,15 +61,22 @@ static func give(c: Dictionary,s: Dictionary,name: String,stamp: String,count: i
 			v["obtained"]=stamp
 	return true
 
-static func gain(c: Dictionary,s: Dictionary,skill: String,amount: int,stamp: String) -> void:
-	var old: int=RULES.level(float(s["xp"][skill]))
-	s["xp"][skill]=minf(200000000,float(s["xp"][skill])+amount)
+static func gain(c: Dictionary,s: Dictionary,skill: String,amount: int,stamp: String,eligible: bool=false,skin_catalogue: Dictionary={}) -> Dictionary:
+	var old_xp: float=maxf(0.0,float(s["xp"][skill]))
+	var old: int=RULES.level(old_xp)
+	var award: Dictionary=SKIN_COMBAT.xp_award(_skin_catalogue() if skin_catalogue.is_empty() else skin_catalogue,s,skill,amount) if eligible else {"skinId":null,"base":maxi(0,amount),"bonus":0,"total":maxi(0,amount)}
+	var room: int=maxi(0,floori(200000000.0-old_xp))
+	var base_credit: int=mini(int(award["base"]),room)
+	var bonus_credit: int=mini(int(award["bonus"]),maxi(0,room-base_credit))
+	var total: int=base_credit+bonus_credit
+	s["xp"][skill]=minf(200000000.0,old_xp+float(total))
 	var lv: int=RULES.level(float(s["xp"][skill]))
 	if lv>old:
 		QUEST.message(s,"Congratulations! Your "+skill+" level is now "+str(lv)+"!","level",stamp)
 		if lv==99:
 			give(c,s,skill+" cape",stamp)
 			QUEST.message(s,"You have earned a Cape of Accomplishment!","rare",stamp)
+	return {"skinId":award.get("skinId") if bonus_credit>0 else null,"base":base_credit,"bonus":bonus_credit,"total":total}
 
 static func available(c: Dictionary,s: Dictionary,i: Dictionary) -> bool:
 	return not i.is_empty() and not i.get("cosmeticOnly",false) and not i.get("rewardOnly",false) and RULES.region(c,s,i.get("gate","alderwick")) and (not i.get("skill") or RULES.level(float(s["xp"].get(i["skill"],0)))>=int(i.get("level",1)))
@@ -117,14 +131,20 @@ static func supplies(c: Dictionary,s: Dictionary,skill: String,credited: float,s
 	QUEST.message(s,"Gathered "+str(total)+" × "+material+" through "+skill+" practice.","system",stamp)
 	return {"name":material,"count":total}
 
-static func reward(c: Dictionary,s: Dictionary,skill: String,name: String,minutes: int,effort: int,extra: float,cap: float,meta: Dictionary,stamp: String,roll: float,pick: float) -> Dictionary:
+static func reward(c: Dictionary,s: Dictionary,skill: String,name: String,minutes: int,effort: int,extra: float,cap: float,meta: Dictionary,stamp: String,roll: float,pick: float,skin_catalogue: Dictionary={}) -> Dictionary:
 	var result: Dictionary=RULES.reward_estimate(minutes,effort,extra,cap,GEAR.bonus(c,s,skill))
-	gain(c,s,skill,int(result["xp"]),stamp)
+	var xp_award: Dictionary=gain(c,s,skill,int(result["xp"]),stamp,true,skin_catalogue)
+	result["xp"]=xp_award["total"]
+	if xp_award["bonus"]>0:
+		result["baseXp"]=xp_award["base"]
+		result["skinBonusXp"]=xp_award["bonus"]
+		result["skinId"]=xp_award["skinId"]
 	s["coins"]+=result["gp"]
 	result["drop"]=loot(c,s,skill,effort,result["credited"],stamp,roll,pick)
 	result["supply"]=supplies(c,s,skill,result["credited"],stamp)
 	if result["credited"]>0:
 		var record: Dictionary={"k":skill,"name":name,"m":minutes,"credited":result["credited"],"xp":result["xp"],"gp":result["gp"],"drop":result["drop"],"supply":result["supply"],"t":stamp,"rewardEpoch":18,"effort":effort}
+		if result.get("skinBonusXp",0)>0: record.merge({"baseXp":result["baseXp"],"skinBonusXp":result["skinBonusXp"],"skinId":result["skinId"]},true)
 		record.merge(meta,true)
 		s["log"].push_front(record)
 	s["log"]=s["log"].slice(0,500)
@@ -133,12 +153,19 @@ static func reward(c: Dictionary,s: Dictionary,skill: String,name: String,minute
 
 # Fixed reading rewards are paid once on the current chapter's explicit completion.
 # Partial sessions still record their capped time; they cannot farm XP, coins or loot.
-static func reading_reward(c: Dictionary,s: Dictionary,skill: String,title: String,minutes: int,effort: int,cap: float,meta: Dictionary,stamp: String,xp: int) -> Dictionary:
+static func reading_reward(c: Dictionary,s: Dictionary,skill: String,title: String,minutes: int,effort: int,cap: float,meta: Dictionary,stamp: String,xp: int,skin_catalogue: Dictionary={}) -> Dictionary:
 	var credited: float=maxf(0,minf(float(minutes),minf(cap,180.0)))
 	var result: Dictionary={"credited":credited,"xp":xp,"gp":0,"drop":"","supply":null}
-	if xp>0: gain(c,s,skill,xp,stamp)
+	if xp>0:
+		var xp_award: Dictionary=gain(c,s,skill,xp,stamp,true,skin_catalogue)
+		result["xp"]=xp_award["total"]
+		if xp_award["bonus"]>0:
+			result["baseXp"]=xp_award["base"]
+			result["skinBonusXp"]=xp_award["bonus"]
+			result["skinId"]=xp_award["skinId"]
 	if credited>0 or not meta.get("partial",false):
-		var record: Dictionary={"k":skill,"name":title,"m":minutes,"credited":credited,"xp":xp,"gp":0,"drop":"","supply":null,"t":stamp,"rewardEpoch":18,"effort":effort}
+		var record: Dictionary={"k":skill,"name":title,"m":minutes,"credited":credited,"xp":result["xp"],"gp":0,"drop":"","supply":null,"t":stamp,"rewardEpoch":18,"effort":effort}
+		if result.get("skinBonusXp",0)>0: record.merge({"baseXp":result["baseXp"],"skinBonusXp":result["skinBonusXp"],"skinId":result["skinId"]},true)
 		record.merge(meta,true)
 		s["log"].push_front(record)
 		s["log"]=s["log"].slice(0,500)

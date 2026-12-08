@@ -37,7 +37,7 @@ static func projection(s: Dictionary) -> Dictionary:
 static func done(s: Dictionary) -> bool:
 	return bool(projection(s).get("finished",false))
 
-static func mutate(c: Dictionary,s: Dictionary,command: Dictionary,stamp: String) -> Dictionary:
+static func mutate(c: Dictionary,s: Dictionary,command: Dictionary,stamp: String,skin_catalogue: Dictionary={}) -> Dictionary:
 	if command.get("route")!=ROUTE or owner(s).is_empty(): return {"ok":false,"reason":"unknown_media_route"}
 	var route: Dictionary=C.get_route(ROUTE)
 	var kind: String=str(command.get("kind",""))
@@ -77,12 +77,13 @@ static func mutate(c: Dictionary,s: Dictionary,command: Dictionary,stamp: String
 	# gear multipliers, loot rolls, partial claims or arbitrary XP input.
 	var new_record: Dictionary=result["state"]
 	s[FIELD][ROUTE]=new_record
-	var old_xp: float=float(s["xp"][SKILL])
-	REWARD.gain(c,s,SKILL,XP,stamp)
-	var credited_xp: int=int(float(s["xp"][SKILL])-old_xp)
+	var xp_award: Dictionary=REWARD.gain(c,s,SKILL,XP,stamp,true,skin_catalogue)
+	var credited_xp: int=int(xp_award["total"])
 	s["coins"]+=GP
 	var label: String="The Mentalist · S%dE%02d · %s" % [current["season"],current["episode"],current["title"]]
-	s["log"].push_front({"k":SKILL,"name":label,"m":current["minutes"],"credited":current["minutes"],"xp":credited_xp,"gp":GP,"t":stamp,"rewardEpoch":18,"effort":1,"media":ROUTE,"episode":current["id"]})
+	var media_record: Dictionary={"k":SKILL,"name":label,"m":current["minutes"],"credited":current["minutes"],"xp":credited_xp,"gp":GP,"t":stamp,"rewardEpoch":18,"effort":1,"media":ROUTE,"episode":current["id"]}
+	if xp_award["bonus"]>0: media_record.merge({"baseXp":xp_award["base"],"skinBonusXp":xp_award["bonus"],"skinId":xp_award["skinId"]},true)
+	s["log"].push_front(media_record)
 	s["log"]=s["log"].slice(0,500)
 	s["actionCount"]=maxi(s["log"].size(),REWARD.num(s.get("actionCount",0))+1)
 	QUEST.message(s,"Viewing recorded: "+label+". +"+str(credited_xp)+" "+SKILL+" XP, +"+str(GP)+" coins.","system",stamp)
@@ -102,4 +103,6 @@ static func mutate(c: Dictionary,s: Dictionary,command: Dictionary,stamp: String
 		REWARD.milestone(c,s,"media:"+ROUTE+":finished","media",NAME,"Series viewing quest complete",stamp)
 	REWARD.unlocks(c,s,stamp)
 	REWARD.diaries(c,s,stamp)
-	return {"ok":true,"reward":{"xp":credited_xp,"gp":GP,"credited":current["minutes"],"drop":null}}
+	var reward: Dictionary={"xp":credited_xp,"gp":GP,"credited":current["minutes"],"drop":null}
+	if xp_award["bonus"]>0: reward.merge({"baseXp":xp_award["base"],"skinBonusXp":xp_award["bonus"],"skinId":xp_award["skinId"]},true)
+	return {"ok":true,"reward":reward}

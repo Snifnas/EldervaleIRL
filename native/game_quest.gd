@@ -9,7 +9,7 @@ const KINDS=["game_accept","game_complete","game_checkpoint","game_review","game
 static func reject(reason: String) -> Dictionary:
 	return {"ok":false,"reason":reason}
 
-static func mutate(c: Dictionary,s: Dictionary,command: Dictionary,stamp: String) -> Dictionary:
+static func mutate(c: Dictionary,s: Dictionary,command: Dictionary,stamp: String,skin_catalogue: Dictionary={}) -> Dictionary:
 	var id: String=str(command.get("route",""))
 	var r: Dictionary=C.route(id)
 	if r.is_empty() or P.owner(s).is_empty(): return reject("unknown_game")
@@ -47,17 +47,25 @@ static func mutate(c: Dictionary,s: Dictionary,command: Dictionary,stamp: String
 	var budget: Dictionary=current["reward"]
 	if not P.append(s,id,command.get("step"),stamp): return reject("invalid_game_completion")
 	var actual: Dictionary={}
+	var base_xp: Dictionary={}
+	var skin_bonus: Dictionary={}
+	var skin_ids: Dictionary={}
 	var total: int=0
 	for skill in C.SKILLS:
-		var old: float=float(s["xp"][skill])
-		REWARD.gain(c,s,skill,int(budget["xp"][skill]),stamp)
-		actual[skill]=int(float(s["xp"][skill])-old)
+		var award: Dictionary=REWARD.gain(c,s,skill,int(budget["xp"][skill]),stamp,true,skin_catalogue)
+		actual[skill]=int(award["total"])
+		base_xp[skill]=int(award["base"])
+		if award["bonus"]>0:
+			skin_bonus[skill]=int(award["bonus"])
+			skin_ids[skill]=award["skinId"]
 		total+=int(actual[skill])
 	s["coins"]+=budget["gp"]
 	s["qp"]+=budget["qp"]
 	var label: String=str(r["title"])+" · "+str(current["label"])
 	# One activity receipt, no fabricated playtime or gear/effort modifiers.
-	s["log"].push_front({"k":"Ranged","name":label,"m":0,"credited":0,"xp":actual["Ranged"],"xpBreakdown":actual,"totalXp":total,"gp":budget["gp"],"t":stamp,"rewardEpoch":18,"effort":1,"game":id,"step":current["id"]})
+	var game_record: Dictionary={"k":"Ranged","name":label,"m":0,"credited":0,"xp":actual["Ranged"],"xpBreakdown":actual,"totalXp":total,"gp":budget["gp"],"t":stamp,"rewardEpoch":18,"effort":1,"game":id,"step":current["id"]}
+	if not skin_bonus.is_empty(): game_record.merge({"baseXpBreakdown":base_xp,"skinBonusXpBreakdown":skin_bonus,"skinIds":skin_ids},true)
+	s["log"].push_front(game_record)
 	s["log"]=s["log"].slice(0,500)
 	s["actionCount"]=maxi(s["log"].size(),REWARD.num(s.get("actionCount",0))+1)
 	REWARD.milestone(c,s,"game:"+id+":"+str(current["id"]),"game",label,"Story milestone completed",stamp)
@@ -72,4 +80,6 @@ static func mutate(c: Dictionary,s: Dictionary,command: Dictionary,stamp: String
 		QUEST.message(s,"QUEST COMPLETE: "+str(r["quest"])+". Collection entitlement earned.","rare",stamp)
 	REWARD.unlocks(c,s,stamp)
 	REWARD.diaries(c,s,stamp)
-	return {"ok":true,"reward":{"xp":total,"xpBreakdown":actual,"gp":budget["gp"],"qp":budget["qp"],"credited":0,"drop":null}}
+	var reward: Dictionary={"xp":total,"xpBreakdown":actual,"gp":budget["gp"],"qp":budget["qp"],"credited":0,"drop":null}
+	if not skin_bonus.is_empty(): reward.merge({"baseXpBreakdown":base_xp,"skinBonusXpBreakdown":skin_bonus,"skinIds":skin_ids},true)
+	return {"ok":true,"reward":reward}
