@@ -62,6 +62,19 @@ const questMessage="fmt(Object.values(rewards).reduce((a,b)=>a+b,0))+' bonus XP'
 assert(html.includes(questMessage),"SK7 quest message anchor missing");
 html=html.replace(questMessage,"fmt(Object.values(actualRewards).reduce((a,b)=>a+b,0))+' bonus XP'");
 
+const mediaGain="const old=S.xp.Thieving;gain('Thieving',32,true);const xp=S.xp.Thieving-old;S.coins+=10;";
+assert(html.includes(mediaGain),"SK7 media XP calculation anchor missing");
+html=html.replace(mediaGain,"const old=S.xp.Thieving;const xp=gain('Thieving',32,true),baseXp=Math.min(32,Math.max(0,200000000-old)),skinBonusXp=Math.max(0,xp-baseXp);S.coins+=10;");
+const mediaLog="xp,gp:10,t:stamp,rewardEpoch:18,effort:1,media:mobileMediaID,episode:id";
+assert(html.includes(mediaLog),"SK7 media XP receipt anchor missing");
+html=html.replace(mediaLog,"xp,gp:10,t:stamp,rewardEpoch:18,effort:1,...(skinBonusXp>0?{baseXp,skinBonusXp}:{}),media:mobileMediaID,episode:id");
+const habitMessage="msg(h.clinical?'Diagnostic ritual complete. +30 Magic XP.':h.untimed?'A moment of wonder recorded. +5 Prayer XP.':'Habit complete: '+h.name+'. +'+h.xp+' '+h.skill+' XP, +'+h.gp+' coins.','level');";
+assert(html.includes(habitMessage),"SK7 habit message anchor missing");
+html=html.replace(habitMessage,"msg(h.clinical?'Diagnostic ritual complete. +'+creditedXp+' Magic XP.':h.untimed?'A moment of wonder recorded. +'+creditedXp+' Prayer XP.':'Habit complete: '+h.name+'. +'+creditedXp+' '+h.skill+' XP, +'+h.gp+' coins.','level');");
+const habitSummary="progressSummary(before,{xp:h.xp,gp:h.gp,drop:null,credited:m},h.skill,{habit:true,habitId:h.id,habitName:h.name,habitMilestone:earned});";
+assert(html.includes(habitSummary),"SK7 habit summary anchor missing");
+html=html.replace(habitSummary,"progressSummary(before,{xp:creditedXp,baseXp,skinBonusXp,gp:h.gp,drop:null,credited:m},h.skill,{habit:true,habitId:h.id,habitName:h.name,habitMilestone:earned});");
+
 const output='dist';
 await rm(output,{recursive:true,force:true});
 await mkdir(output,{recursive:true});
