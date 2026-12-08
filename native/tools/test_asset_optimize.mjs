@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
-import {mkdtempSync,writeFileSync,readFileSync,existsSync,rmSync} from "node:fs";
+import {mkdtempSync,writeFileSync,readFileSync,existsSync,rmSync,mkdirSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {createHash} from "node:crypto";
 import sharp from "sharp";
+import {register,authoredSkin} from "./asset_register.mjs";
+import {purchaseSkin,localSelection,shopPrice} from "../../shared/skins/wardrobe.mjs";
 import {encode,parse,geometry,optimize,profiles} from "./asset_optimize.mjs";
 const dir=mkdtempSync(join(tmpdir(),"ai3-test-"));
 const hash=b=>createHash("sha256").update(b).digest("hex");
@@ -33,5 +35,48 @@ try{
  const m=await optimize(input,dest,receipt);assert.equal(m.approved,false);assert.equal(m.before.triangles,12800);assert.equal(m.outputs.length,4);
  for(const [i,o] of m.outputs.entries()){assert.equal(o.file,profiles[i][0]+".glb");assert(o.triangles<=profiles[i][2]);assert(o.bytes<=profiles[i][3]);assert(o.textures.every(t=>Math.max(t.width,t.height)<=2048));assert.equal(o.skinnedNodes,0);assert.equal(hash(readFileSync(join(dest,o.file))),o.sha256)}
  assert(m.outputs[3].triangles<12800);assert.equal(hash(readFileSync(input)),receipt.sha256);
- await assert.rejects(optimize(input,dest,receipt));console.log("AI3 actual gltfpack/sharp textured grid, checksum, budgets, LOD and negative tests passed");
+ await assert.rejects(optimize(input,dest,receipt));
+ // AI4 exercises actual generated candidates, not fake metadata.
+ const originalCatalog=JSON.parse(readFileSync(new URL("../../shared/skins/catalog-v1.json",import.meta.url)));
+ const nativeCatalog=JSON.parse(readFileSync(new URL("../data/skins-v1.json",import.meta.url)));
+ assert.deepEqual(originalCatalog,nativeCatalog);
+ const authoring={name:"Fixture Grid",rarity:"rare",priceGP:1500,boosts:{damage:.05},xpBoosts:{Agility:.12},yaw:0};
+ for(const a of [{...authoring,priceGP:0},{...authoring,xpBoosts:{Agility:.51}},{...authoring,boosts:{damage:.5}},{...authoring,xpBoosts:{Unknown:.1}},{...authoring,approved:true}]){
+  assert.throws(()=>authoredSkin(receipt.assetId,receipt,a));
+ }
+ const bundle=join(dir,"registration");
+ await assert.rejects(register(dest,receipt,bundle));assert(!existsSync(bundle));
+ await assert.rejects(register(dest,{...receipt,assetId:"../escape"},bundle));
+ const r=await register(dest,receipt,bundle,{authoring});
+ assert.equal(r.publishAllowed,false);assert.equal(r.approved,false);
+ const shared=JSON.parse(readFileSync(join(bundle,"shared/skins/catalog-v1.json")));
+ assert.deepEqual(shared,JSON.parse(readFileSync(join(bundle,"native/data/skins-v1.json"))));
+ const row=shared.skins[receipt.assetId];assert.equal(row.status,"candidate");assert.equal(row.xpRewardEnabled,false);assert.equal(shopPrice(shared,row.id),1500);
+ assert.equal(localSelection(shared,{skinsV1:{version:1,owned:[row.id],active:row.id}},row.id),null);
+ assert.equal(purchaseSkin(shared,{coins:2000},row.id,null,1500),null);
+ const models={schema:1,models:{[row.id]:r.binding.preview}};
+ const purchased=purchaseSkin(shared,{coins:2000,xp:{Agility:123}},row.id,models,1500);
+ assert.equal(purchased.coins,500);assert.deepEqual(purchased.xp,{Agility:123});
+ assert.equal(purchaseSkin(shared,purchased,row.id,models,1500),null);
+ assert.equal(hash(readFileSync(join(bundle,r.binding.sourcePath))),r.binding.preview.sha256);
+ delete shared.skins[row.id];assert.deepEqual(shared,originalCatalog);
+ const fakeRepo=join(dir,"fake-repo");
+ for(const p of ["shared/skins","native/data"])mkdirSync(join(fakeRepo,p),{recursive:true});
+ const existing=structuredClone(originalCatalog);
+ existing.skins[receipt.assetId]={...row,companionSource:{...row.companionSource,parts:3},assetReview:{...row.assetReview,sourceSha256:receipt.sha256,bytes:receipt.bytes},xpBoosts:{Ranged:.2,Fletching:.1},unlock:{type:"shop",priceGP:2400,label:"Existing price"}};
+ for(const p of ["shared/skins/catalog-v1.json","native/data/skins-v1.json"])writeFileSync(join(fakeRepo,p),JSON.stringify(existing));
+ const existingBundle=join(dir,"existing-registration");
+ await assert.rejects(register(dest,receipt,existingBundle,{repo:fakeRepo,authoring}));
+ const rr=await register(dest,receipt,existingBundle,{repo:fakeRepo});
+ const next=JSON.parse(readFileSync(join(existingBundle,"shared/skins/catalog-v1.json")));
+ assert.equal(rr.binding.existing,true);assert.equal(next.skins[row.id].unlock.priceGP,2400);assert.deepEqual(next.skins[row.id].xpBoosts,{Ranged:.2,Fletching:.1});assert.equal(next.skins[row.id].companionSource.parts,undefined);
+ const wrong=structuredClone(existing);wrong.skins[row.id].assetReview.sourceSha256="a".repeat(64);
+ for(const p of ["shared/skins/catalog-v1.json","native/data/skins-v1.json"])writeFileSync(join(fakeRepo,p),JSON.stringify(wrong));
+ await assert.rejects(register(dest,receipt,join(dir,"wrong"),{repo:fakeRepo}));
+ const replay=await register(dest,receipt,join(dir,"replay"),{authoring});assert.deepEqual(replay,r);
+ await assert.rejects(register(dest,receipt,bundle,{authoring}));
+ const candidateFile=join(dest,"mobile.glb"),saved=readFileSync(candidateFile);const damaged=Buffer.from(saved);damaged[damaged.length-1]^=1;writeFileSync(candidateFile,damaged);
+ await assert.rejects(register(dest,receipt,join(dir,"tampered"),{authoring}));writeFileSync(candidateFile,saved);
+ console.log("AI4 actual optimized candidate registration, ownership gates and replay passed");
+ console.log("AI3 actual gltfpack/sharp textured grid, checksum, budgets, LOD and negative tests passed");
 }finally{rmSync(dir,{recursive:true,force:true})}

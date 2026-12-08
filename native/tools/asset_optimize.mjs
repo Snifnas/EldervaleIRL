@@ -85,7 +85,7 @@ export function geometry(d,bin,{packed=false}={}){
  const joints=[...new Set(skins.flatMap(s=>s.joints.map(i=>nodes[i].name??"")))].sort();
  return {triangles,materials:materials.length,skinnedNodes,joints,clips:animations.map(x=>x.name??"(unnamed)").sort(),images:images.length};
 }
-async function inspectImages(d,bin){
+export async function inspectImages(d,bin){
  const result=[];let total=0;
  for(const i of arr(d,"images")){
   const v=d.bufferViews[i.bufferView],b=bin.subarray(v.byteOffset??0,(v.byteOffset??0)+v.byteLength);

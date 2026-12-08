@@ -1,4 +1,4 @@
-name: AI2 AI3 private asset intake
+name: AI2 AI3 AI4 private asset intake
 on:
   push:
     branches: [main]
@@ -7,6 +7,10 @@ on:
       - 'native/tools/asset_intake.py'
       - 'native/tools/test_asset_intake.py'
       - 'native/tools/asset_optimize.mjs'
+      - 'native/tools/asset_register.mjs'
+      - 'shared/skins/catalog-v1.json'
+      - 'native/data/skins-v1.json'
+      - 'shared/skins/wardrobe.mjs'
       - 'native/tools/test_asset_optimize.mjs'
       - 'package-lock.json'
       - '.github/workflows/asset-intake.yml'
@@ -16,6 +20,10 @@ on:
       - 'native/tools/asset_intake.py'
       - 'native/tools/test_asset_intake.py'
       - 'native/tools/asset_optimize.mjs'
+      - 'native/tools/asset_register.mjs'
+      - 'shared/skins/catalog-v1.json'
+      - 'native/data/skins-v1.json'
+      - 'shared/skins/wardrobe.mjs'
       - 'native/tools/test_asset_optimize.mjs'
       - 'package-lock.json'
       - '.github/workflows/asset-intake.yml'
@@ -73,4 +81,4 @@ jobs:
         env:
           AI_DRIVE_TOKEN: ${{ steps.auth.outputs.access_token }}
           AI_DRIVE_FOLDER: ${{ vars.AI_DRIVE_FOLDER }}
-        run: python3 native/tools/asset_intake.py --optimize
+        run: python3 native/tools/asset_intake.py --optimize --register
