@@ -1960,8 +1960,8 @@
     },
     {
       "path": "scripts/test-mobile-character-ec7.mjs",
-      "sha": "b25beb9a33a2ee662d5f90e25017b0922902acf1",
-      "bytes": 35124,
+      "sha": "a5f8f58b09466465eef84b61b8d5e77d2650ab00",
+      "bytes": 35434,
       "domain": "SS10 integrated release syntax, narrow layout and offline regression"
     },
     {
@@ -2135,8 +2135,8 @@
     {
       "path": "scripts/test-skin-xp-sk7.mjs",
       "domain": "AI7 reviewed skin cache, publication verification, sale pause and regression",
-      "sha": "586877a7073b6baf2e5a57661d745490435a16bd",
-      "bytes": 4236
+      "sha": "5b95a0544a069d2c84a478f8bd0cad35518fe7cb",
+      "bytes": 5118
     },
     {
       "path": "scripts/test-terrain-v53.mjs",

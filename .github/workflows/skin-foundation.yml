@@ -17,6 +17,8 @@ on:
       - 'native/tests/skin_combat_standalone.gd'
       - 'native/tests/skin_xp_standalone.gd'
       - 'native/tests/ai7_skin_import.gd'
+      - 'native/tests/crystalor_import.gd'
+      - 'native/tests/fixtures/crystalor/**'
       - 'native/asset-intake/**'
       - 'native/tools/asset_promote.mjs'
       - 'native/tools/asset_release_git.mjs'
@@ -99,6 +101,17 @@ jobs:
           timeout 180 /tmp/godot/Godot_v4.5.1-stable_linux.x86_64 --headless --path /tmp/sk-test --script res://tests/ai7_skin_import.gd -- "$GITHUB_WORKSPACE" 2>&1 | tee /tmp/sk-ai7.log
           grep -Eq '^AI7_GODOT_CANDIDATE_IMPORT_OK [0-9]+$' /tmp/sk-ai7.log
           if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed to load script' /tmp/sk-ai7.log; then exit 1; fi
+      - name: Crystalor actual custom rig candidate
+        run: |
+          set -euo pipefail
+          cat native/tests/fixtures/crystalor/lod0.zip.parts/*.bin > /tmp/crystalor-lod0.zip
+          echo '91ac80322eb3b2b29e90274b5c3180b06c7e963d95753f40c644f07ea47f4030  /tmp/crystalor-lod0.zip' | sha256sum -c -
+          unzip -q /tmp/crystalor-lod0.zip -d /tmp/sk-test
+          echo '8ddd5479cb15f81557cf53c440e32deefe4e62b6f2f570f5811ee9d5fd4e4339  /tmp/sk-test/crystalor-rigged-lod0.glb' | sha256sum -c -
+          cp native/tests/crystalor_import.gd /tmp/sk-test/tests/
+          timeout 90 /tmp/godot/Godot_v4.5.1-stable_linux.x86_64 --headless --path /tmp/sk-test --script res://tests/crystalor_import.gd -- /tmp/sk-test/crystalor-rigged-lod0.glb 2>&1 | tee /tmp/sk-crystalor.log
+          grep -Fxq 'CRYSTALOR_NATIVE_IMPORT_OK' /tmp/sk-crystalor.log
+          if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed to load script' /tmp/sk-crystalor.log; then exit 1; fi
       - name: Skin combat and earned unlocks
         run: |
           set -o pipefail
