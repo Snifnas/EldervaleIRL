@@ -4,6 +4,8 @@ import json
 import os
 import re
 import struct
+import subprocess
+import sys
 import tempfile
 import urllib.parse
 import urllib.request
@@ -106,11 +108,19 @@ def main():
     client = Drive(os.environ.get("AI_DRIVE_TOKEN",""),os.environ.get("AI_DRIVE_FOLDER",""))
     # Use a fresh private directory inside the runner's temp area, not the repo.
     with tempfile.TemporaryDirectory(prefix="eldervale-intake-",dir=os.environ.get("RUNNER_TEMP")) as temp:
+        sources = []
         for r in rows:
-            client.ingest(r,Path(temp))
-            print("Verified",r["assetId"],r["bytes"],r["sha256"])
-        # AI3 must process these exact verified files inside this same job.
-        print("AI2 transport verified; no assets published.")
+            sources.append((r, client.ingest(r,Path(temp))))
+            print("Verified",r["assetId"],r["bytes"],r["sha256"],flush=True)
+        if "--optimize" in sys.argv[1:]:
+            # Do not expose Drive/OIDC credentials to the model processing child.
+            env = {k:os.environ[k] for k in ("PATH","HOME","TMPDIR","LANG","LC_ALL","SYSTEMROOT") if k in os.environ}
+            native = Path(__file__).resolve().parents[1]
+            for r, source in sources:
+                receipt = Path(temp)/(r["assetId"]+".json")
+                receipt.write_text(json.dumps(r),encoding="utf-8")
+                subprocess.run(["node",str(native/"tools"/"asset_optimize.mjs"),str(source),str(Path(temp)/("candidate-"+r["assetId"])),str(receipt)],check=True,timeout=2400,env=env)
+        print("Private transport/processing verified; no assets published.")
 
 if __name__=="__main__":
     try:

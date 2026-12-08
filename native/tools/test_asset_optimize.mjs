@@ -1,0 +1,37 @@
+import assert from "node:assert/strict";
+import {mkdtempSync,writeFileSync,readFileSync,existsSync,rmSync} from "node:fs";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
+import {createHash} from "node:crypto";
+import sharp from "sharp";
+import {encode,parse,geometry,optimize,profiles} from "./asset_optimize.mjs";
+const dir=mkdtempSync(join(tmpdir(),"ai3-test-"));
+const hash=b=>createHash("sha256").update(b).digest("hex");
+try{
+ // A real indexed grid (12,800 triangles), UVs and embedded >2K normal texture.
+ const side=81,count=side*side,positions=Buffer.alloc(count*12),uv=Buffer.alloc(count*8),indices=Buffer.alloc((side-1)**2*6*4);
+ for(let y=0;y<side;y++)for(let x=0;x<side;x++){const i=y*side+x;positions.writeFloatLE(x/80,i*12);positions.writeFloatLE(y/80,i*12+4);positions.writeFloatLE(0,i*12+8);uv.writeFloatLE(x/80,i*8);uv.writeFloatLE(y/80,i*8+4)}
+ let off=0;for(let y=0;y<side-1;y++)for(let x=0;x<side-1;x++){const i=y*side+x;for(const j of [i,i+1,i+side,i+1,i+side+1,i+side]){indices.writeUInt32LE(j,off);off+=4}}
+ const png=await sharp({create:{width:2050,height:2050,channels:3,background:{r:128,g:128,b:255}}}).png().toBuffer();
+ const normal=Buffer.alloc(count*12);for(let i=0;i<count;i++)normal.writeFloatLE(1,i*12+8);
+ const chunks=[positions,uv,indices,normal,png],views=[];let n=0;for(const c of chunks){views.push({buffer:0,byteOffset:n,byteLength:c.length});n+=c.length}
+ const d={asset:{version:"2.0"},buffers:[{byteLength:n}],bufferViews:views,accessors:[
+ {bufferView:0,componentType:5126,count,type:"VEC3",min:[0,0,0],max:[1,1,0]},
+ {bufferView:1,componentType:5126,count,type:"VEC2"},
+ {bufferView:2,componentType:5125,count:indices.length/4,type:"SCALAR"},
+ {bufferView:3,componentType:5126,count,type:"VEC3"}],
+ images:[{bufferView:4,mimeType:"image/png"}],textures:[{source:0}],materials:[{name:"fixture",normalTexture:{index:0}}],
+ meshes:[{name:"grid",primitives:[{attributes:{POSITION:0,TEXCOORD_0:1,NORMAL:3},indices:2,material:0}]}],nodes:[{name:"grid",mesh:0}],scenes:[{nodes:[0]}],scene:0};
+ const bytes=encode(d,Buffer.concat(chunks)),p=parse(bytes);assert.equal(geometry(p.d,p.bin).triangles,12800);
+ for(const mutate of [x=>x.buffers[0].uri="https://invalid",x=>x.images[0].uri="external.png",x=>x.extensionsRequired=["unknown"],x=>x.accessors[0].count=999999,x=>x.bufferViews[0].byteLength=1,x=>x.nodes[0].skin=0]){
+  const copy=structuredClone(d);mutate(copy);assert.throws(()=>geometry(copy,p.bin));
+ }
+ assert.throws(()=>parse(bytes.subarray(0,-1)));
+ const input=join(dir,"input.glb"),dest=join(dir,"candidate");writeFileSync(input,bytes);
+ const receipt={version:1,assetId:"fixture-grid",kind:"skin",bytes:bytes.length,sha256:hash(bytes)};
+ await assert.rejects(optimize(input,dest,{...receipt,sha256:"0".repeat(64)}));assert(!existsSync(dest));
+ const m=await optimize(input,dest,receipt);assert.equal(m.approved,false);assert.equal(m.before.triangles,12800);assert.equal(m.outputs.length,4);
+ for(const [i,o] of m.outputs.entries()){assert.equal(o.file,profiles[i][0]+".glb");assert(o.triangles<=profiles[i][2]);assert(o.bytes<=profiles[i][3]);assert(o.textures.every(t=>Math.max(t.width,t.height)<=2048));assert.equal(o.skinnedNodes,0);assert.equal(hash(readFileSync(join(dest,o.file))),o.sha256)}
+ assert(m.outputs[3].triangles<12800);assert.equal(hash(readFileSync(input)),receipt.sha256);
+ await assert.rejects(optimize(input,dest,receipt));console.log("AI3 actual gltfpack/sharp textured grid, checksum, budgets, LOD and negative tests passed");
+}finally{rmSync(dir,{recursive:true,force:true})}

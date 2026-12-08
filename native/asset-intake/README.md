@@ -12,3 +12,7 @@ A chat attachment goes to the dedicated private **Eldervale Asset Intake** Drive
 5. Run AI2 private asset intake on main. The credential-free tests must pass, then the authenticated job must log the exact verified Sakura bytes/hash. If configuration is absent it fails explicitly. Do not mark AI2 runner verified until this succeeds.
 
 GitHub authentication action docs: https://github.com/google-github-actions/auth. Drive metadata and downloads: https://developers.google.com/workspace/drive/api/guides/manage-downloads. GitHub public repository logs are not private storage; logs disclose only the asset ID, byte count and hash. No new hosting subscription; provider quotas apply. Future queue batching requires keeping at most 16 receipts and 512 MiB per run (200 MiB maximum per file). No automatic retry of invalid or missing files; fix queue/source/config and rerun. Disable workflow to roll back.
+
+## AI3 candidate processing
+
+The same private job runs locked npm dependencies and verifies the source before processing. Four candidate GLBs (mobile 110k target, 250k maximum; native 50k/22k/9k LODs) and a SHA-256 manifest are generated under an ephemeral private directory. Textures are bounded to 2048 pixels per side. Unrigged models remain unapproved. No outputs are committed, uploaded as Actions artifacts, or deployed in AI3. AI4 must consume the candidate contract in the same private pipeline. Failed quality or resource gates stop processing; original source is unchanged.

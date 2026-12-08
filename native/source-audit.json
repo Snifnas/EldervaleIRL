@@ -4,9 +4,9 @@
   "files": [
     {
       "path": ".github/workflows/asset-intake.yml",
-      "sha": "86b7a267f2679a9fbdcd5e54f6019435892056ea",
-      "bytes": 2412,
-      "domain": "AI2 private asset ingestion workflow; read-only verification, no browser runtime"
+      "sha": "8e678f093c4f4075e92ee49821ab00b6a5520667",
+      "bytes": 2791,
+      "domain": "AI2/AI3 private asset ingestion and candidate optimization; no browser runtime"
     },
     {
       "path": ".github/workflows/ec1-appearance.yml",
