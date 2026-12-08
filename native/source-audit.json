@@ -1402,8 +1402,8 @@
     },
     {
       "path": "scripts/publish-companion.mjs",
-      "sha": "301e4ff1c3afa19ea2ea5d6e6e0d0ca5fc2d6234",
-      "bytes": 14779,
+      "sha": "1217e8fb972c8a10a32a7ae155ece8d37f0f3ac8",
+      "bytes": 14789,
       "domain": "FC6 full bestiary regression, companion usability and release validation"
     },
     {

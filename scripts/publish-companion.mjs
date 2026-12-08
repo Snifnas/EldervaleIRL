@@ -58,9 +58,9 @@ html=html.replace(questGain,"const actualRewards={},skinBonuses={};for(let k of 
 const questRecord="S.questCompletions[q[0]]={t:new Date().toISOString(),qp:q[5],gp:q[6],xp:rewards,item:q[7]};";
 assert(html.includes(questRecord),"SK7 quest receipt anchor missing");
 html=html.replace(questRecord,"S.questCompletions[q[0]]={t:new Date().toISOString(),qp:q[5],gp:q[6],xp:rewards,creditedXp:actualRewards,skinBonusXp:skinBonuses,item:q[7]};");
-const questMessage="fmt(Object.values(rewards).reduce((a,b)=>a+b,0))+' bonus XP'";
+const questMessage="fmt(Object.values(rewards).reduce((a,b)=>a+b,0))+' bonus XP and '";
 assert(html.includes(questMessage),"SK7 quest message anchor missing");
-html=html.replace(questMessage,"fmt(Object.values(actualRewards).reduce((a,b)=>a+b,0))+' bonus XP'");
+html=html.replace(questMessage,"fmt(Object.values(actualRewards).reduce((a,b)=>a+b,0))+' bonus XP and '");
 
 const mediaGain="const old=S.xp.Thieving;gain('Thieving',32,true);const xp=S.xp.Thieving-old;S.coins+=10;";
 assert(html.includes(mediaGain),"SK7 media XP calculation anchor missing");
