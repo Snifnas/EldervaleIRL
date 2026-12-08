@@ -67,6 +67,23 @@ for(const engine of [chromium,webkit]){
  assert.equal(await page.evaluate(()=>localStorage.getItem('irl:companion-skin:v1:fixture')),preferenceBefore);
  assert.equal(await page.evaluate(()=>JSON.stringify(S)),await page.evaluate(()=>window.ec7Before));
  await page.evaluate(()=>window.dispatchEvent(new Event('irl-profile-change')));await wardrobe.waitFor({state:'detached'});
+ // SS1: both More tiles are actual inline routes, never floating buttons/dialogs.
+ assert.equal(await page.locator('.mc4-entries [data-skin-shop-open]').count(),1);
+ assert.equal(await page.locator('.mc4-entries [data-combat-arena-open]').count(),1);
+ assert.equal(await page.locator('#tabs button').count(),5);
+ await page.locator('[data-skin-shop-open]').click();
+ await page.locator('#panel [data-ss1-route="SkinShop"] [data-skin-wardrobe]').waitFor();
+ assert.equal(new URL(page.url()).hash,'#skin-shop');
+ assert.equal(await page.locator('dialog[data-skin-wardrobe]').count(),0);
+ assert.equal(await wardrobe.locator('h2').innerText(),'Skin Shop');
+ await page.goBack();await page.locator('.mc4-entries [data-skin-shop-open]').waitFor();await wardrobe.waitFor({state:'detached'});
+ await page.goForward();await wardrobe.waitFor();assert.equal(new URL(page.url()).hash,'#skin-shop');
+ await wardrobe.locator('[data-close]').click();await page.locator('.mc4-entries [data-combat-arena-open]').waitFor();
+ await page.locator('[data-combat-arena-open]').click();const ss1Arena=page.locator('#panel [data-ss1-route="CombatArena"] [data-regional-combat]');await ss1Arena.waitFor();
+ assert.equal(new URL(page.url()).hash,'#combat-arena');assert.equal(await page.locator('dialog[data-regional-combat]').count(),0);
+ await page.locator('#tabs [data-tab="Skills"]').click();await ss1Arena.waitFor({state:'detached'});
+ await page.locator('#tabs [data-tab="More"]').click();
+ assert.equal(await page.evaluate(()=>JSON.stringify(S)),await page.evaluate(()=>window.ec7Before));
  // Shop exercise uses an isolated fixture transaction, never production cloud.
  if(models['ice-wolf']){
   await page.evaluate(()=>{S.coins=1300;window.irlCommitCompanionPurchase=async apply=>apply()?'confirmed':'duplicate';window.confirm=()=>true;});

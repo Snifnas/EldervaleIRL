@@ -18,3 +18,5 @@ Existing `mobile-nav-mc4.js`, `scripts/publish-companion.mjs`, `mobile-wardrobe-
 Status: planned; next SS1 source and focused verification.
 
 SS1 source pass: integrated two More rows and inline routes, kept original modal callers and transaction/RPC logic, rotated cache. Pinned-source publisher transformations, classic script parse, module syntax smoke and navigation menu smoke passed in connector JS; full build/browser/device tests pending. Next SS2 after targeted route validation; final SS10 gate remains mandatory.
+
+SS1 follow-up to 6042e21caa67c342c7ace69af0534a281f1481db: preserve mounted shop during pending sync, register Chromium/WebKit fixture for actual More tile placement, inline routes, browser back/forward, switching to Skills, and no account mutations. Browser run pending; no claim of release.
