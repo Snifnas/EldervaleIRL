@@ -213,6 +213,7 @@ assert.equal(capped5.combat.find(r=>r.key==="ward").percent,35);
 assert.equal(capped5.combat.find(r=>r.key==="guard").percent,25);
 assert.equal(capped5.xp.find(r=>r.key==="Agility").exampleXP,113);
 assert.equal(capped5.xp.find(r=>r.key==="Hunter").exampleXP,150);
+assert.equal(skinInspection({...wolf5,xpBoosts:{Agility:.12499}}).xp[0].percent,12);
 assert.equal(skinInspection({...wolf5,xpRewardEnabled:false}).xp[0].percent,0);
 assert.equal(compareSkins(wolf5,wolf5).same,true);
 assert(compareSkins(wolf5,wolf5).xp.every(r=>r.delta===0));

@@ -175,7 +175,7 @@ export function skinInspection(row){
   const p=combat.get(x.key)??{key:x.key,label:x.label,direct:0,passive:0};
   p.passive=x.percent;p.percent=round(p.direct+p.passive);combat.set(x.key,p);
  }
- const xp=info.xpBoosts.map(x=>({...x,listed:x.percent,percent:row.xpRewardEnabled===true?Math.min(50,Math.round(x.percent)):0})).map(x=>({...x,exampleXP:100+x.percent}));
+ const xp=info.xpBoosts.map(x=>({...x,listed:x.percent,percent:row.xpRewardEnabled===true?Math.min(50,Math.round(row.xpBoosts[x.key]*100)):0})).map(x=>({...x,exampleXP:100+x.percent}));
  return {id:row.id,name:row.name,rarity:skinRarity(row.rarity),style:row.combat?.style??null,weapon:info.weapon,shield:row.combat?.shield??null,perk:info.perk?.name??null,combat:[...combat.values()],xp};
 }
 export function compareSkins(candidate,equipped){
