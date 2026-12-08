@@ -133,11 +133,44 @@ export async function prepareRelease(bundle,rigDir,dest,{repo=root,base,id}={}){
   renameSync(scratch,dest);return release;
  }finally{if(existsSync(scratch))rmSync(scratch,{recursive:true,force:true})}
 }
+// Read-only acceptance of already staged/released files. No private sources required.
+export async function verifyPublishedReleases(repo=root){
+ const dir=join(repo,"native/asset-intake/releases");
+ if(!existsSync(dir))return 0;
+ const c=readJSON(join(repo,"shared/skins/catalog-v1.json"));
+ req(same(c,readJSON(join(repo,"native/data/skins-v1.json"))),"Published catalogue mirror mismatch");
+ let count=0;
+ for(const name of readdirSync(dir).sort()){
+  req(name.endsWith(".json")&&slug(name.slice(0,-5)),"Unexpected release receipt");
+  const id=name.slice(0,-5),p=paths(id),r=readJSON(join(dir,name)),source=r.source;
+  req(sourceOK(source)&&source.assetId===id&&revision(r.base)&&r.schema===1&&r.nativeStatus==="candidate","Invalid release receipt");
+  const approval=validateApproval(readJSON(join(repo,"native/asset-intake/approvals",name)),source);
+  req(r.scope===approval.scope&&r.approvalSha256===sha(jsonBytes(approval)),"Published approval mismatch");
+  const row=c.skins[id],review=row?.assetReview?.ai7Release;
+  req(row?.id===id&&row.status==="candidate"&&review?.approvalSha256===r.approvalSha256&&same(review.outputs,r.outputs)&&row.companionSource?.sha256===approval.mobileSha256&&row.companionSource?.bytes===r.outputs[0]?.bytes,"Published catalogue does not identify reviewed model");
+  const n=approval.scope==="companion"?1:4;
+  req(r.outputs.length===n,"Incomplete reviewed model set");
+  for(let i=0;i<n;i++){
+   const path=i===0?p.mobile:p.native[i-1],o=r.outputs[i],hash=i===0?approval.mobileSha256:approval.nativeSha256[profiles[i][0]],b=readRegular(join(repo,path),profiles[i][3]),g=await inspect(b,profiles[i]);
+   req(outputOK(o,profiles[i],path,hash)&&sha(b)===hash&&b.length===o.bytes&&g.g.triangles===o.triangles,"Published GLB does not match review");
+   if(i>0){
+    const kit=readJSON(join(repo,"native/asset-intake/rig-kits",name));
+    req(kit.sourceSha256===source.sha256,"Published kit source mismatch");
+    checkWeights(g.d,g.bin);checkKit(g.d,kit.combat);verifyClips(g.d,g.bin,requiredClips(kit.combat.style));
+   }
+  }
+  count++;
+ }
+ return count;
+}
 export const releaseManifestPath=id=>{req(slug(id),"Invalid asset ID");return paths(id).manifest};
 if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url){
  try{
+  if(process.argv[2]==="--verify-published"){console.log("AI7 reviewed published asset sets verified:",await verifyPublishedReleases());}
+  else {
   const [bundle,rig,dest,id,base]=process.argv.slice(2);
   req(bundle&&rig&&dest&&slug(id)&&revision(base),"Usage: asset_promote.mjs registration rig NEW-overlay id base");
   const r=await prepareRelease(bundle,rig,dest,{id,base});console.log("AI7 reviewed overlay ready",id,r.scope,"nativeStatus=candidate");
+  }
  }catch(e){console.error("AI7 blocked:",String(e.message).split("\n")[0].slice(0,200));process.exitCode=1}
 }

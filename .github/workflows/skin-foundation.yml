@@ -16,6 +16,11 @@ on:
       - 'native/combat_timing.gd'
       - 'native/tests/skin_combat_standalone.gd'
       - 'native/tests/skin_xp_standalone.gd'
+      - 'native/tests/ai7_skin_import.gd'
+      - 'native/asset-intake/**'
+      - 'native/tools/asset_promote.mjs'
+      - 'native/tools/asset_release_git.mjs'
+      - 'native/tools/test_asset_release.mjs'
       - 'native/progress_rewards.gd'
       - 'native/progress_commands.gd'
       - 'native/game_quest.gd'
@@ -54,6 +59,8 @@ jobs:
         run: |
           npm ci --no-audit --no-fund
           node native/tools/test-real-skin-asset.mjs
+          node native/tools/test_asset_release.mjs
+          node native/tools/asset_promote.mjs --verify-published
       - name: Build companion and verify equipped-skin XP in browsers
         run: |
           set -euo pipefail
@@ -88,6 +95,57 @@ jobs:
           timeout 90 /tmp/godot/Godot_v4.5.1-stable_linux.x86_64 --headless --path /tmp/sk-test --script res://tests/skin_avatar_standalone.gd 2>&1 | tee /tmp/sk-avatar.log
           grep -Fxq 'SK2_BASE_RIG_AND_KIT_OK' /tmp/sk-avatar.log
           if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed to load script' /tmp/sk-avatar.log; then exit 1; fi
+          cp native/tests/ai7_skin_import.gd /tmp/sk-test/tests/
+          timeout 180 /tmp/godot/Godot_v4.5.1-stable_linux.x86_64 --headless --path /tmp/sk-test --script res://tests/ai7_skin_import.gd -- "$GITHUB_WORKSPACE" 2>&1 | tee /tmp/sk-ai7.log
+          grep -Eq '^AI7_GODOT_CANDIDATE_IMPORT_OK [0-9]+
+      - name: Skin combat and earned unlocks
+        run: |
+          set -o pipefail
+          cp native/{skin_combat,combat_rules,combat_timing,game_rules,reward_gear}.gd /tmp/sk-test/
+          cp native/tests/skin_combat_standalone.gd /tmp/sk-test/tests/
+          timeout 45 /tmp/godot/Godot_v4.5.1-stable_linux.x86_64 --headless --path /tmp/sk-test --script res://tests/skin_combat_standalone.gd 2>&1 | tee /tmp/sk-combat.log
+          grep -Fxq 'SK3_COMBAT_AND_UNLOCKS_OK' /tmp/sk-combat.log
+          if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed to load script' /tmp/sk-combat.log; then exit 1; fi
+          cp native/tests/skin_xp_standalone.gd /tmp/sk-test/tests/
+          timeout 45 /tmp/godot/Godot_v4.5.1-stable_linux.x86_64 --headless --path /tmp/sk-test --script res://tests/skin_xp_standalone.gd 2>&1 | tee /tmp/sk-xp.log
+          grep -Fxq 'AI6_NATIVE_SKIN_XP_COMBAT_OK' /tmp/sk-xp.log
+          if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed to load script' /tmp/sk-xp.log; then exit 1; fi
+      - name: Skin migration and revision conflict fixtures
+        run: |
+          set -o pipefail
+          cp native/{skin_migration,save_contract,media_save_guard,game_save_guard,media_catalog,media_progress,media_investigation,media_collectibles,game_progress,game_catalog,media_recaps,rdr2_story}.gd /tmp/sk-test/
+          cp native/tests/skin_migration_standalone.gd /tmp/sk-test/tests/
+          timeout 45 /tmp/godot/Godot_v4.5.1-stable_linux.x86_64 --headless --path /tmp/sk-test --script res://tests/skin_migration_standalone.gd 2>&1 | tee /tmp/sk-migration.log
+          grep -Fxq 'SK5_MIGRATION_OK' /tmp/sk-migration.log
+          if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed to load script' /tmp/sk-migration.log; then exit 1; fi
+
+  database-guard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: fixture-only
+          POSTGRES_DB: skin_fixture
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d skin_fixture"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Disposable PostgreSQL ownership and revision guards
+        env:
+          PGPASSWORD: fixture-only
+        run: |
+          set -o pipefail
+          psql -h 127.0.0.1 -U postgres -d skin_fixture -v ON_ERROR_STOP=1 -f native/tests/skin-v1-database.sql | tee /tmp/sk-db.log
+          grep -q SK5_DATABASE_GUARD_OK /tmp/sk-db.log
+ /tmp/sk-ai7.log
+          if grep -Eq 'SCRIPT ERROR:|Parse Error:|Failed to load script' /tmp/sk-ai7.log; then exit 1; fi
       - name: Skin combat and earned unlocks
         run: |
           set -o pipefail
