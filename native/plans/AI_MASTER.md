@@ -17,3 +17,10 @@ User requests automated transfer and integration of chat-uploaded GLBs without m
 7. AI8: full Sakura Revolver end-to-end acceptance using actual source and approved art; no claim of release until tests pass.
 
 Baseline main 27f56545a60f45168dcd84513f674044d9792659. AI1 planned; next action test host attachment transfer.
+
+
+## AI1 — Verified result
+- Fal attachment import rejected at initiate: HTTP 403 balance_exhausted, upload disabled until credits added; no upload, no generation, no retry. Reject as zero-cost default.
+- Google Drive connector accepted original chat attachment directly as file reference, created a private binary file (model/gltf-binary, owner-only permissions, not shared). File ID intentionally omitted from public repository; no public sharing link or credentials exposed in commits. Drive metadata size 40360548 and SHA-256 67800b422b143d63e3ee01992c41d600ae639a8671f8eb998b933f706e63f276 match original. Streamed raw download through authenticated connector returned the same size and actual mounted binary. Local sha256sum matched original; cmp -s exit 0, byte-for-byte identical. No manual upload, no additional charge incurred during test, no production data changes.
+- AI1 attachment-to-private-staging and independent round-trip acceptance PASSED. No GitHub runner authenticated download yet; AI2 must establish a narrowly scoped Drive staging folder and runner credential/access method, validate private retrieval and checksum without public-link sharing, and then perform queued processing. Do not assert full integration, upload to GitHub or deployment at this stage. Free-tier storage/CI quotas still apply. Keep temporary raw sources private; define retention/cleanup in AI2. Existing Sakura skin candidate remains unchanged.
+- Plan creation commit 5c140a8770a47394e31c204fdc5de926e1ed6f95. Next AI2. No runtime/game code changed; CI not required for transport-only verification.
