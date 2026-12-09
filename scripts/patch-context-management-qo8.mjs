@@ -23,7 +23,7 @@ function qo8Track(id){
 }
 function qo8Confirm(id,action){
  const owner=qo3Owner(),U=window.irlQF3,v=qf3Views()?.find(r=>r.id===id),visible=qo8Row(id);
- if(!owner||!visible||!qf3Ready()||!U.qf3Actions(v).includes(action))return;
+ if(!owner||!visible||visible.archive?.consistent===false||!qf3Ready()||!U.qf3Actions(v).includes(action))return;
  const expected=v.revision;
  showDialog('<section id="qo8-confirm" class="mc4-dialog" aria-label="Confirm adventure change"></section>');
  const host=el('qo8-confirm');let busy=false;
@@ -34,29 +34,29 @@ function qo8Confirm(id,action){
  const controls=qo4Node('div',undefined,'row'),cancel=qo4Button('Cancel',()=>{if(!busy)closeDialog()}),ok=qo4Button('Confirm',async()=>{
   if(!live()||busy||!qf3Ready())return;
   const fresh=qf3Views()?.find(r=>r.id===id);
-  if(!fresh||fresh.revision!==expected||!U.qf3Actions(fresh).includes(action)){closeDialog();toast('Adventure changed. Review the current status.');return}
+  if(!fresh||fresh.revision!==expected||qo8Row(id)?.archive?.consistent===false||!U.qf3Actions(fresh).includes(action)){closeDialog();toast('Adventure changed. Review the current status.');return}
   const cmd=U.qf3Command(fresh,action,new Date().toISOString());if(!cmd)return;
   busy=true;ok.disabled=cancel.disabled=reason.disabled=true;const note=reason.value.trim();let result;
   try{result=await window.irlQuestLifecycleQF2.commit(cmd)}catch{result={status:'unavailable'}}
   if(owner!==qo3Owner())return;
   busy=false;
-  if(result.status==='confirmed'){if(note)qf8SaveLocal(owner,'lifecycle:'+result.revision,note);if(live())closeDialog();qo3Navigate(action==='resume'?'active':action==='restore'?'discover':'archive');toast('Adventure updated. Saved progress preserved.')}
+  if(result.status==='confirmed'){const saved=!note||qf8SaveLocal(owner,'lifecycle:'+result.revision,note);if(live()){closeDialog();qo3Navigate(action==='resume'?'active':action==='restore'?'discover':'archive')}toast(saved?'Adventure updated. Saved progress preserved.':'Adventure updated. Private reason could not be saved on this device.')}
   else if(live()){host.replaceChildren(qo4Node('h2','Change not confirmed'),qo4Node('p',result.status==='pending'?'Save pending. Sync before making another change.':result.status==='conflict'?'Another device saved first. Review current status.':'Adventure changed or unavailable.'),qo4Button('Close',closeDialog))}
  },'mc6-primary');ok.dataset.qo8Confirm=action;controls.append(cancel,ok);host.append(controls);
 }
-function qo8Menu(id){
- const r=qo8Row(id),menu=qo4Node('details',undefined,'qo8-menu');menu.dataset.qo8Menu=id;
+function qo8Menu(id,projection=null){
+ const p=projection||qo2Snapshot(),r=window.irlQO8.managementRow(p,id),menu=qo4Node('details',undefined,'qo8-menu');menu.dataset.qo8Menu=id;
  const summary=qo4Node('summary','•••');summary.setAttribute('aria-label','Adventure options');menu.append(summary);
  if(!r)return menu;
  const owner=qo3Owner(),body=qo4Node('div',undefined,'qo8-menu-body'),safe=fn=>()=>{if(owner!==qo3Owner()||!qo8Row(id))return;menu.open=false;fn()};
  if(r.status==='active'){
-  const prefs=qo4State(),M=window.irlQO4,p=qo2Snapshot();
+  const prefs=qo4State(),M=window.irlQO4;
   if(r.tracked||r.followup||qo8Trackable(r)){const track=qo4Button(r.tracked||r.followup?'Untrack':'Track adventure',safe(()=>qo8Track(id)));track.disabled=!qf3Ready();body.append(track)}
   const pin=qo4Button(prefs.pins.includes(id)?'Unpin':'Pin',safe(()=>{qo4Prefs=M.toggleJournalPin(qo4State(),id);qo4Persist();qo4Repaint()}));pin.dataset.qo4Pin=id;body.append(pin);
   const ordered=M.orderActiveAdventures(p.active,prefs),index=ordered.findIndex(x=>x.id===id);
   for(const [direction,label] of [[-1,'Move up'],[1,'Move down']]){const move=qo4Button(label,safe(()=>{qo4Prefs=M.moveJournalAdventure(qo2Snapshot().active,qo4State(),id,direction);qo4Persist();qo4Repaint()}));move.disabled=!ordered[index+direction]||prefs.pins.includes(id)!==prefs.pins.includes(ordered[index+direction]?.id);body.append(move)}
  }
- for(const action of r.actions||[]){const b=qo4Button(window.irlQF3.QF3_LABELS[action],safe(()=>qo8Confirm(id,action)));b.dataset.qo8Action=action;b.disabled=!qf3Ready();body.append(b)}
+ for(const action of r.archive?.consistent===false?[]:r.actions||[]){const b=qo4Button(window.irlQF3.QF3_LABELS[action],safe(()=>qo8Confirm(id,action)));b.dataset.qo8Action=action;b.disabled=!qf3Ready();body.append(b)}
  if(['on-hold','abandoned','declined'].includes(r.status))body.append(qo4Button('Find alternatives',safe(()=>qf9Open(id))));
  if(!body.childElementCount)return qo4Node('span');
  menu.append(body);menu.ontoggle=()=>{if(menu.open)for(const other of el('panel').querySelectorAll('.qo8-menu[open]'))if(other!==menu)other.open=false};return menu;
@@ -85,7 +85,7 @@ function qo8Bulk(){
   for(const item of plan.items)host.append(qo4Node('p',item.title));
   const ok=qo4Button('Confirm selected changes',async()=>{
    if(!live()||busy||!qf3Ready())return;busy=true;host.replaceChildren(qo4Node('h2','Saving selected changes…'),qo4Node('p','Please do not submit again.'));
-   const result=await M.executeBatch(plan,{owner,currentOwner:qo3Owner,now:()=>new Date().toISOString(),commit:cmd=>qf3Ready()?window.irlQuestLifecycleQF2.commit(cmd):Promise.resolve({status:'unavailable'})});
+   const result=await M.executeBatch(plan,{owner,currentOwner:qo3Owner,now:()=>new Date().toISOString(),commit:cmd=>live()&&qf3Ready()?window.irlQuestLifecycleQF2.commit(cmd):Promise.resolve({status:'unavailable'})});
    if(!live())return;busy=false;
    host.replaceChildren(qo4Node('h2','Management result'),qo4Node('p',result.confirmed.length+' of '+plan.items.length+' changes confirmed.'),qo4Node('p',result.status==='confirmed'?'All selected changes saved.':'Stopped after '+result.status+'. Review the cloud save before continuing.'));
    for(const item of result.remaining)host.append(qo4Node('small','Not confirmed: '+item.title));
@@ -102,9 +102,9 @@ window.addEventListener('irl-profile-change',()=>{if(el('qo8-confirm')||el('qo8-
  const end=html.indexOf("body.append(actions);",start);
  assert(start>=0&&end>start,'QO8 active controls anchor missing');
  html=html.slice(0,start)+"   if(r.next){const focus=qo4Button('Focus objective',()=>qo6Open(r.id),'mc6-primary');focus.dataset.qo6Open=r.id;actions.append(focus)}\n   "+html.slice(end);
- replace("wrapper.append(details,qo5Link(r.id));","const bar=qo4Node('div',undefined,'qo8-card-bar');bar.append(qo5Link(r.id),qo8Menu(r.id));wrapper.append(details,bar);");
+ replace("wrapper.append(details,qo5Link(r.id));","const bar=qo4Node('div',undefined,'qo8-card-bar');bar.append(qo5Link(r.id),qo8Menu(r.id,p));wrapper.append(details,bar);");
  replace("host.append(head);\n if(section==='archive')","head.append(qo8Menu(r.id));host.append(head);\n if(section==='archive')");
- replace("results.append(card)}\n  if(!page.count)","card.append(qo8Menu(r.id));results.append(card)}\n  if(!page.count)");
+ replace("results.append(card)}\n  if(!page.count)","card.append(qo8Menu(r.id,p));results.append(card)}\n  if(!page.count)");
  // Keep original archive record actions accessible for compatibility, but put
  // management in the same contextual disclosure rather than standalone buttons.
  replace("};card.append(b);const alt=node('button','Find alternatives','btn');alt.type='button';alt.onclick=()=>{if(live()&&!busy)qf9Open(r.id)};card.append(alt);","};const menu=qo8Menu(r.id);if(!selectedId)card.append(menu);");
