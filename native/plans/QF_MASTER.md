@@ -1,0 +1,16 @@
+# Questline Freedom (QF1–QF10)
+User direction 2026-12-09: stop or skip real-life adventures when interest changes. Companion only; native on hold. Related FA_MASTER.md, FC_MASTER.md, SK_MASTER.md. No live account writes, paid services, XP rollback, artificial completion or weakened lore gates.
+## Passes
+1. QF1: canonical versioned lifecycle sidecar and pure migration/transition contract; audit legacy quest groups and specialist routes, preserve counters/receipts; fixture tests, build integration. Keep mutations dormant until QF2/QF3.
+2. QF2: authoritative revision-checked lifecycle commands and reward guards across all entry points; clear affected tracker/followup; protect concurrent claims, no repeat awards.
+3. QF3: Companion management UI, pause/resume/abandon/decline/restore, confirmations, active filtering.
+4. QF4: separate skipped objective records, authored optional/substitutable/essential semantics; no increment of existing sequential completion counters for skipped steps; revisit essential steps; no premature finale.
+5. QF5: archive/history, search and status filters, preserve progress.
+6. QF6: specialist reading, series, games, writing, photography and investigation adapters; no unsupported mutation or conflation with archived media checkpoints.
+7. QF7: audit every lore/prerequisite/reputation/boss/skin gate; authored equivalent elective paths only; preserve existing completion truth.
+8. QF8: narrative and optional private reason, timestamped log; no penalty or award.
+9. QF9: suppress declined/abandoned recommendations, allow recovery and explicit alternatives.
+10. QF10: cumulative Companion build, browser/device/account conflict/reward/arena regression; final Vercel release validation. Intermediate phases need not wait for full CI.
+## QF1 contract
+Existing index.html uses QUESTS tuples with name IDs, QUEST_SITES.line group labels, discoveredQuests, quests numeric prefix, questCompletions, trackedQuest/followupQuest. activeSite, questTrackable, nextChainSite, questFinish, renderMobileQuestsMC6 and FA adventure board are separate consumers. mobile-quest-sync-mc9.js supplies specialist native-origin reading and archive projections; nativeMediaV1 and nativeGamesV1 have independent accepted/archive/receipt semantics; writing/photo specialist actions need audit. Ordinary independent quests need stable namespaced IDs distinct from line labels. QF1 pure library shared/quests/lifecycle.mjs uses catalog descriptors (stable IDs from existing exact identifiers, no renamed keys), derived accepted/completed facts from existing authoritative adapters, versioned questLifecycleV1 sidecar with sparse overrides. Completed always derives from actual completion, not sidecar; transition cannot grant completion or accept a quest by itself. Unknown schema/invalid rows fail closed without rewriting state. Resume restores existing counters, decline undo restores availability. No live persistence wiring or UI until reward and account guards are ready. Test fixtures cover legacy missing field, active/available/completed, malformed/future sidecar, stale revision, unknown ID, transition matrix, untouched reward/progress fields and preservation of unknown rows. Build runs focused test. Rollback source change; no DB migration.
+Status: planned; baseline 403b7d39f69f57694aadf6ec5e05191b1778894d. Next QF1 implementation.
