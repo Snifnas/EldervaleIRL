@@ -53,12 +53,12 @@ function qo2Build(){
 }
 function qo2Snapshot(){try{return qo2Build()}catch{return window.irlQO2.projectAdventurePresentation({})}}
 function qf9Candidates(){return qo2Snapshot().candidates}
-function qf5Data(){const p=qo2Snapshot();return p.ok?p.archiveData:{ok:false,rows:[],unavailable:p.unavailable}}
+function qf5Data(){const p=qo2Snapshot();return p.ok?p.archiveData:qf5RawDataQO2(qf3Views())}
 window.irlQuestPresentationQO2={view:()=>qo2Snapshot()};
 `;
  replace('function renderMobileQuestsMC6(){',bridge+'\nfunction renderMobileQuestsMC6(){');
  // Reuse projection membership in the existing journal without redesigning it.
  // Keep legacy unknown synced rows visible (no invented objectives or actions).
- replace('const native=nativeQuestModelsMC9();known.push(...native);root.innerHTML=',"const presentation=qo2Snapshot(),journalNames=new Set(presentation.journalNames);const native=nativeQuestModelsMC9().filter(q=>!qf2Id(q.name)||journalNames.has(q.name));if(presentation.ok){for(let i=known.length-1;i>=0;i--)if(!journalNames.has(known[i].name))known.splice(i,1)}known.push(...native);root.innerHTML=");
+ replace('const native=nativeQuestModelsMC9();known.push(...native);root.innerHTML=',"const presentation=qo2Snapshot(),journalNames=new Set(presentation.journalNames);const native=nativeQuestModelsMC9().filter(q=>!presentation.ok||!qf2Id(q.name)||journalNames.has(q.name));if(presentation.ok){for(let i=known.length-1;i>=0;i--)if(!journalNames.has(known[i].name))known.splice(i,1)}known.push(...native);root.innerHTML=");
  return html;
 }
