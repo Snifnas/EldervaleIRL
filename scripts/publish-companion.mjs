@@ -7,6 +7,7 @@ import {patchQuestLifecycle} from './patch-quest-lifecycle-qf2.mjs';
 import {patchQuestManagement} from './patch-quest-management-qf3.mjs';
 import {patchQuestObjectives,patchReadingObjectives} from './patch-quest-objectives-qf4.mjs';
 import {patchAdventureArchive} from './patch-adventure-archive-qf5.mjs';
+import {patchSpecialistRoutes,patchGameRoutes} from './patch-specialist-routes-qf6.mjs';
 import {createHash} from 'node:crypto';
 import {publishTripo} from './publish-tripo.mjs';
 import {publishCharacter} from './export-character-ec7.mjs';
@@ -105,6 +106,7 @@ html=patchQuestLifecycle(html,await readFile('shared/quests/lifecycle.mjs','utf8
 html=patchQuestManagement(html,await readFile('shared/quests/management.mjs','utf8'));
 html=patchQuestObjectives(html,await readFile('shared/quests/objectives.mjs','utf8'));
 html=patchAdventureArchive(html,await readFile('shared/quests/archive.mjs','utf8'));
+html=patchSpecialistRoutes(html,await readFile('shared/quests/routes.mjs','utf8'));
 const output='dist';
 await rm(output,{recursive:true,force:true});
 await mkdir(output,{recursive:true});
@@ -117,6 +119,7 @@ for(const rel of files){
  await cp(path,output+'/'+path);
 }
 await writeFile(output+'/index.html',html);
+await writeFile(output+'/mobile-games-vg9.js',patchGameRoutes(await readFile('mobile-games-vg9.js','utf8')));
 await writeFile(output+'/mobile-quest-sync-mc9.js',patchReadingObjectives(await readFile('mobile-quest-sync-mc9.js','utf8')));
 // Viewer code and meshes are optional same-origin assets, never shell precache.
 const characterAssets=['./mobile-character-ec7.js',...await publishCharacter(output),...await publishTripo(output)];
@@ -138,7 +141,7 @@ const manifest=JSON.parse(await readFile('manifest.webmanifest','utf8'));
 manifest.name='Eldervale IRL Companion';manifest.description='Your Eldervale skills, quests, habits and daily progress. Play the 3D world in the native client.';
 await writeFile(output+'/manifest.webmanifest',JSON.stringify(manifest,null,2));
 const skinRevision=createHash('sha256').update(await readFile('shared/skins/catalog-v1.json')).update(await readFile(output+'/ma/skin-previews.json')).update(await readFile(output+'/ma/skin-thumbnails.json')).digest('hex').slice(0,20);
-const cacheName=marker+'-companion-only-mc10-tripo3-iron-helm-sk4i-cc1-fc1-fc2-fc3-fc5-fc6-sk4j-sk7-ai7-ss1-ss2-ss3-ss4-ss5a-ss6-ss7-ss8-ss9-ss10-qf2-qf3-qf4-qf5-'+skinRevision;
+const cacheName=marker+'-companion-only-mc10-tripo3-iron-helm-sk4i-cc1-fc1-fc2-fc3-fc5-fc6-sk4j-sk7-ai7-ss1-ss2-ss3-ss4-ss5a-ss6-ss7-ss8-ss9-ss10-qf2-qf3-qf4-qf5-qf6-'+skinRevision;
 // Preserve existing app identity, account storage and offline shell. Only
 // companion-owned same-origin files may enter the new cache; no Three.js CDN.
 const worker="const C="+JSON.stringify(cacheName)+";const A="+JSON.stringify(precache)+";\n"+
