@@ -9,7 +9,7 @@ function qo7State(){
  const owner=qo3Owner();if(!qo7Filters||qo7Owner!==owner){qo7Owner=owner;qo7Filters=window.irlQO7.discoverDefaults()}return qo7Filters;
 }
 function qo7Rows(p){
- const names=new Set(p.discover.map(r=>r.next?.member)),regions=new Map(REGION_DATA.map(r=>[r.id,r]));
+ const names=new Set((p.discover||[]).map(r=>r.next?.member)),regions=new Map(REGION_DATA.map(r=>[r.id,r]));
  const metadata=[];
  for(const q of QUESTS){
   const name=q[0];if(!names.has(name))continue;
@@ -25,7 +25,7 @@ function qo7Discovery(root){
  const p=qo2Snapshot(),M=window.irlQO7,f=qo7State(),host=qo4Node('section',undefined,'qo7-discover');host.id='qo3-content';root.append(host);
  host.append(qo4Node('h2','Discover adventures'));
  if(!p.ok){host.append(qo4Node('p','Adventure catalogue unavailable. Existing progress is preserved.'));return}
- const rows=qo7Rows(p),facets=M.discoverFacets(rows);
+ const rows=qo7Rows(p),facets=M.discoverFacets(rows),openRegions=REGION_DATA.filter(r=>regionUnlocked(r.id)).map(r=>[r.id,r.name]);
  if(qo3Intent){const index=rows.findIndex(r=>r.id===qo3Intent);if(index>=0){Object.assign(f,M.discoverDefaults());f.query=rows[index].title}}
  const modes=qo4Node('div',undefined,'qo7-modes');
  for(const [key,title] of [['all','All adventures'],['recommended','Recommended'],['regions','Regions']]){
@@ -36,7 +36,7 @@ function qo7Discovery(root){
  const grid=qo4Node('div',undefined,'qo4-filter-grid');
  function select(label,key,values){const wrap=qo4Node('label',label,'qo4-filter'),input=qo4Node('select');input.id='qo7-'+key;for(const [v,t] of values){const o=qo4Node('option',t);o.value=String(v);input.append(o)}if(!values.some(v=>String(v[0])===String(f[key])))f[key]=key==='maximum'?0:values[0][0];input.value=String(f[key]);input.onchange=()=>{f[key]=key==='maximum'?Number(input.value):input.value;f.page=0;paint()};wrap.append(input);return wrap}
  const choices=(xs,label)=>[['all',label],...xs.map(x=>[x,x])];
- grid.append(select('Activity','activity',choices(facets.activities,'Any activity')),select('Skill','skill',choices(facets.skills,'Any skill')),select('Region','region',[['all','Any region'],...facets.regions]),select('Environment','environment',choices(facets.environments,'Any environment')),select('Difficulty','difficulty',choices(facets.difficulties,'Any difficulty')),select('Next objective duration','maximum',[[0,'Any time'],[15,'15 min'],[30,'30 min'],[60,'60 min'],[120,'120 min']]),select('Sort','sort',[['title','Name'],['time','Shortest next task']]));
+ grid.append(select('Activity','activity',choices(facets.activities,'Any activity')),select('Skill','skill',choices(facets.skills,'Any skill')),select('Region','region',[['all','Any region'],...openRegions]),select('Environment','environment',choices(facets.environments,'Any environment')),select('Difficulty','difficulty',choices(facets.difficulties,'Any difficulty')),select('Next objective duration','maximum',[[0,'Any time'],[15,'15 min'],[30,'30 min'],[60,'60 min'],[120,'120 min']]),select('Sort','sort',[['title','Name'],['time','Shortest next task']]));
  filters.append(grid,qo4Button('Reset filters',()=>{Object.assign(f,M.discoverDefaults(),{mode:f.mode});renderMobileQuestsMC6()}));host.append(filters);
  const regionPanel=qo4Node('section',undefined,'qo7-regions');host.append(regionPanel);
  const explanation=qo4Node('p',undefined,'mc6-hint');host.append(explanation);
@@ -57,7 +57,7 @@ function qo7Discovery(root){
  }
  search.oninput=()=>{f.query=search.value;f.page=0;paint()};
  // Keep the native-only reading preview, never manufacture an acceptance path.
- const book=nativeQuestModelsMC9().find(m=>m.book&&!m.known&&!m.done&&qf2Allowed(m.name));if(book){const card=qo4Node('article',undefined,'mc6-quest');card.dataset.qo3Preview=book.name;card.append(qo4Node('b',book.book),qo4Node('p','Not accepted. This reading route needs its existing acceptance record before objectives can be logged.'));host.append(card)}
+ const book=nativeQuestModelsMC9().find(m=>m.book&&!m.known&&!m.done&&qf2Allowed(m.name));if(book){const card=qo4Node('article',undefined,'mc6-quest');card.dataset.qo3Preview=book.name;card.append(qo4Node('b',book.book),qo4Node('p','Not accepted. This reading route needs its existing acceptance record before objectives can be logged.'));card.id='qo7-reading-preview';host.append(card);const toggle=()=>{card.hidden=!!(f.exclude||f.region!=='all'||f.environment!=='all'||f.difficulty!=='all'||f.maximum>0||f.skill!=='all'||f.activity!=='all'&&f.activity!=='Reading'||f.query&&!([book.book,book.name].join(' ').toLowerCase().includes(f.query.trim().toLowerCase())))};search.addEventListener('input',toggle);for(const select of grid.querySelectorAll('select'))select.addEventListener('change',toggle);toggle()}
  const tools=qo4Node('div',undefined,'qo3-tools qo7-secondary');tools.append(qo3Button('fa10-board','Public board',openMobileAdventureBoardFA10),qo3Button('mr5-quest-atlas','Full world atlas',()=>openMobileAtlasMR5()),qo3Button('qo3-keepers','Keeper directory',openMobileKeeperDirectoryMR2));host.append(tools);paint();
 }
 window.addEventListener('irl-profile-change',()=>{if(qo7Owner!==qo3Owner()){qo7Owner=null;qo7Filters=null}});
