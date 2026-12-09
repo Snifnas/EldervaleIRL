@@ -23,7 +23,7 @@ function qo5Close(){
  const section=qo3State().section,scroll=qo3State().scroll[section]||0;
  qo5Forget();const {qo5Id,...state}=history.state||{};
  history.replaceState(state,'',window.irlQO3.questHash(section));
- renderMobileQuestsMC6();el('panel').scrollTop=scroll;
+ renderMobileQuestsMC6();qo3State().scroll[section]=scroll;el('panel').scrollTop=scroll;
 }
 function qo5Link(id,label='Open adventure'){
  const b=qo4Button(label,()=>{if(!qo5Open(id))toast('Adventure unavailable. Refresh the journal.')});
