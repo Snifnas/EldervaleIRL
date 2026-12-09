@@ -12,12 +12,26 @@ function qo9Route(name){
  return spec&&next?{name,spec,...next}:null;
 }
 function qo9RouteReady(){return !!window.irlAccountId?.()&&!!window.irlProgressReady?.()&&!!window.irlClaimHabitMC1}
+function qo9MediaRecaps(index){
+ const v=mobileMediaView(S),current=mobileMediaRoute[index];
+ if(v.status!=='accepted'||!qf2Allowed(mobileMediaName)||!current||index<1||index>v.p)return null;
+ // Reuse the original authored recap function. Restrict its context to the
+ // selected objective, including revisits, rather than a later episode.
+ const rows=mobileMediaRecaps({...v,p:index,current});
+ if(!rows.length)return null;
+ const details=qo4Node('details',undefined,'qo9-media-recaps');
+ details.dataset.qo9Recaps=current.id;details.open=true;
+ details.append(qo4Node('summary','Skipped episode recaps · '+rows.length));
+ for(const r of rows){const line=qo4Node('p');line.dataset.qo9RecapEpisode=r.id;line.append(qo4Node('b',r.id.toUpperCase()),document.createTextNode(' · '+r.note));details.append(line)}
+ return details;
+}
 function qo9RouteControl(name){
  const route=qo9Route(name);if(!route)return null;
  const media=name===mobileMediaName,owner=qo3Owner(),box=qo4Node('section',undefined,'qo9-route-action');
  box.dataset.qo9Route=name;
  const episode=media?mobileMediaRoute[route.index]:null;
  box.append(qo4Node('small',route.revisit?'REVISIT OBJECTIVE':'CURRENT OBJECTIVE'),qo4Node('b',episode?episode.id.toUpperCase()+' · '+episode.title:route.spec.labels[route.index]));
+ const recaps=media?qo9MediaRecaps(route.index):null;if(recaps)box.append(recaps);
  const button=qo4Button(media?"I've finished this episode":"I've completed this stage",async()=>{
   const fresh=qo9Route(name);if(owner!==qo3Owner()||!fresh||fresh.id!==route.id||!qo9RouteReady()||qo9RouteBusy.has(name)){toast('Quest or sync status changed. Reopen the journal.');return}
   if(!confirm('Confirm that you actually completed '+(episode?episode.id.toUpperCase()+' · '+episode.title:fresh.spec.labels[fresh.index])+'?'))return;
@@ -83,6 +97,8 @@ window.addEventListener('irl-profile-change',()=>{if(qo9Owner!==qo3Owner()){qo9O
  replace("qo4Active(root);\n  for(const id","qo4Active(root);qo9MissingRoutes(root);\n  for(const id");
  // On detail pages the recording action is visible without expanding a legacy disclosure.
  replace("if(section==='active'){const work=qo5Section('Continue adventure');","if(section==='active'){const work=qo5Section('Continue adventure');if(r.family==='media'||r.family==='game'){const primary=qo9RouteControl(r.members[0]?.name);if(primary)work.append(primary)}");
+ // The focused screen uses the same authored recap block as the direct action.
+ replace("if(t.family==='media'){const e=mobileMediaRoute[t.index];if(e?.id===t.stageId)section.append(qo4Node('p','The Mentalist · '+e.id.toUpperCase()+' · '+e.title))}","if(t.family==='media'){const e=mobileMediaRoute[t.index];if(e?.id===t.stageId){section.append(qo4Node('p','The Mentalist · '+e.id.toUpperCase()+' · '+e.title));const recaps=qo9MediaRecaps(t.index);if(recaps)section.append(recaps)}}");
  // Embed the existing decision chronicle in Archive, preserving private notes.
  replace("function qf8Open(){","function qf8Open(embedded=false){");
  replace("showDialog('<section id=\"qf8-chronicle\"","const mountHistory=embedded?html=>{const target=el('qo3-content');if(target)target.innerHTML=html}:showDialog;mountHistory('<section id=\"qf8-chronicle\"");
@@ -93,7 +109,7 @@ window.addEventListener('irl-profile-change',()=>{if(qo9Owner!==qo3Owner()){qo9O
  replace("const page=A.archivePage(selectedId?data.rows.filter(r=>r.id===selectedId):data.rows,filter);","const page=A.archivePage(selectedId?data.rows.filter(r=>r.id===selectedId):window.irlQO9.archiveDateRows(data.rows,filter.month,filter.unknownOnly),filter);");
  replace("const host=el('qf5-archive'),live=","const host=el('qf5-archive');if(embedded&&!selectedId){const dates=document.createElement('div');dates.className='qo9-dates';dates.innerHTML='<label>Record month<input id=\"qo9-month\" type=\"month\"></label><label><input id=\"qo9-unknown\" type=\"checkbox\"> Date not recorded</label>';el('qf5-results').before(dates);el('qo9-month').onchange=e=>{filter.month=e.target.value;filter.page=0;paint()};el('qo9-unknown').onchange=e=>{filter.unknownOnly=e.target.checked;filter.page=0;paint()}}const live=");
  replace('</head>',`<style id="qo9-style">
-.qo9-route-action{display:flex;flex-direction:column;gap:7px;margin:6px 0;padding:10px;border:1px solid rgba(187,166,109,.34);border-radius:8px}.qo9-route-action button,.qo5-list-card>[data-qo9-continue]{min-height:44px;width:100%}.qo9-counts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:10px 0}.qo9-counts button{min-height:44px}.qo9-dates{display:grid;gap:6px;margin:8px 0}.qo9-dates input[type=month]{min-height:44px;width:100%}.qo9-collection-grid{display:grid;gap:8px}.qo9-collection-grid button{min-height:44px}.qo9-route-fallback{margin:8px 0}
+.qo9-route-action{display:flex;flex-direction:column;gap:7px;margin:6px 0;padding:10px;border:1px solid rgba(187,166,109,.34);border-radius:8px}.qo9-route-action button,.qo5-list-card>[data-qo9-continue]{min-height:44px;width:100%}.qo9-counts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:10px 0}.qo9-counts button{min-height:44px}.qo9-dates{display:grid;gap:6px;margin:8px 0}.qo9-dates input[type=month]{min-height:44px;width:100%}.qo9-collection-grid{display:grid;gap:8px}.qo9-collection-grid button{min-height:44px}.qo9-route-fallback{margin:8px 0}.qo9-media-recaps{padding:9px 0;border-top:1px solid rgba(187,166,109,.22)}.qo9-media-recaps summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:#c9b47d;font-weight:600}.qo9-media-recaps p{margin:6px 0;font-size:.92rem;line-height:1.45}
 </style></head>`);
  return html;
 }
