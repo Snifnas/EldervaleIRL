@@ -15,6 +15,7 @@ for(const engine of [chromium,webkit]){
    window.irlAccountId=()=>window.__qf10Owner;window.irlProgressReady=()=>true;window.irlHabitSyncMC3=()=> 'ready';save=()=>{};
    window.irlClaimHabitMC1=async apply=>{
     if(window.__qf10ClaimMode==='conflict')return 'conflict';
+    if(window.__qf10ClaimMode==='pending')return 'pending';
     if(window.__qf10ClaimMode==='owner-switch'){window.__qf10Owner='fixture_other';return apply()?'confirmed':'duplicate'}
     const previous=JSON.stringify(S);try{return apply()?'confirmed':'duplicate'}catch(e){S=JSON.parse(previous);throw e}
    };
@@ -139,6 +140,45 @@ for(const engine of [chromium,webkit]){
   await page.evaluate(()=>{S=JSON.parse(JSON.stringify(S));renderMobileQuestsMC6()});
   assert.equal((await state()).quests['Beyond the Veil'],2);assert(await page.evaluate(()=>qf3Views()?.every(v=>v.ok)));
   console.log(engine.name(),'QF10 actual published mobile management, archive, chronicle, alternatives, stale/owner guards, curriculum, reading and media/game skip/revisit passed');
+  // QO6: focused reading uses the real claim handler. Failed saves never
+  // show a reward or offer advancement. A confirmed save exposes the next task.
+  await journal();const focusBaseline=await rewards();
+  await page.locator('.qo5-list-card > [data-qo5-open="'+ids.reading+'"]').click();
+  await page.locator('#qo6-open').click();
+  const focus=page.locator('#qo6-focus');
+  await focus.waitFor();assert.equal(await focus.getAttribute('data-qo6-index'),'2');
+  assert.equal(await page.locator('[data-qo4-card]').count(),0);
+  assert((await focus.innerText()).includes('The Living World'));
+  assert.equal(await rewards(),focusBaseline);
+  await page.evaluate(()=>window.__qf10ClaimMode='conflict');
+  await focus.locator('#qo6-minutes').fill('40');await focus.getByRole('button',{name:'Finish chapter',exact:true}).click();
+  await focus.locator('[data-qo6-outcome="conflict"]').waitFor();assert.equal(await rewards(),focusBaseline);
+  assert.equal(await focus.locator('.qo6-earned').count(),0);assert.equal(await focus.locator('#qo6-next').count(),0);
+  await page.evaluate(()=>window.__qf10ClaimMode='pending');
+  assert(await page.evaluate(id=>window.irlQuestFocusQO6.open(id),ids.reading));
+  await focus.locator('#qo6-minutes').fill('40');await focus.getByRole('button',{name:'Finish chapter',exact:true}).click();
+  await focus.locator('[data-qo6-outcome="pending"]').waitFor();assert.equal(await rewards(),focusBaseline);
+  assert.equal(await focus.locator('#qo6-form').count(),0);assert.equal(await focus.locator('#qo6-next').count(),0);
+  await page.evaluate(()=>window.__qf10ClaimMode='confirmed');
+  assert(await page.evaluate(id=>window.irlQuestFocusQO6.open(id),ids.reading));
+  await focus.locator('#qo6-minutes').fill('40');await focus.getByRole('button',{name:'Finish chapter',exact:true}).click();
+  await focus.locator('[data-qo6-outcome="completed"]').waitFor();
+  assert.equal(await page.evaluate(()=>S.quests['Beyond the Veil']),3);
+  assert((await focus.locator('#qo6-result').innerText()).includes('Magic XP'));
+  const focusAfter=await rewards();await focus.locator('#qo6-next').click();
+  assert.equal(await focus.getAttribute('data-qo6-index'),'3');assert((await focus.innerText()).includes('The Ancient Fire'));
+  assert.equal(await rewards(),focusAfter);await focus.locator('#qo6-back').click();await page.locator('#qo5-detail').waitFor();
+  for(const name of [ids.media,ids.game]){
+   await journal();const id=await page.evaluate(name=>qf2Id(name),name);
+   assert(await page.evaluate(id=>window.irlQuestFocusQO6.open(id),id));
+   const previous=await page.evaluate(name=>qf6Progress(S,qf6Spec(name)).completed,name);
+   await focus.locator('#qo6-confirm').click();await focus.locator('[data-qo6-outcome="completed"]').waitFor();
+   assert.equal(await page.evaluate(name=>qf6Progress(S,qf6Spec(name)).completed,name),previous+1);
+   assert(await focus.locator('.qo6-earned').count()>0);
+   await focus.locator('#qo6-back').click();
+  }
+  await journal();
+  console.log(engine.name(),'QO6 focused reading, conflict, pending, genuine reward, next objective and route confirmation');
   // QO1: real reported scenario, isolated save fixture.
   const va=await page.evaluate(()=>{
    const definitions=window.irlQuestSyncMC9.definitions.filter(q=>q.archive);
