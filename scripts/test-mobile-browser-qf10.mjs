@@ -47,18 +47,18 @@ for(const engine of [chromium,webkit]){
   assert.equal(await page.locator('[data-qo4-card][open]').count(),0);
   assert.equal(await page.locator('[data-qf4-open]:visible').count(),0);
   const compact=await openCard(ids.reading);
-  const baselinePin=await rewards();await compact.locator('[data-qo4-pin]').click();
+  const baselinePin=await rewards();await compact.locator('..').locator('[data-qo8-menu] > summary').click();await page.locator('[data-qo4-pin="'+ids.reading+'"]').click();
   assert.equal(await page.locator('[data-qo4-card]').first().getAttribute('data-qo4-card'),ids.reading);
   await page.locator('.qo4-filters summary').click();await page.locator('#qo4-status').selectOption('pinned');
   assert.equal(await page.locator('[data-qo4-card]').count(),1);
   assert.equal(await page.locator('[data-qo4-hero]').count(),1);
   await page.locator('#qo4-status').selectOption('all');await openCard(ids.reading);
-  await page.locator('[data-qo4-pin="'+ids.reading+'"]').click();assert.equal(await rewards(),baselinePin);
+  await page.locator('[data-qo8-menu="'+ids.reading+'"] > summary').click();await page.locator('[data-qo4-pin="'+ids.reading+'"]').click();assert.equal(await rewards(),baselinePin);
   await page.evaluate(()=>{qo4Expanded=null;qo4Repaint()});
   assert.equal(await page.locator('[data-qo4-card][open]').count(),0);
   // QO5: a dedicated page, canonical timeline and controls, with no mutation.
   const beforeDetail=await rewards();
-  await page.locator('.qo5-list-card > [data-qo5-open="'+ids.reading+'"]').click();
+  await page.locator('.qo5-list-card .qo8-card-bar > [data-qo5-open="'+ids.reading+'"]').click();
   const detail=page.locator('#qo5-detail');await detail.waitFor();
   assert.equal(await detail.getAttribute('data-qo5-id'),ids.reading);
   assert.equal(await page.locator('[data-qo4-card]').count(),0);
@@ -87,10 +87,10 @@ for(const engine of [chromium,webkit]){
   assert(await page.evaluate(id=>!qf9Candidates().some(r=>r.id===id),ids.sims));
   await page.locator('#qf3-close').click();await page.locator('#qf5-open').click();
   const archived=page.locator('[data-qf5-id="'+ids.sims+'"]');await archived.waitFor();assert((await archived.innerText()).includes('On hold'));
-  await archived.getByRole('button',{name:'Find alternatives',exact:true}).click();
+  await archived.locator('[data-qo8-menu] > summary').click();await archived.getByRole('button',{name:'Find alternatives',exact:true}).click();
   await page.locator('#qo7-results').waitFor();assert.equal(await page.locator('[data-qo7-mode="recommended"][aria-pressed="true"]').count(),1);assert.equal(await page.evaluate(()=>window.irlQuestDiscoveryQO7.filters().exclude),ids.sims);assert.equal(await page.locator('[data-qo3-adventure="'+ids.sims+'"]').count(),0);await page.locator('#qf5-open').click();
   await manage(ids.sims,'abandon');await page.waitForFunction(id=>S.questLifecycleV1.rows[id].status==='abandoned',ids.sims);
-  await page.locator('#qf3-close').click();await page.locator('#qf5-open').click();await archived.locator('[data-qf5-action="resume"]').click();
+  await page.locator('#qf3-close').click();await page.locator('#qf5-open').click();await archived.locator('[data-qo8-menu] > summary').click();await archived.locator('[data-qo8-action="resume"]').click();await page.locator('[data-qo8-confirm="resume"]').click();
   await page.waitForFunction(id=>S.questLifecycleV1.rows[id].status==='active',ids.sims);assert.equal(await rewards(),baseline);
   await journal();await page.locator('#qf5-open').click();await page.locator('#qf8-open').click();await page.locator('[data-qf8-event="lifecycle:1"]').waitFor();assert.equal(await page.locator('[data-qf8-event]').count(),3);await page.locator('#qf8-close').click();
   // Stale command and owner switch are rejected by the real lifecycle bridge.
@@ -143,7 +143,7 @@ for(const engine of [chromium,webkit]){
   // QO6: focused reading uses the real claim handler. Failed saves never
   // show a reward or offer advancement. A confirmed save exposes the next task.
   await journal();const focusBaseline=await rewards();
-  await page.locator('.qo5-list-card > [data-qo5-open="'+ids.reading+'"]').click();
+  await page.locator('.qo5-list-card .qo8-card-bar > [data-qo5-open="'+ids.reading+'"]').click();
   await page.locator('#qo6-open').click();
   const focus=page.locator('#qo6-focus');
   await focus.waitFor();assert.equal(await focus.getAttribute('data-qo6-index'),'2');
