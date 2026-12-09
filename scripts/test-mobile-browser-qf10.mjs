@@ -32,7 +32,19 @@ for(const engine of [chromium,webkit]){
   const row= id=>page.locator('[data-qf3-id]').filter({has:page.locator('[data-qf3-action]')}).and(page.locator('[data-qf3-id="'+id+'"]'));
   const manage=async(id,action,reason='')=>{await page.evaluate(id=>qf3Manage(id),id);await row(id).locator('[data-qf3-action="'+action+'"]').click();if(reason)await page.locator('#qf3-confirm textarea').fill(reason);await page.locator('[data-qf3-confirm="'+action+'"]').click();};
   await journal();
+  // QO2: actual adapter parity before changing fixture progress.
   const baseline=await rewards();
+  const projection=await page.evaluate(()=>{
+   const before=JSON.stringify(S),p=window.irlQuestPresentationQO2.view();
+   return {ok:p.ok,unchanged:before===JSON.stringify(S),active:p.active.map(r=>({id:r.id,category:r.category,progress:r.progress})),sims:qf2Id('Lantern of Attention'),reading:qf2Id('Beyond the Veil'),media:qf2Id(mobileMediaName),game:qf2Id(window.irlGamesVG9.NAME)};
+  });
+  assert(projection.ok,'QO2 actual projection must resolve');
+  assert(projection.unchanged,'Presentation may not mutate the save');
+  for(const id of [projection.sims,projection.reading,projection.media,projection.game])assert(projection.active.some(r=>r.id===id),'Missing active adventure '+id);
+  assert.equal(projection.active.find(r=>r.id===projection.media).progress.unit,'episodes');
+  assert(projection.active.find(r=>r.id===projection.media).progress.imported>0);
+  assert.equal(projection.active.find(r=>r.id===projection.media).progress.completed,0);
+  assert.equal(projection.active.find(r=>r.id===projection.game).progress.unit,'stages');
   assert(await page.evaluate(()=>qf7Catalogue()),'Actual Sims catalogue must match authored navigation');
   assert(await page.evaluate(()=>qf3Views()?.every(v=>v.ok)),'Actual catalogue must resolve all lifecycle rows');
   await manage(ids.sims,'pause','A device-local fixture reason');
@@ -108,6 +120,10 @@ for(const engine of [chromium,webkit]){
    return {id:mainId,title:main.line,names:definitions.map(q=>q.name)};
   });
   const archivedRewards=await rewards();
+  const archivedProjection=await page.evaluate(({id,names})=>{
+   const p=window.irlQuestPresentationQO2.view();return {ok:p.ok,active:p.active.some(r=>r.id===id),archived:p.archive.some(r=>r.id===id),leak:p.candidates.some(r=>names.includes(r.name))||p.journalNames.some(n=>names.includes(n))};
+  },va);
+  assert(archivedProjection.ok);assert(!archivedProjection.active);assert(archivedProjection.archived);assert(!archivedProjection.leak);
   await journal();
   assert.equal(await page.locator('#panel .va2-archive-shortcut').count(),0);
   assert(await page.evaluate(names=>![...el('panel').querySelectorAll('[data-quest-name]')].some(card=>names.includes(card.dataset.questName)),va.names));
