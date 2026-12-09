@@ -1,0 +1,18 @@
+# Knight armour — Companion skin integration
+
+Source supplied 2026-12-09: `knight armor 3d model.glb`, GLB v2, 60,398,868 bytes, SHA-256 a5d5fbe757e3f571c755d7ef2ada3c4feae3e62225d1d79644048a3fd7720f43; Tripo, 1,108,281 vertices, 1,994,856 triangles, one mesh/material, three embedded 1024×1024 JPEGs (normal, base colour, roughness/metallic), no skeleton or animations. Original remains private; separate distribution licence not evidenced. Companion only, native on hold. Follow SK_MASTER, SS_MASTER, FC_MASTER and current QF/QO rules.
+
+## Product definition (proposed, not released)
+- ID `aldren-knight`, display **Knight of Aldren**, Epic, no gold purchase. Existing Aldren's Orders questline: The Knight's Sword (3 objectives), A Shield for Another (2), The Knight Without a Tournament (2). Earn only on legitimate completion of all three, including historical completions if supported by valid receipts, not from skipped/abandoned/merely tracked quests. No manual account grants.
+- Proposed +8% Defence, +4% max HP, +10% Defence XP, +8% Smithing XP while owned and equipped only; no passive initially, no stacked boosts. Fixed arena style/weapon/shield subject to visual inspection of actual geometry; never invent attached equipment. Balanced against existing Epic Crystalor and Ice Warrior.
+- Unlock remains visible in Earnable wardrobe, no store price; show exact quest requirements, rarity, actual boosts, real thumbnail and rotatable 3D preview. No broken placeholder or native activation.
+
+## Passes and acceptance
+1. Inspect source, preserve material/UVs and texture maps; use existing pinned optimizer, target ~110k triangles, hard cap 250k / 20 MiB; compare actual model visually from multiple angles and record SHA/bytes/count. No unreviewed output approval.
+2. Transfer exact optimized bytes to assets/skins/source/aldren-knight.glb or existing verified binary part format. Hash verification and preview publisher/thumbnail gates. Local git network currently unavailable; connector supports text and base64 blobs but no direct local-file handoff established. Never activate catalogue before real asset transfer.
+3. Implement quest entitlement shared by wardrobe equip, XP and authoritative arena. Use exact existing quest names, numeric completion and valid questCompletions receipts; reconcile QF4 objective skips, archived and abandoned states without revoking legitimate previously earned rewards. Require genuine completed work, fail closed for malformed/missing records, no fabricated completion. Ensure native status candidate and no native writes; mirror catalogue only if required by validation. Test locked/partially complete, skipped, valid historical, equipped/unequipped, reload, malformed records and no shop purchase.
+4. Register reviewed model, Epic rarity, quest unlock and bonuses in shared catalogue; publish real preview/thumbnail, wire quest cross-link and completion feedback. Update authoritative fc2_private.skins/owns_skin with same quest semantics and verify fresh arena profile and mitigation/HP using synthetic fixtures only. Preserve existing profiles and permissions.
+5. Cumulative Companion CI (Chromium/WebKit), Vercel deployment verification and end-to-end unlock/equip/reload/arena tests; physical-device verification separately stated. Roll back by disabling unreleased catalogue/profile without touching quest or account saves.
+
+## Status
+Source audit and existing quest selection complete; no optimized artifact, binary transfer, entitlement release, database migration, account writes or deployment yet. Next: implement isolated quest entitlement and secure real model intake. Keep catalog unlisted until reviewed bytes exist.
