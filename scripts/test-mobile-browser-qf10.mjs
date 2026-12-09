@@ -52,9 +52,24 @@ for(const engine of [chromium,webkit]){
   assert.equal(await page.locator('[data-qo4-card]').count(),1);
   assert.equal(await page.locator('[data-qo4-hero]').count(),1);
   await page.locator('#qo4-status').selectOption('all');await openCard(ids.reading);
-  await page.locator('[data-qo4-pin]').click();assert.equal(await rewards(),baselinePin);
+  await page.locator('[data-qo4-pin="'+ids.reading+'"]').click();assert.equal(await rewards(),baselinePin);
   await page.evaluate(()=>{qo4Expanded=null;qo4Repaint()});
   assert.equal(await page.locator('[data-qo4-card][open]').count(),0);
+  // QO5: a dedicated page, canonical timeline and controls, with no mutation.
+  const beforeDetail=await rewards();
+  await page.locator('.qo5-list-card > [data-qo5-open="'+ids.reading+'"]').click();
+  const detail=page.locator('#qo5-detail');await detail.waitFor();
+  assert.equal(await detail.getAttribute('data-qo5-id'),ids.reading);
+  assert.equal(await page.locator('[data-qo4-card]').count(),0);
+  assert((await detail.innerText()).includes('The Law of the Sublime'));
+  assert.equal(await detail.locator('[data-qf4-open="Beyond the Veil"]').count(),1);
+  assert.equal(await detail.locator('.qo5-objectives').count()>0,true);
+  await detail.locator('.qo5-objectives summary').first().click();
+  assert((await detail.locator('.qo5-objective').first().innerText()).includes('Preface'));
+  await page.goBack();await page.locator('.qo4-journal').waitFor();
+  await page.goForward();await detail.waitFor();
+  await page.locator('#qo5-back').click();await page.locator('.qo4-journal').waitFor();
+  assert.equal(await rewards(),beforeDetail);
   for(const id of [projection.sims,projection.reading,projection.media,projection.game])assert(projection.active.some(r=>r.id===id),'Missing active adventure '+id);
   assert.equal(projection.active.find(r=>r.id===projection.media).progress.unit,'episodes');
   assert(projection.active.find(r=>r.id===projection.media).progress.imported>0);
@@ -151,6 +166,14 @@ for(const engine of [chromium,webkit]){
   assert.equal(await research.locator('[data-va2-open]').count(),0);
   assert.equal(await research.locator('[data-va2-bookmark]').count(),1);
   await page.locator('#qo1-archive-back').click();await page.locator('#qf5-archive').waitFor();
+  assert.equal(await rewards(),archivedRewards);
+  // Archived detail is read-only except the existing recovery/records actions.
+  assert(await page.evaluate(id=>window.irlQuestAdventureQO5.open(id),va.id));
+  await page.locator('#qo5-detail').waitFor();
+  assert.equal(await page.locator('#qo5-detail [data-qf5-id]').count(),1);
+  assert.equal(await page.locator('#qo5-detail [data-va2-session]').count(),0);
+  assert.equal(await page.locator('#qo5-detail [data-qo1-records]').count(),1);
+  await page.locator('#qo5-back').click();
   assert.equal(await rewards(),archivedRewards);
   await journal();assert.equal(await page.locator('#panel .va2-archive-shortcut').count(),0);
   console.log(engine.name(),'QO1 inactive investigations absent, historical controls preserved, rewards unchanged');
