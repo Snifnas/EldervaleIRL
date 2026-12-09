@@ -27,7 +27,7 @@ for(const engine of [chromium,webkit]){
    return {sims:qf2Id('Lantern of Attention'),reading:qf2Id('Beyond the Veil'),media:mobileMediaName,game:G.NAME};
   });
   const rewards=()=>page.evaluate(()=>JSON.stringify({xp:S.xp,coins:S.coins,qp:S.qp,inventory:S.inventory,quests:S.quests,questMinutes:S.questMinutes,questCompletions:S.questCompletions,daily:S.daily}));
-  const journal=async()=>{await page.evaluate(()=>{if(el('modal').open)closeDialog();mc6Filter='All';switchGameTab('Quests');renderMobileQuestsMC6()});await page.locator('#qf3-open').waitFor()};
+  const journal=async()=>{await page.evaluate(()=>{if(el('modal').open)closeDialog();mc6Filter='All';qo3Navigate('active');renderMobileQuestsMC6()});await page.locator('#qf3-open').waitFor()};
   const state=()=>page.evaluate(()=>JSON.parse(JSON.stringify(S)));
   const row= id=>page.locator('[data-qf3-id]').filter({has:page.locator('[data-qf3-action]')}).and(page.locator('[data-qf3-id="'+id+'"]'));
   const manage=async(id,action,reason='')=>{await page.evaluate(id=>qf3Manage(id),id);await row(id).locator('[data-qf3-action="'+action+'"]').click();if(reason)await page.locator('#qf3-confirm textarea').fill(reason);await page.locator('[data-qf3-confirm="'+action+'"]').click();};
@@ -61,7 +61,7 @@ for(const engine of [chromium,webkit]){
   await manage(ids.sims,'abandon');await page.waitForFunction(id=>S.questLifecycleV1.rows[id].status==='abandoned',ids.sims);
   await page.locator('#qf3-close').click();await page.locator('#qf5-open').click();await archived.locator('[data-qf5-action="resume"]').click();
   await page.waitForFunction(id=>S.questLifecycleV1.rows[id].status==='active',ids.sims);assert.equal(await rewards(),baseline);
-  await journal();await page.locator('#qf8-open').click();await page.locator('[data-qf8-event="lifecycle:1"]').waitFor();assert.equal(await page.locator('[data-qf8-event]').count(),3);await page.locator('#qf8-close').click();
+  await journal();await page.locator('#qf5-open').click();await page.locator('#qf8-open').click();await page.locator('[data-qf8-event="lifecycle:1"]').waitFor();assert.equal(await page.locator('[data-qf8-event]').count(),3);await page.locator('#qf8-close').click();
   // Stale command and owner switch are rejected by the real lifecycle bridge.
   const stale=await page.evaluate(async id=>window.irlQuestLifecycleQF2.commit({id,action:'pause',expectedRevision:0,at:new Date().toISOString()}),ids.sims);assert.equal(stale.status,'duplicate');
   await page.evaluate(()=>window.__qf10ClaimMode='conflict');await manage(ids.sims,'pause','This must not be stored');
@@ -101,7 +101,7 @@ for(const engine of [chromium,webkit]){
    await page.locator('#qf6-stages').getByRole('button',{name:'Revisit and confirm',exact:true}).first().click();
    await page.waitForFunction(({name,p})=>qf6Progress(S,qf6Spec(name))?.prefix===p+2,{name,p});
   }
-  await journal();await page.locator('#qf8-open').click();await page.locator('#qf8-action').selectOption('skip');assert.equal(await page.locator('[data-qf8-event]').count(),3);
+  await journal();await page.locator('#qf5-open').click();await page.locator('#qf8-open').click();await page.locator('#qf8-action').selectOption('skip');assert.equal(await page.locator('[data-qf8-event]').count(),3);
   assert(await page.evaluate(()=>!JSON.stringify(S).includes('This must not be stored')));
   await page.locator('#qf8-close').click();
   const final=await state();assert.equal(final.questElectivesV1.chapters['Lantern of Attention'].status,'resumed');assert.equal(final.quests['Beyond the Veil'],2);assert.equal(final.questDecisionHistoryV1.events.length,10);
@@ -139,6 +139,22 @@ for(const engine of [chromium,webkit]){
   assert.equal(await rewards(),archivedRewards);
   await journal();assert.equal(await page.locator('#panel .va2-archive-shortcut').count(),0);
   console.log(engine.name(),'QO1 inactive investigations absent, historical controls preserved, rewards unchanged');
+  // QO3 navigation, separate page contents, history and account isolation.
+  await page.locator('#qo3-discover').click();await page.locator('#qo3-content h2').waitFor();
+  assert.equal(await page.locator('#panel #fa10-board').count(),1);
+  assert.equal(await page.locator('#panel .va2-archive-shortcut').count(),0);
+  assert.equal(await page.locator('#panel [data-qo3-section="discover"][aria-current="page"]').count(),1);
+  assert(page.url().endsWith('#quests/discover'));
+  await page.locator('#qf5-open').click();await page.locator('#panel #qf5-archive').waitFor();
+  assert.equal(await page.locator('#modal #qf5-archive').count(),0);
+  assert.equal(await page.locator('#panel #qf8-open').count(),1);
+  assert.equal(await page.locator('#panel #fa10-board').count(),0);
+  await page.goBack();await page.locator('[data-qo3-section="discover"][aria-current="page"]').waitFor();
+  await page.goForward();await page.locator('[data-qo3-section="archive"][aria-current="page"]').waitFor();
+  await page.evaluate(()=>{window.__qf10Owner='other';window.dispatchEvent(new Event('irl-profile-change'))});
+  await page.locator('[data-qo3-section="active"][aria-current="page"]').waitFor();
+  await page.evaluate(()=>{window.__qf10Owner='nuninhooo';window.dispatchEvent(new Event('irl-profile-change'))});
+  assert.equal(await page.evaluate(()=>window.irlQuestNavigationQO3.section()),'active');
   await context.close();
  }finally{await browser.close()}
 }
