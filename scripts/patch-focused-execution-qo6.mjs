@@ -27,7 +27,7 @@ function qo6Fresh(f){
 }
 function qo6Finish(f,result,before,partial=false){
  if(!qo6Live(f))return;
- f.busy=false;f.outcome=window.irlQO6.focusOutcome(result,partial);
+ f.busy=false;f.outcome=window.irlQO6.focusOutcome(result,partial);\n if(partial&&(result==='confirmed'||result==='recorded')){const fresh=qo6Fresh(f);if(fresh)f.target=fresh}
  f.lines=(result==='confirmed'||result==='recorded')&&before?window.irlQO6.rewardDelta(before,snapshotProgress()):[];
  renderMobileQuestsMC6();
 }
@@ -127,7 +127,7 @@ function qo6Render(root,f){
   const b=qo4Button(t.family==='media'?'Confirm episode watched':'Confirm stage completed',()=>void qo6Submit(f,null),'mc6-primary');b.id='qo6-confirm';b.disabled=!qf3Ready();controls.append(b,qo4Button('Choose or revisit stage',()=>qf6Open(t.member)));
  }
  if(!qf3Ready()&&t.family!=='ordinary')controls.append(qo4Node('small','Sync your character before recording progress.'));
- const r=qo4Fresh(t.id);if(r?.tracked||r?.followup){const untrack=qo4Button('Untrack',()=>{qo6Forget();qo5Forget();qo4Untrack(t.id);renderMobileQuestsMC6()});untrack.dataset.mc6Clear='';controls.append(untrack)}
+ const r=qo4Fresh(t.id);if(r?.tracked||r?.followup){const untrack=qo4Button('Untrack',()=>{qo6Forget();qo5Close();qo4Untrack(t.id);renderMobileQuestsMC6()});untrack.dataset.mc6Clear='';controls.append(untrack)}
  host.append(controls);
 }
 window.irlQuestFocusQO6={open:qo6Open};
