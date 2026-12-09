@@ -1,0 +1,36 @@
+import assert from 'node:assert/strict';
+import {FIELD,questId,migrateLifecycle,lifecycleView,transitionLifecycle,projectQuestlines} from '../shared/quests/lifecycle.mjs';
+const at='2026-12-09T00:00:00.000Z',at2='2026-12-09T00:01:00.000Z';
+const legacy={name:'fixture',quests:{A:1,B:0},discoveredQuests:{A:true},questCompletions:{},xp:{Magic:200},coins:91,qp:2,inventory:{Sword:1},trackedQuest:'A',followupQuest:'B',nativeMediaV1:{opaque:true},nativeGamesV1:{opaque:true},log:[{quest:'A',xp:200}]};
+const before=JSON.stringify(legacy),q=(name,n)=>[name,'Novice','',Array.from({length:n},()=>['x','Magic',5]),[],0,0,''];
+const options={snapshot:legacy,quests:[q('A',2),q('B',1),q('C',1)],sites:[{q:'A',line:'A book'},{q:'B',line:'A book'},{q:'C'}],ordinaryEligible:q=>q[0]!=='B',specialistModels:[{name:'D',line:'A book',known:true,done:false,locked:false,total:3},{name:'Unknown',total:null}],routes:[{family:'media',key:'show',title:'Show',view:{status:'accepted',done:false},eligible:true},{family:'game',key:'game',title:'Game',view:{status:'unaccepted'},eligible:true},{family:'game',key:'broken',title:'Broken',view:{status:'invalid'},eligible:true}]};
+const catalog=projectQuestlines(options),byId=id=>catalog.find(d=>d.id===id);
+const line=questId('ordinary','line','A book'),single=questId('ordinary','quest','C'),special=questId('specialist','line','A book');
+assert.equal(catalog.length,5);assert.deepEqual(byId(line).members,['A','B']);assert.notEqual(line,special);
+assert.equal(lifecycleView(legacy,byId(line)).status,'active');assert.equal(lifecycleView(legacy,byId(single)).status,'available');
+assert.equal(lifecycleView(legacy,byId(special)).status,'active');assert.equal(lifecycleView(legacy,byId(questId('media','route','show'))).status,'active');assert.equal(lifecycleView(legacy,byId(questId('game','route','game'))).status,'available');
+assert.deepEqual(migrateLifecycle(legacy),{ok:true,sidecar:{schema:1,revision:0,rows:{}},legacy:true});assert.equal(JSON.stringify(legacy),before);
+const run=(s,id,action,expectedRevision,t=at)=>transitionLifecycle(s,catalog,{id,action,expectedRevision,at:t});
+let r=run(legacy,line,'pause',0);assert(r.ok);assert.equal(r.status,'on-hold');assert.equal(lifecycleView(r.snapshot,byId(line)).status,'on-hold');assert.equal(JSON.stringify(legacy),before);
+const {[FIELD]:ignored,...same}=r.snapshot;assert.deepEqual(same,legacy);
+assert.equal(run(r.snapshot,line,'resume',0).reason,'stale-revision');assert.equal(run(r.snapshot,line,'pause',1).reason,'invalid-transition');
+r=run(r.snapshot,line,'abandon',1,at2);assert.equal(r.status,'abandoned');assert.equal(run(r.snapshot,line,'resume',2,at).reason,'stale-time');
+r=run(r.snapshot,line,'resume',2,at2);assert.equal(r.status,'active');assert.equal(r.snapshot.quests.A,1);
+r=run(r.snapshot,single,'decline',3,at2);assert.equal(r.status,'declined');assert.equal(lifecycleView(r.snapshot,byId(single)).status,'declined');
+r=run(r.snapshot,single,'restore',4,at2);assert.equal(r.status,'available');assert.equal(r.sidecar.revision,5);
+for(const a of ['complete','accept','__proto__'])assert.equal(run(r.snapshot,line,a,5).reason,'invalid-transition');
+assert.equal(run(r.snapshot,questId('ordinary','quest','missing'),'pause',5).reason,'unknown-questline');
+const finished={...byId(line),completed:true};assert.equal(lifecycleView(r.snapshot,finished).status,'completed');
+assert.equal(transitionLifecycle(r.snapshot,[finished],{id:line,action:'abandon',expectedRevision:5,at:at2}).reason,'invalid-transition');
+for(const x of [null,{schema:2,revision:0,rows:{}},{schema:1,revision:-1,rows:{}},{schema:1,revision:0,rows:{[line]:{status:'completed',at}}},{schema:1,revision:0,rows:{[line]:{status:'active',at:'invalid'}}}]){
+ const state={...legacy,[FIELD]:x},frozen=JSON.stringify(state);assert(!migrateLifecycle(state).ok);assert(!run(state,line,'pause',0).ok);assert.equal(JSON.stringify(state),frozen);
+}
+const future=questId('specialist','quest','Future route'),withUnknown={...legacy,[FIELD]:{schema:1,revision:7,rows:{[future]:{status:'abandoned',at}}}};
+const preserved=run(withUnknown,line,'pause',7);assert.deepEqual(preserved.sidecar.rows[future],withUnknown[FIELD].rows[future]);assert.equal(preserved.sidecar.revision,8);
+const roundtrip=JSON.parse(JSON.stringify(preserved.snapshot));assert.equal(lifecycleView(roundtrip,byId(line)).status,'on-hold');assert.equal(lifecycleView(roundtrip,{...byId(line),accepted:false}).reason,'inconsistent-progress');
+assert.equal(transitionLifecycle(legacy,[{...byId(single),eligible:false}],{id:single,action:'decline',expectedRevision:0,at}).reason,'invalid-transition');
+assert.equal(questId('ordinary','quest','A B'),'ordinary:quest:A%20B');
+assert.throws(()=>projectQuestlines({...options,sites:[...options.sites,{q:'A',line:'Different'}]}));
+assert.throws(()=>projectQuestlines({...options,snapshot:{...legacy,quests:{A:-1}}}));
+assert.equal(JSON.stringify(legacy),before);
+console.log('QF1 lifecycle: legacy projection, namespace isolation, transitions, stale commands, unsupported state, reward preservation, round-trip passed');
