@@ -9,7 +9,7 @@ for(const engine of [chromium,webkit]){
   await page.evaluate(()=>{window.irlAccountId=()=> 'fa10-fixture';window.irlProgressReady=()=>true;save=()=>{};S.discoveredQuests={};S.quests={};S.questMinutes={};S.trackedQuest=null;});
   await page.locator('#tabs [data-tab="Quests"]').click();
   const before=await page.evaluate(()=>JSON.stringify({quests:S.quests,known:S.discoveredQuests,track:S.trackedQuest,xp:S.xp,coins:S.coins}));
-  await page.locator('#fa10-board').click();await page.locator('#fa10-results').waitFor();
+  await page.locator('#qo3-discover').click();await page.locator('#fa10-board').click();await page.locator('#fa10-results').waitFor();
   assert.equal(await page.locator('#fa10-results [data-fa10-open]').count(),8);
   await page.locator('#fa10-next').click();assert.equal(await page.locator('#fa10-results [data-fa10-open]').count(),8);
   await page.locator('#fa10-search').fill('The Evidence of an Empty Box');assert.equal(await page.locator('#fa10-results [data-fa10-open]').count(),0);
