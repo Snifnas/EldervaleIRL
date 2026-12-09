@@ -88,7 +88,7 @@ for(const engine of [chromium,webkit]){
   await page.locator('#qf3-close').click();await page.locator('#qf5-open').click();
   const archived=page.locator('[data-qf5-id="'+ids.sims+'"]');await archived.waitFor();assert((await archived.innerText()).includes('On hold'));
   await archived.getByRole('button',{name:'Find alternatives',exact:true}).click();
-  await page.locator('#qf9-alternatives').waitFor();assert(!await page.locator('[data-qf9-candidate="Lantern of Attention"]').count());await page.locator('#qf9-close').click();
+  await page.locator('#qo7-results').waitFor();assert.equal(await page.locator('[data-qo7-mode="recommended"][aria-pressed="true"]').count(),1);assert.equal(await page.evaluate(()=>window.irlQuestDiscoveryQO7.filters().exclude),ids.sims);assert.equal(await page.locator('[data-qo3-adventure="'+ids.sims+'"]').count(),0);await page.locator('#qf5-open').click();
   await manage(ids.sims,'abandon');await page.waitForFunction(id=>S.questLifecycleV1.rows[id].status==='abandoned',ids.sims);
   await page.locator('#qf3-close').click();await page.locator('#qf5-open').click();await archived.locator('[data-qf5-action="resume"]').click();
   await page.waitForFunction(id=>S.questLifecycleV1.rows[id].status==='active',ids.sims);assert.equal(await rewards(),baseline);
@@ -219,6 +219,9 @@ for(const engine of [chromium,webkit]){
   console.log(engine.name(),'QO1 inactive investigations absent, historical controls preserved, rewards unchanged');
   // QO3 navigation, separate page contents, history and account isolation.
   await page.locator('#qo3-discover').click();await page.locator('#qo3-content h2').waitFor();
+  assert(await page.evaluate(()=>!window.irlQuestDiscoveryQO7.view().some(r=>r.title.startsWith('The Veiled Archive'))));
+  await page.locator('#qo7-search').fill('The Sealed Manuscript');assert.equal(await page.locator('#qo7-results [data-qo3-adventure]').count(),0);
+  await page.locator('#qo7-search').fill('');
   assert.equal(await page.locator('#panel #fa10-board').count(),1);
   assert.equal(await page.locator('#panel .va2-archive-shortcut').count(),0);
   assert.equal(await page.locator('#panel [data-qo3-section="discover"][aria-current="page"]').count(),1);
