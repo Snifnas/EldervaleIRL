@@ -12,8 +12,8 @@ export function patchSpecialistRoutes(html,core){
  replace("if(kind!=='complete'||v.current.id!==id)return false;","if(kind!=='complete')return false;");
  replace("if(!after.current||after.current.season!==e.season){\n recordMilestone('media:'+mobileMediaID+':chapter:'+e.season,'media',mobileMediaName+' · Chapter '+e.season,'Viewing chapter completed',stamp);\n msg('ARCHIVE COLLECTIBLE: Chapter '+e.season+' film canister.','rare');\n const cosmetic={4:\"Observer's Timepiece\",5:'Lens of Discernment',7:\"Mentalist's Mantle\"}[e.season];","for(let i=v.p;i<after.p;i++){const season=mobileMediaRoute[i].season;if(mobileMediaRoute[i+1]?.season===season)continue;\n recordMilestone('media:'+mobileMediaID+':chapter:'+season,'media',mobileMediaName+' · Chapter '+season,'Viewing chapter completed',stamp);\n msg('ARCHIVE COLLECTIBLE: Chapter '+season+' film canister.','rare');\n const cosmetic={4:\"Observer's Timepiece\",5:'Lens of Discernment',7:\"Mentalist's Mantle\"}[season];");
  // Archive uses actual sparse history, not only compacted legacy receipts.
- replace("covered:media.p,archived:media.archive,skills:['Thieving'],history:media.r.viewed.map(r=>({label:r.id.toUpperCase(),status:'completed',at:r.at}))","covered:media.p,archived:media.archive,skills:['Thieving'],progress:qf6Progress(S,qf6Spec(mobileMediaName)),history:media.r.viewed.map(r=>({label:r.id.toUpperCase(),status:'completed',at:r.at}))");
- replace("covered:game.p,archived:game.archive,skills:['Ranged','Agility','Thieving'],history:game.history.map(h=>({label:h.label,status:h.status,at:h.at}))","covered:game.p,archived:game.archive,skills:['Ranged','Agility','Thieving'],progress:qf6Progress(S,qf6Spec(G.NAME)),history:game.history.map(h=>({label:h.label,status:h.status,at:h.at}))");
+ replace("covered:media.p,archived:media.archive,skills:['Thieving'],history:media.r.viewed.map(r=>({label:r.id.toUpperCase(),status:'completed',at:r.at}))","covered:media.p,archived:media.archive,skills:['Thieving'],progress:qf6Progress(S,qf6Spec(mobileMediaName)),stageLabels:mobileMediaRoute.map(x=>x.id.toUpperCase()),history:media.r.viewed.map(r=>({label:r.id.toUpperCase(),status:'completed',at:r.at}))");
+ replace("covered:game.p,archived:game.archive,skills:['Ranged','Agility','Thieving'],history:game.history.map(h=>({label:h.label,status:h.status,at:h.at}))","covered:game.p,archived:game.archive,skills:['Ranged','Agility','Thieving'],progress:qf6Progress(S,qf6Spec(G.NAME)),stageLabels:G.definitions.route.steps.map(x=>x.label),history:game.history.map(h=>({label:h.label,status:h.status,at:h.at}))");
  return html;
 }
 export function patchGameRoutes(js){
@@ -22,5 +22,13 @@ export function patchGameRoutes(js){
  replace("if(!v.current||cmd.step!==v.current.id||at<last||at<point)return null;","if(!v.current||at<last||at<point)return null;const i=route.steps.findIndex(x=>x.id===cmd.step),M=w.irlQF6;if(cmd.kind==='complete'&&M){const p=M.routeView(s,'game:'+ID,route.steps.map(x=>x.id),r.archived,r.completed);if(!M.routeCanWork(p,i))return null;const stage=route.steps[i];v.current={id:stage.id,label:stage.label,reward:budget(i)}}else if(cmd.step!==v.current.id)return null;");
  replace("const b=v.current.reward,actual={};r.completed.push({id:cmd.step,at});","const b=v.current.reward,actual={};let appended=[{id:cmd.step,at}];if(M){const delta=M.finishRoute(s,'game:'+ID,route.steps.map(x=>x.id),r.archived,r.completed,i,at);if(!delta)return null;if(delta.ledger)s[M.ROUTE_FIELD]=delta.ledger;appended=delta.append}r.completed.push(...appended);");
  replace("cosmetics.filter(d=>d.step===cmd.step)","cosmetics.filter(d=>appended.some(c=>c.id===d.step))");
+ return js;
+}
+
+export function patchInvestigationPanel(js){
+ const replace=(a,b)=>{assert(js.includes(a),'QF6 investigation anchor missing: '+a.slice(0,100));js=js.replace(a,b)};
+ replace("const all=quests.filter(q=>q.archive&&!q.archive.branch).sort","const all=models(s,new Set()).filter(q=>q.archive&&!q.archive.branch).sort");
+ replace("current=all.find(q=>!q.done&&!q.locked)","current=quests.find(q=>q.archive&&!q.archive.branch&&!q.done&&!q.locked)");
+ replace(":'<p>Investigation complete.</p>')",":(done===all.length?'<p>Investigation complete.</p>':'<p>No active investigation. Resume an inactive path in the adventure archive.</p>'))");
  return js;
 }

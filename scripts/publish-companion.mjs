@@ -7,7 +7,7 @@ import {patchQuestLifecycle} from './patch-quest-lifecycle-qf2.mjs';
 import {patchQuestManagement} from './patch-quest-management-qf3.mjs';
 import {patchQuestObjectives,patchReadingObjectives} from './patch-quest-objectives-qf4.mjs';
 import {patchAdventureArchive} from './patch-adventure-archive-qf5.mjs';
-import {patchSpecialistRoutes,patchGameRoutes} from './patch-specialist-routes-qf6.mjs';
+import {patchSpecialistRoutes,patchGameRoutes,patchInvestigationPanel} from './patch-specialist-routes-qf6.mjs';
 import {createHash} from 'node:crypto';
 import {publishTripo} from './publish-tripo.mjs';
 import {publishCharacter} from './export-character-ec7.mjs';
@@ -120,7 +120,7 @@ for(const rel of files){
 }
 await writeFile(output+'/index.html',html);
 await writeFile(output+'/mobile-games-vg9.js',patchGameRoutes(await readFile('mobile-games-vg9.js','utf8')));
-await writeFile(output+'/mobile-quest-sync-mc9.js',patchReadingObjectives(await readFile('mobile-quest-sync-mc9.js','utf8')));
+await writeFile(output+'/mobile-quest-sync-mc9.js',patchInvestigationPanel(patchReadingObjectives(await readFile('mobile-quest-sync-mc9.js','utf8'))));
 // Viewer code and meshes are optional same-origin assets, never shell precache.
 const characterAssets=['./mobile-character-ec7.js',...await publishCharacter(output),...await publishTripo(output)];
 await cp('mobile-character-ec7.js',output+'/mobile-character-ec7.js');

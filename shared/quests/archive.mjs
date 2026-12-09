@@ -22,9 +22,9 @@ export function archiveQuestFact(s,{name,total,known,done,skills=[],category='Qu
  const history=consistent&&ledger.hasLedger?ledger.statuses.flatMap((status,i)=>status==='skipped'?[{label:typeof steps[i]==='string'?steps[i]:'Objective '+(i+1),status:'skipped',at:null}]:[]):[];
  return {name,total,completed,skipped,credited,done:consistent&&done===true,skills:unique(skills),category,at:time(receipt?.t),history,consistent};
 }
-export function archiveRouteFact({id,name,category,total,covered,archived,history=[],skills=[],progress=null}){
+export function archiveRouteFact({id,name,category,total,covered,archived,history=[],skills=[],progress=null,stageLabels=[]}){
  if(typeof id!=='string'||typeof name!=='string'||!nat(total)||total<1||!nat(covered)||!nat(archived)||archived>covered||covered>total)return null;
- const entries=(progress?progress.history.map(h=>({label:history.find(e=>e.id===h.id)?.label??h.id.toUpperCase(),status:h.status,at:h.at})):history).filter(h=>h&&typeof h.label==='string'&&['archived','completed','skipped'].includes(h.status)).slice(0,512).map(h=>({label:h.label,status:h.status,at:time(h.at)}));
+ const entries=(progress?progress.history.map(h=>({label:stageLabels[h.index]??history.find(e=>e.id===h.id)?.label??h.id.toUpperCase(),status:h.status,at:h.at})):history).filter(h=>h&&typeof h.label==='string'&&['archived','completed','skipped'].includes(h.status)).slice(0,512).map(h=>({label:h.label,status:h.status,at:time(h.at)}));
  return {id,name,category,total,completed:progress?.completed??covered-archived,skipped:progress?.skipped??0,archived,credited:null,skills:unique(skills),done:covered===total,at:latest(entries.filter(h=>h.status==='completed').map(h=>h.at)),history:entries,consistent:true};
 }
 export function buildAdventureArchive(s,views,facts,routes=[]){

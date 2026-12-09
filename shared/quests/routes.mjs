@@ -15,10 +15,10 @@ export function routeLedger(s){
  return v;
 }
 export function routeView(s,k,ids,archived,records){
- const ledger=routeLedger(s);if(!ledger||!validKey(k)||!Array.isArray(ids)||ids.length<2||ids.length>512||new Set(ids).size!==ids.length||ids.some(x=>typeof x!=='string')||!nat(archived)||archived>=ids.length||!Array.isArray(records)||archived+records.length>ids.length)return null;
+ const ledger=routeLedger(s);if(!ledger||!validKey(k)||!Array.isArray(ids)||ids.length<2||ids.length>512||new Set(ids).size!==ids.length||ids.some(x=>typeof x!=='string')||!nat(archived)||archived>ids.length||!Array.isArray(records)||archived+records.length>ids.length)return null;
  const prefix=archived+records.length,row=own(ledger.routes,k),steps=row?.steps??{};
  if(row&&(row.total!==ids.length||row.archived!==archived))return null;
- if(records.some((r,i)=>!r||r.id!==ids[archived+i]||!stamp(r.at)))return null;
+ if(records.some((r,i)=>!r||r.id!==ids[archived+i]||typeof r.at!=='string'||!r.at||r.at.length>64))return null;
  for(const [j,x] of Object.entries(steps)){const i=Number(j);if(x.id!==ids[i]||i<prefix&&(x.status!=='completed'||x.at>records[i-archived].at)||i===prefix&&x.status==='completed')return null}
  let frontier=prefix;while(frontier<ids.length&&own(steps,String(frontier)))frontier++;
  if(Object.keys(steps).some(j=>Number(j)>frontier))return null;
@@ -40,7 +40,7 @@ export function skipRoute(s,k,ids,archived,records,i,revision,at){
 // Returns a write plan, never touches the input or rewards. Canonical at is the
 // reconciliation time for deferred receipts; the sparse ledger retains original at.
 export function finishRoute(s,k,ids,archived,records,i,at){
- const v=routeView(s,k,ids,archived,records);if(!routeCanWork(v,i)||!stamp(at)||records.length&&at<records.at(-1).at)return null;
+ const v=routeView(s,k,ids,archived,records);if(!routeCanWork(v,i)||!stamp(at)||records.length&&Number.isFinite(Date.parse(records.at(-1).at))&&Date.parse(at)<Date.parse(records.at(-1).at))return null;
  if(!v.hasLedger&&i===v.prefix)return {ledger:null,append:[{id:ids[i],at}],before:v.prefix,after:i+1};
  const ledger=put(s,k,ids,archived,i,'completed',at);if(!ledger)return null;
  const rows=ledger.routes[k].steps,append=[];let prefix=v.prefix;

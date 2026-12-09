@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import * as M from '../shared/quests/routes.mjs';
-import {patchGameRoutes,patchSpecialistRoutes} from './patch-specialist-routes-qf6.mjs';
+import {patchGameRoutes,patchSpecialistRoutes,patchInvestigationPanel} from './patch-specialist-routes-qf6.mjs';
 import {patchQuestLifecycle} from './patch-quest-lifecycle-qf2.mjs';
 import {patchQuestManagement} from './patch-quest-management-qf3.mjs';
 import {patchQuestObjectives} from './patch-quest-objectives-qf4.mjs';
@@ -29,3 +29,29 @@ const html=patchSpecialistRoutes(patchAdventureArchive(patchQuestObjectives(patc
 for(const m of html.matchAll(/<script>([\s\S]*?)<\/script>/g))new Function(m[1]);
 assert(html.includes("qf6Mount(root)"));assert(html.includes("action!=='bookmark'&&!qf2Allowed(name)"));assert(html.includes("for(let i=v.p;i<after.p;i++)"));
 console.log('QF6 sparse route, real game reducer, archive and published script syntax passed');
+
+assert.equal(M.routeView({},'media:fixture',ids,4,[]).statuses.every(x=>x==='archived'),true);
+assert(M.routeView({},'media:fixture',ids,1,[{id:'two',at:'2026-12-09T01:00:00Z'}]));
+const routeSource=html.slice(html.indexOf('const mobileMediaRoute='),html.indexOf('function mobileMediaVisible('));
+const commandSource=html.slice(html.indexOf('async function mobileMediaCommand('),html.indexOf('function mountMobileMedia('));
+const mediaHarness=new Function('window','assert','M',routeSource+commandSource+`
+ const route=mobileMediaRoute,archived=route.length-4,key='media:'+mobileMediaID,ids=route.map(x=>x.id);
+ let S={name:'fixture',xp:{Thieving:0},coins:0,log:[],nativeMediaV1:{[mobileMediaID]:{owner:'fixture',schema:1,route:mobileMediaID,route_version:1,accepted_at:'2026-12-09T01:00:00.000Z',archived_through:ids[archived-1],viewed:[]}}};
+ let rewardBatch=false,events=[];
+ window.irlAccountId=()=> 'fixture';window.irlProgressReady=()=>true;window.irlClaimHabitMC1=async apply=>apply()?'confirmed':'duplicate';
+ const qf2Allowed=()=>true,snapshotProgress=()=>({}),gain=(k,x)=>S.xp[k]+=x,msg=()=>{},recordMilestone=id=>events.push(id),checkUnlocks=()=>{},updateDiaries=()=>{},render=()=>{},progressSummary=()=>{},toast=()=>{};
+return (async()=>{
+ const at=new Date().toISOString();
+ S=M.skipRoute(S,key,ids,archived,[],archived,0,at);assert(S);
+ await mobileMediaCommand('complete',ids[archived+1]);assert.equal(S.xp.Thieving,32);assert.equal(S.coins,10);assert.equal(mobileMediaView(S).p,archived);assert.equal(events.length,0);
+ await mobileMediaCommand('complete',ids[archived+1]);assert.equal(S.xp.Thieving,32);
+ await mobileMediaCommand('complete',ids.at(-1));assert.equal(S.xp.Thieving,32);assert.equal(events.length,0);
+ await mobileMediaCommand('complete',ids[archived]);assert.equal(mobileMediaView(S).p,archived+2);
+ await mobileMediaCommand('complete',ids[archived+2]);assert.equal(events.length,0);
+ await mobileMediaCommand('complete',ids.at(-1));assert.equal(S.xp.Thieving,128);assert.equal(S.coins,40);assert(mobileMediaView(S).done);assert(events.includes('media:'+mobileMediaID+':finished'));assert.equal(events.filter(x=>x.endsWith(':finished')).length,1);
+ return true;
+})()`);
+assert(await mediaHarness({irlQF6:M},assert,M));
+const investigation=patchInvestigationPanel(await readFile('mobile-quest-sync-mc9.js','utf8')),iw={};new Function('window',investigation)(iw);
+const first=iw.irlQuestSyncMC9.definitions.find(q=>q.archive&&!q.archive.branch),privateState={name:first.owner,quests:{},discoveredQuests:{}};
+const panel=iw.irlQuestSyncMC9.archivePanel([],privateState,String);assert(panel.includes('Open private dossier'));assert(panel.includes('No active investigation'));assert(!panel.includes('Investigation complete.'));
