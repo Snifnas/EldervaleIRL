@@ -7,6 +7,13 @@ on:
       - 'mobile-*.js'
       - 'mobile-wardrobe-sk4.mjs'
       - 'shared/skins/**'
+      - 'shared/quests/**'
+      - 'scripts/patch-quest-*.mjs'
+      - 'scripts/patch-adventure-archive-qf5.mjs'
+      - 'scripts/patch-specialist-routes-qf6.mjs'
+      - 'scripts/patch-elective-progression-qf7.mjs'
+      - 'scripts/patch-decision-chronicle-qf8.mjs'
+      - 'scripts/test-*-qf*.mjs'
       - 'mobile-avatar-tripo*.mjs'
       - 'assets/mobile-avatar/tripo/**'
       - 'assets/skins/**'
@@ -58,6 +65,13 @@ on:
       - 'mobile-*.js'
       - 'mobile-wardrobe-sk4.mjs'
       - 'shared/skins/**'
+      - 'shared/quests/**'
+      - 'scripts/patch-quest-*.mjs'
+      - 'scripts/patch-adventure-archive-qf5.mjs'
+      - 'scripts/patch-specialist-routes-qf6.mjs'
+      - 'scripts/patch-elective-progression-qf7.mjs'
+      - 'scripts/patch-decision-chronicle-qf8.mjs'
+      - 'scripts/test-*-qf*.mjs'
       - 'mobile-avatar-tripo*.mjs'
       - 'assets/mobile-avatar/tripo/**'
       - 'assets/skins/**'
@@ -151,3 +165,4 @@ jobs:
           node scripts/test-mobile-browser-mc8.mjs
           node scripts/test-mobile-browser-mc9.mjs
           node scripts/test-mobile-browser-fa10.mjs
+          node scripts/test-mobile-browser-qf10.mjs
