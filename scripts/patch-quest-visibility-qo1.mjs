@@ -29,6 +29,9 @@ window.addEventListener('irl-profile-change',()=>{if(el('qo1-archive-records'))c
 `;
  replace('function renderMobileQuestsMC6(){',helpers+'\nfunction renderMobileQuestsMC6(){');
  replace('window.irlQuestSyncMC9.archivePanel(native,S,esc)+window.irlProgressMC6.journal','qo1ArchiveShortcut(native)+window.irlProgressMC6.journal');
+ // A paused or abandoned Sims line must not leave a curriculum shortcut behind.
+ replace("if(!qf7Catalogue()||!qf7Started())return;","if(!qf7Catalogue()||!qf7Started()||!qf7LineAllowed())return;");
+ replace("if(!owner||!qf3Ready()||!qf7Catalogue()||!qf7Started())return;","if(!owner||!qf3Ready()||!qf7Catalogue()||!qf7Started()||!qf7LineAllowed())return;");
  // Only offer the historical panel on actual investigation rows of QF5.
  replace("card.dataset.qf5Id=r.id;","card.dataset.qf5Id=r.id;\n   if(qo1ArchiveRecordsRow(r)){const records=node('button','Open investigation records','btn');records.type='button';records.dataset.qo1Records='true';records.onclick=()=>{if(live()&&!busy)qo1OpenArchiveRecords()};card.append(records)}");
  return html;
@@ -63,6 +66,8 @@ export function verifyQuestVisibilityQO1(html,js){
  assert(!archived.includes('data-va2-open='));
  assert(html.includes('qo1ArchiveShortcut(native)+window.irlProgressMC6.journal'));
  assert(html.includes('bindArchiveVA2(host)'));
+ assert(html.includes('!qf7Started()||!qf7LineAllowed()'));
+
  assert(html.includes('if(S[key]&&!qf3Visible(S[key]))'));
  for(const m of html.matchAll(/<script>([\s\S]*?)<\/script>/g))new Function(m[1]);
  console.log('QO1 lifecycle visibility, archive-only research tools, stale tracker guard and published syntax passed');
