@@ -28,6 +28,7 @@ for(const engine of [chromium,webkit]){
   });
   const rewards=()=>page.evaluate(()=>JSON.stringify({xp:S.xp,coins:S.coins,qp:S.qp,inventory:S.inventory,quests:S.quests,questMinutes:S.questMinutes,questCompletions:S.questCompletions,daily:S.daily}));
   const journal=async()=>{await page.evaluate(()=>{if(el('modal').open)closeDialog();mc6Filter='All';qo3Navigate('active');renderMobileQuestsMC6()});await page.locator('#qf3-open').waitFor()};
+  const openCard=async id=>{const card=page.locator('[data-qo4-card="'+id+'"]');await card.waitFor();if(await card.getAttribute('open')===null)await card.locator(':scope > summary').click();return card};
   const state=()=>page.evaluate(()=>JSON.parse(JSON.stringify(S)));
   const row= id=>page.locator('[data-qf3-id]').filter({has:page.locator('[data-qf3-action]')}).and(page.locator('[data-qf3-id="'+id+'"]'));
   const manage=async(id,action,reason='')=>{await page.evaluate(id=>qf3Manage(id),id);await row(id).locator('[data-qf3-action="'+action+'"]').click();if(reason)await page.locator('#qf3-confirm textarea').fill(reason);await page.locator('[data-qf3-confirm="'+action+'"]').click();};
@@ -40,6 +41,20 @@ for(const engine of [chromium,webkit]){
   });
   assert(projection.ok,'QO2 actual projection must resolve');
   assert(projection.unchanged,'Presentation may not mutate the save');
+  // QO4 real compact journal: one card per active adventure, no visible duplicate forms.
+  assert.equal(await page.locator('[data-qo4-hero]').count(),1);
+  assert.equal(await page.locator('[data-qo4-card][open]').count(),0);
+  assert.equal(await page.locator('[data-qf4-open]:visible').count(),0);
+  const compact=await openCard(ids.reading);
+  const baselinePin=await rewards();await compact.locator('[data-qo4-pin]').click();
+  assert.equal(await page.locator('[data-qo4-card]').first().getAttribute('data-qo4-card'),ids.reading);
+  await page.locator('.qo4-filters summary').click();await page.locator('#qo4-status').selectOption('pinned');
+  assert.equal(await page.locator('[data-qo4-card]').count(),1);
+  assert.equal(await page.locator('[data-qo4-hero]').count(),1);
+  await page.locator('#qo4-status').selectOption('all');await openCard(ids.reading);
+  await page.locator('[data-qo4-pin]').click();assert.equal(await rewards(),baselinePin);
+  await page.evaluate(()=>{qo4Expanded=null;qo4Repaint()});
+  assert.equal(await page.locator('[data-qo4-card][open]').count(),0);
   for(const id of [projection.sims,projection.reading,projection.media,projection.game])assert(projection.active.some(r=>r.id===id),'Missing active adventure '+id);
   assert.equal(projection.active.find(r=>r.id===projection.media).progress.unit,'episodes');
   assert(projection.active.find(r=>r.id===projection.media).progress.imported>0);
@@ -75,29 +90,29 @@ for(const engine of [chromium,webkit]){
   await page.locator('#qf3-close').click();await manage(available,'restore');await page.waitForFunction(id=>S.questLifecycleV1.rows[id]?.status==='available',available);assert.equal(await rewards(),baseline);
   await journal();
   // Curriculum defer/resume keeps mastery and reward counters intact.
-  await page.locator('#qf7-open').click();const first=page.locator('#qf7-chapters article').filter({has:page.getByText('Lantern of Attention',{exact:true})});
+  await openCard(ids.sims);await page.locator('#qf7-open').click();const first=page.locator('#qf7-chapters article').filter({has:page.getByText('Lantern of Attention',{exact:true})});
   await first.locator('[data-qf7-action="defer"]').click();await page.waitForFunction(()=>S.questElectivesV1?.chapters['Lantern of Attention']?.status==='deferred');
   assert(await page.evaluate(()=>!qf2Allowed('Lantern of Attention')&&!questIsLocked(QUESTS.find(q=>q[0]==='Waking Threshold'))&&questIsLocked(QUESTS.find(q=>q[0]==='Grand Formulation'))&&!done66('Lantern of Attention')));
   assert.equal(await rewards(),baseline);await first.locator('[data-qf7-action="resume"]').click();await page.waitForFunction(()=>S.questElectivesV1.chapters['Lantern of Attention'].status==='resumed');await page.locator('#qf7-close').click();
   // Actual specialist reading form: skip, later genuine claim, duplicate and revisit.
-  await journal();await page.locator('[data-qf4-open="Beyond the Veil"]').click();await page.locator('[data-qf4-skip="0"]').click();
+  await journal();await openCard(ids.reading);await page.locator('[data-qf4-open="Beyond the Veil"]').click();await page.locator('[data-qf4-skip="0"]').click();
   await page.waitForFunction(()=>window.irlQF4.objectiveView(S,'Beyond the Veil',window.irlQuestSyncMC9.definitions.find(q=>q.name==='Beyond the Veil').steps.length)?.statuses[0]==='skipped');
   assert.equal(await rewards(),baseline);
   await page.locator('[data-qf4-log="1"]').click();await page.locator('#qf4-minutes').fill('30');await page.locator('#qf4-reading button[type=submit]').click();
   await page.waitForFunction(()=>S.sublimeChronicleV1?.['Beyond the Veil']?.[1]);assert.equal((await state()).quests['Beyond the Veil'],0);assert(!(await state()).questCompletions['Beyond the Veil']);
   const afterReading=await rewards();await page.evaluate(()=>nativeReadingCompleteMC9('Beyond the Veil',1,30));assert.equal(await rewards(),afterReading);
-  await journal();await page.locator('[data-qf4-open="Beyond the Veil"]').click();await page.locator('[data-qf4-log="0"]').click();await page.locator('#qf4-minutes').fill('30');await page.locator('#qf4-reading button[type=submit]').click();await page.waitForFunction(()=>S.quests['Beyond the Veil']===2);
+  await journal();await openCard(ids.reading);await page.locator('[data-qf4-open="Beyond the Veil"]').click();await page.locator('[data-qf4-log="0"]').click();await page.locator('#qf4-minutes').fill('30');await page.locator('#qf4-reading button[type=submit]').click();await page.waitForFunction(()=>S.quests['Beyond the Veil']===2);
   // Real media/game stage chooser and claim reducer. No finale reward while deferred.
   for(const name of [ids.media,ids.game]){
    await journal();const beforeSkip=await rewards();
-   await page.locator('[data-qf6-open="'+name+'"]').click();
+   await openCard(await page.evaluate(name=>qf2Id(name),name));await page.locator('[data-qf6-open="'+name+'"]').click();
    await page.locator('#qf6-stages').getByRole('button',{name:'Skip stage',exact:true}).first().click();
    await page.waitForFunction(name=>qf6Progress(S,qf6Spec(name))?.skipped===1,name);assert.equal(await rewards(),beforeSkip);
    const p=await page.evaluate(name=>qf6Progress(S,qf6Spec(name)).prefix,name);
    await page.locator('#qf6-stages').getByRole('button',{name:'Confirm completed',exact:true}).first().click();
    await page.waitForFunction(name=>qf6Progress(S,qf6Spec(name))?.completed===1,name);
    assert.equal(await page.evaluate(name=>qf6Progress(S,qf6Spec(name)).prefix,name),p);
-   await journal();await page.locator('[data-qf6-open="'+name+'"]').click();
+   await journal();await openCard(await page.evaluate(name=>qf2Id(name),name));await page.locator('[data-qf6-open="'+name+'"]').click();
    await page.locator('#qf6-stages').getByRole('button',{name:'Revisit and confirm',exact:true}).first().click();
    await page.waitForFunction(({name,p})=>qf6Progress(S,qf6Spec(name))?.prefix===p+2,{name,p});
   }
