@@ -4,7 +4,7 @@ export function patchActiveJournalQO4(html,core){
  const boot=';window.irlQO4=(()=>{'+core.replace(/^export /gm,'')+'\nreturn {journalPreferences,orderActiveAdventures,activeJournalView,toggleJournalPin,moveJournalAdventure,journalProgress}})();';
  replace("window.irlCompanionRelease='MC10';","window.irlCompanionRelease='MC10';"+boot);
  const bridge=`
-let qo4OwnerKey=null,qo4Prefs=null,qo4Expanded=null;
+let qo4OwnerKey=null,qo4Prefs=null,qo4Expanded=null,qo4BookTitles=new Map();
 function qo4State(){
  const owner=qo3Owner()||'guest';
  if(qo4Prefs&&qo4OwnerKey===owner)return qo4Prefs;
@@ -17,7 +17,7 @@ function qo4Repaint(){const root=el('panel'),top=root.scrollTop;renderMobileQues
 function qo4Node(tag,text,cls){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n}
 function qo4Button(text,fn,cls='btn'){const b=qo4Node('button',text,cls);b.type='button';b.onclick=fn;return b}
 function qo4Fresh(id){return qo2Snapshot().active.find(r=>r.id===id)||null}
-function qo4Title(r){const book=nativeQuestModelsMC9().find(m=>m.book&&r.members.some(x=>x.name===m.name));return book?.book||r.title}
+function qo4Title(r){return r.members.map(m=>qo4BookTitles.get(m.name)).find(Boolean)||r.title}
 function qo4Meter(r){
  const root=qo4Node('div',undefined,'qo4-progress'),p=window.irlQO4.journalProgress(r.progress);
  if(!p){root.append(qo4Node('small','Progress unavailable'));return root}
@@ -30,7 +30,7 @@ function qo4Open(id,member=null){
  const row=qo4Fresh(id);if(!row)return false;
  const prefs=qo4State();prefs.category='all';prefs.skill='all';prefs.status='all';qo4Expanded=id;
  if(tab!=='Quests'||qo3State().section!=='active')qo3Navigate('active');else qo4Repaint();
- requestAnimationFrame(()=>{if(tab!=='Quests'||qo3State().section!=='active'||qo4Expanded!==id)return;const root=el('panel');const target=member?[...root.querySelectorAll('[data-quest-name]')].find(x=>x.dataset.questName===member):null;(target||[...root.querySelectorAll('[data-qo4-card]')].find(x=>x.dataset.qo4Card===id))?.scrollIntoView({block:'start'})});return true;
+ requestAnimationFrame(()=>{if(tab!=='Quests'||qo3State().section!=='active'||qo4Expanded!==id)return;const root=el('panel');const target=member?[...root.querySelectorAll('[data-quest-name]')].find(x=>x.dataset.questName===member):null;if(target?.closest('.qo4-past'))target.closest('.qo4-past').open=true;(target||[...root.querySelectorAll('[data-qo4-card]')].find(x=>x.dataset.qo4Card===id))?.scrollIntoView({block:'start'})});return true;
 }
 function qo4Continue(id){
  const r=qo4Fresh(id),n=r?.next;if(!n||!qf2Allowed(n.member)){toast('No available objective. Review this adventure.');return}
@@ -65,7 +65,7 @@ function qo4Filter(label,key,values,prefs){
  select.value=values.some(x=>x[0]===prefs[key])?prefs[key]:values[0][0];prefs[key]=select.value;select.onchange=()=>{prefs[key]=select.value;qo4Repaint()};wrap.append(select);return wrap;
 }
 function qo4Active(root){
- const prefs=qo4State(),M=window.irlQO4,p=qo2Snapshot(),view=M.activeJournalView(p,prefs);
+ const prefs=qo4State(),M=window.irlQO4,p=qo2Snapshot(),view=M.activeJournalView(p,prefs);qo4BookTitles=new Map(nativeQuestModelsMC9().filter(m=>m.book).map(m=>[m.name,m.book]));
  if(!view.ok){renderMobileQuestsLegacyQO3();return}
  // Reuse the already bound legacy chapter/route forms inside the matching compact
  // adventure disclosure. No duplicate DOM IDs or new claim handlers.
