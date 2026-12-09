@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {qf3Actions,qf3Rows,qf3Command,QF3_CONFIRM} from '../shared/quests/management.mjs';
+import {patchQuestLifecycle} from './patch-quest-lifecycle-qf2.mjs';
+import {patchQuestManagement} from './patch-quest-management-qf3.mjs';
+const mk=(status,i=0,eligible=true)=>({ok:true,id:'ordinary:quest:'+i,title:'Book '+i,members:['Chapter '+i],status,eligible,revision:7});
+const active=mk('active'),paused=mk('on-hold',1),abandoned=mk('abandoned',2),declined=mk('declined',3),available=mk('available',4);
+assert.deepEqual(qf3Actions(active),['pause','abandon']);assert.deepEqual(qf3Actions(paused),['resume','abandon']);assert.deepEqual(qf3Actions(abandoned),['resume']);assert.deepEqual(qf3Actions(declined),['restore']);assert.deepEqual(qf3Actions(available),['decline']);assert.deepEqual(qf3Actions(mk('available',5,false)),[]);assert.deepEqual(qf3Actions(mk('completed')),[]);assert.deepEqual(qf3Actions({ok:false}),[]);
+const views=[active,paused,abandoned,declined,available,mk('completed',6),mk('available',7,false)];
+assert.equal(qf3Rows(views,'inactive').total,3);assert.equal(qf3Rows(views,'active').total,1);assert.equal(qf3Rows(views,'available').total,1);assert.equal(qf3Rows(views,'inactive','chapter 2').rows[0].id,abandoned.id);assert.equal(qf3Rows(views,'inactive','not found').total,0);
+const many=Array.from({length:19},(_,i)=>mk('active',i));assert.equal(qf3Rows(many,'active').rows.length,8);assert.equal(qf3Rows(many,'active','',99).page,2);assert.equal(qf3Rows(many,'active','',2).rows.length,3);
+assert.deepEqual(qf3Command(active,'abandon','stamp'),{id:active.id,action:'abandon',expectedRevision:7,at:'stamp'});assert.equal(qf3Command(active,'resume','stamp'),null);assert(QF3_CONFIRM.abandon.includes('earned rewards stay'));
+const source=await readFile('index.html','utf8'),core=await readFile('shared/quests/lifecycle.mjs','utf8'),tx=await readFile('shared/quests/transactions.mjs','utf8'),ui=await readFile('shared/quests/management.mjs','utf8');
+const patched=patchQuestManagement(patchQuestLifecycle(source.replace("window.irlMobileSkills","window.irlCompanionRelease='MC10';window.irlMobileSkills"),core,tx),ui);
+assert(patched.includes('qf3Mount(root)'));assert(patched.includes('qf3Visible(q.name,q.done)'));assert(patched.includes('qf3Visible(M.NAME,v.done)'));assert(patched.includes('qf3Visible(mobileMediaName,v.done)'));assert(patched.includes("window.irlQuestLifecycleQF2.commit(cmd)"));assert(patched.includes("ok.disabled=cancel.disabled=true"));assert(patched.includes("toast('Adventure updated.')"));
+for(const match of patched.matchAll(/<script>([\s\S]*?)<\/script>/g))new Function(match[1]);
+console.log('QF3 actions, bounded management list, revision commands and patched journal syntax passed');

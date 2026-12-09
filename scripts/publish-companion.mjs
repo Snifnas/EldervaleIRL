@@ -4,6 +4,7 @@ import {readFile,writeFile,rm,mkdir,cp,readdir,stat} from 'node:fs/promises';
 import {dirname} from 'node:path';
 import assert from 'node:assert/strict';
 import {patchQuestLifecycle} from './patch-quest-lifecycle-qf2.mjs';
+import {patchQuestManagement} from './patch-quest-management-qf3.mjs';
 import {createHash} from 'node:crypto';
 import {publishTripo} from './publish-tripo.mjs';
 import {publishCharacter} from './export-character-ec7.mjs';
@@ -99,6 +100,7 @@ assert(html.includes(habitSummary),"SK7 habit summary anchor missing");
 html=html.replace(habitSummary,"progressSummary(before,{xp:creditedXp,baseXp,skinBonusXp,gp:h.gp,drop:null,credited:m},h.skill,{habit:true,habitId:h.id,habitName:h.name,habitMilestone:earned});");
 
 html=patchQuestLifecycle(html,await readFile('shared/quests/lifecycle.mjs','utf8'),await readFile('shared/quests/transactions.mjs','utf8'));
+html=patchQuestManagement(html,await readFile('shared/quests/management.mjs','utf8'));
 const output='dist';
 await rm(output,{recursive:true,force:true});
 await mkdir(output,{recursive:true});
@@ -131,7 +133,7 @@ const manifest=JSON.parse(await readFile('manifest.webmanifest','utf8'));
 manifest.name='Eldervale IRL Companion';manifest.description='Your Eldervale skills, quests, habits and daily progress. Play the 3D world in the native client.';
 await writeFile(output+'/manifest.webmanifest',JSON.stringify(manifest,null,2));
 const skinRevision=createHash('sha256').update(await readFile('shared/skins/catalog-v1.json')).update(await readFile(output+'/ma/skin-previews.json')).update(await readFile(output+'/ma/skin-thumbnails.json')).digest('hex').slice(0,20);
-const cacheName=marker+'-companion-only-mc10-tripo3-iron-helm-sk4i-cc1-fc1-fc2-fc3-fc5-fc6-sk4j-sk7-ai7-ss1-ss2-ss3-ss4-ss5a-ss6-ss7-ss8-ss9-ss10-qf2-'+skinRevision;
+const cacheName=marker+'-companion-only-mc10-tripo3-iron-helm-sk4i-cc1-fc1-fc2-fc3-fc5-fc6-sk4j-sk7-ai7-ss1-ss2-ss3-ss4-ss5a-ss6-ss7-ss8-ss9-ss10-qf2-qf3-'+skinRevision;
 // Preserve existing app identity, account storage and offline shell. Only
 // companion-owned same-origin files may enter the new cache; no Three.js CDN.
 const worker="const C="+JSON.stringify(cacheName)+";const A="+JSON.stringify(precache)+";\n"+

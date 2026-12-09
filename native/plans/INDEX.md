@@ -38,6 +38,6 @@ Read this file at the start of every implementation conversation. All plans are 
 
 | Crystalor skin | [CRYSTALOR_SKIN.md](CRYSTALOR_SKIN.md) | Companion model, shop and XP fixtures passed cumulative Chromium/WebKit CI; arena profile verified with synthetic data; Native deferred |
 
-| Questline Freedom (QF1–QF10) | [QF_MASTER.md](QF_MASTER.md) | QF2 source implemented; focused transaction assertions and published inline syntax passed; CI pending; QF3 next |
+| Questline Freedom (QF1–QF10) | [QF_MASTER.md](QF_MASTER.md) | QF3 source implemented; QF2 Companion CI passed; QF3 focused checks passed; full CI/browser pending; QF4 next |
 
 Existing feature roadmaps should be linked here when resumed. Do not invent completion status for prior work. Every new or amended integration plan must be recorded here or linked from an existing canonical plan.
