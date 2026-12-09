@@ -132,6 +132,8 @@ window.addEventListener('irl-profile-change',()=>{
  replace("if(fresh.kind==='specialist'){const m=","if(fresh.kind==='specialist'&&qo2Snapshot().discover.some(r=>r.id===fresh.id))return qo3OpenAdventure(fresh.id);\n if(fresh.kind==='specialist'){const m=");
  replace("mc6Closed.delete(m.line);switchGameTab('Quests');","mc6Closed.delete(m.line);qo3Navigate('active');");
  replace("closeDialog();mc6Filter='All';switchGameTab('Quests');requestAnimationFrame","closeDialog();mc6Filter='All';qo3Navigate('active');requestAnimationFrame");
+ // Accepted investigations move from discovery to their newly active questline.
+ replace("toast(action==='bookmark'?'Viewing position saved.'","if(action==='accept'&&tab==='Quests'&&qo3State().section==='discover')qo3OpenAdventure(qf2Id(name));\n  toast(action==='bookmark'?'Viewing position saved.'");
  // Exact legacy callbacks for Archive/reading and ordinary quest replay deep links.
  replace("mc6Closed.delete(q.line);switchGameTab('Quests');","mc6Closed.delete(q.line);qo3Navigate('active');");
  replace("if(q.done)mc6Completed.add(q.line);switchGameTab('Quests');","if(q.done)mc6Completed.add(q.line);if(q.done&&qo3OpenAdventure(qf2Id(q.name)))return;qo3Navigate('active');");
