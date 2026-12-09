@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import {QUEST_SECTIONS,questSection,questHash,sectionFromHash,navForOwner,navigateQuest,questDestination} from '../shared/quests/navigation.mjs';
+assert.deepEqual(QUEST_SECTIONS,['active','discover','archive']);
+for(const section of QUEST_SECTIONS)assert.equal(sectionFromHash(questHash(section)),section);
+for(const value of ['#quests','##quests/active','#quests/archive?x=1','#skin-shop',''])assert.equal(sectionFromHash(value),null);
+assert.equal(questSection('unknown'),'active');
+let s=navForOwner(null,'owner-a');assert.equal(s.section,'active');
+s=navigateQuest(s,'owner-a','discover',260);assert.equal(s.scroll.active,260);assert.equal(s.section,'discover');
+s=navigateQuest(s,'owner-a','archive',410);assert.equal(s.scroll.discover,410);
+s=navigateQuest(s,'owner-a','active',80);assert.equal(s.scroll.active,260);assert.equal(s.scroll.archive,80);
+const reset=navForOwner(s,'owner-b');assert.equal(reset.section,'active');assert.deepEqual(reset.scroll,{active:0,discover:0,archive:0});
+assert.equal(navForOwner(reset,'owner-b'),reset);
+assert.equal(navigateQuest(reset,'owner-b','invalid',-20).scroll.active,0);
+const p={ok:true,active:[{id:'a'}],discover:[{id:'b'}],archive:[{id:'c'}]};
+assert.equal(questDestination(p,'a'),'active');assert.equal(questDestination(p,'b'),'discover');assert.equal(questDestination(p,'c'),'archive');
+assert.equal(questDestination(p,'secret'),null);assert.equal(questDestination({...p,ok:false},'a'),null);
+console.log('QO3 navigation: strict route parsing, account reset, scroll memory and safe destination checks passed');
