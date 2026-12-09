@@ -266,6 +266,31 @@ for(const engine of [chromium,webkit]){
   assert.equal(await page.locator('[data-qo4-card="'+ids.reading+'"]').count(),0);
   assert.equal(await page.locator('[data-qo4-card="'+ids.sims+'"]').count(),0);
   console.log(engine.name(),'QO8 contextual cancel, bulk confirmation, conflict stop and preserved rewards');
+  // QO9: recreate the reported mid-series route with synthetic dates.
+  await page.evaluate(()=>{
+   const at='2026-12-08T11:00:00.000Z';
+   S.nativeMediaV1[mobileMediaID]={owner:S.name,schema:1,route:mobileMediaID,route_version:1,accepted_at:at,archived_through:'s04e11',viewed:['s04e13','s04e16','s04e17','s04e23','s04e24','s05e01','s05e05','s05e06','s05e07','s05e08'].map(id=>({id,at}))};
+   if(S.questRouteProgressV1?.routes)delete S.questRouteProgressV1.routes['media:'+mobileMediaID];
+   S.trackedQuest=mobileMediaName;S.followupQuest=null;qo4Expanded=null;qo3Navigate('active');
+  });
+  const episode=page.locator('[data-qo9-route="The Scarlet Archive"] [data-qo9-complete="s05e13"]');
+  await episode.waitFor();assert(await episode.isEnabled());assert.equal(await page.locator('[data-qo4-card][open]').count(),0);
+  const mediaBefore=await page.evaluate(()=>({xp:S.xp.Thieving,coins:S.coins,count:mobileMediaView(S).r.viewed.length}));
+  await episode.click();await page.waitForFunction(()=>mobileMediaView(S).r.viewed.at(-1)?.id==='s05e13');
+  const mediaAfter=await page.evaluate(()=>({xp:S.xp.Thieving,coins:S.coins,count:mobileMediaView(S).r.viewed.length}));
+  assert.equal(mediaAfter.count,mediaBefore.count+1);assert.equal(mediaAfter.coins,mediaBefore.coins+10);assert(mediaAfter.xp>mediaBefore.xp);
+  await page.locator('[data-qo9-route="The Scarlet Archive"] [data-qo9-complete]').waitFor();
+  assert.equal(await episode.count(),0);
+  await journal();const archiveBaseline=await rewards();
+  await page.locator('#qf5-open').click();await page.locator('#qo9-month').waitFor();
+  await page.locator('#qo9-month').fill('1900-01');assert.equal(await page.locator('#qf5-results [data-qf5-id]').count(),0);
+  await page.locator('#qo9-month').fill('');
+  await page.locator('[data-qo9-mode="history"]').click();await page.locator('#panel #qf8-chronicle').waitFor();assert.equal(await page.locator('#modal #qf8-chronicle').count(),0);
+  await page.locator('[data-qo9-mode="collections"]').click();
+  assert(await page.locator('[data-writing-archive]').isVisible());assert(await page.locator('[data-photo-archive]').isVisible());
+  assert(await page.locator('#panel').getByRole('button',{name:'Open investigation records',exact:true}).isVisible());
+  assert.equal(await rewards(),archiveBaseline);
+  console.log(engine.name(),'QO9 direct Scarlet Archive completion, archive dates, inline history and collections passed');
   await context.close();
  }finally{await browser.close()}
 }
