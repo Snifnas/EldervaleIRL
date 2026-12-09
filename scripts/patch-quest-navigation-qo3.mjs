@@ -4,7 +4,7 @@ export function patchQuestNavigationQO3(html,core){
  const boot=';window.irlQO3=(()=>{'+core.replace(/^export /gm,'')+'\nreturn {QUEST_SECTIONS,questSection,questHash,sectionFromHash,navForOwner,navigateQuest,questDestination}})();';
  replace("window.irlCompanionRelease='MC10';","window.irlCompanionRelease='MC10';"+boot);
  // Existing archive renderer supports both an inline host and legacy modal links.
- replace('function qf5Open(){','function qf5Open(embedded=false){');
+ replace('function qf5Open(){',"function qf5Open(embedded=false){if(!embedded&&tab==='Quests'&&qo3State().section==='archive'){closeDialog();renderMobileQuestsMC6();return}");
  replace("showDialog('<section id=\"qf5-archive\"","const mountArchive=embedded?html=>{const target=el('qo3-content');if(target)target.innerHTML=html}:showDialog;\n mountArchive('<section id=\"qf5-archive\"");
  replace("const host=el('qf5-archive'),live=()=>host?.isConnected&&el('modal').open&&window.irlAccountId?.()===owner;","const host=el('qf5-archive'),live=()=>host?.isConnected&&(embedded?tab==='Quests'&&qo3State().section==='archive':el('modal').open)&&window.irlAccountId?.()===owner;");
  replace("if(!live())return;el('qf5-close').disabled=false;","if(window.irlAccountId?.()!==owner)return;if(embedded&&result.status==='confirmed'){qo3Navigate(r.action==='restore'?'discover':'active');toast(r.action==='restore'?'Adventure restored to available.':'Adventure resumed at saved progress.');return}if(!live())return;el('qf5-close').disabled=false;");
@@ -70,6 +70,8 @@ function qo3Discover(root){
   }else if(candidate)card.append(qo3Button('qo3-view-'+encodeURIComponent(r.id),'View adventure',()=>{if(!qf9Focus(candidate))toast('Adventure changed. Refresh the journal.')}));
   host.append(card);
  }
+ const book=nativeQuestModelsMC9().find(m=>m.book&&!m.known&&!m.done&&qf2Allowed(m.name));
+ if(book){const card=document.createElement('article');card.className='mc6-quest';card.dataset.qo3Preview=book.name;const b=document.createElement('b');b.textContent=book.book;const note=document.createElement('p');note.textContent='Not accepted. This reading route currently needs its existing acceptance record before objectives can be logged.';card.append(b,note);host.append(card)}
  if(!rows.length){const empty=document.createElement('p');empty.className='mc6-hint';empty.textContent='No new eligible adventures in this view.';host.append(empty)}
  const paging=document.createElement('div');paging.className='qo3-tools';const prev=qo3Button('qo3-prev','Previous',()=>{qo3DiscoverPage--;renderMobileQuestsMC6()}),next=qo3Button('qo3-next','Next',()=>{qo3DiscoverPage++;renderMobileQuestsMC6()});prev.disabled=qo3DiscoverPage===0;next.disabled=qo3DiscoverPage===pages-1;paging.append(prev,next);host.append(paging);
 }
@@ -82,10 +84,12 @@ function qo3Archive(root){
 }
 function renderMobileQuestsMC6(){
  const root=el('panel'),state=qo3State(),section=state.section;
+ if(root.querySelector('#qo3-nav [aria-current="page"]')?.dataset.qo3Section===section)state.scroll[section]=root.scrollTop;
  if(section==='active'){
   renderMobileQuestsLegacyQO3();
   for(const id of ['fa10-board','mr5-quest-atlas','qf5-open','qf8-open','qf9-open'])el(id)?.remove();
-  for(const button of root.querySelectorAll('[data-writing-archive],[data-photo-archive]'))button.remove();
+  for(const button of root.querySelectorAll('[data-writing-archive],[data-photo-archive]')){const group=button.parentElement;button.remove();if(group&&!group.childElementCount)group.remove()}
+  // Legacy filter still supports completed chapters inside an active line; completed lines live in Archive.
   // Retain a discover shortcut where the legacy filter controls expect one.
   const discover=root.querySelector('[data-mc6-discover]');if(discover)discover.onclick=()=>qo3Navigate('discover');
  }else{
@@ -122,7 +126,7 @@ window.addEventListener('irl-profile-change',()=>{
  replace("if(isRoute)url.hash=ss1Routes[n];else url.hash='';","if(n==='Quests')url.hash=window.irlQO3.questHash(qo3State().section);else if(isRoute)url.hash=ss1Routes[n];else url.hash='';");
  replace("history.pushState({ss1Tab:n,ss9Intent:isRoute?ss9Clean(n,ss9Intent??{}):null},'',url)","history.pushState({ss1Tab:n,ss9Intent:isRoute?ss9Clean(n,ss9Intent??{}):null,...(n==='Quests'?{qo3Owner:qo3Owner(),qo3Section:qo3State().section}:{})},'',url)");
  // Skill shortcuts bypass switchGameTab in legacy code; use the existing router first.
- replace("mobileSkillOpen=true;tab='Skills';renderMobileViewMC7();","mobileSkillOpen=true;if(tab==='Quests')switchGameTab('Skills');tab='Skills';renderMobileViewMC7();");
+ replace("mobileSkillOpen=true;tab='Skills';renderMobileViewMC7();","if(tab==='Quests')switchGameTab('Skills');mobileSkillOpen=true;tab='Skills';renderMobileViewMC7();");
  replace("if(root)root.scrollTop=prior||0;}","if(root)root.scrollTop=tab==='Quests'?qo3State().scroll[qo3State().section]||0:prior||0;}");
  // Existing specialist recommendation and chapter links must select the correct subpage.
  replace("if(fresh.kind==='specialist'){const m=","if(fresh.kind==='specialist'&&qo2Snapshot().discover.some(r=>r.id===fresh.id))return qo3OpenAdventure(fresh.id);\n if(fresh.kind==='specialist'){const m=");
