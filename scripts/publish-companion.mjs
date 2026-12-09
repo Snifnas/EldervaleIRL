@@ -16,6 +16,7 @@ import {patchQuestPresentationQO2} from './patch-quest-presentation-qo2.mjs';
 import {patchQuestNavigationQO3} from './patch-quest-navigation-qo3.mjs';
 import {patchActiveJournalQO4} from './patch-active-journal-qo4.mjs';
 import {patchAdventureDetailQO5} from './patch-adventure-detail-qo5.mjs';
+import {patchFocusedExecutionQO6} from './patch-focused-execution-qo6.mjs';
 import {createHash} from 'node:crypto';
 import {publishTripo} from './publish-tripo.mjs';
 import {publishCharacter} from './export-character-ec7.mjs';
@@ -123,6 +124,7 @@ html=patchQuestPresentationQO2(html,await readFile('shared/quests/presentation.m
 html=patchQuestNavigationQO3(html,await readFile('shared/quests/navigation.mjs','utf8'));
 html=patchActiveJournalQO4(html,await readFile('shared/quests/active-journal.mjs','utf8'));
 html=patchAdventureDetailQO5(html,await readFile('shared/quests/adventure-detail.mjs','utf8'));
+html=patchFocusedExecutionQO6(html,await readFile('shared/quests/focused-execution.mjs','utf8'));
 const output='dist';
 await rm(output,{recursive:true,force:true});
 await mkdir(output,{recursive:true});
@@ -159,7 +161,7 @@ const manifest=JSON.parse(await readFile('manifest.webmanifest','utf8'));
 manifest.name='Eldervale IRL Companion';manifest.description='Your Eldervale skills, quests, habits and daily progress. Play the 3D world in the native client.';
 await writeFile(output+'/manifest.webmanifest',JSON.stringify(manifest,null,2));
 const skinRevision=createHash('sha256').update(await readFile('shared/skins/catalog-v1.json')).update(await readFile(output+'/ma/skin-previews.json')).update(await readFile(output+'/ma/skin-thumbnails.json')).digest('hex').slice(0,20);
-const cacheName=marker+'-companion-only-mc10-tripo3-iron-helm-sk4i-cc1-fc1-fc2-fc3-fc5-fc6-sk4j-sk7-ai7-ss1-ss2-ss3-ss4-ss5a-ss6-ss7-ss8-ss9-ss10-qf2-qf3-qf4-qf5-qf6-qf7-qf8-qf9-qo1-qo2-qo3-qo4-qo5-'+skinRevision;
+const cacheName=marker+'-companion-only-mc10-tripo3-iron-helm-sk4i-cc1-fc1-fc2-fc3-fc5-fc6-sk4j-sk7-ai7-ss1-ss2-ss3-ss4-ss5a-ss6-ss7-ss8-ss9-ss10-qf2-qf3-qf4-qf5-qf6-qf7-qf8-qf9-qo1-qo2-qo3-qo4-qo5-qo6-'+skinRevision;
 // Preserve existing app identity, account storage and offline shell. Only
 // companion-owned same-origin files may enter the new cache; no Three.js CDN.
 const worker="const C="+JSON.stringify(cacheName)+";const A="+JSON.stringify(precache)+";\n"+
