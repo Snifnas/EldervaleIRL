@@ -275,6 +275,17 @@ for(const engine of [chromium,webkit]){
   });
   const episode=page.locator('[data-qo9-route="The Scarlet Archive"] [data-qo9-complete="s05e13"]');
   await episode.waitFor();assert(await episode.isEnabled());assert.equal(await page.locator('[data-qo4-card][open]').count(),0);
+  // The actual collapsed card must show the original authored one-sentence recaps.
+  const recaps=page.locator('[data-qo9-route="The Scarlet Archive"] [data-qo9-recaps="s05e13"]');
+  assert(await recaps.isVisible());assert.equal(await recaps.getAttribute('open'),'');
+  const expected=await page.evaluate(()=>mobileMediaRecaps(mobileMediaView(S)));
+  assert.deepEqual(expected.map(r=>r.id),['s05e09','s05e10','s05e11','s05e12']);
+  for(const r of expected){const note=recaps.locator('[data-qo9-recap-episode="'+r.id+'"]');assert(await note.isVisible());assert.equal(await note.innerText(),r.id.toUpperCase()+' · '+r.note)}
+  assert.equal(await recaps.locator('[data-qo9-recap-episode]').count(),4);
+  const mediaID=await page.evaluate(()=>qf2Id(mobileMediaName));
+  assert(await page.evaluate(id=>window.irlQuestFocusQO6.open(id),mediaID));
+  const focusRecaps=page.locator('#qo6-focus [data-qo9-recaps="s05e13"]');assert(await focusRecaps.isVisible());assert.equal(await focusRecaps.locator('[data-qo9-recap-episode]').count(),4);
+  await journal();await episode.waitFor();
   const mediaBefore=await page.evaluate(()=>({xp:S.xp.Thieving,coins:S.coins,count:mobileMediaView(S).r.viewed.length}));
   await episode.click();await page.waitForFunction(()=>mobileMediaView(S).r.viewed.at(-1)?.id==='s05e13');
   const mediaAfter=await page.evaluate(()=>({xp:S.xp.Thieving,coins:S.coins,count:mobileMediaView(S).r.viewed.length}));
