@@ -8,9 +8,14 @@ for(const engine of [chromium,webkit]){
   const page=await context.newPage();await page.goto('http://127.0.0.1:8765/',{waitUntil:'domcontentloaded'});await page.locator('.mc2-skill').last().waitFor();
   await page.evaluate(()=>{window.irlAccountId=()=> 'nuninhooo';window.irlProgressReady=()=>true;window.irlClaimHabitMC1=async apply=>apply()?'confirmed':'duplicate';save=()=>{};S.name='nuninhooo';S.discoveredQuests={'Beyond the Veil':true,'Uncatalogued quest':true};S.quests={'Beyond the Veil':1,'The Art of Understanding':4,'Uncatalogued quest':2};S.questMinutes={'Beyond the Veil':{1:12}};S.questCompletions={'The Art of Understanding':{t:'2026-12-01T12:00:00Z'}};S.trackedQuest='Beyond the Veil';syncDiscoveries();});
   await page.evaluate(()=>{S.discoveredQuests={};S.quests={};S.questCompletions={};S.trackedQuest=null;renderMobileViewMC7()});
-  assert.equal(await page.locator('[data-mc9-reading]').count(),0);await page.locator('#tabs [data-tab="Quests"]').click();const shortcut=page.locator('[data-mc9-reading]');await shortcut.waitFor();assert((await page.locator('.mc9-reading-shortcut').innerText()).includes('The Law of the Sublime'));await shortcut.click();await page.locator('[data-quest-name="Beyond the Veil"]').waitFor();assert((await page.locator('[data-quest-name="Beyond the Veil"]').innerText()).includes('Robert Greene'));
+  // Unaccepted specialist reading is a discovery preview, never an active journal card.
+  assert.equal(await page.locator('[data-mc9-reading]').count(),0);
+  await page.locator('#tabs [data-tab="Quests"]').click();
+  assert.equal(await page.locator('[data-mc9-reading]').count(),0);
+  await page.locator('#qo3-discover').click();await page.locator('[data-qo3-preview="Beyond the Veil"]').waitFor();
+  await page.evaluate(()=>{S.discoveredQuests={'Beyond the Veil':true,'Uncatalogued quest':true};S.quests={'Beyond the Veil':1,'The Art of Understanding':4,'Uncatalogued quest':2};S.questMinutes={'Beyond the Veil':{1:12}};S.questCompletions={'The Art of Understanding':{t:'2026-12-01T12:00:00Z'}};S.trackedQuest='Beyond the Veil';qo3Navigate('active')});
+  const shortcut=page.locator('[data-mc9-reading]');await shortcut.waitFor();assert((await page.locator('.mc9-reading-shortcut').innerText()).includes('The Law of the Sublime'));await shortcut.click();await page.locator('[data-quest-name="Beyond the Veil"]').waitFor();assert((await page.locator('[data-quest-name="Beyond the Veil"]').innerText()).includes('Robert Greene'));
   await page.locator('#qfilter').selectOption('Completed');await shortcut.click();await page.locator('[data-quest-name="Beyond the Veil"]').waitFor();
-  await page.evaluate(()=>{S.discoveredQuests={'Beyond the Veil':true,'Uncatalogued quest':true};S.quests={'Beyond the Veil':1,'The Art of Understanding':4,'Uncatalogued quest':2};S.questMinutes={'Beyond the Veil':{1:12}};S.questCompletions={'The Art of Understanding':{t:'2026-12-01T12:00:00Z'}};S.trackedQuest='Beyond the Veil';});
   await page.locator('#tabs [data-tab="Skills"]').click();
   assert.equal(await page.locator('[data-mc9-reading]').count(),0);const gridIcon=await page.locator('[data-skill="Magic"] svg').evaluate(n=>n.innerHTML);
   await page.locator('[data-skill="Magic"]').click();await page.locator('#mobile-back').waitFor();
@@ -29,13 +34,17 @@ for(const engine of [chromium,webkit]){
   assert.equal(await page.evaluate(()=>S.quests['Uncatalogued quest']),2);
   await page.evaluate(()=>{S.xp.Magic=0;S.audioPrefs={rewardIntensity:'off',reduce:true};});await reading.locator('input[name=minutes]').fill('63');await reading.locator('[data-mc9-complete] button').click();await page.waitForFunction(()=>S.quests['Beyond the Veil']===2);assert.equal(await page.evaluate(()=>S.xp.Magic),165);assert.equal(await page.evaluate(()=>S.questMinutes['Beyond the Veil'][1]),75);assert.equal(await page.evaluate(()=>S.sublimeChronicleV1['Beyond the Veil'][1].id.length),73);assert.equal(await reading.locator('[data-mc9-complete]').getAttribute('data-mc9-step'),'2');assert((await reading.innerText()).includes('The Living World'));
   // VA2: exercise the actual mobile forms, not just the pure reducers.
+  // Accept the first investigation in Discover; the existing claim bridge opens Active.
+  assert.equal(await page.locator('.va2-archive-shortcut').count(),0);
+  assert(await page.evaluate(()=>qo3OpenAdventure(qf2Id('The Sealed Manuscript'))));
+  await page.locator('#qo3-content [data-va2-accept="The Sealed Manuscript"]').click();await page.waitForFunction(()=>S.discoveredQuests['The Sealed Manuscript']===true);
+  await page.locator('[data-qo3-section="active"][aria-current="page"]').waitFor();
   const archive=page.locator('.va2-archive-shortcut');await archive.waitFor();
   await archive.locator('summary').click();await archive.locator('input[name=minute]').fill('31');await archive.locator('input[name=second]').fill('12');
   await archive.locator('[data-va2-bookmark] button').click();await page.waitForFunction(()=>S.veiledArchiveV1?.position===1872);
   assert((await archive.locator('a').getAttribute('href')).endsWith('&t=1872s'));
   await archive.locator('[data-va2-open]').click();
   const first=page.locator('[data-quest-name="The Sealed Manuscript"]');
-  await first.locator('[data-va2-accept]').click();await page.waitForFunction(()=>S.discoveredQuests['The Sealed Manuscript']===true);
   assert.equal(await page.evaluate(()=>S.trackedQuest),'Beyond the Veil');
   const session=first.locator('[data-va2-session]');
   await session.locator('input[name=minutes]').fill('20');await session.locator('button[value=partial]').click();
@@ -114,14 +123,14 @@ for(const engine of [chromium,webkit]){
   assert.equal(await page.evaluate(()=>item('Unopened Black Notebook').rewardOnly),true);
   assert.equal(await page.evaluate(()=>S.xp.Magic),380);
   await rewards.locator('[data-va6-close]').click();
-  // VA7: six parallel branches are open; final synthesis stays locked.
-  const paths=page.locator('.va7-branches');await paths.waitFor();
-  assert.equal(await paths.locator('[data-va2-open]').count(),6);
-  assert((await paths.innerText()).includes('The Great Synthesis'));
-  await paths.locator('[data-va2-open="The Library of Hermes"]').click();
-  const hermes=page.locator('[data-quest-name="The Library of Hermes"]');
-  await hermes.locator('[data-va2-accept]').click();
+  // VA7: new eligible branches are discoverable; the locked synthesis stays hidden.
+  const availableBranches=await page.evaluate(()=>qo2Snapshot().discover.filter(r=>r.title.startsWith('The Veiled Archive')).map(r=>r.title));
+  assert(availableBranches.some(t=>t.includes('The Hermetic Tradition')));assert(!availableBranches.some(t=>t.includes('The Great Synthesis')));
+  assert(await page.evaluate(()=>qo3OpenAdventure(qf2Id('The Library of Hermes'))));
+  await page.locator('#qo3-content [data-va2-accept="The Library of Hermes"]').click();
   await page.waitForFunction(()=>S.discoveredQuests['The Library of Hermes']===true);
+  await page.locator('[data-qo3-section="active"][aria-current="page"]').waitFor();
+  const hermes=page.locator('[data-quest-name="The Library of Hermes"]');
   const study=hermes.locator('[data-va2-session]');
   await study.locator('input[name=minutes]').fill('35');
   await study.locator('button[value=finish]').click();
@@ -129,7 +138,7 @@ for(const engine of [chromium,webkit]){
   assert.equal(await page.evaluate(()=>S.xp.Magic),445);
   assert.equal(await page.evaluate(()=>S.boundRewards['Hermetic Index']),1);
   assert.equal(await page.evaluate(()=>S.trackedQuest),'Beyond the Veil');
-  await paths.locator('[data-va2-open="The Furnace of Symbols"]').waitFor();
+  await page.locator('[data-quest-name="The Furnace of Symbols"] [data-va2-accept]').waitFor();
   console.log(engine.name(),'MC9 actual mobile quest and canonical icon integration');await context.close();
  }finally{await browser.close()}
 }
