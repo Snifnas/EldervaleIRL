@@ -236,6 +236,36 @@ for(const engine of [chromium,webkit]){
   await page.locator('[data-qo3-section="active"][aria-current="page"]').waitFor();
   await page.evaluate(()=>{window.__qf10Owner='nuninhooo';window.dispatchEvent(new Event('irl-profile-change'))});
   assert.equal(await page.evaluate(()=>window.irlQuestNavigationQO3.section()),'active');
+  // QO8: contextual lifecycle actions and deliberately selected bulk changes.
+  await journal();const managementBaseline=await rewards();
+  const readingMenu=page.locator('[data-qo8-menu="'+ids.reading+'"]');
+  await readingMenu.locator('summary').click();
+  await readingMenu.locator('[data-qo8-action="pause"]').click();
+  await page.locator('#qo8-confirm').waitFor();
+  await page.locator('#qo8-confirm').getByRole('button',{name:'Cancel',exact:true}).click();
+  assert.equal(await rewards(),managementBaseline);
+  await page.locator('#qf3-open').click();
+  const bulk=page.locator('#qo8-bulk');await bulk.waitFor();
+  await bulk.locator('input[type=checkbox][value="'+ids.reading+'"]').check();
+  await bulk.locator('input[type=checkbox][value="'+ids.sims+'"]').check();
+  await bulk.locator('#qo8-bulk-review').click();
+  await page.evaluate(()=>window.__qf10ClaimMode='conflict');
+  await bulk.locator('#qo8-bulk-confirm').click();
+  await bulk.getByText('0 of 2 changes confirmed.',{exact:true}).waitFor();
+  assert.equal(await rewards(),managementBaseline);
+  await bulk.getByRole('button',{name:'Return to journal'}).click();
+  await page.evaluate(()=>window.__qf10ClaimMode='confirmed');
+  await page.locator('#qf3-open').click();
+  await bulk.locator('input[type=checkbox][value="'+ids.reading+'"]').check();
+  await bulk.locator('input[type=checkbox][value="'+ids.sims+'"]').check();
+  await bulk.locator('#qo8-bulk-review').click();await bulk.locator('#qo8-bulk-confirm').click();
+  await bulk.getByText('2 of 2 changes confirmed.',{exact:true}).waitFor();
+  assert.equal(await rewards(),managementBaseline);
+  assert(await page.evaluate(ids=>[ids.reading,ids.sims].every(id=>S.questLifecycleV1.rows[id].status==='on-hold'),ids));
+  await bulk.getByRole('button',{name:'Return to journal'}).click();
+  assert.equal(await page.locator('[data-qo4-card="'+ids.reading+'"]').count(),0);
+  assert.equal(await page.locator('[data-qo4-card="'+ids.sims+'"]').count(),0);
+  console.log(engine.name(),'QO8 contextual cancel, bulk confirmation, conflict stop and preserved rewards');
   await context.close();
  }finally{await browser.close()}
 }
