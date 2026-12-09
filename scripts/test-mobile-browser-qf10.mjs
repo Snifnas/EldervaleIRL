@@ -97,6 +97,32 @@ for(const engine of [chromium,webkit]){
   await page.evaluate(()=>{S=JSON.parse(JSON.stringify(S));renderMobileQuestsMC6()});
   assert.equal((await state()).quests['Beyond the Veil'],2);assert(await page.evaluate(()=>qf3Views()?.every(v=>v.ok)));
   console.log(engine.name(),'QF10 actual published mobile management, archive, chronicle, alternatives, stale/owner guards, curriculum, reading and media/game skip/revisit passed');
+  // QO1: real reported scenario, isolated save fixture.
+  const va=await page.evaluate(()=>{
+   const definitions=window.irlQuestSyncMC9.definitions.filter(q=>q.archive);
+   const main=definitions.find(q=>!q.archive.branch),at=new Date().toISOString();
+   S.discoveredQuests[main.name]=true;S.quests[main.name]=main.steps.length;
+   S.questCompletions[main.name]={t:at};
+   const mainId=qf2Id(main.name),ids=[...new Set(definitions.map(q=>qf2Id(q.name)))];
+   for(const id of ids){S.questLifecycleV1.rows[id]={at,status:id===mainId?'abandoned':'declined'};S.questLifecycleV1.revision++}
+   return {id:mainId,title:main.line,names:definitions.map(q=>q.name)};
+  });
+  const archivedRewards=await rewards();
+  await journal();
+  assert.equal(await page.locator('#panel .va2-archive-shortcut').count(),0);
+  assert(await page.evaluate(names=>![...el('panel').querySelectorAll('[data-quest-name]')].some(card=>names.includes(card.dataset.questName)),va.names));
+  await page.locator('#qf5-open').click();
+  await page.locator('#qf5-search').fill(va.title);
+  await page.locator('[data-qf5-id="'+va.id+'"] [data-qo1-records]').click();
+  const research=page.locator('#qo1-archive-records');
+  await research.waitFor();
+  for(const name of ['Open private dossier','Submitted investigations','Knowledge graph','Collection'])assert(await research.getByRole('button',{name,exact:true}).isVisible());
+  assert.equal(await research.locator('[data-va2-open]').count(),0);
+  assert.equal(await research.locator('[data-va2-bookmark]').count(),1);
+  await page.locator('#qo1-archive-back').click();await page.locator('#qf5-archive').waitFor();
+  assert.equal(await rewards(),archivedRewards);
+  await journal();assert.equal(await page.locator('#panel .va2-archive-shortcut').count(),0);
+  console.log(engine.name(),'QO1 inactive investigations absent, historical controls preserved, rewards unchanged');
   await context.close();
  }finally{await browser.close()}
 }
