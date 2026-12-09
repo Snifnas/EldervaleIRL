@@ -38,6 +38,6 @@ Read this file at the start of every implementation conversation. All plans are 
 
 | Crystalor skin | [CRYSTALOR_SKIN.md](CRYSTALOR_SKIN.md) | Companion model, shop and XP fixtures passed cumulative Chromium/WebKit CI; arena profile verified with synthetic data; Native deferred |
 
-| Questline Freedom (QF1–QF10) | [QF_MASTER.md](QF_MASTER.md) | QF7 Sims elective navigation and authored practice alternatives implemented; QF6 CI passed; QF7 checks passed; QF8 next; cumulative CI/browser pending |
+| Questline Freedom (QF1–QF10) | [QF_MASTER.md](QF_MASTER.md) | QF8 chronicle design committed; source implementation next; QF7 CI status pending |
 
 Existing feature roadmaps should be linked here when resumed. Do not invent completion status for prior work. Every new or amended integration plan must be recorded here or linked from an existing canonical plan.
