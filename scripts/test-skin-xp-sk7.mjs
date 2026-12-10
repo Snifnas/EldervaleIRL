@@ -3,7 +3,7 @@ import {readFileSync} from "node:fs";
 import {equippedXpReward as award} from "../shared/skins/xp.mjs";
 import {equipCompanionSkin, equippedCompanionSkin, purchaseSkin} from "../shared/skins/wardrobe.mjs";
 const c=JSON.parse(readFileSync(new URL("../shared/skins/catalog-v1.json",import.meta.url)));
-assert.deepEqual(c,JSON.parse(readFileSync(new URL("../native/data/skins-v1.json",import.meta.url))));
+const native=structuredClone(c);delete native.skins["consummate-sage"];assert.deepEqual(native,JSON.parse(readFileSync(new URL("../native/data/skins-v1.json",import.meta.url))));assert.equal(c.skins["consummate-sage"].nativeModel,null);assert.equal(c.skins["consummate-sage"].xpRewardEnabled,false);
 const model=id=>({file:"skin-"+id+".glb",bytes:100,sha256:"a".repeat(64),triangles:100,yaw:0});
 const models={schema:1,models:{"skyborn-vanguard":model("skyborn-vanguard")}};
 const before={coins:3000,xp:{Agility:100},other:{preserve:true}};
