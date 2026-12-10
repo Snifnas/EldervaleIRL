@@ -133,7 +133,7 @@ export async function openOracleReader({owner,live=()=>true,next=1,progress=()=>
   paintReview();
   if(!edition){if(!reviewId)library.open=true;return}
   const row=edition.entries[p.page-1];heading.textContent='Aphorism '+String(p.page).padStart(3,'0');jump.value=String(p.page);prev.disabled=p.page===1;forward.disabled=p.page===300;
-  passage.replaceChildren();renderTokens(passage,row.tokens,showNote);foot.hidden=true;paintAnalysis(row.id);paintCompletion(row);personal.replaceChildren(codex.tools(row.id));
+  passage.replaceChildren();renderTokens(passage,row.tokens,showNote);foot.hidden=true;paintAnalysis(row.id);paintCompletion(row);personal.replaceChildren(codex.tools(row.id,openCodex));
   boundary.replaceChildren();const at=synthesesAt(p.page);boundary.hidden=!at.length;
   if(at.length){boundary.append(node('h2','Milestone syntheses'),node('p','Review the connections before continuing. Opening a synthesis does not complete a quest.'));for(const m of at){const b=button('Review '+m.label.toLowerCase(),()=>openReview(m.id));b.dataset.op7Milestone=m.id;boundary.append(b)}}
   const meta=node('p','Chapter '+Math.ceil(p.page/10)+' of 30 · Act '+Math.ceil(p.page/50)+' of 6 · '+p.page+'/300','op3-meta');article.querySelector('.op3-meta')?.remove();heading.before(meta);
@@ -149,6 +149,6 @@ export async function openOracleReader({owner,live=()=>true,next=1,progress=()=>
  window.addEventListener('irl-profile-change',profile);document.body.append(dialog);dialog.showModal();update();paint();
  status.textContent='Checking local library…';
  try{const loaded=await loadLocalEdition(owner);if(!safe())return null;edition=validEdition(loaded)?loaded:null;paint();if(codexOpen){codex.show();status.textContent='';}else{if(edition&&!reviewId)codex.visit(edition.entries[p.page-1].id);status.textContent=edition?'Reading position is separate from recorded progress.':'No local book imported.'}}
- catch{if(safe())status.textContent='Local storage unavailable. Try importing again when storage is available.'}
+ catch{if(safe()){if(codexOpen)codex.show();status.textContent='Local book storage unavailable. Commentary remains available in the Codex.'}}
  return {close:()=>{if(dialog.open)dialog.close()}};
 }
