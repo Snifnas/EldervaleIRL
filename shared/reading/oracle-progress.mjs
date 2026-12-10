@@ -87,3 +87,21 @@ export function finishClaim(draft,owner,prepared){
  if(!rewardHistory(draft,owner))return null;
  return receipt;
 }
+
+ // OP10: bound equipment and trophy entitlements derive from the existing receipt ledger.
+export const ORACLE_GEAR=Object.freeze([
+ {n:'Signet of Discernment',s:'ring',k:'Magic',l:1,r:2,c:'#b7a16b',v:0,b:0,gate:'alderwick',rewardOnly:true,design:'gemring',oracleAt:50,arena:{precision:.025}},
+ {n:'Compass of Temperament',s:'tool',k:'Thieving',l:1,r:2,c:'#ad9370',v:0,b:0,gate:'alderwick',rewardOnly:true,design:'compass',oracleAt:100,arena:{stamina:.03}},
+ {n:'Mask of Discretion',s:'head',k:'Magic',l:1,r:3,c:'#52486d',v:0,b:0,gate:'alderwick',rewardOnly:true,design:'openhelm',oracleAt:150,arena:{defence:.035}},
+ {n:'Amulet of the Counsellor',s:'neck',k:'Magic',l:1,r:3,c:'#a989c3',v:0,b:0,gate:'alderwick',rewardOnly:true,design:'gem',oracleAt:200,arena:{damage:.035}},
+ {n:'Mantle of Sovereignty',s:'cape',k:'Magic',l:1,r:4,c:'#92763f',v:0,b:0,gate:'alderwick',rewardOnly:true,design:'trimcape',oracleAt:250,arena:{hp:.04}}
+].map(x=>Object.freeze({...x,arena:Object.freeze(x.arena)})));
+export function oracleEarned(s,owner,n){const h=rewardHistory(s,owner);return Number.isInteger(n)&&n>=50&&n<=300&&n%50===0&&!!h&&h.length>=n&&h[n-1].grants.includes('oracle-act-'+n/50)&&(n!==300||h[n-1].grants.includes('oracle-finale'))}
+export function oracleGearOwned(s,owner,item){return !!item&&ORACLE_GEAR.some(g=>g.n===item.n&&g.oracleAt===item.oracleAt&&oracleEarned(s,owner,g.oracleAt))&&Number.isSafeInteger(s.inventory?.[item.n])&&s.inventory[item.n]>0}
+export function reconcileOracleGear(s,owner){
+ if(!rewardHistory(s,owner)||!rec(s.inventory)||!Array.isArray(s.collection))return null;
+ const earned=ORACLE_GEAR.filter(g=>oracleEarned(s,owner,g.oracleAt)),missing=earned.filter(g=>s.inventory[g.n]!==1||!s.collection.includes(g.n));
+ if(!missing.length)return null;
+ const inventory={...s.inventory},collection=[...s.collection];for(const g of missing){inventory[g.n]=1;if(!collection.includes(g.n))collection.push(g.n)}
+ return {...s,inventory,collection};
+}
