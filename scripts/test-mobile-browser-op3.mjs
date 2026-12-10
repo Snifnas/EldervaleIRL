@@ -32,6 +32,10 @@ for(const engine of [chromium,webkit]){
   await page.locator('[data-op2-accept]').click();
   await page.waitForFunction(()=>op2View().status==='accepted');
   await page.evaluate(()=>qo5Open(window.irlOracleOP2.ID));
+  await page.getByRole('button',{name:'Open Codex of Prudence',exact:true}).click();
+  await page.locator('#op3-reader .op9-codex').getByRole('heading',{name:'Codex of Prudence',exact:true}).waitFor();
+  await page.locator('#op3-reader').getByRole('button',{name:'Close reader',exact:true}).click();
+  await page.locator('#op3-reader').waitFor({state:'detached'});
   await page.getByText('Chapter and act milestones',{exact:true}).click();
   await page.getByRole('button',{name:'Chapter 1 synthesis · 0/10',exact:true}).click();
   const dialog=page.locator('#op3-reader');await dialog.waitFor();
@@ -130,6 +134,16 @@ for(const engine of [chromium,webkit]){
   await dialog.getByRole('heading',{name:'Aphorism 300',exact:true}).waitFor();
   await dialog.getByText('Reading settings',{exact:true}).click();await dialog.getByLabel('Text size').selectOption('24');await dialog.getByLabel('Theme').selectOption('sepia');
   assert.equal(await dialog.getAttribute('data-theme'),'sepia');
+  await dialog.getByRole('button',{name:'Codex of Prudence',exact:true}).click();
+  await codex.getByLabel('Collection').selectOption('notes');
+  assert.equal(await codex.locator('[data-op9-id]').count(),1);
+  await codex.locator('[data-op9-id="oracle-002"] button').click();
+  assert.equal(await codex.getByLabel('Private annotation').inputValue(),'Fixture thought <script>literal</script>');
+  await codex.getByRole('button',{name:'Delete annotation',exact:true}).click();
+  await codex.getByRole('button',{name:'Back to Codex results',exact:true}).click();
+  assert.equal(await codex.locator('[data-op9-id]').count(),0);
+  await codex.getByRole('button',{name:'Return to reading',exact:true}).click();
+  await dialog.getByRole('heading',{name:'Aphorism 300',exact:true}).waitFor();
   await dialog.getByRole('button',{name:'Close reader'}).click();await dialog.waitFor({state:'detached'});
   await page.getByRole('button',{name:'Open Oracle reader',exact:true}).click();
   await dialog.getByRole('heading',{name:'Aphorism 300'}).waitFor();assert.equal(await dialog.getAttribute('data-theme'),'sepia');
@@ -177,6 +191,7 @@ for(const engine of [chromium,webkit]){
   assert(await dialog.locator('[data-op8-claim]').isDisabled());
   await page.evaluate(()=>{window.__op3Owner='other-owner';window.dispatchEvent(new Event('irl-profile-change'))});
   await dialog.waitFor({state:'detached'});
+  assert.equal(await page.evaluate(async()=>{const M=await import('./shared/reading/oracle-codex.mjs');return M.readCodex('other-owner').state.bookmarks.length}),0);
   console.log('OP3 '+engine.name()+' synthetic EPUB import, notes, navigation, preferences, persistence, invalid replacement and owner isolation passed');
  }finally{await browser.close()}
 }
