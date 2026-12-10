@@ -46,15 +46,15 @@ for(const engine of [chromium,webkit]){
   await page.locator('#op3-reader').getByRole('button',{name:'Close reader',exact:true}).click();
   await page.locator('#op3-reader').waitFor({state:'detached'});
   await page.getByText('Chapter and act milestones',{exact:true}).click();
-  await page.getByRole('button',{name:'Chapter 1 synthesis · 0/10',exact:true}).click();
+  await page.getByRole('button',{name:'Chapter 1 · 0/10',exact:true}).click();
   const dialog=page.locator('#op3-reader');await dialog.waitFor();
-  await dialog.getByRole('heading',{name:'Chapter 01 synthesis',exact:true}).waitFor();
+  await dialog.getByRole('heading',{name:'Chapter 01 progress',exact:true}).waitFor();
   assert.equal(await dialog.locator('.op7-review').getAttribute('data-op7-review'),'oracle-chapter-01');
   assert.match(await dialog.locator('.op7-status').textContent(),/0\/10 recorded aphorisms/);
   assert(await dialog.locator('.op7-links button').first().isDisabled());
   await dialog.getByRole('button',{name:'Return to reading',exact:true}).click();
   await dialog.getByText('No local book imported.',{exact:true}).waitFor();
-  // OP9: full commentary remains available without the private EPUB.
+  // Numbered index is available without the private EPUB.
   await dialog.getByRole('button',{name:'Codex of Prudence',exact:true}).click();
   const codex=dialog.locator('.op9-codex');
   await codex.getByRole('heading',{name:'Codex of Prudence',exact:true}).waitFor();
@@ -63,7 +63,7 @@ for(const engine of [chromium,webkit]){
   await codex.getByLabel('Search the Codex').fill('002');
   assert.equal(await codex.locator('[data-op9-id]').count(),1);
   await codex.locator('[data-op9-id="oracle-002"] button').click();
-  await codex.getByRole('heading',{name:'002 · Temperament and ability',exact:true}).waitFor();
+  await codex.getByRole('heading',{name:'Aphorism 002',exact:true}).waitFor();
   assert(await codex.getByRole('button',{name:'Open aphorism in reader',exact:true}).isDisabled());
   await codex.getByRole('button',{name:'Bookmark',exact:true}).click();
   await codex.getByRole('button',{name:'Favourite',exact:true}).click();
@@ -84,14 +84,13 @@ for(const engine of [chromium,webkit]){
   await dialog.getByRole('button',{name:'Close note'}).click();
   await dialog.getByRole('button',{name:'Next ›'}).click();
   await dialog.getByRole('heading',{name:'Aphorism 002'}).waitFor();
-  assert.equal(await dialog.locator('.op3-analysis').getAttribute('data-aphorism'),'oracle-002');
-  assert.equal(await dialog.locator('.op3-analysis h3').textContent(),'Temperament and ability');
+
+
   const tools=dialog.locator('.op9-reader-tools');
   assert.equal(await tools.getByLabel('Private annotation').inputValue(),'Fixture thought <script>literal</script>');
   assert.equal(await tools.locator('[data-op9-toggle="bookmark"]').getAttribute('aria-pressed'),'true');
-  await tools.locator('.op9-related button').first().click();
-  await codex.getByRole('button',{name:'Back to Codex results',exact:true}).waitFor();
-  await codex.getByRole('button',{name:'Back to Codex results',exact:true}).click();
+  assert.equal(await dialog.locator('.op3-analysis,.op9-related,.op9-comment').count(),0);
+  await dialog.getByRole('button',{name:'Codex of Prudence',exact:true}).click();
   await codex.getByLabel('Search the Codex').fill('');
   await codex.getByLabel('Collection').selectOption('bookmarks');
   assert.equal(await codex.locator('[data-op9-id]').count(),1);
@@ -101,44 +100,44 @@ for(const engine of [chromium,webkit]){
   await dialog.getByLabel('Aphorism number').fill('10');await dialog.getByRole('button',{name:'Go',exact:true}).click();
   assert.equal(await dialog.locator('.op7-boundary button').count(),1);
   await dialog.getByRole('button',{name:'Review chapter 01',exact:true}).click();
-  await dialog.getByRole('heading',{name:'The foundations of agency',exact:true}).waitFor();
-  assert.equal(await dialog.locator('.op7-part').count(),4);
+  await dialog.getByRole('heading',{name:'Chapter 01 progress',exact:true}).waitFor();
+  assert.equal(await dialog.locator('.op7-part').count(),0);
   await dialog.getByRole('button',{name:'Return to reading',exact:true}).click();
   await dialog.getByRole('heading',{name:'Aphorism 010',exact:true}).waitFor();
   await dialog.getByLabel('Aphorism number').fill('50');await dialog.getByRole('button',{name:'Go',exact:true}).click();
   assert.equal(await dialog.locator('.op7-boundary button').count(),2);
   await dialog.getByRole('button',{name:'Review act 1',exact:true}).click();
-  await dialog.getByRole('heading',{name:'The Foundations of Prudence',exact:true}).waitFor();
+  await dialog.getByRole('heading',{name:'Act 1 progress',exact:true}).waitFor();
   await dialog.locator('.op7-links button').first().click();
-  await dialog.getByRole('heading',{name:'Aphorism 002',exact:true}).waitFor();
+  await dialog.getByRole('heading',{name:'Aphorism 001',exact:true}).waitFor();
   await dialog.getByLabel('Aphorism number').fill('100');await dialog.getByRole('button',{name:'Go',exact:true}).click();
-  assert.equal(await dialog.locator('.op3-analysis').getAttribute('data-aphorism'),'oracle-100');
+
   await dialog.getByRole('button',{name:'Next ›'}).click();
-  assert.equal(await dialog.locator('.op3-analysis').getAttribute('data-aphorism'),'oracle-101');
-  assert.equal(await dialog.locator('.op3-analysis h3').textContent(),'Plurality without relativism');
+
+
   await dialog.getByLabel('Aphorism number').fill('200');await dialog.getByRole('button',{name:'Go',exact:true}).click();
-  assert.equal(await dialog.locator('.op3-analysis').getAttribute('data-aphorism'),'oracle-200');
-  assert.equal(await dialog.locator('.op3-analysis h3').textContent(),'Desire as an open horizon');
+
+
   await dialog.getByRole('button',{name:'Next ›'}).click();
-  assert.equal(await dialog.locator('.op3-analysis').getAttribute('data-aphorism'),'oracle-201');
-  assert.equal(await dialog.locator('.op3-analysis h3').textContent(),'Knowing that you might be the fool');
+
+
   await dialog.getByLabel('Aphorism number').fill('300');await dialog.getByRole('button',{name:'Go',exact:true}).click();
   await dialog.getByRole('heading',{name:'Aphorism 300'}).waitFor();assert(await dialog.getByRole('button',{name:'Next ›'}).isDisabled());
-  assert.equal(await dialog.locator('.op3-analysis').getAttribute('data-aphorism'),'oracle-300');
-  assert.equal(await dialog.locator('.op3-analysis h3').textContent(),'Virtue as the final measure');
-  assert.equal(await dialog.locator('.op3-analysis section').count(),4);
+
+
+
   assert.equal(await dialog.locator('.op7-boundary button').count(),3);
   await dialog.getByRole('button',{name:'Review final',exact:true}).click();
-  await dialog.getByRole('heading',{name:'The art of becoming a person',exact:true}).waitFor();
+  await dialog.getByRole('heading',{name:'Final progress',exact:true}).waitFor();
   assert.match(await dialog.locator('.op7-status').textContent(),/0\/300 recorded aphorisms/);
-  assert.equal(await dialog.locator('.op7-links button').count(),27);
+  assert.equal(await dialog.locator('.op7-links button').count(),2);
   await dialog.getByRole('button',{name:'Return to reading',exact:true}).click();
   await dialog.getByRole('heading',{name:'Aphorism 300',exact:true}).waitFor();
-  await dialog.getByText('Synthesis library',{exact:true}).click();
-  assert.equal(await dialog.getByLabel('Choose a synthesis').locator('option').count(),37);
-  await dialog.getByLabel('Choose a synthesis').selectOption('oracle-act-4');
-  await dialog.getByRole('button',{name:'Open synthesis',exact:true}).click();
-  await dialog.getByRole('heading',{name:'The Architecture of Influence',exact:true}).waitFor();
+  await dialog.getByText('Milestone library',{exact:true}).click();
+  assert.equal(await dialog.getByLabel('Choose a milestone').locator('option').count(),37);
+  await dialog.getByLabel('Choose a milestone').selectOption('oracle-act-4');
+  await dialog.getByRole('button',{name:'Open milestone',exact:true}).click();
+  await dialog.getByRole('heading',{name:'Act 4 progress',exact:true}).waitFor();
   await dialog.getByRole('button',{name:'Return to reading',exact:true}).click();
   await dialog.getByRole('heading',{name:'Aphorism 300',exact:true}).waitFor();
   await dialog.getByText('Reading settings',{exact:true}).click();await dialog.getByLabel('Text size').selectOption('24');await dialog.getByLabel('Theme').selectOption('sepia');
