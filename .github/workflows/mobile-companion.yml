@@ -8,6 +8,9 @@ on:
       - 'mobile-wardrobe-sk4.mjs'
       - 'shared/skins/**'
       - 'shared/quests/**'
+      - 'shared/reading/**'
+      - 'scripts/patch-oracle-*.mjs'
+      - 'scripts/test-oracle-*.mjs'
       - 'scripts/patch-quest-*.mjs'
       - 'scripts/patch-adventure-archive-qf5.mjs'
       - 'scripts/patch-specialist-routes-qf6.mjs'
@@ -66,6 +69,9 @@ on:
       - 'mobile-wardrobe-sk4.mjs'
       - 'shared/skins/**'
       - 'shared/quests/**'
+      - 'shared/reading/**'
+      - 'scripts/patch-oracle-*.mjs'
+      - 'scripts/test-oracle-*.mjs'
       - 'scripts/patch-quest-*.mjs'
       - 'scripts/patch-adventure-archive-qf5.mjs'
       - 'scripts/patch-specialist-routes-qf6.mjs'
@@ -166,3 +172,4 @@ jobs:
           node scripts/test-mobile-browser-mc9.mjs
           node scripts/test-mobile-browser-fa10.mjs
           node scripts/test-mobile-browser-qf10.mjs
+          node scripts/test-mobile-browser-op3.mjs
