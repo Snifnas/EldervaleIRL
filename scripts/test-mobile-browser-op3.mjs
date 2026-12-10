@@ -76,8 +76,19 @@ for(const engine of [chromium,webkit]){
   assert.equal(await codex.locator('[data-op9-id]').count(),1);
   await codex.getByRole('button',{name:'Return to reading',exact:true}).click();
   const file=dialog.locator('#op3-file');
+  // Private cloud transport fixture: original EPUB bytes, one account-scoped path, no network.
+  await page.evaluate(()=>{
+   const uuid='22222222-2222-2222-2222-222222222222';window.__oracleCloud={file:null,uploads:0,downloads:0};
+   window.irlWritingStore=()=>window.__op3Owner==='fixture-op3'?{owner:uuid,client:{storage:{from(bucket){
+    if(bucket!=='oracle-books')throw Error('wrong bucket');
+    const check=path=>{if(path!==uuid+'/penguin-9780141966977.epub')throw Error('wrong account path')};
+    return {async upload(path,file,opts){check(path);if(opts.contentType!=='application/epub+zip'||!opts.upsert)throw Error('wrong upload options');window.__oracleCloud.file=file;window.__oracleCloud.uploads++;return {data:{path},error:null}},async download(path){check(path);window.__oracleCloud.downloads++;return window.__oracleCloud.file?{data:window.__oracleCloud.file,error:null}:{data:null,error:{message:'not found'}}}};
+   }}}}:null;
+  });
   await file.setInputFiles({name:'fixture.epub',mimeType:'application/epub+zip',buffer:good});
   await dialog.getByRole('heading',{name:'Aphorism 001'}).waitFor();
+  await dialog.locator('.op3-status').getByText('Original EPUB saved to your private cloud library.',{exact:true}).waitFor();
+  assert.deepEqual(await page.evaluate(()=>({uploads:window.__oracleCloud.uploads,size:window.__oracleCloud.file.size})),{uploads:1,size:good.length});
   assert.equal(await dialog.locator('.op3-passage em').textContent(),'Synthetic title 1.');
   await dialog.getByRole('button',{name:'Editorial note 1',exact:true}).click();
   await dialog.getByText('Synthetic note 1.',{exact:false}).waitFor();
@@ -163,6 +174,14 @@ for(const engine of [chromium,webkit]){
   assert.equal(await page.evaluate(async()=>{const M=await import('./shared/reading/oracle.mjs');return await M.loadLocalEdition('other-owner')}),null);
   assert.equal(await page.evaluate(()=>JSON.stringify({xp:S.xp,coins:S.coins,inventory:S.inventory})),baseline);
   assert.equal(await page.evaluate(()=>op2View().completed),0);
+  assert.equal(await page.evaluate(()=>window.__oracleCloud.uploads),1,'invalid EPUB never replaces cloud original');
+  // Simulate a second device with no IndexedDB edition. Reader must restore without file input.
+  await dialog.getByRole('button',{name:'Close reader'}).click();await dialog.waitFor({state:'detached'});
+  await page.evaluate(async()=>{const M=await import('./shared/reading/oracle.mjs');await M.deleteLocalEdition(window.__op3Owner)});
+  await page.getByRole('button',{name:'Open Oracle reader',exact:true}).click();
+  await dialog.locator('.op3-status').getByText('Private cloud copy restored. Available offline on this device.',{exact:true}).waitFor();
+  assert.equal(await page.evaluate(()=>window.__oracleCloud.downloads),1);
+  assert.equal(await dialog.locator('.op3-passage em').textContent(),'Synthetic title 300.');
   // OP8: browse/preview is not a claim; only the next explicit objective can be completed.
   await dialog.getByLabel('Aphorism number').fill('2');await dialog.getByRole('button',{name:'Go',exact:true}).click();
   assert.equal(await dialog.locator('[data-op8-claim]').count(),0);
