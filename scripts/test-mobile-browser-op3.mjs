@@ -219,12 +219,30 @@ for(const engine of [chromium,webkit]){
    const M=await import('./shared/reading/oracle-progress.mjs'),owner='fixture-op10',at='2026-12-10T12:00:00.000Z';window.__op3Owner=owner;
    let draft={...S,name:owner,xp:{...S.xp,Magic:0,Thieving:0},coins:0,inventory:{'Bronze sword':1},collection:['Bronze sword'],equip:{weapon:'Bronze sword'}};delete draft.oracleReadingV1;delete draft.oracleRewardsV1;delete draft.questLifecycleV1;
    draft=M.accept(draft,owner,at,'available');
-   for(let n=1;n<=300;n++){const q=M.prepareClaim(draft,owner,'oracle-'+String(n).padStart(3,'0'),at,'active');if(!q)throw Error('fixture claim');const d=structuredClone(q.next);d.xp.Magic+=q.plan.Magic;d.xp.Thieving+=q.plan.Thieving;d.coins+=q.plan.gp;if(!M.finishClaim(d,owner,q))throw Error('fixture receipt');draft=M.reconcileOracleGear(d,owner)??d}
+   for(let n=1;n<=299;n++){const q=M.prepareClaim(draft,owner,'oracle-'+String(n).padStart(3,'0'),at,'active');if(!q)throw Error('fixture claim');const d=structuredClone(q.next);d.xp.Magic+=q.plan.Magic;d.xp.Thieving+=q.plan.Thieving;d.coins+=q.plan.gp;if(!M.finishClaim(d,owner,q))throw Error('fixture receipt');draft=M.reconcileOracleGear(d,owner)??d}
    S=draft;
+   return {before:M.view(S,owner).completed,skin:M.oracleEarned(S,owner,300)};
+  });
+  assert.deepEqual(op10,{before:299,skin:false});
+  await page.evaluate(()=>{window.irlClaimHabitMC1=async apply=>apply()?'confirmed':'duplicate';qo5Open(window.irlOracleOP2.ID)});
+  await page.getByRole('button',{name:'Open Oracle reader',exact:true}).click();
+  await dialog.getByText('No local book imported.',{exact:true}).waitFor();await file.setInputFiles({name:'fixture.epub',mimeType:'application/epub+zip',buffer:good});
+  await dialog.getByRole('heading',{name:'Aphorism 001',exact:true}).waitFor();
+  await dialog.getByRole('button',{name:'Quest objective',exact:true}).click();
+  await dialog.getByRole('heading',{name:'Aphorism 300',exact:true}).waitFor();
+  await dialog.getByRole('button',{name:'Confirm aphorism completed',exact:true}).click();
+  await dialog.locator('.op11-notice').getByRole('heading',{name:'The Oracle of Prudence complete',exact:true}).waitFor();
+  assert.match(await dialog.locator('.op11-notice').textContent(),/Consummate Sage/);
+  assert.match(await dialog.locator('.op11-notice').textContent(),/cottage exhibit/);
+  assert.deepEqual(await page.evaluate(()=>({n:op2View().completed,magic:S.xp.Magic,thieving:S.xp.Thieving,gp:S.coins,receipts:S.oracleRewardsV1.receipts.length})),{n:300,magic:2320,thieving:1050,gp:1110,receipts:300});
+  assert.equal(await dialog.locator('[data-op8-claim]').count(),0);
+  await dialog.getByRole('button',{name:'Close reader',exact:true}).click();await dialog.waitFor({state:'detached'});
+  const finale=await page.evaluate(async()=>{
+   const M=await import('./shared/reading/oracle-progress.mjs'),owner=window.__op3Owner;
    const W=await import('./shared/skins/wardrobe.mjs'),c=await fetch('./shared/skins/catalog-v1.json').then(r=>r.json()),models=await fetch('./ma/skin-previews.json').then(r=>r.json());
    return {items:M.ORACLE_GEAR.every(g=>item(g.n)?.oracleAt===g.oracleAt&&S.inventory[g.n]===1&&equipEligibility66(item(g.n)).ok),trophy:cottageExhibitsMR6().some(x=>x.id==='scholar:oracle'),skin:W.canDisplay(c,S,'consummate-sage',models),model:models.models['consummate-sage']?.triangles};
   });
-  assert(op10.items&&op10.trophy&&op10.skin&&op10.model>10000);
+  assert(finale.items&&finale.trophy&&finale.skin&&finale.model>10000);
   await page.evaluate(()=>itemDialog('Signet of Discernment'));
   await page.locator('#equip').click();assert.equal(await page.evaluate(()=>S.equip.ring),'Signet of Discernment');
   await page.evaluate(()=>itemDialog('Signet of Discernment'));
