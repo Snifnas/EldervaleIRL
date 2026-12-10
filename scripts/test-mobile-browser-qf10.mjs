@@ -34,6 +34,24 @@ for(const engine of [chromium,webkit]){
   const row= id=>page.locator('[data-qf3-id]').filter({has:page.locator('[data-qf3-action]')}).and(page.locator('[data-qf3-id="'+id+'"]'));
   const manage=async(id,action,reason='')=>{await page.evaluate(id=>qf3Manage(id),id);await row(id).locator('[data-qf3-action="'+action+'"]').click();if(reason)await page.locator('#qf3-confirm textarea').fill(reason);await page.locator('[data-qf3-confirm="'+action+'"]').click();};
   await journal();
+  // QO10 preferences are scoped to this device/account and read-only.
+  const preferenceBaseline=await rewards();
+  await page.locator('#qf3-open').click();
+  await page.locator('#qo10-layout').selectOption('detailed');await page.locator('#qo10-sort').selectOption('recent');
+  await page.locator('#qo10-review').check();await page.locator('#qo10-save').click();
+  assert.equal(await page.locator('.qo4-journal').getAttribute('data-qo10-layout'),'detailed');
+  assert.equal(await page.locator('.qo4-journal').getAttribute('data-qo10-sort'),'recent');
+  assert(await page.locator('.qo10-meta').count()>0);
+  await page.locator('.qo5-list-card .qo8-card-bar > [data-qo5-open="'+ids.reading+'"]').click();await page.locator('#qo5-detail').waitFor();
+  await page.locator('#qo5-back').click();
+  assert(await page.evaluate(id=>!!qo4State().recent[id],ids.reading));
+  assert(await page.evaluate(()=>{const raw=JSON.parse(localStorage.getItem('eldervale-qo4:'+encodeURIComponent(qo3Owner())));return raw.layout==='detailed'&&raw.sort==='recent'&&raw.review===true}));
+  assert.equal(await rewards(),preferenceBaseline);
+  await page.evaluate(()=>{qo4OwnerKey=null;qo4Prefs=null;renderMobileQuestsMC6()});
+  assert.equal(await page.locator('.qo4-journal').getAttribute('data-qo10-layout'),'detailed');
+  await page.locator('#qf3-open').click();await page.locator('#qo10-layout').selectOption('compact');await page.locator('#qo10-sort').selectOption('manual');await page.locator('#qo10-review').uncheck();await page.locator('#qo10-save').click();
+  assert.equal(await page.locator('.qo4-journal').getAttribute('data-qo10-layout'),'compact');
+  assert.equal(await rewards(),preferenceBaseline);
   // QO2: actual adapter parity before changing fixture progress.
   const baseline=await rewards();
   const projection=await page.evaluate(()=>{
@@ -244,7 +262,7 @@ for(const engine of [chromium,webkit]){
   await page.locator('#qo8-confirm').waitFor();
   await page.locator('#qo8-confirm').getByRole('button',{name:'Cancel',exact:true}).click();
   assert.equal(await rewards(),managementBaseline);
-  await page.locator('#qf3-open').click();
+  await page.locator('#qf3-open').click();await page.locator('#qo10-bulk').click();
   const bulk=page.locator('#qo8-bulk');await bulk.waitFor();
   await bulk.locator('input[type=checkbox][value="'+ids.reading+'"]').check();
   await bulk.locator('input[type=checkbox][value="'+ids.sims+'"]').check();
@@ -255,7 +273,7 @@ for(const engine of [chromium,webkit]){
   assert.equal(await rewards(),managementBaseline);
   await bulk.getByRole('button',{name:'Return to journal'}).click();
   await page.evaluate(()=>window.__qf10ClaimMode='confirmed');
-  await page.locator('#qf3-open').click();
+  await page.locator('#qf3-open').click();await page.locator('#qo10-bulk').click();
   await bulk.locator('input[type=checkbox][value="'+ids.reading+'"]').check();
   await bulk.locator('input[type=checkbox][value="'+ids.sims+'"]').check();
   await bulk.locator('#qo8-bulk-review').click();await bulk.locator('#qo8-bulk-confirm').click();
