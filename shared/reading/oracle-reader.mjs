@@ -33,7 +33,7 @@ export async function openOracleReader({owner,live=()=>true,next=1,progress=()=>
  const safe=()=>!closed&&live()&&dialog.isConnected;
  const dialog=node('dialog');dialog.id='op3-reader';dialog.setAttribute('aria-label','The Oracle of Prudence reader');dialog.dataset.theme=p.theme;
  const top=node('header',undefined,'op3-top'),title=node('div');title.append(node('small','THE ORACLE OF PRUDENCE'),node('b','Baltasar Gracián'));
- const close=button('Close reader',()=>dialog.close()),focusToggle=button('Focus mode',()=>{focusMode=!focusMode;dialog.dataset.focus=String(focusMode);focusToggle.setAttribute('aria-pressed',String(focusMode));focusToggle.textContent=focusMode?'Show controls':'Focus mode'});focusToggle.setAttribute('aria-pressed','false');const headerActions=node('div',undefined,'op11-header-actions');headerActions.append(focusToggle,close);top.append(title,headerActions);
+ const close=button('Close reader',()=>{if(!claimBusy)dialog.close()}),focusToggle=button('Focus mode',()=>{focusMode=!focusMode;dialog.dataset.focus=String(focusMode);focusToggle.setAttribute('aria-pressed',String(focusMode));focusToggle.textContent=focusMode?'Show controls':'Focus mode'});focusToggle.setAttribute('aria-pressed','false');const headerActions=node('div',undefined,'op11-header-actions');headerActions.append(focusToggle,close);top.append(title,headerActions);
  const body=node('main',undefined,'op3-body'),status=node('p',undefined,'op3-status');status.setAttribute('role','status');
  const toolbar=node('div',undefined,'op3-tools');toolbar.setAttribute('aria-label','Reading navigation and settings');
  const settings=node('details',undefined,'op3-settings');settings.append(node('summary','Reading settings'));
@@ -122,7 +122,7 @@ export async function openOracleReader({owner,live=()=>true,next=1,progress=()=>
   reviewPanel.append(links);
  }
  const welcome=node('section',undefined,'op3-welcome');welcome.append(node('h1','Open your Oracle'),node('p','Import the supplied Penguin edition to read all 300 aphorisms and their editorial notes. Your book stays on this device.'),button('Choose EPUB',()=>{if(safe())file.click()}));
- const codex=makeCodex({owner,live:safe,progress,history,syncReady:()=>navigator.onLine!==false&&syncReady(),privateEnabled:!referenceOnly,hasEdition:()=>!!edition,openPassage:n=>go(n),close:()=>{if(!safe())return;codexOpen=false;codex.hide();paint();body.scrollTop=0},scroll:()=>{body.scrollTop=0}});
+ const codex=makeCodex({owner,live:safe,progress,history,syncReady:()=>navigator.onLine!==false&&syncReady(),privateEnabled:!referenceOnly,hasEdition:()=>!!edition,openPassage:n=>go(n),close:()=>{if(!safe())return;if(referenceOnly){dialog.close();return}codexOpen=false;codex.hide();paint();body.scrollTop=0},scroll:()=>{body.scrollTop=0}});
  function openCodex(id){if(!safe()||claimBusy)return;codexOpen=true;paint();codex.show(id)}
  body.append(overview,status,notification,welcome,article,reviewPanel,codex.panel);dialog.append(top,toolbar,body);
  const noteIndex=()=>new Map(edition.notes.map(n=>[n.id,n]));
