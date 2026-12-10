@@ -40,7 +40,7 @@ export async function openOracleReader({owner,live=()=>true,next=1,progress=()=>
  settings.append(makeSelect('Text size',[16,17,18,19,20,22,24,26,28].map(x=>[x,x+' px']),p.font,v=>{p.font=Number(v);update()}),makeSelect('Line spacing',[[1.5,'Compact'],[1.75,'Comfortable'],[2,'Spacious']],p.spacing,v=>{p.spacing=Number(v);update()}),makeSelect('Theme',[['night','Night'],['sepia','Sepia'],['paper','Paper']],p.theme,v=>{p.theme=v;update()}));
  const file=node('input');file.type='file';file.accept='.epub,application/epub+zip';file.id='op3-file';const label=node('label','Import your Penguin EPUB');label.htmlFor=file.id;
  const library=node('details',undefined,'op3-library');library.append(node('summary','Local book library'),node('p','ISBN 9780141966977 · imported on this device only. No book text is sent to the server. Re-import on another device or after browser storage is cleared.'),label,file);
- const remove=button('Remove local copy',async()=>{if(!safe()||busy||!edition||!confirm('Remove the book from this device? Quest progress is unaffected.'))return;busy=true;try{await deleteLocalEdition(owner);if(safe()){edition=null;status.textContent='Local copy removed.';paint()}}catch{if(safe())status.textContent='Could not remove local copy.'}finally{busy=false}});library.append(remove);
+ const remove=button('Remove local copy',async()=>{if(!safe()||busy||claimBusy||!edition||!confirm('Remove the book from this device? Quest progress is unaffected.'))return;busy=true;try{await deleteLocalEdition(owner);if(safe()){edition=null;status.textContent='Local copy removed.';paint()}}catch{if(safe())status.textContent='Could not remove local copy.'}finally{busy=false}});library.append(remove);
  const navigation=node('div',undefined,'op3-nav'),jump=node('input');jump.type='number';jump.min='1';jump.max='300';jump.step='1';jump.setAttribute('aria-label','Aphorism number');
  const go=n=>{if(!safe()||claimBusy||!edition||!Number.isInteger(n)||n<1||n>300)return;p.page=n;reviewId=null;selectedNote=null;ref=null;update();paint();body.scrollTop=0;heading.focus({preventScroll:true})};
  const prev=button('‹ Previous',()=>go(p.page-1)),forward=button('Next ›',()=>go(p.page+1)),jumpBtn=button('Go',()=>go(Number(jump.value))),resume=button('Quest objective',()=>{const n=progress();go(Number.isInteger(n)?Math.min(300,n+1):Number.isInteger(next)&&next>=1&&next<=300?next:1)});
@@ -72,6 +72,7 @@ export async function openOracleReader({owner,live=()=>true,next=1,progress=()=>
   if(Number.isInteger(count)&&p.page<=count){
    completion.append(node('p',syncReady()&&!claimBlocked?'Completed · no repeat rewards.':'Locally recorded · cloud confirmation unavailable. No repeat claim.'));
    if(receipt){completion.append(node('p',rewardText({...receipt.credited,gp:receipt.gp}),'op8-award'));if(receipt.grants.length>1)completion.append(node('p',receipt.grants.slice(1).map(id=>synthesisFor(id)?.label??id).join(' · ')+' milestone rewards included.'))}
+   if(p.page<300)completion.append(button('Continue to next aphorism',()=>go(p.page+1)));
    return;
   }
   if(!Number.isInteger(count)||p.page!==count+1){completion.append(node('p','Preview · complete preceding aphorisms in order.'));return}
@@ -134,7 +135,7 @@ export async function openOracleReader({owner,live=()=>true,next=1,progress=()=>
   const meta=node('p','Chapter '+Math.ceil(p.page/10)+' of 30 · Act '+Math.ceil(p.page/50)+' of 6 · '+p.page+'/300','op3-meta');article.querySelector('.op3-meta')?.remove();heading.before(meta);
   status.textContent='Reading position is separate from recorded progress.';
  }
- file.onchange=async()=>{const f=file.files?.[0];file.value='';if(!safe()||busy||!f)return;busy=true;file.disabled=true;status.textContent='Checking EPUB and editorial links…';
+ file.onchange=async()=>{const f=file.files?.[0];file.value='';if(!safe()||busy||claimBusy||!f)return;busy=true;file.disabled=true;status.textContent='Checking EPUB and editorial links…';
   try{await saveLocalEdition(owner,f);if(!safe())return;const loaded=await loadLocalEdition(owner);if(!safe())return;if(!validEdition(loaded))throw Error('Invalid stored book');edition=loaded;library.open=false;selectedNote=null;ref=null;paint()}
   catch{if(safe())status.textContent='Import failed. Select the matching Penguin EPUB (ISBN 9780141966977). Your previous copy, if any, is preserved.'}
   finally{busy=false;if(safe())file.disabled=false}
