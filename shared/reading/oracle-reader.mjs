@@ -1,3 +1,4 @@
+import {syntheses,synthesisFor,synthesesAt,milestoneStatus} from './oracle-syntheses.mjs';
 import {analysisFor,analysisCount} from './oracle-analyses.mjs';
 import {EDITION,BOOK_ID,validateMapping,loadLocalEdition,saveLocalEdition,deleteLocalEdition} from './oracle.mjs';
 // OP3: read-only local reader. No reward, account snapshot or server writes.
@@ -21,10 +22,10 @@ export function renderTokens(host,tokens,onNote){
   else if(t?.kind==='note'&&typeof onNote==='function'&&typeof t.id==='string'&&/^\d{1,3}$/.test(t.label)){const b=button(t.label,()=>onNote(t.id,b));b.className='op3-note-ref';b.setAttribute('aria-label','Editorial note '+t.label);b.setAttribute('aria-expanded','false');const sup=node('sup');sup.append(b);host.append(sup)}
  }
 }
-export async function openOracleReader({owner,live=()=>true,next=1}={}){
+export async function openOracleReader({owner,live=()=>true,next=1,progress=()=>null,initialReview=null}={}){
  if(typeof owner!=='string'||!owner||!live())return null;
  document.querySelector('#op3-reader')?.close();
- let edition=null,p=readPrefs(owner),closed=false,busy=false,selectedNote=null,ref=null;
+ let edition=null,p=readPrefs(owner),closed=false,busy=false,selectedNote=null,ref=null,reviewId=synthesisFor(initialReview)?.id??null;
  // Opening the reader restores the last browsing page, not a completion record.
  const safe=()=>!closed&&live()&&dialog.isConnected;
  const dialog=node('dialog');dialog.id='op3-reader';dialog.setAttribute('aria-label','The Oracle of Prudence reader');dialog.dataset.theme=p.theme;
@@ -40,11 +41,15 @@ export async function openOracleReader({owner,live=()=>true,next=1}={}){
  const library=node('details',undefined,'op3-library');library.append(node('summary','Local book library'),node('p','ISBN 9780141966977 · imported on this device only. No book text is sent to the server. Re-import on another device or after browser storage is cleared.'),label,file);
  const remove=button('Remove local copy',async()=>{if(!safe()||busy||!edition||!confirm('Remove the book from this device? Quest progress is unaffected.'))return;busy=true;try{await deleteLocalEdition(owner);if(safe()){edition=null;status.textContent='Local copy removed.';paint()}}catch{if(safe())status.textContent='Could not remove local copy.'}finally{busy=false}});library.append(remove);
  const navigation=node('div',undefined,'op3-nav'),jump=node('input');jump.type='number';jump.min='1';jump.max='300';jump.step='1';jump.setAttribute('aria-label','Aphorism number');
- const go=n=>{if(!safe()||!edition||!Number.isInteger(n)||n<1||n>300)return;p.page=n;selectedNote=null;ref=null;update();paint();body.scrollTop=0;heading.focus({preventScroll:true})};
+ const go=n=>{if(!safe()||!edition||!Number.isInteger(n)||n<1||n>300)return;p.page=n;reviewId=null;selectedNote=null;ref=null;update();paint();body.scrollTop=0;heading.focus({preventScroll:true})};
  const prev=button('‹ Previous',()=>go(p.page-1)),forward=button('Next ›',()=>go(p.page+1)),jumpBtn=button('Go',()=>go(Number(jump.value))),resume=button('Quest objective',()=>go(Number.isInteger(next)&&next>=1&&next<=300?next:1));
  jump.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();go(Number(jump.value))}};
  navigation.append(prev,jump,jumpBtn,forward);
- toolbar.append(navigation,resume,settings,library);
+ const reviews=node('details',undefined,'op7-library');reviews.append(node('summary','Synthesis library'));
+ const reviewLabel=node('label','Choose a synthesis'),reviewSelect=node('select');reviewSelect.setAttribute('aria-label','Choose a synthesis');
+ for(const m of syntheses){const option=node('option',m.label+' · '+m.title);option.value=m.id;reviewSelect.append(option)}
+ reviewLabel.append(reviewSelect);reviews.append(reviewLabel,button('Open synthesis',()=>openReview(reviewSelect.value)));
+ toolbar.append(navigation,resume,reviews,settings,library);
  const article=node('article',undefined,'op3-article'),heading=node('h1');heading.tabIndex=-1;
  const passage=node('p',undefined,'op3-passage'),foot=node('section',undefined,'op3-footnote');foot.hidden=true;
  const analysis=node('section',undefined,'op3-analysis');analysis.setAttribute('aria-label','The Counsellor’s analysis');
@@ -56,9 +61,28 @@ export async function openOracleReader({owner,live=()=>true,next=1}={}){
   for(const [label,body] of [['Critical perspective',r.critical],['In practice',r.example],['Practical takeaway',r.takeaway],['Personal reflection',r.reflection]]){const section=node('section');section.append(node('h4',label),node('p',body));analysis.append(section)}
   analysis.append(node('small',r.tags.join(' · ')));
  }
- article.append(heading,passage,foot,analysis);
+ const boundary=node('section',undefined,'op7-boundary');boundary.setAttribute('aria-label','Milestone syntheses');
+ article.append(heading,passage,foot,analysis,boundary);
+ const reviewPanel=node('section',undefined,'op7-review');reviewPanel.hidden=true;reviewPanel.setAttribute('aria-label','Milestone synthesis');
+ function openReview(id){if(!safe()||!synthesisFor(id))return;reviewId=id;reviewSelect.value=id;reviews.open=false;paint();body.scrollTop=0;reviewPanel.querySelector('h1')?.focus({preventScroll:true})}
+ function closeReview(){if(!safe())return;reviewId=null;paint();body.scrollTop=0;if(edition)heading.focus({preventScroll:true})}
+ function paintReview(){
+  const m=synthesisFor(reviewId);reviewPanel.hidden=!m;reviewPanel.replaceChildren();delete reviewPanel.dataset.op7Review;
+  if(!m)return;
+  reviewPanel.dataset.op7Review=m.id;reviewSelect.value=m.id;
+  const h=node('h1',m.label+' synthesis');h.tabIndex=-1;
+  let count=null;try{count=progress()}catch{}
+  const state=milestoneStatus(m.id,count),label=state?(state.complete?'Milestone reached':'Preview · milestone not yet reached')+' · '+state.covered+'/'+state.total+' recorded aphorisms':'Preview · recorded progress unavailable';
+  reviewPanel.append(button('Return to reading',closeReview),node('p','Aphorisms '+String(m.first).padStart(3,'0')+'–'+String(m.last).padStart(3,'0'),'op3-meta'),h,node('h2',m.title),node('p',label,'op7-status'),node('p','Editorial synthesis · viewing does not record completion or grant rewards.','op3-meta'));
+  const part=(title,body)=>{const s=node('section',undefined,'op7-part');s.append(node('h3',title));for(const paragraph of body.split('\n\n'))s.append(node('p',paragraph));reviewPanel.append(s)};
+  part('Connecting the arguments',m.synthesis);part('Tensions and limits',m.tension);part('Practice',m.application);part('Reflection',m.reflection);
+  const links=node('section',undefined,'op7-links');links.append(node('h3','Revisit key aphorisms'));
+  if(!edition)links.append(node('p','Import your EPUB to open the corresponding passages.'));
+  for(const n of m.refs){const title=analysisFor('oracle-'+String(n).padStart(3,'0'))?.title??'';const b=button(String(n).padStart(3,'0')+' · '+title,()=>go(n));b.disabled=!edition;links.append(b)}
+  reviewPanel.append(links);
+ }
  const welcome=node('section',undefined,'op3-welcome');welcome.append(node('h1','Open your Oracle'),node('p','Import the supplied Penguin edition to read all 300 aphorisms and their editorial notes. Your book stays on this device.'),button('Choose EPUB',()=>{if(safe())file.click()}));
- body.append(status,welcome,article);dialog.append(top,toolbar,body);
+ body.append(status,welcome,article,reviewPanel);dialog.append(top,toolbar,body);
  const noteIndex=()=>new Map(edition.notes.map(n=>[n.id,n]));
  function showNote(id,b){
   if(!safe()||!edition)return;
@@ -71,10 +95,13 @@ export async function openOracleReader({owner,live=()=>true,next=1}={}){
  }
  function paint(){
   if(!safe())return;
-  welcome.hidden=!!edition;article.hidden=!edition;navigation.hidden=!edition;resume.hidden=!edition;remove.disabled=!edition;
-  if(!edition){library.open=true;return}
+  welcome.hidden=!!edition||!!reviewId;article.hidden=!edition||!!reviewId;navigation.hidden=!edition;resume.hidden=!edition;remove.disabled=!edition;
+  paintReview();
+  if(!edition){if(!reviewId)library.open=true;return}
   const row=edition.entries[p.page-1];heading.textContent='Aphorism '+String(p.page).padStart(3,'0');jump.value=String(p.page);prev.disabled=p.page===1;forward.disabled=p.page===300;
   passage.replaceChildren();renderTokens(passage,row.tokens,showNote);foot.hidden=true;paintAnalysis(row.id);
+  boundary.replaceChildren();const at=synthesesAt(p.page);boundary.hidden=!at.length;
+  if(at.length){boundary.append(node('h2','Milestone syntheses'),node('p','Review the connections before continuing. Opening a synthesis does not complete a quest.'));for(const m of at){const b=button('Review '+m.label.toLowerCase(),()=>openReview(m.id));b.dataset.op7Milestone=m.id;boundary.append(b)}}
   const meta=node('p','Chapter '+Math.ceil(p.page/10)+' of 30 · Act '+Math.ceil(p.page/50)+' of 6 · '+p.page+'/300','op3-meta');article.querySelector('.op3-meta')?.remove();heading.before(meta);
   status.textContent='Reading position only · no completion or XP recorded.';
  }
