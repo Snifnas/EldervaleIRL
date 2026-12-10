@@ -1,6 +1,6 @@
 // Read-only original companion models, adapted from the native collectible designs.
 import * as T from './ma/three.module.js';
-export function modelType(t){return t.id.startsWith('botanical:')?'bonsai':t.kind==='book'?'book':({'scholar:celestial-sphere':'sphere','wonder:lantern':'lantern','media:the-mentalist:projector':'projector','gaming:case':'game'}[t.id]||'replica')}
+export function modelType(t){return t.id.startsWith('oracle-gear:')?'oracle-gear':t.id.startsWith('botanical:')?'bonsai':t.kind==='book'?'book':({'scholar:celestial-sphere':'sphere','wonder:lantern':'lantern','media:the-mentalist:projector':'projector','gaming:case':'game'}[t.id]||'replica')}
 export function privateCover(v){return typeof v==='string'&&v.length<=100000&&/^UklGR[A-Za-z0-9+/]*={0,2}$/.test(v)?'data:image/webp;base64,'+v:null}
 const brass=0xb08a4d,wood=0x70442b,reds=[0xa32623,0xc64221,0xe46925,0xb73924,0xe8a044,0x863226];
 function material(color,metalness=0){return new T.MeshStandardMaterial({color,metalness,roughness:metalness?.38:.56})}
@@ -46,7 +46,40 @@ function bonsai(g){
  batch(new T.BoxGeometry(1,1,1),blocks);batch(new T.CylinderGeometry(.5,.5,1,12),studs);batch(new T.CylinderGeometry(.5,.5,1,12),branches);batch(leaf,leaves);
 }
 function plinth(g,w=.23){box(g,0,.012,0,w,.024,w*.65,wood);box(g,0,.025,0,w*.91,.005,w*.59,brass,.55)}
+// Individual companion exhibits match the original inventory illustrations.
+function oracleGear(g,n){
+ const bronze=0x9c7139,gold=0xd6b474,dark=0x253947,stone=0x2d6866;
+ if(n===50){
+  ring(g,.026,.0048,gold,0,.033,0);ring(g,.026,.0015,bronze,0,.033,.004);const bezel=mesh(g,new T.CylinderGeometry(.019,.016,.009,8),gold,0,.058,.001,.7);bezel.rotation.x=Math.PI/2;
+  const gem=mesh(g,new T.SphereGeometry(.012,24,12),stone,0,.058,.008,.25);gem.scale.set(1,.52,.36);ring(g,.014,.0013,bronze,0,.058,.006);
+  for(const x of [-.013,.013])rod(g,[x,.049,.004],[x*1.35,.043,.005],.0014,bronze,.6);
+ }else if(n===100){
+  const disc=mesh(g,new T.CylinderGeometry(.044,.045,.013,64),bronze,0,.046,0,.75);disc.rotation.x=Math.PI/2;
+  const dial=mesh(g,new T.CylinderGeometry(.038,.038,.002,64),0xd9c9a0,0,.046,.008);dial.rotation.x=Math.PI/2;ring(g,.041,.0026,gold,0,.046,.009);
+  for(let i=0;i<32;i++){const a=i*Math.PI/16,r=i%4===0?.030:.034;rod(g,[Math.sin(a)*r,.046+Math.cos(a)*r,.010],[Math.sin(a)*.037,.046+Math.cos(a)*.037,.010],i%4===0?.0008:.00045,0x55452d)}
+  const needle=mesh(g,new T.ConeGeometry(.006,.053,3),0xa64231,0,.046,.013,.35);needle.rotation.z=-.42;ovalGear(g,0,.046,.015,.004,gold);ring(g,.009,.002,gold,0,.095,0);
+ }else if(n===150){
+  const shape=new T.Shape();shape.moveTo(-.09,.135);shape.quadraticCurveTo(0,.177,.09,.135);shape.lineTo(.079,.067);shape.quadraticCurveTo(.04,.023,0,.014);shape.quadraticCurveTo(-.04,.023,-.079,.067);shape.closePath();
+  for(const s of [-1,1]){const hole=new T.Path();hole.absellipse(s*.039,.109,.024,.013,s*.13,0,Math.PI*2);shape.holes.push(hole)}
+  const geo=new T.ExtrudeGeometry(shape,{depth:.006,bevelEnabled:true,bevelThickness:.004,bevelSize:.003,bevelSegments:3,steps:1,curveSegments:32});mesh(g,geo,0x52466a,0,0,0,.22);
+  for(const s of [-1,1]){const pts=[];for(let i=0;i<=24;i++){let a=i*Math.PI/12;pts.push([s*.039+.026*Math.cos(a),.109+.015*Math.sin(a),.010])}for(let i=1;i<pts.length;i++)rod(g,pts[i-1],pts[i],.0012,gold,.75);rod(g,[s*.082,.135,.009],[s*.076,.067,.009],.0018,gold,.7)}
+  rod(g,[0,.134,.009],[0,.068,.025],.008,0x74648f,.1);rod(g,[-.021,.038,.009],[.021,.038,.009],.0015,gold,.8);
+ }else if(n===200){
+  for(let i=0;i<42;i++){const a=i*Math.PI*2/42,b=mesh(g,new T.TorusGeometry(.004,.0009,8,16),gold,.059*Math.sin(a),.099+.083*Math.cos(a),0,.7);b.rotation.y=i%2?Math.PI/2:0}
+  const bezel=mesh(g,new T.CylinderGeometry(.025,.025,.009,4),gold,0,.018,.006,.75);bezel.rotation.x=Math.PI/2;bezel.rotation.z=Math.PI/4;const crystal=mesh(g,new T.OctahedronGeometry(.021),0x9571bd,0,.018,.016,.35);crystal.scale.set(.8,1,.6);
+ }else if(n===250){
+  const pos=[],idx=[],rows=28,cols=40;for(let y=0;y<=rows;y++)for(let x=0;x<=cols;x++){const f=y/rows,u=x/cols*2-1,w=.10+.13*f;pos.push(u*w,.43-.42*f,-.055*Math.cos(u*Math.PI/2)+.023*Math.sin(u*11)*f)}
+  for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){const i=y*(cols+1)+x;idx.push(i,i+cols+1,i+1,i+1,i+cols+1,i+cols+2)}
+  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setIndex(idx);geo.computeVertexNormals();const fabric=mesh(g,geo,dark);fabric.material.side=T.DoubleSide;
+  for(const side of [-1,1])for(let i=1;i<=rows;i++){const point=k=>{const f=k/rows;return [side*(.10+.13*f),.43-.42*f,.023*Math.sin(side*11)*f]};rod(g,point(i-1),point(i),.004,gold,.6)}
+  for(let x=1;x<=cols;x++){const point=k=>{const u=k/cols*2-1;return [u*.23,.01,-.055*Math.cos(u*Math.PI/2)+.023*Math.sin(u*11)]};rod(g,point(x-1),point(x),.003,gold,.6)}
+  for(const x of [-.075,.075]){ovalGear(g,x,.426,.013,.018,gold);ovalGear(g,x,.426,.026,.009,stone)}
+  rod(g,[-.075,.425,.014],[.075,.425,.014],.0025,gold,.6);
+ }
+}
+function ovalGear(g,x,y,z,r,c){return mesh(g,new T.SphereGeometry(r,24,16),c,x,y,z,.45)}
 function special(g,type,t){
+ if(type==='oracle-gear'){oracleGear(g,Number(t.id.split(':').at(-1)));return}
  if(type==='sphere'){plinth(g);rod(g,[0,.027,0],[0,.085,0],.016,brass,.7);for(const [x,y] of [[0,0],[Math.PI/2,0],[.65,.9]])ring(g,.078,.0035,brass,0,.165,0,x,y);mesh(g,new T.SphereGeometry(.037,24,16),0x466477,0,.165,0,.2);return}
  if(type==='lantern'){plinth(g,.18);for(const x of [-.049,.049])for(const z of [-.049,.049])rod(g,[x,.03,z],[x,.19,z],.005,brass,.6);const glass=mesh(g,new T.CylinderGeometry(.058,.058,.14,24),0x92bbc6,0,.11,0);glass.material.transparent=true;glass.material.opacity=.19;glass.material.depthWrite=false;mesh(g,new T.ConeGeometry(.076,.045,12),brass,0,.21,0,.6);ring(g,.024,.004,brass,0,.25,0);for(let i=0;i<12;i++){const a=i*2.399;mesh(g,new T.SphereGeometry(.003,8,6),0xf9d184,Math.cos(a)*.035,.055+i*.009,Math.sin(a)*.035)}return}
  if(type==='projector'){plinth(g,.24);box(g,0,.08,0,.12,.10,.08,0x383432,.2);for(const x of [-.043,.043]){ring(g,.043,.005,brass,x,.17,0);mesh(g,new T.CylinderGeometry(.035,.035,.012,24),0x54483a,x,.17,0).rotation.x=Math.PI/2;for(let i=0;i<6;i++){const a=i*Math.PI/3;rod(g,[x,.17,.009],[x+.038*Math.cos(a),.17+.038*Math.sin(a),.009],.003,brass,.6)}}rod(g,[0,.09,.04],[0,.09,.09],.023,brass,.6);return}
@@ -68,7 +101,7 @@ export async function mountCollectible(root,t,{live,signal,cover}){
  if(signal.aborted||!live()){close();return close}signal.addEventListener('abort',close,{once:true});
  try{
   if(type==='bonsai')bonsai(group);else if(type==='book')front=book(group,t);else special(group,type,t);
-  note.textContent=type==='bonsai'?'Original brick-built companion model adapted from the native botanical trophy.':type==='book'?'Edition-proportioned book. Cover, spine and back are typographic reconstructions unless private artwork is available.':type==='replica'?'Symbolic 3D display replica; not the original native model.':'Companion reconstruction of the dedicated exhibit.';
+  note.textContent=type==='bonsai'?'Original brick-built companion model adapted from the native botanical trophy.':type==='book'?'Edition-proportioned book. Cover, spine and back are typographic reconstructions unless private artwork is available.':type==='oracle-gear'?'Original Oracle equipment inspection model.':type==='replica'?'Symbolic 3D display replica; not the original native model.':'Companion reconstruction of the dedicated exhibit.';
   const b=new T.Box3().setFromObject(group);center=b.getCenter(new T.Vector3());radius=Math.max(.025,b.getSize(new T.Vector3()).length()/2);
   const a=new T.HemisphereLight(0xffefd7,0x64748b,2.1),k=new T.DirectionalLight(0xffe6c6,3),r=new T.DirectionalLight(0xb9d7ff,2);k.position.set(-3,4,5);r.position.set(3,3,-4);scene.add(a,k,r);
   renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(1.5,devicePixelRatio||1));renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;
