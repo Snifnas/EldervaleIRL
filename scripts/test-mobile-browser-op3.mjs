@@ -55,10 +55,13 @@ for(const engine of [chromium,webkit]){
   assert.equal(await dialog.locator('.op3-analysis').getAttribute('data-aphorism'),'oracle-200');
   assert.equal(await dialog.locator('.op3-analysis h3').textContent(),'Desire as an open horizon');
   await dialog.getByRole('button',{name:'Next ›'}).click();
-  assert.equal(await dialog.locator('.op3-analysis').getAttribute('data-aphorism'),null);
-  await dialog.getByText('Commentary is not yet available for this aphorism. 200 of 300 analyses have been published.',{exact:true}).waitFor();
+  assert.equal(await dialog.locator('.op3-analysis').getAttribute('data-aphorism'),'oracle-201');
+  assert.equal(await dialog.locator('.op3-analysis h3').textContent(),'Knowing that you might be the fool');
   await dialog.getByLabel('Aphorism number').fill('300');await dialog.getByRole('button',{name:'Go',exact:true}).click();
   await dialog.getByRole('heading',{name:'Aphorism 300'}).waitFor();assert(await dialog.getByRole('button',{name:'Next ›'}).isDisabled());
+  assert.equal(await dialog.locator('.op3-analysis').getAttribute('data-aphorism'),'oracle-300');
+  assert.equal(await dialog.locator('.op3-analysis h3').textContent(),'Virtue as the final measure');
+  assert.equal(await dialog.locator('.op3-analysis section').count(),4);
   await dialog.getByText('Reading settings',{exact:true}).click();await dialog.getByLabel('Text size').selectOption('24');await dialog.getByLabel('Theme').selectOption('sepia');
   assert.equal(await dialog.getAttribute('data-theme'),'sepia');
   await dialog.getByRole('button',{name:'Close reader'}).click();await dialog.waitFor({state:'detached'});
