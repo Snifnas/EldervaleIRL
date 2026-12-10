@@ -141,7 +141,7 @@ html=patchQuestPolishQO11(html);
 html=patchFinalIntegrationQO12(html);
 html=patchOracleOP2(html,await readFile('shared/reading/oracle-progress.mjs','utf8'));
 html=patchOracleOP3(html,await readFile('shared/reading/oracle-reader.css','utf8'));
-precache.push('./shared/reading/oracle.mjs','./shared/reading/oracle-reader.mjs','./shared/reading/oracle-analyses.mjs','./shared/reading/analyses/oracle-001-025.mjs','./shared/reading/analyses/oracle-026-050.mjs','./shared/reading/analyses/oracle-051-075.mjs','./shared/reading/analyses/oracle-076-100.mjs','./shared/reading/analyses/oracle-examples-001-100.mjs','./shared/reading/analyses/oracle-101-125.mjs','./shared/reading/analyses/oracle-126-150.mjs','./shared/reading/analyses/oracle-151-175.mjs','./shared/reading/analyses/oracle-176-200.mjs','./shared/reading/analyses/oracle-201-225.mjs','./shared/reading/analyses/oracle-226-250.mjs','./shared/reading/analyses/oracle-251-275.mjs','./shared/reading/analyses/oracle-276-300.mjs','./shared/reading/oracle-syntheses.mjs','./shared/reading/syntheses/oracle-chapters.mjs','./shared/reading/syntheses/oracle-acts.mjs');
+precache.push('./shared/reading/oracle-progress.mjs','./shared/reading/oracle.mjs','./shared/reading/oracle-reader.mjs','./shared/reading/oracle-analyses.mjs','./shared/reading/analyses/oracle-001-025.mjs','./shared/reading/analyses/oracle-026-050.mjs','./shared/reading/analyses/oracle-051-075.mjs','./shared/reading/analyses/oracle-076-100.mjs','./shared/reading/analyses/oracle-examples-001-100.mjs','./shared/reading/analyses/oracle-101-125.mjs','./shared/reading/analyses/oracle-126-150.mjs','./shared/reading/analyses/oracle-151-175.mjs','./shared/reading/analyses/oracle-176-200.mjs','./shared/reading/analyses/oracle-201-225.mjs','./shared/reading/analyses/oracle-226-250.mjs','./shared/reading/analyses/oracle-251-275.mjs','./shared/reading/analyses/oracle-276-300.mjs','./shared/reading/oracle-syntheses.mjs','./shared/reading/syntheses/oracle-chapters.mjs','./shared/reading/syntheses/oracle-acts.mjs');
 const output='dist';
 await rm(output,{recursive:true,force:true});
 await mkdir(output,{recursive:true});
@@ -178,7 +178,7 @@ const manifest=JSON.parse(await readFile('manifest.webmanifest','utf8'));
 manifest.name='Eldervale IRL Companion';manifest.description='Your Eldervale skills, quests, habits and daily progress. Play the 3D world in the native client.';
 await writeFile(output+'/manifest.webmanifest',JSON.stringify(manifest,null,2));
 const skinRevision=createHash('sha256').update(await readFile('shared/skins/catalog-v1.json')).update(await readFile(output+'/ma/skin-previews.json')).update(await readFile(output+'/ma/skin-thumbnails.json')).digest('hex').slice(0,20);
-const cacheName=marker+'-companion-only-mc10-tripo3-iron-helm-sk4i-cc1-fc1-fc2-fc3-fc5-fc6-sk4j-sk7-ai7-ss1-ss2-ss3-ss4-ss5a-ss6-ss7-ss8-ss9-ss10-qf2-qf3-qf4-qf5-qf6-qf7-qf8-qf9-qo1-qo2-qo3-qo4-qo5-qo6-qo7-qo8-qo9-recaps1-qo10-qo11-qo12-op3-op4-op5-op6-op7-'+skinRevision;
+const cacheName=marker+'-companion-only-mc10-tripo3-iron-helm-sk4i-cc1-fc1-fc2-fc3-fc5-fc6-sk4j-sk7-ai7-ss1-ss2-ss3-ss4-ss5a-ss6-ss7-ss8-ss9-ss10-qf2-qf3-qf4-qf5-qf6-qf7-qf8-qf9-qo1-qo2-qo3-qo4-qo5-qo6-qo7-qo8-qo9-recaps1-qo10-qo11-qo12-op3-op4-op5-op6-op7-op8-'+skinRevision;
 // Preserve existing app identity, account storage and offline shell. Only
 // companion-owned same-origin files may enter the new cache; no Three.js CDN.
 const worker="const C="+JSON.stringify(cacheName)+";const A="+JSON.stringify(precache)+";\n"+
