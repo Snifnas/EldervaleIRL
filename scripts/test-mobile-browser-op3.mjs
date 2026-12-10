@@ -188,6 +188,12 @@ for(const engine of [chromium,webkit]){
   await dialog.getByRole('button',{name:'Quest objective',exact:true}).click();
   await dialog.getByRole('heading',{name:'Aphorism 001',exact:true}).waitFor();
   await dialog.getByRole('button',{name:'Focus mode',exact:true}).click();assert(await dialog.locator('.op3-tools').isHidden());
+  const geometry=()=>dialog.evaluate(d=>{const r=d.getBoundingClientRect(),a=d.querySelector('.op3-article').getBoundingClientRect();return {width:r.width,x:r.x,viewport:innerWidth,article:a.width,center:a.x+a.width/2}});
+  const phone=await geometry();assert(Math.abs(phone.width-phone.viewport)<3);assert(Math.abs(phone.x)<3);
+  await page.setViewportSize({width:1280,height:800});
+  const desktop=await geometry();assert(Math.abs(desktop.width-desktop.viewport)<3,'desktop reader must cover viewport');assert(Math.abs(desktop.x)<3);assert(desktop.article<=742);assert(Math.abs(desktop.center-desktop.viewport/2)<20,'desktop reading column must be centered');
+  await page.setViewportSize({width:390,height:844});const restored=await geometry();assert(Math.abs(restored.width-restored.viewport)<3);
+
   await dialog.getByRole('button',{name:'Show controls',exact:true}).click();assert(await dialog.locator('.op3-tools').isVisible());
   await page.evaluate(()=>{Object.defineProperty(navigator,'onLine',{configurable:true,value:false});window.dispatchEvent(new Event('offline'))});
   await dialog.getByText('Offline · reading only',{exact:true}).waitFor();assert(await dialog.locator('[data-op8-claim]').isDisabled());
