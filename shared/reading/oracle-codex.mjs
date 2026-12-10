@@ -64,7 +64,7 @@ export function searchCodex({query='',entries=[],scope='all',sort='number',compl
 // Journal holds unsent edits/deletion tombstones across reloads. Legacy notes migrate once.
 export function makeAnnotationSync({owner,live=()=>true,getStore=()=>globalThis.window?.irlWritingStore?.(),storage=globalThis.localStorage}){
  const key=codexKey(owner)+':annotation-sync';
- let running=null;
+ let running=null,dirtyDuringSync=false;
  function journal(){
   const raw=storage.getItem(key);if(raw===null)return {migrated:false,pending:{}};
   const j=JSON.parse(raw);
@@ -72,10 +72,10 @@ export function makeAnnotationSync({owner,live=()=>true,getStore=()=>globalThis.
   return j;
  }
  const write=j=>storage.setItem(key,JSON.stringify(j));
- function storeNow(){const s=getStore();return s&&/^[0-9a-f-]{36}$/i.test(s.owner)&&typeof s.client?.from==='function'&&typeof s.client?.rpc==='function'?s:null}
+ function storeNow(){const s=getStore();return s&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s.owner)&&typeof s.client?.from==='function'&&typeof s.client?.rpc==='function'?s:null}
  function queue(cmd){
   if(!live()||!validId(cmd.id)||typeof cmd.text!=='string'||cmd.text.length>NOTE_LIMIT||!date(cmd.at))return false;
-  try{const j=journal();j.pending[cmd.id]={text:cmd.text.trim(),at:cmd.at};write(j);return changeCodex(owner,cmd,storage).ok}catch{return false}
+  try{const j=journal();j.pending[cmd.id]={text:cmd.text.trim(),at:cmd.at};write(j);if(running)dirtyDuringSync=true;return changeCodex(owner,cmd,storage).ok}catch{return false}
  }
  async function run(){
   const store=storeNow();if(!live()||!store)return 'local';
@@ -104,6 +104,6 @@ export function makeAnnotationSync({owner,live=()=>true,getStore=()=>globalThis.
    write(fresh);return Object.keys(fresh.pending).length?'pending':'synced';
   }catch{return 'pending'}
  }
- function sync(){if(running)return running;running=run().finally(()=>{running=null});return running}
+ function sync(){if(running)return running;running=(async()=>{let result;do{dirtyDuringSync=false;result=await run()}while(dirtyDuringSync&&live());return result})().finally(()=>{running=null});return running}
  return {queue,sync};
 }
