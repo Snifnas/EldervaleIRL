@@ -42,3 +42,24 @@ const html=await readFile('index.html','utf8'),curve=html.match(/const X=\[0,0\]
 const X=new Function(curve+';return X')(),level=x=>{let l=1;while(l<99&&x>=X[l+1])l++;return l};
 console.log('OP8 complete 300-objective simulation',JSON.stringify({budget,levelFromZero:{Magic:level(budget.Magic),Thieving:level(budget.Thieving)},levelsFrom5000:{Magic:level(5000+budget.Magic),Thieving:level(5000+budget.Thieving)},xpPerEstimatedMinute:(budget.Magic+budget.Thieving)/900,uniqueGrants:grantIds.size}));
 console.log('OP8 sequential, pause/resume, duplicate, cap, skin boost, tamper, receipt roundtrip and economy isolation passed');
+
+// Exercise the actual existing CAS save implementation against a synthetic revisioned transport.
+const cloud=await readFile('cloud-v15.js','utf8');
+const source=cloud.slice(cloud.indexOf('let retryDelayMC8='),cloud.indexOf('function adopt(session)'));
+assert(source.includes('window.irlClaimHabitMC1='));
+const harness=new Function('source','O',`
+let ROOT='fixture',S=O.accept({name:'nuninhooo',xp:{Magic:0,Thieving:0},coins:0},'fixture','2026-12-03T00:00:00.000Z','available'),row={state:JSON.parse(JSON.stringify(S)),updated_at:'2026-12-03T00:00:00.000Z'},revision=row.updated_at;
+let user={id:'fixture'},username='nuninhooo',loaded=true,conflict=false,pending=null,saving=false,habitBusy=false,refreshBusy=false,timer=null,save=null,window={},authKnown=true,fail=false,race=false,lostAck=false,writes=0;
+const copy=v=>JSON.parse(JSON.stringify(v)),base=()=>({}),valid=v=>!!v?.xp,toast=()=>{},status=()=>{},setTimeout=()=>0,clearTimeout=()=>{},localStorage={setItem(){},getItem(){return null},removeItem(){}};
+const sb={from(){let body=null,expected=null;const q={update(b){body=b;return q},eq(k,v){if(k==='updated_at')expected=v;return q},select(){return q},async single(){return {data:copy(row)}},async maybeSingle(){if(fail)return {error:new Error('offline')};if(race){race=false;row.updated_at='2026-12-03T00:00:01.000Z';row.state.otherReward=77;}if(expected!==row.updated_at)return {data:null};writes++;row=copy(body);if(lostAck){lostAck=false;return {error:new Error('response lost')}}return {data:{updated_at:row.updated_at}}}};return q}};
+function apply(s,id){const p=O.prepareClaim(s,'fixture',id,'2026-12-03T12:00:00.000Z','active');if(!p)return null;const d=copy(p.next);d.xp.Magic+=p.plan.Magic;d.xp.Thieving+=p.plan.Thieving;d.coins+=p.plan.gp;if(!O.finishClaim(d,'fixture',p))throw Error('receipt');return d}
+function claim(id='oracle-001'){return window.irlClaimHabitMC1(()=>{const d=apply(S,id);if(!d)return false;S=d;return true})}
+return new Function('getContext','source','return getContext(source)')((src)=>eval(src+'\\n;({claim,flush,inspect:()=>copy({row,S,pending,conflict,writes}),nativeClaim:()=>{row.state=apply(row.state,"oracle-001");row.updated_at="2026-12-03T00:00:02.000Z"},race:()=>race=true,fail:v=>fail=v,lostAck:()=>lostAck=true})'),source);
+`);
+
+let fixture=harness(source,O);assert.equal(await fixture.claim(),'confirmed');assert.equal(await fixture.claim(),'duplicate');assert.equal(fixture.inspect().writes,1);assert.equal(fixture.inspect().row.state.xp.Magic,5);assert.equal(fixture.inspect().row.state[O.RECEIPTS].receipts.length,1);
+fixture=harness(source,O);fixture.nativeClaim();assert.equal(await fixture.claim(),'duplicate');assert.equal(fixture.inspect().writes,0);assert.equal(fixture.inspect().S.xp.Magic,5);
+fixture=harness(source,O);fixture.race();assert.equal(await fixture.claim(),'conflict');assert.equal(fixture.inspect().row.state.otherReward,77);assert.equal(fixture.inspect().row.state.xp.Magic,0);assert.equal(fixture.inspect().writes,0);
+fixture=harness(source,O);fixture.fail(true);assert.equal(await fixture.claim(),'pending');assert.equal(fixture.inspect().row.state.xp.Magic,0);fixture.fail(false);await fixture.flush();assert.equal(fixture.inspect().row.state.xp.Magic,5);assert.equal(fixture.inspect().writes,1);
+fixture=harness(source,O);fixture.lostAck();assert.equal(await fixture.claim(),'pending');assert.equal(fixture.inspect().row.state.xp.Magic,5);await fixture.flush();assert.equal(fixture.inspect().pending,null);assert.equal(fixture.inspect().writes,1);assert.equal(await fixture.claim(),'duplicate');assert.equal(fixture.inspect().row.state[O.RECEIPTS].receipts.length,1);
+console.log('OP8 real cloud claim transport: stale device, concurrent revision conflict, offline retry and lost acknowledgement passed.');
