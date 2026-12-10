@@ -1,0 +1,35 @@
+import assert from 'node:assert/strict';
+import {analyses} from '../shared/reading/oracle-analyses.mjs';
+import {themes,NOTE_LIMIT,codexKey,readCodex,changeCodex,validateCodex,searchCodex,relatedAphorisms,normalize} from '../shared/reading/oracle-codex.mjs';
+const a='fixture-A',b='fixture-B',at='2026-12-10T12:00:00.000Z',map=new Map(),storage={getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v)};
+const id=n=>'oracle-'+String(n).padStart(3,'0');
+assert.equal(searchCodex().length,300);assert.equal(new Set(searchCodex().map(x=>x.id)).size,300);
+assert.equal(normalize('  Gracián   PRUDENCE '),'gracian prudence');
+for(let n=1;n<=300;n++){assert.deepEqual(searchCodex({query:String(n)}).map(x=>x.id),[id(n)]);assert.deepEqual(searchCodex({query:id(n)}).map(x=>x.id),[id(n)]);const r=relatedAphorisms(id(n));assert(r.length>0&&r.length<=5);assert(!r.some(x=>x.id===id(n)));assert.equal(new Set(r.map(x=>x.id)).size,r.length)}
+for(const theme of themes){const got=searchCodex({theme});assert(got.length);assert.deepEqual(got.map(r=>r.id),analyses.filter(r=>r.tags.includes(theme)).map(r=>r.id))}
+assert.equal(searchCodex({scope:'completed',completed:17}).length,17);
+assert.equal(searchCodex({scope:'unread',completed:17}).length,283);
+assert.equal(searchCodex({scope:'completed',completed:null}).length,0);
+assert.equal(searchCodex({scope:'unread',completed:null}).length,0);
+const initial=readCodex(a,storage);assert(initial.ok);assert(validateCodex(initial.state,a));assert.equal(map.size,0);
+const set=cmd=>{const r=changeCodex(a,cmd,storage);assert(r.ok);return r.state};
+set({kind:'bookmark',id:id(2),value:true});set({kind:'bookmark',id:id(2),value:true});
+set({kind:'favourite',id:id(7),value:true});set({kind:'note',id:id(2),text:'  Personal élucidation <script>literal</script>  ',at});
+let state=readCodex(a,storage).state;assert.deepEqual(state.bookmarks,[id(2)]);assert.deepEqual(state.favourites,[id(7)]);assert.equal(state.notes[id(2)].text,'Personal élucidation <script>literal</script>');
+assert.deepEqual(searchCodex({state,query:'elucidation'}).map(x=>x.id),[id(2)]);
+for(const [scope,n] of [['bookmarks',2],['favourites',7],['notes',2]])assert.deepEqual(searchCodex({state,scope}).map(x=>x.id),[id(n)]);
+assert.equal(searchCodex({state,query:'elucidation',scope:'completed',completed:1}).length,0);
+assert.deepEqual(readCodex(b,storage).state.notes,{});assert.notEqual(codexKey(a),codexKey(b));
+for(let n=1;n<=101;n++)set({kind:'visit',id:id(n),at});
+set({kind:'visit',id:id(40),at});state=readCodex(a,storage).state;
+assert.equal(state.recent.length,100);assert.equal(state.recent[0].id,id(40));assert(!state.recent.some(x=>x.id===id(1)));
+assert.equal(searchCodex({state,scope:'recent',sort:'recent'})[0].id,id(40));
+assert.equal(searchCodex({completed:1,history:[{id:id(1),at}]}).find(x=>x.id===id(1)).completionAt,at);
+const saved=map.get(codexKey(a));for(const cmd of [{kind:'note',id:id(2),text:'x'.repeat(NOTE_LIMIT+1),at},{kind:'visit',id:'__proto__',at},{kind:'bookmark',id:id(0),value:true},{kind:'note',id:id(2),text:'x',at:'invalid'}])assert(!changeCodex(a,cmd,storage).ok);
+assert.equal(map.get(codexKey(a)),saved);
+assert(!changeCodex(a,{kind:'note',id:id(2),text:'new',at},{getItem:storage.getItem,setItem(){throw Error('quota')}}).ok);
+assert.equal(map.get(codexKey(a)),saved);
+set({kind:'note',id:id(2),text:'',at});set({kind:'bookmark',id:id(2),value:false});assert.equal(readCodex(a,storage).state.notes[id(2)],undefined);
+map.set(codexKey(b),map.get(codexKey(a)));assert(!readCodex(b,storage).ok);assert(!changeCodex(b,{kind:'bookmark',id:id(2),value:true},storage).ok);
+assert(!readCodex(a,{getItem(){throw Error('blocked')}}).ok);
+console.log('OP9 all 300 exact lookups, '+themes.length+' themes, related references, combined filters, account separation, bounded local history, note deletion and storage failure passed.');
