@@ -57,10 +57,9 @@ export function patchOracleOP2(html,core){
  // OP10: existing bound inventory, actual equipment slot eligibility and cottage collection.
  replace('ITEMS.push(...newGear);','ITEMS.push(...newGear,...window.irlOracleOP2.ORACLE_GEAR);');
  replace('function equipEligibility66(i){','function equipEligibility66(i){if(i?.oracleAt){const ok=window.irlOracleOP2.oracleGearOwned(S,op2Owner(),i);return {ok,earned:ok,scale:ok?1:0,why:ok?"Earned Oracle equipment · Arena effects when equipped":"Complete the required Oracle act"}}');
- replace("function cottageExhibitsMR6(){","function cottageExhibitsMR6(){");
  replace("const rows=[],owner=String(S.name||'').toLowerCase(),account=String(window.irlAccountId?.()||'').toLowerCase(),receipts=S.questCompletions||{},defs=window.irlQuestSyncMC9?.definitions||[];","const rows=[],owner=String(S.name||'').toLowerCase(),account=String(window.irlAccountId?.()||'').toLowerCase(),receipts=S.questCompletions||{},defs=window.irlQuestSyncMC9?.definitions||[];if(owner&&owner===account&&window.irlOracleOP2.oracleEarned(S,op2Owner(),300))rows.push({id:'scholar:oracle',name:'The Pocket Oracle and Art of Prudence',kind:'book',detail:'Baltasar Gracián · 300 recorded aphorisms',fixed:true});");
  replace("function itempic(i){","function itempic(i){if(i?.oracleAt)return op10Icon(i);");
- replace("function itemDialog(n){","function itemDialog(n){");
+ replace("const v=await import('./mobile-character-ec7.js');if(!live())return;\n  const effective=", "if(i.oracleAt){const v=await import('./mobile-cottage-cc1.mjs');if(!live())return;const host=document.createElement('div');root.replaceChildren();const h=document.createElement('h2');h.textContent=i.n;const back=document.createElement('button');back.className='btn';back.textContent='Back to item';back.onclick=close;root.append(h,host,back);await v.mountCollectible(host,{id:'oracle-gear:'+i.oracleAt,name:i.n,kind:'artefact'},{live,signal:abort.signal});return}const v=await import('./mobile-character-ec7.js');if(!live())return;\n  const effective=");
  replace("+(i.rewardOnly?'Bound reward · Cannot be sold'","+(i.oracleAt?'Arena: '+Object.entries(i.arena).map(([k,v])=>'+'+Math.round(v*1000)/10+'% '+k).join(' · ')+' · when equipped. ':'')+(i.rewardOnly?'Bound reward · Cannot be sold'");
 
  return html;
