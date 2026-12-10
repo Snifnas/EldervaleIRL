@@ -6,7 +6,7 @@ const button=(text,action)=>{const b=node('button',text,'op3-btn');b.type='butto
 const stamp=()=>new Date().toISOString();
 const labelDate=t=>{try{return new Date(t).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'})}catch{return t}};
 const code=n=>String(n).padStart(3,'0');
-export function makeCodex({owner,live,progress,history,hasEdition,openPassage,close,scroll}){
+export function makeCodex({owner,live,progress,history,syncReady=()=>false,hasEdition,openPassage,close,scroll}){
  const panel=node('section',undefined,'op9-codex');panel.hidden=true;panel.setAttribute('aria-label','Codex of Prudence');
  let query='',theme='',scope='all',sort='number',page=0,detail=null,active=false;
  const heading=node('h1','Codex of Prudence');heading.tabIndex=-1;
@@ -55,9 +55,9 @@ export function makeCodex({owner,live,progress,history,hasEdition,openPassage,cl
    for(const r of rows.slice(page*size,(page+1)*size)){
     const card=node('article',undefined,'op9-result');card.dataset.op9Id=r.id;
     const b=button(code(r.number)+' · '+r.title,()=>open(r.id));b.classList.add('op9-result-title');
-    const markers=[n===null?'Completion status unavailable':r.completed?'Recorded complete':'Not completed',r.bookmarked?'Bookmarked':'',r.favourite?'Favourite':'',r.hasNote?'Annotated':''].filter(Boolean).join(' · ');
+    const markers=[n===null?'Completion status unavailable':r.completed?(syncReady()?'Recorded complete':'Recorded locally · sync status unavailable'):'Not completed',r.bookmarked?'Bookmarked':'',r.favourite?'Favourite':'',r.hasNote?'Annotated':''].filter(Boolean).join(' · ');
     card.append(b,node('small',markers),node('p',r.takeaway),node('small',r.tags.join(' · ')));
-    if(r.completionAt)card.append(node('small','Completed '+labelDate(r.completionAt)));
+    if(r.completionAt)card.append(node('small',(syncReady()?'Completed ':'Recorded locally ')+labelDate(r.completionAt)));
     if(scope==='recent'&&r.visitedAt)card.append(node('small','Viewed '+labelDate(r.visitedAt)));
     resultsHost.append(card);
    }
