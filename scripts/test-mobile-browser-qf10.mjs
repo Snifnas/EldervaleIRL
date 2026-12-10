@@ -34,6 +34,22 @@ for(const engine of [chromium,webkit]){
   const row= id=>page.locator('[data-qf3-id]').filter({has:page.locator('[data-qf3-action]')}).and(page.locator('[data-qf3-id="'+id+'"]'));
   const manage=async(id,action,reason='')=>{await page.evaluate(id=>qf3Manage(id),id);await row(id).locator('[data-qf3-action="'+action+'"]').click();if(reason)await page.locator('#qf3-confirm textarea').fill(reason);await page.locator('[data-qf3-confirm="'+action+'"]').click();};
   await journal();
+  // QO11: a single projection per synchronous render, never cached across saves.
+  const paintStats=await page.evaluate(()=>window.irlQuestRenderQO11.stats());
+  assert.equal(paintStats.builds,1);assert(paintStats.requests>=2);
+  assert(await page.evaluate(()=>{const a=qo2Snapshot(),b=qo2Snapshot();return a!==b&&qo11Paint===null}));
+  assert.equal(await page.locator('#qo11-style').count(),1);
+  const polishBaseline=await rewards();
+  await page.locator('.qo5-list-card .qo8-card-bar > [data-qo5-open="'+ids.reading+'"]').click();
+  await page.locator('#qo5-detail').waitFor();
+  assert.equal(await page.evaluate(()=>window.irlQuestRenderQO11.stats().builds),1);
+  assert.equal(await page.locator('#qo5-detail [data-quest-name="Lantern of Attention"]').count(),0);
+  assert.equal(await page.locator('#qo5-detail [data-mc9-complete="Beyond the Veil"]').count(),1);
+  await page.locator('#qo5-back').click();
+  assert.equal(await rewards(),polishBaseline);
+  await page.setViewportSize({width:320,height:740});
+  assert(await page.evaluate(()=>{const p=el('panel');return p.scrollWidth<=p.clientWidth+2}));
+  await page.setViewportSize({width:390,height:844});
   // QO10 preferences are scoped to this device/account and read-only.
   const preferenceBaseline=await rewards();
   await page.locator('#qf3-open').click();
@@ -314,6 +330,15 @@ for(const engine of [chromium,webkit]){
   await page.locator('#qf5-open').click();await page.locator('#qo9-month').waitFor();
   await page.locator('#qo9-month').fill('1900-01');assert.equal(await page.locator('#qf5-results [data-qf5-id]').count(),0);
   await page.locator('#qo9-month').fill('');
+  const history=page.locator('[data-qo11-history]').first();
+  if(await history.count()){
+   assert.equal(await history.locator('p').count(),0);
+   const parent=history.locator('xpath=ancestor::details[1]');await parent.locator(':scope > summary').click();
+   await history.locator(':scope > summary').click();
+   await history.locator('p').first().waitFor();
+   assert.equal(await history.getAttribute('data-loaded'),'true');
+  }
+  assert.equal(await rewards(),archiveBaseline);
   await page.locator('[data-qo9-mode="history"]').click();await page.locator('#panel #qf8-chronicle').waitFor();assert.equal(await page.locator('#modal #qf8-chronicle').count(),0);
   await page.locator('[data-qo9-mode="collections"]').click();
   assert(await page.locator('[data-writing-archive]').isVisible());assert(await page.locator('[data-photo-archive]').isVisible());
