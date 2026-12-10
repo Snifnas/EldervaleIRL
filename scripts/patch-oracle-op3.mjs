@@ -6,6 +6,6 @@ export function patchOracleOP3(html,css){
  replace('function op2Panel(row){',bridge+'function op2Panel(row){');
  replace('qo4Node("p","The integrated reader is being prepared. No reading completion or reward can be claimed in this release.")','qo4Button("Open Oracle reader",op3Open,"mc6-primary"),qo4Button("Open Codex of Prudence",()=>op3Open("codex"))');
  replace('const b=qo4Button("View reading adventure",()=>qo5Open(r.id),"mc6-primary")','const b=qo4Button("Open Oracle reader",op3Open,"mc6-primary")');
- replace("const history=qo5Section('Saved adventure record')","if(r.id===window.irlOracleOP2.ID&&op2View().status==='accepted'){const reading=qo5Section('Revisit the Oracle');reading.append(qo4Button('Open Oracle reader',op3Open,'mc6-primary'),qo4Button('Open Codex of Prudence',()=>op3Open('codex')));host.append(reading)}\n const history=qo5Section('Saved adventure record')");
+ replace("const history=qo5Section('Saved adventure record')","if(r.id===window.irlOracleOP2.ID&&op2View().status==='accepted'){const reading=qo5Section('Revisit the Oracle');reading.append(qo4Button('Open Oracle reader',op3Open,'mc6-primary'),qo4Button('Open Codex of Prudence',()=>op3Open('codex')));host.append(reading,op10RewardsPanel())}\n const history=qo5Section('Saved adventure record')");
  return html;
 }
