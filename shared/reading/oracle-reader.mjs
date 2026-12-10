@@ -113,7 +113,7 @@ export async function openOracleReader({owner,live=()=>true,next=1,progress=()=>
   reviewPanel.append(links);
  }
  const welcome=node('section',undefined,'op3-welcome');welcome.append(node('h1','Open your Oracle'),node('p','Import the supplied Penguin edition to read all 300 aphorisms and their editorial notes. Your book stays on this device.'),button('Choose EPUB',()=>{if(safe())file.click()}));
- const codex=makeCodex({owner,live:safe,progress,history,hasEdition:()=>!!edition,openPassage:n=>go(n),close:()=>{if(!safe())return;codexOpen=false;codex.hide();paint();body.scrollTop=0},scroll:()=>{body.scrollTop=0}});
+ const codex=makeCodex({owner,live:safe,progress,history,syncReady,hasEdition:()=>!!edition,openPassage:n=>go(n),close:()=>{if(!safe())return;codexOpen=false;codex.hide();paint();body.scrollTop=0},scroll:()=>{body.scrollTop=0}});
  function openCodex(id){if(!safe()||claimBusy)return;codexOpen=true;paint();codex.show(id)}
  body.append(status,welcome,article,reviewPanel,codex.panel);dialog.append(top,toolbar,body);
  const noteIndex=()=>new Map(edition.notes.map(n=>[n.id,n]));
