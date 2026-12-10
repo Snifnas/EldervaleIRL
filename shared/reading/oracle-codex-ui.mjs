@@ -1,6 +1,6 @@
-// OP9: local-only Codex interface; never invokes a quest claim.
+// Codex personal notes sync privately; never invokes a quest claim.
 import {catalogue} from './oracle.mjs';
-import {NOTE_LIMIT,readCodex,changeCodex,searchCodex} from './oracle-codex.mjs';
+import {NOTE_LIMIT,readCodex,changeCodex,searchCodex,makeAnnotationSync} from './oracle-codex.mjs';
 const node=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n};
 const button=(text,action)=>{const b=node('button',text,'op3-btn');b.type='button';b.onclick=action;return b};
 const stamp=()=>new Date().toISOString();
@@ -9,16 +9,29 @@ const code=n=>String(n).padStart(3,'0');
 export function makeCodex({owner,live,progress,history,syncReady=()=>false,privateEnabled=true,entries=()=>[],hasEdition,openPassage,close,scroll}){
  const panel=node('section',undefined,'op9-codex');panel.hidden=true;panel.setAttribute('aria-label','Codex of Prudence');
  let query='',scope='all',sort='number',page=0,detail=null,active=false;
+ const annotation=privateEnabled?makeAnnotationSync({owner,live}):null;
+ const watchers=new Set();
+ let noteStatus='Notes are cached on this device. Sync to confirm cloud backup.';
+ async function syncNotes(){
+  if(!annotation||!live())return;
+  noteStatus='Checking private cloud notes…';
+  const result=await annotation.sync();
+  if(!live())return;
+  noteStatus=result==='synced'?'Annotations saved to your private cloud library.':result==='pending'?'Cloud sync not confirmed. Local edits are kept for retry.':'Local notes only until your account is connected.';
+  for(const w of watchers){if(!w.host.isConnected)watchers.delete(w);else w.update()}
+  if(active&&!detail)list();
+  return result;
+ }
  const heading=node('h1','Codex of Prudence');heading.tabIndex=-1;
  const top=node('div',undefined,'op9-top'),body=node('div'),notice=node('p',undefined,'op9-notice');notice.setAttribute('role','status');
- top.append(button('Return to reading',()=>close()),heading,node('p','Browse the 300 aphorisms by number, original book text (when imported), or your own notes.','op3-meta'),node('p',privateEnabled?'Bookmarks, favourites, notes and recent visits stay on this device under your account. Clearing browser data removes them. Recorded quest completion is cloud-saved.':'Public reference mode. Sign in to access your private book, annotations and recorded progress.','op3-meta'),notice);
+ top.append(button('Return to reading',()=>close()),heading,node('p','Browse the 300 aphorisms by number, original book text (when imported), or your own notes.','op3-meta'),node('p',privateEnabled?'Annotations sync privately to your account. Bookmarks, favourites and recent visits remain on this device. Recorded quest completion is cloud-saved.':'Public reference mode. Sign in to access your private book, annotations and recorded progress.','op3-meta'),notice);
  panel.append(top,body);
  const load=()=>privateEnabled?readCodex(owner):{ok:true,state:{bookmarks:[],favourites:[],notes:{},recent:[]}};
  function change(cmd,feedback){if(!privateEnabled||!live())return false;const result=changeCodex(owner,cmd);if(feedback)feedback.textContent=result.ok?'Saved on this device.':'Could not save. Your previous local record was not replaced.';return result.ok}
  function visit(id){if(!privateEnabled||!live())return;change({kind:'visit',id,at:stamp()});}
  function tools(id){
   const host=node('section',undefined,'op9-personal');host.setAttribute('aria-label','Personal Codex tools');
-  const loaded=load(),feedback=node('p',loaded.ok?'Private on this device.':'Local Codex storage unavailable. Changes are disabled.','op3-meta');feedback.setAttribute('role','status');
+  const loaded=load(),feedback=node('p',loaded.ok?'Private annotations · cloud sync available.':'Local Codex storage unavailable. Changes are disabled.','op3-meta');feedback.setAttribute('role','status');
   host.append(node('h2','Your Codex'));
   const toggles=node('div',undefined,'op9-toggles');
   for(const [kind,k,name] of [['bookmark','bookmarks','Bookmark'],['favourite','favourites','Favourite']]){
@@ -27,11 +40,20 @@ export function makeCodex({owner,live,progress,history,syncReady=()=>false,priva
    paint();b.dataset.op9Toggle=kind;toggles.append(b);
   }
   const input=node('textarea');input.maxLength=NOTE_LIMIT;input.rows=4;input.value=loaded.state.notes[id]?.text??'';input.setAttribute('aria-label','Private annotation');input.placeholder='Your own thoughts, questions or applications…';input.disabled=!loaded.ok;
-  const count=node('small',input.value.length+'/'+NOTE_LIMIT),save=button('Save annotation',()=>{if(change({kind:'note',id,text:input.value,at:stamp()},feedback)){input.value=load().state.notes[id]?.text??'';count.textContent=input.value.length+'/'+NOTE_LIMIT}});
-  const remove=button('Delete annotation',()=>{if(!live()||!confirm('Delete this annotation from this device?'))return;if(change({kind:'note',id,text:'',at:stamp()},feedback)){input.value='';count.textContent='0/'+NOTE_LIMIT}});
+  let baseline=input.value;
+  const count=node('small',input.value.length+'/'+NOTE_LIMIT);
+  const persist=text=>{
+   if(!live()||!annotation)return;
+   if(!annotation.queue({kind:'note',id,text,at:stamp()})){feedback.textContent='Could not save annotation locally. Your draft is still here.';return}
+   baseline=load().state.notes[id]?.text??'';input.value=baseline;count.textContent=input.value.length+'/'+NOTE_LIMIT;feedback.textContent='Saved locally · checking cloud…';void syncNotes();
+  };
+  const save=button('Save annotation',()=>persist(input.value));
+  const remove=button('Delete annotation',()=>{if(!live()||!confirm('Delete this annotation from your account and synced devices?'))return;persist('')});
+  const retry=button('Sync annotations',()=>{if(live())void syncNotes()});
+  watchers.add({host,update:()=>{if(input.value!==baseline){feedback.textContent='Unsaved annotation. Use Save annotation before leaving.';return}baseline=load().state.notes[id]?.text??'';input.value=baseline;count.textContent=input.value.length+'/'+NOTE_LIMIT;feedback.textContent=noteStatus}});
   input.oninput=()=>{count.textContent=input.value.length+'/'+NOTE_LIMIT;feedback.textContent='Unsaved annotation. Use Save annotation before leaving.'};
   save.disabled=remove.disabled=!loaded.ok;
-  host.append(toggles,node('h3','Private annotation'),input,count,save,remove,feedback);
+  host.append(toggles,node('h3','Private annotation'),input,count,save,remove,retry,feedback);
   return host;
  }
  function list(){
@@ -74,5 +96,5 @@ export function makeCodex({owner,live,progress,history,syncReady=()=>false,priva
  }
  function show(id){active=true;panel.hidden=false;if(id&&catalogue.some(r=>r.id===id))open(id);else{list();scroll();heading.focus({preventScroll:true})}}
  function hide(){active=false;panel.hidden=true;body.replaceChildren();detail=null}
- return {panel,show,hide,visit,tools,open,refresh:()=>{if(active&&!detail)list()}};
+ return {panel,show,hide,visit,tools,open,syncNotes,refresh:()=>{if(active&&!detail)list()}};
 }
