@@ -13,8 +13,11 @@ Companion-only route reading:route:oracle-of-prudence, Silent Counsellor discove
 ## OP3 — immersive reader
 The exact supplied EPUB was re-inspected: 26 ZIP members, 200 + 100 consecutive aphorisms, 112 endnotes, matching manifest IDs, ISBN, backlink structure and permitted markup. Companion reader uses a dedicated viewport-filling accessible dialog, direct active and archive links, local edition import/remove, previous/next and jump 1–300, quest objective shortcut, per-account local page and font/spacing/theme preferences, semantic emphasis and expandable inline editorial notes, inert text-only rendering. Modules precached in the companion service worker; original book remains local IndexedDB, not in cloud snapshot or public assets. Offline reading requires the app shell and a known account session; fresh offline authentication is not promised. Reading position never advances progress or awards XP. Synthetic Chromium/WebKit browser regression added to workflow, including failed replacement, storage, owner changes, and unchanged economy. Cumulative build at 2affce453518f50bf2117bb853435b0642052a1a passed its build step; final browser suite and latest deployment pending. No live player or native runtime changes.
 
+## OP4 — original commentary 001–100
+All 100 analyses independently authored against the supplied Penguin EPUB, original order and stable IDs. 17,643 words across interpretation, critical perspective, applied example, takeaway and optional reflection (156–201 words each), plus two tags and original titles per entry. Four 25-entry modules plus applied examples; immutable indexed catalogue and reader integration, safe textContent rendering, typography linked to reader settings and offline precache. Unavailable entries 101–300 are clearly labelled; no fake analysis or runtime AI. Unit tests validate IDs, all six fields, uniqueness, tags, lengths and unavailable boundary. Existing Chromium/WebKit test extended for commentary mapping and boundary. OP3 cumulative CI 48581529705 completed successfully. OP4 cumulative verification pending. No rewards or live account writes; native unchanged.
+
 ## Next passes
-OP4–OP6 — independently authored analyses 001–300.
+OP5–OP6 — independently authored analyses 101–300.
 OP7 — block, act and final syntheses.
 OP8 — validated quest rewards, economy simulation and receipts.
 OP9 — searchable Codex, bookmarks and private notes.
