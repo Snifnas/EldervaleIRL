@@ -105,7 +105,7 @@ export async function openOracleReader({owner,live=()=>true,next=1,progress=()=>
  }
  const reviewPanel=node('section',undefined,'op7-review');reviewPanel.hidden=true;reviewPanel.setAttribute('aria-label','Milestone synthesis');
  function openReview(id){if(!safe()||claimBusy||!synthesisFor(id))return;codexOpen=false;codex.hide();reviewId=id;reviewSelect.value=id;reviews.open=false;paint();body.scrollTop=0;reviewPanel.querySelector('h1')?.focus({preventScroll:true})}
- function closeReview(){if(!safe())return;reviewId=null;paint();body.scrollTop=0;if(edition)heading.focus({preventScroll:true})}
+ function closeReview(){if(!safe())return;reviewId=null;if(referenceOnly){openCodex();return}paint();body.scrollTop=0;if(edition)heading.focus({preventScroll:true})}
  function paintReview(){
   const m=synthesisFor(reviewId);reviewPanel.hidden=!m;reviewPanel.replaceChildren();delete reviewPanel.dataset.op7Review;
   if(!m)return;
