@@ -7,9 +7,9 @@ const own=(o,k)=>record(o)&&Object.hasOwn(o,k)?o[k]:undefined;
 const int=n=>Number.isSafeInteger(n)&&n>=0;
 const date=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(x)&&Number.isFinite(Date.parse(x))&&new Date(x).toISOString()===x;
 const label=x=>typeof x==='string'&&x.length>0&&x.length<=256&&x.trim()===x;
-const idValid=x=>typeof x==='string'&&x.length<=4096&&/^(ordinary|specialist|media|game):(line|quest|route):[^\s]+$/.test(x);
+const idValid=x=>typeof x==='string'&&x.length<=4096&&/^(ordinary|specialist|media|game|reading):(line|quest|route):[^\s]+$/.test(x);
 export function questId(family,kind,key){
- if(!['ordinary','specialist','media','game'].includes(family)||!['line','quest','route'].includes(kind)||!label(key))throw new TypeError('Invalid lifecycle identity');
+ if(!['ordinary','specialist','media','game','reading'].includes(family)||!['line','quest','route'].includes(kind)||!label(key))throw new TypeError('Invalid lifecycle identity');
  const id=family+':'+kind+':'+encodeURIComponent(key);if(!idValid(id))throw new TypeError('Invalid lifecycle identity');return id;
 }
 const fail=reason=>({ok:false,reason});
@@ -86,7 +86,7 @@ export function projectQuestlines({snapshot,quests=[],sites=[],specialistModels=
   add('specialist',m.name,m.line==='Other native quests'?null:m.line,m.known===true,m.done===true,m.locked===false);
  }
  for(const r of routes){
-  if(!record(r)||!['media','game'].includes(r.family)||!label(r.key)||!label(r.title)||!record(r.view)||!['accepted','unaccepted'].includes(r.view.status))continue;
+  if(!record(r)||!['media','game','reading'].includes(r.family)||!label(r.key)||!label(r.title)||!record(r.view)||!['accepted','unaccepted'].includes(r.view.status))continue;
   const id=questId(r.family,'route',r.key),accepted=r.view.status==='accepted';
   if(groups.has(id))throw new TypeError('Duplicate route identity');
   groups.set(id,{id,title:r.title,members:[r.title],accepted,completed:accepted&&r.view.done===true,eligible:r.eligible===true});
