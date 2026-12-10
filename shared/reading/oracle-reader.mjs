@@ -172,12 +172,13 @@ export async function openOracleReader({owner,live=()=>true,next=1,progress=()=>
   finally{busy=false;if(safe())file.disabled=restore.disabled=false}
  };
  const profile=()=>{if((referenceOnly||!live())&&dialog.open){closed=true;dialog.close();dialog.remove()}};
- const stateChanged=()=>{if(!live()&&dialog.open){dialog.close();return}refreshState()};
+ const stateChanged=e=>{if(!live()&&dialog.open){dialog.close();return}refreshState();if(!referenceOnly&&(e?.type==='online'||e?.type==='pageshow'||(e?.type==='visibilitychange'&&!document.hidden)))void codex.syncNotes()};
  const keys=e=>{if(!safe()||!edition||codexOpen||reviewId||claimBusy||!e.altKey||e.ctrlKey||e.metaKey||!['ArrowLeft','ArrowRight'].includes(e.key))return;e.preventDefault();go(p.page+(e.key==='ArrowRight'?1:-1))};
  dialog.addEventListener('keydown',keys);dialog.addEventListener('cancel',e=>{if(claimBusy)e.preventDefault()});
  dialog.addEventListener('close',()=>{closed=true;window.removeEventListener('irl-profile-change',profile);for(const event of ['online','offline','irl-oracle-sync-change','pageshow'])window.removeEventListener(event,stateChanged);document.removeEventListener('visibilitychange',stateChanged);dialog.remove();if(openedFocus?.isConnected)openedFocus.focus({preventScroll:true})},{once:true});
  window.addEventListener('irl-profile-change',profile);for(const event of ['online','offline','irl-oracle-sync-change','pageshow'])window.addEventListener(event,stateChanged);document.addEventListener('visibilitychange',stateChanged);document.body.append(dialog);dialog.showModal();update();paint();refreshState(true);
  if(referenceOnly){codex.show();return {close:()=>{if(dialog.open)dialog.close()}}}
+ void codex.syncNotes();
  status.textContent='Checking local library…';
  busy=true;file.disabled=restore.disabled=true;
  try{const loaded=await loadLocalEdition(owner);if(!safe())return null;edition=validEdition(loaded)?loaded:null;if(edition&&openObjective&&!reviewId&&!codexOpen){const n=progress();if(Number.isInteger(n))p.page=Math.min(300,n+1);update()}paint();refreshState(true);if(codexOpen){codex.show();status.textContent='';}else{if(edition&&!reviewId)codex.visit(edition.entries[p.page-1].id);status.textContent=edition?'Reading position is separate from recorded progress.':'No local book imported.'}
