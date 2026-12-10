@@ -49,12 +49,12 @@ const source=cloud.slice(cloud.indexOf('let retryDelayMC8='),cloud.indexOf('func
 assert(source.includes('window.irlClaimHabitMC1='));
 const harness=new Function('source','O',`
 let ROOT='fixture',S=O.accept({name:'nuninhooo',xp:{Magic:0,Thieving:0},coins:0},'fixture','2026-12-03T00:00:00.000Z','available'),row={state:JSON.parse(JSON.stringify(S)),updated_at:'2026-12-03T00:00:00.000Z'},revision=row.updated_at;
-let user={id:'fixture'},username='nuninhooo',loaded=true,conflict=false,pending=null,saving=false,habitBusy=false,refreshBusy=false,timer=null,save=null,window={},authKnown=true,fail=false,race=false,lostAck=false,writes=0;
-const copy=v=>JSON.parse(JSON.stringify(v)),base=()=>({}),valid=v=>!!v?.xp,toast=()=>{},status=()=>{},setTimeout=()=>0,clearTimeout=()=>{},localStorage={setItem(){},getItem(){return null},removeItem(){}};
+let user={id:'fixture'},username='nuninhooo',loaded=true,conflict=false,pending=null,saving=false,habitBusy=false,refreshBusy=false,timer=null,save=null,window={irlMobileSkills:true},navigator={onLine:true},authKnown=true,fail=false,race=false,lostAck=false,writes=0;
+const copy=v=>JSON.parse(JSON.stringify(v)),base=()=>({}),valid=v=>!!v?.xp,toast=()=>{},status=()=>{},render=()=>{},setTimeout=()=>0,clearTimeout=()=>{},localStorage={setItem(){},getItem(){return null},removeItem(){}};
 const sb={from(){let body=null,expected=null;const q={update(b){body=b;return q},eq(k,v){if(k==='updated_at')expected=v;return q},select(){return q},async single(){return {data:copy(row)}},async maybeSingle(){if(fail)return {error:new Error('offline')};if(race){race=false;row.updated_at='2026-12-03T00:00:01.000Z';row.state.otherReward=77;}if(expected!==row.updated_at)return {data:null};writes++;row=copy(body);if(lostAck){lostAck=false;return {error:new Error('response lost')}}return {data:{updated_at:row.updated_at}}}};return q}};
 function apply(s,id){const p=O.prepareClaim(s,'fixture',id,'2026-12-03T12:00:00.000Z','active');if(!p)return null;const d=copy(p.next);d.xp.Magic+=p.plan.Magic;d.xp.Thieving+=p.plan.Thieving;d.coins+=p.plan.gp;if(!O.finishClaim(d,'fixture',p))throw Error('receipt');return d}
 function claim(id='oracle-001'){return window.irlClaimHabitMC1(()=>{const d=apply(S,id);if(!d)return false;S=d;return true})}
-return new Function('getContext','source','return getContext(source)')((src)=>eval(src+'\\n;({claim,flush,inspect:()=>copy({row,S,pending,conflict,writes}),nativeClaim:()=>{row.state=apply(row.state,"oracle-001");row.updated_at="2026-12-03T00:00:02.000Z"},race:()=>race=true,fail:v=>fail=v,lostAck:()=>lostAck=true})'),source);
+return new Function('getContext','source','return getContext(source)')((src)=>eval(src+'\\n;({claim,flush,sync:owner=>window.irlOracleSyncOP11(owner),offline:v=>navigator.onLine=!v,inspect:()=>copy({row,S,pending,conflict,writes}),nativeClaim:()=>{row.state=apply(row.state,"oracle-001");row.updated_at="2026-12-03T00:00:02.000Z"},race:()=>race=true,fail:v=>fail=v,lostAck:()=>lostAck=true})'),source);
 `);
 
 let fixture=harness(source,O);assert.equal(await fixture.claim(),'confirmed');assert.equal(await fixture.claim(),'duplicate');assert.equal(fixture.inspect().writes,1);assert.equal(fixture.inspect().row.state.xp.Magic,5);assert.equal(fixture.inspect().row.state[O.RECEIPTS].receipts.length,1);
@@ -63,3 +63,10 @@ fixture=harness(source,O);fixture.race();assert.equal(await fixture.claim(),'con
 fixture=harness(source,O);fixture.fail(true);assert.equal(await fixture.claim(),'pending');assert.equal(fixture.inspect().row.state.xp.Magic,0);fixture.fail(false);await fixture.flush();assert.equal(fixture.inspect().row.state.xp.Magic,5);assert.equal(fixture.inspect().writes,1);
 fixture=harness(source,O);fixture.lostAck();assert.equal(await fixture.claim(),'pending');assert.equal(fixture.inspect().row.state.xp.Magic,5);await fixture.flush();assert.equal(fixture.inspect().pending,null);assert.equal(fixture.inspect().writes,1);assert.equal(await fixture.claim(),'duplicate');assert.equal(fixture.inspect().row.state[O.RECEIPTS].receipts.length,1);
 console.log('OP8 real cloud claim transport: stale device, concurrent revision conflict, offline retry and lost acknowledgement passed.');
+
+ // OP11: explicit refresh reuses the actual transport, including stale devices and unconfirmed writes.
+fixture=harness(source,O);fixture.nativeClaim();assert.equal(await fixture.sync('nuninhooo'),'confirmed');assert.equal(fixture.inspect().S.xp.Magic,5);assert.equal(fixture.inspect().writes,0);
+fixture=harness(source,O);assert.equal(await fixture.sync('other'),'unavailable');fixture.offline(true);assert.equal(await fixture.sync('nuninhooo'),'unavailable');assert.equal(fixture.inspect().writes,0);
+fixture=harness(source,O);fixture.fail(true);assert.equal(await fixture.claim(),'pending');fixture.fail(false);assert.equal(await fixture.sync('nuninhooo'),'confirmed');assert.equal(fixture.inspect().writes,1);assert.equal(await fixture.claim(),'duplicate');
+fixture=harness(source,O);fixture.race();assert.equal(await fixture.claim(),'conflict');assert.equal(await fixture.sync('nuninhooo'),'conflict');assert.equal(fixture.inspect().row.state.otherReward,77);assert.equal(fixture.inspect().writes,0);
+console.log('OP11 real cloud refresh: stale device, wrong owner, offline, pending retry and conflict preservation passed.');
