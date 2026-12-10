@@ -16,7 +16,7 @@ export function makeCodex({owner,live,progress,history,hasEdition,openPassage,cl
  const load=()=>readCodex(owner);
  function change(cmd,feedback){if(!live())return false;const result=changeCodex(owner,cmd);if(feedback)feedback.textContent=result.ok?'Saved on this device.':'Could not save. Your previous local record was not replaced.';return result.ok}
  function visit(id){if(!live())return;change({kind:'visit',id,at:stamp()});}
- function tools(id){
+ function tools(id,follow=open){
   const host=node('section',undefined,'op9-personal');host.setAttribute('aria-label','Personal Codex tools');
   const loaded=load(),feedback=node('p',loaded.ok?'Private on this device.':'Local Codex storage unavailable. Changes are disabled.','op3-meta');feedback.setAttribute('role','status');
   host.append(node('h2','Your Codex'));
@@ -32,7 +32,7 @@ export function makeCodex({owner,live,progress,history,hasEdition,openPassage,cl
   input.oninput=()=>{count.textContent=input.value.length+'/'+NOTE_LIMIT;feedback.textContent='Unsaved annotation. Use Save annotation before leaving.'};
   save.disabled=remove.disabled=!loaded.ok;
   host.append(toggles,node('h3','Private annotation'),input,count,save,remove,feedback);
-  const related=relatedAphorisms(id);if(related.length){const links=node('div',undefined,'op9-related');links.append(node('h3','Related aphorisms'));for(const r of related)links.append(button(code(r.number)+' · '+r.title+(r.shared.length?' · '+r.shared.join(', '):' · synthesis connection'),()=>open(r.id)));host.append(links)}
+  const related=relatedAphorisms(id);if(related.length){const links=node('div',undefined,'op9-related');links.append(node('h3','Related aphorisms'));for(const r of related)links.append(button(code(r.number)+' · '+r.title+(r.shared.length?' · '+r.shared.join(', '):' · synthesis connection'),()=>follow(r.id)));host.append(links)}
   return host;
  }
  function list(){
@@ -55,7 +55,7 @@ export function makeCodex({owner,live,progress,history,hasEdition,openPassage,cl
    for(const r of rows.slice(page*size,(page+1)*size)){
     const card=node('article',undefined,'op9-result');card.dataset.op9Id=r.id;
     const b=button(code(r.number)+' · '+r.title,()=>open(r.id));b.classList.add('op9-result-title');
-    const markers=[r.completed?'Recorded complete':'Not completed',r.bookmarked?'Bookmarked':'',r.favourite?'Favourite':'',r.hasNote?'Annotated':''].filter(Boolean).join(' · ');
+    const markers=[n===null?'Completion status unavailable':r.completed?'Recorded complete':'Not completed',r.bookmarked?'Bookmarked':'',r.favourite?'Favourite':'',r.hasNote?'Annotated':''].filter(Boolean).join(' · ');
     card.append(b,node('small',markers),node('p',r.takeaway),node('small',r.tags.join(' · ')));
     if(r.completionAt)card.append(node('small','Completed '+labelDate(r.completionAt)));
     if(scope==='recent'&&r.visitedAt)card.append(node('small','Viewed '+labelDate(r.visitedAt)));
