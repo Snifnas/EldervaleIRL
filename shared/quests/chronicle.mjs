@@ -8,7 +8,7 @@ const obj=x=>x!==null&&typeof x==='object'&&!Array.isArray(x)&&(Object.getProtot
 const nat=x=>Number.isSafeInteger(x)&&x>=0;
 const stamp=x=>typeof x==='string'&&Number.isFinite(Date.parse(x))&&new Date(x).toISOString()===x;
 const bounded=(x,n)=>typeof x==='string'&&x.length>0&&x.length<=n&&x.trim()===x;
-const targetId=x=>bounded(x,4096)&&/^(ordinary|specialist|media|game):(line|quest|route):[^\s]+$/.test(x);
+const targetId=x=>bounded(x,4096)&&/^(ordinary|specialist|media|game|reading):(line|quest|route):[^\s]+$/.test(x);
 const eventId=x=>typeof x==='string'&&/^(lifecycle|objective|route|chapter):[1-9][0-9]{0,15}$/.test(x);
 function validEvent(e){
  return obj(e)&&Object.keys(e).length===8&&eventId(e.id)&&nat(e.revision)&&e.revision>0&&e.id===e.domain+':'+e.revision&&Object.hasOwn(ACTIONS,e.domain)&&ACTIONS[e.domain].includes(e.action)&&targetId(e.target)&&bounded(e.title,256)&&(e.detail===null||bounded(e.detail,512))&&stamp(e.at);
