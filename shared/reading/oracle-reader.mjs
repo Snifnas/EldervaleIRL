@@ -1,3 +1,4 @@
+import {analysisFor,analysisCount} from './oracle-analyses.mjs';
 import {EDITION,BOOK_ID,validateMapping,loadLocalEdition,saveLocalEdition,deleteLocalEdition} from './oracle.mjs';
 // OP3: read-only local reader. No reward, account snapshot or server writes.
 export const defaults=Object.freeze({page:1,font:19,spacing:1.75,theme:'night'});
@@ -46,7 +47,15 @@ export async function openOracleReader({owner,live=()=>true,next=1}={}){
  toolbar.append(navigation,resume,settings,library);
  const article=node('article',undefined,'op3-article'),heading=node('h1');heading.tabIndex=-1;
  const passage=node('p',undefined,'op3-passage'),foot=node('section',undefined,'op3-footnote');foot.hidden=true;
- const analysis=node('section',undefined,'op3-analysis');analysis.append(node('h2','The Counsellor’s analysis'),node('p','Commentary for this aphorism will be added in the analysis passes.'));
+ const analysis=node('section',undefined,'op3-analysis');analysis.setAttribute('aria-label','The Counsellor’s analysis');
+ function paintAnalysis(id){
+  const r=analysisFor(id);delete analysis.dataset.aphorism;analysis.replaceChildren(node('h2','The Counsellor’s analysis'));
+  if(!r){analysis.append(node('p','Commentary is not yet available for this aphorism. '+analysisCount+' of 300 analyses have been published.'));return}
+  analysis.dataset.aphorism=id;
+  analysis.append(node('h3',r.title),node('p',r.interpretation));
+  for(const [label,body] of [['Critical perspective',r.critical],['In practice',r.example],['Practical takeaway',r.takeaway],['Personal reflection',r.reflection]]){const section=node('section');section.append(node('h4',label),node('p',body));analysis.append(section)}
+  analysis.append(node('small',r.tags.join(' · ')));
+ }
  article.append(heading,passage,foot,analysis);
  const welcome=node('section',undefined,'op3-welcome');welcome.append(node('h1','Open your Oracle'),node('p','Import the supplied Penguin edition to read all 300 aphorisms and their editorial notes. Your book stays on this device.'),button('Choose EPUB',()=>{if(safe())file.click()}));
  body.append(status,welcome,article);dialog.append(top,toolbar,body);
@@ -65,7 +74,7 @@ export async function openOracleReader({owner,live=()=>true,next=1}={}){
   welcome.hidden=!!edition;article.hidden=!edition;navigation.hidden=!edition;resume.hidden=!edition;remove.disabled=!edition;
   if(!edition){library.open=true;return}
   const row=edition.entries[p.page-1];heading.textContent='Aphorism '+String(p.page).padStart(3,'0');jump.value=String(p.page);prev.disabled=p.page===1;forward.disabled=p.page===300;
-  passage.replaceChildren();renderTokens(passage,row.tokens,showNote);foot.hidden=true;
+  passage.replaceChildren();renderTokens(passage,row.tokens,showNote);foot.hidden=true;paintAnalysis(row.id);
   const meta=node('p','Chapter '+Math.ceil(p.page/10)+' of 30 · Act '+Math.ceil(p.page/50)+' of 6 · '+p.page+'/300','op3-meta');article.querySelector('.op3-meta')?.remove();heading.before(meta);
   status.textContent='Reading position only · no completion or XP recorded.';
  }
