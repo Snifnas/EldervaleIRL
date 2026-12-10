@@ -1,3 +1,4 @@
+import {oracleEarned} from '../reading/oracle-progress.mjs';
 import {isApproved,skinView,selectSkin} from "./rules.mjs";
 // SS2 — canonical companion skin rarity presentation, independent of economy.
 const rarityDefinition=(id,label,rank,color,background,symbol)=>Object.freeze({id,label,rank,color,background,symbol});
@@ -32,7 +33,7 @@ export function filterSortSkinRarities(rows,{rarity="all",order="catalogue"}={})
 export function wardrobeRows(catalog,state,filter="all"){
  const {owned,active:nativeActive}=skinView(catalog,state),active=equippedCompanionSkin(catalog,state)??nativeActive;
  return Object.keys(catalog?.skins??{}).filter(id=>isApproved(catalog,id)||catalog.skins[id]?.status==="candidate"&&catalog.skins[id]?.previewListed===true).map(id=>{
-  const r=catalog.skins[id];return {id,status:r.status,name:r.name??id,rarity:skinRarity(r.rarity).id,owned:owned.includes(id)||hasShopSkin(catalog,state,id)||hasBossSkin(catalog,state,id),active:id===active,priceGP:shopPrice(catalog,id),salePaused:r.salePaused===true,combat:r.combat??{},boosts:r.boosts??{},xpBoosts:r.xpBoosts??{},xpRewardEnabled:r.xpRewardEnabled===true,perk:r.perk??null,unlock:r.unlock??{},preview:r.companionModel??null};
+  const r=catalog.skins[id];return {id,status:r.status,name:r.name??id,rarity:skinRarity(r.rarity).id,owned:owned.includes(id)||hasShopSkin(catalog,state,id)||hasBossSkin(catalog,state,id)||hasOracleSkin(catalog,state,id),active:id===active,priceGP:shopPrice(catalog,id),salePaused:r.salePaused===true,combat:r.combat??{},boosts:r.boosts??{},xpBoosts:r.xpBoosts??{},xpRewardEnabled:r.xpRewardEnabled===true,perk:r.perk??null,unlock:r.unlock??{},preview:r.companionModel??null};
  }).filter(r=>filter==="all"||filter==="owned"&&r.owned||filter==="locked"&&!r.owned);
 }
 export function localSelection(catalog,state,id){return selectSkin(catalog,state,id,{inCombat:false,dead:false,pendingSave:false});}
@@ -69,6 +70,7 @@ function ledger(state){
  for(const [id,p] of Object.entries(l.purchases))if(!/^[a-z0-9][a-z0-9-]*$/.test(id)||!p||!Number.isSafeInteger(p.paidGP)||p.paidGP<=0)return null;
  return l;
 }
+export function hasOracleSkin(catalog,state,id){const r=catalog?.skins?.[id];return id==='consummate-sage'&&r?.unlock?.type==='quest'&&r.unlock.id==='oracle-finale'&&oracleEarned(state,state?.name,300)}
 export function hasBossSkin(catalog,state,id){
  const r=catalog?.skins?.[id];return id==="ice-warrior"&&r?.id===id&&r.previewListed===true&&r.unlock?.type==="boss"&&r.unlock.id==="frostpine-boss"&&state?.bossVictories?.[r.unlock.id]===true;
 }
@@ -109,12 +111,12 @@ export function skinBoostDetails(row){
 export function equippedCompanionSkin(catalog,state){
  const l=ledger(state),id=l?.active;
  if(typeof id!=="string")return null;
- return id===catalog.base||hasShopSkin(catalog,state,id)||hasBossSkin(catalog,state,id)?id:null;
+ return id===catalog.base||hasShopSkin(catalog,state,id)||hasBossSkin(catalog,state,id)||hasOracleSkin(catalog,state,id)?id:null;
 }
 export function equipCompanionSkin(catalog,state,id,models){
  const l=ledger(state);
  if(!l||!canDisplay(catalog,state,id,models))return null;
- if(id!==catalog.base&&!hasShopSkin(catalog,state,id)&&!hasBossSkin(catalog,state,id))return null;
+ if(id!==catalog.base&&!hasShopSkin(catalog,state,id)&&!hasBossSkin(catalog,state,id)&&!hasOracleSkin(catalog,state,id))return null;
  if(l.active===id)return null;
  return {...state,companionSkinsV1:{...l,active:id}};
 }
