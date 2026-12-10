@@ -20,12 +20,12 @@ export function validateCodex(s,owner){
  if(!Array.isArray(s.recent)||s.recent.length>100||new Set(s.recent.map(r=>r?.id)).size!==s.recent.length||s.recent.some(r=>!rec(r)||Object.keys(r).length!==2||!validId(r.id)||!date(r.at)))return false;
  return true;
 }
-export function readCodex(owner,storage=globalThis.localStorage){
- try{const raw=storage.getItem(codexKey(owner));if(raw===null)return {ok:true,state:empty(owner)};const s=JSON.parse(raw);return validateCodex(s,owner)?{ok:true,state:s}:{ok:false,state:empty(owner)}}catch{return {ok:false,state:empty(owner)}}
+export function readCodex(owner,storage){
+ try{storage??=globalThis.localStorage;const raw=storage.getItem(codexKey(owner));if(raw===null)return {ok:true,state:empty(owner)};const s=JSON.parse(raw);return validateCodex(s,owner)?{ok:true,state:s}:{ok:false,state:empty(owner)}}catch{return {ok:false,state:empty(owner)}}
 }
 // Always read the current local record before modifying; no quest or cloud mutation.
-export function changeCodex(owner,cmd,storage=globalThis.localStorage){
- try{
+export function changeCodex(owner,cmd,storage){
+ try{storage??=globalThis.localStorage;
   const loaded=readCodex(owner,storage);if(!loaded.ok||!rec(cmd)||!validId(cmd.id))return {ok:false};
   const s=loaded.state,id=cmd.id;
   if(['bookmark','favourite'].includes(cmd.kind)){
@@ -56,7 +56,8 @@ export function searchCodex({query='',theme='',scope='all',sort='number',complet
   if(scope==='completed'&&!done||scope==='unread'&&(count===null||done)||scope==='bookmarks'&&!bookmarks.has(r.id)||scope==='favourites'&&!favourites.has(r.id)||scope==='notes'&&!note||scope==='recent'&&!visited)continue;
   const key=String(r.number),padded=String(r.number).padStart(3,'0');
   const hay=[r.body,normalize(note?.text),r.id,key,padded].join(' ');
-  if(!terms.every(t=>hay.includes(t)))continue;
+  const numeric=/^(?:oracle-)?\d{1,3}$/.test(q);
+  if(numeric?Number(q.replace('oracle-',''))!==r.number:!terms.every(t=>hay.includes(t)))continue;
   const score=q?(r.titleKey===q?100:0)+(r.titleKey.includes(q)?30:0)+(q===key||q===padded||q===r.id?100:0)+terms.filter(t=>r.titleKey.includes(t)).length*5:0;
   rows.push({id:r.id,number:r.number,title:r.title,tags:r.tags,takeaway:r.takeaway,completed:done,completionAt:done?recorded.get(r.id)??null:null,bookmarked:bookmarks.has(r.id),favourite:favourites.has(r.id),hasNote:!!note,visitedAt:visited?.at??null,order:visited?.order??Infinity,score});
  }
