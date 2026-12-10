@@ -13,3 +13,22 @@
 
 /* OP11: readable mobile toolbar, focus mode and accessible sync/reward feedback. */
 #op3-reader .op3-top{flex-wrap:wrap;gap:8px}#op3-reader .op3-top .op11-header-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-left:auto}#op3-reader[data-focus=true] .op3-tools{display:none}#op3-reader .op11-overview{display:grid;gap:5px;border-bottom:1px solid var(--op3-line);padding:0 0 12px;margin-bottom:12px}#op3-reader .op11-overview p{margin:0;font-size:13px;line-height:1.45}#op3-reader .op11-progress-label{font-weight:600}#op3-reader .op11-sync-label{font-weight:600;color:var(--op3-accent)}#op3-reader .op11-sync-detail{color:var(--op3-fg)}#op3-reader .op11-overview progress{height:8px;width:100%;accent-color:var(--op3-accent)}#op3-reader .op11-sync-actions{display:flex;flex-wrap:wrap;gap:6px}#op3-reader .op11-notice{border:1px solid var(--op3-line);border-left:3px solid var(--op3-accent);padding:14px;border-radius:8px;margin-bottom:16px;background:var(--op3-panel)}#op3-reader .op11-notice h2{margin:0 0 8px}#op3-reader .op11-notice p{font-size:14px;line-height:1.5;margin:6px 0}#op3-reader .op11-notice[data-kind=unlock]{border-width:2px;border-color:var(--op3-accent)}#op3-reader .op11-notice button{margin-top:8px}#op3-reader textarea:focus-visible,#op3-reader [tabindex="-1"]:focus-visible{outline:2px solid var(--op3-accent);outline-offset:3px}#op3-reader summary{min-height:44px;display:list-item;padding:12px 0}#op3-reader .op3-note-ref{min-width:28px;min-height:28px}#op3-reader .op3-body{scroll-padding-top:12px;scroll-padding-bottom:16px}#op3-reader .op3-tools{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:6px}#op3-reader .op3-nav{grid-column:1/-1}#op3-reader .op3-tools details{grid-column:1/-1}#op3-reader .op3-tools details:not([open]){grid-column:auto}#op3-reader .op3-tools details[open]{border-top:1px solid var(--op3-line)}#op3-reader .op3-tools details[open] summary{font-weight:600}#op3-reader[data-focus=true] .op11-overview{display:none}#op3-reader[data-focus=true] .op3-body{padding-top:12px}#op3-reader .op3-top b{overflow-wrap:anywhere}@media(max-width:360px){#op3-reader .op3-top{padding-left:8px;padding-right:8px}#op3-reader .op3-top .op11-header-actions{margin-left:0}#op3-reader .op3-nav{grid-template-columns:1fr 54px auto 1fr}#op3-reader .op3-btn{padding:7px 5px}#op3-reader .op3-body{padding-left:12px;padding-right:12px}}@media(prefers-reduced-motion:reduce){#op3-reader *,#op3-reader *::before,#op3-reader *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}@media(forced-colors:active){#op3-reader button,#op3-reader select,#op3-reader input,#op3-reader textarea{border:1px solid ButtonText}#op3-reader :focus-visible{outline:2px solid Highlight!important}}
+
+/* Desktop modal escapes the companion's mobile-width shell; maintain a comfortable measure. */
+@media (min-width: 760px) {
+  html body dialog#op3-reader[open] {
+    position: fixed !important; inset: 0 !important;
+    width: 100vw !important; width: 100dvw !important;
+    height: 100vh !important; height: 100dvh !important;
+    max-width: none !important; max-height: none !important;
+    min-width: 0 !important; margin: 0 !important;
+    transform: none !important; box-sizing: border-box !important;
+    padding: 0 !important; border-radius: 0 !important;
+  }
+  #op3-reader .op3-top {padding-inline: max(24px, calc((100% - 1040px)/2));}
+  #op3-reader .op3-tools {width: 100%; padding-inline: max(24px, calc((100% - 860px)/2));}
+  #op3-reader .op3-body {width: 100%; padding-inline: 32px;}
+  #op3-reader .op3-body > * {width: 100%; max-width: 720px; margin-inline: auto;}
+  #op3-reader[data-focus=true] .op3-body {padding-top: clamp(24px, 5vh, 60px);}
+  #op3-reader[data-focus=true] .op3-body > * {max-width: 740px;}
+}
