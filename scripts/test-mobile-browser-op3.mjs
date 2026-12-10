@@ -28,6 +28,15 @@ for(const engine of [chromium,webkit]){
   await page.locator('.mc2-skill').last().waitFor();
   await page.evaluate(()=>{window.__op3Owner='fixture-op3';window.irlAccountId=()=>window.__op3Owner;window.irlProgressReady=()=>true;window.irlHabitSyncMC3=()=> 'ready';window.irlClaimHabitMC1=async apply=>apply()?'confirmed':'duplicate';save=()=>{};delete S.oracleReadingV1;delete S.questLifecycleV1;});
   const baseline=await page.evaluate(()=>JSON.stringify({xp:S.xp,coins:S.coins,inventory:S.inventory}));
+  // OP11: public reference is available before acceptance, without private tools or account writes.
+  await page.evaluate(()=>{switchGameTab('More')});
+  await page.locator('[data-op11-library]').click();
+  const pub=page.locator('#op3-reader');await pub.getByText('Public reference · read only',{exact:true}).waitFor();
+  await pub.locator('[data-op9-id="oracle-001"] button').click();
+  assert.equal(await pub.getByLabel('Private annotation').count(),0);
+  assert(await pub.locator('#op3-file').isHidden());
+  await pub.getByRole('button',{name:'Close reader',exact:true}).click();await pub.waitFor({state:'detached'});
+
   await page.evaluate(()=>{qo3Navigate('discover');qo5Open(window.irlOracleOP2.ID)});
   await page.locator('[data-op2-accept]').click();
   await page.waitForFunction(()=>op2View().status==='accepted');
@@ -160,9 +169,18 @@ for(const engine of [chromium,webkit]){
   assert.equal(await dialog.locator('[data-op8-claim]').count(),0);
   await dialog.getByRole('button',{name:'Quest objective',exact:true}).click();
   await dialog.getByRole('heading',{name:'Aphorism 001',exact:true}).waitFor();
+  await dialog.getByRole('button',{name:'Focus mode',exact:true}).click();assert(await dialog.locator('.op3-tools').isHidden());
+  await dialog.getByRole('button',{name:'Show controls',exact:true}).click();assert(await dialog.locator('.op3-tools').isVisible());
+  await page.evaluate(()=>{Object.defineProperty(navigator,'onLine',{configurable:true,value:false});window.dispatchEvent(new Event('offline'))});
+  await dialog.getByText('Offline · reading only',{exact:true}).waitFor();assert(await dialog.locator('[data-op8-claim]').isDisabled());
+  await page.evaluate(()=>{Object.defineProperty(navigator,'onLine',{configurable:true,value:true});window.dispatchEvent(new Event('online'))});
+  await dialog.getByText('Cloud ready',{exact:true}).waitFor();assert(!(await dialog.locator('[data-op8-claim]').isDisabled()));
   await page.evaluate(()=>{S.xp.Magic=0;S.xp.Thieving=0;S.coins=0;delete S.companionSkinsV1;progressSummary=()=>{};});
   await dialog.getByRole('button',{name:'Confirm aphorism completed',exact:true}).click();
   await dialog.getByText('Completed · no repeat rewards.',{exact:true}).waitFor();
+  await dialog.locator('.op11-notice').getByRole('heading',{name:'Aphorism 001 recorded',exact:true}).waitFor();
+  await dialog.getByRole('button',{name:'Dismiss reward notice',exact:true}).click();assert(await dialog.locator('.op11-notice').isHidden());
+
   assert.deepEqual(await page.evaluate(()=>({n:op2View().completed,magic:S.xp.Magic,thieving:S.xp.Thieving,gp:S.coins,receipts:S.oracleRewardsV1.receipts.length})),{n:1,magic:5,thieving:2,gp:2,receipts:1});
   assert.equal(await page.evaluate(async()=> (await op8Complete(window.__op3Owner,'oracle-001')).status),'duplicate');
   assert.equal(await dialog.locator('[data-op8-claim]').count(),0);
@@ -189,6 +207,10 @@ for(const engine of [chromium,webkit]){
   assert.equal(await page.evaluate(()=>S.oracleRewardsV1.receipts.length),2);
   await dialog.getByRole('button',{name:'Quest objective',exact:true}).click();
   assert(await dialog.locator('[data-op8-claim]').isDisabled());
+  await page.evaluate(()=>{window.irlOracleSyncOP11=async owner=>owner===window.__op3Owner?'confirmed':'unavailable';window.irlClaimHabitMC1=async apply=>apply()?'confirmed':'duplicate'});
+  await dialog.getByRole('button',{name:'Refresh cloud save',exact:true}).click();
+  await dialog.getByText('Cloud save refreshed. Your current objective is up to date.',{exact:true}).waitFor();
+  assert(!(await dialog.locator('[data-op8-claim]').isDisabled()));
   await page.evaluate(()=>{window.__op3Owner='other-owner';window.dispatchEvent(new Event('irl-profile-change'))});
   await dialog.waitFor({state:'detached'});
   assert.equal(await page.evaluate(async()=>{const M=await import('./shared/reading/oracle-codex.mjs');return M.readCodex('other-owner').state.bookmarks.length}),0);
