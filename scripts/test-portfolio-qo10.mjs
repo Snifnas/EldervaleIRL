@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import {portfolioPreferences,normalizePortfolio,rememberAdventure,portfolioOrder,reviewCandidates} from '../shared/quests/portfolio.mjs';
+const a={id:'a',title:'A',status:'active',category:'Reading',skills:['Magic']},b={...a,id:'b',title:'B'},c={...a,id:'c',title:'C',tracked:true},d={...a,id:'d',title:'D',status:'abandoned'};
+const now='2026-12-10T12:00:00.000Z',old='2026-11-01T12:00:00.000Z',rows=[a,b,c,d],baseline=JSON.stringify(rows);
+const p=portfolioPreferences({pins:['a','a',null],order:['b','a'],layout:'detailed',sort:'recent',review:true,category:'Reading',skill:'Magic',status:'started',group:'skill',recent:{a:old,b:now,c:old,d:old,bad:'invalid'}});
+assert.deepEqual(p.pins,['a']);assert.deepEqual(p.order,['b','a']);assert.equal(p.layout,'detailed');assert.equal(p.sort,'recent');assert.equal(p.status,'started');assert.equal(p.group,'skill');assert.equal(p.recent.bad,undefined);
+assert.equal(portfolioPreferences({layout:'oops',sort:'oops'}).layout,'compact');assert.equal(portfolioPreferences({sort:'oops'}).sort,'manual');
+assert.deepEqual(portfolioPreferences(JSON.parse(JSON.stringify(p))),p);
+assert.equal(normalizePortfolio({...p,category:'bad',skill:'bad'},rows).category,'all');assert.equal(normalizePortfolio({...p,category:'bad',skill:'bad'},rows).skill,'all');
+assert.deepEqual(portfolioOrder(rows,p).order.slice(0,3),['b','a','c']);assert.deepEqual(portfolioOrder(rows,{...p,sort:'manual'}).order,p.order);
+assert.deepEqual(rememberAdventure(p,'d',now,['a','b','c']),p);
+assert.equal(rememberAdventure(p,'a',now,['a','b','c']).recent.a,now);assert.equal(rememberAdventure(p,'b',old,['a','b','c']).recent.b,now);
+assert.equal(reviewCandidates(rows,p,now).length,0);
+assert.deepEqual(reviewCandidates(rows,{...p,pins:[],review:true},now).map(r=>r.id),['a']);
+assert.equal(reviewCandidates(rows,{...p,pins:[],review:false},now).length,0);
+assert.equal(reviewCandidates(rows,{...p,pins:[],recent:{},review:true},now).length,0);
+assert.equal(JSON.stringify(rows),baseline);assert.equal(p.recent.a,old);
+console.log('QO10 portfolio: preference validation, ordering, real recorded access and opt-in review passed');
