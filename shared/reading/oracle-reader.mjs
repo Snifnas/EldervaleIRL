@@ -17,6 +17,14 @@ export function validEdition(e){
 }
 const node=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n};
 const button=(text,action)=>{const b=node('button',text,'op3-btn');b.type='button';b.onclick=action;return b};
+// The existing authenticated companion storage bridge uses the auth UUID, not the player name.
+export function oracleCloudStore(getStore=()=>window.irlWritingStore?.()){
+ const store=getStore();
+ if(!store||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(store.owner)||!store.client?.storage)return null;
+ const bucket=store.client.storage.from('oracle-books'),path=store.owner+'/'+EDITION+'.epub';
+ const current=()=>getStore()?.owner===store.owner;
+ return {current,async download(){if(!current())throw Error('Account changed');const r=await bucket.download(path);if(!current())throw Error('Account changed');if(r.error)throw r.error;if(!(r.data instanceof Blob))throw Error('Invalid cloud file');return r.data},async upload(file){if(!current())throw Error('Account changed');const r=await bucket.upload(path,file,{upsert:true,contentType:'application/epub+zip',cacheControl:'0'});if(!current())throw Error('Account changed');if(r.error)throw r.error;return r.data}};
+}
 export function renderTokens(host,tokens,onNote){
  for(const t of tokens||[]){
   if(t?.kind==='text'&&typeof t.text==='string')host.append(document.createTextNode(t.text));
@@ -40,7 +48,10 @@ export async function openOracleReader({owner,live=()=>true,next=1,progress=()=>
  const update=()=>{if(!safe())return;if(!referenceOnly)savePrefs(owner,p);dialog.dataset.theme=p.theme;dialog.style.setProperty('--op3-font',p.font+'px');dialog.style.setProperty('--op3-spacing',String(p.spacing))};
  settings.append(makeSelect('Text size',[16,17,18,19,20,22,24,26,28].map(x=>[x,x+' px']),p.font,v=>{p.font=Number(v);update()}),makeSelect('Line spacing',[[1.5,'Compact'],[1.75,'Comfortable'],[2,'Spacious']],p.spacing,v=>{p.spacing=Number(v);update()}),makeSelect('Theme',[['night','Night'],['sepia','Sepia'],['paper','Paper']],p.theme,v=>{p.theme=v;update()}));
  const file=node('input');file.type='file';file.accept='.epub,application/epub+zip';file.id='op3-file';const label=node('label','Import your Penguin EPUB');label.htmlFor=file.id;
- const library=node('details',undefined,'op3-library');library.hidden=referenceOnly;library.append(node('summary','Local book library'),node('p','ISBN 9780141966977 · imported on this device only. No book text is sent to the server. Re-import on another device or after browser storage is cleared.'),label,file);
+ const library=node('details',undefined,'op3-library');library.hidden=referenceOnly;library.append(node('summary','Local book library'),node('p','ISBN 9780141966977 · import once while signed in to save the original EPUB privately to your account. Other devices can restore it automatically. A local reading copy remains available offline.'),label,file);
+ const bookStatus=node('p','', 'op3-meta');bookStatus.setAttribute('role','status');
+ const restore=button('Restore from cloud',async()=>{if(!safe()||referenceOnly||busy||claimBusy)return;const store=oracleCloudStore();if(!store){bookStatus.textContent='Sign in to restore your private book.';return}busy=true;file.disabled=restore.disabled=true;bookStatus.textContent='Checking private cloud library…';try{await restoreBook(store)}catch{if(safe())bookStatus.textContent='Cloud copy unavailable. Your local copy is unchanged.'}finally{busy=false;if(safe())file.disabled=restore.disabled=false}});
+ library.append(restore,bookStatus);
  const remove=button('Remove local copy',async()=>{if(!safe()||busy||claimBusy||!edition||!confirm('Remove the book from this device? Quest progress is unaffected.'))return;busy=true;try{await deleteLocalEdition(owner);if(safe()){edition=null;status.textContent='Local copy removed.';paint();if(codexOpen)codex.show()}}catch{if(safe())status.textContent='Could not remove local copy.'}finally{busy=false}});library.append(remove);
  const navigation=node('div',undefined,'op3-nav'),jump=node('input');jump.type='number';jump.min='1';jump.max='300';jump.step='1';jump.setAttribute('aria-label','Aphorism number');
  const go=n=>{if(!safe()||claimBusy||!edition||!Number.isInteger(n)||n<1||n>300)return;p.page=n;notification.hidden=true;reviewId=null;codexOpen=false;codex.hide();selectedNote=null;ref=null;update();paint();codex.visit(edition.entries[n-1].id);body.scrollTop=0;heading.focus({preventScroll:true})};
@@ -109,7 +120,7 @@ export async function openOracleReader({owner,live=()=>true,next=1,progress=()=>
   for(const n of [m.first,m.last]){const b=button('Aphorism '+String(n).padStart(3,'0'),()=>go(n));b.disabled=!edition;links.append(b)}
   reviewPanel.append(links);
  }
- const welcome=node('section',undefined,'op3-welcome');welcome.append(node('h1','Open your Oracle'),node('p','Import the supplied Penguin edition to read all 300 aphorisms and their editorial notes. Your book stays on this device.'),button('Choose EPUB',()=>{if(safe())file.click()}));
+ const welcome=node('section',undefined,'op3-welcome');welcome.append(node('h1','Open your Oracle'),node('p','Import the supplied Penguin edition to read all 300 aphorisms and their editorial notes. Your imported book is backed up privately when signed in and connected.'),button('Choose EPUB',()=>{if(safe())file.click()}));
  const codex=makeCodex({owner,live:safe,progress,history,syncReady:()=>navigator.onLine!==false&&syncReady(),privateEnabled:!referenceOnly,entries:()=>edition?.entries??[],hasEdition:()=>!!edition,openPassage:n=>go(n),close:()=>{if(!safe())return;if(referenceOnly){dialog.close();return}codexOpen=false;codex.hide();paint();body.scrollTop=0},scroll:()=>{body.scrollTop=0}});
  function openCodex(id){if(!safe()||claimBusy)return;codexOpen=true;paint();codex.show(id)}
  body.append(overview,status,notification,welcome,article,reviewPanel,codex.panel);dialog.append(top,toolbar,body);
@@ -136,10 +147,29 @@ export async function openOracleReader({owner,live=()=>true,next=1,progress=()=>
   const meta=node('p','Chapter '+Math.ceil(p.page/10)+' of 30 · Act '+Math.ceil(p.page/50)+' of 6 · '+p.page+'/300','op3-meta');article.querySelector('.op3-meta')?.remove();heading.before(meta);
   status.textContent='Reading position is separate from recorded progress.';
  }
- file.onchange=async()=>{const f=file.files?.[0];file.value='';if(!safe()||referenceOnly||busy||claimBusy||!f)return;busy=true;file.disabled=true;status.textContent='Checking EPUB and editorial links…';
-  try{await saveLocalEdition(owner,f);if(!safe())return;const loaded=await loadLocalEdition(owner);if(!safe())return;if(!validEdition(loaded))throw Error('Invalid stored book');edition=loaded;library.open=false;selectedNote=null;ref=null;paint();if(codexOpen)codex.show();else if(!reviewId)codex.visit(edition.entries[p.page-1].id)}
+ async function restoreBook(store){
+  const original=await store.download();
+  if(!safe()||!store.current())return false;
+  await saveLocalEdition(owner,original);
+  if(!safe()||!store.current())return false;
+  const loaded=await loadLocalEdition(owner);
+  if(!safe()||!store.current())return false;
+  if(!validEdition(loaded))throw Error('Invalid cloud edition');
+  edition=loaded;selectedNote=null;ref=null;
+  if(openObjective&&!reviewId&&!codexOpen){const n=progress();if(Number.isInteger(n))p.page=Math.min(300,n+1);update()}
+  paint();refreshState(true);if(codexOpen)codex.show();else if(!reviewId)codex.visit(edition.entries[p.page-1].id);
+  bookStatus.textContent='Private cloud copy restored.';status.textContent='Private cloud copy restored. Available offline on this device.';return true;
+ }
+ file.onchange=async()=>{const f=file.files?.[0];file.value='';if(!safe()||referenceOnly||busy||claimBusy||!f)return;busy=true;file.disabled=restore.disabled=true;const store=oracleCloudStore();status.textContent='Checking EPUB and editorial links…';
+  try{await saveLocalEdition(owner,f);if(!safe())return;const loaded=await loadLocalEdition(owner);if(!safe())return;if(!validEdition(loaded))throw Error('Invalid stored book');edition=loaded;library.open=false;selectedNote=null;ref=null;paint();if(codexOpen)codex.show();else if(!reviewId)codex.visit(edition.entries[p.page-1].id);
+   if(store&&store.current()&&navigator.onLine!==false){
+    bookStatus.textContent='Uploading original EPUB privately…';status.textContent='Uploading original EPUB privately…';
+    try{await store.upload(f);if(safe()&&store.current()){bookStatus.textContent='Original EPUB saved to your private cloud library.';status.textContent='Original EPUB saved to your private cloud library.'}}
+    catch{if(safe()){bookStatus.textContent='Local import saved. Cloud upload not confirmed; re-import when connected.';status.textContent=bookStatus.textContent}}
+   }else if(safe()){bookStatus.textContent='Local copy only. Re-import while signed in and online to back up the original.';status.textContent=bookStatus.textContent}
+  }
   catch{if(safe())status.textContent='Import failed. Select the matching Penguin EPUB (ISBN 9780141966977). Your previous copy, if any, is preserved.'}
-  finally{busy=false;if(safe())file.disabled=false}
+  finally{busy=false;if(safe())file.disabled=restore.disabled=false}
  };
  const profile=()=>{if((referenceOnly||!live())&&dialog.open){closed=true;dialog.close();dialog.remove()}};
  const stateChanged=()=>{if(!live()&&dialog.open){dialog.close();return}refreshState()};
@@ -149,7 +179,10 @@ export async function openOracleReader({owner,live=()=>true,next=1,progress=()=>
  window.addEventListener('irl-profile-change',profile);for(const event of ['online','offline','irl-oracle-sync-change','pageshow'])window.addEventListener(event,stateChanged);document.addEventListener('visibilitychange',stateChanged);document.body.append(dialog);dialog.showModal();update();paint();refreshState(true);
  if(referenceOnly){codex.show();return {close:()=>{if(dialog.open)dialog.close()}}}
  status.textContent='Checking local library…';
- try{const loaded=await loadLocalEdition(owner);if(!safe())return null;edition=validEdition(loaded)?loaded:null;if(edition&&openObjective&&!reviewId&&!codexOpen){const n=progress();if(Number.isInteger(n))p.page=Math.min(300,n+1);update()}paint();refreshState(true);if(codexOpen){codex.show();status.textContent='';}else{if(edition&&!reviewId)codex.visit(edition.entries[p.page-1].id);status.textContent=edition?'Reading position is separate from recorded progress.':'No local book imported.'}}
+ busy=true;file.disabled=restore.disabled=true;
+ try{const loaded=await loadLocalEdition(owner);if(!safe())return null;edition=validEdition(loaded)?loaded:null;if(edition&&openObjective&&!reviewId&&!codexOpen){const n=progress();if(Number.isInteger(n))p.page=Math.min(300,n+1);update()}paint();refreshState(true);if(codexOpen){codex.show();status.textContent='';}else{if(edition&&!reviewId)codex.visit(edition.entries[p.page-1].id);status.textContent=edition?'Reading position is separate from recorded progress.':'No local book imported.'}
+  const store=oracleCloudStore();if(!edition&&store&&navigator.onLine!==false){bookStatus.textContent='Checking private cloud library…';try{await restoreBook(store)}catch{if(safe()){bookStatus.textContent='No readable cloud copy found. Import your EPUB to back it up.';status.textContent=bookStatus.textContent}}}else if(edition){bookStatus.textContent='Local reading copy available. Restore or import to manage the private cloud copy.'}}
  catch{if(safe()){if(codexOpen)codex.show();refreshState(true);status.textContent='Local book storage unavailable. The numbered book index remains available.'}}
+ finally{busy=false;if(safe())file.disabled=restore.disabled=false}
  return {close:()=>{if(dialog.open)dialog.close()}};
 }
