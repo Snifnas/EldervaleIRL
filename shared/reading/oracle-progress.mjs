@@ -28,7 +28,7 @@ export function fact(s,owner){
 export function candidate(s,owner,status){
  const v=view(s,owner);
  if(v.status==='invalid'||v.done||!['active','available'].includes(status)||status==='active'&&v.status!=='accepted'||status==='available'&&v.status!=='unaccepted')return null;
- // Acceptance is actionable; completion is intentionally dormant until reader/reward integration.
+ // Completion uses the OP8 owner-bound transaction and receipt ledger.
  return {id:ID,name:NAME,title:NAME,kind:'reading',skill:'Magic',activity:'Reading',minutes:3,known:v.status==='accepted',progress:v.completed>0,allowed:true,eligible:true,visible:true,completed:false};
 }
 export function accept(s,owner,at,status){
@@ -43,4 +43,47 @@ export function append(s,owner,id,at,status){
 export function archiveFact(s,owner){
  const v=view(s,owner);if(v.status==='invalid')return null;
  return {id:ID,name:NAME,category:'Reading',total:300,covered:v.completed,archived:0,skills:['Magic','Thieving'],history:v.history};
+}
+
+ // OP8: base reward budget; one atomic receipt per explicitly completed aphorism.
+ // Milestones are automatic components of that same receipt, not separate claims.
+export const RECEIPTS='oracleRewardsV1',XP_CAP=200000000;
+export function rewardPlan(n){
+ if(!Number.isInteger(n)||n<1||n>300)return null;
+ const grants=[{id:stage(n),Magic:5,Thieving:2,gp:2}];
+ if(n%10===0)grants.push({id:'oracle-chapter-'+String(n/10).padStart(2,'0'),Magic:15,Thieving:8,gp:8});
+ if(n%50===0)grants.push({id:'oracle-act-'+n/50,Magic:45,Thieving:25,gp:30});
+ if(n===300)grants.push({id:'oracle-finale',Magic:100,Thieving:60,gp:90});
+ return {grants,Magic:grants.reduce((a,g)=>a+g.Magic,0),Thieving:grants.reduce((a,g)=>a+g.Thieving,0),gp:grants.reduce((a,g)=>a+g.gp,0)};
+}
+const integer=n=>Number.isSafeInteger(n)&&n>=0;
+export function rewardHistory(s,owner){
+ const v=view(s,owner);if(v.status!=='accepted')return null;
+ if(!Object.hasOwn(s,RECEIPTS))return v.completed===0?[]:null;
+ const r=s[RECEIPTS];
+ if(!rec(r)||!keys(r,['schema','owner','receipts'])||r.schema!==1||r.owner!==owner||!Array.isArray(r.receipts)||r.receipts.length!==v.completed)return null;
+ for(let i=0;i<r.receipts.length;i++){
+  const e=r.receipts[i],p=rewardPlan(i+1);
+  if(!rec(e)||!keys(e,['id','at','grants','base','credited','gp'])||e.id!==stage(i+1)||e.at!==v.history[i].at||e.gp!==p.gp||!Array.isArray(e.grants)||e.grants.length!==p.grants.length||e.grants.some((g,j)=>g!==p.grants[j].id)||!rec(e.base)||!rec(e.credited)||!keys(e.base,['Magic','Thieving'])||!keys(e.credited,['Magic','Thieving']))return null;
+  for(const k of ['Magic','Thieving'])if(e.base[k]!==p[k]||!integer(e.credited[k])||e.credited[k]>p[k]+Math.floor(p[k]/2))return null;
+ }
+ return r.receipts;
+}
+export function prepareClaim(s,owner,id,at,status){
+ const history=rewardHistory(s,owner);if(!history||!rec(s.xp)||!integer(s.coins)||!integer(s.xp.Magic)||!integer(s.xp.Thieving)||s.xp.Magic>XP_CAP||s.xp.Thieving>XP_CAP)return null;
+ const next=append(s,owner,id,at,status);if(!next)return null;
+ const plan=rewardPlan(history.length+1);if(!Number.isSafeInteger(s.coins+plan.gp))return null;
+ return {next,plan,history,prior:{Magic:s.xp.Magic,Thieving:s.xp.Thieving},coins:s.coins};
+}
+// Called after the existing game gain() has awarded both skills on a cloned draft.
+export function finishClaim(draft,owner,prepared){
+ if(!prepared||!rec(draft)||view(draft,owner).status!=='accepted')return null;
+ const {plan,history,prior,coins}=prepared,v=view(draft,owner),n=history.length+1;
+ if(v.completed!==n||draft.coins!==coins+plan.gp)return null;
+ const credited={Magic:draft.xp.Magic-prior.Magic,Thieving:draft.xp.Thieving-prior.Thieving};
+ for(const k of ['Magic','Thieving'])if(!integer(credited[k])||credited[k]<Math.min(plan[k],XP_CAP-prior[k])||credited[k]>Math.min(plan[k]+Math.floor(plan[k]/2),XP_CAP-prior[k]))return null;
+ const receipt={id:stage(n),at:v.history.at(-1).at,grants:plan.grants.map(g=>g.id),base:{Magic:plan.Magic,Thieving:plan.Thieving},credited,gp:plan.gp};
+ draft[RECEIPTS]={schema:1,owner,receipts:[...history,receipt]};
+ if(!rewardHistory(draft,owner))return null;
+ return receipt;
 }
