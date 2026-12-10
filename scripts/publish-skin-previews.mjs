@@ -4,6 +4,7 @@ import {execFileSync} from "node:child_process";
 import {join,resolve} from "node:path";
 import {tmpdir} from "node:os";
 import {inspectGLB} from "../mobile-avatar-tripo-contract.mjs";
+import {makeOracleSage} from './oracle-sage-model.mjs';
 import {validPreviewModel} from "../shared/skins/wardrobe.mjs";
 const sha=b=>createHash("sha256").update(b).digest("hex");
 // Source identity is explicitly pinned in each shared catalogue record.
@@ -41,7 +42,13 @@ export async function readSkinSource(source,expected){
 export async function publishSkinPreviews(output,catalogue){
  const target=join(output,"ma"),models={},files=["./ma/skin-previews.json"];await mkdir(target,{recursive:true});
  for(const [id,row] of Object.entries(catalogue?.skins??{})){
-  if(id===catalogue.base||!row||row.id!==id||!(row.status==="approved"||row.status==="candidate"&&row.previewListed===true)||!row.companionSource)continue;
+  if(id===catalogue.base||!row||row.id!==id||!(row.status==="approved"||row.status==="candidate"&&row.previewListed===true)||(!row.companionSource&&!row.generatedCompanion))continue;
+  if(row.generatedCompanion){
+   if(id!=="consummate-sage"||row.generatedCompanion!=="oracle-sage-v1")throw Error("Unknown generated companion model");
+   const bytes=makeOracleSage(),triangles=previewTriangles(bytes),entry={file:"skin-"+id+".glb",bytes:bytes.length,sha256:sha(bytes),triangles,yaw:0};
+   if(!validPreviewModel(id,entry))throw Error("Oracle preview exceeds mobile budget");
+   await writeFile(join(target,entry.file),bytes);models[id]=entry;files.push("./ma/"+entry.file);console.log("OP10 published original sage model: "+triangles+" triangles, "+bytes.length+" bytes");continue;
+  }
   const expected=row.companionSource;
   if(!/^[a-z0-9][a-z0-9-]*$/.test(id)||!Number.isSafeInteger(expected.bytes)||expected.bytes<=20||expected.bytes>40*1024*1024||!/^([0-9a-f]{64})$/.test(expected.sha256||"")||![0,90,180,270].includes(expected.yaw))throw Error("Invalid skin source metadata: "+id);
   const source=resolve("assets/skins/source",id+".glb");
