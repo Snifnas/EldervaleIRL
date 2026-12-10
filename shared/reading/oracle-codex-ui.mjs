@@ -6,16 +6,16 @@ const button=(text,action)=>{const b=node('button',text,'op3-btn');b.type='butto
 const stamp=()=>new Date().toISOString();
 const labelDate=t=>{try{return new Date(t).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'})}catch{return t}};
 const code=n=>String(n).padStart(3,'0');
-export function makeCodex({owner,live,progress,history,syncReady=()=>false,hasEdition,openPassage,close,scroll}){
+export function makeCodex({owner,live,progress,history,syncReady=()=>false,privateEnabled=true,hasEdition,openPassage,close,scroll}){
  const panel=node('section',undefined,'op9-codex');panel.hidden=true;panel.setAttribute('aria-label','Codex of Prudence');
  let query='',theme='',scope='all',sort='number',page=0,detail=null,active=false;
  const heading=node('h1','Codex of Prudence');heading.tabIndex=-1;
  const top=node('div',undefined,'op9-top'),body=node('div'),notice=node('p',undefined,'op9-notice');notice.setAttribute('role','status');
- top.append(button('Return to reading',()=>close()),heading,node('p','Explore all 300 commentaries. Recorded reading, personal notes and recent browsing are separate. No XP for using the Codex.','op3-meta'),node('p','Bookmarks, favourites, notes and recent visits stay on this device under your account. Clearing browser data removes them. Recorded quest completion is cloud-saved.','op3-meta'),notice);
+ top.append(button('Return to reading',()=>close()),heading,node('p','Explore all 300 commentaries. Recorded reading, personal notes and recent browsing are separate. No XP for using the Codex.','op3-meta'),node('p',privateEnabled?'Bookmarks, favourites, notes and recent visits stay on this device under your account. Clearing browser data removes them. Recorded quest completion is cloud-saved.':'Public reference mode. Sign in to access your private book, annotations and recorded progress.','op3-meta'),notice);
  panel.append(top,body);
- const load=()=>readCodex(owner);
- function change(cmd,feedback){if(!live())return false;const result=changeCodex(owner,cmd);if(feedback)feedback.textContent=result.ok?'Saved on this device.':'Could not save. Your previous local record was not replaced.';return result.ok}
- function visit(id){if(!live())return;change({kind:'visit',id,at:stamp()});}
+ const load=()=>privateEnabled?readCodex(owner):{ok:true,state:{bookmarks:[],favourites:[],notes:{},recent:[]}};
+ function change(cmd,feedback){if(!privateEnabled||!live())return false;const result=changeCodex(owner,cmd);if(feedback)feedback.textContent=result.ok?'Saved on this device.':'Could not save. Your previous local record was not replaced.';return result.ok}
+ function visit(id){if(!privateEnabled||!live())return;change({kind:'visit',id,at:stamp()});}
  function tools(id,follow=open){
   const host=node('section',undefined,'op9-personal');host.setAttribute('aria-label','Personal Codex tools');
   const loaded=load(),feedback=node('p',loaded.ok?'Private on this device.':'Local Codex storage unavailable. Changes are disabled.','op3-meta');feedback.setAttribute('role','status');
@@ -40,7 +40,7 @@ export function makeCodex({owner,live,progress,history,syncReady=()=>false,hasEd
   detail=null;body.replaceChildren();
   const filters=node('div',undefined,'op9-filters'),input=node('input');input.type='search';input.maxLength=200;input.placeholder='Search ideas, titles, notes or number';input.value=query;input.setAttribute('aria-label','Search the Codex');
   const select=(label,items,current,fn)=>{const wrap=node('label',label),s=node('select');s.setAttribute('aria-label',label);for(const [v,t] of items){const opt=node('option',t);opt.value=v;s.append(opt)}s.value=current;s.onchange=()=>{fn(s.value);page=0;results()};wrap.append(s);return wrap};
-  filters.append(input,select('Theme',[['','All themes'],...themes.map(t=>[t,t])],theme,v=>theme=v),select('Collection',[['all','All aphorisms'],['completed','Completed reading'],['unread','Not yet completed'],['bookmarks','Bookmarks'],['favourites','Favourites'],['notes','Annotated'],['recent','Recently viewed']],scope,v=>{scope=v;if(v==='recent')sort='recent';else if(v==='completed')sort='completed';else sort=query?'relevance':'number';sortSelect.value=sort}),select('Order',[['number','Aphorism number'],['relevance','Search relevance'],['recent','Recently viewed'],['completed','Latest completion']],sort,v=>sort=v));
+  filters.append(input,select('Theme',[['','All themes'],...themes.map(t=>[t,t])],theme,v=>theme=v),select('Collection',[...([['all','All aphorisms'],...(privateEnabled?[['completed','Completed reading'],['unread','Not yet completed'],['bookmarks','Bookmarks'],['favourites','Favourites'],['notes','Annotated'],['recent','Recently viewed']]:[])])],scope,v=>{scope=v;if(v==='recent')sort='recent';else if(v==='completed')sort='completed';else sort=query?'relevance':'number';sortSelect.value=sort}),select('Order',[['number','Aphorism number'],['relevance','Search relevance'],...(privateEnabled?[['recent','Recently viewed'],['completed','Latest completion']]:[])],sort,v=>sort=v));
   const sortSelect=filters.querySelector('select[aria-label="Order"]');
   const resultsHost=node('div',undefined,'op9-results'),summary=node('p',undefined,'op9-count');summary.setAttribute('aria-live','polite');
   const nav=node('div',undefined,'op9-pagination');
@@ -72,9 +72,9 @@ export function makeCodex({owner,live,progress,history,syncReady=()=>false,hasEd
   const launch=button('Open aphorism in reader',()=>openPassage(Number(id.slice(-3))));launch.disabled=!hasEdition();body.append(launch);
   if(!hasEdition())body.append(node('p','Import your EPUB from the reader to open the original passage. The commentary is available here without the book.','op3-meta'));
   for(const [label,text] of [['Interpretation',a.interpretation],['Critical perspective',a.critical],['In practice',a.example],['Practical takeaway',a.takeaway],['Personal reflection',a.reflection]]){const section=node('section',undefined,'op9-comment');section.append(node('h3',label),node('p',text));body.append(section)}
-  body.append(tools(id));scroll();h.focus({preventScroll:true});
+  if(privateEnabled)body.append(tools(id));else{const related=node('section',undefined,'op9-related');related.append(node('h3','Related aphorisms'));for(const r of relatedAphorisms(id))related.append(button(code(r.number)+' · '+r.title,()=>open(r.id)));body.append(related)}scroll();h.focus({preventScroll:true});
  }
  function show(id){active=true;panel.hidden=false;if(id&&analysisFor(id))open(id);else{list();scroll();heading.focus({preventScroll:true})}}
  function hide(){active=false;panel.hidden=true;body.replaceChildren();detail=null}
- return {panel,show,hide,visit,tools,open};
+ return {panel,show,hide,visit,tools,open,refresh:()=>{if(active&&!detail)list()}};
 }
