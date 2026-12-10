@@ -76,9 +76,7 @@ function qo11RenderJournal(){`);
 #qo3-content [hidden],.qo5-page [hidden]{display:none!important}
 @media(max-width:360px){.qo4-filter-grid{grid-template-columns:1fr}.qo7-modes{gap:3px}.qo7-modes button{font-size:.78rem}.qo4-card-title b{font-size:1rem}.qo5-list-card{padding:0 7px 7px}.qo4-hero,.qo5-section{padding:10px}}
 @media(prefers-reduced-motion:reduce){#qo3-content *,#qo3-nav *, .qo5-page *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
-/* Offscreen cards can skip layout/paint where the browser supports it.
-   All controls remain mounted and accessible; no content is removed. */
-@supports(content-visibility:auto){.qo5-list-card,.qo7-card,.qo9-collection-grid article{content-visibility:auto;contain-intrinsic-size:auto 240px}.qo5-list-card:focus-within,.qo5-list-card:has(details[open]){content-visibility:visible}}
+/* Interactive quest cards remain fully laid out. WebKit's content-visibility:auto can hide an expanded legacy stage chooser. */
 </style></head>`);
  return html;
 }
