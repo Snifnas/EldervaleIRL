@@ -23,7 +23,7 @@ export function renderTokens(host,tokens,onNote){
   else if(t?.kind==='note'&&typeof onNote==='function'&&typeof t.id==='string'&&/^\d{1,3}$/.test(t.label)){const b=button(t.label,()=>onNote(t.id,b));b.className='op3-note-ref';b.setAttribute('aria-label','Editorial note '+t.label);b.setAttribute('aria-expanded','false');const sup=node('sup');sup.append(b);host.append(sup)}
  }
 }
-export async function openOracleReader({owner,live=()=>true,next=1,progress=()=>null,claim=null,canClaim=()=>false,receiptFor=()=>null,initialReview=null}={}){
+export async function openOracleReader({owner,live=()=>true,next=1,progress=()=>null,claim=null,canClaim=()=>false,syncReady=()=>false,receiptFor=()=>null,initialReview=null}={}){
  if(typeof owner!=='string'||!owner||!live())return null;
  document.querySelector('#op3-reader')?.close();
  let edition=null,p=readPrefs(owner),closed=false,busy=false,selectedNote=null,ref=null,reviewId=synthesisFor(initialReview)?.id??null,claimBusy=false,claimBlocked=false;
@@ -70,7 +70,7 @@ export async function openOracleReader({owner,live=()=>true,next=1,progress=()=>
   completion.replaceChildren(node('h2','Reading objective'));
   const count=progress(),plan=rewardPlan(p.page),receipt=receiptFor(row.id);
   if(Number.isInteger(count)&&p.page<=count){
-   completion.append(node('p','Completed · no repeat rewards.'));
+   completion.append(node('p',syncReady()&&!claimBlocked?'Completed · no repeat rewards.':'Locally recorded · cloud confirmation unavailable. No repeat claim.'));
    if(receipt){completion.append(node('p',rewardText({...receipt.credited,gp:receipt.gp}),'op8-award'));if(receipt.grants.length>1)completion.append(node('p',receipt.grants.slice(1).map(id=>synthesisFor(id)?.label??id).join(' · ')+' milestone rewards included.'))}
    return;
   }
