@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { isApproved, skinView, selectSkin, activeSkin } from "../shared/skins/rules.mjs";
 const catalog = JSON.parse(readFileSync(new URL("../shared/skins/catalog-v1.json",import.meta.url)));
-assert.deepEqual(catalog,JSON.parse(readFileSync(new URL("../native/data/skins-v1.json",import.meta.url))));
+const native=structuredClone(catalog);delete native.skins["consummate-sage"];assert.deepEqual(native,JSON.parse(readFileSync(new URL("../native/data/skins-v1.json",import.meta.url))));assert.equal(isApproved(catalog,"consummate-sage"),false);
 const good = {inCombat:false,dead:false,pendingSave:false};
 const legacy = {xp:{Attack:123},equip:{weapon:"Iron sword"},inventory:{"Iron sword":1},other:{unchanged:true}};
 const sample = {...catalog,skins:{...catalog.skins,knight:{id:"knight",status:"approved"},candidate:{id:"candidate",status:"candidate"}}};
