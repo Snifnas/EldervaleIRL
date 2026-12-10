@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 export function patchOracleOP2(html,core){
  const replace=(a,b)=>{assert(html.includes(a),'OP2 anchor missing: '+a.slice(0,100));html=html.replace(a,b)};
- const boot=';window.irlOracleOP2=(()=>{'+core.replace(/^export /gm,'')+'\nreturn {FIELD,NAME,KEY,ID,KEEPER,INTRO,view,descriptor,fact,candidate,accept,archiveFact}})();';
+ const boot=';window.irlOracleOP2=(()=>{'+core.replace(/^export /gm,'')+'\nreturn {FIELD,NAME,KEY,ID,KEEPER,INTRO,view,descriptor,fact,candidate,accept,archiveFact,rewardPlan,rewardHistory,prepareClaim,finishClaim}})();';
  replace("window.irlCompanionRelease='MC10';","window.irlCompanionRelease='MC10';"+boot);
  const bridge=[
  'function op2Owner(){return window.irlAccountId?.()||null}',
@@ -14,6 +14,24 @@ export function patchOracleOP2(html,core){
  ' if(op2Owner()!==owner)return "unavailable";',
  ' if(result==="confirmed"){qo5Close();qo3Navigate("active");renderMobileQuestsMC6()}',
  ' return result;',
+ '}',
+ 'function op8Ready(owner){return !!owner&&op2Owner()===owner&&qf3Ready()&&op2Lifecycle()?.status==="active"&&!!window.irlOracleOP2.rewardHistory(S,owner)}',
+ 'async function op8Complete(owner,id){',
+ ' const M=window.irlOracleOP2;if(!op8Ready(owner))return {status:"unavailable"};let receipt,before,result;',
+ ' try{result=await window.irlClaimHabitMC1(()=>{',
+ ' if(op2Owner()!==owner)return false;const prepared=M.prepareClaim(S,owner,id,new Date().toISOString(),op2Lifecycle()?.status);if(!prepared)return false;',
+ ' before=snapshotProgress();const old=S;S=JSON.parse(JSON.stringify(prepared.next));rewardBatch=true;try{',
+ ' const p=prepared.plan;gain("Magic",p.Magic,true);gain("Thieving",p.Thieving,true);S.coins+=p.gp;',
+ ' receipt=M.finishClaim(S,owner,prepared);if(!receipt)throw Error("Invalid Oracle reward receipt");',
+ ' const label=M.NAME+" · Aphorism "+id.slice(-3);S.log.unshift({k:"Magic",name:label,m:3,credited:3,xp:receipt.credited.Magic,gp:p.gp,t:receipt.at,rewardEpoch:18,effort:1,oracle:id,skillXp:receipt.credited});S.log=S.log.slice(0,500);S.actionCount=Math.max(S.log.length,(S.actionCount||0)+1);',
+ ' for(const g of p.grants.slice(1)){const name=g.id==="oracle-finale"?"Oracle of Prudence complete":g.id.includes("chapter")?"Oracle · Chapter "+Number(g.id.slice(-2)):"Oracle · Act "+g.id.slice(-1);recordMilestone(g.id,"reading",name,"Reading milestone completed",receipt.at)}',
+ ' if(M.view(S,owner).done){if(S.trackedQuest===M.NAME)S.trackedQuest=null;if(S.followupQuest===M.NAME)S.followupQuest=null}',
+ ' msg(label+" recorded. +"+receipt.credited.Magic+" Magic XP, +"+receipt.credited.Thieving+" Thieving XP, +"+receipt.gp+" gp.","system");checkUnlocks();updateDiaries();return true;',
+ ' }catch(e){S=old;throw e}finally{rewardBatch=false}',
+ ' })}catch{result="unavailable"}',
+ ' if(op2Owner()!==owner)return {status:"unavailable"};render();',
+ ' if(result==="confirmed"&&receipt){const milestone=receipt.grants.length>1,finished=receipt.id==="oracle-300";try{progressSummary(before,{xp:receipt.credited.Magic,gp:receipt.gp,credited:3,drop:null},"Magic",{archiveQuest:finished?M.NAME:undefined,habitMilestone:milestone?receipt.grants.slice(1).map(g=>({name:g==="oracle-finale"?"Book complete":g.includes("chapter")?"Chapter "+Number(g.slice(-2)):"Act "+g.slice(-1)})):[]});window.irlRefreshObjectives?.()}catch{}return {status:"confirmed",receipt}}',
+ ' return {status:result||"unavailable"};',
  '}',
  'function op2Panel(row){',
  ' const M=window.irlOracleOP2,owner=op2Owner(),v=op2View(),host=qo5Section(M.KEEPER);host.dataset.op2Route=M.ID;',
