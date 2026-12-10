@@ -1,0 +1,84 @@
+import {EDITION,BOOK_ID,validateMapping,loadLocalEdition,saveLocalEdition,deleteLocalEdition} from './oracle.mjs';
+// OP3: read-only local reader. No reward, account snapshot or server writes.
+export const defaults=Object.freeze({page:1,font:19,spacing:1.75,theme:'night'});
+export function readerPrefs(raw){
+ const r=raw&&typeof raw==='object'?raw:{};
+ return {page:Number.isInteger(r.page)&&r.page>=1&&r.page<=300?r.page:1,font:Number.isInteger(r.font)&&r.font>=16&&r.font<=28?r.font:19,spacing:[1.5,1.75,2].includes(r.spacing)?r.spacing:1.75,theme:['night','paper','sepia'].includes(r.theme)?r.theme:'night'};
+}
+const key=owner=>'eldervale-oracle-reader-v1:'+encodeURIComponent(owner);
+const readPrefs=owner=>{try{return readerPrefs(JSON.parse(localStorage.getItem(key(owner))))}catch{return readerPrefs(null)}};
+const savePrefs=(owner,p)=>{try{localStorage.setItem(key(owner),JSON.stringify(readerPrefs(p)))}catch{}};
+export function validEdition(e){
+ try{return e?.schema===1&&e.bookId===BOOK_ID&&e.edition===EDITION&&validateMapping(e.entries,e.notes)}catch{return false}
+}
+const node=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n};
+const button=(text,action)=>{const b=node('button',text,'op3-btn');b.type='button';b.onclick=action;return b};
+export function renderTokens(host,tokens,onNote){
+ for(const t of tokens||[]){
+  if(t?.kind==='text'&&typeof t.text==='string')host.append(document.createTextNode(t.text));
+  else if(t?.kind==='emphasis'&&typeof t.text==='string')host.append(node('em',t.text));
+  else if(t?.kind==='note'&&typeof onNote==='function'&&typeof t.id==='string'&&/^\d{1,3}$/.test(t.label)){const b=button(t.label,()=>onNote(t.id,b));b.className='op3-note-ref';b.setAttribute('aria-label','Editorial note '+t.label);b.setAttribute('aria-expanded','false');const sup=node('sup');sup.append(b);host.append(sup)}
+ }
+}
+export async function openOracleReader({owner,live=()=>true,next=1}={}){
+ if(typeof owner!=='string'||!owner||!live())return null;
+ document.querySelector('#op3-reader')?.close();
+ let edition=null,p=readPrefs(owner),closed=false,busy=false,selectedNote=null,ref=null;
+ // Opening the reader restores the last browsing page, not a completion record.
+ const safe=()=>!closed&&live()&&dialog.isConnected;
+ const dialog=node('dialog');dialog.id='op3-reader';dialog.setAttribute('aria-label','The Oracle of Prudence reader');dialog.dataset.theme=p.theme;
+ const top=node('header',undefined,'op3-top'),title=node('div');title.append(node('small','THE ORACLE OF PRUDENCE'),node('b','Baltasar Gracián'));
+ const close=button('Close reader',()=>dialog.close());top.append(title,close);
+ const body=node('main',undefined,'op3-body'),status=node('p',undefined,'op3-status');status.setAttribute('role','status');
+ const toolbar=node('div',undefined,'op3-tools');
+ const settings=node('details',undefined,'op3-settings');settings.append(node('summary','Reading settings'));
+ const makeSelect=(label,values,current,fn)=>{const wrap=node('label',label),s=node('select');for(const [v,t] of values){const o=node('option',t);o.value=String(v);s.append(o)}s.value=String(current);s.onchange=()=>{if(safe())fn(s.value)};wrap.append(s);return wrap};
+ const update=()=>{if(!safe())return;savePrefs(owner,p);dialog.dataset.theme=p.theme;dialog.style.setProperty('--op3-font',p.font+'px');dialog.style.setProperty('--op3-spacing',String(p.spacing))};
+ settings.append(makeSelect('Text size',[16,17,18,19,20,22,24,26,28].map(x=>[x,x+' px']),p.font,v=>{p.font=Number(v);update()}),makeSelect('Line spacing',[[1.5,'Compact'],[1.75,'Comfortable'],[2,'Spacious']],p.spacing,v=>{p.spacing=Number(v);update()}),makeSelect('Theme',[['night','Night'],['sepia','Sepia'],['paper','Paper']],p.theme,v=>{p.theme=v;update()}));
+ const file=node('input');file.type='file';file.accept='.epub,application/epub+zip';file.id='op3-file';const label=node('label','Import your Penguin EPUB');label.htmlFor=file.id;
+ const library=node('details',undefined,'op3-library');library.append(node('summary','Local book library'),node('p','ISBN 9780141966977 · imported on this device only. No book text is sent to the server. Re-import on another device or after browser storage is cleared.'),label,file);
+ const remove=button('Remove local copy',async()=>{if(!safe()||busy||!edition||!confirm('Remove the book from this device? Quest progress is unaffected.'))return;busy=true;try{await deleteLocalEdition(owner);if(safe()){edition=null;status.textContent='Local copy removed.';paint()}}catch{if(safe())status.textContent='Could not remove local copy.'}finally{busy=false}});library.append(remove);
+ const navigation=node('div',undefined,'op3-nav'),jump=node('input');jump.type='number';jump.min='1';jump.max='300';jump.step='1';jump.setAttribute('aria-label','Aphorism number');
+ const go=n=>{if(!safe()||!edition||!Number.isInteger(n)||n<1||n>300)return;p.page=n;selectedNote=null;ref=null;update();paint();body.scrollTop=0;heading.focus({preventScroll:true})};
+ const prev=button('‹ Previous',()=>go(p.page-1)),forward=button('Next ›',()=>go(p.page+1)),jumpBtn=button('Go',()=>go(Number(jump.value))),resume=button('Quest objective',()=>go(Number.isInteger(next)&&next>=1&&next<=300?next:1));
+ jump.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();go(Number(jump.value))}};
+ navigation.append(prev,jump,jumpBtn,forward);
+ toolbar.append(navigation,resume,settings,library);
+ const article=node('article',undefined,'op3-article'),heading=node('h1');heading.tabIndex=-1;
+ const passage=node('p',undefined,'op3-passage'),foot=node('section',undefined,'op3-footnote');foot.hidden=true;
+ const analysis=node('section',undefined,'op3-analysis');analysis.append(node('h2','The Counsellor’s analysis'),node('p','Commentary for this aphorism will be added in the analysis passes.'));
+ article.append(heading,passage,foot,analysis);
+ const welcome=node('section',undefined,'op3-welcome');welcome.append(node('h1','Open your Oracle'),node('p','Import the supplied Penguin edition to read all 300 aphorisms and their editorial notes. Your book stays on this device.'),button('Choose EPUB',()=>{if(safe())file.click()}));
+ body.append(status,welcome,article);dialog.append(top,toolbar,body);
+ const noteIndex=()=>new Map(edition.notes.map(n=>[n.id,n]));
+ function showNote(id,b){
+  if(!safe()||!edition)return;
+  ref?.setAttribute('aria-expanded','false');
+  if(selectedNote===id){selectedNote=null;ref=null;foot.hidden=true;return}
+  const n=noteIndex().get(id);if(!n||n.aphorismId!==edition.entries[p.page-1].id)return;
+  selectedNote=id;ref=b;b.setAttribute('aria-expanded','true');foot.replaceChildren(node('h2','Editorial note '+n.number));
+  const content=node('p');renderTokens(content,n.tokens);foot.append(content,button('Close note',()=>{foot.hidden=true;selectedNote=null;ref?.setAttribute('aria-expanded','false');ref?.focus();ref=null}));foot.hidden=false;
+  foot.scrollIntoView({block:'nearest'});
+ }
+ function paint(){
+  if(!safe())return;
+  welcome.hidden=!!edition;article.hidden=!edition;navigation.hidden=!edition;resume.hidden=!edition;remove.disabled=!edition;
+  if(!edition){library.open=true;return}
+  const row=edition.entries[p.page-1];heading.textContent='Aphorism '+String(p.page).padStart(3,'0');jump.value=String(p.page);prev.disabled=p.page===1;forward.disabled=p.page===300;
+  passage.replaceChildren();renderTokens(passage,row.tokens,showNote);foot.hidden=true;
+  const meta=node('p','Chapter '+Math.ceil(p.page/10)+' of 30 · Act '+Math.ceil(p.page/50)+' of 6 · '+p.page+'/300','op3-meta');article.querySelector('.op3-meta')?.remove();heading.before(meta);
+  status.textContent='Reading position only · no completion or XP recorded.';
+ }
+ file.onchange=async()=>{const f=file.files?.[0];file.value='';if(!safe()||busy||!f)return;busy=true;file.disabled=true;status.textContent='Checking EPUB and editorial links…';
+  try{await saveLocalEdition(owner,f);if(!safe())return;const loaded=await loadLocalEdition(owner);if(!safe())return;if(!validEdition(loaded))throw Error('Invalid stored book');edition=loaded;library.open=false;selectedNote=null;ref=null;paint()}
+  catch{if(safe())status.textContent='Import failed. Select the matching Penguin EPUB (ISBN 9780141966977). Your previous copy, if any, is preserved.'}
+  finally{busy=false;if(safe())file.disabled=false}
+ };
+ const profile=()=>{if(!live()&&dialog.open)dialog.close()};
+ dialog.addEventListener('close',()=>{closed=true;window.removeEventListener('irl-profile-change',profile);dialog.remove()},{once:true});
+ window.addEventListener('irl-profile-change',profile);document.body.append(dialog);dialog.showModal();update();paint();
+ status.textContent='Checking local library…';
+ try{const loaded=await loadLocalEdition(owner);if(!safe())return null;edition=validEdition(loaded)?loaded:null;paint();status.textContent=edition?'Reading position only · no completion or XP recorded.':'No local book imported.'}
+ catch{if(safe())status.textContent='Local storage unavailable. Try importing again when storage is available.'}
+ return {close:()=>{if(dialog.open)dialog.close()}};
+}
