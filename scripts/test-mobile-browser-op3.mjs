@@ -44,6 +44,13 @@ for(const engine of [chromium,webkit]){
   await dialog.getByRole('button',{name:'Close note'}).click();
   await dialog.getByRole('button',{name:'Next ›'}).click();
   await dialog.getByRole('heading',{name:'Aphorism 002'}).waitFor();
+  assert.equal(await dialog.locator('.op3-analysis').getAttribute('data-aphorism'),'oracle-002');
+  assert.equal(await dialog.locator('.op3-analysis h3').textContent(),'Temperament and ability');
+  await dialog.getByLabel('Aphorism number').fill('100');await dialog.getByRole('button',{name:'Go',exact:true}).click();
+  assert.equal(await dialog.locator('.op3-analysis').getAttribute('data-aphorism'),'oracle-100');
+  await dialog.getByRole('button',{name:'Next ›'}).click();
+  assert.equal(await dialog.locator('.op3-analysis').getAttribute('data-aphorism'),null);
+  await dialog.getByText('Commentary is not yet available for this aphorism. 100 of 300 analyses have been published.',{exact:true}).waitFor();
   await dialog.getByLabel('Aphorism number').fill('300');await dialog.getByRole('button',{name:'Go',exact:true}).click();
   await dialog.getByRole('heading',{name:'Aphorism 300'}).waitFor();assert(await dialog.getByRole('button',{name:'Next ›'}).isDisabled());
   await dialog.getByText('Reading settings',{exact:true}).click();await dialog.getByLabel('Text size').selectOption('24');await dialog.getByLabel('Theme').selectOption('sepia');
