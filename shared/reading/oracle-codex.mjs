@@ -59,3 +59,51 @@ export function searchCodex({query='',entries=[],scope='all',sort='number',compl
  }
  return rows.sort((a,b)=>sort==='recent'?a.order-b.order||a.number-b.number:sort==='relevance'?b.score-a.score||a.number-b.number:sort==='completed'?String(b.completionAt??'').localeCompare(String(a.completionAt??''))||b.number-a.number:a.number-b.number);
 }
+
+// Private note sync is independent of quest state, XP and the original EPUB.
+// Journal holds unsent edits/deletion tombstones across reloads. Legacy notes migrate once.
+export function makeAnnotationSync({owner,live=()=>true,getStore=()=>globalThis.window?.irlWritingStore?.(),storage=globalThis.localStorage}){
+ const key=codexKey(owner)+':annotation-sync';
+ let running=null;
+ function journal(){
+  const raw=storage.getItem(key);if(raw===null)return {migrated:false,pending:{}};
+  const j=JSON.parse(raw);
+  if(!rec(j)||typeof j.migrated!=='boolean'||!rec(j.pending)||Object.entries(j.pending).some(([id,n])=>!validId(id)||!rec(n)||typeof n.text!=='string'||n.text.length>NOTE_LIMIT||!date(n.at)))throw Error('Invalid note journal');
+  return j;
+ }
+ const write=j=>storage.setItem(key,JSON.stringify(j));
+ function storeNow(){const s=getStore();return s&&/^[0-9a-f-]{36}$/i.test(s.owner)&&typeof s.client?.from==='function'&&typeof s.client?.rpc==='function'?s:null}
+ function queue(cmd){
+  if(!live()||!validId(cmd.id)||typeof cmd.text!=='string'||cmd.text.length>NOTE_LIMIT||!date(cmd.at))return false;
+  try{const j=journal();j.pending[cmd.id]={text:cmd.text.trim(),at:cmd.at};write(j);return changeCodex(owner,cmd,storage).ok}catch{return false}
+ }
+ async function run(){
+  const store=storeNow();if(!live()||!store)return 'local';
+  const current=()=>live()&&storeNow()?.owner===store.owner;
+  const read=async()=>{const r=await store.client.from('oracle_annotations').select('aphorism_id,body,edited_at').eq('owner_id',store.owner);if(r.error||!Array.isArray(r.data)||!current())throw Error('Cloud notes unavailable');const map=new Map();for(const n of r.data){if(!validId(n.aphorism_id)||typeof n.body!=='string'||n.body.length>NOTE_LIMIT||!Number.isFinite(Date.parse(n.edited_at)))throw Error('Invalid note row');map.set(n.aphorism_id,{text:n.body,at:new Date(n.edited_at).toISOString()})}return map};
+  try{
+   const remote=await read();let j=journal();const local=readCodex(owner,storage);if(!local.ok)throw Error('Local note storage unavailable');
+   if(!j.migrated){
+    for(const [id,n] of Object.entries(local.state.notes))if(!j.pending[id]&&(!remote.has(id)||n.at>remote.get(id).at))j.pending[id]=n;
+    j.migrated=true;write(j);
+   }
+   for(const [id,n] of Object.entries(j.pending)){
+    if(!current())return 'local';
+    const r=await store.client.rpc('save_oracle_annotation',{p_id:id,p_body:n.text,p_edited_at:n.at});
+    if(r.error||!current())throw Error('Cloud note write unavailable');
+   }
+   const confirmed=await read();
+   const fresh=journal();
+   for(const [id,n] of confirmed){
+    const queued=fresh.pending[id],sent=j.pending[id];
+    if(queued&&(!sent||queued.at!==sent.at||queued.text!==sent.text))continue;
+    if(queued&&n.at<queued.at)continue;
+    if(!current()||!changeCodex(owner,{kind:'note',id,text:n.text,at:n.at},storage).ok)throw Error('Local note cache unavailable');
+    if(queued)delete fresh.pending[id];
+   }
+   write(fresh);return Object.keys(fresh.pending).length?'pending':'synced';
+  }catch{return 'pending'}
+ }
+ function sync(){if(running)return running;running=run().finally(()=>{running=null});return running}
+ return {queue,sync};
+}
