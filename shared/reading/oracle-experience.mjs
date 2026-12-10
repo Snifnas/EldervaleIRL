@@ -5,11 +5,11 @@ export function readingStatus({online=true,sync='unknown',ready=false,lifecycle=
  const row=(kind,label,detail,refresh=false,claim=false)=>({...base,kind,label,detail,refresh,claim});
  if(busy)return row('saving','Saving reading','Do not submit another completion while the save is being confirmed.');
  if(sync==='conflict')return row('conflict','Cloud conflict','Review the cloud save from Account. Your local draft has not been overwritten.');
- if(!online)return row('offline','Offline · reading only','Your imported book and cached commentary remain available. No new rewards can be recorded.');
+ if(!online)return row('offline','Offline · reading only','Your imported book remains available. No new rewards can be recorded.');
  if(sync==='pending'||blocked)return row('pending','Confirmation required','Refresh the cloud save before recording another objective.',true);
- if(count===null)return row('unavailable','Reference mode','No authenticated reading progress is available. Commentary browsing grants nothing.');
+ if(count===null)return row('unavailable','Reference mode','No authenticated reading progress is available. Browsing grants nothing.');
  if(!ready||sync!=='ready')return row('checking','Cloud confirmation unavailable','Refresh the cloud save to verify your current objective.',true);
- if(count===300)return row('complete','Book completed','All 300 aphorisms are recorded. Revisit your notes and syntheses.',true);
+ if(count===300)return row('complete','Book completed','All 300 aphorisms are recorded. Revisit the original book and your notes.',true);
  if(lifecycle!=='active')return row('inactive','Reading only','Resume the adventure in the quest journal to record more objectives.',true);
  return row('ready','Cloud ready','Confirm only after reading. Rewards are saved to your account.',true,true);
 }
