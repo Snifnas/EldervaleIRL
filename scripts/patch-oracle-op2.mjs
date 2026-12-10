@@ -26,7 +26,7 @@ export function patchOracleOP2(html,core){
  replace('function qf2Id(name){',bridge+'\nfunction qf2Id(name){\n if(name===window.irlOracleOP2.NAME)return window.irlOracleOP2.ID;');
  replace("routes:[{family:'media',key:mobileMediaID","routes:[...op2Descriptors(),{family:'media',key:mobileMediaID");
  replace('const projected=M.projectAdventurePresentation({views,facts,candidates,archive,','const ov=views.find(v=>v.id===window.irlOracleOP2.ID&&v.ok);if(ov){const O=window.irlOracleOP2,of=O.fact(S,op2Owner()),oc=O.candidate(S,op2Owner(),ov.status);if(of)facts.push(of);if(oc)candidates.push(oc)}\n const projected=M.projectAdventurePresentation({views,facts,candidates,archive,');
- replace('return A.buildAdventureArchive(S,views,facts,routes);','const oracle=window.irlOracleOP2.archiveFact(S,op2Owner());if(oracle)routes.push(A.archiveRouteFact(oracle));\n return A.buildAdventureArchive(S,views,facts,routes);');
+ replace('const data=A.buildAdventureArchive(S,views,facts,routes),M=window.irlQF7;','const oracle=window.irlOracleOP2.archiveFact(S,op2Owner());if(oracle)routes.push(A.archiveRouteFact(oracle));\n const data=A.buildAdventureArchive(S,views,facts,routes),M=window.irlQF7;');
  replace('return window.irlQO7.discoverRows(p,metadata);','metadata.push({name:window.irlOracleOP2.NAME,keeper:window.irlOracleOP2.KEEPER,environment:"Flexible"});\n return window.irlQO7.discoverRows(p,metadata);');
  replace('function qo9Primary(r){','function qo9Primary(r){\n if(r.id===window.irlOracleOP2.ID){const b=qo4Button("View reading adventure",()=>qo5Open(r.id),"mc6-primary");b.dataset.op2Continue=r.id;return b}');
  replace('function qo6Open(id,start=false){','function qo6Open(id,start=false){\n if(id===window.irlOracleOP2.ID)return qo5Open(id);');
