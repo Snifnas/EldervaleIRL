@@ -29,7 +29,7 @@ for(const engine of [chromium,webkit]){
   });
   const rewards=()=>page.evaluate(()=>JSON.stringify({xp:S.xp,coins:S.coins,qp:S.qp,inventory:S.inventory,quests:S.quests,questMinutes:S.questMinutes,questCompletions:S.questCompletions,daily:S.daily}));
   const journal=async()=>{await page.evaluate(()=>{if(el('modal').open)closeDialog();mc6Filter='All';qo3Navigate('active');renderMobileQuestsMC6()});await page.locator('#qf3-open').waitFor()};
-  const openCard=async id=>{const card=page.locator('[data-qo4-card="'+id+'"]');await card.waitFor();if(await card.getAttribute('open')===null)await card.locator(':scope > summary').click();return card};
+  const openCard=async id=>{const card=page.locator('[data-qo4-card="'+id+'"]');await card.waitFor();if(await card.getAttribute('open')===null)await card.locator(':scope > summary').click();await page.locator('[data-qo4-card="'+id+'"][open]').waitFor();return card};
   const state=()=>page.evaluate(()=>JSON.parse(JSON.stringify(S)));
   const row= id=>page.locator('[data-qf3-id]').filter({has:page.locator('[data-qf3-action]')}).and(page.locator('[data-qf3-id="'+id+'"]'));
   const manage=async(id,action,reason='')=>{await page.evaluate(id=>qf3Manage(id),id);await row(id).locator('[data-qf3-action="'+action+'"]').click();if(reason)await page.locator('#qf3-confirm textarea').fill(reason);await page.locator('[data-qf3-confirm="'+action+'"]').click();};
@@ -155,14 +155,14 @@ for(const engine of [chromium,webkit]){
   // Real media/game stage chooser and claim reducer. No finale reward while deferred.
   for(const name of [ids.media,ids.game]){
    await journal();const beforeSkip=await rewards();
-   await openCard(await page.evaluate(name=>qf2Id(name),name));await page.locator('[data-qf6-open="'+name+'"]').click();
+   await openCard(await page.evaluate(name=>qf2Id(name),name));assert(await page.locator('[data-qf6-open="'+name+'"]').isVisible());await page.locator('[data-qo12-stages="'+name+'"]').click();
    await page.locator('#qf6-stages').getByRole('button',{name:'Skip stage',exact:true}).first().click();
    await page.waitForFunction(name=>qf6Progress(S,qf6Spec(name))?.skipped===1,name);assert.equal(await rewards(),beforeSkip);
    const p=await page.evaluate(name=>qf6Progress(S,qf6Spec(name)).prefix,name);
    await page.locator('#qf6-stages').getByRole('button',{name:'Confirm completed',exact:true}).first().click();
    await page.waitForFunction(name=>qf6Progress(S,qf6Spec(name))?.completed===1,name);
    assert.equal(await page.evaluate(name=>qf6Progress(S,qf6Spec(name)).prefix,name),p);
-   await journal();await openCard(await page.evaluate(name=>qf2Id(name),name));await page.locator('[data-qf6-open="'+name+'"]').click();
+   await journal();await openCard(await page.evaluate(name=>qf2Id(name),name));assert(await page.locator('[data-qf6-open="'+name+'"]').isVisible());await page.locator('[data-qo12-stages="'+name+'"]').click();
    await page.locator('#qf6-stages').getByRole('button',{name:'Revisit and confirm',exact:true}).first().click();
    await page.waitForFunction(({name,p})=>qf6Progress(S,qf6Spec(name))?.prefix===p+2,{name,p});
   }
