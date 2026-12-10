@@ -22,6 +22,7 @@ import {patchContextManagementQO8} from './patch-context-management-qo8.mjs';
 import {patchArchiveChronicleQO9} from './patch-archive-chronicle-qo9.mjs';
 import {patchPortfolioQO10} from './patch-portfolio-qo10.mjs';
 import {patchQuestPolishQO11} from './patch-polish-qo11.mjs';
+import {patchOracleOP2} from './patch-oracle-op2.mjs';
 import {patchFinalIntegrationQO12} from './patch-final-integration-qo12.mjs';
 import {createHash} from 'node:crypto';
 import {publishTripo} from './publish-tripo.mjs';
@@ -137,6 +138,7 @@ html=patchArchiveChronicleQO9(html,await readFile('shared/quests/archive-chronic
 html=patchPortfolioQO10(html,await readFile('shared/quests/portfolio.mjs','utf8'));
 html=patchQuestPolishQO11(html);
 html=patchFinalIntegrationQO12(html);
+html=patchOracleOP2(html,await readFile('shared/reading/oracle-progress.mjs','utf8'));
 const output='dist';
 await rm(output,{recursive:true,force:true});
 await mkdir(output,{recursive:true});
