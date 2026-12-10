@@ -206,7 +206,7 @@ assert.equal(ss3Find("cybernetic-samurai").missingGP,200);
 assert.equal(ss3Find("ice-warrior").availability,"earnable");
 assert.equal(ss3Find("base-male").availability,"equipped");
 assert.equal(ss3Find("skyborn-vanguard").availability,"unavailable");
-assert.deepEqual(filterSkinCatalogue(ss3Rows,{category:"earnable"}).map(r=>r.id),["ice-warrior"]);
+assert.deepEqual(filterSkinCatalogue(ss3Rows,{category:"earnable"}).map(r=>r.id),["ice-warrior","consummate-sage"]);
 assert.deepEqual(filterSkinCatalogue(ss3Rows,{category:"shop",affordability:"affordable"}).map(r=>r.id),["ice-wolf"]);
 assert.deepEqual(filterSkinCatalogue(ss3Rows,{category:"shop",query:"wolf agility",skill:"Agility",rarity:"rare",style:"unarmed",ownership:"unowned"}).map(r=>r.id),["ice-wolf"]);
 assert.deepEqual(filterSkinCatalogue(ss3Rows,{category:"shop",order:"price-low"}).map(r=>r.priceGP),[1200,1500,1500,2400,2400,2400]);
